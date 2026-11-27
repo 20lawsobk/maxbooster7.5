@@ -144,7 +144,9 @@ try {
     manager === "npm" ? "npm-cli.js" : "pnpm.cjs",
   ));
 } catch (error) {
-  if (error.code !== "MODULE_NOT_FOUND") throw error;
+  if (!["MODULE_NOT_FOUND", "ERR_PACKAGE_PATH_NOT_EXPORTED"].includes(error.code)) {
+    throw error;
+  }
 }
 
 const seen = new Set();
