@@ -22,6 +22,12 @@ gid=$(id -g)
 runner_user=$(id -un)
 runner_home=${HOME:-$(getent passwd "$runner_user" | cut -d: -f6)}
 platform_image=${ACT_PLATFORM_IMAGE:-catthehacker/ubuntu:act-latest}
+container_options="--user=${uid}:${gid} --env=HOME=/tmp/act-home"
+# Forward only explicit container settings (for example a reusable tool-cache
+# mount or Chromium path). Do not forward the host environment wholesale.
+if [[ -n ${ACT_EXTRA_CONTAINER_OPTIONS:-} ]]; then
+  container_options+=" ${ACT_EXTRA_CONTAINER_OPTIONS}"
+fi
 
 # Keep local API keys and database URLs out of workflows; CI supplies its own
 # test-only environment values in the workflow definition.
@@ -32,5 +38,5 @@ exec env -i \
   LOGNAME="$runner_user" \
   "$act_bin" \
     --platform "ubuntu-latest=${platform_image}" \
-    --container-options "--user=${uid}:${gid} --env=HOME=/tmp/act-home" \
+    --container-options "$container_options" \
     "$@"
