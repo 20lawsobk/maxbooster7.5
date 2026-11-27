@@ -56,6 +56,8 @@ dist-python/
 ai_model/weights/
 ai_model/data/
 ai_model/training/
+# Imported local artifact; keep on disk without including it in checkpoints.
+/model.corrupt
 boostsheets_db/
 boosterstate-data/
 cookies.txt
