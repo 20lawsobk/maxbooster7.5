@@ -118,7 +118,9 @@ test("release CI preserves PostgreSQL fixtures, builds through npm, and validate
   assert.match(buildJob, /- name: Restore app remainder for source validation[\s\S]*?restoreAppRemainderCapsule[\s\S]*?app_remainder\.pdim[\s\S]*?\.pdim-restored-app[\s\S]*?- name: Restore release capsules with the shipped runtime[\s\S]*?- name: Restore source capsule for post-build validation[\s\S]*?restoreAppRemainderCapsule[\s\S]*?source\.pdim[\s\S]*?\.pdim-restored-source[\s\S]*?- name: Validate source and artifact hashes after restore/);
   assert.match(buildJob, /- name: Validate source and artifact hashes after restore[\s\S]*?validateBuild\(process\.cwd\(\)\)/);
   assert.match(buildJob, /- name: Verify build output/);
+  assert.match(buildJob, /- name: Ensure capsule codec[\s\S]*?if ! command -v zstd[\s\S]*?sudo apt-get install -y zstd/);
   assert.match(integrationJob, /uses: pnpm\/action-setup@v4[\s\S]*?version: 10\.12\.4\s+run_install: false/);
+  assert.match(integrationJob, /- name: Ensure capsule codec[\s\S]*?if ! command -v zstd[\s\S]*?sudo apt-get install -y zstd/);
   assert.match(integrationJob, /Reconcile locked MaxCore and PDIM dependencies[\s\S]*?scripts\/reconcile-nested-dependencies\.mjs --apply --online/);
   assert.match(integrationJob, /- name: Build application for integration tests\s+run: npm run build\s+env:\s+NODE_ENV: production\s+DEPLOY_PACK: "1"/);
   assert.match(integrationJob, /- name: Restore release capsules for source integration tests\s+run: node dist\/pdim-restore\.mjs all/);

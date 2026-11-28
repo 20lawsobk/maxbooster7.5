@@ -57,29 +57,14 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund --legacy-peer-deps
 
-      - name: Run ESLint (collect warnings)
-        # Explicit glob paths — avoids scanning node_modules and generated
-        # directories, which is faster and prevents OOM on large runners.
-        # --max-warnings keeps the step green while informational; the hard
-        # gate below is the real enforcement point.
+      - name: Run ESLint
+        # One pass reports warnings but keeps the existing zero-error hard gate.
         run: >
           npx eslint
           "server/**/*.ts"
           "shared/**/*.ts"
           "client/src/**/*.ts"
           "client/src/**/*.tsx"
-          --max-warnings=50 || true
-
-      - name: ESLint hard gate (zero errors allowed)
-        # --quiet suppresses warnings, exits 1 only on rule-classified errors.
-        # Explicit paths mirror the step above for consistency.
-        run: >
-          npx eslint
-          "server/**/*.ts"
-          "shared/**/*.ts"
-          "client/src/**/*.ts"
-          "client/src/**/*.tsx"
-          --quiet
 
   test:
     name: Unit Tests
@@ -121,23 +106,12 @@ jobs:
           redis-server --version
           echo "$pg_bin" >> "$GITHUB_PATH"
 
-      - name: Run unit tests
+      - name: Run unit tests and enforce coverage
         # Fixture suites launch private PostgreSQL processes as the runner user.
         # A configured DATABASE_URL does not supply initdb/postgres binaries.
         # Keep them separate from any provider or production database.
-        # The preceding step exposes test-only PostgreSQL and Redis binaries.
-        run: npm run test:ci
-        env:
-          NODE_ENV: test
-          SESSION_SECRET: ci-test-session-secret-minimum-32-chars-xxxx
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/maxbooster_test
-
-      - name: Enforce coverage thresholds
-        # Runs vitest with --coverage so the thresholds defined in
-        # vitest.config.ts (statements/functions/lines ≥ 20%) are enforced.
-        # Kept as a separate step so a threshold breach does not swallow
-        # the test result upload that follows.
-        run: npx vitest run --coverage --config vitest.config.ts
+        # Forward coverage to the final Vitest command so the suite runs once.
+        run: npm run test:ci -- --coverage
         env:
           NODE_ENV: test
           SESSION_SECRET: ci-test-session-secret-minimum-32-chars-xxxx
@@ -186,8 +160,13 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund --legacy-peer-deps
 
-      - name: Install capsule codec
-        run: sudo apt-get update && sudo apt-get install -y zstd
+      - name: Ensure capsule codec
+        run: |
+          if ! command -v zstd >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y zstd
+          fi
+          zstd --version
 
       - name: Reconcile independent runtime dependencies
         run: |
@@ -293,35 +272,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version-file: ".nvmrc"
-          cache: "npm"
-
-      - name: Install dependencies
-        run: npm ci --no-audit --no-fund --legacy-peer-deps
 
       - name: Run npm audit (high severity and above)
-        # `npm audit` returns non-zero when vulns exist; capture JSON either way
-        # and let the next step decide whether to fail.
-        run: npm audit --audit-level=high --json > audit-report.json || true
-
-      - name: Parse and display audit results
+        # Audit reads package-lock.json directly; no installation is required.
+        # Preserve npm's exit status so registry or report errors fail closed.
         run: |
-          node -e "
-            const fs = require('fs');
-            const report = JSON.parse(fs.readFileSync('audit-report.json', 'utf8'));
-            const vulns = report.metadata?.vulnerabilities ?? {};
-            const total = Object.values(vulns).reduce((a, b) => a + b, 0);
-            console.log('== npm audit summary ==');
-            Object.entries(vulns).forEach(([sev, count]) => {
-              if (count > 0) console.log(\`  \${sev}: \${count}\`);
-            });
-            const highPlus = (vulns.high ?? 0) + (vulns.critical ?? 0);
-            if (highPlus > 0) {
-              console.error(\`❌ \${highPlus} high/critical vulnerabilities found\`);
-              process.exit(1);
-            } else {
-              console.log('✅ No high/critical vulnerabilities');
-            }
-          "
+          audit_status=0
+          npm audit --audit-level=high --json > audit-report.json || audit_status=$?
+          node scripts/testing/check-npm-audit-report.mjs audit-report.json "$audit_status"
 
       - name: Upload audit report
         uses: actions/upload-artifact@v4
@@ -359,8 +317,13 @@ jobs:
           test "$(cd external/maxcore && pnpm --version)" = "10.12.4"
           node scripts/reconcile-nested-dependencies.mjs --apply --online
 
-      - name: Install capsule codec
-        run: sudo apt-get update && sudo apt-get install -y zstd
+      - name: Ensure capsule codec
+        run: |
+          if ! command -v zstd >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y zstd
+          fi
+          zstd --version
 
       - name: Prepare private PostgreSQL fixture binaries
         run: |
