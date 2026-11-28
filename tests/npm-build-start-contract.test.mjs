@@ -469,3 +469,20 @@ test("startup session health probe uses the migrated millisecond-expiry table", 
   assert.match(source, /relation "pg_sessions"/);
   assert.doesNotMatch(source, /SELECT 1 FROM session WHERE expire > NOW\(\)/);
 });
+
+test("load runner initializes isolated PostgreSQL and waits for an application route", () => {
+  const workflow = fs.readFileSync(".github/workflows/test-runner.yml", "utf8");
+  const start = workflow.indexOf("\n  load-tests:\n");
+  const end = workflow.indexOf("\n  prelaunch-check:\n", start);
+  assert.ok(start >= 0 && end > start);
+  const loadJob = workflow.slice(start, end);
+  assert.match(loadJob, /Initialize disposable PostgreSQL schema[\s\S]*?npm run db:push:force/);
+  assert.match(loadJob, /READINESS_ISOLATED_PG:\s*"1"/);
+  assert.match(loadJob, /READINESS_EGRESS_GUARD:\s*"1"/);
+  assert.match(loadJob, /LOAD_TEST_MODE:\s*"true"/);
+  assert.match(loadJob, /--import \.\/scripts\/readiness-egress-guard\.mjs dist\/index\.mjs/);
+  assert.match(loadJob, /\/api\/marketplace\/beats/);
+  assert.match(loadJob, /LOAD_BASE_URL:\s*http:\/\/127\.0\.0\.1:5000/);
+  assert.doesNotMatch(loadJob, /TARGET_URL:/);
+  assert.doesNotMatch(loadJob, /api\/health/);
+});

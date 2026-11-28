@@ -764,6 +764,7 @@ class PlatformDiscoveryTests(unittest.TestCase):
         for path in (
             "/api/awareness/unified/admin/source-status",
             "/api/awareness/unified/admin/refresh",
+            "/api/awareness/unified/admin/connected-social",
         ):
             route = next(
                 row for row in server.app.routes

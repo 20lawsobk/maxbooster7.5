@@ -219,6 +219,16 @@ async function processAutonomousJob(job: Job): Promise<void> {
       await autonomousService?.runPeriodicAnalytics();
       break;
     }
+    case "social-analytics-agent-dispatch": {
+      const { enqueueDueSocialAnalytics } = await import(
+        "./socialAnalyticsCollectionAgent.js"
+      );
+      const result = await enqueueDueSocialAnalytics();
+      logger.info(
+        `[SocialAnalyticsAgent] dispatched queued=${result.queued} deferred=${result.deferred} expiredDeleted=${result.expiredDeleted}`,
+      );
+      break;
+    }
     case "metrics-persist": {
       const { autonomousService } = await import("./autonomousService.js");
       await autonomousService?.persistMetricsToCache();
@@ -407,6 +417,7 @@ function createAutonomousWorker(): Worker {
 const REPEATABLE_JOBS = [
   { name: "content-dispatch", every: 60_000 },
   { name: "analytics", every: 3_600_000 },
+  { name: "social-analytics-agent-dispatch", every: 3_600_000 },
   { name: "metrics-persist", every: 60_000 },
   { name: "prune-system-logs", every: 3_600_000 },
   { name: "prune-audit-log", every: 86_400_000 },

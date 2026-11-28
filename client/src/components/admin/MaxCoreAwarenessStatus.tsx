@@ -52,6 +52,17 @@ type AwarenessStatus = {
   source_reviews: ReviewInventory;
 };
 
+type ConnectedSocialRefresh = {
+  metricsStatus: Array<{ platform: string; status: string }>;
+  mentionsStatus: Array<{ platform: string; status: string }>;
+  ingested: {
+    metricPlatforms: number;
+    mentions: number;
+    excludedMentionsUnverified: number;
+    expiresAt: number;
+  };
+};
+
 type ReviewItem = {
   id: string;
   kind: "adapter" | "record";
@@ -221,6 +232,43 @@ async function getAwarenessStatus(): Promise<AwarenessStatus> {
   return parseAwarenessStatus(await response.json());
 }
 
+function parseConnectedSocialRefresh(value: unknown): ConnectedSocialRefresh {
+  if (
+    !isRecord(value) ||
+    value.success !== true ||
+    !Array.isArray(value.metricsStatus) ||
+    !Array.isArray(value.mentionsStatus) ||
+    !isRecord(value.ingested)
+  ) {
+    throw new Error("MaxCore returned an invalid connected-account refresh response.");
+  }
+  const parseSource = (source: unknown) => {
+    if (
+      !isRecord(source) ||
+      typeof source.platform !== "string" ||
+      typeof source.status !== "string"
+    ) {
+      throw new Error("MaxCore returned an invalid connected-account source status.");
+    }
+    return { platform: source.platform, status: source.status };
+  };
+  const { metricPlatforms, mentions, excludedMentionsUnverified, expiresAt } =
+    value.ingested;
+  if (
+    typeof metricPlatforms !== "number" ||
+    typeof mentions !== "number" ||
+    typeof excludedMentionsUnverified !== "number" ||
+    typeof expiresAt !== "number"
+  ) {
+    throw new Error("MaxCore returned incomplete connected-account refresh counts.");
+  }
+  return {
+    metricsStatus: value.metricsStatus.map(parseSource),
+    mentionsStatus: value.mentionsStatus.map(parseSource),
+    ingested: { metricPlatforms, mentions, excludedMentionsUnverified, expiresAt },
+  };
+}
+
 export function MaxCoreAwarenessStatus() {
   const queryClient = useQueryClient();
   const [reviewMessage, setReviewMessage] = useState("");
@@ -260,6 +308,38 @@ export function MaxCoreAwarenessStatus() {
       });
     },
   });
+  const refreshConnectedSocial = useMutation({
+    mutationFn: async () => {
+      const csrfToken = getCsrfTokenFromCookie();
+      const response = await fetch(
+        "/api/admin/maxcore/awareness/connected-social/refresh",
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+            ...(csrfToken ? { "x-csrf-token": csrfToken } : {}),
+          },
+          body: "{}",
+        },
+      );
+      const body: unknown = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(
+          response.status === 401 || response.status === 403
+            ? "Administrator authentication and two-factor verification are required."
+            : "Connected-account refresh failed; check the platform statuses and MaxCore availability.",
+        );
+      }
+      return parseConnectedSocialRefresh(body);
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ["/api/awareness/unified/admin/source-status"],
+      });
+    },
+  });
 
   return (
     <Card data-testid="maxcore-awareness-status">
@@ -273,22 +353,73 @@ export function MaxCoreAwarenessStatus() {
             grant permission to crawl or train on content.
           </p>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => void query.refetch()}
-          disabled={query.isFetching}
-          aria-label="Refresh MaxCore source status"
-        >
-          <RefreshCw
-            className={`mr-2 h-4 w-4 ${query.isFetching ? "animate-spin" : ""}`}
-            aria-hidden="true"
-          />
-          Refresh
-        </Button>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void query.refetch()}
+            disabled={query.isFetching}
+            aria-label="Refresh MaxCore source status"
+          >
+            <RefreshCw
+              className={`mr-2 h-4 w-4 ${query.isFetching ? "animate-spin" : ""}`}
+              aria-hidden="true"
+            />
+            Refresh
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => refreshConnectedSocial.mutate()}
+            disabled={refreshConnectedSocial.isPending}
+            aria-label="Sync connected social account metrics to MaxCore"
+          >
+            <RefreshCw
+              className={`mr-2 h-4 w-4 ${refreshConnectedSocial.isPending ? "animate-spin" : ""}`}
+              aria-hidden="true"
+            />
+            Sync account metrics
+          </Button>
+        </div>
       </CardHeader>
       <CardContent className="space-y-4">
+        {refreshConnectedSocial.error ? (
+          <Alert variant="destructive" role="alert">
+            <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+            <AlertDescription>
+              {refreshConnectedSocial.error instanceof Error
+                ? refreshConnectedSocial.error.message
+                : "Connected-account refresh failed."}
+            </AlertDescription>
+          </Alert>
+        ) : null}
+        {refreshConnectedSocial.data ? (
+          <Alert role="status">
+            <AlertDescription>
+              Synced metrics from {refreshConnectedSocial.data.ingested.metricPlatforms} platform(s);
+              {` ${refreshConnectedSocial.data.ingested.mentions} `}public mentions were included.
+              {` ${refreshConnectedSocial.data.ingested.excludedMentionsUnverified} `}mentions were
+              withheld because public visibility could not be verified. Unverified mention feeds
+              are not queried. This refresh expires{" "}
+              {displayTime(refreshConnectedSocial.data.ingested.expiresAt)}. No profile fields are
+              stored by this awareness refresh.
+              <div className="mt-2 flex flex-wrap gap-2">
+                {refreshConnectedSocial.data.metricsStatus.map(({ platform, status }) => (
+                  <Badge key={platform} variant={status === "synced" ? "default" : "secondary"}>
+                    {platform}: {status}
+                  </Badge>
+                ))}
+                {refreshConnectedSocial.data.mentionsStatus.map(({ platform, status }) => (
+                  <Badge key={`mentions-${platform}`} variant="secondary">
+                    {platform} mentions: {status}
+                  </Badge>
+                ))}
+              </div>
+            </AlertDescription>
+          </Alert>
+        ) : null}
         {query.isLoading ? (
           <p role="status" className="text-sm text-muted-foreground">
             Loading source status…

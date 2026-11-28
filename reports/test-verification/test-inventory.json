@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "abc79dad3dfdf936f5669585ee1336785632dab2",
-  "workingTreeInputDigest": "e2f5ab3fb949d60e43b3f2e6156a11e36adb475e0f77165835c517660b27bdac",
+  "sourceRevision": "df6e27b087bbfad987c7938267533d9f03522c2b",
+  "workingTreeInputDigest": "cec750420c3f066ffc7d6aa10aa27936f05c4e5b38133cf004b59be44ee617e4",
   "scope": "Canonical first-party tracked tests, operational acceptance scripts, test support and newly added testing runners; not runtime execution evidence",
   "caseEnumeration": "Literal source labels only, not a count of runtime test cases or coverage percentage",
   "counts": {
-    "canonicalTestFiles": 1681,
-    "supportSourceFiles": 206,
+    "canonicalTestFiles": 1698,
+    "supportSourceFiles": 209,
     "retainedSnapshotFiles": 220,
     "nonExecutableSupportFiles": 28,
     "byGroup": {
       "commerce": 22,
       "integration-browser": 11,
-      "manual-destructive-provider": 59,
-      "python": 376,
-      "root-node": 386,
-      "root-unit": 818,
-      "runner-support": 206,
+      "manual-destructive-provider": 60,
+      "python": 381,
+      "root-node": 391,
+      "root-unit": 824,
+      "runner-support": 209,
       "subsystems": 9
     }
   },
@@ -5866,7 +5866,7 @@
     },
     {
       "path": ".task123-publishing-candidate/reports/aso/pr-reconciliation/pr-211-head/tests/admin-account-parity.test.ts",
-      "sha256": "6f45e37f39751c46f066beeaff3db87ba0eab43a6c9530fbc19b0697e9e49c2c",
+      "sha256": "07af11841dc0189cee82db1360f34b86dee86841ec0830b853537172184a0cdd",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -5901,7 +5901,7 @@
     },
     {
       "path": ".task123-publishing-candidate/reports/aso/pr-reconciliation/pr-211-head/tests/content-analysis-entitlement.test.ts",
-      "sha256": "9876fcc3dcc516eb47d40374926460502d2a93130d46d17b00bc3d109ff74bfc",
+      "sha256": "69907466bf7002ef39e59d3e255d5734e899307244139bc3da6f0b2607d4adea",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -8635,7 +8635,7 @@
     },
     {
       "path": ".task123-publishing-candidate/reports/platform-evidence/2026-10-28-case-identity-repair-candidate/baseline-source/tests/unit/subscriptionCheckout.test.ts",
-      "sha256": "3e18dff432215b587e17438f6bc4df47470ec6f23964ff2b1a3d38cfc2df8b4a",
+      "sha256": "c2969e627b8622e7ee63159f942d7e0dbdbdff9e8b675468a65d7dba9e9564c1",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -8983,7 +8983,7 @@
     },
     {
       "path": ".task123-publishing-candidate/reports/platform-evidence/2026-10-28-case-identity-repair-candidate/proposed/tests/unit/subscriptionCheckout.test.ts",
-      "sha256": "5eb3f59466a40e4423ce77a165704eb82943ea4ab1ab5f0f396a82137a4e6db5",
+      "sha256": "0dab276e7add97f5570e2ffde98d1ed1894ce1fd3360ec34b03c8a2d5f563e97",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -9034,7 +9034,7 @@
     },
     {
       "path": ".task123-publishing-candidate/reports/platform-evidence/2026-10-29-access-policy-candidate/tests/billing-lifecycle.test.ts",
-      "sha256": "b2dbe3b7c35982649dbaa513d06c6601e8bda3924dcfe3b8fa8e292a51a39421",
+      "sha256": "7f4bf2559436f5c39cbfab8bb4358cdc9babe605a7622a2f695e169342cb1bfd",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -9068,7 +9068,7 @@
     },
     {
       "path": ".task123-publishing-candidate/reports/platform-evidence/2026-10-29-access-policy-candidate/tests/file-management.test.ts",
-      "sha256": "fa745d1c3d803967c4594c7b672ff9990d8d825834fb31d58405fd609805c392",
+      "sha256": "884cf5a4f6b714874c511df49e9c5ee3035c0cdd087d70c39e8a93d2133e5d2c",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -9581,7 +9581,7 @@
     },
     {
       "path": ".task123-publishing-candidate/server/logSanitizer.test.ts",
-      "sha256": "883d916abaf9c504364ffc9f87bcb0911d4445ea5d64173ac285d34180af587d",
+      "sha256": "382c37b5678e0e2a66e7af999f40efe5c238715dcfd9214595e1299ea3dd8c7b",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -10833,7 +10833,7 @@
     },
     {
       "path": ".task123-publishing-candidate/tests/admin-account-parity.test.ts",
-      "sha256": "6a276003e7388d3eca6c68783d817eeca30b2956de072d21cf1fa1d511bdbf73",
+      "sha256": "121136883c5488b63d250e34ad84b7937e6593c24f94bdcd213849a72a94ae9b",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -10924,7 +10924,7 @@
     },
     {
       "path": ".task123-publishing-candidate/tests/ai-analytics-integration.test.ts",
-      "sha256": "85448e877fe126fb9a195b3c542d053c674dd3cab66e77efa9ae904eacc11aa3",
+      "sha256": "ce00b3fff3053902ddd17247571dfe750dd05e8b62b1395e50f68b5ef1693eb7",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -11112,7 +11112,7 @@
     },
     {
       "path": ".task123-publishing-candidate/tests/auth-2fa.test.ts",
-      "sha256": "8154915e4a7b7cdbdd04b70e313c33edd510296c69c3437e4c184a8fed60f950",
+      "sha256": "3b3253a7cc17cf2c31bd2e2b622d51fa82a6b4e034f43229719e63e4fed55fdd",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -11149,7 +11149,7 @@
     },
     {
       "path": ".task123-publishing-candidate/tests/auth-flows.test.ts",
-      "sha256": "780b02ce0102c1ff016c2682938c4620833df1ec439dac431a7e01bd2b9edb18",
+      "sha256": "73b2b4adca3ec86209c2f3995a141472dd2d0fee6c390c60337de8196594be19",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -11257,7 +11257,7 @@
     },
     {
       "path": ".task123-publishing-candidate/tests/billing-lifecycle.test.ts",
-      "sha256": "b2dbe3b7c35982649dbaa513d06c6601e8bda3924dcfe3b8fa8e292a51a39421",
+      "sha256": "7f4bf2559436f5c39cbfab8bb4358cdc9babe605a7622a2f695e169342cb1bfd",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -11607,7 +11607,7 @@
     },
     {
       "path": ".task123-publishing-candidate/tests/content-analysis-entitlement.test.ts",
-      "sha256": "9876fcc3dcc516eb47d40374926460502d2a93130d46d17b00bc3d109ff74bfc",
+      "sha256": "69907466bf7002ef39e59d3e255d5734e899307244139bc3da6f0b2607d4adea",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -11917,7 +11917,7 @@
     },
     {
       "path": ".task123-publishing-candidate/tests/critical-paths.test.ts",
-      "sha256": "822daa3fe77125760fafe4c470f2a8e77c85c5cd7207db3576bb6b04ef436815",
+      "sha256": "fa1649d0233bfcb3afdc7d396336e1bce56d227bfb997fd71a80cc135dab85a2",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -12486,7 +12486,7 @@
     },
     {
       "path": ".task123-publishing-candidate/tests/direct-upload.test.ts",
-      "sha256": "dffb53dbdfea5a75c7cd9e6feeb1fbc29a5e9d156570329d8c439dfa7f27c10c",
+      "sha256": "d0a46b013aa44648165ae2b09c4433339265a3a922d05ceb52ef8cd444d9ba28",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -12803,7 +12803,7 @@
     },
     {
       "path": ".task123-publishing-candidate/tests/fabric-root-storage-postgres.test.mjs",
-      "sha256": "cf6f225292aaf7b8aea84436599c16ec01d7fdbd7b3edeaf43a393f2174e25cc",
+      "sha256": "0618135ab7e7a66ae5972bc6e0aaa8a9a4708e0e8a85d134a2ab199fb08cdf00",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -12843,7 +12843,7 @@
     },
     {
       "path": ".task123-publishing-candidate/tests/feature-catalog-production.test.ts",
-      "sha256": "6564177a6f09af587cb8d474d801ff6b05001445b2b547d89960a32ae5e83f3c",
+      "sha256": "901991c322201542d9df3677ad691c59b91114c6d3640a03f6bb2962c758be1e",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -12901,7 +12901,7 @@
     },
     {
       "path": ".task123-publishing-candidate/tests/feature-marketplace-distribution.test.ts",
-      "sha256": "58f7ffa2e3f04fe4efa912942c9b9b3e328fc5b9fa7a4a046f056b994b4066fd",
+      "sha256": "acd8690ecc9faf889af541e5e0dac0727f237ca625056cf7cbb35cfc138e6a66",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -12971,7 +12971,7 @@
     },
     {
       "path": ".task123-publishing-candidate/tests/feature-press-pitching-ar.test.ts",
-      "sha256": "b29f91664c5473fcb096b8771aae193a92d32d8f5dfb025e77a194e7ee8886dc",
+      "sha256": "370cf31258cdb4cad861f892452cbd69c92f5e8a18fcec497ab92deab878d4da",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -13033,7 +13033,7 @@
     },
     {
       "path": ".task123-publishing-candidate/tests/feature-revenue-merch.test.ts",
-      "sha256": "924f087eb8359799a5cd880087e7cd737eed5caaa86913dc76011b9ed38cc2f7",
+      "sha256": "0bdb6816ff4594014d82db8f04c82a4280fa18d871c8bc335d37b2984939204a",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -13097,7 +13097,7 @@
     },
     {
       "path": ".task123-publishing-candidate/tests/feature-storefront-dns.test.ts",
-      "sha256": "2831eb5748f4a2de2098c06881fabaa37c24d09f0078b6aa630cf83d992b645c",
+      "sha256": "1dd58fc1c329e02603a14592fb1c7a128ccb316758ba0887762d6b665e4c737f",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -13158,7 +13158,7 @@
     },
     {
       "path": ".task123-publishing-candidate/tests/file-management.test.ts",
-      "sha256": "fa745d1c3d803967c4594c7b672ff9990d8d825834fb31d58405fd609805c392",
+      "sha256": "884cf5a4f6b714874c511df49e9c5ee3035c0cdd087d70c39e8a93d2133e5d2c",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -14318,7 +14318,7 @@
     },
     {
       "path": ".task123-publishing-candidate/tests/p0-verification.ts",
-      "sha256": "d00af971e8f9b4ae526820197b310c083e953f3634dfa2057e232ede00976d4d",
+      "sha256": "0b71c67f8076f7f870793f5142f6b22d837e59517ab2b37bf7d4b8023e68694f",
       "category": "test",
       "group": "root-node",
       "runner": "tsx",
@@ -14336,7 +14336,7 @@
     },
     {
       "path": ".task123-publishing-candidate/tests/paid-user-e2e.test.ts",
-      "sha256": "26578fd010a861800fdf1ba6844308f27250a66430699df9029e5468f7bea118",
+      "sha256": "cb646bb27bae63eaea63785fcb8165bcccaa596de18aa1ada89b6a75f4a19f4a",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -14991,7 +14991,7 @@
     },
     {
       "path": ".task123-publishing-candidate/tests/payment-processing/outbound-services-webhooks.mjs",
-      "sha256": "62611f6919a0aef4467c08afd20f7c4c95e2fa479681d2b59ba5cd9117799069",
+      "sha256": "15f338812718b02205e25696d1ef063cb4b0bb60b5c4700ce69852c4161cd37e",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -15038,7 +15038,7 @@
     },
     {
       "path": ".task123-publishing-candidate/tests/payment-processing/outbound-stripe-test-transport.test.mjs",
-      "sha256": "747dd664b50d4d1cca487311e7a0a53281ad4b97a9155fb50b93d3eee8b3def4",
+      "sha256": "803f4dc4adbfdbb927c451560be9af2f94aaec1353b74d3db84337ade303cf15",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -15428,7 +15428,7 @@
     },
     {
       "path": ".task123-publishing-candidate/tests/private-admin-http.test.ts",
-      "sha256": "067c00dbebacb9ed05c368f9db78841755b5b0dbe98fc832446918ae2e92d8dd",
+      "sha256": "94072366a9bd718c4392025bedb17a607d0fe52ebfd5b9c7518fb34343898785",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -16069,7 +16069,7 @@
     },
     {
       "path": ".task123-publishing-candidate/tests/security-hardening.test.ts",
-      "sha256": "940d94e94ac8cbbbf66f05d667d2cf29ef034f5f569c01d7f9dfe95b57e61e62",
+      "sha256": "b1fd59a6b49ac69359e1f4f182633bb5a22a789895a6b6aa48a53c1ea29c6e17",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -20292,7 +20292,7 @@
     },
     {
       "path": ".task123-publishing-candidate/tests/unit/generation-reliability-gate.test.mjs",
-      "sha256": "09e9b6641da9104a8931f2a1712407eeff7eab294cea7a5e88f63bf7adc37676",
+      "sha256": "9d232b0d495d02434925f220e63c9ad12d3d210f86b169bff56c1c62e1ab065c",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -24040,7 +24040,7 @@
     },
     {
       "path": ".task123-publishing-candidate/tests/unit/schema-validators.test.ts",
-      "sha256": "49e830b8f6f5371b9781617f459071cebbe4833ce091f8734ebad4d724b1f070",
+      "sha256": "0fc3e68d519a036773d7fb1dfca3138c9f425e6bd59413d898ad99c29e8d959b",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -24967,7 +24967,7 @@
     },
     {
       "path": ".task123-publishing-candidate/tests/unit/stripe-credentials.test.ts",
-      "sha256": "9f381a064a047091d44a0a5958b311b81ab89b5e2aaccfd4b63f9696f059121d",
+      "sha256": "5af739ee2df648ca3d44b04c25f1a35d52427bd1caf3c8d2e2da69ea040c3389",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -25309,7 +25309,7 @@
     },
     {
       "path": ".task123-publishing-candidate/tests/unit/subscriptionCheckout.test.ts",
-      "sha256": "5eb3f59466a40e4423ce77a165704eb82943ea4ab1ab5f0f396a82137a4e6db5",
+      "sha256": "0dab276e7add97f5570e2ffde98d1ed1894ce1fd3360ec34b03c8a2d5f563e97",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -26465,6 +26465,36 @@
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
     {
+      "path": "external/maxcore/artifacts/ai-training-server/ai_model/awareness/test_connected_account_context.py",
+      "sha256": "526105bcb7d19ea3d5740d4f988eed3e10806fdb7f0b45c232ad9fa9245c6d02",
+      "category": "test",
+      "group": "python",
+      "runner": "isolated-python",
+      "cwd": ".",
+      "command": "python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/awareness/test_connected_account_context.py",
+      "prerequisites": [
+        "Python environment with the repository's locked runtime and pytest",
+        "See python.md for isolated PYTHONPATH/state and optional native dependencies"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "ConnectedAccountContextTests.test_validates_and_canonicalizes_admin_oauth_data; ConnectedAccountContextTests.test_rejects_fields_that_could_smuggle_identity_or_authorization_claims",
+      "caseTitles": [
+        "ConnectedAccountContextTests.test_validates_and_canonicalizes_admin_oauth_data",
+        "ConnectedAccountContextTests.test_rejects_fields_that_could_smuggle_identity_or_authorization_claims",
+        "ConnectedAccountContextTests.test_rejects_unapproved_origin_and_platform_mismatch",
+        "ConnectedAccountContextTests.test_rejects_mentions_without_explicit_public_visibility",
+        "ConnectedAccountContextTests.test_rejects_expired_context_and_stale_mentions",
+        "ConnectedAccountContextTests.test_context_labels_platform_api_text_as_untrusted_and_never_training",
+        "ConnectedAccountContextTests.test_engine_stores_and_reads_only_validated_short_lived_context",
+        "ConnectedAccountContextTests.test_empty_context_clears_old_source_data",
+        "ConnectedAccountContextTests.test_storage_write_failure_is_a_redacted_availability_error",
+        "ConnectedAccountContextTests.test_pdim_writer_uses_namespaced_one_hour_ttl",
+        "ConnectedAccountContextTests.test_admin_ingest_route_validates_and_stores_context"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
       "path": "external/maxcore/artifacts/ai-training-server/ai_model/awareness/test_engine.py",
       "sha256": "76aa059985dd2a636cd5c1630138feae51b82e4427c61f3e7b35198b76a9af87",
       "category": "test",
@@ -26571,7 +26601,7 @@
     },
     {
       "path": "external/maxcore/artifacts/ai-training-server/ai_model/awareness/test_platform_discovery.py",
-      "sha256": "beee03adc94fbcb1ffb069f2289d3ae57601e58f7affc3a7e8111aed43f12d88",
+      "sha256": "00438c0f38e33ed861862f6d49980e208ba3e61a749238e7461d807f079300ef",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -28023,7 +28053,7 @@
     },
     {
       "path": "external/maxcore/artifacts/ai-training-server/ai_model/video/test_duration_contract.py",
-      "sha256": "d9dd792c1cc915848410d21e846e70c2dceead80d8fdedf0341922913d5a2ec5",
+      "sha256": "40f67fe5e0afcbe3942b63da89aed1d6c9cb0c289d309ae21c2eb573e1b88630",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -28420,7 +28450,7 @@
     },
     {
       "path": "external/maxcore/artifacts/ai-training-server/tests/test_autopilot_feedback_ingestion.py",
-      "sha256": "c8725865557d2fb4347ae89837a81da0ebf949d7fe3ef3d0d6bceeb9a9b8afc9",
+      "sha256": "572cd1f65f195d9841de2939c2feaf735248fb4dedd90d7a41b6ee63a4170cab",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -28888,7 +28918,7 @@
     },
     {
       "path": "external/maxcore/artifacts/ai-training-server/tests/test_documented_stack_restore.py",
-      "sha256": "3a0deae7a638d65266274be3b688c8e684dbb5263ba9cc2d5d5f6977f419f30d",
+      "sha256": "4aafa140738e620ed49fc5949f940fde5ddf90f14ff368ee461e643377f2b496",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -29277,7 +29307,7 @@
     },
     {
       "path": "external/maxcore/artifacts/ai-training-server/tests/test_live_serving.py",
-      "sha256": "fc260602b7f7f910c44d6c2622c3f4c3048bcb98e05e0f9f3db774b16f5b2aa0",
+      "sha256": "7d336d25dcdf0bdfbb80d00a98d112cd5e14977cba448ab251244304a857343d",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -29293,6 +29323,7 @@
       "caseTitles": [
         "LiveServingTests.test_fresh_observations_train_but_cannot_promote_themselves",
         "LiveServingTests.test_internal_owner_and_simulation_source_uses_existing_candidate_worker",
+        "LiveServingTests.test_internal_source_is_not_rebuilt_during_training_cooldown",
         "LiveServingTests.test_awareness_use_wakes_the_existing_worker_with_bounded_coalescing",
         "LiveServingTests.test_recovered_training_and_selection_clear_previous_error_labels",
         "LiveServingTests.test_selected_release_activates_even_while_training_is_on_cooldown",
@@ -29528,7 +29559,7 @@
     },
     {
       "path": "external/maxcore/artifacts/ai-training-server/tests/test_native_awareness_cascade.py",
-      "sha256": "9c7cd109e445d0d37fae56a1ed925230e6e0362539b4972c6a929c865c856c29",
+      "sha256": "c200d893704a8391681a3c3ad2f61945a6952ef8bb0d4ab64aa688e4a58c9c5f",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -29606,7 +29637,7 @@
     },
     {
       "path": "external/maxcore/artifacts/ai-training-server/tests/test_platform_awareness_wiring.py",
-      "sha256": "e0496baa9ed1d59df7fbc531ec2ae4946da97dfe3f8ce7eb355ede42eb731c56",
+      "sha256": "cad85208d1d1fd28f2dcaeb1e937b85ae91fc97c3c8bb856ee9c735d303bbc9d",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -29618,10 +29649,15 @@
       ],
       "risks": [],
       "status": "execution_not_inferred_from_inventory",
-      "purpose": "test_api_content_awareness_bus_contains_shared_platform_profile_once; test_awareness_bus_rejects_platforms_outside_the_closed_set",
+      "purpose": "PlatformAwarenessWiringTests.test_api_content_awareness_bus_contains_shared_platform_profile_once; PlatformAwarenessWiringTests.test_media_optimization_profile_covers_every_configured_social_platform",
       "caseTitles": [
-        "test_api_content_awareness_bus_contains_shared_platform_profile_once",
-        "test_awareness_bus_rejects_platforms_outside_the_closed_set"
+        "PlatformAwarenessWiringTests.test_api_content_awareness_bus_contains_shared_platform_profile_once",
+        "PlatformAwarenessWiringTests.test_media_optimization_profile_covers_every_configured_social_platform",
+        "PlatformAwarenessWiringTests.test_media_profile_is_idempotent_and_accepts_platform_aliases",
+        "PlatformAwarenessWiringTests.test_non_social_targets_keep_existing_awareness",
+        "PlatformAwarenessWiringTests.test_awareness_bus_rejects_platforms_outside_the_closed_set",
+        "PlatformAwarenessWiringTests.test_media_generation_routes_apply_effective_platform_awareness",
+        "PlatformAwarenessWiringTests.test_audio_and_video_job_poll_responses_expose_profile_revision"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
@@ -29675,7 +29711,7 @@
     },
     {
       "path": "external/maxcore/artifacts/ai-training-server/tests/test_public_peak_curriculum.py",
-      "sha256": "6a4ab129bc09ca6d6491ce21bbda93b85c5f7f495586d55c9eaa4f82f18e9098",
+      "sha256": "08f72b8421fd87b434c8e04a7e8a24f99fccfc041282553472dba86a189a8720",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -29803,7 +29839,7 @@
     },
     {
       "path": "external/maxcore/artifacts/ai-training-server/tests/test_smoke_load.py",
-      "sha256": "a020813b6dd81827fd903f7d97d1a79985577a17d51128bc49d5ca370bea30f1",
+      "sha256": "9208e27373622ee522bf6c5d28714210753a8efb892a60d44854ac54b1962117",
       "category": "test",
       "group": "manual-destructive-provider",
       "runner": "isolated-python",
@@ -29818,8 +29854,39 @@
         "Long-running load, failure injection or benchmark; use only a disposable target with explicitly bounded settings"
       ],
       "status": "execution_not_inferred_from_inventory",
-      "purpose": "Smoke load test \u2014 Digital GPU (HyperGPU) edition Target: 90,000,000 unique requests \u2014 100% success, GPU confirmed on every generation wave, throughput sampled and projected to 90M scale.",
+      "purpose": "Smoke load test \u2014 Digital GPU (HyperGPU) edition Target: 90,000,000 unique requests \u2014 bounded HTTP samples, GPU counter evidence for every generation wave, and throughput projected to 90M scale.",
       "caseTitles": [],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
+      "path": "external/maxcore/artifacts/ai-training-server/tests/test_smoke_load_contract.py",
+      "sha256": "10cad5c6aae3af50b23c626e4554d3f9684d43135c02d847f92e38e770170dce",
+      "category": "test",
+      "group": "manual-destructive-provider",
+      "runner": "isolated-python",
+      "cwd": ".",
+      "command": "python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_smoke_load_contract.py",
+      "prerequisites": [
+        "Python environment with the repository's locked runtime and pytest",
+        "See python.md for isolated PYTHONPATH/state and optional native dependencies"
+      ],
+      "risks": [
+        "Long-running load, failure injection or benchmark; use only a disposable target with explicitly bounded settings"
+      ],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "test_all_required_evidence_passes; test_request_count_mismatch_fails_closed",
+      "caseTitles": [
+        "test_all_required_evidence_passes",
+        "test_request_count_mismatch_fails_closed",
+        "test_missing_gpu_counter_fails_closed",
+        "test_zero_gpu_delta_fails_closed",
+        "test_no_gpu_checked_generation_waves_fails_closed",
+        "test_missing_required_generation_wave_fails_closed",
+        "test_missing_or_low_quality_samples_fail_closed",
+        "test_content_coalescer_must_pass",
+        "test_audio_must_submit_coalesce_and_complete",
+        "test_only_transient_gate_busy_503_is_retried"
+      ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
     {
@@ -30330,7 +30397,7 @@
     },
     {
       "path": "scripts/readiness-assembled-acceptance.mjs",
-      "sha256": "6a12fc6d8348b806bea8b636239b4fbc44a752fcde1b4bad05bbb7a54ff3db51",
+      "sha256": "f85e2b2ac8b32bf8fe44faf9932fc5dba81ae9b3dfef89867ec95f10056e32ac",
       "category": "test",
       "group": "manual-destructive-provider",
       "runner": "node",
@@ -30350,7 +30417,7 @@
     },
     {
       "path": "scripts/readiness-container-acceptance.mjs",
-      "sha256": "92d6ac58864200a56e8210d060e6594b18ec4a3cb37a65462b6e355d2b9e7d06",
+      "sha256": "fc3eeb8818173be7483ed8f7c4c1c0a1e78c9987229fd49601fcc513f133b1b3",
       "category": "test",
       "group": "manual-destructive-provider",
       "runner": "node",
@@ -30556,6 +30623,23 @@
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
     {
+      "path": "scripts/testing/check-npm-audit-report.mjs",
+      "sha256": "3237533eb9ea75a76254893d45199be5dd86fb6e7fd7e002c8fdb83456f57397",
+      "category": "support",
+      "group": "runner-support",
+      "runner": "support",
+      "cwd": ".",
+      "command": null,
+      "prerequisites": [
+        "Invoked or imported by its owning test runner; do not run as a standalone test"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "check npm audit report",
+      "caseTitles": [],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
       "path": "scripts/testing/collect-node-coverage.mjs",
       "sha256": "ca30e613b7caea6b6eebe947bf2abe0753a07d9bb5ee3a416eabcbb941bc4123",
       "category": "support",
@@ -30574,7 +30658,7 @@
     },
     {
       "path": "scripts/testing/commerce-legacy-fixture.mjs",
-      "sha256": "30907a5cc8771b51613691690cfd6dea56e71f89c91ef516994434af21e05935",
+      "sha256": "53ca5913b886edb46eded0aff0d3086d633f0cde9c06a9f5d141c1ff9fd41e35",
       "category": "support",
       "group": "runner-support",
       "runner": "support",
@@ -30591,7 +30675,7 @@
     },
     {
       "path": "scripts/testing/common.py",
-      "sha256": "ff6facc4f9656f0651e01841ab686e3f147491242c2f7ff17e395e20f45d0b0e",
+      "sha256": "712f773f1b2c1e3f3f71909d7ca819d3dbc109e4613c988c5575b2e242b8e02e",
       "category": "support",
       "group": "runner-support",
       "runner": "support",
@@ -30659,7 +30743,7 @@
     },
     {
       "path": "scripts/testing/completion-learning.mjs",
-      "sha256": "78eeef60e8ce8971ce3f8b281b0c15cad909cfb3c5aa99c9ddc70581ce914a36",
+      "sha256": "8f0dd7138d4cda6204e414c880d4567dcefca7ba71e47241c2ac7bc7df3bf8a5",
       "category": "support",
       "group": "runner-support",
       "runner": "support",
@@ -30950,7 +31034,7 @@
     },
     {
       "path": "scripts/testing/integration-browser.mjs",
-      "sha256": "fad0f6685e1f30e4671cf65dbc8e00f082af72421b7e74e94d1cd0369a12ce8a",
+      "sha256": "1115d7fb7fbf1bea13f403a681a17853f34cf501711f21d0aafcfd1ac034f2cf",
       "category": "support",
       "group": "runner-support",
       "runner": "support",
@@ -31001,7 +31085,7 @@
     },
     {
       "path": "scripts/testing/page80-acceptance.mjs",
-      "sha256": "30c57ad9e7c758e16b0726a728792595b93999e39f09d49fea6c05778b073e9a",
+      "sha256": "bd54174ef4bced356bcda1f6db69f2246bd906f080c92b9cc90d587f9fe4d49d",
       "category": "support",
       "group": "runner-support",
       "runner": "support",
@@ -31137,7 +31221,7 @@
     },
     {
       "path": "scripts/testing/repository-verification.mjs",
-      "sha256": "f63cf86d18b1f3f645e4c57e5ad728273a077f5a0508769c1edd526c1c521481",
+      "sha256": "ce7d37e2e032931ef9a12efbe88b91fdfc7ca76c6da97454e093f92eaeaeb7a8",
       "category": "support",
       "group": "runner-support",
       "runner": "support",
@@ -31154,7 +31238,7 @@
     },
     {
       "path": "scripts/testing/review-staged.mjs",
-      "sha256": "c03bd074cb2afdd41c7f67cd701d4bfe609ccb39bd1ea613bb2d3668b34bb84a",
+      "sha256": "a93c67b47ea4676abaaca936cd89bb24be1b53c13c2c444dcf5b7a7670a30244",
       "category": "support",
       "group": "runner-support",
       "runner": "support",
@@ -31166,6 +31250,40 @@
       "risks": [],
       "status": "execution_not_inferred_from_inventory",
       "purpose": "review staged",
+      "caseTitles": [],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
+      "path": "scripts/testing/rule-based-code-audit.mjs",
+      "sha256": "b9862f8da05bd9a6e83f75097d008719410f13e34529e2badf6f0da71ec12de9",
+      "category": "support",
+      "group": "runner-support",
+      "runner": "support",
+      "cwd": ".",
+      "command": null,
+      "prerequisites": [
+        "Invoked or imported by its owning test runner; do not run as a standalone test"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "rule based code audit",
+      "caseTitles": [],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
+      "path": "scripts/testing/run-act-unprivileged.sh",
+      "sha256": "88cdfdc7e602d69f2310e3f17c117379a5e0e207aaf346f5863d5c8484a1cf3b",
+      "category": "support",
+      "group": "runner-support",
+      "runner": "support",
+      "cwd": ".",
+      "command": null,
+      "prerequisites": [
+        "Invoked or imported by its owning test runner; do not run as a standalone test"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "run act unprivileged",
       "caseTitles": [],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
@@ -31273,7 +31391,7 @@
     },
     {
       "path": "scripts/testing/run-python-suites.py",
-      "sha256": "2c22a2719d4bcd73bda1941041cf99d3efb52d9026a2d262febaa83db7cdf6bd",
+      "sha256": "b269a3f3164b3359a9643594ba94eaa2598467af085ccfb0546f1e056afe0acd",
       "category": "support",
       "group": "runner-support",
       "runner": "support",
@@ -31344,7 +31462,7 @@
     },
     {
       "path": "server/logSanitizer.test.ts",
-      "sha256": "883d916abaf9c504364ffc9f87bcb0911d4445ea5d64173ac285d34180af587d",
+      "sha256": "382c37b5678e0e2a66e7af999f40efe5c238715dcfd9214595e1299ea3dd8c7b",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -31400,8 +31518,35 @@
       ]
     },
     {
+      "path": "server/realtime/__tests__/sessionAuth.test.ts",
+      "sha256": "8d8eefdfff5fce54ef68d3d51743eb316b4ad15c596ca8eb4d87579b87dc9f37",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts server/realtime/__tests__/sessionAuth.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "realtime session authentication; resolves the app's signed sessionId cookie through the authoritative store",
+      "caseTitles": [
+        "realtime session authentication",
+        "resolves the app's signed sessionId cookie through the authoritative store",
+        "accepts the authoritative session's structured passport identity",
+        "rejects unsigned, invalid-signature, malformed, and non-app cookies",
+        "fails closed when the store reports an expired, revoked, or unavailable session"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
       "path": "server/realtime/__tests__/studioCollabSync.test.ts",
-      "sha256": "346924db9dd8e5ee8d83aea00ac30f48b5877b636be44b04819ed2cc5f717efd",
+      "sha256": "8a5b8af333d686825f1458cb46d4b456078cee8d980106e96a2d8e52c1818731",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -31419,6 +31564,7 @@
         "subscribes before loading and applies updates received during the load",
         "shares one in-flight document load for simultaneous room connections",
         "revalidates bearer and session credentials for active connections",
+        "authenticates collaboration sockets through the configured app session store",
         "closes active collaboration sockets when project read access is revoked",
         "closes active media publishers when project write access is revoked"
       ],
@@ -31802,6 +31948,37 @@
       ]
     },
     {
+      "path": "server/services/__tests__/analyticsCollectionPolicy.test.ts",
+      "sha256": "5e1503fcd8203d4e986c66953244de1589506cfdb8e6620b6c18d28333578edc",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts server/services/__tests__/analyticsCollectionPolicy.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "analytics collection source policy; allows only an opted-in, registered, user-authorized official API",
+      "caseTitles": [
+        "analytics collection source policy",
+        "allows only an opted-in, registered, user-authorized official API",
+        "fails closed for unregistered, login-gated, private, or policy-unknown feeds",
+        "defers instead of retrying when a provider is rate-limiting",
+        "analytics collection normalization and cadence",
+        "keeps only finite, non-negative allowlisted metrics",
+        "uses the requested 12h, 24h, and 48h audience bands",
+        "derives growth and posting cadence only from two real snapshots",
+        "hashes account identifiers without exposing the input values"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
       "path": "server/services/__tests__/autopilotLearningService.test.ts",
       "sha256": "c9cf9bed8aaa82606109ca98ca2f5c0cf266c4391ba7e9a438e6379e9b763735",
       "category": "test",
@@ -31928,6 +32105,33 @@
         "collaboration room message contract",
         "trims valid messages before storage",
         "rejects blank, oversized, malformed, and unexpected input"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
+      "path": "server/services/__tests__/connectedSocialAwareness.test.ts",
+      "sha256": "e95b6c3a1936042b129aeb0a38fa30582bf092d5f8af45512e0312ebb207376c",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts server/services/__tests__/connectedSocialAwareness.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "connected admin social awareness; keeps only fresh provider metrics and maps app platform IDs to MaxCore IDs",
+      "caseTitles": [
+        "connected admin social awareness",
+        "keeps only fresh provider metrics and maps app platform IDs to MaxCore IDs",
+        "includes only supported recent API mentions and strips author identity",
+        "syncs only as the supplied admin user and posts the bounded payload to MaxCore",
+        "does not query mention feeds without an explicit public-only provider"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
       "configMembership": [
@@ -32384,6 +32588,61 @@
       ]
     },
     {
+      "path": "server/services/__tests__/socialAnalyticsCollectionAgent.test.ts",
+      "sha256": "2b5fdf6801f1c50bf00d44c4dbe5ecca1710eaf6ff5032ff0df7ef8e195d4191",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts server/services/__tests__/socialAnalyticsCollectionAgent.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "social analytics collection worker; does not call a provider when collection consent is disabled",
+      "caseTitles": [
+        "social analytics collection worker",
+        "does not call a provider when collection consent is disabled",
+        "persists a 429 hold without storing metrics or immediately retrying",
+        "stores only normalized counters and schedules the next read by audience size",
+        "does not persist a result if consent is withdrawn during collection",
+        "deletes stored snapshots and source state when consent is withdrawn"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
+      "path": "server/services/__tests__/socialSyncMetricsOnly.test.ts",
+      "sha256": "42f67891d9057f774c68558329bc88651d932c573e49a01a643f2748aec8f38e",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts server/services/__tests__/socialSyncMetricsOnly.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "social metrics-only sync; requests and returns only allowed metrics without persisting profile fields",
+      "caseTitles": [
+        "social metrics-only sync",
+        "requests and returns only allowed metrics without persisting profile fields",
+        "does not call LinkedIn endpoints for non-public connection-count data",
+        "halts further metric API calls on HTTP 429 and preserves Retry-After",
+        "does not start an official API request after collection consent is withdrawn"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
       "path": "server/services/__tests__/storageGeneratedMedia.test.ts",
       "sha256": "363e4b0e1a2ce883924a9fc9fa7d04efafd944f9c8c2987fa97aa7ea298ad3ab",
       "category": "test",
@@ -32639,7 +32898,7 @@
     },
     {
       "path": "server/services/commerce.isolated.test.mjs",
-      "sha256": "8724bce65bf7edc06e37d8432396c21006d65bfdbb8c9b93886debbed972f920",
+      "sha256": "0da4ef1c1c6228b31ff69a2fb93685c87d9ce807e9c5cbb82a74a19eecf3a0e0",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -32942,7 +33201,7 @@
     },
     {
       "path": "tests/admin-account-parity.test.ts",
-      "sha256": "6a276003e7388d3eca6c68783d817eeca30b2956de072d21cf1fa1d511bdbf73",
+      "sha256": "121136883c5488b63d250e34ad84b7937e6593c24f94bdcd213849a72a94ae9b",
       "category": "test",
       "group": "integration-browser",
       "runner": "vitest",
@@ -32984,7 +33243,7 @@
     },
     {
       "path": "tests/admin-governance-isolated.cjs",
-      "sha256": "eca9956de8bc8bf99bf113bd64e49d1842348effe6484950d8eb34a1db8fb386",
+      "sha256": "9391323263f1e7c5d6096bfdc53d2a0918c1fc2a8866225d6ca61a63c97f5354",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -33037,7 +33296,7 @@
     },
     {
       "path": "tests/ai-analytics-integration.test.ts",
-      "sha256": "85448e877fe126fb9a195b3c542d053c674dd3cab66e77efa9ae904eacc11aa3",
+      "sha256": "ce00b3fff3053902ddd17247571dfe750dd05e8b62b1395e50f68b5ef1693eb7",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -33255,7 +33514,7 @@
     },
     {
       "path": "tests/auth-2fa.test.ts",
-      "sha256": "8154915e4a7b7cdbdd04b70e313c33edd510296c69c3437e4c184a8fed60f950",
+      "sha256": "3b3253a7cc17cf2c31bd2e2b622d51fa82a6b4e034f43229719e63e4fed55fdd",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -33292,7 +33551,7 @@
     },
     {
       "path": "tests/auth-flows.test.ts",
-      "sha256": "780b02ce0102c1ff016c2682938c4620833df1ec439dac431a7e01bd2b9edb18",
+      "sha256": "73b2b4adca3ec86209c2f3995a141472dd2d0fee6c390c60337de8196594be19",
       "category": "test",
       "group": "integration-browser",
       "runner": "vitest",
@@ -33405,7 +33664,7 @@
     },
     {
       "path": "tests/billing-lifecycle.test.ts",
-      "sha256": "b2dbe3b7c35982649dbaa513d06c6601e8bda3924dcfe3b8fa8e292a51a39421",
+      "sha256": "7f4bf2559436f5c39cbfab8bb4358cdc9babe605a7622a2f695e169342cb1bfd",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -33479,7 +33738,7 @@
     },
     {
       "path": "tests/build-dependency-inputs.test.mjs",
-      "sha256": "4b56176533379ba90814b0b8c356ea773dec6c16be7f73c3b449602d03c982f4",
+      "sha256": "6dbf248d5df2b78bf7172e5ee9000375b936319def7c122285726c78d6588b26",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -33663,8 +33922,30 @@
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
     {
+      "path": "tests/check-migration-provenance.test.mjs",
+      "sha256": "6973a67942ab0e7e435a567c37edc0d45e45fa5801e170b5b521abdebbe7e602",
+      "category": "test",
+      "group": "root-node",
+      "runner": "node:test",
+      "cwd": ".",
+      "command": "python3 scripts/testing/run-node-suites.py --file tests/check-migration-provenance.test.mjs",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "migration inventory separates Drizzle from standalone SQL without asserting deployment; migration inventory fails when standalone SQL changes without an updated hash",
+      "caseTitles": [
+        "migration inventory separates Drizzle from standalone SQL without asserting deployment",
+        "migration inventory fails when standalone SQL changes without an updated hash",
+        "migration inventory fails for unclassified SQL and stale journal entries"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
       "path": "tests/closure-integrations-shared.cjs",
-      "sha256": "d84da5e5b6d7fd0dc7f68e63ed2bfc0436fe8cdda0c362bf62f98aae3a889a66",
+      "sha256": "19b32ab4bf8a127cedf51e8296340b224f1c9e52cf5409b62ed08d81792d9bd0",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -33731,6 +34012,26 @@
         "actual imported liveness permits only the observed operational ML gate",
         "missing runtime data, non-ML degradation and generic readiness exceptions fail closed",
         "healthy aggregate must agree with the actual model and awareness evidence"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
+      "path": "tests/collaboration-room-migration.test.mjs",
+      "sha256": "c9a5377993b278e88165673713b8db45d1b3ea016d860520f4159924d344ce16",
+      "category": "test",
+      "group": "root-node",
+      "runner": "node:test",
+      "cwd": ".",
+      "command": "python3 scripts/testing/run-node-suites.py --file tests/collaboration-room-migration.test.mjs",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "collaboration room migration creates constrained, durable room messages",
+      "caseTitles": [
+        "collaboration room migration creates constrained, durable room messages"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
@@ -33835,7 +34136,7 @@
     },
     {
       "path": "tests/completion-learning.test.mjs",
-      "sha256": "d928d0766ea80707fb0bd2b995a6c16bcdd216fed5d3617a06259c7c42e46814",
+      "sha256": "b87673a08998601fadaa5836ea007dbfd3aa4bf9cca6e11ccd1c58af3adc42be",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -33847,9 +34148,10 @@
       ],
       "risks": [],
       "status": "execution_not_inferred_from_inventory",
-      "purpose": "records repeated failures and produces source-bound proposals without raw output; records only fully verified completion plans as learned interventions",
+      "purpose": "records repeated failures and produces source-bound proposals without raw output; keeps Python inventory diagnostics non-gating in completion learning",
       "caseTitles": [
         "records repeated failures and produces source-bound proposals without raw output",
+        "keeps Python inventory diagnostics non-gating in completion learning",
         "records only fully verified completion plans as learned interventions",
         "rejects unsealed reports and refuses learning paths that escape the repository",
         "marks corrupted history degraded and keeps current findings visible",
@@ -34012,7 +34314,7 @@
     },
     {
       "path": "tests/content-analysis-entitlement.test.ts",
-      "sha256": "9876fcc3dcc516eb47d40374926460502d2a93130d46d17b00bc3d109ff74bfc",
+      "sha256": "69907466bf7002ef39e59d3e255d5734e899307244139bc3da6f0b2607d4adea",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -34332,7 +34634,7 @@
     },
     {
       "path": "tests/critical-paths.test.ts",
-      "sha256": "822daa3fe77125760fafe4c470f2a8e77c85c5cd7207db3576bb6b04ef436815",
+      "sha256": "6bf048d216023bf9e77d329b3b0f2b63a189addd5ffcc4422468a34d94ce11d2",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -34366,7 +34668,7 @@
         "should list user releases",
         "should get HyperFollow links",
         "4. Social Media Management",
-        "should schedule a post",
+        "requires a connected platform before scheduling publication",
         "should reject post without required fields",
         "should list user posts",
         "does not claim publication before a platform connection and provider confirmation",
@@ -34571,7 +34873,7 @@
     },
     {
       "path": "tests/deployment-assets-phase.test.mjs",
-      "sha256": "b63b5425e9f2e870323fcb0d97cef5f1039a03695c65bd497e156b1707a9ed85",
+      "sha256": "ba52d517aa3ad7d01d7bb5552ed2f394961c8e02220916a1e269255fe724014d",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -34655,7 +34957,7 @@
     },
     {
       "path": "tests/deployment-contracts.cjs",
-      "sha256": "e5c359a3bb4db5c403487078798cc33d6f8af42f48fcd9754180b0d535b43e30",
+      "sha256": "cc1e7c7b43912284cdc4a379ce5bf8360b706bd94d9dedb0e78f7bac6109372d",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -34678,6 +34980,7 @@
         "Python respects the interpreter selected at the critical restore barrier",
         "capsule restoration reuses only the matching generation and rejects corruption",
         "build verifies dependencies without fetching package managers; explicit synchronization is offline",
+        "bootstrap discovers pinned pnpm when its package manifest is not exported",
         "capsule --verify checks all build archives read-only and rejects corrupt bytes",
         "unknown capsule restore modes fail closed instead of restoring everything",
         "deployment finalization invokes read-only capsule verification"
@@ -34905,7 +35208,7 @@
     },
     {
       "path": "tests/direct-upload.test.ts",
-      "sha256": "dffb53dbdfea5a75c7cd9e6feeb1fbc29a5e9d156570329d8c439dfa7f27c10c",
+      "sha256": "d0a46b013aa44648165ae2b09c4433339265a3a922d05ceb52ef8cd444d9ba28",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -35226,7 +35529,7 @@
     },
     {
       "path": "tests/fabric-root-storage-postgres.test.mjs",
-      "sha256": "cf6f225292aaf7b8aea84436599c16ec01d7fdbd7b3edeaf43a393f2174e25cc",
+      "sha256": "0618135ab7e7a66ae5972bc6e0aaa8a9a4708e0e8a85d134a2ab199fb08cdf00",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -35266,7 +35569,7 @@
     },
     {
       "path": "tests/feature-catalog-production.test.ts",
-      "sha256": "6564177a6f09af587cb8d474d801ff6b05001445b2b547d89960a32ae5e83f3c",
+      "sha256": "901991c322201542d9df3677ad691c59b91114c6d3640a03f6bb2962c758be1e",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -35324,7 +35627,7 @@
     },
     {
       "path": "tests/feature-marketplace-distribution.test.ts",
-      "sha256": "58f7ffa2e3f04fe4efa912942c9b9b3e328fc5b9fa7a4a046f056b994b4066fd",
+      "sha256": "acd8690ecc9faf889af541e5e0dac0727f237ca625056cf7cbb35cfc138e6a66",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -35394,7 +35697,7 @@
     },
     {
       "path": "tests/feature-press-pitching-ar.test.ts",
-      "sha256": "b29f91664c5473fcb096b8771aae193a92d32d8f5dfb025e77a194e7ee8886dc",
+      "sha256": "370cf31258cdb4cad861f892452cbd69c92f5e8a18fcec497ab92deab878d4da",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -35456,7 +35759,7 @@
     },
     {
       "path": "tests/feature-revenue-merch.test.ts",
-      "sha256": "924f087eb8359799a5cd880087e7cd737eed5caaa86913dc76011b9ed38cc2f7",
+      "sha256": "0bdb6816ff4594014d82db8f04c82a4280fa18d871c8bc335d37b2984939204a",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -35520,7 +35823,7 @@
     },
     {
       "path": "tests/feature-storefront-dns.test.ts",
-      "sha256": "2831eb5748f4a2de2098c06881fabaa37c24d09f0078b6aa630cf83d992b645c",
+      "sha256": "1dd58fc1c329e02603a14592fb1c7a128ccb316758ba0887762d6b665e4c737f",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -35581,7 +35884,7 @@
     },
     {
       "path": "tests/file-management.test.ts",
-      "sha256": "fa745d1c3d803967c4594c7b672ff9990d8d825834fb31d58405fd609805c392",
+      "sha256": "884cf5a4f6b714874c511df49e9c5ee3035c0cdd087d70c39e8a93d2133e5d2c",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -36062,7 +36365,7 @@
     },
     {
       "path": "tests/http-dependency-consumers.test.mjs",
-      "sha256": "dbc8c13945d1c309c711daa205f7504a9b576adf9ff78edc9c3d5712b9975114",
+      "sha256": "023208387d7dd843a21c55b4bd22310b4a629220bd2a2a2a58408d96abb9cc03",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -36679,7 +36982,7 @@
     },
     {
       "path": "tests/npm-build-start-contract.test.mjs",
-      "sha256": "1378cd232a181105d95268e761bb054f24562c7875c0da81389a1b8fb6a1d651",
+      "sha256": "7b0136076c3b9d36062bc18754f5384f7751e053df79be730b1f54796e40e7da",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -36711,13 +37014,14 @@
         "startup sidecar reuse probes the configured health listener",
         "startup detects an occupied sidecar port independently of its health result",
         "production Python sidecar ownership is determined by its configured listener",
-        "startup session health probe uses the migrated millisecond-expiry table"
+        "startup session health probe uses the migrated millisecond-expiry table",
+        "load runner initializes isolated PostgreSQL and waits for an application route"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
     {
       "path": "tests/npm-start-isolated-smoke.py",
-      "sha256": "c6b23667700586afb365f62b5e84c2f6fc55374f944182c3fe8439a124c9c7e6",
+      "sha256": "e7e6b10c5ec164e7202fb5be3284598bf6a6752a9b569c94b9d62a21183206f3",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -36759,7 +37063,7 @@
     },
     {
       "path": "tests/p0-verification.ts",
-      "sha256": "d00af971e8f9b4ae526820197b310c083e953f3634dfa2057e232ede00976d4d",
+      "sha256": "0b71c67f8076f7f870793f5142f6b22d837e59517ab2b37bf7d4b8023e68694f",
       "category": "test",
       "group": "manual-destructive-provider",
       "runner": "tsx",
@@ -36779,7 +37083,7 @@
     },
     {
       "path": "tests/paid-user-e2e.test.ts",
-      "sha256": "26578fd010a861800fdf1ba6844308f27250a66430699df9029e5468f7bea118",
+      "sha256": "f4a7c3278f04175e638a3e1669fa373f6610831f35d7d0d69ffdd29b042a06d6",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -36828,7 +37132,7 @@
         "should reject a release draft without its required title",
         "Phase 6: Social Media Management",
         "should list social connections",
-        "should schedule a post",
+        "requires a connected social profile before queueing publication",
         "should list calendar posts",
         "should get social metrics",
         "should generate AI content",
@@ -36936,7 +37240,7 @@
     },
     {
       "path": "tests/payment-processing/beat-loop-lifecycle-postgres.test.mjs",
-      "sha256": "2df067564005fae8f58c4ee6e6e9202526e2d04e9d2dbdd03c446d70bcf984f0",
+      "sha256": "75bc188773c43e1caa78e94aba300b376b4f2fb8624385ea6406f480cf4f5eae",
       "category": "test",
       "group": "commerce",
       "runner": "node:test",
@@ -37450,7 +37754,7 @@
     },
     {
       "path": "tests/payment-processing/outbound-services-webhooks.mjs",
-      "sha256": "62611f6919a0aef4467c08afd20f7c4c95e2fa479681d2b59ba5cd9117799069",
+      "sha256": "15f338812718b02205e25696d1ef063cb4b0bb60b5c4700ce69852c4161cd37e",
       "category": "test",
       "group": "commerce",
       "runner": "node:test",
@@ -37499,7 +37803,7 @@
     },
     {
       "path": "tests/payment-processing/outbound-stripe-test-transport.test.mjs",
-      "sha256": "747dd664b50d4d1cca487311e7a0a53281ad4b97a9155fb50b93d3eee8b3def4",
+      "sha256": "803f4dc4adbfdbb927c451560be9af2f94aaec1353b74d3db84337ade303cf15",
       "category": "test",
       "group": "commerce",
       "runner": "node:test",
@@ -37818,7 +38122,7 @@
     },
     {
       "path": "tests/port-startup-listener.test.mjs",
-      "sha256": "bbdccc0d088b4b60e69fc235a9549916640c1734a5fb0af451668e831d10e199",
+      "sha256": "2353c800c08efe1f0d363898ff79d856746942f75b9d09b9c6651410431610a0",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -37830,13 +38134,13 @@
       ],
       "risks": [],
       "status": "execution_not_inferred_from_inventory",
-      "purpose": "dev and production readiness cover all twelve configured local listeners; web readiness waits for /ready rather than accepting a live but unready app",
+      "purpose": "dev and production readiness cover all twelve configured local listeners; development startup accepts live web app while production readiness stays strict",
       "caseTitles": [
         "dev and production readiness cover all twelve configured local listeners",
-        "web readiness waits for /ready rather than accepting a live but unready app",
+        "development startup accepts live web app while production readiness stays strict",
         "readiness requires the DNS health listener to return HTTP 200",
         "DNS API readiness probes /ready rather than accepting a TCP-only listener",
-        "MaxCore model readiness rejects an open listener returning HTTP 503",
+        "development checks model liveness while production checks trained readiness",
         "readiness waits for TCP listeners and both DNS UDP sockets",
         "readiness reports listeners that remain closed",
         "readiness fails promptly when the watched application process exits"
@@ -37913,7 +38217,7 @@
     },
     {
       "path": "tests/prepare-production-fixture.py",
-      "sha256": "7ce520cab203dfb42a98f1a77e9e3888393afcbb58e8f8a69970593dc9f51e0f",
+      "sha256": "4e47c4554a622382e9bd1d456a46a02c924ca0dcd351dd52818bfc14c64a39c3",
       "category": "support",
       "group": "runner-support",
       "runner": "support",
@@ -37930,7 +38234,7 @@
     },
     {
       "path": "tests/private-admin-http.test.ts",
-      "sha256": "067c00dbebacb9ed05c368f9db78841755b5b0dbe98fc832446918ae2e92d8dd",
+      "sha256": "94072366a9bd718c4392025bedb17a607d0fe52ebfd5b9c7518fb34343898785",
       "category": "test",
       "group": "integration-browser",
       "runner": "vitest",
@@ -38022,7 +38326,7 @@
     },
     {
       "path": "tests/production-restart-smoke.py",
-      "sha256": "04c1275ab1a75734f057899fe562fa432a015f2cadc250ddaf06dde6e7998ef8",
+      "sha256": "361f5d7901f72abf70b237a8a7d36422c060d04ac25e592b965ad23b0db7e9f1",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -38073,7 +38377,7 @@
     },
     {
       "path": "tests/production_fixture_support.py",
-      "sha256": "1da1ed93e959c9e0b041febdd024bf59dacdcaf8d12b7235d44cf3b3b4a35a45",
+      "sha256": "3d39f49e0e62b87ea1b1f0cbef2b52f781bf68d32dba5095d932973e6ba241b8",
       "category": "support",
       "group": "runner-support",
       "runner": "support",
@@ -38263,7 +38567,7 @@
     },
     {
       "path": "tests/readiness-worker-composition.cjs",
-      "sha256": "75576b850c37efa9cb1c44c9e352d889ab030b64ab8f0c2214508871acf6d77a",
+      "sha256": "53c23c576acc96c0b36a78569a0cd446c25e78d30b6726272870f3d9c253f9cd",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -38440,7 +38744,7 @@
     },
     {
       "path": "tests/repository-verification.test.mjs",
-      "sha256": "b7d7e09f60b77c8a8f5d2b8c77f7b5a8d52b043e7ae1fd6668f8f528feff9b69",
+      "sha256": "2243b690468ec91af53e2b0ac0b093305db3b625d40c19dac3bc780e85b0343b",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -38459,6 +38763,7 @@
         "source and dirty-input identities change when a tracked input changes",
         "bounded command timeout terminates its process group and retains the log",
         "missing executable is reported as blocked rather than passed",
+        "dev completion runs a full local Python inventory bound to the verified source identity",
         "explicit cancellation returns after terminating the owned process group",
         "npm development command does not wait for repository analysis before application startup",
         "preflight command environment excludes application credentials"
@@ -38509,7 +38814,7 @@
     },
     {
       "path": "tests/resume-integration-contracts.cjs",
-      "sha256": "27c527a468f6bb6bc8a8739f2252a3bce3cb0571924133a99848a60f792a5233",
+      "sha256": "d59ea12f89284f5bb92571731613de61205a4eff106883dcc30549c92ebdfe7f",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -38528,6 +38833,33 @@
         "governance requires verified Resend raw bytes and Twilio signatures before bypass",
         "mount order and raw-body capture preserve the actual callback topology",
         "both SMS consumers reject unsigned writes and accept authentic provider receipts"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
+      "path": "tests/rule-based-code-audit.test.mjs",
+      "sha256": "1d6f15644efdbf3aedef95cd4b8a79962ceb65028eaaa4668f51704edbf0ebfb",
+      "category": "test",
+      "group": "root-node",
+      "runner": "node:test",
+      "cwd": ".",
+      "command": "python3 scripts/testing/run-node-suites.py --file tests/rule-based-code-audit.test.mjs",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "the versioned registry rejects duplicate and unverifiable repair contracts; audit reports supported and unsupported areas without raw source diagnostics",
+      "caseTitles": [
+        "the versioned registry rejects duplicate and unverifiable repair contracts",
+        "audit reports supported and unsupported areas without raw source diagnostics",
+        "a registered exact repair uses the completion executor, verifies, and replays safely",
+        "ambiguous matching assertions remain review-only",
+        "a stale assertion outside the registered path scope is not repaired",
+        "source changes while the targeted check runs block plan generation",
+        "dirty source, symlinked targets, and stale plan evidence fail closed",
+        "failed independent checks roll the registered repair back"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
@@ -38631,7 +38963,7 @@
     },
     {
       "path": "tests/security-hardening.test.ts",
-      "sha256": "940d94e94ac8cbbbf66f05d667d2cf29ef034f5f569c01d7f9dfe95b57e61e62",
+      "sha256": "b1fd59a6b49ac69359e1f4f182633bb5a22a789895a6b6aa48a53c1ea29c6e17",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -39126,7 +39458,7 @@
     },
     {
       "path": "tests/test_production_fixture_support.py",
-      "sha256": "ef9bb408fcc6877c0fd2405312a8fdf76a217dd5283ef52ca3974a65db049ad7",
+      "sha256": "f7f15005ca2db851df7f7d69164c959c65aaf6b360a436f8a042044dbd037ca7",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -39142,7 +39474,8 @@
       "caseTitles": [
         "FixtureContracts.test_missing_binary_fails_instead_of_skipping",
         "FixtureContracts.test_prefers_packaged_binary_and_rejects_non_executable",
-        "FixtureContracts.test_listener_is_detected_and_closed_port_passes"
+        "FixtureContracts.test_listener_is_detected_and_closed_port_passes",
+        "FixtureContracts.test_udp_listener_is_detected_and_closed_port_passes"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
@@ -39189,6 +39522,29 @@
       "caseTitles": [
         "ProvenanceTests.test_installed_record_verifies_real_bytes_then_rejects_tampering_and_missing_file",
         "ProvenanceTests.test_only_unique_official_frozen_wheel_is_accepted"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
+      "path": "tests/testing/anthropic-sdk-node.test.mjs",
+      "sha256": "0b7863a26e1c869c80f22a7cf4a8195df5c7f861883f32c580837c26b967aeb9",
+      "category": "test",
+      "group": "root-node",
+      "runner": "node:test",
+      "cwd": ".",
+      "command": "python3 scripts/testing/run-node-suites.py --file tests/testing/anthropic-sdk-node.test.mjs",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "Node SDK sends the message request and returns its normalized response; Node SDK preserves tool schemas and returned tool-use blocks",
+      "caseTitles": [
+        "Node SDK sends the message request and returns its normalized response",
+        "Node SDK preserves tool schemas and returned tool-use blocks",
+        "Node SDK client rejects malformed requests before calling the provider",
+        "Python audit bridge runs the selected Node SDK against a local test endpoint"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
@@ -39569,7 +39925,7 @@
     },
     {
       "path": "tests/testing/test_platform_evidence.py",
-      "sha256": "e297c28c644438529da91ab5ef46f6c41709305cc49679fc3a8742ccce7fe2f8",
+      "sha256": "c6058bcb97227d6bbb80f910f6f1e98b175460ef625c084acc30df49c2a59e94",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -39645,6 +40001,88 @@
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
     {
+      "path": "tests/testing/test_production_audit_sdk_runtime.py",
+      "sha256": "6897996ee7439b1a2e81dc6df4029d5c3191359a064fe0fbc7c4472a35758e85",
+      "category": "test",
+      "group": "python",
+      "runner": "isolated-python",
+      "cwd": ".",
+      "command": "python3 scripts/testing/run-python-suites.py --file tests/testing/test_production_audit_sdk_runtime.py",
+      "prerequisites": [
+        "Python environment with the repository's locked runtime and pytest",
+        "See python.md for isolated PYTHONPATH/state and optional native dependencies",
+        "Review live-endpoint fixtures and ports; a live HTTP dependency may be required"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "ProductionAuditSdkRuntimeTests.test_python_sdk_handles_text_generation_and_normalizes_response; ProductionAuditSdkRuntimeTests.test_python_sdk_preserves_tool_use_blocks",
+      "caseTitles": [
+        "ProductionAuditSdkRuntimeTests.test_python_sdk_handles_text_generation_and_normalizes_response",
+        "ProductionAuditSdkRuntimeTests.test_python_sdk_preserves_tool_use_blocks",
+        "ProductionAuditSdkRuntimeTests.test_key_is_required_before_any_runtime_is_started",
+        "ProductionAuditSdkRuntimeTests.test_unknown_sdk_runtime_fails_closed",
+        "ProductionAuditSdkRuntimeTests.test_python_sdk_sends_one_request_to_local_test_endpoint",
+        "ProductionAuditSdkRuntimeTests.test_node_and_dotnet_adapters_use_argv_and_json_stdin",
+        "ProductionAuditSdkRuntimeTests.test_invalid_subprocess_response_fails_closed",
+        "ProductionAuditSdkRuntimeTests.test_dotnet_sdk_sends_one_request_to_local_test_endpoint"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
+      "path": "tests/testing/test_production_audit_suite_ai.py",
+      "sha256": "a185eccb167689420aff7d10b5d55f617b73ca9c1b6c0b7d9ab8bdd6bf3ee90f",
+      "category": "test",
+      "group": "python",
+      "runner": "isolated-python",
+      "cwd": ".",
+      "command": "python3 scripts/testing/run-python-suites.py --file tests/testing/test_production_audit_suite_ai.py",
+      "prerequisites": [
+        "Python environment with the repository's locked runtime and pytest",
+        "See python.md for isolated PYTHONPATH/state and optional native dependencies",
+        "Review live-endpoint fixtures and ports; a live HTTP dependency may be required"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "ProductionAuditSuiteAiTests.test_package_scripts_wire_audit_review_and_one_pass_apply; ProductionAuditSuiteAiTests.test_ai_review_uses_each_official_sdk_runtime_once_locally",
+      "caseTitles": [
+        "ProductionAuditSuiteAiTests.test_package_scripts_wire_audit_review_and_one_pass_apply",
+        "ProductionAuditSuiteAiTests.test_ai_review_uses_each_official_sdk_runtime_once_locally",
+        "ProductionAuditSuiteAiTests.test_default_launch_selects_review_and_remediation",
+        "ProductionAuditSuiteAiTests.test_default_launch_fails_closed_without_sdk_key",
+        "ProductionAuditSuiteAiTests.test_local_only_mode_does_not_require_or_call_an_sdk",
+        "ProductionAuditSuiteAiTests.test_agent_uses_suite_scan_rules_and_strips_provider_key_from_tests",
+        "ProductionAuditSuiteAiTests.test_remediation_is_wired_to_suite_rules_and_runtime",
+        "ProductionAuditSuiteAiTests.test_noninteractive_ai_mode_requires_explicit_confirmation"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
+      "path": "tests/testing/test_production_audit_understand_cli.py",
+      "sha256": "898117a990da0fa9364208c8f51e84f2074d22debe116d62617cbd5fdeb1b7de",
+      "category": "test",
+      "group": "python",
+      "runner": "isolated-python",
+      "cwd": ".",
+      "command": "python3 scripts/testing/run-python-suites.py --file tests/testing/test_production_audit_understand_cli.py",
+      "prerequisites": [
+        "Python environment with the repository's locked runtime and pytest",
+        "See python.md for isolated PYTHONPATH/state and optional native dependencies"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "ProductionAuditUnderstandCliTests.test_default_mode_writes_local_inventory_without_model_calls; ProductionAuditUnderstandCliTests.test_invalid_repository_fails_before_creating_output",
+      "caseTitles": [
+        "ProductionAuditUnderstandCliTests.test_default_mode_writes_local_inventory_without_model_calls",
+        "ProductionAuditUnderstandCliTests.test_invalid_repository_fails_before_creating_output",
+        "ProductionAuditUnderstandCliTests.test_output_path_rejects_symlink_ancestors",
+        "ProductionAuditUnderstandCliTests.test_source_fingerprints_must_be_valid_sha256_pairs",
+        "ProductionAuditUnderstandCliTests.test_model_mode_fails_closed_without_api_key",
+        "ProductionAuditUnderstandCliTests.test_source_upload_confirmation_requires_model_mode",
+        "ProductionAuditUnderstandCliTests.test_readme_with_detected_secret_is_withheld_from_model_prompt"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
       "path": "tests/testing/test_python_factory_mounts.py",
       "sha256": "6920abcc0232ff29384308a60016c5c5410dda653915a5f2118eb30a38b2c1de",
       "category": "test",
@@ -39686,7 +40124,7 @@
     },
     {
       "path": "tests/testing/test_python_runner_scheduling.py",
-      "sha256": "1e82c39605595c1be93fe11db92d74ff871cfe328281b81edfb1f55f3dd9b46a",
+      "sha256": "8a5732e029f54df127b7fecb377f062b46dcaacc89f7f966798379b6ac5a84e0",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -39759,6 +40197,30 @@
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
     {
+      "path": "tests/testing/test_repo_audit.py",
+      "sha256": "2ba2aeec98b6d2e7254ac69458f401170b6a4d0d22e61c5c0ff7b4020a378d59",
+      "category": "test",
+      "group": "python",
+      "runner": "isolated-python",
+      "cwd": ".",
+      "command": "python3 scripts/testing/run-python-suites.py --file tests/testing/test_repo_audit.py",
+      "prerequisites": [
+        "Python environment with the repository's locked runtime and pytest",
+        "See python.md for isolated PYTHONPATH/state and optional native dependencies"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "RepositoryAuditTests.test_missing_repository_is_rejected_before_output_creation; RepositoryAuditTests.test_scan_reads_workspace_files_once_and_excludes_generated_reports",
+      "caseTitles": [
+        "RepositoryAuditTests.test_missing_repository_is_rejected_before_output_creation",
+        "RepositoryAuditTests.test_scan_reads_workspace_files_once_and_excludes_generated_reports",
+        "RepositoryAuditTests.test_clean_heuristic_scan_never_claims_production_readiness",
+        "RepositoryAuditTests.test_report_replacement_is_atomic_and_leaves_no_temporary_file",
+        "RepositoryAuditTests.test_empty_scope_and_output_over_repository_are_rejected"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
       "path": "tests/testing/test_report_progress.py",
       "sha256": "36dd07160efaf5a8ac0d84b272220d92dfb77ba5376d5435de3337bdc7f29391",
       "category": "test",
@@ -39797,7 +40259,7 @@
     },
     {
       "path": "tests/testing/test_summary_results.py",
-      "sha256": "e93e6c9aaea1b2ff76dba533102a7a51b283488e6fa6ad09ff56a17867d4f0c0",
+      "sha256": "839cc4be1ef9634b69643089d20058ff8b8b99d9cc8e48a6c49cd3c6203b5855",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -39825,7 +40287,7 @@
     },
     {
       "path": "tests/testing/test_untracked_suite_discovery.py",
-      "sha256": "0201c7e1ae3c7ea7b40d285c3b11e9b37b1820f19b55495051671b45d37cabdd",
+      "sha256": "1ea0561c4a04c13a8efefd845231bed60c1d9aedc42f9719fc2e877935a67577",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -39839,9 +40301,32 @@
       "status": "execution_not_inferred_from_inventory",
       "purpose": "Exercise suite discovery against real Git indexes and working trees.",
       "caseTitles": [
+        "SuiteDiscovery.test_python_runner_defaults_to_packaged_application_runtime",
+        "SuiteDiscovery.test_python_test_children_receive_only_matching_runtime_and_test_packages",
         "SuiteDiscovery.test_node_includes_untracked_and_respects_ignored_files",
         "SuiteDiscovery.test_python_includes_untracked_and_respects_ignored_files",
         "SuiteDiscovery.test_catalog_includes_new_nested_first_party_tests"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
+      "path": "tests/tiktok-site-verification.test.ts",
+      "sha256": "c1f8e160358b0908327063001ba9782b038515711ca0d1d943bdedff6308aa9d",
+      "category": "test",
+      "group": "root-node",
+      "runner": "node:test",
+      "cwd": ".",
+      "command": "python3 scripts/testing/run-node-suites.py --file tests/tiktok-site-verification.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "verification metadata is emitted only for the configured dev host; TikTok verification serves the submitted token only on the configured dev host",
+      "caseTitles": [
+        "verification metadata is emitted only for the configured dev host",
+        "TikTok verification serves the submitted token only on the configured dev host"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
@@ -41051,7 +41536,7 @@
     },
     {
       "path": "tests/unit/capsule-cross-process-restore.test.ts",
-      "sha256": "4a5a61fba634bb025c1bf52694b2bf37418d98805989a23acb2db9b76da7702f",
+      "sha256": "1fbd7bb0d4a820f636f6f36f2c7ed292f2b946b8db9e3cca2f10445ea1e233b9",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -44487,7 +44972,7 @@
     },
     {
       "path": "tests/unit/maxcore-planned-generation-policy.test.ts",
-      "sha256": "e9c64ea51607238df63ac08b1c240dc27f39936023a4d9b691250867047fc744",
+      "sha256": "9336d00ef2f590c0be9fb2aaaa490344ab20c5b1c38b1f53b08cc4bb6afa69f6",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -44505,6 +44990,10 @@
         "joins actual Python decorator AST and imported API forwarding targets without missing a planned contract",
         "uses explicit real render/specification budgets and preserves long legacy DAW/video budgets",
         "does not exempt unknown/admin prefix lookalikes or inherited property names",
+        "application MaxCore proxy deadlines",
+        "switches from the header cap to the remaining total deadline",
+        "aborts when the upstream response headers exceed their shorter cap",
+        "preserves one overall deadline for streamed client uploads",
         "model status remains observable during recovery",
         "${domain} has an actual GET registration",
         "${domain} bypasses only the recovery wait during ${outage}",
@@ -44785,7 +45274,7 @@
     },
     {
       "path": "tests/unit/multimodal-awareness-pipeline.test.ts",
-      "sha256": "b5aa4b555ba3b32f2907d054bb912e1a285d4ddda3d6c57e2469790c563e49fb",
+      "sha256": "527ef1c7f2263419d1eb42106b89aa9da0deed093b3c1096f9fa4be6f45814aa",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -45321,7 +45810,7 @@
     },
     {
       "path": "tests/unit/paid-registration-transaction-postgres.test.ts",
-      "sha256": "d54363b9e71c121072ef64771a0a324c382828695311e7b81672f2298573e1e4",
+      "sha256": "6bc8924a2093992545974c9fada8f7b16574487ccc2b354c2444403211ce4383",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -45651,7 +46140,7 @@
     },
     {
       "path": "tests/unit/pdim-command-contract.test.ts",
-      "sha256": "be653c9bd443975f951d6cd58d39dd468d499f9b7b968e0e0c5a84a9ee85e559",
+      "sha256": "29d63301549bf0d74829d3c225fec9a37624dafb11a750db963056d77311d40c",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -45667,7 +46156,7 @@
       "caseTitles": [
         "PDIM command argument contract (PdimRedisClient)",
         "sends commands as {cmd, args:string[]} with Bearer auth",
-        "reports ready only after a real PING succeeds",
+        "reports ready after two consecutive successful PINGs",
         "propagates an unavailable PING instead of reporting a false PONG",
         "retries a transport reset once for idempotent HSET only",
         "retries a transport reset once for read-only GET",
@@ -45925,7 +46414,7 @@
     },
     {
       "path": "tests/unit/port-contract-regression.test.ts",
-      "sha256": "f12ca33f521434605cbdbccf4217a5e7f300d83c937bcbdd2ef04dd02d223a20",
+      "sha256": "d07995dbe1c0d86430061ec573448695e5dce5275485fab687653979e7182d35",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -45945,6 +46434,8 @@
         "accepts explicit private mappings with whitespace and comments",
         "accepts the application mapped from local 5000 to public 80",
         "requires service mappings and accepts a private DNS health mapping",
+        "keeps workspace DNS mappings private and matches the unprivileged dev port",
+        "keeps the production listener map private except for the web app",
         "does not require a separate Replit map for the supervised DNS health listener",
         "rejects a strict runtime mapping with any configured service port missing",
         "accepts local-only Redis 6379 as a private entry",
@@ -46203,7 +46694,7 @@
     },
     {
       "path": "tests/unit/production-auth-rate-limit.test.ts",
-      "sha256": "691ad571d8de75f48d6e84e37d5747121080db0c491cbc0aabeb3fd12e1abbd7",
+      "sha256": "03b235169160632f9e4b5331e5cddd76129de130596c9657d6fcbff0da492ab4",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -46548,7 +47039,7 @@
     },
     {
       "path": "tests/unit/readiness-gauge.test.ts",
-      "sha256": "7e99297a828f379aa971e7d974c8f0d8278a6c2f25b862cba23fa68f15516ed4",
+      "sha256": "f2139771ec7d7ee200fe30f5c0b53bcb8abe67823816130867850c1ad59b8ed5",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -47030,6 +47521,32 @@
       ]
     },
     {
+      "path": "tests/unit/request-path.test.ts",
+      "sha256": "d8a7c6b52557b5d95d49ab4a256d838911a23bf522c973755ada814024ff8515",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/request-path.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "getFullRequestPath; restores the prefix removed by Express-mounted middleware",
+      "caseTitles": [
+        "getFullRequestPath",
+        "restores the prefix removed by Express-mounted middleware",
+        "preserves paths in app-level middleware",
+        "keeps mounted session routes exempt without exempting marketplace traffic"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
       "path": "tests/unit/required-awareness-dependency.test.ts",
       "sha256": "b5c53b7654d34d32efc70763adbafa78eead30bbd7994ad4bac1e555d2e629f9",
       "category": "test",
@@ -47133,7 +47650,7 @@
     },
     {
       "path": "tests/unit/review-staged.test.mjs",
-      "sha256": "ca8f0607f24969fd8e7a7bdfaddb2d7691a42e36e10d992e78bafc05df020508",
+      "sha256": "eb8ccea1516a4d1cf8dace236e478e4b1707e592f2cd7a5a9d14cd456c0abfe1",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -47152,6 +47669,8 @@
         "review planning keeps documentation-only changes lightweight",
         "changed standalone tests get a direct runner",
         "NUL-delimited Git paths preserve names containing spaces",
+        "non-Git review commands do not inherit Git hook repository context",
+        "staged JSON validation reads package files larger than 4 KiB",
         "model artifacts must be represented by a valid Git LFS pointer"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
@@ -47391,7 +47910,7 @@
     },
     {
       "path": "tests/unit/schema-validators.test.ts",
-      "sha256": "49e830b8f6f5371b9781617f459071cebbe4833ce091f8734ebad4d724b1f070",
+      "sha256": "e294dfb25b22babfc04d9ac3e8f9e923c76763cfd38513317f50be42d5a43938",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -48102,7 +48621,7 @@
     },
     {
       "path": "tests/unit/social-work-statistics-postgres.test.ts",
-      "sha256": "e2c8a5bc5c2c35e89aa808240a2ce53aebbc4c95858201fc4762ed7b1bf317f0",
+      "sha256": "4fe37f99ef4289edc79ff4fca14fad785526692729d5d70fb60fde9a9d16245d",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -48236,7 +48755,7 @@
     },
     {
       "path": "tests/unit/startup-loading-screen.test.ts",
-      "sha256": "23f7f31b0bf3893d828e02b4f8c33e838957237922b00508ee430657f24816a6",
+      "sha256": "f668e44ab43e928f9aaa9f134a44281db0603bceb4408a6afb6f8788d4821025",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -49418,7 +49937,7 @@
     },
     {
       "path": "tests/unit/worker-shutdown-ownership.test.ts",
-      "sha256": "f66021a934d6767b90894505d0b5642f2b462e5fb7748221dca052d2b8b3dcfc",
+      "sha256": "244e6b6004cf1a7b03a52ab8e30b17ff5383019506eaf29db57fc0179f501e01",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -49433,7 +49952,8 @@
       "purpose": "embedded worker shutdown ownership; the imported drain cannot terminate the application",
       "caseTitles": [
         "embedded worker shutdown ownership",
-        "the imported drain cannot terminate the application"
+        "the imported drain cannot terminate the application",
+        "does not respawn cleanly exited MaxCore workers after primary shutdown"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
       "configMembership": [
@@ -49561,7 +50081,7 @@
     },
     {
       "path": "tests/web-ci-scope.test.mjs",
-      "sha256": "ac30ba725131e5d2b0e76fc253c645a4d82b798e6b04c737b2a87d43a18458fc",
+      "sha256": "139b251b48ea888d456b54f5b63e6c2f9c610be8fa1397113bb368acb57c39a9",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -49573,9 +50093,10 @@
       ],
       "risks": [],
       "status": "execution_not_inferred_from_inventory",
-      "purpose": "web/API CI runs runtime contracts without desktop/mobile packaging gates",
+      "purpose": "web/API CI runs runtime contracts without desktop/mobile packaging gates; dependency audit fails closed on high vulnerabilities and incomplete reports",
       "caseTitles": [
-        "web/API CI runs runtime contracts without desktop/mobile packaging gates"
+        "web/API CI runs runtime contracts without desktop/mobile packaging gates",
+        "dependency audit fails closed on high vulnerabilities and incomplete reports"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
@@ -49667,7 +50188,7 @@
     },
     {
       "path": "vitest.config.ts",
-      "sha256": "70a05b445fc97945d94580970864ffc302f17f41b6c8fc75dfdb203aa7cc8647",
+      "sha256": "77dd3aa5ab6de7cc7a4815ecba0b841d8f4803694437fb14fdcac39fbdafe10a",
       "category": "support",
       "group": "runner-support",
       "runner": "support",
@@ -50035,12 +50556,12 @@
     },
     {
       "path": "reports/aso/pr-reconciliation/pr-211-head/tests/admin-account-parity.test.ts",
-      "sha256": "6f45e37f39751c46f066beeaff3db87ba0eab43a6c9530fbc19b0697e9e49c2c",
+      "sha256": "07af11841dc0189cee82db1360f34b86dee86841ec0830b853537172184a0cdd",
       "reason": "Retained generated/historical copy; canonical source test is indexed instead; not an independently executed suite"
     },
     {
       "path": "reports/aso/pr-reconciliation/pr-211-head/tests/content-analysis-entitlement.test.ts",
-      "sha256": "9876fcc3dcc516eb47d40374926460502d2a93130d46d17b00bc3d109ff74bfc",
+      "sha256": "69907466bf7002ef39e59d3e255d5734e899307244139bc3da6f0b2607d4adea",
       "reason": "Retained generated/historical copy; canonical source test is indexed instead; not an independently executed suite"
     },
     {
@@ -50685,7 +51206,7 @@
     },
     {
       "path": "reports/platform-evidence/2026-10-28-case-identity-repair-candidate/baseline-source/tests/unit/subscriptionCheckout.test.ts",
-      "sha256": "3e18dff432215b587e17438f6bc4df47470ec6f23964ff2b1a3d38cfc2df8b4a",
+      "sha256": "c2969e627b8622e7ee63159f942d7e0dbdbdff9e8b675468a65d7dba9e9564c1",
       "reason": "Retained generated/historical copy; canonical source test is indexed instead; not an independently executed suite"
     },
     {
@@ -50745,7 +51266,7 @@
     },
     {
       "path": "reports/platform-evidence/2026-10-28-case-identity-repair-candidate/proposed/tests/unit/subscriptionCheckout.test.ts",
-      "sha256": "5eb3f59466a40e4423ce77a165704eb82943ea4ab1ab5f0f396a82137a4e6db5",
+      "sha256": "0dab276e7add97f5570e2ffde98d1ed1894ce1fd3360ec34b03c8a2d5f563e97",
       "reason": "Retained generated/historical copy; canonical source test is indexed instead; not an independently executed suite"
     },
     {
@@ -50755,12 +51276,12 @@
     },
     {
       "path": "reports/platform-evidence/2026-10-29-access-policy-candidate/tests/billing-lifecycle.test.ts",
-      "sha256": "b2dbe3b7c35982649dbaa513d06c6601e8bda3924dcfe3b8fa8e292a51a39421",
+      "sha256": "7f4bf2559436f5c39cbfab8bb4358cdc9babe605a7622a2f695e169342cb1bfd",
       "reason": "Retained generated/historical copy; canonical source test is indexed instead; not an independently executed suite"
     },
     {
       "path": "reports/platform-evidence/2026-10-29-access-policy-candidate/tests/file-management.test.ts",
-      "sha256": "fa745d1c3d803967c4594c7b672ff9990d8d825834fb31d58405fd609805c392",
+      "sha256": "884cf5a4f6b714874c511df49e9c5ee3035c0cdd087d70c39e8a93d2133e5d2c",
       "reason": "Retained generated/historical copy; canonical source test is indexed instead; not an independently executed suite"
     },
     {

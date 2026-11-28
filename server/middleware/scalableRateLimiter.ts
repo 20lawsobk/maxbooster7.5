@@ -2,6 +2,7 @@ import type { Request, Response, NextFunction, RequestHandler } from "express";
 import { logger } from "../logger.js";
 import { getRedisClient } from "../lib/redisClient.js";
 import { isPdimConfigured } from "../lib/pdimClient.js";
+import { getFullRequestPath } from "../lib/requestPath.js";
 import { SLIDING_WINDOW_LUA } from "./slidingWindowLua.js";
 import { readGovernancePolicy } from "../services/governancePolicyService.js";
 
@@ -94,11 +95,11 @@ const isLoadTestMode = (): boolean =>
   process.env.LOAD_TEST_MODE === "true" ||
   process.env.DISABLE_RATE_LIMIT === "true";
 
-const skipRateLimiting = (req: Request): boolean => {
+export const shouldSkipRateLimiting = (req: Request): boolean => {
   if (isDevelopmentMode()) return true;
   if (isLoadTestMode()) return true;
 
-  const path = req.path;
+  const path = getFullRequestPath(req);
 
   if (path?.startsWith("/api/health")) return true;
   if (path === "/api/version") return true;
@@ -458,7 +459,7 @@ function buildDistributedGlobal(
       windowMs,
       maxRequests,
       ...(runtimePolicy ? { resolveMaxRequests: async () => (await readGovernancePolicy()).apiRateLimit } : {}),
-      skip: skipRateLimiting,
+      skip: shouldSkipRateLimiting,
       keyGenerator: (req) => {
         const userId = ((req as unknown as Record<string, unknown>).user as any)?.id;
         const ip = req.ip || req.socket.remoteAddress || "unknown";
@@ -488,7 +489,7 @@ export const createScalableRateLimiter = (
     {
       windowMs: 60000,
       maxRequests: 1_200,
-      skip: skipRateLimiting,
+      skip: shouldSkipRateLimiting,
       keyGenerator: (req) => {
         const ip = req.ip || req.socket.remoteAddress || "unknown";
         const userId = ((req as unknown as Record<string, unknown>).user as any)?.id;
@@ -552,7 +553,7 @@ export const createHighScaleRateLimiter = (
 
   return createScalableRateLimiter({
     ...limits[tier],
-    skip: skipRateLimiting,
+    skip: shouldSkipRateLimiting,
     keyGenerator: (req) => {
       const userId = ((req as unknown as Record<string, unknown>).user as any)?.id;
       return userId ? `${tier}:${userId}` : `${tier}:${req.ip}`;
@@ -571,7 +572,7 @@ export const adaptiveRateLimiter = (): RequestHandler => {
     windowMs: 60000,
     maxRequests: baseLimit,
     skip: (req) => {
-      if (skipRateLimiting(req)) return true;
+      if (shouldSkipRateLimiting(req)) return true;
 
       requestCount++;
       const now = Date?.now();

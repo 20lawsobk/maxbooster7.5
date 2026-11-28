@@ -1648,6 +1648,11 @@ def _platform_optimization_awareness(req: Any) -> str:
     ])
 
 
+def _platform_optimization_revision(platform: str) -> Optional[str]:
+    from ai_model.platform_optimization import platform_optimization_revision
+    return platform_optimization_revision(platform)
+
+
 def _request_live_learning_check():
     """Signal the existing learner after fresh awareness is actually consumed."""
     loop = globals().get("_live_learning_loop")
@@ -2676,6 +2681,12 @@ async def stop_awareness():
 async def unified_awareness_status(_key=Depends(require_scope("generate"))):
     from ai_model.awareness import get_engine
     status = get_engine().status()
+    from ai_model.awareness.connected_account_context import summary
+    account_context = get_engine().connected_account_context()
+    status["connected_account_context"] = (
+        {"available": True, **summary(account_context)}
+        if account_context else {"available": False, "training_eligible": False}
+    )
     status["live_model"] = _live_awareness_capability(status.get("ready") is True)
     return status
 
@@ -2903,6 +2914,8 @@ async def unified_awareness_admin_source_status(_admin=Depends(verify_admin)):
     from ai_model.awareness.source_review import SourceReviewError, inventory
 
     engine = get_engine()
+    from ai_model.awareness.connected_account_context import summary
+    account_context = engine.connected_account_context()
     status = engine.status()
     try:
         source_reviews = inventory(engine)
@@ -2916,6 +2929,10 @@ async def unified_awareness_admin_source_status(_admin=Depends(verify_admin)):
         "provider_policy": provider_state(),
         "platforms": status.get("profile_sourcing", {}).get("platforms", {}),
         "source_reviews": source_reviews,
+        "connected_account_context": (
+            {"available": True, **summary(account_context)}
+            if account_context else {"available": False, "training_eligible": False}
+        ),
     }
 
 
@@ -2975,7 +2992,8 @@ app.include_router(_media_learning_router(verify_admin))
 
 @app.post("/api/awareness/unified/context")
 async def unified_awareness_context(request: Request, _key=Depends(require_scope("generate"))):
-    from ai_model.awareness import current_snapshot, conditioning
+    from ai_model.awareness import current_snapshot, conditioning, get_engine
+    from ai_model.awareness.connected_account_context import append_context, summary
     data = await request.json()
     if not isinstance(data, dict):
         raise HTTPException(status_code=422, detail="Context request must be an object")
@@ -2984,10 +3002,35 @@ async def unified_awareness_context(request: Request, _key=Depends(require_scope
         return {"snapshot_id": None, "expires_at": None, "ready": False,
                 "awareness": "", "context": ""}
     context = conditioning(snapshot, data.get("platform", "general"), data.get("modality", "text"))
+    account_context = get_engine().connected_account_context()
+    if account_context:
+        context = append_context(context, account_context)
     if context:
         _request_live_learning_check()
     return {"snapshot_id": snapshot.id, "expires_at": snapshot.expires_at,
-            "ready": True, "awareness": context, "context": context}
+            "ready": True, "awareness": context, "context": context,
+            "connected_account_context": (
+                {"available": True, **summary(account_context)}
+                if account_context else {"available": False, "training_eligible": False}
+            )}
+
+
+@app.post("/api/awareness/unified/admin/connected-social")
+async def ingest_connected_social_awareness(request: Request, _admin=Depends(verify_admin)):
+    """Store bounded OAuth account metrics and mention context for awareness only."""
+    from ai_model.awareness import get_engine
+    from ai_model.awareness.engine import AwarenessUnavailable
+
+    try:
+        document = await request.json()
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail="connected_account_context_invalid") from exc
+    try:
+        result = get_engine().set_connected_account_context(document)
+    except AwarenessUnavailable as exc:
+        status = 422 if exc.code == "connected_account_context_invalid" else 503
+        raise HTTPException(status_code=status, detail=exc.code) from exc
+    return {"success": True, "connected_account_context": result}
 
 
 class UnifiedProfileDiscoverRequest(BaseModel):
@@ -4729,17 +4772,18 @@ def _resolve_topic_from_url(raw_topic: str) -> str:
 
 
 def _effective_awareness(platform: str, raw_awareness: str) -> str:
-    """Always combine caller-provided awareness with platform strategy signals.
+    """Combine live awareness with the target's static social optimization profile.
 
     Caller awareness comes FIRST so request-specific signals lead and
     synchronize with (rather than get drowned out by) the generic platform
-    buffer. Platform signals (fire/viral/drop/finally/exclusive etc.) are
-    appended after, so the hook-selector and body-builder still always have
-    arousal-rich [HIGH] signals available. When the caller sends no awareness,
-    only platform signals are used. Never-raise.
+    buffer. Static platform guidance is appended once after live context. The
+    profile is conditional on a supported social target; music-only routes
+    such as Spotify retain their existing awareness behavior.
     """
     from ai_model.generation.awareness import ensure_context_once
-    return ensure_context_once(raw_awareness, platform)
+    from ai_model.platform_optimization import append_platform_optimization
+    live_context = ensure_context_once(raw_awareness, platform)
+    return append_platform_optimization(live_context, platform)
 
 
 @app.get("/api/url-parser/content")
@@ -8469,6 +8513,7 @@ class ApiGenerateImageRequest(_AwarenessMixin):
 
 
 class ApiGenerateAudioRequest(_AwarenessMixin):
+    platform: Optional[str] = None
     style_fingerprint: Optional[List[float]] = None
     # Select actual dataset bytes only when the caller explicitly requests a
     # reference sample, rather than substituting a genre-nearest pool track for
@@ -10418,6 +10463,7 @@ async def api_generate_image(req: ApiGenerateImageRequest, _key=Depends(require_
                 "format":  "png",
                 "slot":    slot_id,
                 "platform": platform,
+            "platform_optimization_revision": _platform_optimization_revision(platform),
                 "intent":  purpose,
                 "meta": {
                     "color_scheme": result.color_scheme,
@@ -11196,10 +11242,12 @@ async def api_generate_audio(req: ApiGenerateAudioRequest, _key=Depends(require_
             "omit reference_sample_idx to synthesize the requested audio"))
     # Coalesce: identical concurrent submissions (same genre/intent/bpm/key/duration)
     # share one job rather than spawning 90M separate audio renders.
+    _audio_platform = (req.platform or "general").strip() or "general"
     _effective_audio_awareness = _effective_awareness(
-        "general", _merged_awareness_for(req))
+        _audio_platform, _merged_awareness_for(req))
     _adigest = _job_digest({
         "type":       "audio",
+        "platform":   _audio_platform,
         "genre":      req.genre or "",
         "intent":     req.intent or "",
         "prompt":     _creative_prompt,
@@ -11274,6 +11322,8 @@ async def api_generate_audio(req: ApiGenerateAudioRequest, _key=Depends(require_
         "status":     "pending",
         "job_type":   "audio",
         "created_at": datetime.utcnow().isoformat() + "Z",
+        "platform":   _audio_platform,
+        "platform_optimization_revision": _platform_optimization_revision(_audio_platform),
         "url":        None,
         "duration":   req.duration,
         "bpm":        None,
@@ -11291,7 +11341,7 @@ async def api_generate_audio(req: ApiGenerateAudioRequest, _key=Depends(require_
     # buffer, not just from the raw caller-supplied field (which is often empty).
     _merged_aw_handler = _effective_audio_awareness
     brief = ri.build_brief(
-        modality="audio", platform="general",
+        modality="audio", platform=_audio_platform,
         topic=f"{genre_hint} {_creative_prompt or req.intent or req.instrument or 'music clip'}",
         goal=req.intent, tone=_caller_mood or None, genre=req.genre,
         mood=_caller_mood or None,
@@ -11419,7 +11469,7 @@ async def api_generate_audio(req: ApiGenerateAudioRequest, _key=Depends(require_
                 idea_text = f"{idea_text} ({brief.tempo} tempo)"
 
             sr = await _in_thread(lambda: _script_agent.run(ScriptRequest(
-                idea=idea_text, platform="general",
+                idea=idea_text, platform=_audio_platform,
                 goal="creative production", tone=brief.tone,
                 awareness=_concept_awareness,
             )))
@@ -11830,6 +11880,7 @@ def _start_video_job(req: ApiGenerateVideoRequest, platform: str) -> tuple[str, 
         "status":          "pending",
         "created_at":      datetime.utcnow().isoformat() + "Z",
         "platform":        platform,
+        "platform_optimization_revision": _platform_optimization_revision(platform),
         "genre_detected":  req.genre or "",
         "tone_used":       req.tone,
         "duration":        req.duration or 0,
@@ -12201,6 +12252,7 @@ async def api_video_extend(req: ApiVideoExtendRequest, request: Request, _key=De
         "extended_from": src_name,
         "added_duration": add_dur,
         "platform":      req.platform,
+        "platform_optimization_revision": _platform_optimization_revision(req.platform),
         "url":           None,
         "filename":      None,
     })
@@ -12501,6 +12553,7 @@ async def api_video_generate_ai(request: Request, _key=Depends(require_scope("ge
         "status":          "pending",
         "created_at":      datetime.utcnow().isoformat() + "Z",
         "platform":        platform,
+        "platform_optimization_revision": _platform_optimization_revision(platform),
         "genre_detected":  production.genre_detected,
         "tone_used":       production.tone_used,
         "source":          production.source,
@@ -12623,6 +12676,8 @@ async def api_poll_video_job(job_id: str, request: Request, _key=Depends(require
     if job["status"] == "done":
         return {
             "status":          "done",
+            "platform":        job.get("platform"),
+            "platform_optimization_revision": job.get("platform_optimization_revision"),
             "url":             job.get("url"),
             "filename":        job.get("filename"),
             "width":           job.get("width"),
@@ -12642,8 +12697,17 @@ async def api_poll_video_job(job_id: str, request: Request, _key=Depends(require
             "resolved_media_manifest": job.get("resolved_media_manifest"),
         }
     if job["status"] == "error":
-        return {"status": "error", "error": job.get("error", "Unknown error")}
-    return {"status": job["status"]}
+        return {
+            "status": "error",
+            "error": job.get("error", "Unknown error"),
+            "platform": job.get("platform"),
+            "platform_optimization_revision": job.get("platform_optimization_revision"),
+        }
+    return {
+        "status": job["status"],
+        "platform": job.get("platform"),
+        "platform_optimization_revision": job.get("platform_optimization_revision"),
+    }
 
 
 @app.delete("/api/video-job/{job_id}")
@@ -12880,6 +12944,8 @@ async def api_poll_audio_job(job_id: str, request: Request, _key=Depends(require
     if job["status"] == "done":
         return {
             "status":    "done",
+            "platform":  job.get("platform"),
+            "platform_optimization_revision": job.get("platform_optimization_revision"),
             "url":       job["url"],
             "audio_url": job["url"],
             "duration":  job["duration"],
@@ -12919,8 +12985,17 @@ async def api_poll_audio_job(job_id: str, request: Request, _key=Depends(require
             "source_sample":     job.get("source_sample"),
         }
     if job["status"] == "error":
-        return {"status": "error", "error": job.get("error", "Unknown error")}
-    return {"status": job["status"]}
+        return {
+            "status": "error",
+            "error": job.get("error", "Unknown error"),
+            "platform": job.get("platform"),
+            "platform_optimization_revision": job.get("platform_optimization_revision"),
+        }
+    return {
+        "status": job["status"],
+        "platform": job.get("platform"),
+        "platform_optimization_revision": job.get("platform_optimization_revision"),
+    }
 
 
 # ─── Audio stems endpoint ─────────────────────────────────────────────────────

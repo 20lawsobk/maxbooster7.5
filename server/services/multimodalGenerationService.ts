@@ -3314,7 +3314,8 @@ const audioWorker = {
         }
         if (url) outputs = [{ url, platform,
           meta: { maxcoreJobId: resolved.job_id, capability: resolved.capability,
-            validation: resolved.validation } }];
+            validation: resolved.validation,
+            platformOptimizationRevision: resolved.platform_optimization_revision } }];
       }
 
       if (outputs.length > 0) {
@@ -3429,6 +3430,7 @@ const videoWorker = {
           height: result.height,
           thumbnailUrl: result.thumbnail_url,
           source: result.source ?? "MaxCoreAI",
+          platformOptimizationRevision: result.platform_optimization_revision,
         },
       },
     ];

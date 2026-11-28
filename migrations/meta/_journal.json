@@ -57,6 +57,13 @@
       "when": 1795210000000,
       "tag": "0101_collaboration_rooms",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795882521718,
+      "tag": "0102_social_analytics_collection_agent",
+      "breakpoints": true
     }
   ]
 }

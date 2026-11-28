@@ -17,6 +17,7 @@ import { getRedisClient } from "../lib/redisClient.js";
 import { env } from "../config/env.js";
 import { isProductionEnv } from "../lib/envHelpers.js";
 import { classifyRequestLogLevel } from "../lib/requestLogLevel.js";
+import { getFullRequestPath } from "../lib/requestPath.js";
 
 function isInternalIp(ip: string): boolean {
   if (!ip) return false;
@@ -475,7 +476,7 @@ export function applyMandatoryMiddleware(
             "/api/auth/me",
             "/api/auth/heartbeat",
           ];
-          if (sessionPaths?.includes(req.path)) return true;
+          if (sessionPaths?.includes(getFullRequestPath(req))) return true;
           return false;
         },
         keyGenerator: (req) => {

@@ -12,6 +12,77 @@ const timedFetch = (
 ): Promise<Response> =>
   fetch(url, { signal: AbortSignal.timeout(15_000), ...init });
 
+let metricFetchQueue: Promise<void> = Promise.resolve();
+let nextMetricFetchAt = 0;
+
+async function waitForMetricFetchSlot(intervalMs: number): Promise<void> {
+  let release!: () => void;
+  const previous = metricFetchQueue;
+  metricFetchQueue = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await previous;
+  try {
+    const waitMs = Math.max(0, nextMetricFetchAt - Date.now());
+    if (waitMs > 0) {
+      await new Promise<void>((resolve) => setTimeout(resolve, waitMs));
+    }
+    nextMetricFetchAt = Date.now() + intervalMs;
+  } finally {
+    release();
+  }
+}
+
+function officialMetricsHostAllowed(platform: string, rawUrl: string): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return false;
+  }
+  const hosts: Record<string, string[]> = {
+    facebook: ["graph.facebook.com"],
+    instagram: ["graph.facebook.com"],
+    twitter: ["api.twitter.com", "api.x.com"],
+    x: ["api.twitter.com", "api.x.com"],
+    youtube: ["www.googleapis.com"],
+    tiktok: ["open.tiktokapis.com"],
+    threads: ["graph.threads.net"],
+    googlebusiness: [
+      "mybusinessaccountmanagement.googleapis.com",
+      "mybusiness.googleapis.com",
+    ],
+    google_business: [
+      "mybusinessaccountmanagement.googleapis.com",
+      "mybusiness.googleapis.com",
+    ],
+  };
+  return (
+    parsed.protocol === "https:" &&
+    parsed.port === "" &&
+    !parsed.username &&
+    !parsed.password &&
+    !parsed.hash &&
+    hosts[platform]?.includes(parsed.hostname) === true
+  );
+}
+
+function parseRetryAfter(response: Response): number | undefined {
+  const value = response.headers.get("retry-after");
+  if (!value) return undefined;
+  const maxDelayMs = 365 * 24 * 60 * 60 * 1000;
+  if (/^\d+$/.test(value.trim())) {
+    const seconds = Number(value.trim());
+    return Number.isFinite(seconds)
+      ? Math.min(seconds * 1000, maxDelayMs)
+      : undefined;
+  }
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp)
+    ? Math.min(Math.max(0, timestamp - Date.now()), maxDelayMs)
+    : undefined;
+}
+
 // ─── Token refresh helpers ────────────────────────────────────────────────────
 
 import { decryptSocialCredential, encryptSocialCredential } from "./socialCredentialCodec.js";
@@ -44,8 +115,7 @@ async function refreshOAuth2Token(
     });
     const data = await res.json();
     if (!data?.access_token) {
-      logger.warn({ detail: JSON.stringify(data) }, `[TokenRefresh] No access_token in response from ${tokenUrl}:`,
-      );
+      logger.warn("[TokenRefresh] Provider did not return a refreshed token");
       return null;
     }
     const expiresAt = data?.expires_in
@@ -58,8 +128,8 @@ async function refreshOAuth2Token(
     };
   } catch (err) {
     logger.warn(
-      { err: err },
-      `[TokenRefresh] Failed to refresh token from ${tokenUrl}:`,
+      { errorType: err instanceof Error ? err.name : "unknown" },
+      "[TokenRefresh] OAuth refresh request failed",
     );
     return null;
   }
@@ -148,10 +218,13 @@ async function getValidAccessToken(connection: {
           refreshToken: data.refresh_token || connection.refreshToken,
         };
       } else {
-        logger.warn(`[TokenRefresh] Twitter: ${JSON.stringify(data)}`);
+        logger.warn("[TokenRefresh] X provider did not return a refreshed token");
       }
     } catch (err) {
-      logger.warn({ err: err }, `[TokenRefresh] Twitter refresh failed:`);
+      logger.warn(
+        { errorType: err instanceof Error ? err.name : "unknown" },
+        "[TokenRefresh] X refresh failed",
+      );
     }
   } else if (p === "tiktok" || p === "tiktok_sandbox") {
     refreshed = await refreshOAuth2Token(
@@ -182,10 +255,13 @@ async function getValidAccessToken(connection: {
             : null,
         };
       } else {
-        logger.warn(`[TokenRefresh] Threads: ${JSON.stringify(data)}`);
+        logger.warn("[TokenRefresh] Threads provider did not return a refreshed token");
       }
     } catch (err) {
-      logger.warn({ err: err }, `[TokenRefresh] Threads refresh failed:`);
+      logger.warn(
+        { errorType: err instanceof Error ? err.name : "unknown" },
+        "[TokenRefresh] Threads refresh failed",
+      );
     }
   } else if (p === "facebook" || p === "instagram") {
     // Facebook long-lived token exchange
@@ -208,10 +284,13 @@ async function getValidAccessToken(connection: {
             : null,
         };
       } else {
-        logger.warn(`[TokenRefresh] Facebook: ${JSON.stringify(data)}`);
+        logger.warn("[TokenRefresh] Meta provider did not return a refreshed token");
       }
     } catch (err) {
-      logger.warn({ err: err }, `[TokenRefresh] Facebook refresh failed:`);
+      logger.warn(
+        { errorType: err instanceof Error ? err.name : "unknown" },
+        "[TokenRefresh] Meta refresh failed",
+      );
     }
   }
 
@@ -238,7 +317,10 @@ async function getValidAccessToken(connection: {
         .where(eq(socialAccounts.id, connection.id));
     } catch (metaErr) {
       logger.debug(
-        `[TokenRefresh] Could not persist needsReconnect flag: ${metaErr}`,
+        {
+          errorType: metaErr instanceof Error ? metaErr.name : "unknown",
+        },
+        "[TokenRefresh] Could not persist reconnect status",
       );
     }
     return token; // fall back to expired token (API call will fail and log the error)
@@ -269,6 +351,15 @@ interface SyncResult {
   profileUrl: string;
   platformUserId: string;
   metadata: Record<string, any>;
+  providerReadSucceeded: boolean;
+  awarenessMetrics: Record<string, number>;
+}
+
+interface AwarenessMetricSyncResult {
+  providerReadSucceeded: boolean;
+  awarenessMetrics: Record<string, number>;
+  providerStatus?: number;
+  retryAfterMs?: number;
 }
 
 /**
@@ -338,17 +429,45 @@ async function calcEngagementRate(
 export async function syncPlatformData(
   userId: string,
   platform: string,
-): Promise<Record<string, SyncResult | { error: string }>> {
+  options: {
+    persistProfile?: boolean;
+    socialAccountId?: string;
+    requestIntervalMs?: number;
+    consentCheck?: () => Promise<boolean>;
+  } = {},
+): Promise<Record<string, SyncResult | AwarenessMetricSyncResult | { error: string }>> {
+  const persistProfile = options.persistProfile !== false;
   const platformsToSync =
     platform === "meta" ? ["facebook", "instagram"] : [platform];
-  const results: Record<string, SyncResult | { error: string }> = {};
+  const results: Record<string, SyncResult | AwarenessMetricSyncResult | { error: string }> = {};
 
   for (const p of platformsToSync) {
-    const [connection] = await db
-      .select()
+    if (p === "linkedin" && !persistProfile) {
+      results[p] = { error: "Public aggregate metrics are unavailable from this connector" };
+      continue;
+    }
+    const accountSelection = persistProfile
+      ? db.select()
+      : db.select({
+          id: socialAccounts.id,
+          userId: socialAccounts.userId,
+          platform: socialAccounts.platform,
+          accessToken: socialAccounts.accessToken,
+          refreshToken: socialAccounts.refreshToken,
+          tokenExpiresAt: socialAccounts.tokenExpiresAt,
+          platformUserId: socialAccounts.platformUserId,
+        });
+    const [connection] = await accountSelection
       .from(socialAccounts)
       .where(
-        and(eq(socialAccounts.userId, userId), eq(socialAccounts.platform, p)),
+        and(
+          eq(socialAccounts.userId, userId),
+          eq(socialAccounts.platform, p),
+          eq(socialAccounts.isActive, true),
+          ...(options.socialAccountId
+            ? [eq(socialAccounts.id, options.socialAccountId)]
+            : []),
+        ),
       )
       .limit(1);
 
@@ -370,135 +489,214 @@ export async function syncPlatformData(
     let syncedMetadata: Record<string, any> =
       (connection?.metadata as Record<string, any>) || {};
     let syncedUsername = connection?.username || "";
+    let providerReadSucceeded = false;
+    let providerStatus: number | undefined;
+    let retryAfterMs: number | undefined;
+    let stopProviderRequests = false;
+    const awarenessMetrics: Record<string, number> = {};
+    const providerFetch = async (
+      url: string | URL | Request,
+      init: RequestInit = {},
+    ): Promise<Response> => {
+      const urlString =
+        typeof url === "string" || url instanceof URL ? String(url) : url.url;
+      if (!persistProfile) {
+        if (stopProviderRequests) {
+          throw new Error("social_metrics_provider_request_stopped");
+        }
+        if (options.consentCheck && !(await options.consentCheck())) {
+          stopProviderRequests = true;
+          throw new Error("social_metrics_collection_consent_revoked");
+        }
+        if (!officialMetricsHostAllowed(p, urlString)) {
+          throw new Error("social_metrics_provider_host_not_allowed");
+        }
+        if (options.requestIntervalMs && options.requestIntervalMs > 0) {
+          await waitForMetricFetchSlot(options.requestIntervalMs);
+        }
+      }
+      const response = await timedFetch(url, {
+        ...init,
+        ...(!persistProfile ? { redirect: "error" as RequestRedirect } : {}),
+      });
+      if (!persistProfile && response.status >= 400) {
+        providerStatus = response.status;
+        if (response.status === 429) {
+          retryAfterMs = parseRetryAfter(response);
+        }
+        if (
+          [401, 403, 429].includes(response.status) ||
+          response.status >= 500
+        ) {
+          stopProviderRequests = true;
+        }
+      }
+      return response;
+    };
 
     try {
       if (p === "facebook") {
-        // Step 1: basic personal profile
-        const userRes = await timedFetch(
-          `https://graph.facebook.com/me?fields=id,name,picture&access_token=${accessToken}`,
-        );
-        const userData = await userRes?.json();
-        if (userData?.error)
-          logger.warn({ err: JSON.stringify(userData?.error) }, `[SocialSync] Facebook profile error:`,
+        if (persistProfile) {
+          const userRes = await timedFetch(
+            "https://graph.facebook.com/me?fields=id,name,picture",
+            { headers: { Authorization: `Bearer ${accessToken}` } },
           );
-        syncedUsername = userData?.name || syncedUsername;
-        syncedPlatformUserId = userData?.id || syncedPlatformUserId;
-        syncedProfileUrl = `https://www.facebook.com/${userData.id}`;
-        syncedMetadata = {
-          ...syncedMetadata,
-          picture: userData.picture?.data?.url,
-        };
-
-        // Step 2: fetch managed pages and sum their fan/follower counts
-        const pagesRes = await timedFetch(
-          `https://graph.facebook.com/me/accounts?fields=id,name,fan_count,followers_count&access_token=${accessToken}`,
-        );
-        const pagesData = await pagesRes?.json();
-        if (pagesData?.data && pagesData?.data.length > 0) {
-          // Sum all managed page followers
-          const totalPageFollowers = pagesData?.data.reduce(
-            (sum: number, page: Record<string, unknown>) =>
-              sum + (page?.followers_count || page?.fan_count || 0),
-            0,
-          );
-          const primaryPage = pagesData?.data[0];
-          syncedFollowerCount = totalPageFollowers;
-          syncedProfileUrl = `https://www.facebook.com/${primaryPage.id}`;
+          const userData = await userRes?.json();
+          if (userData?.error) {
+            logger.warn("[SocialSync] Facebook profile read failed");
+          }
+          providerReadSucceeded = userRes.ok && !!userData?.id && !userData?.error;
+          syncedUsername = userData?.name || syncedUsername;
+          syncedPlatformUserId = userData?.id || syncedPlatformUserId;
+          if (userData?.id) syncedProfileUrl = `https://www.facebook.com/${userData.id}`;
           syncedMetadata = {
             ...syncedMetadata,
-            pages: pagesData.data.map((pg: Record<string, unknown>) => ({
-              id: pg.id,
-              name: pg.name,
-              followers: pg.followers_count || pg?.fan_count || 0,
-            })),
+            picture: userData.picture?.data?.url,
           };
-          logger.info(
-            `[SocialSync] Facebook: ${pagesData.data.length} page(s), total followers=${totalPageFollowers}`,
-          );
+        }
+
+        // Step 2: fetch managed pages and sum their fan/follower counts
+        const pagesRes = await providerFetch(
+          `https://graph.facebook.com/me/accounts?fields=${persistProfile ? "id,name,fan_count,followers_count" : "fan_count,followers_count&limit=100"}`,
+          { headers: { Authorization: `Bearer ${accessToken}` } },
+        );
+        const pagesData = await pagesRes?.json();
+        if (pagesRes.ok && !pagesData?.error && Array.isArray(pagesData?.data) && pagesData.data.length > 0) {
+          const followerCounts = pagesData.data
+            .map((page: Record<string, unknown>) =>
+              Number(page?.followers_count ?? page?.fan_count),
+            )
+            .filter((count: number) => Number.isFinite(count) && count >= 0);
+          // Sum all managed page followers
+          if (
+            followerCounts.length > 0 &&
+            (persistProfile || !pagesData?.paging?.next)
+          ) {
+            const totalPageFollowers = followerCounts.reduce(
+              (sum: number, count: number) => sum + count,
+              0,
+            );
+            syncedFollowerCount = totalPageFollowers;
+            awarenessMetrics.followers = totalPageFollowers;
+            providerReadSucceeded = true;
+          }
+          if (persistProfile && pagesData.data[0]?.id) {
+            const primaryPage = pagesData.data[0];
+            syncedProfileUrl = `https://www.facebook.com/${primaryPage.id}`;
+            syncedMetadata = {
+              ...syncedMetadata,
+              pages: pagesData.data.map((pg: Record<string, unknown>) => ({
+                id: pg.id,
+                name: pg.name,
+                followers: pg.followers_count || pg?.fan_count || 0,
+              })),
+            };
+          }
         }
       } else if (p === "instagram") {
         // Fetch Instagram Business account via the Facebook Graph API
-        const pagesRes = await timedFetch(
-          `https://graph.facebook.com/me/accounts?fields=id,name,access_token&access_token=${accessToken}`,
+        const pagesRes = await providerFetch(
+          `https://graph.facebook.com/me/accounts?fields=id,access_token${persistProfile ? ",name" : ""}${persistProfile ? "" : "&limit=3"}`,
+          { headers: { Authorization: `Bearer ${accessToken}` } },
         );
         const pagesData = await pagesRes?.json();
 
-        if (pagesData?.data && pagesData?.data.length > 0) {
+        if (
+          pagesRes.ok &&
+          Array.isArray(pagesData?.data) &&
+          pagesData.data.length > 0 &&
+          (persistProfile || !pagesData?.paging?.next)
+        ) {
           let bestIgAccount: Record<string, unknown> | null = null;
           let bestFollowers = 0;
 
           // Check all pages for linked Instagram Business accounts
-          for (const page of pagesData?.data ?? []) {
+          for (const page of (pagesData?.data ?? []).slice(0, persistProfile ? 100 : 3)) {
             const pageToken = page?.access_token;
-            const igAccountRes = await timedFetch(
-              `https://graph.facebook.com/${page.id}?fields=instagram_business_account&access_token=${pageToken}`,
+            if (typeof page?.id !== "string" || !pageToken) continue;
+            const igAccountRes = await providerFetch(
+              `https://graph.facebook.com/${encodeURIComponent(page.id)}?fields=instagram_business_account`,
+              { headers: { Authorization: `Bearer ${pageToken}` } },
             );
             const igAccountData = await igAccountRes?.json();
-            if (!igAccountData?.instagram_business_account) continue;
+            if (!igAccountRes.ok || !igAccountData?.instagram_business_account) continue;
 
             const igId = igAccountData?.instagram_business_account.id;
-            const igUserRes = await timedFetch(
-              `https://graph.facebook.com/${igId}?fields=username,followers_count,media_count,profile_picture_url&access_token=${pageToken}`,
+            if (typeof igId !== "string" || !igId) continue;
+            const igUserRes = await providerFetch(
+              `https://graph.facebook.com/${encodeURIComponent(igId)}?fields=${persistProfile ? "username,followers_count,media_count,profile_picture_url" : "followers_count,media_count"}`,
+              { headers: { Authorization: `Bearer ${pageToken}` } },
             );
             const igUserData = await igUserRes?.json();
+            if (
+              !igUserRes.ok ||
+              typeof igUserData?.followers_count !== "number" ||
+              (persistProfile && !igUserData?.username)
+            ) continue;
             const followers = igUserData?.followers_count || 0;
 
             if (followers >= bestFollowers) {
               bestFollowers = followers;
               bestIgAccount = {
-                id: igId,
-                username: igUserData.username,
+                ...(persistProfile ? { id: igId } : {}),
+                ...(persistProfile ? { username: igUserData.username } : {}),
                 followers_count: followers,
                 media_count: igUserData.media_count || 0,
-                profile_picture_url: igUserData.profile_picture_url,
-                pageToken,
+                ...(persistProfile
+                  ? { profile_picture_url: igUserData.profile_picture_url }
+                  : {}),
               };
             }
           }
 
-          if (bestIgAccount) {
-            syncedUsername = bestIgAccount?.username || syncedUsername;
+          if (bestIgAccount && (persistProfile || !pagesData?.paging?.next)) {
+            providerReadSucceeded = true;
+            if (persistProfile) syncedUsername = bestIgAccount?.username || syncedUsername;
             syncedFollowerCount = bestIgAccount?.followers_count;
-            syncedPlatformUserId = bestIgAccount?.id;
-            syncedProfileUrl = `https://www.instagram.com/${bestIgAccount.username}`;
-            syncedMetadata = {
-              ...syncedMetadata,
-              mediaCount: bestIgAccount.media_count,
-              profilePictureUrl: bestIgAccount.profile_picture_url,
-            };
-            logger.info(
-              { username: bestIgAccount.username, followers: bestIgAccount?.followers_count },
-              "[SocialSync] Instagram profile synchronized",
-            );
+            awarenessMetrics.followers = Number(bestIgAccount.followers_count) || 0;
+            awarenessMetrics.posts = Number(bestIgAccount.media_count) || 0;
+            if (persistProfile) {
+              syncedPlatformUserId = bestIgAccount?.id;
+              syncedProfileUrl = `https://www.instagram.com/${bestIgAccount.username}`;
+              syncedMetadata = {
+                ...syncedMetadata,
+                mediaCount: bestIgAccount.media_count,
+                profilePictureUrl: bestIgAccount.profile_picture_url,
+              };
+            }
           }
         } else {
           logger.warn(`[SocialSync] Instagram: no linked Facebook pages found`);
         }
-      } else if (p === "twitter") {
-        const userRes = await timedFetch(
-          "https://api.twitter.com/2/users/me?user.fields=public_metrics,profile_image_url,description",
+      } else if (p === "twitter" || p === "x") {
+        const userRes = await providerFetch(
+          `https://api.twitter.com/2/users/me?user.fields=${persistProfile ? "public_metrics,profile_image_url,description" : "public_metrics"}`,
           { headers: { Authorization: `Bearer ${accessToken}` } },
         );
         const userData = await userRes?.json();
-        if (userData?.data) {
-          syncedUsername = userData?.data.username || syncedUsername;
+        if (userRes.ok && userData?.data?.public_metrics) {
+          providerReadSucceeded = true;
+          if (persistProfile) syncedUsername = userData?.data.username || syncedUsername;
           syncedFollowerCount =
             userData?.data.public_metrics?.followers_count || 0;
-          syncedPlatformUserId = userData?.data.id || syncedPlatformUserId;
-          syncedProfileUrl = `https://x.com/${userData.data.username}`;
-          syncedMetadata = {
-            ...syncedMetadata,
-            followingCount: userData.data.public_metrics?.following_count || 0,
-            tweetCount: userData.data.public_metrics?.tweet_count || 0,
-            listedCount: userData.data.public_metrics?.listed_count || 0,
-            profileImageUrl: userData.data.profile_image_url,
-          };
+          awarenessMetrics.followers = Number(userData?.data.public_metrics?.followers_count) || 0;
+          awarenessMetrics.following = Number(userData?.data.public_metrics?.following_count) || 0;
+          awarenessMetrics.posts = Number(userData?.data.public_metrics?.tweet_count) || 0;
+          if (persistProfile) {
+            syncedPlatformUserId = userData?.data.id || syncedPlatformUserId;
+            syncedProfileUrl = `https://x.com/${userData.data.username}`;
+            syncedMetadata = {
+              ...syncedMetadata,
+              followingCount: userData.data.public_metrics?.following_count || 0,
+              tweetCount: userData.data.public_metrics?.tweet_count || 0,
+              listedCount: userData.data.public_metrics?.listed_count || 0,
+              profileImageUrl: userData.data.profile_image_url,
+            };
+          }
         } else {
           const isAuthError =
             userData?.status === 401 || userData?.title === "Unauthorized";
-          logger.warn(
-            `[SocialSync] Twitter response (no .data): ${JSON.stringify(userData).slice(0, 400)}`,
-          );
+          logger.warn("[SocialSync] Twitter metrics read failed");
           if (isAuthError)
             syncedMetadata = {
               ...syncedMetadata,
@@ -507,55 +705,64 @@ export async function syncPlatformData(
             };
         }
       } else if (p === "youtube") {
-        const userRes = await timedFetch(
-          "https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true",
+        const userRes = await providerFetch(
+          `https://www.googleapis.com/youtube/v3/channels?part=${persistProfile ? "snippet,statistics" : "statistics"}&mine=true`,
           { headers: { Authorization: `Bearer ${accessToken}` } },
         );
         const userData = await userRes?.json();
         const channel = userData?.items?.[0];
-        if (channel) {
-          syncedUsername = channel?.snippet?.title || syncedUsername;
+        if (userRes.ok && channel?.statistics) {
+          providerReadSucceeded = true;
+          if (persistProfile) syncedUsername = channel?.snippet?.title || syncedUsername;
           syncedFollowerCount = parseInt(
             channel?.statistics?.subscriberCount || "0",
             10,
           );
-          syncedPlatformUserId = channel?.id || syncedPlatformUserId;
-          syncedProfileUrl = `https://www.youtube.com/channel/${channel.id}`;
-          syncedMetadata = {
-            ...syncedMetadata,
-            viewCount: parseInt(channel?.statistics?.viewCount || "0", 10),
-            videoCount: parseInt(channel?.statistics?.videoCount || "0", 10),
-            customUrl: channel.snippet?.customUrl,
-            thumbnailUrl: channel.snippet?.thumbnails?.default?.url,
-          };
+          awarenessMetrics.subscribers = Number(syncedFollowerCount) || 0;
+          awarenessMetrics.views = parseInt(channel?.statistics?.viewCount || "0", 10) || 0;
+          awarenessMetrics.videos = parseInt(channel?.statistics?.videoCount || "0", 10) || 0;
+          if (persistProfile) {
+            syncedPlatformUserId = channel?.id || syncedPlatformUserId;
+            syncedProfileUrl = `https://www.youtube.com/channel/${channel.id}`;
+            syncedMetadata = {
+              ...syncedMetadata,
+              viewCount: parseInt(channel?.statistics?.viewCount || "0", 10),
+              videoCount: parseInt(channel?.statistics?.videoCount || "0", 10),
+              customUrl: channel.snippet?.customUrl,
+              thumbnailUrl: channel.snippet?.thumbnails?.default?.url,
+            };
+          }
         } else {
-          logger.warn(
-            `[SocialSync] YouTube no channels: ${JSON.stringify(userData).slice(0, 400)}`,
-          );
+          logger.warn("[SocialSync] YouTube metrics read failed");
         }
       } else if (p === "tiktok" || p === "tiktok_sandbox") {
-        const userRes = await timedFetch(
-          "https://open.tiktokapis.com/v2/user/info/?fields=open_id,union_id,avatar_url,display_name,follower_count,following_count,likes_count,video_count",
+        const userRes = await providerFetch(
+          `https://open.tiktokapis.com/v2/user/info/?fields=${persistProfile ? "open_id,union_id,avatar_url,display_name,follower_count,following_count,likes_count,video_count" : "follower_count,following_count,likes_count,video_count"}`,
           { headers: { Authorization: `Bearer ${accessToken}` } },
         );
         const userData = await userRes?.json();
         const tiktokData = userData?.data?.user;
-        if (tiktokData) {
-          syncedUsername = tiktokData?.display_name || syncedUsername;
+        if (userRes.ok && typeof tiktokData?.follower_count === "number") {
+          providerReadSucceeded = true;
+          if (persistProfile) syncedUsername = tiktokData?.display_name || syncedUsername;
           syncedFollowerCount = tiktokData?.follower_count || 0;
-          syncedProfileUrl = tiktokData?.avatar_url || syncedProfileUrl;
-          syncedPlatformUserId = tiktokData?.open_id || syncedPlatformUserId;
-          syncedMetadata = {
-            ...syncedMetadata,
-            followingCount: tiktokData.following_count || 0,
-            likesCount: tiktokData.likes_count || 0,
-            videoCount: tiktokData.video_count || 0,
-          };
+          awarenessMetrics.followers = Number(tiktokData?.follower_count) || 0;
+          awarenessMetrics.following = Number(tiktokData?.following_count) || 0;
+          awarenessMetrics.likes = Number(tiktokData?.likes_count) || 0;
+          awarenessMetrics.videos = Number(tiktokData?.video_count) || 0;
+          if (persistProfile) {
+            syncedProfileUrl = tiktokData?.avatar_url || syncedProfileUrl;
+            syncedPlatformUserId = tiktokData?.open_id || syncedPlatformUserId;
+            syncedMetadata = {
+              ...syncedMetadata,
+              followingCount: tiktokData.following_count || 0,
+              likesCount: tiktokData.likes_count || 0,
+              videoCount: tiktokData.video_count || 0,
+            };
+          }
         } else {
           const errCode = userData?.error?.code;
-          logger.warn(
-            `[SocialSync] TikTok no user data: ${JSON.stringify(userData).slice(0, 400)}`,
-          );
+          logger.warn("[SocialSync] TikTok metrics read failed");
           if (
             errCode === "access_token_invalid" ||
             errCode === "token_expired"
@@ -568,49 +775,47 @@ export async function syncPlatformData(
           }
         }
       } else if (p === "linkedin") {
-        const profileRes = await timedFetch(
-          "https://api.linkedin.com/v2/userinfo",
-          {
-            headers: { Authorization: `Bearer ${accessToken}` },
-          },
-        );
-        const profileData = await profileRes?.json();
-        const liErr =
-          profileData?.error ||
-          (profileData?.status === 401 ? profileData : null);
-        if (liErr) {
-          logger.warn(
-            `[SocialSync] LinkedIn profile error: ${JSON.stringify(profileData).slice(0, 400)}`,
+        let liErr = false;
+        if (persistProfile) {
+          const profileRes = await timedFetch(
+            "https://api.linkedin.com/v2/userinfo",
+            {
+              headers: { Authorization: `Bearer ${accessToken}` },
+            },
           );
-          // DISABLED_APPLICATION (65606) or any 401 means the OAuth app/token is invalid
-          const isDisabled =
-            profileData?.code === "DISABLED_APPLICATION" ||
-            profileData?.serviceErrorCode === 65606;
-          if (profileData?.status === 401 || isDisabled) {
+          const profileData = await profileRes?.json();
+          liErr = !!profileData?.error || profileData?.status === 401;
+          if (!profileRes.ok || liErr) {
+            logger.warn("[SocialSync] LinkedIn profile read failed");
+            const isDisabled =
+              profileData?.code === "DISABLED_APPLICATION" ||
+              profileData?.serviceErrorCode === 65606;
+            if (profileData?.status === 401 || isDisabled) {
+              syncedMetadata = {
+                ...syncedMetadata,
+                needsReconnect: true,
+                tokenRefreshFailedAt: new Date().toISOString(),
+              };
+            }
+          } else {
+            providerReadSucceeded = true;
+            syncedUsername = profileData?.name || syncedUsername;
+            syncedPlatformUserId = profileData?.sub || syncedPlatformUserId;
+            syncedProfileUrl =
+              profileData?.profile ||
+              `https://www.linkedin.com/in/${syncedPlatformUserId}`;
             syncedMetadata = {
               ...syncedMetadata,
-              needsReconnect: true,
-              tokenRefreshFailedAt: new Date().toISOString(),
+              email: profileData.email,
+              picture: profileData.picture,
             };
           }
-        } else {
-          syncedUsername = profileData?.name || syncedUsername;
-          syncedPlatformUserId = profileData?.sub || syncedPlatformUserId;
-          // Use syncedPlatformUserId (already has fallback) rather than raw profileData?.sub
-          syncedProfileUrl =
-            profileData?.profile ||
-            `https://www.linkedin.com/in/${syncedPlatformUserId}`;
-          syncedMetadata = {
-            ...syncedMetadata,
-            email: profileData.email,
-            picture: profileData.picture,
-          };
         }
 
         // Try to get connection count via OAuth 2.0 — LinkedIn exposes this through
         // multiple endpoints depending on which scopes were granted at connect-time.
         // Skip if the app itself returned an error (disabled, 401, etc.)
-        if (syncedPlatformUserId && !liErr) {
+        if (!liErr) {
           try {
             // Attempt 1: r_network scope → connections list (count in paging?._total)
             const connectionsRes = await timedFetch(
@@ -625,12 +830,12 @@ export async function syncPlatformData(
             const connectionsData = await connectionsRes?.json();
             const connCount =
               connectionsData?.paging?._total ?? connectionsData?.paging?.total;
-            if (typeof connCount === "number" && connCount > 0) {
+            if (typeof connCount === "number" && Number.isFinite(connCount) && connCount >= 0) {
+              providerReadSucceeded = true;
               syncedFollowerCount = connCount;
-              logger.info(
-                `[SocialSync] LinkedIn connections (r_network): ${connCount}`,
-              );
-            } else {
+              awarenessMetrics.network_connections = connCount;
+              logger.info("[SocialSync] LinkedIn aggregate count synchronized");
+            } else if (syncedPlatformUserId) {
               // Attempt 2: networkSizes endpoint (company-follower count, requires r_organization_social)
               const personUrn = encodeURIComponent(
                 `urn:li:person:${syncedPlatformUserId}`,
@@ -640,44 +845,50 @@ export async function syncPlatformData(
                 { headers: { Authorization: `Bearer ${accessToken}` } },
               );
               const networkData = await networkRes?.json();
-              if (typeof networkData?.firstDegreeSize === "number") {
+              if (networkRes.ok && typeof networkData?.firstDegreeSize === "number" &&
+                  Number.isFinite(networkData.firstDegreeSize) && networkData.firstDegreeSize >= 0) {
+                providerReadSucceeded = true;
                 syncedFollowerCount = networkData?.firstDegreeSize;
-                logger.info(
-                  `[SocialSync] LinkedIn company followers (r_organization_social): ${networkData?.firstDegreeSize}`,
-                );
+                awarenessMetrics.network_connections = networkData.firstDegreeSize;
+                logger.info("[SocialSync] LinkedIn aggregate count synchronized");
               } else {
                 // LinkedIn OAuth 2.0 does not expose connection/follower counts without
                 // r_network or r_organization_social scope — 0 is correct until re-auth with those scopes.
-                logger.debug(
-                  `[SocialSync] LinkedIn: no connection count accessible with current OAuth scopes — ${JSON.stringify(connectionsData).slice(0, 150)}`,
-                );
+                logger.debug("[SocialSync] LinkedIn aggregate count unavailable");
               }
             }
           } catch (linkedInErr) {
             logger.debug(
-              `[SocialSync] LinkedIn follower count error: ${linkedInErr}`,
+              {
+                errorType: linkedInErr instanceof Error ? linkedInErr.name : "unknown",
+              },
+              "[SocialSync] LinkedIn aggregate read failed",
             );
           }
         }
       } else if (p === "threads") {
-        // Include followers_count in the fields
-        const userRes = await timedFetch(
-          `https://graph.threads.net/me?fields=id,username,threads_profile_picture_url,followers_count&access_token=${accessToken}`,
+        const userRes = await providerFetch(
+          `https://graph.threads.net/me?fields=${persistProfile ? "id,username,threads_profile_picture_url,followers_count" : "followers_count"}`,
+          { headers: { Authorization: `Bearer ${accessToken}` } },
         );
         const userData = await userRes?.json();
-        if (userData?.id) {
-          syncedUsername = userData?.username || syncedUsername;
-          syncedPlatformUserId = userData?.id || syncedPlatformUserId;
+        if (userRes.ok && (persistProfile ? userData?.id : typeof userData?.followers_count === "number")) {
+          providerReadSucceeded = true;
           syncedFollowerCount = userData?.followers_count || 0;
-          syncedProfileUrl = `https://www.threads.net/@${userData.username}`;
-          syncedMetadata = {
-            ...syncedMetadata,
-            profilePictureUrl: userData.threads_profile_picture_url,
-          };
+          if (typeof userData?.followers_count === "number") {
+            awarenessMetrics.followers = userData.followers_count;
+          }
+          if (persistProfile) {
+            syncedUsername = userData?.username || syncedUsername;
+            syncedPlatformUserId = userData?.id || syncedPlatformUserId;
+            syncedProfileUrl = `https://www.threads.net/@${userData.username}`;
+            syncedMetadata = {
+              ...syncedMetadata,
+              profilePictureUrl: userData.threads_profile_picture_url,
+            };
+          }
         } else {
-          logger.warn(
-            `[SocialSync] Threads error: ${JSON.stringify(userData).slice(0, 400)}`,
-          );
+          logger.warn("[SocialSync] Threads metrics read failed");
           const threadsErrCode = userData?.error?.code;
           if (
             threadsErrCode === 190 ||
@@ -690,92 +901,110 @@ export async function syncPlatformData(
             };
           }
         }
-      } else if (p === "google" || p === "googlebusiness") {
-        const userRes = await timedFetch(
-          "https://www.googleapis.com/oauth2/v2/userinfo",
-          {
-            headers: { Authorization: `Bearer ${accessToken}` },
-          },
-        );
-        const userData = await userRes?.json();
-        syncedUsername = userData?.name || syncedUsername;
-        syncedPlatformUserId = userData?.id || syncedPlatformUserId;
-        syncedProfileUrl = userData?.link || "https://www.google.com";
-        syncedMetadata = {
-          ...syncedMetadata,
-          email: userData.email,
-          picture: userData.picture,
-        };
+      } else if (p === "google" || p === "googlebusiness" || p === "google_business") {
+        if (persistProfile) {
+          const userRes = await timedFetch(
+            "https://www.googleapis.com/oauth2/v2/userinfo",
+            { headers: { Authorization: `Bearer ${accessToken}` } },
+          );
+          const userData = await userRes?.json();
+          syncedUsername = userData?.name || syncedUsername;
+          syncedPlatformUserId = userData?.id || syncedPlatformUserId;
+          syncedProfileUrl = userData?.link || "https://www.google.com";
+          syncedMetadata = {
+            ...syncedMetadata,
+            email: userData.email,
+            picture: userData.picture,
+          };
+        }
 
         // Try to get Business Profile review/follower count
         try {
-          const accountsRes = await timedFetch(
+          const accountsRes = await providerFetch(
             "https://mybusinessaccountmanagement.googleapis.com/v1/accounts",
             { headers: { Authorization: `Bearer ${accessToken}` } },
           );
           const accountsData = await accountsRes?.json();
           const account = accountsData?.accounts?.[0];
-          if (account) {
-            const locRes = await timedFetch(
-              `https://mybusiness.googleapis.com/v4/${account.name}/locations`,
+          if (
+            accountsRes.ok &&
+            account &&
+            typeof account.name === "string" &&
+            /^accounts\/[A-Za-z0-9_-]+$/.test(account.name)
+          ) {
+            const locRes = await providerFetch(
+              `https://mybusiness.googleapis.com/v4/${account.name.split("/").map(encodeURIComponent).join("/")}/locations`,
               { headers: { Authorization: `Bearer ${accessToken}` } },
             );
             const locData = await locRes?.json();
             const location = locData?.locations?.[0];
-            if (location) {
-              const reviewCount = location?.metadata?.totalReviewCount || 0;
-              syncedFollowerCount = reviewCount;
-              syncedMetadata = {
-                ...syncedMetadata,
-                locationName: location.locationName,
-                reviewCount,
-              };
+            if (locRes.ok && location) {
+              const reviewCount = Number(location?.metadata?.totalReviewCount);
+                if (Number.isFinite(reviewCount) && reviewCount >= 0) {
+                  syncedFollowerCount = reviewCount;
+                  awarenessMetrics.reviews = reviewCount;
+                  providerReadSucceeded = true;
+                  if (persistProfile) {
+                    syncedMetadata = {
+                      ...syncedMetadata,
+                      locationName: location.locationName,
+                      reviewCount,
+                    };
+                  }
+                }
             }
           }
         } catch (gbErr) {
-          logger.debug(
-            `[SocialSync] Google Business extended data unavailable: ${gbErr}`,
-          );
+          logger.debug("[SocialSync] Google Business metrics read failed");
         }
       }
     } catch (apiErr) {
-      logger.warn(apiErr, `[SocialSync] Failed to sync ${p} stats:`);
+      logger.warn(
+        { platform: p, errorType: apiErr instanceof Error ? apiErr.name : "unknown" },
+        "[SocialSync] Platform API read failed",
+      );
     }
 
-    // Calculate engagement rate from our stored published posts
-    const engagementRate = await calcEngagementRate(
-      userId,
-      p,
-      syncedFollowerCount,
-    );
+    if (persistProfile) {
+      const engagementRate = await calcEngagementRate(
+        userId,
+        p,
+        syncedFollowerCount,
+      );
+      await db
+        .update(socialAccounts)
+        .set({
+          username: syncedUsername,
+          followerCount: syncedFollowerCount,
+          profileUrl: syncedProfileUrl,
+          platformUserId: syncedPlatformUserId,
+          metadata: {
+            ...syncedMetadata,
+            lastSyncedAt: new Date().toISOString(),
+            engagementRate,
+          },
+        })
+        .where(eq(socialAccounts.id, connection?.id));
 
-    await db
-      .update(socialAccounts)
-      .set({
+      results[p] = {
         username: syncedUsername,
         followerCount: syncedFollowerCount,
+        engagementRate,
         profileUrl: syncedProfileUrl,
         platformUserId: syncedPlatformUserId,
-        metadata: {
-          ...syncedMetadata,
-          lastSyncedAt: new Date().toISOString(),
-          engagementRate,
-        },
-      })
-      .where(eq(socialAccounts.id, connection?.id));
-
-    results[p] = {
-      username: syncedUsername,
-      followerCount: syncedFollowerCount,
-      engagementRate,
-      profileUrl: syncedProfileUrl,
-      platformUserId: syncedPlatformUserId,
-      metadata: syncedMetadata,
-    };
-
-    logger.info(
-      `[SocialSync] ${p}: followers=${syncedFollowerCount}, engagement=${engagementRate}%`,
-    );
+        metadata: syncedMetadata,
+        providerReadSucceeded,
+        awarenessMetrics,
+      };
+      logger.info(`[SocialSync] ${p}: provider metric refresh completed`);
+    } else {
+      results[p] = {
+        providerReadSucceeded,
+        awarenessMetrics,
+        ...(providerStatus !== undefined ? { providerStatus } : {}),
+        ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
+      };
+    }
   }
 
   return results;

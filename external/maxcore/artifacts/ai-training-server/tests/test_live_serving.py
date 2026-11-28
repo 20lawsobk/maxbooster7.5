@@ -83,6 +83,22 @@ class LiveServingTests(unittest.TestCase):
             self.assertEqual(self.trainer.call_args.kwargs["internal_bundle"]["id"], bundle["id"])
             self.assertFalse(self.trainer.call_args.kwargs["peak_content"])
 
+    def test_internal_source_is_not_rebuilt_during_training_cooldown(self):
+        state = Path(self.temp.name) / "live-learning.json"
+        state.write_text(json.dumps({
+            "last_result": "candidate_trained_unreviewed",
+            "last_run_id": "live-test",
+            "next_training_at": self.now + 60,
+        }))
+        source = Mock()
+        loop = self.loop(internal_source=source)
+
+        status = loop.tick()
+
+        self.assertEqual(status["training"], "candidate_trained_unreviewed")
+        source.assert_not_called()
+        self.trainer.assert_not_called()
+
     def test_awareness_use_wakes_the_existing_worker_with_bounded_coalescing(self):
         loop = self.loop()
         loop.poll = 10

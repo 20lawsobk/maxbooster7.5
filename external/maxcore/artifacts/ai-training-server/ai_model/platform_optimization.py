@@ -10,6 +10,7 @@ PLATFORMS = (
     "threads", "google_business", "x", "linkedin",
 )
 ALIASES = {
+    "meta": "facebook",
     "google business": "google_business",
     "googlebusiness": "google_business",
     "google-business": "google_business",
@@ -92,3 +93,28 @@ def format_platform_optimization(value: Any) -> str:
         f"Primary engagement signals: {', '.join(profile['engagementSignals'])}.",
         f"Quality dimensions: {', '.join(profile['qualityDimensions'])}.",
     ))
+
+
+def append_platform_optimization(awareness: Any, value: Any) -> str:
+    """Add the validated static profile once; non-social targets stay unchanged."""
+    current = awareness.strip() if isinstance(awareness, str) else ""
+    raw = str(value or "").strip().lower()
+    if not raw or raw in {"general", "music", "songwriting"}:
+        return current
+    try:
+        platform = normalize_platform(raw)
+    except ValueError:
+        return current
+    marker = f"[PLATFORM_OPTIMIZATION platform={platform} "
+    if marker in current:
+        return current
+    return "\n".join(part for part in (current, format_platform_optimization(platform)) if part)
+
+
+def platform_optimization_revision(value: Any) -> str | None:
+    """Return the configured profile revision for supported social targets."""
+    try:
+        normalize_platform(value)
+    except ValueError:
+        return None
+    return str(_load_registry()["revision"])

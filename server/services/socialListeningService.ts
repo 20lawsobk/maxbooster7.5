@@ -14,7 +14,9 @@ export interface Mention {
     | "facebook"
     | "linkedin"
     | "tiktok"
-    | "youtube";
+    | "youtube"
+    | "threads"
+    | "google_business";
   type: "mention" | "hashtag" | "keyword" | "tag";
   content: string;
   authorId: string;
@@ -155,6 +157,18 @@ export interface ListeningQuery {
   createdAt: Date;
 }
 
+type MentionSourceStatus =
+  | "available"
+  | "no_results"
+  | "not_connected"
+  | "unsupported"
+  | "failed";
+
+interface MentionSourceResult {
+  mentions: Mention[];
+  status: MentionSourceStatus;
+}
+
 class SocialListeningService {
   private trackedKeywords: Map<string, ListeningQuery> = new Map();
   private static readonly MAX_TRACKED_KEYWORDS = 50_000;
@@ -207,78 +221,91 @@ class SocialListeningService {
       brandKeywords?: string[];
     } = {},
   ): Promise<{ mentions: Mention[]; total: number; hasMore: boolean }> {
+    const result = await this.getMentionsWithStatus(userId, options);
+    return {
+      mentions: result.mentions,
+      total: result.total,
+      hasMore: result.hasMore,
+    };
+  }
+
+  async getMentionsWithStatus(
+    userId: string,
+    options: {
+      platforms?: string[];
+      sentiment?: "positive" | "neutral" | "negative";
+      startDate?: Date;
+      endDate?: Date;
+      limit?: number;
+      offset?: number;
+      influencersOnly?: boolean;
+      brandKeywords?: string[];
+    } = {},
+  ): Promise<{
+    mentions: Mention[];
+    total: number;
+    hasMore: boolean;
+    sources: Array<{ platform: string; status: MentionSourceStatus; count: number }>;
+  }> {
     const {
       limit = 50,
       offset = 0,
       platforms = ["twitter", "instagram", "facebook"],
     } = options;
-    const allMentions: Mention[] = [];
+    const supported = new Set(["twitter", "instagram", "facebook"]);
+    const sourceResults = await Promise.all(
+      platforms.map(async (platform) => {
+        if (!supported.has(platform)) {
+          return { platform, mentions: [], status: "unsupported" as const };
+        }
+        const result =
+          platform === "twitter"
+            ? await this.getTwitterMentions(userId, options)
+            : platform === "instagram"
+              ? await this.getInstagramMentions(userId, options)
+              : await this.getFacebookMentions(userId, options);
+        return { platform, ...result };
+      }),
+    );
+    const allMentions = sourceResults.flatMap((result) => result.mentions);
+    allMentions.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
 
-    try {
-      if (platforms?.includes("twitter")) {
-        const twitterMentions = await this.getTwitterMentions(userId, options);
-        allMentions?.push(...twitterMentions);
-      }
-
-      if (platforms?.includes("instagram")) {
-        const instagramMentions = await this.getInstagramMentions(
-          userId,
-          options,
-        );
-        allMentions?.push(...instagramMentions);
-      }
-
-      if (platforms?.includes("facebook")) {
-        const facebookMentions = await this.getFacebookMentions(
-          userId,
-          options,
-        );
-        allMentions?.push(...facebookMentions);
-      }
-
-      if (allMentions?.length === 0) {
-        logger.info("No real platform data available for social listening");
-        return { mentions: [], total: 0, hasMore: false };
-      }
-
-      allMentions?.sort((a, b) => b?.timestamp.getTime() - a?.timestamp.getTime());
-
-      let filtered = allMentions;
-      if (options?.sentiment) {
-        filtered = filtered?.filter((m) => m?.sentiment === options?.sentiment);
-      }
-      if (options?.influencersOnly) {
-        filtered = filtered?.filter((m) => m?.isInfluencer);
-      }
-
-      const paginated = filtered?.slice(offset, offset + limit);
-
-      return {
-        mentions: paginated,
-        total: filtered.length,
-        hasMore: offset + limit < filtered?.length,
-      };
-    } catch (error) {
-      logger.warn({ err: error }, "Error fetching social mentions:");
-      return { mentions: [], total: 0, hasMore: false };
+    let filtered = allMentions;
+    if (options.sentiment) {
+      filtered = filtered.filter((mention) => mention.sentiment === options.sentiment);
     }
+    if (options.influencersOnly) {
+      filtered = filtered.filter((mention) => mention.isInfluencer);
+    }
+
+    const paginated = filtered.slice(offset, offset + limit);
+    return {
+      mentions: paginated,
+      total: filtered.length,
+      hasMore: offset + limit < filtered.length,
+      sources: sourceResults.map(({ platform, mentions, status }) => ({
+        platform,
+        status,
+        count: mentions.length,
+      })),
+    };
   }
 
   private async getTwitterMentions(
     userId: string,
     options: Record<string, unknown>,
-  ): Promise<Mention[]> {
+  ): Promise<MentionSourceResult> {
     try {
       const tokenData = await storage.getUserSocialToken(userId, "twitter");
-      if (!tokenData) return [];
+      if (!tokenData) return { mentions: [], status: "not_connected" };
 
       const tokens =
         typeof tokenData === "string" ? JSON.parse(tokenData) : tokenData;
-      if (!tokens?.accessToken) return [];
+      if (!tokens?.accessToken) return { mentions: [], status: "not_connected" };
 
       const client = new TwitterApi(tokens?.accessToken);
       const user = await client?.v2.me();
-      if (!user?.data) return [];
+      if (!user?.data) return { mentions: [], status: "failed" };
 
       const mentions = await client?.v2.userMentionTimeline(user?.data.id, {
         max_results: options.limit || 50,
@@ -286,6 +313,9 @@ class SocialListeningService {
         expansions: ["author_id"],
         "user.fields": ["public_metrics", "verified", "name", "username"],
       });
+      if (!Array.isArray(mentions?.data?.data)) {
+        return { mentions: [], status: "failed" };
+      }
 
       const results: Mention[] = [];
       for (const tweet of mentions?.data?.data || []) {
@@ -300,10 +330,10 @@ class SocialListeningService {
           type: "mention",
           content: tweet.text,
           authorId: tweet.author_id || "",
-          authorName: author!.name || "Unknown",
+          authorName: author?.name || "Unknown",
           authorHandle: `@${author?.username || "unknown"}`,
-          authorFollowers: author!.public_metrics?.followers_count || 0,
-          authorVerified: author!.verified || false,
+          authorFollowers: author?.public_metrics?.followers_count || 0,
+          authorVerified: author?.verified || false,
           url: `https://twitter.com/${author?.username}/status/${tweet.id}`,
           timestamp: new Date(tweet?.created_at || Date?.now()),
           sentiment,
@@ -319,32 +349,36 @@ class SocialListeningService {
         });
       }
 
-      return results;
+      return { mentions: results, status: results.length ? "available" : "no_results" };
     } catch (error) {
-      logger.warn({ err: error }, "Twitter mentions fetch error:");
-      return [];
+      logger.warn(
+        { errorType: error instanceof Error ? error.name : "unknown" },
+        "Twitter mentions fetch failed",
+      );
+      return { mentions: [], status: "failed" };
     }
   }
 
   private async getInstagramMentions(
     userId: string,
     options: Record<string, unknown>,
-  ): Promise<Mention[]> {
+  ): Promise<MentionSourceResult> {
     try {
       const tokenData = await storage.getUserSocialToken(userId, "instagram");
-      if (!tokenData) return [];
+      if (!tokenData) return { mentions: [], status: "not_connected" };
 
       const tokens =
         typeof tokenData === "string" ? JSON.parse(tokenData) : tokenData;
-      if (!tokens?.accessToken) return [];
+      if (!tokens?.accessToken) return { mentions: [], status: "not_connected" };
 
       const response = await axios?.get("https://graph.instagram.com/me/tags", {
         params: {
           fields:
             "id,caption,media_type,timestamp,permalink,username,like_count,comments_count",
-          access_token: tokens.accessToken,
           limit: options.limit || 50,
         },
+        headers: { Authorization: `Bearer ${tokens.accessToken}` },
+        timeout: 15_000,
       });
 
       const results: Mention[] = [];
@@ -376,24 +410,30 @@ class SocialListeningService {
         });
       }
 
-      return results;
+      if (!Array.isArray(response?.data?.data)) {
+        return { mentions: [], status: "failed" };
+      }
+      return { mentions: results, status: results.length ? "available" : "no_results" };
     } catch (error) {
-      logger.warn({ err: error }, "Instagram mentions fetch error:");
-      return [];
+      logger.warn(
+        { errorType: error instanceof Error ? error.name : "unknown" },
+        "Instagram mentions fetch failed",
+      );
+      return { mentions: [], status: "failed" };
     }
   }
 
   private async getFacebookMentions(
     userId: string,
     options: Record<string, unknown>,
-  ): Promise<Mention[]> {
+  ): Promise<MentionSourceResult> {
     try {
       const tokenData = await storage.getUserSocialToken(userId, "facebook");
-      if (!tokenData) return [];
+      if (!tokenData) return { mentions: [], status: "not_connected" };
 
       const tokens =
         typeof tokenData === "string" ? JSON.parse(tokenData) : tokenData;
-      if (!tokens?.accessToken) return [];
+      if (!tokens?.accessToken) return { mentions: [], status: "not_connected" };
 
       const response = await axios?.get(
         "https://graph.facebook.com/v18.0/me/tagged",
@@ -401,9 +441,10 @@ class SocialListeningService {
           params: {
             fields:
               "id,message,created_time,from,permalink_url,reactions.summary(true),comments.summary(true)",
-            access_token: tokens.accessToken,
             limit: options.limit || 50,
           },
+          headers: { Authorization: `Bearer ${tokens.accessToken}` },
+          timeout: 15_000,
         },
       );
 
@@ -436,10 +477,16 @@ class SocialListeningService {
         });
       }
 
-      return results;
+      if (!Array.isArray(response?.data?.data)) {
+        return { mentions: [], status: "failed" };
+      }
+      return { mentions: results, status: results.length ? "available" : "no_results" };
     } catch (error) {
-      logger.warn({ err: error }, "Facebook mentions fetch error:");
-      return [];
+      logger.warn(
+        { errorType: error instanceof Error ? error.name : "unknown" },
+        "Facebook mentions fetch failed",
+      );
+      return { mentions: [], status: "failed" };
     }
   }
 

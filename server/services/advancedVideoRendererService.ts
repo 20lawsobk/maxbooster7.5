@@ -342,6 +342,7 @@ async function cacheVideoLocally(
 interface MaxCoreVideoStatus {
   status: string;
   resolved_media_manifest?: Record<string, unknown>;
+  platform_optimization_revision?: string | null;
   url?: string;
   filename?: string;
   width?: number;
@@ -403,6 +404,7 @@ async function pollVideoJob(jobId: string, userId: string): Promise<VideoGenResu
         template_name: status.template_name,
         scenes_rendered: status.scenes_rendered,
         resolved_media_manifest: status.resolved_media_manifest,
+        platform_optimization_revision: status.platform_optimization_revision,
         scenes: status.scenes,
         source: "MaxCoreAI",
       };
@@ -753,6 +755,7 @@ export async function generatePosterThumbnail(
 
 interface MaxCoreVideoJobResponse {
   resolved_media_manifest?: Record<string, unknown>;
+  platform_optimization_revision?: string | null;
   job_id?: string;
   status?: string;
   url?: string;
@@ -896,6 +899,7 @@ export async function renderVideo(
       template_name: jobResp.template_name,
       scenes_rendered: jobResp.scenes_rendered,
       resolved_media_manifest: jobResp.resolved_media_manifest,
+      platform_optimization_revision: jobResp.platform_optimization_revision,
       hashtags: jobResp.hashtags,
       source: "MaxCoreAI",
       processing_time_ms: Date.now() - startMs,
