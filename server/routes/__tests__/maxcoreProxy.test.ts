@@ -3,6 +3,43 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const connector = vi.hoisted(() => ({
   origin: "http://maxcore.internal",
 }));
+const learning = vi.hoisted(() => ({
+  captureResponse: vi.fn(async (_owner: string, _endpoint: string, _request: unknown, response: any) => ({
+    ...response,
+    maxbooster_generation_id: "stored-generation-id",
+  })),
+  capturePoll: vi.fn(),
+}));
+
+vi.mock("../../services/generationAwareness.js", () => {
+  const usesGenerationAwareness = (endpoint: string) =>
+    endpoint.startsWith("/api/generate/") ||
+    [
+      "/api/generate-video",
+      "/api/video/extend",
+      "/api/platform/daw/generate",
+    ].includes(endpoint.split("?")[0]);
+  return {
+    prepareGenerationAwareness: async (endpoint: string, body: Record<string, unknown>) =>
+      usesGenerationAwareness(endpoint)
+        ? {
+            ...body,
+            awareness: { snapshot_id: "fresh-test-snapshot", awareness: "test context" },
+          }
+        : body,
+    usesGenerationAwareness,
+  };
+});
+vi.mock("../../services/cognitiveGenerationContext.js", () => ({
+  prepareCognitiveGenerationRequest: async (body: Record<string, unknown>) => ({
+    ...body,
+    maxbooster_cognitive_context: { personalPerformance: { status: "empty" } },
+  }),
+}));
+vi.mock("../../services/generationLearningCapture.js", () => ({
+  captureGenerationResponse: learning.captureResponse,
+  captureGenerationPoll: learning.capturePoll,
+}));
 
 vi.mock("../../services/maxcoreConnector.js", () => ({
   absolutizeMaxcoreMediaUrls: (value: unknown) => value,
@@ -88,6 +125,8 @@ describe("MaxCore public proxy contract", () => {
   beforeEach(() => {
     connector.origin = "http://maxcore.internal";
     vi.restoreAllMocks();
+    learning.captureResponse.mockClear();
+    learning.capturePoll.mockClear();
   });
 
   it.each([
@@ -177,6 +216,70 @@ describe("MaxCore public proxy contract", () => {
     expect(res.payload).toEqual({ score: 91, reasoning: ["model"] });
   });
 
+  it("captures a successful generation response in the authenticated owner's pocket", async () => {
+    const transport = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ text: "Generated caption" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    const path = "/api/generate/text";
+    const res = responseDouble();
+
+    await routeHandler("post", path)({
+      method: "POST",
+      originalUrl: path,
+      path,
+      params: {},
+      body: { prompt: "A launch post", platform: "instagram" },
+      user: { id: "owner-1", role: "artist" },
+      headers: {},
+    }, res);
+
+    expect(learning.captureResponse).toHaveBeenCalledWith(
+      "owner-1",
+      path,
+      expect.objectContaining({
+        prompt: "A launch post",
+        awareness: { snapshot_id: "fresh-test-snapshot", awareness: "test context" },
+        maxbooster_cognitive_context: { personalPerformance: { status: "empty" } },
+      }),
+      { text: "Generated caption" },
+    );
+    expect(res.payload).toEqual({
+      text: "Generated caption",
+      maxbooster_generation_id: "stored-generation-id",
+    });
+    expect(transport).toHaveBeenCalledOnce();
+  });
+
+  it("captures terminal authenticated video-job polling responses", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ status: "done", url: "/uploads/video.mp4" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    const path = "/api/video-job/job-1";
+    const res = responseDouble();
+
+    await routeHandler("get", "/api/video-job/:jobId")({
+      method: "GET",
+      originalUrl: path,
+      path,
+      params: { jobId: "job-1" },
+      user: { id: "owner-1", role: "artist" },
+      headers: {},
+    }, res);
+
+    expect(learning.capturePoll).toHaveBeenCalledWith(
+      "owner-1",
+      path,
+      { status: "done", url: "/uploads/video.mp4" },
+    );
+    expect(res.payload).toEqual({ status: "done", url: "/uploads/video.mp4" });
+  });
+
   it("forwards local profile discovery through the authenticated app proxy", async () => {
     const payload = {
       mode: "native_local_profile_observatory",
@@ -255,8 +358,8 @@ describe("MaxCore public proxy contract", () => {
   });
 
   it.each([
-    ["/api/admin/maxcore/health", "/health", 200],
-    ["/api/admin/maxcore/readiness", "/ready", 503],
+    ["/api/admin/maxcore/health", "/healthz", 200],
+    ["/api/admin/maxcore/readiness", "/api/system/readiness", 503],
     ["/api/admin/maxcore/warm/status", "/api/warm/status", 200],
   ])("admin proxy maps %s to the actual MaxCore route and preserves status", async (
     proxyPath,

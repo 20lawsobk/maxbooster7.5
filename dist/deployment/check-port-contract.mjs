@@ -131,10 +131,12 @@ console.log("[PortContract] \u2705 all internal service ports are distinct");
 console.log(
   `[PortContract]    ${Object.entries(runtimePorts2).map(([k, v]) => `${k}=${v}`).join(", ")}`
 );
-var workspaceMapping = resolve(process.cwd(), ".replit");
-var replitPath = existsSync(workspaceMapping) ? workspaceMapping : resolve(process.cwd(), "dist/deployment/ports.replit");
+var developmentMapping = resolve(process.cwd(), ".replit");
+var productionMapping = resolve(process.cwd(), "dist/deployment/ports.replit");
+var isDevelopment = process.env.MAXBOOSTER_DEV_PORTS === "1";
+var replitPath = isDevelopment ? developmentMapping : productionMapping;
 if (!existsSync(replitPath)) {
-  fail(`${replitPath} does not exist; cannot verify the public port mapping`);
+  fail(`${replitPath} does not exist; cannot verify the ${isDevelopment ? "development" : "production"} port mapping`);
 }
 var replitText = readFileSync(replitPath, "utf8");
 var mappings = [];
@@ -164,13 +166,13 @@ for (let i = 0; i < lines.length; i++) {
   }
   if (localPort === void 0) {
     fail(
-      `.replit [[ports]] block starting at line ${blockLine} is missing localPort`
+      `Port table block starting at line ${blockLine} is missing localPort`
     );
   }
   mappings.push({ localPort, externalPort, exposeLocalhost, line: blockLine });
 }
 if (mappings.length === 0) {
-  fail(`.replit has no [[ports]] entries; expected a mapping for the app port`);
+  fail(`Port table has no [[ports]] entries; expected a mapping for the app port`);
 }
 if (process.env.PORT_CONTRACT_REQUIRE_ALL === "1") {
   const required = new Set(Object.values(runtimePorts2));
@@ -189,7 +191,7 @@ for (const m of mappings) {
   const existingLine = localOwners.get(m.localPort);
   if (existingLine !== void 0) {
     fail(
-      `.replit maps localPort ${m.localPort} more than once (line ${existingLine} and line ${m.line}); each local service must appear at most once in [[ports]]`
+      `Port table maps localPort ${m.localPort} more than once (line ${existingLine} and line ${m.line}); each local service must appear at most once in [[ports]]`
     );
   }
   localOwners.set(m.localPort, m.line);
@@ -200,7 +202,7 @@ for (const m of mappings) {
   const existingLine = externalOwners.get(m.externalPort);
   if (existingLine !== void 0) {
     fail(
-      `.replit maps externalPort ${m.externalPort} more than once (line ${existingLine} and line ${m.line}); two local ports cannot share one public external port`
+      `Port table maps externalPort ${m.externalPort} more than once (line ${existingLine} and line ${m.line}); two local ports cannot share one public external port`
     );
   }
   externalOwners.set(m.externalPort, m.line);
@@ -210,13 +212,13 @@ var unexpectedExternal = mappings.find(
 );
 if (unexpectedExternal) {
   fail(
-    `.replit exposes localPort ${unexpectedExternal.localPort} on externalPort ${unexpectedExternal.externalPort} (line ${unexpectedExternal.line}); only localPort ${runtimePorts2.app} on externalPort ${REPLIT_DEFAULT_EXTERNAL_PORT} is allowed. All other ports must omit externalPort.`
+    `Port table exposes localPort ${unexpectedExternal.localPort} on externalPort ${unexpectedExternal.externalPort} (line ${unexpectedExternal.line}); only localPort ${runtimePorts2.app} on externalPort ${REPLIT_DEFAULT_EXTERNAL_PORT} is allowed. All other ports must omit externalPort.`
   );
 }
 var externalMappings = mappings.filter((m) => m.externalPort !== void 0);
 if (externalMappings.length > 1) {
   fail(
-    `.replit contains ${externalMappings.length} external port mappings; only the app listener (localPort ${runtimePorts2.app} \u2192 externalPort ${REPLIT_DEFAULT_EXTERNAL_PORT}) may be public`
+    `Port table contains ${externalMappings.length} external port mappings; only the app listener (localPort ${runtimePorts2.app} \u2192 externalPort ${REPLIT_DEFAULT_EXTERNAL_PORT}) may be public`
   );
 }
 var publicMappings = mappings.filter(
@@ -224,18 +226,18 @@ var publicMappings = mappings.filter(
 );
 if (publicMappings.length === 0) {
   fail(
-    `.replit has no [[ports]] entry mapping to externalPort ${REPLIT_DEFAULT_EXTERNAL_PORT}; the app (localPort ${runtimePorts2.app}) must be reachable on Replit's default public port`
+    `Port table has no [[ports]] entry mapping to externalPort ${REPLIT_DEFAULT_EXTERNAL_PORT}; the app (localPort ${runtimePorts2.app}) must be reachable on Replit's default public port`
   );
 }
 if (publicMappings.length > 1) {
   fail(
-    `.replit maps externalPort ${REPLIT_DEFAULT_EXTERNAL_PORT} from multiple local ports (${publicMappings.map((m) => `localPort ${m.localPort} at line ${m.line}`).join(", ")}); only the app listener may be exposed there`
+    `Port table maps externalPort ${REPLIT_DEFAULT_EXTERNAL_PORT} from multiple local ports (${publicMappings.map((m) => `localPort ${m.localPort} at line ${m.line}`).join(", ")}); only the app listener may be exposed there`
   );
 }
 var [publicMapping] = publicMappings;
 if (publicMapping.localPort !== runtimePorts2.app) {
   fail(
-    `.replit exposes localPort ${publicMapping.localPort} on the public default port ${REPLIT_DEFAULT_EXTERNAL_PORT} (line ${publicMapping.line}), but the app listens on ${runtimePorts2.app} (PORT). The Replit public mapping must point at the app, not an internal service.`
+    `Port table exposes localPort ${publicMapping.localPort} on the public default port ${REPLIT_DEFAULT_EXTERNAL_PORT} (line ${publicMapping.line}), but the app listens on ${runtimePorts2.app} (PORT). The Replit public mapping must point at the app, not an internal service.`
   );
 }
 var internalPortSet = new Set(
@@ -257,19 +259,19 @@ var leakedInternal = mappings.find(
 );
 if (leakedInternal) {
   fail(
-    `.replit exposes internal-only localPort ${leakedInternal.localPort} on externalPort ${leakedInternal.externalPort} (line ${leakedInternal.line}); internal services must remain private and omit externalPort`
+    `Port table exposes internal-only localPort ${leakedInternal.localPort} on externalPort ${leakedInternal.externalPort} (line ${leakedInternal.line}); internal services must remain private and omit externalPort`
   );
 }
 var discoverableInternal = mappings.find(
   (m) => internalPortSet.has(m.localPort) && m.exposeLocalhost === true
 );
 if (discoverableInternal) {
-  fail(`.replit enables exposeLocalhost for internal-only localPort ${discoverableInternal.localPort}; set exposeLocalhost = false`);
+  fail(`Port table enables exposeLocalhost for internal-only localPort ${discoverableInternal.localPort}; set exposeLocalhost = false`);
 }
 console.log(
-  `[PortContract] \u2705 .replit public mapping exposes only the app listener (localPort ${publicMapping.localPort} \u2192 externalPort ${REPLIT_DEFAULT_EXTERNAL_PORT})`
+  `[PortContract] \u2705 port table exposes only the app listener (localPort ${publicMapping.localPort} \u2192 externalPort ${REPLIT_DEFAULT_EXTERNAL_PORT})`
 );
 console.log(
-  `[PortContract] \u2705 .replit [[ports]] table has ${mappings.length} entries with no duplicate local/external ports; ${mappings.filter((m) => m.externalPort === void 0).length} private`
+  `[PortContract] \u2705 port table has ${mappings.length} entries with no duplicate local/external ports; ${mappings.filter((m) => m.externalPort === void 0).length} private`
 );
 console.log("[PortContract] port contract OK");

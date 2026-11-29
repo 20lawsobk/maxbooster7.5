@@ -177,6 +177,7 @@ const recordPerformanceSchema = z.object({
   contentText: z.string().optional(),
   mediaType: z.string().optional(),
   postId: z.string().optional(),
+  generationId: z.string().trim().min(1).max(128).regex(/^[A-Za-z0-9._:-]+$/).optional(),
   postedAt: z.string().datetime().optional(),
   metadata: z.record(z.string(), z.any()).optional(),
   analytics: z.object({
@@ -275,6 +276,7 @@ router.post("/record", requireAuth, async (req, res) => {
       contentText: data.contentText,
       mediaType: data.mediaType,
       postId: data.postId,
+      generationId: data.generationId,
       postedAt: data.postedAt ? new Date(data?.postedAt) : undefined,
       metadata: data.metadata,
     };

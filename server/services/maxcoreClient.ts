@@ -30,6 +30,25 @@ import { prepareCognitiveGenerationRequest } from "./cognitiveGenerationContext.
 const MC_AI_URL = getMaxcoreOrigin();
 const MC_AI_KEY = config.maxcoreGenerationKey;
 
+async function captureGeneration<T>(
+  ownerId: string | undefined,
+  endpoint: string,
+  request: Record<string, unknown>,
+  response: T,
+): Promise<T> {
+  if (!ownerId) return response;
+  try {
+    const { captureGenerationResponse } = await import("./generationLearningCapture.js");
+    return await captureGenerationResponse(ownerId, endpoint, request, response);
+  } catch (error) {
+    logger.warn(
+      { errorType: error instanceof Error ? error.name : "NonError", endpoint },
+      "Generation learning capture unavailable",
+    );
+    return response;
+  }
+}
+
 /** Parse MaxCore's "Circuit breaker open — retry in ~Ns." message → ms to wait. */
 function parseCbRetryMs(body: string): number {
   const m = body.match(/retry in\s*~?\s*(\d+)\s*s/i);
@@ -319,7 +338,19 @@ export class MaxCoreAIClient {
         }
         return null;
       }
-      return (await r?.json()) as T;
+      const data = (await r?.json()) as T;
+      if (ownerId) {
+        try {
+          const { captureGenerationPoll } = await import("./generationLearningCapture.js");
+          await captureGenerationPoll(ownerId, path, data);
+        } catch (error) {
+          logger.warn(
+            { errorType: error instanceof Error ? error.name : "NonError", endpoint: path },
+            "Generation poll learning capture unavailable",
+          );
+        }
+      }
+      return data;
     } catch (e) {
       logger.debug(`[MaxCoreAI] GET ${path} failed: ${(e as Error).message}`);
       return null;
@@ -495,7 +526,7 @@ export class MaxCoreAIClient {
           MaxCoreAIClient._remoteAvailable = true;
           MaxCoreAIClient._endpointSuppressed.delete(path);
           logger.debug(`[MaxCoreAI] generate ${path} → success`);
-          return data as T;
+          return await captureGeneration(owner, path, body, data as T);
         } catch {
           throw new MaxCoreControlError("Invalid MaxCore generation response", 503);
         }
@@ -636,7 +667,7 @@ export class MaxCoreAIClient {
           logger.debug(`[MaxCoreAI] infer ${path} → success`);
           MaxCoreAIClient._remoteAvailable = true;
           MaxCoreAIClient._endpointSuppressed.delete(path);
-          return data as T;
+          return await captureGeneration(owner, path, body, data as T);
         } catch {
           throw new MaxCoreControlError("Invalid MaxCore inference response", 503);
         }

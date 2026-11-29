@@ -28,7 +28,10 @@ import { timingSafeEqual } from "node:crypto";
 import { validateGeneratedArtifact } from "../services/generatedArtifactValidation.js";
 import { requireAdmin, requireAuthOnly } from "../middleware/auth.js";
 import { logger } from "../logger.js";
-import { prepareGenerationAwareness } from "../services/generationAwareness.js";
+import {
+  prepareGenerationAwareness,
+  usesGenerationAwareness,
+} from "../services/generationAwareness.js";
 import { MaxCoreControlError } from "../services/maxcoreControlTransport.js";
 import { plannedGenerationDeadlineMs } from "../../external/maxcore/artifacts/api-server/src/config/planned-generation-policy.js";
 import {
@@ -138,8 +141,8 @@ const ADMIN_PATH_SUFFIXES = [
 ];
 
 const ADMIN_MAXCORE_ENDPOINT_ALIASES: Record<string, string> = {
-  "/api/admin/maxcore/health": "/health",
-  "/api/admin/maxcore/readiness": "/ready",
+  "/api/admin/maxcore/health": "/healthz",
+  "/api/admin/maxcore/readiness": "/api/system/readiness",
   "/api/admin/maxcore/warm/status": "/api/warm/status",
 };
 
@@ -346,6 +349,7 @@ async function proxyToMaxCore(
     : `${origin}${req.originalUrl}`;
   const method = req.method.toUpperCase();
   const hasBody = method !== "GET" && method !== "HEAD" && method !== "DELETE";
+  let generationRequestBody: Record<string, unknown> | undefined;
 
   const ownerEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const isOwnerAdmin = authUser?.id && authUser.role === "admin" && ownerEmail &&
@@ -384,7 +388,15 @@ async function proxyToMaxCore(
       src.userId = authUser.id;
     }
     try {
-      body = JSON.stringify(await prepareGenerationAwareness(req.originalUrl, src));
+      let prepared = await prepareGenerationAwareness(req.originalUrl, src);
+      if (usesGenerationAwareness(req.originalUrl)) {
+        const { prepareCognitiveGenerationRequest } = await import(
+          "../services/cognitiveGenerationContext.js"
+        );
+        prepared = await prepareCognitiveGenerationRequest(prepared, authUser?.id);
+      }
+      generationRequestBody = prepared;
+      body = JSON.stringify(prepared);
     } catch (error) {
       res.status(error instanceof MaxCoreControlError ? 503 : 400).json({
         error: error instanceof MaxCoreControlError
@@ -428,7 +440,46 @@ async function proxyToMaxCore(
     res.status(upstream.status);
     if (contentType?.includes("application/json")) {
       try {
-        const parsed = absolutizeMaxcoreMediaUrls(JSON.parse(text));
+        let parsed: unknown = absolutizeMaxcoreMediaUrls(JSON.parse(text));
+        if (
+          upstream.ok &&
+          method === "POST" &&
+          generationRequestBody &&
+          usesGenerationAwareness(req.originalUrl)
+        ) {
+          try {
+            const { captureGenerationResponse } = await import(
+              "../services/generationLearningCapture.js"
+            );
+            parsed = await captureGenerationResponse(
+              authUser?.id,
+              req.originalUrl,
+              generationRequestBody,
+              parsed,
+            );
+          } catch (error) {
+            logger.warn(
+              { errorType: error instanceof Error ? error.name : "NonError" },
+              "Generation learning capture unavailable in MaxCore proxy",
+            );
+          }
+        } else if (
+          upstream.ok &&
+          method === "GET" &&
+          /\/(?:video|audio)-job\/[A-Za-z0-9_-]{1,128}$/.test(req.originalUrl.split("?", 1)[0])
+        ) {
+          try {
+            const { captureGenerationPoll } = await import(
+              "../services/generationLearningCapture.js"
+            );
+            await captureGenerationPoll(authUser?.id, req.originalUrl, parsed);
+          } catch (error) {
+            logger.warn(
+              { errorType: error instanceof Error ? error.name : "NonError" },
+              "Generation polling capture unavailable in MaxCore proxy",
+            );
+          }
+        }
         res.json(parsed);
         return;
       } catch {

@@ -5,6 +5,12 @@ import type { Server } from "node:http";
 import { maxcoreOwnerContext, trustedMaxcoreOwner, bindMaxcoreOwner } from "../../lib/maxcoreOwnerContext.js";
 import { modelAuthHeaders, modelOwnedBody } from "../../../external/maxcore/artifacts/api-server/src/config/model-auth.js";
 
+const pocket = vi.hoisted(() => ({
+  getPerformanceHistory: vi.fn(async (_ownerId: string, _limit: number) => []),
+}));
+vi.mock("../userPocketDimensionService.js", () => ({
+  userPocketService: pocket,
+}));
 vi.mock("../../config/index.js", () => ({ config: {
   maxcoreUrl: "http://private-maxcore", maxcoreGenerationKey: "private-channel",
 } }));
@@ -26,6 +32,7 @@ describe("public Node session -> private MaxCore ownership", () => {
     });
   });
   it("binds actual authenticated request owner, not public body/header or service argument", async () => {
+    pocket.getPerformanceHistory.mockClear();
     const context = vi.spyOn(maxCoreControlTransport, "request").mockResolvedValue({
       snapshot_id: "canonical-public", awareness: "Public live signals", expires_at: Date.now() / 1000 + 60,
     });
@@ -71,9 +78,16 @@ describe("public Node session -> private MaxCore ownership", () => {
             retrievedAt: expect.any(String),
             retrievalMethod: "owner_scoped_postgres_full_text_and_product_projects",
             evidence: [],
+            personalPerformance: {
+              status: "empty",
+              sampleCount: 0,
+              hookWeights: {},
+              source: "owner_pdim",
+            },
           } });
       expect(searchCognitiveGraphContext).toHaveBeenCalledWith("session-owner", "music", 6);
       expect(searchUserProjects).toHaveBeenCalledWith("session-owner", "music", 3);
+      expect(pocket.getPerformanceHistory).toHaveBeenCalledWith("session-owner", 200);
     } finally {
       context.mockRestore();
       transport.mockRestore();

@@ -14,6 +14,7 @@ const generationModes: Readonly<Record<string, AwarenessMode>> = {
   "/api/generate/audio": "audio",
   "/api/generate/video": "video",
   "/api/generate-video": "video",
+  "/api/campaigns": "content",
   "/api/video/generate-ai": "video",
   "/api/platform/video/generate": "video",
   "/api/video/extend": "video",

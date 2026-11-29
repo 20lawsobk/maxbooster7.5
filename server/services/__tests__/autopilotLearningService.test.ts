@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => {
     insertReturning: vi.fn(),
     maxCoreRequest: vi.fn(),
     pushTrainingFeedback: vi.fn(),
+    recordPocketPerformance: vi.fn(),
     MockMaxCoreControlError,
   };
 });
@@ -62,6 +63,11 @@ vi.mock("../maxcoreControlTransport.js", () => ({
   MaxCoreControlError: mocks.MockMaxCoreControlError,
   maxCoreControlTransport: { request: mocks.maxCoreRequest },
 }));
+vi.mock("../userPocketDimensionService.js", () => ({
+  userPocketService: {
+    recordPerformance: mocks.recordPocketPerformance,
+  },
+}));
 
 import { autopilotLearningService } from "../autopilotLearningService.js";
 
@@ -71,6 +77,7 @@ describe("autopilot learning MaxCore integration", () => {
     mocks.queryLimit.mockResolvedValue([]);
     mocks.insertReturning.mockResolvedValue([{ id: "learning-record-1" }]);
     mocks.pushTrainingFeedback.mockResolvedValue(undefined);
+    mocks.recordPocketPerformance.mockResolvedValue(undefined);
   });
 
   it("forwards measured user history and optional context to MaxCore autopilot", async () => {
@@ -187,6 +194,7 @@ describe("autopilot learning MaxCore integration", () => {
         hookType: "story",
         contentText: "A verified published post",
         postId: "post-123",
+        generationId: "f0d0be3f-9e56-4c21-89c8-352f15f76710",
       },
       { impressions: 100, likes: 5 },
     );
@@ -203,6 +211,15 @@ describe("autopilot learning MaxCore integration", () => {
           trigger: "measured_autopilot_outcome",
         }),
       ),
+    );
+    expect(mocks.recordPocketPerformance).toHaveBeenCalledWith(
+      "admin-owner",
+      expect.objectContaining({
+        generationId: "f0d0be3f-9e56-4c21-89c8-352f15f76710",
+        platform: "instagram",
+        source: "user_submitted",
+        metrics: expect.objectContaining({ impressions: 100, engagementRate: 5 }),
+      }),
     );
   });
 
