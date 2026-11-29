@@ -192,3 +192,4 @@
 - [.replit Nix channel pin](replit-nix-channel-required.md) — missing `[nix] channel` drops to legacy nixpkgs (no node/postgresql_17); upstream syncs of tracked .replit drop it again
 - [MaxCore Python test invocation](maxcore-python-test-invocation.md) — unittest with PYTHONPATH=.:tests; pytest/httpx2 absent; live-server files need running MaxCore
 - [Rebase after merged origin history](rebase-after-merged-origin.md) — flattened rebases can replay pre-merge reversions; compare final tree with ORIG_HEAD and preserve merged state.
+- [Local Act runner parity](local-act-runner-parity.md) — keep tests unprivileged and unchanged while supplying the missing sudo, media, browser, and nested-dependency environment.

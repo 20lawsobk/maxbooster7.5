@@ -7,6 +7,7 @@ import {
   MaxCoreControlError,
   maxCoreControlTransport,
 } from "./maxcoreControlTransport.js";
+import { randomUUID } from "node:crypto";
 
 const CURRICULUM_TRIGGER_ENGAGEMENT_THRESHOLD = 3.0;
 
@@ -25,6 +26,7 @@ export interface PostData {
   contentText?: string;
   mediaType?: string;
   postId?: string;
+  generationId?: string;
   postedAt?: Date;
   metadata?: Record<string, any>;
 }
@@ -208,6 +210,40 @@ class AutopilotLearningService {
       logger.info(
         `Recorded performance for user ${userId} on ${postData?.platform}`,
       );
+
+      try {
+        const { userPocketService } = await import("./userPocketDimensionService.js");
+        await userPocketService.recordPerformance(userId, {
+          recordId: record?.id ?? randomUUID(),
+          generationId:
+            postData.generationId ??
+            (typeof postData.metadata?.generationId === "string"
+              ? postData.metadata.generationId
+              : undefined),
+          platform: postData.platform,
+          postId: postData.postId,
+          contentType: postData.contentType,
+          hookType: postData.hookType,
+          contentText: postData.contentText,
+          source: "user_submitted",
+          metrics: {
+            impressions: analytics.impressions ?? 0,
+            clicks: analytics.clicks ?? 0,
+            shares: analytics.shares ?? 0,
+            likes: analytics.likes ?? 0,
+            comments: analytics.comments ?? 0,
+            saves: analytics.saves ?? 0,
+            reach: analytics.reach ?? 0,
+            engagementRate,
+          },
+          recordedAt: new Date().toISOString(),
+        });
+      } catch (error) {
+        logger.warn(
+          { errorType: error instanceof Error ? error.name : "NonError" },
+          "[AutopilotLearning] Performance stored in SQL but not mirrored to the user pocket",
+        );
+      }
 
       await this.updateInsightsIfNeeded(userId, postData?.platform);
 

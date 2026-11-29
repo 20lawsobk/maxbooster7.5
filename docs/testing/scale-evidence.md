@@ -15,6 +15,55 @@ Paths below are relative to `external/maxcore/artifacts/ai-training-server/`.
 | `ai_model/maxcore/tests/endpoint_load_test.py` | Text phase: 194 generation requests, with bursts of 64 identical/8 unique/120 cached calls; image: 17; audio: 13 submissions plus polling; video: 10 submissions plus polling. Each phase also reads gate counters. | No 90M-sized workload. It checks cold output, deduplication, overload responses and job completion under bounded bursts. |
 | `ai_model/maxcore/tests/load_test.py` | Default: 2,000 cold numeric graph calls, 200,000 contention calls at 256 threads, 2M serial cache calls and 40,000 threaded cache calls. | Explicitly prints **“NOT an executed 90.00M-concurrent run.”** The projection assumes a bounded repeating working set. |
 
+## Historical Max Booster test scope
+
+The March 3, 2026 revision (`621e58570`) of `scripts/load-test-100m.ts` does
+send real HTTP requests to the then-current app at `localhost:5000`, using
+increasing virtual-user tiers. Its 100M figure is **daily active users**, not
+100M simultaneous clients or requests per second: its estimate assumes 10 API
+calls per user/day, a 10× peak-hour factor, 80% CDN offload, and 10 replicas,
+which yields about 2,315 origin requests/second per replica. Its weighted routes
+are health, auth, SPA, circuits, and analytics; none is a MaxCore generation
+route. It also treats HTTP 4xx responses as successful, so its error-rate
+result does not establish endpoint semantics. The historical script source is
+available, but this checkout has no immutable run output or source-hash receipt
+for it; the workload method is verifiable here, not a passing result.
+
+The December 28, 2025 `maxbooster-loadtest-sim.js` is the separate arithmetic
+simulation: it sets a modeled capacity constant and adjusts a modeled uptime
+value; it sends no app HTTP requests. These two test types should not be
+collapsed into one claim: the March test is a real bounded app workload, while
+the 80B number is simulated. Capacity reporting should use current measured
+per-endpoint results rather than extrapolating either historical target.
+
+The MaxCore server source currently in this checkout first appears in Git on
+October 30, 2026. The July endpoint notes are useful historical reports, but
+this checkout does not contain the pre-August server revision or raw run
+receipts needed to bind those reported results to the current source. That
+limits independent reproduction; it does not disprove that the earlier runs
+occurred.
+
+## Smoke-load acceptance contract
+
+The smoke test's local exit gate now requires successful requests, positive GPU
+counter deltas for each required generation wave, all 30 heuristic-quality
+samples at or above 85, the content and audio coalescing checks, and a completed
+audio job with an output URL. The audio poll uses `/api/audio-job/{id}`. Missing
+telemetry, incomplete quality samples, failed coalescing, or an audio error now
+fail the test instead of producing a green exit. The quality score is a local
+heuristic, not a comparative model benchmark or a complete usability assessment.
+Retries now apply only to an explicit transient gate-busy 503; permanent 503
+capability errors are recorded once instead of being needlessly repeated. The
+new offline contract tests passed 10/10; this did not run the live load test,
+MaxCore server, or DigitalGPU workload.
+
+The full smoke test also includes 1,000 requests to `/api/predict/engagement`.
+The current MaxCore route deliberately returns HTTP 503 because no trained
+engagement-prediction model is available. Therefore the full smoke gate will
+remain red until that capability is implemented or its release scope is
+explicitly revised; the test is not silently treating an unavailable feature as
+successful.
+
 [MaxCore DOCS section 9](../../external/maxcore/DOCS.md#9-quality-test-suite--test_w6_90mpy)
 describes the 150-request/40-worker sample. Its `104/104 passed` line is labeled
 **Expected output**. The imported

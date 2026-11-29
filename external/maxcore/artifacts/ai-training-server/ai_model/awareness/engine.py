@@ -553,6 +553,20 @@ class PDIM:
         raw = self._command("GET", get_storage()._ns(key))
         return json.loads(raw) if isinstance(raw, str) else raw
 
+    def write_connected_account_context(self, document):
+        from storage_client import get_storage
+        from .connected_account_context import CONTEXT_KEY, CONTEXT_TTL_SECONDS
+        store = get_storage()
+        result = self._command(
+            "SET", store._ns(CONTEXT_KEY), canonical(document),
+            "EX", CONTEXT_TTL_SECONDS,
+        )
+        if result not in ("OK", b"OK", True):
+            raise AwarenessUnavailable(
+                "Connected account context write failed",
+                code="connected_account_context_storage_unavailable",
+            )
+
     def source_review_migration_complete(self):
         """Report whether the v1 JSON review ledger was safely imported."""
         from storage_client import get_storage
@@ -890,6 +904,41 @@ class Engine:
         try:
             return validate_snapshot(snapshot, self.clock())
         except AwarenessUnavailable:
+            return None
+
+    def set_connected_account_context(self, document):
+        from .connected_account_context import summary, validate
+        checked = validate(document, now=self.clock())
+        writer = getattr(self.store, "write_connected_account_context", None)
+        if not callable(writer):
+            raise AwarenessUnavailable(
+                "Connected account context storage unavailable",
+                code="connected_account_context_storage_unavailable",
+            )
+        try:
+            writer(checked)
+        except AwarenessUnavailable:
+            raise
+        except Exception as exc:
+            raise AwarenessUnavailable(
+                "Connected account context storage unavailable",
+                code="connected_account_context_storage_unavailable",
+            ) from exc
+        return summary(checked)
+
+    def connected_account_context(self):
+        from .connected_account_context import CONTEXT_KEY, validate
+        try:
+            document = self.store.get(CONTEXT_KEY)
+        except Exception:
+            _logger.warning("Connected account context read failed")
+            return None
+        if document is None:
+            return None
+        try:
+            return validate(document, now=self.clock())
+        except AwarenessUnavailable:
+            _logger.warning("Connected account context was rejected")
             return None
 
     conditioning = staticmethod(conditioning)

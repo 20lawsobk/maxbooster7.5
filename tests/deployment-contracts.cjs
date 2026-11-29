@@ -223,11 +223,46 @@ test("capsule restoration reuses only the matching generation and rejects corrup
 
 test("build verifies dependencies without fetching package managers; explicit synchronization is offline", () => {
   const script = fs.readFileSync("script/sync-subsystem-dependencies.sh", "utf8");
-  assert.match(script, /PNPM_VERSION=.*10[.]26[.]1/);
+  assert.match(script, /PNPM_VERSION=.*10[.]12[.]4/);
   assert.doesNotMatch(script, /npm exec|npx /);
   assert.match(script, /SUBSYSTEM_INSTALL/);
   assert.match(script, /command -v pnpm/);
   assert.match(script, /CI=true run_pnpm install --offline --frozen-lockfile --ignore-scripts/);
+});
+
+test("bootstrap discovers pinned pnpm when its package manifest is not exported", (t) => {
+  const os = require("node:os");
+  const path = require("node:path");
+  const { spawnSync } = require("node:child_process");
+  const bootstrap = fs.readFileSync("script/deployment/bootstrap.sh", "utf8");
+  const source = bootstrap.match(
+    /(const fs = require\("node:fs"\);\nconst path = require\("node:path"\);[\s\S]*?)\nNODE/,
+  )?.[1];
+  assert.ok(source, "bootstrap manager resolution program is present");
+
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "bootstrap-pnpm-resolution-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const packageDir = path.join(root, "node_modules", "pnpm");
+  const binDir = path.join(packageDir, "bin");
+  fs.mkdirSync(binDir, { recursive: true });
+  const executable = path.join(binDir, "pnpm.cjs");
+  fs.writeFileSync(executable, "#!/usr/bin/env node\n");
+  fs.writeFileSync(
+    path.join(packageDir, "package.json"),
+    JSON.stringify({
+      name: "pnpm",
+      version: "10.12.4",
+      exports: { ".": "./bin/pnpm.cjs" },
+    }),
+  );
+
+  const result = spawnSync(
+    process.execPath,
+    ["-", "10.12.4", executable, "pnpm"],
+    { cwd: root, input: source, encoding: "utf8" },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim(), executable);
 });
 
 test("capsule --verify checks all build archives read-only and rejects corrupt bytes", t => {

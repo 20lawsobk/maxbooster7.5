@@ -10,6 +10,11 @@ import { sendEmailOnce } from "../services/emailSendOnce.js";
 import { requireRetrySafeEmailJob, requireEmailSettings } from "./emailProviderAck.js";
 import { logger } from "../logger.js";
 import type { AudioConvertJobData, AudioMixJobData, CSVImportJobData, AnalyticsJobData, EmailJobData } from "../services/queueService.js";
+import {
+  SOCIAL_ANALYTICS_COLLECTION_CONCURRENCY,
+  SOCIAL_ANALYTICS_QUEUE,
+  type SocialAnalyticsJobData,
+} from "../services/socialAnalyticsCollectionAgent.js";
 
 const audioService = new AudioService();
 const csvImportService = new RoyaltiesCSVImportService();
@@ -88,6 +93,7 @@ let audioWorker: Worker | null = null;
 let csvWorker: Worker | null = null;
 let analyticsWorker: Worker | null = null;
 let emailWorker: Worker | null = null;
+let socialAnalyticsWorker: Worker | null = null;
 
 function createAudioWorker(): Worker {
   const w = new Worker(
@@ -198,6 +204,44 @@ function createEmailWorker(): Worker {
   return w;
 }
 
+function createSocialAnalyticsWorker(): Worker {
+  const opts = workerOpts(SOCIAL_ANALYTICS_COLLECTION_CONCURRENCY);
+  const w = new Worker(
+    SOCIAL_ANALYTICS_QUEUE,
+    async (job: Job) => {
+      if (job.name !== "collect-account") {
+        throw new Error("Unknown social analytics job");
+      }
+      checkMemoryUsage("SocialAnalyticsWorker");
+      const { collectSocialAnalyticsAccount } = await import(
+        "../services/socialAnalyticsCollectionAgent.js"
+      );
+      return collectSocialAnalyticsAccount(job.data as SocialAnalyticsJobData);
+    },
+    {
+      ...opts,
+      concurrency: SOCIAL_ANALYTICS_COLLECTION_CONCURRENCY,
+      limiter: { max: 1, duration: 1000 },
+      lockDuration: 300_000,
+      stalledInterval: 60_000,
+      maxStalledCount: 1,
+    },
+  );
+  w.on("completed", (job) =>
+    logger.info(`[SocialAnalyticsWorker] job ${job.id} completed`),
+  );
+  w.on("failed", (job, error) =>
+    logger.warn(
+      {
+        jobId: job?.id,
+        errorType: error instanceof Error ? error.name : "NonError",
+      },
+      "[SocialAnalyticsWorker] job failed",
+    ),
+  );
+  return w;
+}
+
 async function gracefulShutdown(signal: string): Promise<void> {
   logger.info(`\n🛑 Received ${signal}, shutting down workers...`);
   try {
@@ -206,6 +250,15 @@ async function gracefulShutdown(signal: string): Promise<void> {
       csvWorker?.close(),
       analyticsWorker?.close(),
       emailWorker?.close(),
+      socialAnalyticsWorker?.close(),
+      import("../services/socialAnalyticsCollectionAgent.js")
+        .then((service) => service.closeSocialAnalyticsQueue())
+        .catch((error) =>
+          logger.warn(
+            { err: error instanceof Error ? error.name : "NonError" },
+            "[Workers] Failed to close social analytics queue",
+          ),
+        ),
       // Drain the autonomous scheduler worker and close its queue.
       // Dynamic import avoids circular-dependency issues at module load time.
       import("./autonomousWorker.js")
@@ -218,7 +271,7 @@ async function gracefulShutdown(signal: string): Promise<void> {
         ),
     ]);
     logger.info(
-      "✅ All BullMQ workers closed (audio, csv, analytics, email, autonomous)",
+      "✅ All BullMQ workers closed (audio, csv, analytics, email, social analytics, autonomous)",
     );
   } catch (error) {
     logger.warn({ err: error }, "❌ Error during shutdown:");
@@ -367,6 +420,7 @@ export async function initializeWorkers(): Promise<void> {
   csvWorker = createCsvWorker();
   analyticsWorker = createAnalyticsWorker();
   emailWorker = createEmailWorker();
+  socialAnalyticsWorker = createSocialAnalyticsWorker();
 
   logger.info(
     "📋 Active BullMQ workers (staggered startup — 5s apart after PDIM is ready):",
@@ -380,6 +434,9 @@ export async function initializeWorkers(): Promise<void> {
   );
   logger.info(
     `   - Email     (concurrency: ${config?.queue.concurrency?.email})`,
+  );
+  logger.info(
+    `   - Social analytics (concurrency: ${SOCIAL_ANALYTICS_COLLECTION_CONCURRENCY}, limiter: 1 job/second)`,
   );
 
   try {
@@ -395,14 +452,14 @@ export async function initializeWorkers(): Promise<void> {
   }
 
   // ── PDIM readiness gate ───────────────────────────────────────────────────
-  // Block here until PDIM responds to a PING.  All four BullMQ worker run()
+  // Block here until PDIM responds to a PING. All BullMQ worker run()
   // calls are held until PDIM is confirmed healthy, preventing the startup
   // Lua-script flood that previously caused 380+ 500 errors and a circuit-open
   // cycle on every restart.  Worker objects are already created above so job
   // submissions can still queue up while we wait — only polling is deferred.
   await waitForPdimReady();
 
-  // Stagger run() calls by STAGGER_MS per worker to prevent all four workers from
+  // Stagger run() calls by STAGGER_MS per worker to prevent all workers from
   // firing their initial moveStalledJobsToWait Lua script simultaneously on startup.
   // With stalledInterval=300s the stall checks are: audio@0s, csv@5s, analytics@10s,
   // email@15s — each runs solo through the single LuaExecutor slot instead of piling up.
@@ -414,6 +471,10 @@ export async function initializeWorkers(): Promise<void> {
     2 * STAGGER_MS,
   );
   setTimeout(() => startWorkerSafe(emailWorker!, "email"), 3 * STAGGER_MS);
+  setTimeout(
+    () => startWorkerSafe(socialAnalyticsWorker!, "social-analytics"),
+    4 * STAGGER_MS,
+  );
 
   logger.info("⏳ BullMQ workers listening for jobs (staggered)...");
 }

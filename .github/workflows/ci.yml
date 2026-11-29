@@ -57,34 +57,19 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund --legacy-peer-deps
 
-      - name: Run ESLint (collect warnings)
-        # Explicit glob paths — avoids scanning node_modules and generated
-        # directories, which is faster and prevents OOM on large runners.
-        # --max-warnings keeps the step green while informational; the hard
-        # gate below is the real enforcement point.
+      - name: Run ESLint
+        # One pass reports warnings but keeps the existing zero-error hard gate.
         run: >
           npx eslint
           "server/**/*.ts"
           "shared/**/*.ts"
           "client/src/**/*.ts"
           "client/src/**/*.tsx"
-          --max-warnings=50 || true
-
-      - name: ESLint hard gate (zero errors allowed)
-        # --quiet suppresses warnings, exits 1 only on rule-classified errors.
-        # Explicit paths mirror the step above for consistency.
-        run: >
-          npx eslint
-          "server/**/*.ts"
-          "shared/**/*.ts"
-          "client/src/**/*.ts"
-          "client/src/**/*.tsx"
-          --quiet
 
   test:
     name: Unit Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -98,6 +83,17 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund --legacy-peer-deps
 
+      - name: Install pinned pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.12.4
+          run_install: false
+
+      - name: Reconcile locked MaxCore and PDIM dependencies
+        run: |
+          test "$(cd external/maxcore && pnpm --version)" = "10.12.4"
+          node scripts/reconcile-nested-dependencies.mjs --apply --online
+
       - name: Prepare private PostgreSQL fixture binaries
         run: |
           if ! find /usr/lib/postgresql -path '*/bin/initdb' -type f -print -quit 2>/dev/null | grep -q . || ! command -v redis-server >/dev/null 2>&1; then
@@ -110,23 +106,12 @@ jobs:
           redis-server --version
           echo "$pg_bin" >> "$GITHUB_PATH"
 
-      - name: Run unit tests
+      - name: Run unit tests and enforce coverage
         # Fixture suites launch private PostgreSQL processes as the runner user.
         # A configured DATABASE_URL does not supply initdb/postgres binaries.
         # Keep them separate from any provider or production database.
-        # The preceding step exposes test-only PostgreSQL and Redis binaries.
-        run: npm run test:ci
-        env:
-          NODE_ENV: test
-          SESSION_SECRET: ci-test-session-secret-minimum-32-chars-xxxx
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/maxbooster_test
-
-      - name: Enforce coverage thresholds
-        # Runs vitest with --coverage so the thresholds defined in
-        # vitest.config.ts (statements/functions/lines ≥ 20%) are enforced.
-        # Kept as a separate step so a threshold breach does not swallow
-        # the test result upload that follows.
-        run: npx vitest run --coverage --config vitest.config.ts
+        # Forward coverage to the final Vitest command so the suite runs once.
+        run: npm run test:ci -- --coverage
         env:
           NODE_ENV: test
           SESSION_SECRET: ci-test-session-secret-minimum-32-chars-xxxx
@@ -163,15 +148,30 @@ jobs:
           node-version-file: ".nvmrc"
           cache: "npm"
 
+      - name: Install pinned pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.12.4
+          run_install: false
+
+      - name: Verify pinned pnpm
+        run: test "$(cd external/maxcore && pnpm --version)" = "10.12.4"
+
       - name: Install dependencies
         run: npm ci --no-audit --no-fund --legacy-peer-deps
 
-      - name: Install capsule codec
-        run: sudo apt-get update && sudo apt-get install -y zstd
+      - name: Ensure capsule codec
+        run: |
+          if ! command -v zstd >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y zstd
+          fi
+          zstd --version
 
       - name: Reconcile independent runtime dependencies
         run: |
-          npm exec --yes --package=pnpm@10.26.1 -- node scripts/reconcile-nested-dependencies.mjs --apply --online
+          test "$(cd external/maxcore && pnpm --version)" = "10.12.4"
+          node scripts/reconcile-nested-dependencies.mjs --apply --online
           npm ci --prefix dns-os --ignore-scripts --no-audit --no-fund
           npm ci --prefix tls-proxy --ignore-scripts --no-audit --no-fund
 
@@ -180,13 +180,41 @@ jobs:
 
       - name: Build release capsules through the production npm launcher
         # Verify the public npm build entrypoint, not only its inner script.
-        run: npm run build
+        run: npm run deployment:build
         env:
           NODE_ENV: production
           DEPLOY_PACK: "1"
 
+      - name: Restore app remainder for source validation
+        run: |
+          .node_bin/node --input-type=module -e '
+            import { restoreAppRemainderCapsule } from "./dist/pdim-restore.mjs";
+            if (!await restoreAppRemainderCapsule(
+              "app_remainder.pdim",
+              "app_remainder.manifest.json",
+              ".pdim-restored-app"
+            )) {
+              throw new Error("Application remainder restore failed");
+            }
+            console.log("Application remainder restored for source/artifact validation");
+          '
+
       - name: Restore release capsules with the shipped runtime
         run: .node_bin/node dist/pdim-restore.mjs all
+
+      - name: Restore source capsule for post-build validation
+        run: |
+          .node_bin/node --input-type=module -e '
+            import { restoreAppRemainderCapsule } from "./dist/pdim-restore.mjs";
+            if (!await restoreAppRemainderCapsule(
+              "source.pdim",
+              "source.manifest.json",
+              ".pdim-restored-source"
+            )) {
+              throw new Error("Source capsule restore failed");
+            }
+            console.log("Source capsule restored for post-build validation");
+          '
 
       - name: Validate source and artifact hashes after restore
         # Fail closed on stale source/build identities before shipping.
@@ -244,35 +272,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version-file: ".nvmrc"
-          cache: "npm"
-
-      - name: Install dependencies
-        run: npm ci --no-audit --no-fund --legacy-peer-deps
 
       - name: Run npm audit (high severity and above)
-        # `npm audit` returns non-zero when vulns exist; capture JSON either way
-        # and let the next step decide whether to fail.
-        run: npm audit --audit-level=high --json > audit-report.json || true
-
-      - name: Parse and display audit results
+        # Audit reads package-lock.json directly; no installation is required.
+        # Preserve npm's exit status so registry or report errors fail closed.
         run: |
-          node -e "
-            const fs = require('fs');
-            const report = JSON.parse(fs.readFileSync('audit-report.json', 'utf8'));
-            const vulns = report.metadata?.vulnerabilities ?? {};
-            const total = Object.values(vulns).reduce((a, b) => a + b, 0);
-            console.log('== npm audit summary ==');
-            Object.entries(vulns).forEach(([sev, count]) => {
-              if (count > 0) console.log(\`  \${sev}: \${count}\`);
-            });
-            const highPlus = (vulns.high ?? 0) + (vulns.critical ?? 0);
-            if (highPlus > 0) {
-              console.error(\`❌ \${highPlus} high/critical vulnerabilities found\`);
-              process.exit(1);
-            } else {
-              console.log('✅ No high/critical vulnerabilities');
-            }
-          "
+          audit_status=0
+          npm audit --audit-level=high --json > audit-report.json || audit_status=$?
+          node scripts/testing/check-npm-audit-report.mjs audit-report.json "$audit_status"
 
       - name: Upload audit report
         uses: actions/upload-artifact@v4
@@ -285,31 +292,7 @@ jobs:
   test-integration:
     name: Integration Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: maxbooster_test
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-        ports:
-          - 5432:5432
-
-    env:
-      NODE_ENV: test
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/maxbooster_test
-      SESSION_SECRET: ci-integration-session-secret-minimum-32-chars-xxxx
-      STRIPE_SECRET_KEY: sk_test_placeholder_for_ci_only_not_real
-      PORT: 5001
-      CI: "true"
-      TEST_BASE_URL: http://localhost:5001
-
+    timeout-minutes: 35
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -323,49 +306,62 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund --legacy-peer-deps
 
-      - name: Push database schema
-        run: npx drizzle-kit push --force
-        env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/maxbooster_test
+      - name: Install pinned pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.12.4
+          run_install: false
 
-      - name: Start server in background
+      - name: Reconcile locked MaxCore and PDIM dependencies
         run: |
-          npx tsx server/index.ts &
-          echo $! > /tmp/server.pid
-          echo "Server started with PID $(cat /tmp/server.pid)"
+          test "$(cd external/maxcore && pnpm --version)" = "10.12.4"
+          node scripts/reconcile-nested-dependencies.mjs --apply --online
 
-      - name: Wait for server to be ready
+      - name: Ensure capsule codec
         run: |
-          echo "Waiting for server on port 5001..."
-          for i in $(seq 1 30); do
-            if curl -sf http://localhost:5001/health > /dev/null 2>&1; then
-              echo "✅ Server is ready after ${i}s"
-              break
-            fi
-            if [ "$i" -eq 30 ]; then
-              echo "❌ Server did not start within 30s"
-              cat /tmp/server.pid | xargs kill 2>/dev/null || true
-              exit 1
-            fi
-            sleep 1
-          done
-
-      - name: Run integration tests (health + auth guards)
-        run: npm run test:integration:ci
-
-      - name: Stop server
-        if: always()
-        run: |
-          if [ -f /tmp/server.pid ]; then
-            kill $(cat /tmp/server.pid) 2>/dev/null || true
+          if ! command -v zstd >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y zstd
           fi
+          zstd --version
+
+      - name: Prepare private PostgreSQL fixture binaries
+        run: |
+          if ! find /usr/lib/postgresql -path '*/bin/initdb' -type f -print -quit 2>/dev/null | grep -q .; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql
+          fi
+          pg_bin="$(find /usr/lib/postgresql -path '*/bin/initdb' -type f -print -quit | xargs dirname)"
+          test -x "$pg_bin/initdb"
+          test -x "$pg_bin/pg_ctl"
+          echo "$pg_bin" >> "$GITHUB_PATH"
+          "$pg_bin/initdb" --version
+          "$pg_bin/pg_ctl" --version
+
+      - name: Build application for integration tests
+        run: npm run build
+        env:
+          NODE_ENV: production
+          DEPLOY_PACK: "1"
+
+      - name: Restore release capsules for source integration tests
+        run: node dist/pdim-restore.mjs all
+
+      - name: Run isolated HTTP integration tests
+        run: |
+          env -i \
+            PATH="$PATH" \
+            HOME="$HOME" \
+            MAXBOOSTER_TEST_ACCESS_PROFILE=public \
+            MAXBOOSTER_TEST_REPORT_DIR=reports/test-verification/integration-browser/http \
+            node scripts/testing/integration-browser.mjs
 
       - name: Upload integration test results
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: integration-test-results
-          path: test-results-integration.xml
+          name: isolated-http-integration-results
+          path: reports/test-verification/integration-browser/http/
           retention-days: 7
 
   ci-summary:

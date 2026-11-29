@@ -96,10 +96,40 @@ test("legacy production shell delegates to the validated npm start path", () => 
 test("release CI preserves PostgreSQL fixtures, builds through npm, and validates restored hashes", () => {
   const ci = fs.readFileSync(".github/workflows/ci.yml", "utf8");
   assert.match(ci, /Prepare private PostgreSQL fixture binaries/);
-  assert.match(ci, /- name: Build release capsules through the production npm launcher[\s\S]*?run: npm run build\s+env:\s+NODE_ENV: production\s+DEPLOY_PACK: "1"/);
-  assert.match(ci, /- name: Restore release capsules with the shipped runtime[\s\S]*?- name: Validate source and artifact hashes after restore/);
-  assert.match(ci, /- name: Validate source and artifact hashes after restore[\s\S]*?validateBuild\(process\.cwd\(\)\)/);
-  assert.match(ci, /- name: Verify build output/);
+  const buildStart = ci.indexOf("\n  build:\n");
+  const testStart = ci.indexOf("\n  test:\n");
+  const integrationStart = ci.indexOf("\n  test-integration:\n");
+  const summaryStart = ci.indexOf("\n  ci-summary:\n");
+  assert.ok(testStart >= 0 && buildStart > testStart && integrationStart > buildStart && summaryStart > integrationStart);
+  const unitJob = ci.slice(testStart, buildStart);
+  const buildJob = ci.slice(buildStart, integrationStart);
+  const integrationJob = ci.slice(integrationStart, summaryStart);
+  assert.match(unitJob, /uses: pnpm\/action-setup@v4[\s\S]*?version: 10\.12\.4\s+run_install: false/);
+  assert.match(unitJob, /Reconcile locked MaxCore and PDIM dependencies[\s\S]*?scripts\/reconcile-nested-dependencies\.mjs --apply --online/);
+  const nix = fs.readFileSync("replit.nix", "utf8");
+  const subsystemSync = fs.readFileSync("script/sync-subsystem-dependencies.sh", "utf8");
+  assert.match(nix, /pkgs\.pnpm_10/);
+  assert.match(buildJob, /uses: pnpm\/action-setup@v4[\s\S]*?version: 10\.12\.4\s+run_install: false/);
+  assert.match(buildJob, /test "\$\(cd external\/maxcore && pnpm --version\)" = "10\.12\.4"/);
+  assert.doesNotMatch(buildJob, /npm exec --yes --package=pnpm@/);
+  assert.match(subsystemSync, /PNPM_VERSION="\$\{PNPM_VERSION:-10\.12\.4\}"/);
+  assert.match(buildJob, /- name: Build release capsules through the production npm launcher[\s\S]*?run: npm run deployment:build\s+env:\s+NODE_ENV: production\s+DEPLOY_PACK: "1"/);
+  assert.match(buildJob, /test "\$\(cd external\/maxcore && pnpm --version\)" = "10\.12\.4"/);
+  assert.match(buildJob, /- name: Restore app remainder for source validation[\s\S]*?restoreAppRemainderCapsule[\s\S]*?app_remainder\.pdim[\s\S]*?\.pdim-restored-app[\s\S]*?- name: Restore release capsules with the shipped runtime[\s\S]*?- name: Restore source capsule for post-build validation[\s\S]*?restoreAppRemainderCapsule[\s\S]*?source\.pdim[\s\S]*?\.pdim-restored-source[\s\S]*?- name: Validate source and artifact hashes after restore/);
+  assert.match(buildJob, /- name: Validate source and artifact hashes after restore[\s\S]*?validateBuild\(process\.cwd\(\)\)/);
+  assert.match(buildJob, /- name: Verify build output/);
+  assert.match(buildJob, /- name: Ensure capsule codec[\s\S]*?if ! command -v zstd[\s\S]*?sudo apt-get install -y zstd/);
+  assert.match(integrationJob, /uses: pnpm\/action-setup@v4[\s\S]*?version: 10\.12\.4\s+run_install: false/);
+  assert.match(integrationJob, /- name: Ensure capsule codec[\s\S]*?if ! command -v zstd[\s\S]*?sudo apt-get install -y zstd/);
+  assert.match(integrationJob, /Reconcile locked MaxCore and PDIM dependencies[\s\S]*?scripts\/reconcile-nested-dependencies\.mjs --apply --online/);
+  assert.match(integrationJob, /- name: Build application for integration tests\s+run: npm run build\s+env:\s+NODE_ENV: production\s+DEPLOY_PACK: "1"/);
+  assert.match(integrationJob, /- name: Restore release capsules for source integration tests\s+run: node dist\/pdim-restore\.mjs all/);
+  assert.match(integrationJob, /Prepare private PostgreSQL fixture binaries[\s\S]*?initdb[\s\S]*?pg_ctl[\s\S]*?\$GITHUB_PATH/);
+  assert.match(integrationJob, /Run isolated HTTP integration tests[\s\S]*?env -i[\s\S]*?MAXBOOSTER_TEST_ACCESS_PROFILE=public[\s\S]*?scripts\/testing\/integration-browser\.mjs/);
+  assert.match(integrationJob, /Upload integration test results[\s\S]*?reports\/test-verification\/integration-browser\/http/);
+  const integrationRunner = fs.readFileSync("scripts/testing/integration-browser.mjs", "utf8");
+  assert.match(integrationRunner, /PASSWORD:\s*fixturePassword/);
+  assert.match(integrationRunner, /MAXBOOSTER_ISOLATED_FIXTURE_TOKEN:\s*fixtureToken/);
 });
 
 test("a late build failure invalidates its completion marker", () => {
@@ -438,4 +468,21 @@ test("startup session health probe uses the migrated millisecond-expiry table", 
   assert.match(source, /SELECT 1 FROM pg_sessions WHERE expire > \$1 LIMIT 1/);
   assert.match(source, /relation "pg_sessions"/);
   assert.doesNotMatch(source, /SELECT 1 FROM session WHERE expire > NOW\(\)/);
+});
+
+test("load runner initializes isolated PostgreSQL and waits for an application route", () => {
+  const workflow = fs.readFileSync(".github/workflows/test-runner.yml", "utf8");
+  const start = workflow.indexOf("\n  load-tests:\n");
+  const end = workflow.indexOf("\n  prelaunch-check:\n", start);
+  assert.ok(start >= 0 && end > start);
+  const loadJob = workflow.slice(start, end);
+  assert.match(loadJob, /Initialize disposable PostgreSQL schema[\s\S]*?npm run db:push:force/);
+  assert.match(loadJob, /READINESS_ISOLATED_PG:\s*"1"/);
+  assert.match(loadJob, /READINESS_EGRESS_GUARD:\s*"1"/);
+  assert.match(loadJob, /LOAD_TEST_MODE:\s*"true"/);
+  assert.match(loadJob, /--import \.\/scripts\/readiness-egress-guard\.mjs dist\/index\.mjs/);
+  assert.match(loadJob, /\/api\/marketplace\/beats/);
+  assert.match(loadJob, /LOAD_BASE_URL:\s*http:\/\/127\.0\.0\.1:5000/);
+  assert.doesNotMatch(loadJob, /TARGET_URL:/);
+  assert.doesNotMatch(loadJob, /api\/health/);
 });

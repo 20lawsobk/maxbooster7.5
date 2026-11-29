@@ -64,6 +64,11 @@ import { blockDemoWrite } from "./auth.js";
 import { requireAuth, requireAdmin, require2FA, hasPaidFeatureAccess } from "./middleware/auth.js";
 import { AIUnavailableError } from "./lib/aiSource.js";
 import { generateSocialDirect } from "./services/maxcoreDomainAdapter.js";
+import {
+  enqueueUserSocialAnalytics,
+  getSocialAnalyticsAgentStatus,
+  setSocialAnalyticsConsent,
+} from "./services/socialAnalyticsCollectionAgent.js";
 
 import { emailService } from "./services/emailService.js";
 import { upload, createHardenedUpload } from "./middleware/uploadHandler.js";
@@ -5274,6 +5279,89 @@ export async function registerRoutes(
       } catch (error) {
         logger.warn({ err: error }, "Track event error");
         return res.status(500).json({ message: "Failed to track event" });
+      }
+    },
+  );
+
+  app.get(
+    "/api/analytics/collection-agent",
+    async (req: Request, res: Response) => {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      res.setHeader("Cache-Control", "private, no-store");
+      try {
+        return res.json(await getSocialAnalyticsAgentStatus(req.user.id));
+      } catch (error) {
+        logger.warn(
+          { err: error instanceof Error ? error.name : "NonError" },
+          "Analytics collection status request failed",
+        );
+        return res
+          .status(500)
+          .json({ message: "Could not load analytics collection status" });
+      }
+    },
+  );
+
+  app.post(
+    "/api/analytics/collection-agent/consent",
+    async (req: Request, res: Response) => {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      if (typeof req.body?.enabled !== "boolean") {
+        return res.status(400).json({ message: "enabled must be a boolean" });
+      }
+      try {
+        await setSocialAnalyticsConsent(req.user.id, req.body.enabled);
+        return res.json({
+          success: true,
+          collectionEnabled: req.body.enabled,
+          deletedStoredAnalytics: !req.body.enabled,
+        });
+      } catch (error) {
+        logger.warn(
+          { err: error instanceof Error ? error.name : "NonError" },
+          "Analytics collection consent update failed",
+        );
+        return res
+          .status(500)
+          .json({ message: "Could not update analytics collection consent" });
+      }
+    },
+  );
+
+  app.post(
+    "/api/analytics/collection-agent/run",
+    async (req: Request, res: Response) => {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      try {
+        const result = await enqueueUserSocialAnalytics(req.user.id);
+        if (result.queued === 0) {
+          return res.status(409).json({
+            message:
+              result.deferred > 0
+                ? "No sources could be queued; check their connection and rate-limit status"
+                : "Enable scheduled collection first",
+            ...result,
+          });
+        }
+        return res.status(202).json({
+          success: true,
+          ...result,
+          message: "Collection jobs queued; provider reads are not complete yet",
+        });
+      } catch (error) {
+        logger.warn(
+          { err: error instanceof Error ? error.name : "NonError" },
+          "Analytics collection run request failed",
+        );
+        return res
+          .status(500)
+          .json({ message: "Could not queue analytics collection" });
       }
     },
   );

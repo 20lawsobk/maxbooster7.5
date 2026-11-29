@@ -329,6 +329,15 @@ class LiveLearningLoop:
                     return self.status()
                 state = self._read_state()
                 now = self.clock()
+                if state.get("last_result"):
+                    restored = state["last_result"]
+                    if restored == "running":
+                        restored = "cooldown_after_interruption"
+                    self._status = {**self._status, "training": restored,
+                                    "last_run_id": state.get("last_run_id"),
+                                    "next_training_at": state.get("next_training_at")}
+                if now < state.get("next_training_at", 0):
+                    return self.status()
                 internal_bundle = None
                 if self.internal_source is not None:
                     try:
@@ -344,15 +353,6 @@ class LiveLearningLoop:
                             **self._status,
                             "internal_source_error": type(exc).__name__,
                         }
-                if state.get("last_result"):
-                    restored = state["last_result"]
-                    if restored == "running":
-                        restored = "cooldown_after_interruption"
-                    self._status = {**self._status, "training": restored,
-                                    "last_run_id": state.get("last_run_id"),
-                                    "next_training_at": state.get("next_training_at")}
-                if now < state.get("next_training_at", 0):
-                    return self.status()
                 from ai_model.training.live_learning import (
                     execute, eligible_records, eligible_internal_bundle, Blocked,
                 )

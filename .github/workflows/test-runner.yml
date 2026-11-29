@@ -127,15 +127,26 @@ jobs:
           NODE_ENV: production
           SKIP_BOOSTERSTATE: "1"
 
+      - name: Initialize disposable PostgreSQL schema
+        run: npm run db:push:force
+        env:
+          CI: "true"
+          DATABASE_URL: postgresql://maxbooster:testpassword@localhost:5432/maxbooster_test
+
+      - name: Prepare isolated local state
+        run: mkdir -p "$RUNNER_TEMP/maxbooster-load-test"
+
       - name: Start server in background
         run: |
           set -euo pipefail
-          node --max-old-space-size=1024 dist/index.mjs &
+          node --max-old-space-size=1024 --import ./scripts/readiness-egress-guard.mjs dist/index.mjs &
           SERVER_PID=$!
           echo "SERVER_PID=$SERVER_PID" >> "$GITHUB_ENV"
-          for attempt in $(seq 1 60); do
-            if curl --fail --silent --show-error http://localhost:5000/api/health >/dev/null 2>&1; then
-              echo "✅ Server liveness endpoint responded after ${attempt}s"
+          status=000
+          for attempt in $(seq 1 90); do
+            status=$(curl --silent --output /dev/null --max-time 3 --write-out '%{http_code}' http://127.0.0.1:5000/api/marketplace/beats || true)
+            if [ "$status" = "200" ]; then
+              echo "✅ Marketplace route responded after ${attempt}s"
               exit 0
             fi
             if ! kill -0 "$SERVER_PID" 2>/dev/null; then
@@ -144,22 +155,40 @@ jobs:
             fi
             sleep 1
           done
-          echo "❌ Server did not start within 60 seconds"
+          echo "❌ Marketplace route did not become available within 90 seconds (last HTTP: $status)"
           exit 1
         env:
           DATABASE_URL: postgresql://maxbooster:testpassword@localhost:5432/maxbooster_test
           SESSION_SECRET: test-secret-do-not-use-in-production-minimum-32-chars
-          NODE_ENV: test
+          NODE_ENV: production
           PORT: 5000
           DISABLE_CLUSTER: "1"
+          DB_POOL_SIZE: "8"
+          DB_CONNECTION_TIMEOUT: "3000"
+          READINESS_ISOLATED_PG: "1"
+          READINESS_EGRESS_GUARD: "1"
+          READINESS_LOCAL_CODECS: "1"
+          LOAD_TEST_MODE: "true"
+          MAXBOOSTER_PUBLIC_LAUNCH_ENABLED: "true"
+          MAXBOOSTER_ADMIN_ONLY_MODE: "false"
+          MAXBOOSTER_TEST_ACCESS_PROFILE: public
+          MAXCORE_LOCAL: "0"
+          TEST_EXPECT_MAXCORE_UNAVAILABLE: "1"
+          MAXCORE_API_URL: http://127.0.0.1:9
+          MAXCORE_BASE_URL: http://127.0.0.1:9
+          MAXCORE_URL: http://127.0.0.1:9
+          MAXCORE_PRIVATE_STATE_DIR: ${{ runner.temp }}/maxbooster-load-test/maxcore-state
+          LOCAL_PDIM_STORE_FILE: ${{ runner.temp }}/maxbooster-load-test/local-pdim-store.json
+          ENABLE_BACKUPS: "false"
+          ENABLE_FAN_DELIVERY_WORKER: "false"
+          ACME_ENABLED: "false"
+          DNS_NODE_LOCAL: "0"
 
       - name: Run load tests
         run: npm run test:load
         env:
-          DATABASE_URL: postgresql://maxbooster:testpassword@localhost:5432/maxbooster_test
-          SESSION_SECRET: test-secret-do-not-use-in-production-minimum-32-chars
-          NODE_ENV: test
-          TARGET_URL: http://localhost:5000
+          NODE_ENV: production
+          LOAD_BASE_URL: http://127.0.0.1:5000
 
       - name: Shutdown server
         if: always()

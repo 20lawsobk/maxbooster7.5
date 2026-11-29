@@ -8868,3 +8868,100 @@ export const maxcoreCognitiveRelationships = pgTable(
     ),
   ],
 );
+
+export const socialAnalyticsPreferences = pgTable("social_analytics_preferences", {
+  userId: varchar("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  collectionEnabled: boolean("collection_enabled").notNull().default(false),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const socialAnalyticsSources = pgTable(
+  "social_analytics_sources",
+  {
+    id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+    userId: varchar("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    platform: text("platform").notNull(),
+    accountHash: varchar("account_hash", { length: 64 }).notNull(),
+    status: text("status").notNull().default("pending"),
+    lastAttemptAt: timestamp("last_attempt_at", { withTimezone: true }),
+    lastSuccessAt: timestamp("last_success_at", { withTimezone: true }),
+    nextCollectionAt: timestamp("next_collection_at", { withTimezone: true }),
+    nextAllowedAt: timestamp("next_allowed_at", { withTimezone: true }),
+    failureCount: integer("failure_count").notNull().default(0),
+    lastFailureCode: text("last_failure_code"),
+    policyVersion: integer("policy_version").notNull().default(1),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique("social_analytics_sources_account_unique").on(
+      table.userId,
+      table.platform,
+      table.accountHash,
+    ),
+    check(
+      "social_analytics_sources_status_check",
+      sql`${table.status} IN ('pending','queued','not_supported','policy_blocked','authorization_required','rate_limited','temporary_failure','collected','collected_no_metrics')`,
+    ),
+    index("social_analytics_sources_due_idx").on(
+      table.userId,
+      table.nextCollectionAt,
+    ),
+  ],
+);
+
+export const socialAnalyticsSnapshots = pgTable(
+  "social_analytics_snapshots",
+  {
+    id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+    userId: varchar("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    platform: text("platform").notNull(),
+    accountHash: varchar("account_hash", { length: 64 }).notNull(),
+    bucketStart: timestamp("bucket_start", { withTimezone: true }).notNull(),
+    capturedAt: timestamp("captured_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    sourceType: text("source_type").notNull().default("official_api"),
+    metrics: jsonb("metrics")
+      .$type<Record<string, number>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    policyVersion: integer("policy_version").notNull().default(1),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    unique("social_analytics_snapshots_bucket_unique").on(
+      table.userId,
+      table.platform,
+      table.accountHash,
+      table.bucketStart,
+    ),
+    index("social_analytics_snapshots_history_idx").on(
+      table.userId,
+      table.platform,
+      table.capturedAt,
+    ),
+    index("social_analytics_snapshots_expiry_idx").on(table.expiresAt),
+    check(
+      "social_analytics_snapshots_source_type_check",
+      sql`${table.sourceType} IN ('official_api')`,
+    ),
+    check(
+      "social_analytics_snapshots_metrics_object_check",
+      sql`jsonb_typeof(${table.metrics}) = 'object'`,
+    ),
+    check(
+      "social_analytics_snapshots_retention_check",
+      sql`${table.expiresAt} > ${table.capturedAt} AND ${table.expiresAt} <= ${table.capturedAt} + interval '30 days'`,
+    ),
+  ],
+);

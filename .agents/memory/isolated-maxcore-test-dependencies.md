@@ -7,4 +7,4 @@ Fresh isolated copies can fail MaxCore tests for reasons unrelated to applicatio
 
 **Why:** The root checkout and isolated Git copy can resolve workspace dependencies through different nested package-manager layouts. A missing link can look like an application authentication failure while making the test call a real service.
 
-**How to apply:** Before diagnosing failures from a fresh clone, recreate its local workspace package links and the nested `undici` resolution path used by the tests. Confirm mocked requests are intercepted, then rerun the focused tests before trusting the full-suite result.
+**How to apply:** Before diagnosing failures from a fresh clone, preserve the installed `external/maxcore` and `external/pdim` dependency trees, workspace package links, and nested `undici` resolution path. Check each installed `.pnpm/lock.yaml` against its source lockfile; stale installed snapshots fail the build gate even when imports resolve. Confirm mocked requests are intercepted, then rerun the focused tests before trusting the full-suite result.

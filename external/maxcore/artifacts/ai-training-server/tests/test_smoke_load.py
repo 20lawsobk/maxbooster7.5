@@ -1,8 +1,8 @@
 """
 Smoke load test — Digital GPU (HyperGPU) edition
 =================================================
-Target: 90,000,000 unique requests — 100% success, GPU confirmed on every
-generation wave, throughput sampled and projected to 90M scale.
+Target: 90,000,000 unique requests — bounded HTTP samples, GPU counter evidence
+for every generation wave, and throughput projected to 90M scale.
 
 Server is configured for 90M-unique operation:
   • Thread pool  : max(512, cpu×32)
@@ -17,7 +17,7 @@ Waves
   W2  Predict burst   — POST /api/predict/   1 000 req   80 concurrent
   W3  Gate stress     — POST /content/gen    120  req   30 concurrent
   W4  Quality+GPU     — all 3 gen endpoints   30  req    8 concurrent
-  W5  Job lifecycle   — audio burst          100  req  100 concurrent
+  W5  Audio output    — audio burst + completed artifact
   W6  90M unique      — sampled 300 @75 concurrent → projected to 90,000,000
 
 All waves retry 503 GateBusy up to 3× with exponential back-off.
@@ -136,13 +136,15 @@ def _do_request(
                 timeout=timeout,
             )
             lat = time.perf_counter() - t0
-            if response.status == 503 and retries < max_retries:
+            raw_body = {}
+            try:
+                raw_body = json.loads(response.body)
+            except Exception:
+                pass
+            if _is_retryable_gate_busy(response.status, raw_body) and retries < max_retries:
                 retries += 1
                 time.sleep(0.5 * (2 ** retries))   # 1s, 2s, 4s
                 continue
-            raw_body = {}
-            try: raw_body = json.loads(response.body)
-            except Exception: pass
             ok = 200 <= response.status < 300
             return RequestResult(
                 ok=ok, status=response.status, latency=lat,
@@ -159,6 +161,18 @@ def GET(path: str, timeout: int = 30) -> RequestResult:
 
 def POST(path: str, body: dict, timeout: int = 120) -> RequestResult:
     return _do_request("POST", path, body, timeout=timeout)
+
+
+def _is_retryable_gate_busy(status: int, body: dict) -> bool:
+    if status != 503 or not isinstance(body, dict):
+        return False
+    detail = body.get("detail", "")
+    if isinstance(detail, dict):
+        detail = " ".join(str(value) for value in detail.values())
+    message = " ".join(str(value) for value in (body.get("error", ""), detail))
+    normalized = message.casefold()
+    return "gatebusy" in normalized or "gate at capacity" in normalized
+
 
 # ── GPU status ────────────────────────────────────────────────────────────────
 
@@ -237,10 +251,7 @@ def looks_garbled(text: str) -> bool:
     return False
 
 def quality_score(r: dict, platform: str = "tiktok") -> float:
-    """Returns quality in [0,100] where 100 = Google Veo quality standard.
-
-    The scale is calibrated so that a score of 100 represents output at the
-    level of Google Veo. Scores below 85 are considered substandard.
+    """Return the local heuristic content score in [0,100].
 
     Handles:
     - Direct content/generate: {hook, body, cta, ...}
@@ -283,6 +294,7 @@ class WaveResult:
     gpu_post:   int | None
     quality:    list[float] = field(default_factory=list)
     errors:     list[str]   = field(default_factory=list)
+    gpu_required: bool = False
 
     @property
     def success_pct(self) -> float:
@@ -372,6 +384,7 @@ def run_wave(
         latencies = latencies,
         gpu_pre   = pre,
         gpu_post  = post,
+        gpu_required = gpu_check,
         quality   = quality,
         errors    = errors[:10],
     )
@@ -419,6 +432,42 @@ def print_wave(wr: WaveResult) -> bool:
         for e in wr.errors:
             print(f"               {FAIL}  {e}")
     return ok
+
+
+def final_acceptance_gates(
+    waves: list[WaveResult],
+    quality: list[float],
+    content_coalesced: bool,
+    audio_submissions_ok: bool,
+    audio_coalesced: bool,
+    audio_job_completed: bool,
+) -> dict[str, bool]:
+    gpu_waves = [wave for wave in waves if wave.gpu_required]
+    waves_by_name = {wave.name: wave for wave in waves}
+    required_gpu_waves = (
+        "Gate stress (content/generate)",
+        "Coalescer proof (200 identical @200 concurrent)",
+        "Quality+GPU (all gen endpoints)",
+    )
+    required_gpu_evidence = all(
+        name in waves_by_name
+        and waves_by_name[name].gpu_required
+        and waves_by_name[name].gpu_delta is not None
+        and waves_by_name[name].gpu_delta > 0
+        for name in required_gpu_waves
+    )
+    return {
+        "requests": all(
+            wave.failure == 0 and wave.success == wave.total for wave in waves
+        ) and audio_submissions_ok,
+        "gpu": required_gpu_evidence and all(
+            wave.gpu_delta is not None and wave.gpu_delta > 0 for wave in gpu_waves
+        ),
+        "quality": len(quality) == 30 and all(score >= 85 for score in quality),
+        "content_coalescer": content_coalesced,
+        "audio_coalescer": audio_coalesced,
+        "audio_output": audio_job_completed,
+    }
 
 # ── Extrapolation ─────────────────────────────────────────────────────────────
 
@@ -579,20 +628,20 @@ def main() -> int:
         concurrency=200, gpu_check=True,
     )
     waves.append(w3b)
-    coal_ok = print_wave(w3b)
+    print_wave(w3b)
     # Assert coalescing: GPU ops should be far below 200 × single-compute ops.
     # A full 200-compute run would produce ~200 × (ops/req from W3).
     ops_per_req_w3 = (w3.gpu_delta / w3.total) if w3.gpu_delta and w3.total else 10.0
     coal_upper  = max(6, ops_per_req_w3 * 5)   # allow up to 5 computes (very generous)
     coal_delta  = w3b.gpu_delta or 0
-    coalesced   = coal_delta <= coal_upper
-    coal_sym    = PASS if coalesced else WARN
+    coalesced   = w3b.gpu_delta is not None and coal_delta <= coal_upper
+    coal_sym    = PASS if coalesced else FAIL
     if w3b.gpu_delta is not None:
         print(f"\n     Coalescer assertion:")
         print(f"       Expected (no coalesce) : {ops_per_req_w3 * 200:,.0f} GPU ops  (200 × {ops_per_req_w3:.1f})")
         print(f"       Actual delta            : {coal_delta:,} GPU ops")
         print(f"       Upper bound (≤5 runs)   : {coal_upper:.0f} GPU ops")
-        print(f"       {coal_sym}  {'COALESCED — single compute served 200 concurrent requests' if coalesced else 'WARNING — more computes than expected (pdim cache may have pre-warmed)'}")
+        print(f"       {coal_sym}  {'COALESCED — single compute served 200 concurrent requests' if coalesced else 'FAIL — GPU delta missing or above the coalescing bound'}")
 
     # ── Wave 4: Quality + GPU ─────────────────────────────────────────────────
     print("\n" + "─" * 68)
@@ -612,13 +661,11 @@ def main() -> int:
     waves.append(w4)
     print_wave(w4)
 
-    # ── Wave 5: Job lifecycle — submit → coalesce proof → poll → GC ──────────
-    # Submits 100 identical audio jobs concurrently; the server-side coalescer
-    # should collapse them to ONE job_id.  Then polls that job until it reaches
-    # a terminal state (done/error) or a 45 s timeout, proving the full
-    # submitted → queued → running → done lifecycle works under burst load.
+    # ── Wave 5: Audio output — submit → coalesce → poll for artifact ──────────
+    # Submits 100 identical audio jobs concurrently, then requires the shared
+    # job to finish and expose an audio artifact within the bounded test window.
     print("\n" + "─" * 68)
-    print("  Wave 5 — Job lifecycle  (100 identical audio submissions  @100 concurrent)")
+    print("  Wave 5 — Audio output  (100 identical submissions  @100 concurrent)")
     print("─" * 68)
 
     _audio_payload = {
@@ -632,12 +679,15 @@ def main() -> int:
 
     # Collect raw job_ids from each response.
     _w5_job_ids: list[str] = []
+    _w5_results: list[RequestResult] = []
     _w5_lock = threading.Lock()
     _w5_ok = _w5_fail = 0
 
     def _submit_audio(i: int):
         nonlocal _w5_ok, _w5_fail
         r = POST("/api/generate/audio", _audio_payload, timeout=30)
+        with _w5_lock:
+            _w5_results.append(r)
         if r.ok and isinstance(r.body, dict):
             jid = r.body.get("job_id")
             if jid:
@@ -656,40 +706,39 @@ def main() -> int:
     t5_wall = time.perf_counter() - t5_start
 
     unique_jids = list(set(_w5_job_ids))
-    coalesced_w5 = len(unique_jids) <= 3   # allow up to 3 unique (generous for race edges)
-    coal5_sym = PASS if coalesced_w5 else WARN
+    coalesced_w5 = _w5_ok == 100 and _w5_fail == 0 and 0 < len(unique_jids) <= 3
+    coal5_sym = PASS if coalesced_w5 else FAIL
 
     print(f"\n  {'✓' if _w5_fail == 0 else '✗'}  Audio job burst (100 identical @100 concurrent)")
     print(f"     Submitted : {_w5_ok + _w5_fail}/100   succeeded={_w5_ok}  failed={_w5_fail}")
     print(f"     Wall time : {t5_wall:.2f}s")
     print(f"     Unique job_ids returned : {len(unique_jids)}  (out of {len(_w5_job_ids)} responses)")
-    print(f"     {coal5_sym}  {'COALESCED — all 100 submissions collapsed to ≤3 unique jobs' if coalesced_w5 else 'WARNING — coalescing produced more jobs than expected'}")
+    print(f"     {coal5_sym}  {'COALESCED — all 100 submissions collapsed to ≤3 unique jobs' if coalesced_w5 else 'FAIL — submissions or coalescing did not meet the gate'}")
 
-    # Poll the first job until it reaches a terminal state (or timeout).
+    # Poll the first audio job until it has a completed audio artifact or times out.
     _poll_job_id = unique_jids[0] if unique_jids else None
     _poll_status = "unknown"
+    _lifecycle_ok = False
+    _audio_output_ok = False
     if _poll_job_id:
         print(f"\n     Polling job {_poll_job_id} for lifecycle completion…")
         _deadline = time.time() + 45
         while time.time() < _deadline:
-            _pr = GET(f"/api/video-job/{_poll_job_id}", timeout=10)
+            _pr = GET(f"/api/audio-job/{_poll_job_id}", timeout=10)
             if _pr.ok and isinstance(_pr.body, dict):
                 _poll_status = _pr.body.get("status", "unknown")
-                if _poll_status in ("done", "error", "not_found"):
+                if _poll_status == "done":
+                    _audio_output_ok = bool(_pr.body.get("audio_url") or _pr.body.get("url"))
+                    break
+                if _poll_status in ("error", "not_found"):
                     break
             time.sleep(1.5)
-        _lifecycle_ok = _poll_status in ("done", "error")  # either is a valid terminal state
-        _lsym = PASS if _lifecycle_ok else WARN
+        _lifecycle_ok = _poll_status == "done" and _audio_output_ok
+        _lsym = PASS if _lifecycle_ok else FAIL
         print(f"     {_lsym}  Final status: {_poll_status}"
-              f"  ({'terminal — lifecycle complete' if _lifecycle_ok else 'still in-flight after 45s timeout'})")
+              f"  ({'completed audio artifact available' if _lifecycle_ok else 'no completed audio artifact within 45s'})")
 
-    # Job count sanity: /api/video-jobs should reflect at most a small number
-    # of jobs for this run (coalescing means we didn't create 100).
-    _jr = GET("/api/video-jobs", timeout=10)
-    if _jr.ok and isinstance(_jr.body, dict):
-        _jtotal = _jr.body.get("total", "?")
-        print(f"\n     Job registry total : {_jtotal} entries  "
-              f"(expected << 100 thanks to coalescing + GC)")
+    _audio_submission_ok = _w5_ok == 100 and _w5_fail == 0
 
     # ── Wave 6: 90,000,000 unique-request scale — sampled throughput proof ───
     if skip_w6:
@@ -769,22 +818,27 @@ def main() -> int:
     print("  Overall Summary")
     print("═" * 68)
 
-    total_req   = sum(w.total   for w in waves)
-    total_ok    = sum(w.success for w in waves)
-    total_fail  = sum(w.failure for w in waves)
-    total_retry = sum(w.retried for w in waves)
-    all_lat     = [l for w in waves for l in w.latencies]
+    total_req   = sum(w.total   for w in waves) + len(_w5_results)
+    total_ok    = sum(w.success for w in waves) + _w5_ok
+    total_fail  = sum(w.failure for w in waves) + _w5_fail
+    total_retry = sum(w.retried for w in waves) + sum(r.retries for r in _w5_results)
+    all_lat     = [l for w in waves for l in w.latencies] + [r.latency for r in _w5_results]
 
     pct = 100.0 * total_ok / total_req if total_req else 0.0
-    target_met = total_fail == 0
 
-    # GPU summary
-    gen_waves  = [w for w in waves if w.gpu_delta is not None]
-    gpu_ok     = all(w.gpu_delta is not None and w.gpu_delta > 0 for w in gen_waves)
-
-    # Quality summary
     all_quality = [q for w in waves for q in w.quality]
-    qual_ok     = all(q >= 85 for q in all_quality)
+    gates = final_acceptance_gates(
+        waves=waves,
+        quality=all_quality,
+        content_coalesced=coalesced,
+        audio_submissions_ok=_audio_submission_ok,
+        audio_coalesced=coalesced_w5,
+        audio_job_completed=_lifecycle_ok,
+    )
+    target_met = gates["requests"]
+    gpu_ok = gates["gpu"]
+    qual_ok = gates["quality"]
+    overall_pass = all(gates.values())
 
     ops_final   = gpu_ops()
     total_delta = (ops_final - ops0) if (ops0 is not None and ops_final is not None) else None
@@ -802,13 +856,18 @@ def main() -> int:
         print(f"  HyperGPU    : {gpu_sym}  Δ{total_delta:,} total ops  ({ops0:,} → {ops_final:,})")
     if all_quality:
         q_sym = PASS if qual_ok else FAIL
-        print(f"  Quality     : {q_sym}  avg={sum(all_quality)/len(all_quality):.1f}  "
+        print(f"  Heuristic quality: {q_sym}  avg={sum(all_quality)/len(all_quality):.1f}  "
               f"min={min(all_quality):.1f}  max={max(all_quality):.1f}  "
               f"n={len(all_quality)}")
+    else:
+        print(f"  Heuristic quality: {FAIL}  no scored outputs")
 
-    verdict_sym  = PASS if (target_met and gpu_ok and qual_ok) else FAIL
-    verdict_text = "PASS — 100% success, GPU confirmed, quality ≥ 85/100 (Google Veo standard) all samples" \
-                   if (target_met and gpu_ok and qual_ok) \
+    for gate_name, passed in gates.items():
+        print(f"  Gate {gate_name:18s}: {PASS if passed else FAIL}")
+
+    verdict_sym  = PASS if overall_pass else FAIL
+    verdict_text = "PASS — every request, GPU, heuristic-quality, coalescing, and audio-output gate passed" \
+                   if overall_pass \
                    else "FAIL — see wave details above"
     print(f"\n  {verdict_sym}  VERDICT: {verdict_text}")
 
@@ -816,7 +875,7 @@ def main() -> int:
     extrapolate(waves)
 
     print("\n" + "═" * 68 + "\n")
-    return 0 if (target_met and gpu_ok) else 1
+    return 0 if overall_pass else 1
 
 
 if __name__ == "__main__":

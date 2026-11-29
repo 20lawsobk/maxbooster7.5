@@ -1453,6 +1453,7 @@ export interface VideoGenOptions {
 export interface VideoGenResult {
   success: boolean;
   resolved_media_manifest?: Record<string, unknown>;
+  platform_optimization_revision?: string | null;
   url?: string;
   thumbnail_url?: string | null;
   filename?: string;

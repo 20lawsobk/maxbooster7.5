@@ -20,6 +20,7 @@ const root = process.cwd();
 const accessProfile = process.env.MAXBOOSTER_TEST_ACCESS_PROFILE || 'public';
 if (!['public', 'private-admin'].includes(accessProfile)) throw new Error('Unknown isolated access profile');
 const privateAdmin = accessProfile === 'private-admin';
+const fixturePassword = `Ci-${randomBytes(32).toString('base64url')}!1`;
 const pythonRuntime = resolvePythonRuntime(
   root,
   process.env.MAXBOOSTER_TEST_PYTHON || process.env.MAXBOOSTER_PYTHON,
@@ -246,6 +247,7 @@ globalThis.fetch = (input, init) => {
       ...common,
       NODE_ENV: 'test',
       TEST_BASE_URL: base,
+      PASSWORD: fixturePassword,
       MAXBOOSTER_ISOLATED_FIXTURE_TOKEN: fixtureToken,
       NODE_OPTIONS: `--import=${testGuard}`,
       LD_LIBRARY_PATH: pythonRuntime.ldLibraryPath,

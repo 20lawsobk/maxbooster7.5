@@ -6,9 +6,9 @@
  * tuning (a custom profile changes the verdict), and real check probes
  * against temporary git repositories.
  */
-import { describe, expect, it, beforeEach, afterEach } from "vitest";
+import { describe, expect, it, afterEach } from "vitest";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -640,14 +640,26 @@ describe("real checks against temp git repos", () => {
       'import { expect, it } from "vitest";\nit("ok", () => expect(1).toBe(1));\nit("bad", () => expect(1).toBe(2));\n',
     );
     symlinkSync(join(repoRoot, "node_modules"), join(dir, "node_modules"));
-    const res: CheckResult = await getCheck("unit-tests").run({ cwd: dir }, {});
-    // Vitest leads the summary with the failed count ("1 failed | 1 passed");
-    // the check must parse that as FAIL, not give up and report BLOCKED.
-    expect(res.status).toBe("fail");
-    expect(res.summary).toMatch(/test failure/);
-    expect(res.evidence.join("\n")).toContain("1 failed");
-    // And the failing suite is named, so the report can say what to fix.
-    expect(res.evidence.join("\n")).toContain("s.test.ts");
+    const summaryPath = join(dir, "step-summary.md");
+    const previousActions = process.env.GITHUB_ACTIONS;
+    const previousSummary = process.env.GITHUB_STEP_SUMMARY;
+    process.env.GITHUB_ACTIONS = "true";
+    process.env.GITHUB_STEP_SUMMARY = summaryPath;
+    try {
+      const res: CheckResult = await getCheck("unit-tests").run({ cwd: dir }, {});
+      // Vitest leads with the failed count; this negative fixture must remain a
+      // failure without leaking its synthetic report into the parent CI step.
+      expect(res.status).toBe("fail");
+      expect(res.summary).toMatch(/test failure/);
+      expect(res.evidence.join("\n")).toContain("1 failed");
+      expect(res.evidence.join("\n")).toContain("s.test.ts");
+      expect(existsSync(summaryPath)).toBe(false);
+    } finally {
+      if (previousActions === undefined) delete process.env.GITHUB_ACTIONS;
+      else process.env.GITHUB_ACTIONS = previousActions;
+      if (previousSummary === undefined) delete process.env.GITHUB_STEP_SUMMARY;
+      else process.env.GITHUB_STEP_SUMMARY = previousSummary;
+    }
   }, 120_000);
 });
 

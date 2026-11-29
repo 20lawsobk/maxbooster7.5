@@ -1,7 +1,11 @@
 // @ts-nocheck
 import { Router, Request, Response } from "express";
 import { db } from "../db";
-import { socialAccounts } from "@shared/schema";
+import {
+  socialAccounts,
+  socialAnalyticsSnapshots,
+  socialAnalyticsSources,
+} from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { logger } from "../logger";
 import crypto from "crypto";
@@ -983,6 +987,17 @@ router.get("/callback/:platform", async (req: Request, res: Response) => {
           ),
         )
         .limit(1);
+      const analyticsPlatform =
+        p.name === "twitter"
+          ? "x"
+          : p.name === "googlebusiness"
+            ? "google_business"
+            : p.name;
+      const subjectChanged =
+        existingConnection.length > 0 &&
+        existingConnection[0].platformUserId &&
+        p.platformUserId &&
+        existingConnection[0].platformUserId !== p.platformUserId;
 
       // `p.accessToken` overrides the default when a platform-specific token
       // (e.g. Meta page token) was captured; otherwise fall back to the OAuth
@@ -1026,6 +1041,25 @@ router.get("/callback/:platform", async (req: Request, res: Response) => {
           metadata: p.metadata,
           isActive: true,
         });
+      }
+
+      await db
+        .delete(socialAnalyticsSources)
+        .where(
+          and(
+            eq(socialAnalyticsSources.userId, stateData.userId),
+            eq(socialAnalyticsSources.platform, analyticsPlatform),
+          ),
+        );
+      if (subjectChanged) {
+        await db
+          .delete(socialAnalyticsSnapshots)
+          .where(
+            and(
+              eq(socialAnalyticsSnapshots.userId, stateData.userId),
+              eq(socialAnalyticsSnapshots.platform, analyticsPlatform),
+            ),
+          );
       }
 
       logger.info(
@@ -1076,6 +1110,29 @@ router.post(
             and(
               eq(socialAccounts.userId, userId),
               eq(socialAccounts.platform, p),
+            ),
+          );
+
+        const analyticsPlatform =
+          p === "twitter"
+            ? "x"
+            : p === "googlebusiness"
+              ? "google_business"
+              : p;
+        await db
+          .delete(socialAnalyticsSnapshots)
+          .where(
+            and(
+              eq(socialAnalyticsSnapshots.userId, userId),
+              eq(socialAnalyticsSnapshots.platform, analyticsPlatform),
+            ),
+          );
+        await db
+          .delete(socialAnalyticsSources)
+          .where(
+            and(
+              eq(socialAnalyticsSources.userId, userId),
+              eq(socialAnalyticsSources.platform, analyticsPlatform),
             ),
           );
 

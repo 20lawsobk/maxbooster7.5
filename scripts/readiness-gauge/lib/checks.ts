@@ -30,12 +30,14 @@ function runCmd(
   env?: NodeJS.ProcessEnv,
 ): CmdOutcome {
   try {
+    const childEnv = { ...process.env, ...env };
+    delete childEnv.GITHUB_STEP_SUMMARY;
     const stdout = execFileSync(cmd, args, {
       cwd,
       timeout: timeoutMs,
       encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,
-      env: { ...process.env, ...env },
+      env: childEnv,
       stdio: ["ignore", "pipe", "pipe"],
     });
     return { ok: true, stdout, stderr: "", timedOut: false };

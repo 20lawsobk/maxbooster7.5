@@ -54,6 +54,7 @@ import NaturalLanguageQuery from "./analytics/NaturalLanguageQuery";
 import PlaylistJourneysVisualization from "./analytics/PlaylistJourneysVisualization";
 import { PlaylistTracking } from "./analytics/PlaylistTracking";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { AnalyticsCollectionAgent } from "@/components/analytics/AnalyticsCollectionAgent";
 
 interface AnalyticsWebSocketMessage {
   type: string;
@@ -2000,6 +2001,8 @@ export default function Analytics() {
             </Button>
           </div>
         </div>
+
+        <AnalyticsCollectionAgent />
 
         {data?.aiInsights && (
           <Card className="border-2 border-gradient-to-r from-blue-500 to-purple-600 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950 dark:to-purple-950">

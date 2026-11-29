@@ -16,6 +16,7 @@ import { permanentFixRegistry } from "../services/permanentFixRegistry.js";
 import { env } from "../config/env.js";
 import { getStripeSecretKey } from "../lib/stripeClient.js";
 import { require2FA } from "../middleware/auth.js";
+import { refreshConnectedSocialAwareness } from "../services/connectedSocialAwareness.js";
 import { systemIntelligence } from "../services/systemIntelligence.js";
 import { moderate } from "../services/moderationDecisionService.js";
 import { issueAdminApiToken, revokeAdminApiToken } from "../services/adminApiTokenService.js";
@@ -28,12 +29,10 @@ import {
 
 const adminRouter = Router();
 
-// 120M req/s system capacity — 7.2B req/min per authenticated admin user.
-// The skip() guard already restricts this limiter to authenticated admins only,
-// so the high ceiling does not relax any security boundary.
+// Administrative email is a high-impact action; cap it independently of system throughput.
 const adminEmailLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
-  max: 7_200_000_000,
+  max: 60,
   keyGenerator: (req) =>
     `admin-email:${(req.user as Record<string, unknown>)?.id ?? "anon"}`,
   message: { error: "Too many email requests, please try again later" },
@@ -79,6 +78,22 @@ adminRouter.post("/tokens/revoke", async (req, res) => {
   } catch (error) {
     logger.warn({ err: error }, "Admin API credential revocation failed");
     return res.status(400).json({ error: "Unable to revoke credential for current user" });
+  }
+});
+
+adminRouter.post("/maxcore/awareness/connected-social/refresh", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    return res.json(await refreshConnectedSocialAwareness(req.user.id));
+  } catch (error) {
+    logger.warn(
+      { errorType: error instanceof Error ? error.name : "unknown" },
+      "Connected social awareness refresh failed",
+    );
+    return res.status(503).json({
+      success: false,
+      error: "Connected social awareness refresh failed",
+    });
   }
 });
 

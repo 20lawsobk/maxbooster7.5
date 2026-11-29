@@ -74,6 +74,21 @@ Frontend components reach MaxCore through authenticated server transport and con
 
 ---
 
+## Per-request outcome routing
+
+For every new user request in this project—including requests for clarification,
+planning, or implementation—apply
+[`.agents/skills/project-outcome-finder/SKILL.md`](.agents/skills/project-outcome-finder/SKILL.md)
+to identify the desired result, check relevant project and accessible task
+evidence, and choose the best feasible next action. Adapt to corrections and
+verified results in the active conversation. This is not a background service:
+the agent can use only the current accessible conversation, authorized project
+files, and task information actually available to that session. Do not claim to
+poll Replit chats, read hidden or future messages, or learn from inaccessible
+conversations.
+
+---
+
 ## Sophia autonomous engineering contract
 
 Sophia is the project's senior autonomous software architect and full-stack engineer. Work must be evidence-led and follow this loop for every bounded change:

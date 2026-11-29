@@ -34,22 +34,22 @@ export class UserPocketDimensionService {
    */
   private acquireWriteLock(userId: string): Promise<() => void> {
     let release!: () => void;
-    const pending: Promise<void> = (
-      this.writeLocks.get(userId) ?? Promise.resolve()
-    ).then(
+    const previous = this.writeLocks.get(userId) ?? Promise.resolve();
+    const pending = previous.then(
       () =>
-        new Promise<void>((res) => {
-          release = res;
+        new Promise<void>((resolve) => {
+          release = resolve;
         }),
     );
-    this.writeLocks.set(
-      userId,
-      pending?.then(
-        () => {},
-        () => {},
-      ),
+    this.writeLocks.set(userId, pending);
+    return previous.then(
+      () => () => {
+        release();
+        if (this.writeLocks.get(userId) === pending) {
+          this.writeLocks.delete(userId);
+        }
+      },
     );
-    return pending?.then(() => release);
   }
 
   static getInstance(): UserPocketDimensionService {
@@ -432,17 +432,29 @@ export class UserPocketDimensionService {
   async recordGeneration(
     userId: string,
     meta: {
+      generationId?: string;
       prompt: string;
-      type: "video" | "audio" | "image" | "beat";
+      type: "text" | "video" | "audio" | "image" | "beat";
+      platform?: string;
+      status?: string;
+      outputText?: string;
+      outputRef?: string;
       durationSec?: number;
       genre?: string;
       mood?: string;
       rating?: number;
       createdAt?: string;
     },
-  ): Promise<void> {
+  ): Promise<string> {
     const pocket = await this.getUserPocket(userId);
-    if (!pocket) return;
+    if (!pocket) {
+      throw new Error(`Storage not initialized for user ${userId}`);
+    }
+    const requestedGenerationId = meta.generationId?.trim();
+    const generationId =
+      requestedGenerationId && /^[A-Za-z0-9._:-]{1,128}$/.test(requestedGenerationId)
+        ? requestedGenerationId
+        : randomUUID();
 
     // Serialise concurrent writes to prevent the read-modify-write race condition
     // where two concurrent calls each read the same history and overwrite each other.
@@ -457,10 +469,30 @@ export class UserPocketDimensionService {
         /* intentional: missing or unparseable history JSON → starts fresh */
       }
 
-      history.push({
+      const event = {
         ...meta,
+        generationId,
+        prompt: meta.prompt.slice(0, 4000),
+        outputText: meta.outputText?.slice(0, 8000),
+        outputRef: meta.outputRef?.slice(0, 500),
+        platform: meta.platform?.slice(0, 80),
+        status: meta.status?.slice(0, 40),
         createdAt: meta.createdAt ?? new Date().toISOString(),
-      });
+      };
+      const existingIndex = history.findIndex(
+        (item) =>
+          item !== null &&
+          typeof item === "object" &&
+          (item as Record<string, unknown>).generationId === generationId,
+      );
+      if (existingIndex >= 0) {
+        history[existingIndex] = {
+          ...(history[existingIndex] as Record<string, unknown>),
+          ...event,
+        };
+      } else {
+        history.push(event);
+      }
       if (history.length > 1000) history = history.slice(-1000);
 
       await pocket.write(KEY, JSON.stringify(history));
@@ -470,6 +502,115 @@ export class UserPocketDimensionService {
     logger.debug(
       `[AIJourney] Recorded ${meta.type} generation for user ${userId}`,
     );
+    return generationId;
+  }
+
+  async updateGeneration(
+    userId: string,
+    generationId: string,
+    updates: Record<string, unknown>,
+  ): Promise<boolean> {
+    const pocket = await this.getUserPocket(userId);
+    if (!pocket) return false;
+    const release = await this.acquireWriteLock(userId);
+    try {
+      const key = "ai-journey/generation-history.json";
+      const raw = await pocket.read(key);
+      const history = JSON.parse(raw.toString()) as Record<string, unknown>[];
+      const index = history.findIndex((event) => event.generationId === generationId);
+      if (index < 0) return false;
+      history[index] = {
+        ...history[index],
+        ...updates,
+        updatedAt: new Date().toISOString(),
+      };
+      await pocket.write(key, JSON.stringify(history));
+      return true;
+    } catch {
+      return false;
+    } finally {
+      release();
+    }
+  }
+
+  async recordPerformance(
+    userId: string,
+    record: {
+      recordId: string;
+      generationId?: string;
+      platform: string;
+      postId?: string;
+      contentType?: string;
+      hookType?: string;
+      contentText?: string;
+      source: "user_submitted" | "official_api";
+      metrics: Record<string, number>;
+      recordedAt?: string;
+    },
+  ): Promise<void> {
+    const pocket = await this.getUserPocket(userId);
+    if (!pocket) {
+      throw new Error(`Storage not initialized for user ${userId}`);
+    }
+    const recordId = record.recordId.trim().slice(0, 128) || randomUUID();
+    const safeMetrics = Object.fromEntries(
+      Object.entries(record.metrics).filter(
+        ([name, value]) =>
+          /^[a-zA-Z][a-zA-Z0-9_]{0,39}$/.test(name) &&
+          Number.isFinite(value) &&
+          value >= 0,
+      ),
+    );
+    const release = await this.acquireWriteLock(userId);
+    try {
+      const key = "ai-journey/performance-history.json";
+      let history: Record<string, unknown>[] = [];
+      try {
+        history = JSON.parse((await pocket.read(key)).toString());
+        if (!Array.isArray(history)) history = [];
+      } catch {
+        history = [];
+      }
+      const entry = {
+        ...record,
+        recordId,
+        postId: record.postId?.slice(0, 200),
+        contentText: record.contentText?.slice(0, 4000),
+        platform: record.platform.slice(0, 80),
+        contentType: record.contentType?.slice(0, 80),
+        hookType: record.hookType?.slice(0, 80),
+        generationId: record.generationId?.slice(0, 128),
+        metrics: safeMetrics,
+        recordedAt: record.recordedAt ?? new Date().toISOString(),
+      };
+      const index = history.findIndex((item) => item.recordId === recordId);
+      if (index >= 0) history[index] = { ...history[index], ...entry };
+      else history.push(entry);
+      if (history.length > 1000) history = history.slice(-1000);
+      await pocket.write(key, JSON.stringify(history));
+    } finally {
+      release();
+    }
+    if (record.generationId) {
+      await this.updateGeneration(userId, record.generationId, {
+        performanceRecordId: recordId,
+        performanceSource: record.source,
+        performance: safeMetrics,
+        performanceRecordedAt: record.recordedAt ?? new Date().toISOString(),
+      });
+    }
+  }
+
+  async getPerformanceHistory(userId: string, limit = 50): Promise<any[]> {
+    const pocket = await this.getUserPocket(userId);
+    if (!pocket) return [];
+    try {
+      const raw = await pocket.read("ai-journey/performance-history.json");
+      const history = JSON.parse(raw.toString()) as Record<string, unknown>[];
+      return history.slice(-Math.max(0, Math.min(1000, limit)));
+    } catch {
+      return [];
+    }
   }
 
   /**
