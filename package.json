@@ -468,7 +468,7 @@
     "braces": "^3.0.3",
     "set-value": "^4.0.1",
     "bn.js": "^5.2.3",
-    "glob": "^14.0.3",
+    "glob": "^14.0.7",
     "esbuild": "$esbuild",
     "fast-xml-builder": "^1.2.0",
     "@xmldom/xmldom": "0.9.12",
