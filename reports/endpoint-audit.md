@@ -1,6 +1,6 @@
 # Static Frontend/Backend API Inventory
 
-Generated 2026-11-29T18:05:44.827Z without live requests.
+Generated 2026-12-02T15:46:28.490Z without live requests.
 
 - Backend route registrations: **2490** (2422 unique method/path pairs).
 - Mounted router files: **160**.
@@ -29,8 +29,8 @@ Every entry below has a statically detected frontend transport and at least one 
 - `POST /api/achievements/mark-notified/:param` via apiRequest — client/src/components/achievements/AchievementNotification.tsx:67 → server/routes/achievements.ts:48
 - `GET /api/achievements/streaks` via useQuery — client/src/components/achievements/StreakCounter.tsx:64 → server/routes/achievements.ts:87
 - `POST /api/achievements/streaks/:param` via apiRequest — client/src/components/achievements/StreakCounter.tsx:69 → server/routes/achievements.ts:97
-- `GET /api/awareness/unified/admin/source-status` via fetch — client/src/components/admin/MaxCoreAwarenessStatus.tsx:221 → server/routes/maxcoreProxy.ts:54
-- `POST /api/awareness/unified/admin/source-review` via fetch — client/src/components/admin/MaxCoreAwarenessStatus.tsx:284 → server/routes/maxcoreProxy.ts:59
+- `GET /api/awareness/unified/admin/source-status` via fetch — client/src/components/admin/MaxCoreAwarenessStatus.tsx:221 → server/routes/maxcoreProxy.ts:55
+- `POST /api/awareness/unified/admin/source-review` via fetch — client/src/components/admin/MaxCoreAwarenessStatus.tsx:284 → server/routes/maxcoreProxy.ts:60
 - `POST /api/admin/maxcore/awareness/connected-social/refresh` via fetch — client/src/components/admin/MaxCoreAwarenessStatus.tsx:315 → server/routes/admin.ts:84
 - `GET /api/advertising/dashboard/attribution` via useQuery — client/src/components/advertising/AttributionDashboard.tsx:76 → server/routes/advertising.ts:1581
 - `GET /api/advertising/dashboard/paths` via useQuery — client/src/components/advertising/AttributionDashboard.tsx:83 → server/routes/advertising.ts:1628
@@ -67,7 +67,7 @@ Every entry below has a statically detected frontend transport and at least one 
 - `DELETE /api/custom-workflows/:param` via apiRequest — client/src/components/automations/CustomWorkflowBuilder.tsx:552 → server/routes/customWorkflows.ts:390
 - `GET /api/custom-workflows` via useQuery — client/src/components/automations/CustomWorkflowBuilder.tsx:720 → server/routes/customWorkflows.ts:280
 - `GET /api/custom-workflows/catalog` via useQuery — client/src/components/automations/CustomWorkflowBuilder.tsx:727 → server/routes/customWorkflows.ts:276, server/routes/customWorkflows.ts:297
-- `GET /api/generation/capabilities` via apiRequest — client/src/components/autonomous/autonomous-dashboard.tsx:210 → server/routes/maxcoreProxy.ts:50
+- `GET /api/generation/capabilities` via apiRequest — client/src/components/autonomous/autonomous-dashboard.tsx:210 → server/routes/maxcoreProxy.ts:51
 - `POST /api/advertising/configure` via apiRequest — client/src/components/autonomous/autonomous-dashboard.tsx:270 → server/routes/advertising.ts:1341
 - `GET /api/autopilot/knowledge` via apiRequest — client/src/components/autopilot/AutopilotKnowledgeBase.tsx:83 → server/routes/autopilotKnowledge.ts:47
 - `POST /api/autopilot/knowledge/links` via apiRequest — client/src/components/autopilot/AutopilotKnowledgeBase.tsx:95 → server/routes/autopilotKnowledge.ts:56
@@ -110,7 +110,7 @@ Every entry below has a statically detected frontend transport and at least one 
 - `POST /api/social/generate-music-video` via fetch — client/src/components/content/ServerVideoGenerator.tsx:966 → server/routes/socialMedia.ts:6530
 - `POST /api/contracts/validate` via fetch — client/src/components/contracts/ContractBuilder.tsx:73 → server/routes/contracts.ts:545
 - `POST /api/contracts/preview` via fetch — client/src/components/contracts/ContractBuilder.tsx:102 → server/routes/contracts.ts:586
-- `GET /api/auth/me` via useQuery — client/src/components/dashboard/AICareerCoach.tsx:248 → server/index.ts:407, server/routes.ts:315
+- `GET /api/auth/me` via useQuery — client/src/components/dashboard/AICareerCoach.tsx:248 → server/index.ts:406, server/routes.ts:315
 - `GET /api/career-coach/recommendations` via useQuery — client/src/components/dashboard/AICareerCoach.tsx:255 → server/routes/careerCoach.ts:30
 - `GET /api/career-coach/goals` via useQuery — client/src/components/dashboard/AICareerCoach.tsx:261 → server/routes/careerCoach.ts:142
 - `POST /api/career-coach/dismiss/:param` via apiRequest — client/src/components/dashboard/AICareerCoach.tsx:268 → server/routes/careerCoach.ts:70
@@ -505,7 +505,7 @@ Every entry below has a statically detected frontend transport and at least one 
 - `GET /api/user/accessibility-preferences` via useQuery — client/src/hooks/useAccessibilityPreferences.ts:42 → server/routes/accessibility.ts:124
 - `PUT /api/user/accessibility-preferences` via apiRequest — client/src/hooks/useAccessibilityPreferences.ts:51 → server/routes/accessibility.ts:151
 - `DELETE /api/user/accessibility-preferences` via apiRequest — client/src/hooks/useAccessibilityPreferences.ts:148 → server/routes/accessibility.ts:199
-- `GET /api/version` via fetch — client/src/hooks/useAutoUpdate.ts:17 → server/index.ts:401
+- `GET /api/version` via fetch — client/src/hooks/useAutoUpdate.ts:17 → server/index.ts:400
 - `GET /api/batch/progress/:param` via apiRequest — client/src/hooks/useBatchActions.ts:301 → server/routes/batch.ts:1238
 - `GET /api/personalization/behavior-analysis` via useQuery — client/src/hooks/useDashboardPersonalization.ts:54 → server/routes/personalization.ts:222
 - `POST /api/retention/feature-event` via fetch — client/src/hooks/useFeatureTracking.ts:34 → server/routes/retention.ts:121
@@ -960,7 +960,7 @@ None.
 
 ## Dynamic unresolved URLs and registrations
 
-- `GET developmentVerificationFilePath, (req, res, next) => {` — server/index.ts:217
+- `GET developmentVerificationFilePath, (req, res, next) => {` — server/index.ts:216
 - `POST route, requireAuth, async (req: Request, res: Response) => {` — server/routes/distribution.ts:8912
 - `POST ["/audio/:projectId", "/audio/:projectId/stems"], requireAut` — server/routes/durableExports.ts:57
 - `POST ["/data", "/analytics"], requireAuth, handler(async (req, re` — server/routes/durableExports.ts:69
@@ -1952,13 +1952,13 @@ External URL references: 42; SPA path references: 258. These are intentionally n
 
 ## Mounted router prefixes
 
-- `server/monitoring.ts` → `/` (server/index.ts:135)
-- `server/middleware/cloudflare.ts` → `/` (server/index.ts:191)
-- `server/safety/index.ts` → `/` (server/index.ts:207)
-- `server/middleware/sessionAuthority.ts` → `/` (server/index.ts:679)
-- `server/middleware/csrf.ts` → `/` (server/index.ts:800, server/index.ts:801)
-- `server/middleware/multiTenantRouter.ts` → `/` (server/index.ts:1071)
-- `server/routes/seo.ts` → `/` (server/index.ts:1336, server/routes.ts:7847)
+- `server/monitoring.ts` → `/` (server/index.ts:122)
+- `server/middleware/cloudflare.ts` → `/` (server/index.ts:190)
+- `server/safety/index.ts` → `/` (server/index.ts:206)
+- `server/middleware/sessionAuthority.ts` → `/` (server/index.ts:689)
+- `server/middleware/csrf.ts` → `/` (server/index.ts:810, server/index.ts:811)
+- `server/middleware/multiTenantRouter.ts` → `/` (server/index.ts:1081)
+- `server/routes/seo.ts` → `/` (server/index.ts:1346, server/routes.ts:7847)
 - `server/middleware/requestId.ts` → `/` (server/routes.ts:259)
 - `server/middleware/governanceBoundary.ts` → `/` (server/routes.ts:264)
 - `server/auth.ts` → `/api` (server/routes.ts:273)
