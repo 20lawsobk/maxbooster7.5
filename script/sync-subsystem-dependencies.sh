@@ -25,7 +25,7 @@ for subsystem in external/maxcore external/pdim; do
   echo "==> Installing cached locked dependencies: $subsystem"
   (
     cd "$ROOT/$subsystem"
-    CI=true run_pnpm install --offline --frozen-lockfile --ignore-scripts --force
+    CI=true run_pnpm install --offline --frozen-lockfile --ignore-scripts
   )
   fi
   cmp -s "$ROOT/$subsystem/pnpm-lock.yaml" "$ROOT/$subsystem/node_modules/.pnpm/lock.yaml" || {

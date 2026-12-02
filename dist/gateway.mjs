@@ -495,15 +495,14 @@ var config2 = {
   // Database — use the primary Neon URL first; retain app-specific and generic
   // URLs as fallbacks for older environments.
   dbUrl: selectApplicationDatabaseUrl(p),
-  // MaxCore AI — runs as a LOCAL supervised subsystem by default (the imported
-  // repo at external/maxcore). Set MAXCORE_LOCAL=0 to point back at a remote
-  // MaxCore deployment via MAXCORE_URL / AI_SERVER_URL.
+  // MaxCore AI — the imported repo runs as a local supervised subsystem.
+  // Disabling it never enables a remote MaxCore deployment.
   maxcoreLocal: {
     enabled: _maxcoreLocalEnabled,
     port: _maxcoreLocalPort,
     modelApiPort: runtimePorts.maxcoreModelApi
   },
-  maxcoreUrl: _maxcoreLocalEnabled ? `http://127.0.0.1:${_maxcoreLocalPort}` : p.MAXCORE_URL || p.AI_SERVER_URL || "",
+  maxcoreUrl: _maxcoreLocalEnabled ? `http://127.0.0.1:${_maxcoreLocalPort}` : "",
   // Local DNS node — internal-only supervised child process running the
   // dns-node authoritative nameserver (dns-node/src) for backend testing.
   // NOT publicly reachable: Replit's deployment proxy is HTTP(S)-only and
@@ -524,18 +523,17 @@ var config2 = {
     port: runtimePorts.dnsApi,
     schema: "dns_os"
   },
-  // Keep generation and administrative credentials distinct. A missing
-  // generation key may fall back to the admin key for backwards-compatible
-  // deployments, but an admin request must never inherit the generation key.
-  // Local generation exclusively uses the inherited private channel token;
-  // administrative credentials remain separate.
-  maxcoreGenerationKey: _maxcoreLocalEnabled ? p.PDIM_LOCAL_CHANNEL_TOKEN : p.AI_SERVER_KEY || p.MAXCORE_ADMIN_KEY || "",
+  // Keep generation and administrative credentials distinct. Local MaxCore
+  // generation exclusively uses the inherited private channel token.
+  maxcoreGenerationKey: _maxcoreLocalEnabled ? p.PDIM_LOCAL_CHANNEL_TOKEN : "",
   maxcoreAdminKey: p.MAXCORE_ADMIN_KEY || _maxcoreDerivedKey("admin"),
-  aiTrainingUrl: p.MBS_AI_TRAINING_URL || p.PEER_TRAINING_NODE || "",
-  aiTrainingKey: p.MBS_AI_TRAINING_KEY || p.AI_Training_Server || "",
+  // Legacy peer-training settings are intentionally not consumed. Training
+  // belongs to the local supervised MaxCore instance.
+  aiTrainingUrl: "",
+  aiTrainingKey: "",
   // PDIM / Pocket Dimension
-  pdimUrl: p.PDIM_EXEC_URL || p.PDIM_HTTP_EXEC_URL || "",
-  pdimToken: p.PDIM_BEARER_TOKEN || p.PDIM_EXEC_TOKEN || p.POCKET_DIMENSION_KEY || "",
+  pdimUrl: `${loopbackUrl(runtimePorts.localPdim)}/api/redis/instances/local/exec`,
+  pdimToken: p.PDIM_LOCAL_CHANNEL_TOKEN || "",
   // Session / Security
   jwtSecret: p.SESSION_SECRET || "",
   tokenEncryptionKey: p.TOKEN_ENCRYPTION_KEY || "",
@@ -648,7 +646,19 @@ var requests = new AsyncLocalStorage();
 
 // server/services/maxcoreConnector.ts
 function getMaxcoreOrigin() {
-  return config2.maxcoreUrl.replace(/\/+$/, "").replace(/\/api$/, "");
+  const configured2 = config2.maxcoreUrl.trim();
+  if (!configured2) return "";
+  let url;
+  try {
+    url = new URL(configured2);
+  } catch {
+    throw new Error("[MaxCore] Internal origin is not a valid URL");
+  }
+  const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (url.protocol !== "http:" || !["127.0.0.1", "localhost", "::1"].includes(hostname) || url.username || url.password || url.search || url.hash || url.pathname !== "/" && url.pathname !== "") {
+    throw new Error("[MaxCore] Only the local loopback service is supported");
+  }
+  return url.origin;
 }
 function getMaxcoreGenerationKey() {
   return config2.maxcoreGenerationKey;
@@ -660,9 +670,8 @@ var __dirname = path.dirname(__filename);
 var PORT = runtimePorts.diffusionGateway;
 var MC_URL = getMaxcoreOrigin();
 var MC_KEY = getMaxcoreGenerationKey();
-var PDIM_URL = process.env.PDIM_BASE_URL || "https://maxbooster.replit.app";
-var PDIM_TOKEN = process.env.PDIM_AUTH_TOKEN || process.env.PDIM_BEARER_TOKEN || process.env.POCKET_DIMENSION_KEY || "";
-var PDIM_INST = process.env.PDIM_INSTANCE_ID || process.env.REPLIT_BUCKET_ID || "";
+var PDIM_EXEC_URL = `${loopbackUrl(runtimePorts.localPdim)}/api/redis/instances/local/exec`;
+var PDIM_TOKEN = process.env.PDIM_LOCAL_CHANNEL_TOKEN || "";
 var APP_URL = loopbackUrl(runtimePorts.app);
 var APP_SECRET = process.env.BOOSTERSTATE_SECRET || "";
 var DIFFUSION_DIR = path.join(__dirname, "..", "services", "diffusion");
@@ -952,10 +961,9 @@ function notifyMaxBooster(label, simYears, totalSessions) {
 }
 var lastPdimSync = 0;
 async function syncMemoryToPdim() {
-  if (!PDIM_URL || !PDIM_TOKEN || !PDIM_INST) return;
+  if (!PDIM_TOKEN) return false;
   const now = Date?.now();
-  if (now - lastPdimSync < 6e4) return;
-  lastPdimSync = now;
+  if (now - lastPdimSync < 6e4) return true;
   const snapshot = {
     total_sessions: tState.total_sessions,
     total_simulated_years: tState.total_simulated_years,
@@ -967,21 +975,31 @@ async function syncMemoryToPdim() {
     synced_at: (/* @__PURE__ */ new Date()).toISOString()
   };
   try {
-    await fetch(`${PDIM_URL}/api/redis/instances/${PDIM_INST}/exec`, {
+    const response = await fetch(PDIM_EXEC_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${PDIM_TOKEN}`
       },
       body: JSON.stringify({
-        command: "SET",
+        cmd: "SET",
         args: ["maxcore:gateway:memory_snapshot", JSON.stringify(snapshot)]
       }),
       signal: AbortSignal.timeout(8e3)
     });
+    if (!response.ok) {
+      throw new Error(`local PDIM returned HTTP ${response.status}`);
+    }
+    const result = await response.json();
+    if (result && typeof result === "object" && "error" in result) {
+      throw new Error("local PDIM rejected the memory snapshot write");
+    }
+    lastPdimSync = now;
     console?.log("[DiffGateway] Memory snapshot synced to PDIM");
+    return true;
   } catch {
-    console?.warn("[DiffGateway] PDIM memory sync skipped (PDIM unreachable)");
+    console?.warn("[DiffGateway] Local PDIM memory sync failed");
+    return false;
   }
 }
 var app = express();
@@ -1049,9 +1067,10 @@ app.get("/status", (_req, res) => {
       replay_buffer: mState.replay_buffer.length,
       last_session_loss: mState?.state.session_log?.length > 0 ? (mState?.state.session_log[mState?.state.session_log?.length - 1]).final_loss : null
     },
-    maxcore_remote: { url: MC_URL || null, configured: !!(MC_URL && MC_KEY) },
+    maxcore_local: { url: MC_URL || null, configured: !!(MC_URL && MC_KEY) },
     pdim: {
-      configured: !!(PDIM_URL && PDIM_TOKEN && PDIM_INST),
+      configured: !!PDIM_TOKEN,
+      endpoint: "local",
       last_sync: lastPdimSync || null
     }
   });
@@ -1065,7 +1084,7 @@ app.get("/gpu/status", (_req, res) => {
     cores: 4,
     memory_gb: 2,
     mode: "relay-to-maxcore",
-    note: "Relay server \u2014 GPU inference runs on MaxCore remote"
+    note: "Relay server \u2014 GPU inference runs on the supervised local MaxCore service"
   });
 });
 app.get("/train/status", (_req, res) => {
@@ -1146,7 +1165,7 @@ app.post("/train", async (req, res) => {
 });
 app.post("/generate", async (req, res) => {
   if (!MC_URL || !MC_KEY) {
-    return res.status(503).json({ error: "MaxCore remote not configured", relay: false });
+    return res.status(503).json({ error: "Local MaxCore is disabled or unavailable", relay: false });
   }
   try {
     const upstream = await fetch(`${MC_URL}/api/generate/video`, {
@@ -1173,7 +1192,7 @@ app.post("/generate", async (req, res) => {
 });
 app.post("/generate/keyframe", async (req, res) => {
   if (!MC_URL || !MC_KEY) {
-    return res.status(503).json({ error: "MaxCore remote not configured" });
+    return res.status(503).json({ error: "Local MaxCore is disabled or unavailable" });
   }
   try {
     const upstream = await fetch(`${MC_URL}/api/generate/keyframe`, {
@@ -1193,11 +1212,12 @@ app.post("/generate/keyframe", async (req, res) => {
 });
 app.post("/memory/sync", async (_req, res) => {
   lastPdimSync = 0;
-  await syncMemoryToPdim();
-  res.json({
-    ok: true,
-    synced_at: (/* @__PURE__ */ new Date()).toISOString(),
-    sessions: tState.total_sessions
+  const synced = await syncMemoryToPdim();
+  res.status(synced ? 200 : 503).json({
+    ok: synced,
+    synced_at: synced ? (/* @__PURE__ */ new Date()).toISOString() : null,
+    sessions: synced ? tState.total_sessions : null,
+    error: synced ? void 0 : "Local PDIM is unavailable or rejected the write"
   });
 });
 app.post("/memory/flush", (_req, res) => {
@@ -1215,9 +1235,9 @@ app.listen(PORT, "127.0.0.1", () => {
   console?.log(
     `[DiffGateway] Memory: ${mState.state.session_log.length} session logs, replay_buffer=${mState?.replay_buffer.length}`
   );
-  console?.log(`[DiffGateway] MaxCore remote: ${MC_URL || "(not configured)"}`);
+  console?.log(`[DiffGateway] Local MaxCore: ${MC_URL || "(disabled)"}`);
   console?.log(
-    `[DiffGateway] PDIM: ${PDIM_INST ? "configured" : "(not configured)"}`
+    `[DiffGateway] Local PDIM: ${PDIM_TOKEN ? "configured" : "(channel token missing)"}`
   );
   continuousLoop().catch(
     (err) => console?.error("[DiffGateway] Loop fatal error:", err)

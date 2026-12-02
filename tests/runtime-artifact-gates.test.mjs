@@ -52,6 +52,35 @@ test("Vite firewall floor rejects releases before 8.4.0", t => {
   write(root, "node_modules/vite/package.json", '{"name":"vite","version":"8.4.0"}');
   assert.equal(inspectDependencies(root, ["."]).ready, true);
 });
+test("PDIM mockup preview scanner uses built-in filesystem APIs", () => {
+  const manifest = JSON.parse(fs.readFileSync("external/pdim/artifacts/mockup-sandbox/package.json", "utf8"));
+  const plugin = fs.readFileSync("external/pdim/artifacts/mockup-sandbox/mockupPreviewPlugin.ts", "utf8");
+  assert.match(plugin, /from "node:fs\/promises"/);
+  assert.doesNotMatch(plugin, /from ["']fast-glob["']/);
+  assert.equal(manifest.devDependencies["fast-glob"], undefined);
+});
+test("logo and service-worker precache reference only existing public assets", () => {
+  const logo = fs.readFileSync("client/src/components/ui/Logo.tsx", "utf8");
+  const document = fs.readFileSync("client/index.html", "utf8");
+  const worker = fs.readFileSync("client/public/sw.js", "utf8");
+  const assets = worker.match(/const STATIC_ASSETS = \[([\s\S]*?)\];/)?.[1];
+  const cacheVersion = worker.match(/const CACHE_VER = "v(\d+)";/);
+  assert.ok(assets, "service-worker static asset list exists");
+  assert.ok(cacheVersion, "service-worker static cache is versioned");
+  assert.ok(
+    Number(cacheVersion[1]) > 13,
+    "service-worker cache generation advances past the stale WebP precache",
+  );
+  assert.doesNotMatch(logo, /logo\.webp/);
+  assert.doesNotMatch(document, /logo\.webp/);
+  assert.doesNotMatch(worker, /logo\.webp/);
+  for (const [, asset] of assets.matchAll(/["']([^"']+)["']/g)) {
+    assert.ok(
+      fs.existsSync(path.join("client/public", asset.replace(/^\//, ""))),
+      `service-worker precache asset exists: ${asset}`,
+    );
+  }
+});
 test("installed stale nested copy fails despite patched top-level package and lock", t => {
   const root = fixture(t);
   write(root, "package.json", '{"dependencies":{"qs":"6.16.1"}}');

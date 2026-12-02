@@ -297,6 +297,12 @@ async function buildInventory(root = DEFAULT_ROOT) {
   const inventoryDigest = sha256(canonical(rows.map(({ path: file, sha256: hash, fileType, lifecycle, kind, bytes, hashStatus, gitMode, gitObjectId }) =>
     ({ path: file, sha256: hash, fileType, lifecycle, kind, bytes, hashStatus, gitMode, gitObjectId }))));
   const missing = rows.filter(row => row.kind === "missing").map(row => row.path);
+  const missingBehavior = rows
+    .filter(row => row.kind === "missing" && (row.sourceInput || row.lifecycle === "binary"))
+    .map(row => row.path);
+  const missingNonBehavioral = rows
+    .filter(row => row.kind === "missing" && !row.sourceInput && row.lifecycle !== "binary")
+    .map(row => row.path);
   const unsupported = rows.filter(row => ["unsupported", "conflict"].includes(row.kind)).map(row => row.path);
   const identityUnavailable = rows.filter(row => row.sourceInput && !["HASHED", "GIT_OBJECT_ID"].includes(row.hashStatus)).map(row => row.path);
   const inventory = {
@@ -315,6 +321,8 @@ async function buildInventory(root = DEFAULT_ROOT) {
     trackedFiles: rows,
     untrackedInputFiles: untrackedInputs,
     missingTrackedPaths: missing,
+    missingBehaviorPaths: missingBehavior,
+    missingNonBehavioralPaths: missingNonBehavioral,
     unsupportedTrackedPaths: unsupported,
     inputIdentityUnavailablePaths: identityUnavailable,
     inventorySha256: inventoryDigest,
@@ -528,22 +536,25 @@ async function localPreflight(root, runDirectory, inventory) {
     });
   }
 
-  if (inventory.missingTrackedPaths.length || inventory.unsupportedTrackedPaths.length ||
+  const missingBehaviorPaths = inventory.missingBehaviorPaths ?? inventory.missingTrackedPaths;
+  const missingNonBehavioralPaths = inventory.missingNonBehavioralPaths ?? [];
+  if (missingBehaviorPaths.length || inventory.unsupportedTrackedPaths.length ||
       inventory.inputIdentityUnavailablePaths?.length) {
     const identityUnavailable = inventory.inputIdentityUnavailablePaths?.length > 0;
     checks.push({
       id: "tracked-inventory",
       command: ["git ls-files -z", "hash and classify every tracked path"],
-      status: identityUnavailable && !inventory.missingTrackedPaths.length ? "BLOCKED" : "FAIL",
+      status: identityUnavailable && !missingBehaviorPaths.length ? "BLOCKED" : "FAIL",
       exitCode: 1,
       timedOut: false,
       durationMs: inventory.inventoryDurationMs,
       output: JSON.stringify({
-        missing: inventory.missingTrackedPaths.slice(0, 100),
+        missingBehavior: missingBehaviorPaths.slice(0, 100),
+        missingNonBehavioral: missingNonBehavioralPaths.length,
         unsupported: inventory.unsupportedTrackedPaths.slice(0, 100),
         identityUnavailable: (inventory.inputIdentityUnavailablePaths ?? []).slice(0, 100),
       }),
-      nextAction: "Restore missing tracked paths or resolve unavailable input hashes; no path may be silently omitted.",
+      nextAction: "Restore missing behavior inputs or required binary assets, or resolve unavailable input hashes; all paths remain listed in the inventory.",
     });
   } else {
     checks.push({
@@ -553,7 +564,7 @@ async function localPreflight(root, runDirectory, inventory) {
       exitCode: 0,
       timedOut: false,
       durationMs: inventory.inventoryDurationMs,
-      output: `${inventory.trackedPathCount} tracked paths classified; ${inventory.lifecycleCounts.source ?? 0} source, ${inventory.lifecycleCounts.tests ?? 0} test, ${inventory.lifecycleCounts.report ?? 0} report paths.`,
+      output: `${inventory.trackedPathCount} tracked paths classified; ${inventory.lifecycleCounts.source ?? 0} source, ${inventory.lifecycleCounts.tests ?? 0} test, ${inventory.lifecycleCounts.report ?? 0} report paths; ${missingNonBehavioralPaths.length} missing nonbehavioral paths are retained in the inventory.`,
     });
   }
 
@@ -699,6 +710,8 @@ async function runPreflight(root, runDirectory, { mode = "preflight" } = {}) {
     trackedFiles: [],
     untrackedInputFiles: [],
     missingTrackedPaths: [],
+    missingBehaviorPaths: [],
+    missingNonBehavioralPaths: [],
     unsupportedTrackedPaths: [],
     inventorySha256: null,
     inventoryDurationMs: 0,

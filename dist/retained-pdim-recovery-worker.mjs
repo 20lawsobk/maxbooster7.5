@@ -5007,6 +5007,18 @@ __export(pdimClient_exports, {
 });
 import { EventEmitter as EventEmitter2 } from "events";
 import os from "os";
+function assertLocalPdimEndpoint(execUrl) {
+  let url;
+  try {
+    url = new URL(execUrl);
+  } catch {
+    throw new Error("PDIM endpoint must be a valid local loopback URL");
+  }
+  const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (url.protocol !== "http:" || !["127.0.0.1", "localhost", "::1"].includes(hostname) || url.username || url.password || url.search || url.hash) {
+    throw new Error("PDIM only supports the canonical local loopback service");
+  }
+}
 function setPdimGapFloor(ms) {
   _PDIM_GAP_FLOOR_MS = Math.max(
     _PDIM_GAP_FLOOR_WORKER_MIN,
@@ -5523,6 +5535,7 @@ var init_pdimClient = __esm({
         if (!this.execUrl) {
           throw new Error("PDIM_HTTP_EXEC_URL is required for PdimRedisClient");
         }
+        assertLocalPdimEndpoint(this.execUrl);
       }
       assertConnected() {
         if (this.isDisconnected()) throw this.disconnectedError;

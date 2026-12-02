@@ -1,0 +1,1 @@
+import{ls as e,us as t}from"./vendor-ui-DMAI_H4Q.js";function n(...n){return e(t(n))}export{n as t};

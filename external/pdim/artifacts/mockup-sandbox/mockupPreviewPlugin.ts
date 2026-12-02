@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "fs";
+import type { Dirent } from "node:fs";
+import { readdir } from "node:fs/promises";
 import path from "path";
-import glob from "fast-glob";
 import chokidar from "chokidar";
 import type { FSWatcher } from "chokidar";
 import type { Plugin } from "vite";
@@ -40,10 +41,37 @@ export function mockupPreviewPlugin(): Plugin {
   }
 
   async function discoverComponents(): Promise<Array<DiscoveredComponent>> {
-    const files = await glob(`${MOCKUPS_DIR}/**/*.tsx`, {
-      cwd: root,
-      ignore: ["**/_*/**", "**/_*.tsx"],
-    });
+    async function walk(relativeDir: string): Promise<Array<string>> {
+      let entries: Array<Dirent>;
+      try {
+        entries = await readdir(path.join(root, relativeDir), {
+          withFileTypes: true,
+        });
+      } catch (error) {
+        if (
+          error instanceof Error &&
+          "code" in error &&
+          error.code === "ENOENT"
+        ) {
+          return [];
+        }
+        throw error;
+      }
+
+      const files: Array<string> = [];
+      for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+        if (entry.name.startsWith("_")) continue;
+        const relativePath = path.posix.join(relativeDir, entry.name);
+        if (entry.isDirectory()) {
+          files.push(...(await walk(relativePath)));
+        } else if (entry.isFile() && entry.name.endsWith(".tsx")) {
+          files.push(relativePath);
+        }
+      }
+      return files;
+    }
+
+    const files = await walk(MOCKUPS_DIR);
 
     return files.map((f) => ({
       globKey: "./" + f.slice("src/".length),

@@ -64,6 +64,34 @@ test("source and dirty-input identities change when a tracked input changes", as
   }
 });
 
+test("missing generated outputs stay inventoried without masking missing behavior inputs", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "repository-verify-generated-"));
+  try {
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    execFileSync("git", ["config", "user.email", "verification@example.invalid"], { cwd: root });
+    execFileSync("git", ["config", "user.name", "Verification Fixture"], { cwd: root });
+    await fs.mkdir(path.join(root, "server"), { recursive: true });
+    await fs.mkdir(path.join(root, "dist", "assets"), { recursive: true });
+    await fs.writeFile(path.join(root, "server", "example.ts"), "export const value = 1;\n");
+    await fs.writeFile(path.join(root, "dist", "assets", "old.js"), "export {};\n");
+    execFileSync("git", ["add", "server/example.ts", "dist/assets/old.js"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "fixture"], { cwd: root });
+
+    await fs.rm(path.join(root, "dist", "assets", "old.js"));
+    const generatedMissing = await buildInventory(root);
+    assert.deepEqual(generatedMissing.missingTrackedPaths, ["dist/assets/old.js"]);
+    assert.deepEqual(generatedMissing.missingBehaviorPaths, []);
+    assert.deepEqual(generatedMissing.missingNonBehavioralPaths, ["dist/assets/old.js"]);
+
+    await fs.rm(path.join(root, "server", "example.ts"));
+    const behaviorMissing = await buildInventory(root);
+    assert.deepEqual(behaviorMissing.missingBehaviorPaths, ["server/example.ts"]);
+    assert.deepEqual(behaviorMissing.missingNonBehavioralPaths, ["dist/assets/old.js"]);
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
+
 test("bounded command timeout terminates its process group and retains the log", async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "repository-verify-timeout-"));
   const logPath = path.join(root, "timeout.log");

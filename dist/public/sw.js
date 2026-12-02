@@ -1,6 +1,7 @@
 /**
- * Max Booster Service Worker v13
+ * Max Booster Service Worker v14
  *
+ * v14: remove the missing WebP logo from the static asset generation.
  * v13: cache WebP branding and recognize Vite's base64url asset hashes.
  * v12: public-only asset caching, owner-bound receipt-backed handoffs,
  * account Web Lock coordination and acknowledged waiting-worker activation.
@@ -35,7 +36,7 @@ const IS_DEV =
   self.location.hostname.endsWith(".replit.dev") ||
   self.location.hostname.endsWith(".picard.replit.dev");
 
-const CACHE_VER = "v13";
+const CACHE_VER = "v14";
 const STATIC_CACHE = "max-booster-static-" + CACHE_VER;
 const DYNAMIC_CACHE = "max-booster-dynamic-" + CACHE_VER;
 const API_CACHE = "max-booster-api-" + CACHE_VER;
@@ -48,7 +49,6 @@ const STATIC_ASSETS = [
   "/favicon.svg",
   "/favicon-32.png",
   "/logo.png",
-  "/logo.webp",
 ];
 
 const API_CACHE_ENDPOINTS = [

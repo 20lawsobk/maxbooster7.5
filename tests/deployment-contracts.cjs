@@ -227,7 +227,17 @@ test("build verifies dependencies without fetching package managers; explicit sy
   assert.doesNotMatch(script, /npm exec|npx /);
   assert.match(script, /SUBSYSTEM_INSTALL/);
   assert.match(script, /command -v pnpm/);
-  assert.match(script, /CI=true run_pnpm install --offline --frozen-lockfile --ignore-scripts --force/);
+  assert.match(script, /CI=true run_pnpm install --offline --frozen-lockfile --ignore-scripts/);
+});
+
+test("development startup declares the exact local tsx version it needs", () => {
+  const manifest = JSON.parse(fs.readFileSync("package.json", "utf8"));
+  const lock = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
+  const launcher = fs.readFileSync("scripts/start-dev.sh", "utf8");
+  assert.equal(manifest.dependencies.tsx, "4.23.15");
+  assert.equal(manifest.devDependencies.tsx, undefined);
+  assert.equal(lock.packages["node_modules/tsx"].version, "4.23.15");
+  assert.match(launcher, /--import tsx server\/index\.ts/);
 });
 
 test("bootstrap discovers pinned pnpm when its package manifest is not exported", (t) => {

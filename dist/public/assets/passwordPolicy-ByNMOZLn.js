@@ -1,0 +1,1 @@
+function e(e){if(typeof e!=`string`||!e)return`Password is required`;if(e.length<8)return`Password must be at least 8 characters`;if(new TextEncoder().encode(e).byteLength>72)return`Password must be 72 UTF-8 bytes or fewer`}export{e as t};

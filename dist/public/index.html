@@ -113,14 +113,6 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="mask-icon" href="/favicon.svg" color="#4a9eff" />
     <link rel="manifest" href="/manifest.json" />
-    <link
-      rel="preload"
-      as="image"
-      href="/logo.webp"
-      type="image/webp"
-      fetchpriority="high"
-    />
-
     <!-- DNS prefetch for external domains -->
     <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
     <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
@@ -283,113 +275,35 @@
       }
     </script>
 
-    <style>
-      html {
-        scroll-behavior: smooth;
-        -webkit-tap-highlight-color: transparent;
-      }
-      body {
-        -webkit-font-smoothing: antialiased;
-        -moz-osx-font-smoothing: grayscale;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        html {
-          scroll-behavior: auto;
-        }
-        * {
-          animation-duration: 0.01ms !important;
-          transition-duration: 0.01ms !important;
-        }
-      }
-
-      /* ── Smart loading screen styles (inlined for zero-latency render) ─────── */
-      #mb-loader-bar-track {
-        width: 200px;
-        height: 3px;
-        background: rgba(255, 255, 255, 0.08);
-        border-radius: 999px;
-        overflow: hidden;
-        margin: 20px auto 0;
-      }
-      #mb-loader-bar-fill {
-        height: 100%;
-        width: 38%;
-        background: linear-gradient(90deg, #3b82f6, #4a9eff);
-        border-radius: 999px;
-        animation: mb-loader-progress 1.4s ease-in-out infinite alternate;
-        will-change: transform;
-      }
-      @keyframes mb-loader-progress {
-        from {
-          transform: translateX(-105%);
-        }
-        to {
-          transform: translateX(265%);
-        }
-      }
-      #mb-initial-loader {
-        transition:
-          opacity 180ms ease,
-          visibility 0s linear 180ms;
-      }
-      #mb-initial-loader.mb-loader-exit {
-        opacity: 0;
-        visibility: hidden;
-        pointer-events: none;
-      }
-      #mb-loader-msg {
-        color: #94a3b8;
-        font-size: 13px;
-        letter-spacing: 0.04em;
-        margin-top: 14px;
-        transition: opacity 0.4s ease;
-        text-align: center;
-        padding: 0 24px;
-      }
-      #mb-loader-sub {
-        color: #64748b;
-        font-size: 11px;
-        margin-top: 6px;
-        text-align: center;
-        padding: 0 24px;
-        min-height: 16px;
-      }
-      #mb-loader-reload {
-        display: none;
-        margin-top: 18px;
-        padding: 9px 22px;
-        background: #3b82f6;
-        color: #fff;
-        border: none;
-        border-radius: 8px;
-        font-size: 14px;
-        font-family: inherit;
-        cursor: pointer;
-        transition: opacity 0.2s;
-      }
-      #mb-loader-reload:hover {
-        opacity: 0.85;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        #mb-loader-bar-fill {
-          animation: none;
-          transform: translateX(80%);
-        }
-        #mb-initial-loader {
-          transition: none;
-        }
-      }
-    </style>
+    <style>html{scroll-behavior:smooth;-webkit-tap-highlight-color:transparent}body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition-duration:.01ms!important;animation-duration:.01ms!important}}#mb-loader-bar-track{background:#ffffff14;border-radius:999px;width:200px;height:3px;margin:20px auto 0;overflow:hidden}#mb-loader-bar-fill{will-change:transform;background:linear-gradient(90deg,#3b82f6,#4a9eff);border-radius:999px;width:38%;height:100%;animation:1.4s ease-in-out infinite alternate mb-loader-progress}@keyframes mb-loader-progress{0%{transform:translate(-105%)}to{transform:translate(265%)}}#mb-initial-loader{transition:opacity .18s,visibility 0s linear .18s}#mb-initial-loader.mb-loader-exit{opacity:0;visibility:hidden;pointer-events:none}#mb-loader-msg{color:#94a3b8;letter-spacing:.04em;text-align:center;margin-top:14px;padding:0 24px;font-size:13px;transition:opacity .4s}#mb-loader-sub{color:#64748b;text-align:center;min-height:16px;margin-top:6px;padding:0 24px;font-size:11px}#mb-loader-reload{color:#fff;cursor:pointer;background:#3b82f6;border:none;border-radius:8px;margin-top:18px;padding:9px 22px;font-family:inherit;font-size:14px;transition:opacity .2s;display:none}#mb-loader-reload:hover{opacity:.85}@media (prefers-reduced-motion:reduce){#mb-loader-bar-fill{animation:none;transform:translate(80%)}#mb-initial-loader{transition:none}}</style>
 
     <!-- Instant dark/light theme — runs before first paint to prevent flash -->
     <script src="/js/theme-init.js"></script>
     <script src="/js/font-loader.js"></script>
-    <script type="module" crossorigin src="/assets/index-Qwq08_Xq.js"></script>
-    <link rel="modulepreload" crossorigin href="/assets/vendor-react--lPTBB-X.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-CkqkeHNf.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-state-CD_5I_bu.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-utils-CAF_ZcXq.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-BXNyuOFl.css">
+    <script type="module" crossorigin src="/assets/index-B57w5rTD.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-DoHqwKmD.js">
+    <link rel="modulepreload" crossorigin href="/assets/query-DFjv5g0e.js">
+    <link rel="modulepreload" crossorigin href="/assets/use-toast-D8sSzEMD.js">
+    <link rel="modulepreload" crossorigin href="/assets/logger-DK8rkEHY.js">
+    <link rel="modulepreload" crossorigin href="/assets/preload-helper-C_TS3VOc.js">
+    <link rel="modulepreload" crossorigin href="/assets/errorService-C3ieq7_r.js">
+    <link rel="modulepreload" crossorigin href="/assets/queryClient-BV1c60x1.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-state-TG2vCxrq.js">
+    <link rel="modulepreload" crossorigin href="/assets/floating-ui.react-dom-CK-sLbmh.js">
+    <link rel="modulepreload" crossorigin href="/assets/es2015-BcOHMqvB.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-DMAI_H4Q.js">
+    <link rel="modulepreload" crossorigin href="/assets/utils-K_VR5gVX.js">
+    <link rel="modulepreload" crossorigin href="/assets/button-BKHDAZPo.js">
+    <link rel="modulepreload" crossorigin href="/assets/card-NOb8b4WB.js">
+    <link rel="modulepreload" crossorigin href="/assets/badge-DKLk7Wcr.js">
+    <link rel="modulepreload" crossorigin href="/assets/alert-DrtZ-0yY.js">
+    <link rel="modulepreload" crossorigin href="/assets/progress-C0vL2dZF.js">
+    <link rel="modulepreload" crossorigin href="/assets/ShortcutManager-CKhjYwmk.js">
+    <link rel="modulepreload" crossorigin href="/assets/index-B57w5rTD.js">
+    <link rel="modulepreload" crossorigin href="/assets/queryObserver-DhUYKZfE.js">
+    <link rel="modulepreload" crossorigin href="/assets/mutationObserver-CsXCfsTP.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-react-BFvA_hv7.js">
+    <link rel="stylesheet" crossorigin href="/assets/index--1AFlqzK.css">
   </head>
 
   <body class="bg-background text-foreground">
@@ -414,23 +328,20 @@
         z-index: 9999;
       "
     >
-        <picture>
-          <source srcset="/logo.webp" type="image/webp" />
-          <img
-            src="/logo.png"
-            width="512"
-            height="512"
-            alt="Max Booster"
-            style="
-              width: 80px;
-              height: 80px;
-              border-radius: 14px;
-              object-fit: cover;
-              margin-bottom: 16px;
-              box-shadow: 0 0 32px rgba(74, 158, 255, 0.25);
-            "
-          />
-        </picture>
+      <img
+        src="/logo.png"
+        width="512"
+        height="512"
+        alt="Max Booster"
+        style="
+          width: 80px;
+          height: 80px;
+          border-radius: 14px;
+          object-fit: cover;
+          margin-bottom: 16px;
+          box-shadow: 0 0 32px rgba(74, 158, 255, 0.25);
+        "
+      />
         <div style="width: 36px; height: 36px; margin-bottom: 4px">
           <svg
             viewBox="0 0 36 36"
