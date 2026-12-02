@@ -186,8 +186,12 @@ See `.env.example` for the full list of 300+ optional variables (Stripe, SendGri
 
 On a fresh environment, install root tooling with the pinned npm and preserved
 lockfile. The DNS API and TLS proxy each use a separate npm lockfile; imported
-MaxCore and PDIM use their own pinned pnpm locks. Run the configured dependency
-verification workflow to install and check all four workspaces. Verify installed
+MaxCore and PDIM use their own pinned pnpm locks. Run **Max Booster production
+build verification** before starting the app: it installs the root, DNS API and
+TLS proxy npm locks; installs MaxCore and PDIM from frozen pnpm locks; syncs
+those in-repository subsystems; provisions the isolated Python 3.12 runtime and
+its locked MaxCore/diffusion dependencies; then runs dependency gates and the
+build. These are five dependency roots, not one shared install. Verify installed
 binaries and dependency gates instead of manufacturing symlinks over an unknown
 installation. See `docs/npm-build-start.md`; the historical tar-stub advice is obsolete.
 

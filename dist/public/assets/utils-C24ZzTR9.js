@@ -1,0 +1,1 @@
+import{ls as e,us as t}from"./vendor-ui-DOUkUuQ8.js";function n(...n){return e(t(n))}export{n as t};

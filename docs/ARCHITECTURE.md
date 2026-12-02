@@ -42,19 +42,21 @@ Max Booster is an AI-powered music career management platform built as a TypeScr
 │  └─────────────┘  └────────────┘  └───────────────────────┘   │
 └──────┬─────────────────────────────────────┬────────────────────┘
        │                                     │
-┌──────▼──────┐                   ┌──────────▼──────────────────┐
-│  PostgreSQL  │                   │     EXTERNAL SERVICES       │
-│  (Neon/DB)  │                   │                             │
-│  Primary +  │                   │  MaxCore AI Server          │
-│  Read       │                   │  (secure-ai-forge.replit.app)│
-│  Replica    │                   │                             │
-└─────────────┘                   │  PDIM (Redis-compatible     │
-                                  │   session/job store)        │
-┌─────────────┐                   │                             │
-│    Redis    │                   │  Stripe  │  SendGrid        │
-│  (BullMQ   │                   │  Twilio  │  Social OAuth    │
-│   queues)   │                   │  (IG/TikTok/Spotify/etc.)   │
+┌──────▼──────┐                   ┌─────────────────────────────┐
+│ PostgreSQL  │                   │ IN-REPOSITORY SUBSYSTEMS    │
+│ Neon primary│                   │ MaxCore API + Python child  │
+│ + read replica│                 │ services, local supervisor  │
+└─────────────┘                   │ loopback :8090              │
+┌─────────────┐                   │ PDIM Redis-compatible server│
+│ Redis/BullMQ│                   │ loopback :5556              │
+│ queue backend│                  │ DNS and diffusion sidecars  │
 └─────────────┘                   └─────────────────────────────┘
+                                  ┌─────────────────────────────┐
+                                  │ EXTERNAL INTEGRATIONS       │
+                                  │ Stripe, SendGrid, Twilio,   │
+                                  │ social OAuth, Too Lost,     │
+                                  │ configured App Storage      │
+                                  └─────────────────────────────┘
 ```
 
 ---
@@ -141,13 +143,19 @@ Browser
 
 ```
 Route handler
-  → requireMaxCore middleware (503 if MaxCore unreachable)
-  → maxcoreProxy.ts or direct callMaxcore()
-  → HTTPS to secure-ai-forge.replit.app
-      Authorization: Bearer <MAXCORE_API_KEY>
+  → requireMaxCore middleware (503 if the local service is unavailable)
+  → authenticated app transport to the local MaxCore supervisor
+  → loopback API :8090 → in-repository Python child services
   → For async jobs: returns job_id → poll /api/video-job/:id
   → For sync: returns content directly (25s timeout)
 ```
+
+The local startup contract sets `MAXCORE_URL` and `AI_SERVER_URL` to
+`127.0.0.1`, and sets the PDIM execution URL to the local loopback listener
+with remote PDIM mode disabled. No external MaxCore or PDIM server is required
+or used by that path. Replit App Storage is a separate configured persistence
+boundary; Stripe, Too Lost, social OAuth and other provider integrations remain
+independent external services.
 
 ---
 

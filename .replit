@@ -110,6 +110,7 @@ test "$(cd external/pdim && pnpm --version)" = "10.26.1"
 (cd external/maxcore && pnpm install --frozen-lockfile --ignore-scripts)
 (cd external/pdim && pnpm install --frozen-lockfile --ignore-scripts)
 bash script/sync-subsystem-dependencies.sh
+node script/lib/provisionPortablePython.mjs
 node --test tests/deployment-contracts.cjs tests/runtime-artifact-gates.test.mjs
 npm run build'"""
 

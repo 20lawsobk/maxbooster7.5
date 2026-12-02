@@ -126,7 +126,7 @@
       "recommendation": "Trace the variable assignment and verify its resolved path against the mounted backend inventory."
     }
   ],
-  "generatedAt": "2026-12-02T20:36:22.120Z",
+  "generatedAt": "2026-12-02T22:53:38.164Z",
   "baseUrl": null,
   "backendRoutes": [
     {

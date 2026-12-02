@@ -1,1 +1,0 @@
-import{t as e}from"./utils-k-_2hYoM.js";import{t}from"./jsx-dev-runtime-BwZqEjvi.js";var n=t(),r=`/home/runner/workspace/client/src/components/ui/skeleton.tsx`;function i({className:t,...i}){return(0,n.jsxDEV)(`div`,{className:e(`animate-pulse rounded-md bg-muted`,t),...i},void 0,!1,{fileName:r,lineNumber:8,columnNumber:5},this)}export{i as t};

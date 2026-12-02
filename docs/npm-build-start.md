@@ -39,6 +39,25 @@ the guarded compression, capsule packaging/restoration and deployment
 supervision flow. Replit executes publishing build and run as separate phases.
 Do not run the destructive packing flow in the working checkout.
 
+## Fresh workspace import sequence
+
+Run **Max Booster production build verification** after importing a fresh
+workspace and before starting the app. It installs the root, DNS API and TLS
+proxy npm locks; installs imported MaxCore and PDIM from their frozen pnpm
+locks; synchronizes their in-repository dependency trees; provisions and verifies
+the isolated Python 3.12 runtime; then runs dependency gates and the application
+build. The runtime installer is `node script/lib/provisionPortablePython.mjs`;
+it stages and verifies the runtime before atomically installing it at
+`python_runtime/`. Do not substitute the host `.pythonlibs` interpreter for the
+MaxCore service runtime.
+
+MaxCore and PDIM are local in-repository services, not external servers.
+`scripts/start-dev.sh` directs their app-facing URLs to loopback and disables
+remote PDIM mode. Replit App Storage is a separately configured persistence
+service; its bucket does not turn MaxCore or PDIM into remote services. Other
+provider integrations remain separate outbound features and are not tested by
+this setup workflow.
+
 ## Explicit dependency synchronization
 
 The root npm lock does not install the DNS API or TLS proxy workspaces. Their

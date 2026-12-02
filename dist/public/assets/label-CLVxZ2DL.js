@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-CH4GLuan.js";var t=e();function n({children:e,className:n=``,...r}){return(0,t.jsx)(`label`,{className:`block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1 ${n}`,...r,children:e})}export{n as t};

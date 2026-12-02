@@ -44,9 +44,9 @@ A passing file may contain skipped cases; skips are counted separately. Blocked 
 
 ## Recorded run
 
-- Source baseline: `964ba74828a5dc8ff8ef484d86025d5fcd910800`; individual `sourceSha256` fields bind test-file contents, including reviewed fixture updates.
-- Files: {"blocked": 19, "empty": 0, "failed": 73, "passed": 77, "skipped": 0, "timeout": 0}.
-- JUnit cases: 1447; failures: 185; errors: 43; skipped: 5.
+- Source baseline: `390c8ad2230ad8c058b65b41cfd785e370153ea9`; individual `sourceSha256` fields bind test-file contents, including reviewed fixture updates.
+- Files: {"blocked": 19, "empty": 0, "failed": 74, "passed": 76, "skipped": 0, "timeout": 0}.
+- JUnit cases: 1447; failures: 186; errors: 43; skipped: 5.
 - Original model quality, live provider delivery and a production deployment are not certified by these tests.
 
 ## Every Python suite
@@ -4405,13 +4405,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 2}.
 
 Behavior and malformed-evidence checks for the counted progress report.
 
-Status: **passed**.
+Status: **failed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file tests/testing/test_report_progress.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 39}.
+JUnit: {"errors": 0, "failures": 1, "skipped": 0, "tests": 39}.
 
 <details>
 <summary>What each case checks</summary>

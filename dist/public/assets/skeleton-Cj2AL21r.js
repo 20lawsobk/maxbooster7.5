@@ -1,0 +1,1 @@
+import{t as e}from"./utils-C24ZzTR9.js";import{t}from"./jsx-runtime-CH4GLuan.js";var n=t();function r({className:t,...r}){return(0,n.jsx)(`div`,{className:e(`animate-pulse rounded-md bg-muted`,t),...r})}export{r as t};

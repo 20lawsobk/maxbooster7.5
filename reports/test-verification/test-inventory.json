@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "964ba74828a5dc8ff8ef484d86025d5fcd910800",
-  "workingTreeInputDigest": "f990d296bcae194be76bd3efb966103db3c425fab9e364c76183f0548734380f",
+  "sourceRevision": "390c8ad2230ad8c058b65b41cfd785e370153ea9",
+  "workingTreeInputDigest": "7cc305d9b26ea1031171d236f671c0d4f6a40ea5370f189637ccce6a046161d1",
   "scope": "Canonical first-party tracked tests, operational acceptance scripts, test support and newly added testing runners; not runtime execution evidence",
   "caseEnumeration": "Literal source labels only, not a count of runtime test cases or coverage percentage",
   "counts": {
@@ -31087,7 +31087,7 @@
     },
     {
       "path": "scripts/testing/page80-acceptance.mjs",
-      "sha256": "bd54174ef4bced356bcda1f6db69f2246bd906f080c92b9cc90d587f9fe4d49d",
+      "sha256": "a38590ec8b09e028e14cd681e59ca16a227b779a6a96a807ba2082d505bccb76",
       "category": "support",
       "group": "runner-support",
       "runner": "support",
@@ -33359,7 +33359,7 @@
     },
     {
       "path": "tests/admin-governance-isolated.cjs",
-      "sha256": "9391323263f1e7c5d6096bfdc53d2a0918c1fc2a8866225d6ca61a63c97f5354",
+      "sha256": "237c7a34d36f2d573fc71d089a736cadf639111c82a172d610b4406a2703192c",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -37118,7 +37118,7 @@
     },
     {
       "path": "tests/npm-build-start-contract.test.mjs",
-      "sha256": "0475de50ae3fa875f002569be2e063829561976a2a0fb2692c04efb8a121403c",
+      "sha256": "425894694a61bc42bf05c200b127e5830843b77d9e0d39a8dc5a11b173410a4e",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -50150,7 +50150,7 @@
     },
     {
       "path": "tests/unit/vite-chunk-policy.test.ts",
-      "sha256": "e13bfcf99d61854f746bc78b81ed2bdf93717066cc77a0c039e0e812f942d14e",
+      "sha256": "bd6a147a9b61733469d7dfad6c60e237730fb317bf0ac72453b9af9b7d8dbfdb",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
