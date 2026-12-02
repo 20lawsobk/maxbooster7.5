@@ -1,5 +1,5 @@
 entrypoint = "server/index.ts"
-modules = ["web", "nodejs-20", "python-3.12"]
+modules = ["web", "nodejs-24", "python-3.12"]
 run = "npm run dev"
 
 [gitHubImport]
@@ -34,7 +34,7 @@ STRIPE_ALLOW_CATALOG_PROVISIONING = "0"
 
 [[ports]]
 localPort = 53
-externalPort = 3001
+externalPort = 3000
 
 [[ports]]
 localPort = 1053
@@ -72,26 +72,12 @@ localPort = 9879
 
 [[ports]]
 localPort = 9880
-
 [nix]
 channel = "stable-25_05"
 packages = ["cacert", "freetype", "lcms2", "libimagequant", "libjpeg", "libtiff", "libwebp", "libxcrypt", "openjpeg", "pkg-config", "tcl", "tk", "xsimd", "zlib"]
 
 [workflows]
-runButton = "Project"
-
-[[workflows.workflow]]
-name = "Project"
-mode = "parallel"
-author = "agent"
-
-[[workflows.workflow.tasks]]
-task = "workflow.run"
-args = "Start application"
-
-[[workflows.workflow.tasks]]
-task = "workflow.run"
-args = "Max Booster production build verification"
+runButton = "Start application"
 
 [[workflows.workflow]]
 name = "Start application"
@@ -116,7 +102,14 @@ outputType = "console"
 task = "shell.exec"
 args = """
 bash -lc 'set -euo pipefail
-npm install --save-prod --save-exact tsx@4.23.15 --ignore-scripts --no-audit --no-fund
+npm ci --ignore-scripts --no-audit --no-fund
+npm ci --prefix dns-os --ignore-scripts --no-audit --no-fund
+npm ci --prefix tls-proxy --ignore-scripts --no-audit --no-fund
+test "$(cd external/maxcore && pnpm --version)" = "10.26.1"
+test "$(cd external/pdim && pnpm --version)" = "10.26.1"
+(cd external/maxcore && pnpm install --frozen-lockfile --ignore-scripts)
+(cd external/pdim && pnpm install --frozen-lockfile --ignore-scripts)
+bash script/sync-subsystem-dependencies.sh
 node --test tests/deployment-contracts.cjs tests/runtime-artifact-gates.test.mjs
 npm run build'"""
 

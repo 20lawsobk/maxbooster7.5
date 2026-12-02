@@ -43,13 +43,9 @@ export async function buildDeploymentBootstrap(root: string, outdir: string) {
   for (const file of ["scripts/port-contract.sh", "scripts/boot-stub-server.mjs", "script/deployment/image-size-gate.sh"]) {
     fs.copyFileSync(path.join(root, file), path.join(bootstrap, path.basename(file)));
   }
-  let inPortTable = false;
-  const portLines = fs.readFileSync(path.join(root, ".replit"), "utf8").split("\n").filter(line => {
-    if (line.trim().startsWith("[")) inPortTable = line.trim() === "[[ports]]";
-    return inPortTable;
-  });
-  if (!portLines.some(line => line.trim() === "[[ports]]")) throw new Error("Missing deployment port mapping");
-  fs.writeFileSync(path.join(bootstrap, "ports.replit"), portLines.join("\n") + "\n");
+  const productionPortMap = path.join(root, "scripts", "deployment", "ports.replit");
+  if (!fs.existsSync(productionPortMap)) throw new Error("Missing production port mapping");
+  fs.copyFileSync(productionPortMap, path.join(bootstrap, "ports.replit"));
   await build({ absWorkingDir: root, entryPoints: ["scripts/check-port-contract.ts"],
     outfile: path.join(bootstrap, "check-port-contract.mjs"), bundle: true,
     platform: "node", target: "node22", format: "esm" });

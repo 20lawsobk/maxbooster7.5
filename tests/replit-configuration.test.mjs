@@ -12,14 +12,19 @@ test('Replit configuration parses as TOML and preserves the production entrypoin
   assert.equal(parsed.status, 0, parsed.stderr);
   const config = JSON.parse(parsed.stdout);
   assert.equal(config.run, 'npm run dev');
+  assert.equal(config.workflows.runButton, 'Start application');
+  assert.ok(!config.workflows.workflow.some(workflow => workflow.name === 'Project'),
+    'the app Run button must not start dependency installation/build concurrently');
   assert.deepEqual(config.deployment.build, ['npm', 'run', 'deployment:build']);
   assert.deepEqual(config.deployment.run, ['npm', 'run', 'deployment:start']);
   assert.equal(config.deployment.ignorePorts, false);
   const publicMappings = config.ports.filter(port => port.externalPort !== undefined);
   assert.deepEqual(publicMappings, [{ localPort: 5000, externalPort: 80 }]);
   for (const port of config.ports.filter(port => port.externalPort === undefined)) {
-    assert.notEqual(port.exposeLocalhost, true, `Internal port ${port.localPort} must remain private`);
+    assert.equal(port.exposeLocalhost, false, `Internal port ${port.localPort} must remain private`);
   }
+  assert.ok(!config.ports.some(port => port.localPort === 53),
+    'development must use the configured unprivileged DNS listener instead of port 53');
   assert.equal(config.env.MAXCORE_SERVING_RELEASE, 'live-awareness');
   assert.equal(config.env.DATABASE_URL, undefined);
   assert.equal(config.env.NEON_DATABASE_URL, undefined);
@@ -50,6 +55,7 @@ test('port preflight rejects any extra public mapping, including unknown system 
       MODEL_API_PORT: '9878',
       MODEL_API_HEALTH_PORT: '9879',
       PYTHON_AI_PORT: '9880',
+      MAXBOOSTER_DEV_PORTS: '1',
     },
     timeout: 15000,
   });

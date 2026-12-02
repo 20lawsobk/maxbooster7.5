@@ -161,14 +161,14 @@ test("Vite base64url-hashed assets use immutable cache-first storage", async () 
   assert.equal(fixture.state.fetches.length, 1);
 });
 
-test("optimized WebP logo is cacheable as an explicit public asset", async () => {
+test("existing PNG logo is cacheable as an explicit public asset", async () => {
   const fixture = await workerFixture();
   fixture.state.online = true;
 
   for (let requestNumber = 0; requestNumber < 2; requestNumber++) {
     let pending;
     fixture.events.fetch({
-      request: new Request("https://app.example.com/logo.webp"),
+      request: new Request("https://app.example.com/logo.png"),
       respondWith(promise) { pending = promise; },
     });
     const response = await pending;

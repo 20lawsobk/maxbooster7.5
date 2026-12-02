@@ -3,6 +3,8 @@
 `npm run build` compiles the Vite client and five Node runtime entries. It
 verifies the installed MaxCore/PDIM dependency trees without downloading tools
 or reinstalling packages. Build failure invalidates the completion record.
+The DNS API and TLS proxy are independent npm workspaces and must be installed
+from their own lockfiles before building or running their consumers.
 
 `npm run prod` (also `npm run start`) first runs a bounded, read-only production
 startup readiness gate. It checks the Node version pins, production command
@@ -38,6 +40,19 @@ supervision flow. Replit executes publishing build and run as separate phases.
 Do not run the destructive packing flow in the working checkout.
 
 ## Explicit dependency synchronization
+
+The root npm lock does not install the DNS API or TLS proxy workspaces. Their
+runtime dependencies come from `dns-os/package-lock.json` and
+`tls-proxy/package-lock.json`; install them separately with:
+
+```sh
+npm ci --prefix dns-os --ignore-scripts --no-audit --no-fund
+npm ci --prefix tls-proxy --ignore-scripts --no-audit --no-fund
+```
+
+The configured Replit verification workflow and release CI both perform these
+installs. Keep each lockfile intact; using only the root dependency tree can
+silently select incompatible transitive packages for the DNS API.
 
 To synchronize existing nested installations from a populated local pnpm cache:
 

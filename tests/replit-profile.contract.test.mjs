@@ -79,7 +79,7 @@ test("Nix profile retains the lightweight required system dependencies", () => {
 test("Node 24 is used by the project and portable runtime", () => {
   assert.equal(file(".nvmrc").trim(), "24");
   assert.equal(file(".node-version").trim(), "24");
-  assert.deepEqual(parseProfile(file(".replit")).modules, ["python-3.11", "nodejs-24"]);
+  assert.deepEqual(parseProfile(file(".replit")).modules, ["web", "nodejs-24", "python-3.12"]);
   assert.equal(pkg.packageManager, "npm@11.19.1");
   assert.equal(pkg.engines.node, ">=24.0.0");
   assert.match(file("script/lib/portableNodePolicy.mjs"), /PORTABLE_NODE_VERSION = "24\.22\.1"/);

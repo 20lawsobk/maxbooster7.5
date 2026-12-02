@@ -8,9 +8,9 @@ Artifact label: **sealed non-ML source application acceptance; not full-stack or
 
 `env -i PATH="$PATH" HOME=/tmp node scripts/testing/page80-acceptance.mjs`
 
-Run started: 2026-10-29T23:18:57.280Z
+Run started: 2026-12-02T21:40:10.819Z
 
-Report generated: 2026-10-29T23:21:20.017Z
+Report generated: 2026-12-02T21:42:01.126Z
 
 ## Safety boundary
 
@@ -68,8 +68,8 @@ Report generated: 2026-10-29T23:21:20.017Z
   "frontend": {
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "bytes": 16213,
-    "sha256": "4d53766a59955ff8973471d72ac9f3d1e6c7efcc4d9af8c2b7d393977373d804"
+    "bytes": 16460,
+    "sha256": "e24214cb1b6b588eded7128f7b20334067ba46a66617d6160c8b72fdc9440e3c"
   },
   "authHttp": {
     "csrfCookieHeaderBinding": "pass",
@@ -89,10 +89,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     "logout": true,
     "documentGeneration": 85,
     "contextTransitionsRecovered": 0,
-    "screenshot": "/workspace/maxbooster7.5/reports/test-verification/integration-browser/page80/login-before-credentials.png"
+    "screenshot": "/home/runner/workspace/reports/test-verification/integration-browser/page80/login-before-credentials.png"
   },
   "egressGuard": "pass (external net.connect, direct Socket.connect, UDP, and child processes denied in preflight)",
   "cleanup": "pass",
+  "registrationPolicyFixture": "public registration enabled only in disposable PostgreSQL; production configuration is unchanged",
+  "registrationPolicy": "public registration enabled only in disposable PostgreSQL; production configuration is unchanged",
   "syntheticEntitlement": "paid entitlement provisioned only in disposable local database; no provider or payment bypass in application",
   "projectCrud": {
     "create": true,
@@ -172,7 +174,7 @@ Report generated: 2026-10-29T23:21:20.017Z
         "scenario": "normal-route-render",
         "businessJourney": "NOT_PROVEN_BY_ROUTE_RENDER",
         "expectedFixtureContentRendered": null,
-        "textSample": "Projects\nYour Projects\n\n1 project total\n\nNew Project\nMy Projects\nSongwriting\nReview sync conflicts\nPage80 studio fixture\n\n10/29/2026\n\nSETUP\n10% Complete\n\nDisposable owned project\n\nPlay\nContinue",
+        "textSample": "Projects\nYour Projects\n\n1 project total\n\nNew Project\nMy Projects\nSongwriting\nReview sync conflicts\nPage80 studio fixture\n\n12/2/2026\n\nSETUP\n10% Complete\n\nDisposable owned project\n\nPlay\nContinue",
         "requestedPath": "/projects",
         "expectedPath": "/projects",
         "finalPath": "/projects",
@@ -200,7 +202,7 @@ Report generated: 2026-10-29T23:21:20.017Z
         "scenario": "normal-route-render",
         "businessJourney": "NOT_PROVEN_BY_ROUTE_RENDER",
         "expectedFixtureContentRendered": null,
-        "textSample": "Analytics\n📊 Analytics Dashboard\n\nReal-time updates • Updated 0s ago\n\nAuto Refresh\nRefresh\nLast 30 days\nExport\nAccount Readiness Score\n\nBased on the setup information available in your account\n\n70%\n\nThis is not a streaming-performance measurement\n\nTOTAL STREAMS\n\nUnavailable\n\nTOTAL REVENUE\n\nUnavailable\n\nTOTAL LISTENERS\n\nUnavailable\n\nAVG LISTEN TIME\n\nUnavailable\n\nCOMPLETION RATE\n\nUnavailable\n\nSHARE RATE\n\nUnavailable\n\nOverview\nCross-Platform\nHotspots\nFan Journey\nForecasting\nGeographic\nPlaylists\nPlaylists+\nRevenue\nAlerts\nStreaming+\nRevenue+\nAudience+\nA&R Discovery\nGlobal Ranking\nHistorical\nAsk AI\n",
+        "textSample": "Analytics\n📊 Analytics Dashboard\n\nReal-time updates • Updated 0s ago\n\nAuto Refresh\nRefresh\nLast 30 days\nExport\nCreator Market Intelligence\nOpt-in, API-first collection of connected-account aggregate metrics.\nOff\nAllow scheduled collection\nCollect now\nSnapshots expire after 30 days\nData and source limits\n\nCollection uses connected official APIs only. It does not fetch private pages, post content, or hidden endpoints. RSS and web metadata remain disabled until a source has its own verified public-access, robots, and terms policy.\n\nCadence is 12 hours at 1M+ followers, 24 hours at 10K–999,999, an",
         "requestedPath": "/analytics",
         "expectedPath": "/analytics",
         "finalPath": "/analytics",
@@ -285,9 +287,9 @@ Report generated: 2026-10-29T23:21:20.017Z
         "businessJourney": "NOT_PROVEN_BY_ROUTE_RENDER",
         "expectedFixtureContentRendered": true,
         "textSample": "P.In\nP.Out\nLoop Rec\nTIME\n00:00.000\nBARS\n1.1.000\nBPM\nSIG\n4/4\nMASTER\n80\nPlugins\nAI Co-Producer\nGenerate\nPage80 studio fixture\nVersions\nSimple\nTRACKS\nFILES\nPLUGINS\nPRESETS\nAdd Track\n\nNo tracks yet.\n\nI/O\nKeys\nTimeline\nMixer\nFlow\n100%\nTrack\nAuto\nEditor\nLyrics\nAI\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60\n\nStart Your Session\n\nAdd your first track to begin composing\n\nAudio\nInstrument\nMIDI\nBus\nINSPECTOR\n\nSelect a track to inspect its properties and plugin chain.",
-        "requestedPath": "/studio/7654874e-6b8d-4242-af7f-f1a912be9962",
-        "expectedPath": "/studio/7654874e-6b8d-4242-af7f-f1a912be9962",
-        "finalPath": "/studio/7654874e-6b8d-4242-af7f-f1a912be9962",
+        "requestedPath": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
+        "expectedPath": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
+        "finalPath": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
         "hydrated": true,
         "crashed": false,
         "permissionOrEmptyState": true,
@@ -298,7 +300,7 @@ Report generated: 2026-10-29T23:21:20.017Z
         "scenario": "normal-route-render",
         "businessJourney": "NOT_PROVEN_BY_ROUTE_RENDER",
         "expectedFixtureContentRendered": null,
-        "textSample": "A\naccept_13e56a592577ef4c\nPro\n1\nSongs\n0\nProjects\n0\nShows\nCREATE NEW\nSong\nMulti-track recording & arrangement\nProject\nAlbum mastering & production\nShow\nLive performance setlist\nDOCUMENTS\nRecent\n1\nSongs\n1\nProjects\n0\nShows\n0\nHelp & Tutorials\nRecent Documents\n\nPick up where you left off\n\nPage80 studio fixture\n0 tracks\nTemplates\nView All\nAll Templates\nRecording\nProduction\nMastering\nMy Templates\nEmpty Song\n0\nBuilt-in\nHip Hop Beat\n8 tracks\nBuilt-in\nPop Production\n10 tracks\nBuilt-in\nElectronic/EDM\n12 tracks\nBuilt-in\nR&B Soul\n8 tracks\nBuilt-in\nPodcast/Voice Recording\n4 tracks\nBuilt-in\nMastering Session",
+        "textSample": "A\naccept_df7a50b9c8c4c929\nPro\n1\nSongs\n0\nProjects\n0\nShows\nCREATE NEW\nSong\nMulti-track recording & arrangement\nProject\nAlbum mastering & production\nShow\nLive performance setlist\nDOCUMENTS\nRecent\n1\nSongs\n1\nProjects\n0\nShows\n0\nHelp & Tutorials\nRecent Documents\n\nPick up where you left off\n\nPage80 studio fixture\n0 tracks\nTemplates\nView All\nAll Templates\nRecording\nProduction\nMastering\nMy Templates\nEmpty Song\n0\nBuilt-in\nHip Hop Beat\n8 tracks\nBuilt-in\nPop Production\n10 tracks\nBuilt-in\nElectronic/EDM\n12 tracks\nBuilt-in\nR&B Soul\n8 tracks\nBuilt-in\nPodcast/Voice Recording\n4 tracks\nBuilt-in\nMastering Session",
         "requestedPath": "/studio",
         "expectedPath": "/studio",
         "finalPath": "/studio",
@@ -355,9 +357,9 @@ Report generated: 2026-10-29T23:21:20.017Z
         "businessJourney": "NOT_PROVEN_BY_ROUTE_RENDER",
         "expectedFixtureContentRendered": true,
         "textSample": "Support\nTickets\nDetails\nPage80 owned support ticket\n\nStatus: open\n\nDisposable local support fixture\n\nSend reply",
-        "requestedPath": "/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-        "expectedPath": "/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-        "finalPath": "/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
+        "requestedPath": "/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+        "expectedPath": "/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+        "finalPath": "/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
         "hydrated": true,
         "crashed": false,
         "permissionOrEmptyState": false,
@@ -438,7 +440,7 @@ Report generated: 2026-10-29T23:21:20.017Z
         "scenario": "normal-route-render",
         "businessJourney": "NOT_PROVEN_BY_ROUTE_RENDER",
         "expectedFixtureContentRendered": null,
-        "textSample": "Workspaces\nWorkspaces\n\nCollaborate with your team, label, or management\n\nCreate Workspace\nYour Workspaces\n\nAcceptance workspace 4d6d5a27\n\nmembers\n\nMember\nSelect a workspace\n\nChoose a workspace from the list to view details",
+        "textSample": "Workspaces\nWorkspaces\n\nCollaborate with your team, label, or management\n\nCreate Workspace\nYour Workspaces\n\nAcceptance workspace 2f2d90b5\n\nmembers\n\nMember\nSelect a workspace\n\nChoose a workspace from the list to view details",
         "requestedPath": "/workspaces",
         "expectedPath": "/workspaces",
         "finalPath": "/workspaces",
@@ -466,13 +468,13 @@ Report generated: 2026-10-29T23:21:20.017Z
         "scenario": "normal-route-render",
         "businessJourney": "NOT_PROVEN_BY_ROUTE_RENDER",
         "expectedFixtureContentRendered": null,
-        "textSample": "Career Coach\nAI Career Coach\n\nPersonalized guidance to accelerate your music career\n\nRecommendations\nGoals\nInsights\nRecommendations unavailable\n\nCareer coaching is temporarily unavailable. Please try again.\n\nTry again\nChat with Max\n\nHi! I'm Max, your AI Career Coach. I analyze your music career data to provide personalized recommendations. Ask me anything about growing your career, releasing music, building your fan base, or running your business as an artist.\n\nHow do I grow my fan base?\nDistribute my music\nBoost my streams\nStart earning royalties\nQuick Questions\nSet a career goal\nAnalyze my p",
+        "textSample": "Career Coach\nAI Career Coach\n\nPersonalized guidance to accelerate your music career\n\nRecommendations\nGoals\nInsights\nChat with Max\n\nLoading your conversation...\n\nQuick Questions\nSet a career goal\nAnalyze my performance\nPlan my next release\nGrow my revenue\nBuild my fan base",
         "requestedPath": "/career-coach",
         "expectedPath": "/career-coach",
         "finalPath": "/career-coach",
         "hydrated": true,
         "crashed": false,
-        "permissionOrEmptyState": true,
+        "permissionOrEmptyState": false,
         "pass": true
       },
       {
@@ -480,7 +482,7 @@ Report generated: 2026-10-29T23:21:20.017Z
         "scenario": "normal-route-render",
         "businessJourney": "NOT_PROVEN_BY_ROUTE_RENDER",
         "expectedFixtureContentRendered": null,
-        "textSample": "Assistant\nMax\nIn-House AI\n\nFull history saved across sessions\n\nHey accept_13e56a592577ef4c! I'm Max — your in-house AI assistant, built by the B-Lawz Music team. I remember our full conversation history across every session. Ask me anything about Max Booster — Studio, distribution, royalties, marketplace, social media, advertising, analytics, and more. What can I help you with today?\nHow do I use the DAW studio?\nHow does music distribution work?\nTell me about the AI autopilot system\nHow do I monetize my music?\nWhat can Max Booster do for my career?\nHow does the beat marketplace work?",
+        "textSample": "Assistant\nMax\nIn-House AI\n\nFull history saved across sessions\n\nLoading conversation…\nHow do I use the DAW studio?\nHow does music distribution work?\nTell me about the AI autopilot system\nHow do I monetize my music?\nWhat can Max Booster do for my career?\nHow does the beat marketplace work?",
         "requestedPath": "/assistant",
         "expectedPath": "/assistant",
         "finalPath": "/assistant",
@@ -536,10 +538,10 @@ Report generated: 2026-10-29T23:21:20.017Z
         "scenario": "owned-record-render",
         "businessJourney": "NOT_PROVEN_BY_ROUTE_RENDER",
         "expectedFixtureContentRendered": true,
-        "textSample": "Notifications\nDetails\nNotification\nSystem & Platform\nRead\nPage80 owned notification\n\n10/29/2026, 11:19:12 PM\n\nDisposable local notification\n\nDelete",
-        "requestedPath": "/notifications/0d5db1fd-fca6-4eb5-a08c-622450c3c44f",
-        "expectedPath": "/notifications/0d5db1fd-fca6-4eb5-a08c-622450c3c44f",
-        "finalPath": "/notifications/0d5db1fd-fca6-4eb5-a08c-622450c3c44f",
+        "textSample": "Notifications\nDetails\nNotification\nSystem & Platform\nPage80 owned notification\n\n12/2/2026, 9:40:45 PM\n\nDisposable local notification\n\nDelete",
+        "requestedPath": "/notifications/f93aad7d-333c-429b-a58f-8a771523c977",
+        "expectedPath": "/notifications/f93aad7d-333c-429b-a58f-8a771523c977",
+        "finalPath": "/notifications/f93aad7d-333c-429b-a58f-8a771523c977",
         "hydrated": true,
         "crashed": false,
         "permissionOrEmptyState": false,
@@ -550,7 +552,7 @@ Report generated: 2026-10-29T23:21:20.017Z
         "scenario": "normal-route-render",
         "businessJourney": "NOT_PROVEN_BY_ROUTE_RENDER",
         "expectedFixtureContentRendered": null,
-        "textSample": "Notifications\nNotifications\n\n2 unread\n\nMark all read\nClear all\nAll (3)\nUnread\n2\nSecurity & Account\n2\nDistribution\nSocial Scheduling\nDirect Interactions\nPlatform Suggestions\nContent Updates\nEngagement Summaries\nLocation & Local\nMarketplace\nRoyalties & Payments\nCollaboration\nAchievements\nSystem & Platform\nPlatform Admin\n\nPage80 owned notification\n\nDisposable local notification\n\nless than a minute ago\n\nNew Login Detected\n\nYour account was accessed from a new session (IP: 127.0.0.1). If this wasn't you, change your password immediately.\n\nless than a minute ago\n\nNew Login Detected\n\nYour account was",
+        "textSample": "Notifications\nNotifications\n\n2 unread\n\nMark all read\nClear all\nAll (2)\nUnread\n2\nSecurity & Account\n2\nDistribution\nSocial Scheduling\nDirect Interactions\nPlatform Suggestions\nContent Updates\nEngagement Summaries\nLocation & Local\nMarketplace\nRoyalties & Payments\nCollaboration\nAchievements\nSystem & Platform\nPlatform Admin\n\nNew Login Detected\n\nYour account was accessed from a new session (IP: 127.0.0.1). If this wasn't you, change your password immediately.\n\n1 minute ago\n\nNew Login Detected\n\nYour account was accessed from a new session (IP: 127.0.0.1). If this wasn't you, change your password immed",
         "requestedPath": "/notifications",
         "expectedPath": "/notifications",
         "finalPath": "/notifications",
@@ -564,7 +566,7 @@ Report generated: 2026-10-29T23:21:20.017Z
         "scenario": "normal-route-render",
         "businessJourney": "NOT_PROVEN_BY_ROUTE_RENDER",
         "expectedFixtureContentRendered": null,
-        "textSample": "Workflow Automations\nWorkflow Automations\n\nFrom first recording to first stream — automate your entire music career.\n\nActive Automations\n0 / 21\nautomations running\nTotal Runs\n0\nevents processed\nSuccess Rate\n0%\n0 succeeded · 0 failed\nLast Run\nNever\nEnable automations to start\nOverview\nAutomations\nRun History\nSchedule\nCustom\n\nYou have 21 automations ready to activate\n\nEnable them all at once, or turn on only what you need from the Automations tab.\n\nEnable All\nMusic Creation\n0/4 active\n\nFrom the first idea to finished recordings — studio, collaboration, and analysis automations.\n\nPre-Release\n0/4 ",
+        "textSample": "Workflow Automations\nWorkflow Automations\n\nFrom first recording to first stream — automate your entire music career.\n\nActive Automations\n—\nautomations running\nTotal Runs\n—\nevents processed\nSuccess Rate\n—\n0 succeeded · 0 failed\nLast Run\n—\nEnable automations to start\nLoading your automations...",
         "requestedPath": "/workflow-automations",
         "expectedPath": "/workflow-automations",
         "finalPath": "/workflow-automations",
@@ -578,7 +580,7 @@ Report generated: 2026-10-29T23:21:20.017Z
         "scenario": "normal-route-render",
         "businessJourney": "NOT_PROVEN_BY_ROUTE_RENDER",
         "expectedFixtureContentRendered": null,
-        "textSample": "Shows\nShows & Tour\n\nManage your live performances, ticket sales, and setlists.\n\nList\nCalendar\nAdd Show\nUpcoming Shows\n0\nTotal Revenue\n$0\nAvg. Attendance\n0\nUpcoming\nPast Shows\nSetlists\nNo upcoming shows\n\nYou haven't scheduled any upcoming shows yet. Time to hit the stage!\n\nSchedule First Show",
+        "textSample": "Shows\nShows & Tour\n\nManage your live performances, ticket sales, and setlists.\n\nList\nCalendar\nAdd Show\nUpcoming Shows\n0\nTotal Revenue\n$0\nAvg. Attendance\n0\nUpcoming\nPast Shows\nSetlists",
         "requestedPath": "/shows",
         "expectedPath": "/shows",
         "finalPath": "/shows",
@@ -662,7 +664,7 @@ Report generated: 2026-10-29T23:21:20.017Z
         "scenario": "normal-route-render",
         "businessJourney": "NOT_PROVEN_BY_ROUTE_RENDER",
         "expectedFixtureContentRendered": null,
-        "textSample": "Press Kit\nPress Kit (EPK)\n\nBuild and manage your professional Electronic Press Kit.\n\nPreview EPK\nView Live\nDownload PDF\nCopy EPK Link\nGeneral\nMedia\nLinks\nPerformance\nArtist Information\nEssential details about your musical project.\nArtist/Band Name\nGenres (comma separated)\nShort Pitch (One sentence)\nFull Biography\nContact Information\nGeneral Contact Email\nBooking Email\nOfficial Website URL\n\nPublic Visibility\n\nWhen on, your EPK is viewable via a public link.\n\nCustom URL Slug\nhttp://localhost:37075/epk/\n\nLowercase letters, numbers and hyphens only. Will be applied when you save.\n\nhttp://localhost",
+        "textSample": "Press Kit\nPress Kit (EPK)\n\nBuild and manage your professional Electronic Press Kit.\n\nPreview EPK\nView Live\nDownload PDF\nCopy EPK Link\nGeneral\nMedia\nLinks\nPerformance\nArtist Information\nEssential details about your musical project.\nArtist/Band Name\nGenres (comma separated)\nShort Pitch (One sentence)\nFull Biography\nContact Information\nGeneral Contact Email\nBooking Email\nOfficial Website URL\n\nPublic Visibility\n\nWhen on, your EPK is viewable via a public link.\n\nCustom URL Slug\nhttp://localhost:34203/epk/\n\nLowercase letters, numbers and hyphens only. Will be applied when you save.\n\nhttp://localhost",
         "requestedPath": "/press-kit",
         "expectedPath": "/press-kit",
         "finalPath": "/press-kit",
@@ -763,9 +765,9 @@ Report generated: 2026-10-29T23:21:20.017Z
         "businessJourney": "NOT_PROVEN_BY_ROUTE_RENDER",
         "expectedFixtureContentRendered": true,
         "textSample": "Admin\nSupport\nTickets\nDetails\nBack to tickets\nPage80 owned support ticket\nOpen\nMEDIUM\nDisposable local support fixture\nAdd\nConversation\n\nNo replies yet.\n\nSend reply",
-        "requestedPath": "/admin/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-        "expectedPath": "/admin/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-        "finalPath": "/admin/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
+        "requestedPath": "/admin/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+        "expectedPath": "/admin/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+        "finalPath": "/admin/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
         "hydrated": true,
         "crashed": false,
         "permissionOrEmptyState": true,
@@ -776,7 +778,7 @@ Report generated: 2026-10-29T23:21:20.017Z
         "scenario": "normal-route-render",
         "businessJourney": "NOT_PROVEN_BY_ROUTE_RENDER",
         "expectedFixtureContentRendered": null,
-        "textSample": "Admin\nSupport\nOpen Tickets\n1\nIn Progress\n0\nAvg Response Time\n0h\nSatisfaction\n0%\nSupport Tickets\nView and manage customer support requests\nAll Status\nAll Priority\nSubject\tStatus\tPriority\tCategory\tCreated\tActions\nPage80 owned support ticket\tOPEN\tMEDIUM\tGeneral\t10/29/2026\t\nStart\nView",
+        "textSample": "Admin\nSupport\nOpen Tickets\n1\nIn Progress\n0\nAvg Response Time\n0h\nSatisfaction\n0%\nSupport Tickets\nView and manage customer support requests\nAll Status\nAll Priority\nSubject\tStatus\tPriority\tCategory\tCreated\tActions\nPage80 owned support ticket\tOPEN\tMEDIUM\tGeneral\t12/2/2026\t\nStart\nView",
         "requestedPath": "/admin/support",
         "expectedPath": "/admin/support",
         "finalPath": "/admin/support",
@@ -804,7 +806,7 @@ Report generated: 2026-10-29T23:21:20.017Z
         "scenario": "normal-route-render",
         "businessJourney": "NOT_PROVEN_BY_ROUTE_RENDER",
         "expectedFixtureContentRendered": null,
-        "textSample": "Admin\nTraining\nModel Training\n\nUNetV4 · 463M params · 30-day curriculum\n\nUnable to load trainer status: MaxCore unavailableRetry\nPHASE\n—/4\nNot started\nLOSS\n—\n0 sessions completed\nSAMPLES\n—\ntotal trained\nTIME\n—\ntraining time\nControl\nLoss Curve\nDatasets\nCurriculum\nStart Training\nRuns the curriculum trainer which automatically advances through phases\nMode\nSingle Session\nSessions (Day mode)\n3\nStart Training\nCurrent Session\nStatus\n—\nPhase\n—\nCurrent Loss\n—\nSessions Done\n0\nLast Weights Save\n—\nWeights File\nweights_v4.npz",
+        "textSample": "Admin\nTraining\nModel Training\n\nUNetV4 · 463M params · 30-day curriculum\n\nUnable to load trainer status: MaxCore unavailableRetry\nMaxCore Live-Awareness Model Progress\nAwareness-backed serving is the active pre-checkpoint mode. Checkpoint training and certification remain separate.\nLive-learning status is unavailable: MaxCore not configured\nMaxCore Server Endpoints\nLive MaxCore routes through the authenticated Max Booster proxy. The private service address and credentials stay server-side.\nMaxCore endpoint status unavailable: MaxCore not configured\nPHASE\n—/4\nNot started\nLOSS\n—\n0 sessions comple",
         "requestedPath": "/admin/training",
         "expectedPath": "/admin/training",
         "finalPath": "/admin/training",
@@ -832,7 +834,7 @@ Report generated: 2026-10-29T23:21:20.017Z
         "scenario": "normal-route-render",
         "businessJourney": "NOT_PROVEN_BY_ROUTE_RENDER",
         "expectedFixtureContentRendered": null,
-        "textSample": "Admin\nDashboard\nSystem Overview\n\nMonitor system health, security, and performance\n\nRefresh\n\nAudit Score\n\n92/100\n\nSecurity & Compliance\n\nTest Score\n\n/100\n\nQuality Assurance\n\nSystem Uptime\n\n54%\n\nAvailability\n\nActive Users\n\n0\n\nCurrently Online\n\nOverview\nBeat Loop\nAudit\nTesting\nPerformance\nUsers\nCompliance\nTokens\nWebhooks\nLogs\nSystem Metrics\nCPU Usage\n2%\nMemory Usage\n80%\nDisk Usage\n76%\nNetwork I/O\nUnavailable\nUser Analytics\n\n3\n\nNew Users Today\n\n0\n\nTotal Revenue\n\nMonthly Growth\n+100%\nTop Countries\n\nNo data available\n\nRecent Activity\n\nNew user registered: workspace-a8e87aabf9367f69@example.invalid\n\n",
+        "textSample": "Admin\nDashboard\nSystem Overview\n\nMonitor system health, security, and performance\n\nRefresh\n\nAudit Score\n\n92/100\n\nSecurity & Compliance\n\nTest Score\n\n/100\n\nQuality Assurance\n\nSystem Uptime\n\n74%\n\nAvailability\n\nActive Users\n\n0\n\nCurrently Online\n\nOverview\nBeat Loop\nAudit\nTesting\nPerformance\nUsers\nCompliance\nTokens\nWebhooks\nLogs\nSystem Metrics\nCPU Usage\n81%\nMemory Usage\n70%\nDisk Usage\n0%\nNetwork I/O\nUnavailable\nUser Analytics\nRecent Activity\nExternal API Status\nChecking external services…\n\nStatus reflects the evidence available for each provider. \"Not checked\" means no provider request was made; rea",
         "requestedPath": "/admin/dashboard",
         "expectedPath": "/admin/dashboard",
         "finalPath": "/admin/dashboard",
@@ -846,7 +848,7 @@ Report generated: 2026-10-29T23:21:20.017Z
         "scenario": "normal-route-render",
         "businessJourney": "NOT_PROVEN_BY_ROUTE_RENDER",
         "expectedFixtureContentRendered": null,
-        "textSample": "Admin\nBeat Money Loop\nSystem Overview\n\nMonitor system health, security, and performance\n\nRefresh\n\nAudit Score\n\n92/100\n\nSecurity & Compliance\n\nTest Score\n\n/100\n\nQuality Assurance\n\nSystem Uptime\n\n55%\n\nAvailability\n\nActive Users\n\n0\n\nCurrently Online\n\nOverview\nBeat Loop\nAudit\nTesting\nPerformance\nUsers\nCompliance\nTokens\nWebhooks\nLogs\nBeat Money Loop\nPAUSED\nEnable\nRun cycle now\nAutonomous: scan trending music context → generate beat → list on the marketplace at a competitive price → optional organic promotion (MaxCore/PDIM, no paid spend) → wait for a completed marketplace order before marking the c",
+        "textSample": "Admin\nBeat Money Loop\nSystem Overview\n\nMonitor system health, security, and performance\n\nRefresh\n\nAudit Score\n\n92/100\n\nSecurity & Compliance\n\nTest Score\n\n/100\n\nQuality Assurance\n\nSystem Uptime\n\n75%\n\nAvailability\n\nActive Users\n\n0\n\nCurrently Online\n\nOverview\nBeat Loop\nAudit\nTesting\nPerformance\nUsers\nCompliance\nTokens\nWebhooks\nLogs\nBeat Money Loop\nPAUSED\nEnable\nRun cycle now\nAutonomous: scan trending music context → generate beat → list on the marketplace at a competitive price → optional organic promotion (MaxCore/PDIM, no paid spend) → wait for a completed marketplace order before marking the c",
         "requestedPath": "/admin/beat-money-loop",
         "expectedPath": "/admin/beat-money-loop",
         "finalPath": "/admin/beat-money-loop",
@@ -860,7 +862,7 @@ Report generated: 2026-10-29T23:21:20.017Z
         "scenario": "normal-route-render",
         "businessJourney": "NOT_PROVEN_BY_ROUTE_RENDER",
         "expectedFixtureContentRendered": null,
-        "textSample": "Skip to main content\n(Alt+1)\nAdmin Panel\n\nMax Booster Control Center\n\nOverview\nUser Management\nContent Moderation\nSystem Health\nPlatform Analytics\nFinancial Config\nKill Switch\nPayment Bypass\nSettings\n\nTotal Users\n\n3\n\n+3 this month\n\nTotal Revenue\n\n$0\n\n+0% growth\n\nTotal Projects\n\n1\n\n+0% growth\n\nSystem Uptime\n\n0m\n\nSince last restart\n\nQuick System Status\nDatabase\nconnected\nCPU Usage\n2%\nMemory Usage\n85%\nError Rate (24h)\n0.00%\nModeration Queue\nPending Reports\n0\nReviewed Today\n0\nView All Reports",
+        "textSample": "Skip to main content\n(Alt+1)\nAdmin Panel\n\nMax Booster Control Center\n\nOverview\nUser Management\nContent Moderation\nSystem Health\nPlatform Analytics\nFinancial Config\nKill Switch\nPayment Bypass\nSettings\n\nTotal Users\n\n3\n\n+3 this month\n\nTotal Revenue\n\n$0\n\n+0% growth\n\nTotal Projects\n\n1\n\n+0% growth\n\nSystem Uptime\n\n1m\n\nSince last restart\n\nQuick System Status\nDatabase\nconnected\nHost CPU (sampled)\n73%\nNode Heap Usage\n74%\nHTTP Error Rate (process)\nNot measured\nModeration Queue\nPending Reports\n0\nReviewed Today\n0\nView All Reports",
         "requestedPath": "/admin",
         "expectedPath": "/admin",
         "finalPath": "/admin",
@@ -874,13 +876,13 @@ Report generated: 2026-10-29T23:21:20.017Z
         "scenario": "normal-route-render",
         "businessJourney": "NOT_PROVEN_BY_ROUTE_RENDER",
         "expectedFixtureContentRendered": null,
-        "textSample": "Skip to main content\n(Alt+1)\n\nInitializing autonomy controls…",
+        "textSample": "Some autonomy data could not be loaded.\n\nFailed: Content Autopilot.\n\nContent Autopilot: Our service is temporarily unavailable. Please try again in a moment.\n\nRetry\nEmergency Kill Switch\nInstantly halt or resume all 9 autonomous systems\nALL SYSTEMS ACTIVE\nKill All Systems\nResume All Systems\n\nNo systems registered yet — server will populate on restart.\n\nSelf-Evolution Engine\nMonitors music industry shifts and autonomously upgrades Max Booster to stay ahead of competitors\nSTANDBY\n0\nChanges Detected\n0\nApplied (live)\n0 generated · 0 advisory\n—\nLast Cycle\nProduction mode - auto-evolution disabled f",
         "requestedPath": "/admin/autonomy",
         "expectedPath": "/admin/autonomy",
         "finalPath": "/admin/autonomy",
         "hydrated": true,
         "crashed": false,
-        "permissionOrEmptyState": false,
+        "permissionOrEmptyState": true,
         "pass": true
       }
     ],
@@ -1002,13 +1004,13 @@ Report generated: 2026-10-29T23:21:20.017Z
         "scenario": "missing-resource-error-state",
         "businessJourney": "NOT_PROVEN_BY_ROUTE_RENDER",
         "expectedFixtureContentRendered": null,
-        "textSample": "Marketplace\nBeat\nPage80 Missing\nMax Booster Marketplace\n\nBuy & Sell Beats with AI Discovery\n\nStandard Checkout\nAI Discovery\nSmart Contracts\nCollaborations\nGenre\nMood\nNewest\nAll\nHip-Hop\nTrap\nR&B\nPop\nRock\nElectronic\nJazz\nBlues\nCountry\nReggae\nFolk\nAlternative\nIndie\nPunk\nMetal\nFunk\nSoul\nGospel\nWorld\nLatin\nAmbient\nExperimental\nBrowse\nProducers\n\nThis beat is unavailable or no longer listed. You can browse other beats below.\n\n0 results\nClear filters\nNo beats found\n\nTry adjusting your filters or search with different keywords\n\nPopular searches:\n\nTrap\nHip-Hop\nR&B\nLo-Fi\nPop\nDrill\nClear all filters",
+        "textSample": "Marketplace\nBeat\nPage80 Missing\nMax Booster Marketplace\n\nBuy & Sell Beats with AI Discovery\n\nStandard Checkout\nAI Discovery\nSmart Contracts\nCollaborations\nGenre\nMood\nNewest\nAll\nHip-Hop\nTrap\nR&B\nPop\nRock\nElectronic\nJazz\nBlues\nCountry\nReggae\nFolk\nAlternative\nIndie\nPunk\nMetal\nFunk\nSoul\nGospel\nWorld\nLatin\nAmbient\nExperimental\nBrowse\nProducers\n\nLoading marketplace section…",
         "requestedPath": "/marketplace/beat/page80-missing",
         "expectedPath": "/marketplace/beat/page80-missing",
         "finalPath": "/marketplace/beat/page80-missing",
         "hydrated": true,
         "crashed": false,
-        "permissionOrEmptyState": true,
+        "permissionOrEmptyState": false,
         "pass": true
       },
       {
@@ -1213,9 +1215,9 @@ Report generated: 2026-10-29T23:21:20.017Z
         "businessJourney": "NOT_PROVEN_BY_ROUTE_RENDER",
         "expectedFixtureContentRendered": true,
         "textSample": "Skip to main content\n(Alt+1)\nPage80 public storefront\nFollow\nviews\n0\nlikes\n0\nfollowers\n0\nproducts\n0\nmembership tiers\nProducts\n\nNo products available yet",
-        "requestedPath": "/storefront/page80-store-b74451bfc91c",
-        "expectedPath": "/storefront/page80-store-b74451bfc91c",
-        "finalPath": "/storefront/page80-store-b74451bfc91c",
+        "requestedPath": "/storefront/page80-store-20d25eea91b5",
+        "expectedPath": "/storefront/page80-store-20d25eea91b5",
+        "finalPath": "/storefront/page80-store-20d25eea91b5",
         "hydrated": true,
         "crashed": false,
         "permissionOrEmptyState": true,
@@ -1227,9 +1229,9 @@ Report generated: 2026-10-29T23:21:20.017Z
         "businessJourney": "NOT_PROVEN_BY_ROUTE_RENDER",
         "expectedFixtureContentRendered": true,
         "textSample": "Skip to main content\n(Alt+1)\nPage80 public storefront\nFollow\nviews\n0\nlikes\n0\nfollowers\n0\nproducts\n0\nmembership tiers\nProducts\n\nNo products available yet",
-        "requestedPath": "/store/page80-store-b74451bfc91c",
-        "expectedPath": "/store/page80-store-b74451bfc91c",
-        "finalPath": "/store/page80-store-b74451bfc91c",
+        "requestedPath": "/store/page80-store-20d25eea91b5",
+        "expectedPath": "/store/page80-store-20d25eea91b5",
+        "finalPath": "/store/page80-store-20d25eea91b5",
         "hydrated": true,
         "crashed": false,
         "permissionOrEmptyState": true,
@@ -1254,10 +1256,10 @@ Report generated: 2026-10-29T23:21:20.017Z
         "scenario": "published-record-render",
         "businessJourney": "NOT_PROVEN_BY_ROUTE_RENDER",
         "expectedFixtureContentRendered": true,
-        "textSample": "Skip to main content\n(Alt+1)\n\nELECTRONIC PRESS KIT\n\nAcceptance artist 3bf419b9\nElectronic\n\nA saved browser press kit\n\nBiography\n\nDisposable artist biography saved through the actual browser form. Updated after the anonymous cache was populated.\n\nContact & Booking\n\nGENERAL\n\nartist@example.test\n\nBOOKING\n\nbooking@example.test\n\nWEBSITE\n\nexample.test\n\nPress kit powered by\n\nMax Booster",
-        "requestedPath": "/epk/acceptance-9b162c60a45e464d",
-        "expectedPath": "/epk/acceptance-9b162c60a45e464d",
-        "finalPath": "/epk/acceptance-9b162c60a45e464d",
+        "textSample": "Skip to main content\n(Alt+1)\n\nELECTRONIC PRESS KIT\n\nAcceptance artist d94cb2e5\nElectronic\n\nA saved browser press kit\n\nBiography\n\nDisposable artist biography saved through the actual browser form. Updated after the anonymous cache was populated.\n\nContact & Booking\n\nGENERAL\n\nartist@example.test\n\nBOOKING\n\nbooking@example.test\n\nWEBSITE\n\nexample.test\n\nPress kit powered by\n\nMax Booster",
+        "requestedPath": "/epk/acceptance-7f4d32f0f190e1cf",
+        "expectedPath": "/epk/acceptance-7f4d32f0f190e1cf",
+        "finalPath": "/epk/acceptance-7f4d32f0f190e1cf",
         "hydrated": true,
         "crashed": false,
         "permissionOrEmptyState": false,
@@ -1265,12 +1267,6 @@ Report generated: 2026-10-29T23:21:20.017Z
       }
     ]
   },
-  "page80ThrottleWaits": [
-    {
-      "path": "/api/auth/logout",
-      "seconds": 60
-    }
-  ],
   "nativeSignedOutLogin": {
     "electronBridgePresent": true,
     "hydratedLoginRemainsAccessible": true
@@ -1278,7 +1274,7 @@ Report generated: 2026-10-29T23:21:20.017Z
   "page80ApiResponses": [
     {
       "route": "/login",
-      "path": "/api/version",
+      "path": "/api/auth/me",
       "status": 200
     },
     {
@@ -1293,7 +1289,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/login",
-      "path": "/api/auth/me",
+      "path": "/api/auth/public-policy",
       "status": 200
     },
     {
@@ -1303,7 +1299,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/login",
-      "path": "/api/auth/me",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -1323,26 +1319,6 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/login",
-      "path": "/api/auth/me",
-      "status": 200
-    },
-    {
-      "route": "/login",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/login",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/login",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/login",
       "path": "/api/auth/refresh-token",
       "status": 200
     },
@@ -1358,6 +1334,31 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/login",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/login",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/login",
+      "path": "/api/auth/me",
+      "status": 200
+    },
+    {
+      "route": "/login",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/login",
+      "path": "/api/auth/me",
+      "status": 200
+    },
+    {
+      "route": "/login",
       "path": "/api/auth/me",
       "status": 200
     },
@@ -1373,12 +1374,22 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/login",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/login",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/login",
       "path": "/api/workspace/create",
       "status": 201
     },
     {
       "route": "/login",
-      "path": "/api/health",
+      "path": "/api/bootstrap",
       "status": 200
     },
     {
@@ -1398,58 +1409,23 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/login",
-      "path": "/api/bootstrap",
+      "path": "/api/workspace/f38d969c-eb72-4510-bbc9-edfe2bd72044",
       "status": 200
     },
     {
       "route": "/login",
-      "path": "/api/ai/insights",
-      "status": 503
-    },
-    {
-      "route": "/login",
-      "path": "/api/studio/projects",
+      "path": "/api/workspace/f38d969c-eb72-4510-bbc9-edfe2bd72044/members",
       "status": 200
-    },
-    {
-      "route": "/login",
-      "path": "/api/projects",
-      "status": 200
-    },
-    {
-      "route": "/login",
-      "path": "/api/workspace/2d26b2af-f4f7-4c00-a1cd-7ba4b2adfb99",
-      "status": 200
-    },
-    {
-      "route": "/login",
-      "path": "/api/analytics/dashboard",
-      "status": 200
-    },
-    {
-      "route": "/login",
-      "path": "/api/workspace/2d26b2af-f4f7-4c00-a1cd-7ba4b2adfb99/members",
-      "status": 200
-    },
-    {
-      "route": "/login",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/login",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/login",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
     },
     {
       "route": "/login",
       "path": "/api/auth/me",
       "status": 200
+    },
+    {
+      "route": "/login",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
       "route": "/login",
@@ -1463,12 +1439,22 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/login",
+      "path": "/api/bootstrap",
+      "status": 200
+    },
+    {
+      "route": "/login",
       "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
       "route": "/login",
-      "path": "/api/version",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/login",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -1478,13 +1464,8 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/login",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/login",
-      "path": "/api/bootstrap",
-      "status": 200
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
       "route": "/login",
@@ -1498,17 +1479,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/login",
-      "path": "/api/notifications",
-      "status": 200
-    },
-    {
-      "route": "/login",
       "path": "/api/health",
       "status": 200
     },
     {
       "route": "/login",
-      "path": "/api/version",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -1523,7 +1499,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/login",
-      "path": "/api/auth/heartbeat",
+      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
@@ -1533,12 +1509,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/login",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/login",
-      "path": "/api/auth/refresh-token",
+      "path": "/api/bootstrap",
       "status": 200
     },
     {
@@ -1553,17 +1524,22 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/login",
-      "path": "/api/bootstrap",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
       "route": "/login",
-      "path": "/api/notifications",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
       "route": "/login",
-      "path": "/api/notifications/preferences",
+      "path": "/api/press-kit",
+      "status": 200
+    },
+    {
+      "route": "/login",
+      "path": "/api/press-kit",
       "status": 200
     },
     {
@@ -1573,7 +1549,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/login",
-      "path": "/api/press-kit",
+      "path": "/api/notifications/preferences",
       "status": 200
     },
     {
@@ -1588,17 +1564,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/login",
-      "path": "/api/press-kit",
-      "status": 200
-    },
-    {
-      "route": "/login",
-      "path": "/api/press-kit",
-      "status": 200
-    },
-    {
-      "route": "/login",
-      "path": "/api/version",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -1613,21 +1579,6 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/login",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/login",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/login",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/login",
       "path": "/api/auth/refresh-token",
       "status": 200
     },
@@ -1638,22 +1589,27 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/login",
+      "path": "/api/bootstrap",
+      "status": 200
+    },
+    {
+      "route": "/login",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/login",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/login",
       "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
       "route": "/login",
       "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/login",
-      "path": "/api/bootstrap",
-      "status": 200
-    },
-    {
-      "route": "/login",
-      "path": "/api/notifications",
       "status": 200
     },
     {
@@ -1668,8 +1624,8 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/login",
-      "path": "/api/health",
-      "status": 200
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
       "route": "/login",
@@ -1678,7 +1634,17 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/login",
-      "path": "/api/press-kit/public/acceptance-9b162c60a45e464d",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/login",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/login",
+      "path": "/api/press-kit/public/acceptance-7f4d32f0f190e1cf",
       "status": 200
     },
     {
@@ -1688,7 +1654,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/login",
-      "path": "/api/press-kit/public/acceptance-9b162c60a45e464d",
+      "path": "/api/press-kit/public/acceptance-7f4d32f0f190e1cf",
       "status": 200
     },
     {
@@ -1698,7 +1664,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/login",
-      "path": "/api/press-kit/public/acceptance-9b162c60a45e464d",
+      "path": "/api/press-kit/public/acceptance-7f4d32f0f190e1cf",
       "status": 404
     },
     {
@@ -1713,16 +1679,6 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/dashboard",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/dashboard",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/dashboard",
       "path": "/api/metrics/web-vitals",
       "status": 204
     },
@@ -1733,6 +1689,16 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/dashboard",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/dashboard",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/dashboard",
       "path": "/api/auth/heartbeat",
       "status": 200
     },
@@ -1743,22 +1709,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/dashboard",
-      "path": "/api/version",
+      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
       "route": "/dashboard",
       "path": "/api/auth/preferences",
-      "status": 200
-    },
-    {
-      "route": "/dashboard",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/dashboard",
-      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
@@ -1773,32 +1729,22 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/dashboard",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/dashboard",
+      "path": "/api/projects",
+      "status": 200
+    },
+    {
+      "route": "/dashboard",
       "path": "/api/dashboard/comprehensive",
       "status": 200
     },
     {
       "route": "/dashboard",
-      "path": "/api/projects",
-      "status": 200
-    },
-    {
-      "route": "/dashboard",
-      "path": "/api/studio/projects",
-      "status": 200
-    },
-    {
-      "route": "/dashboard",
-      "path": "/api/ai/insights",
-      "status": 503
-    },
-    {
-      "route": "/dashboard",
-      "path": "/api/projects",
-      "status": 200
-    },
-    {
-      "route": "/dashboard",
-      "path": "/api/analytics/dashboard",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -1808,7 +1754,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/simplified-dashboard",
-      "path": "/api/version",
+      "path": "/api/auth/me",
       "status": 200
     },
     {
@@ -1818,52 +1764,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/simplified-dashboard",
-      "path": "/api/auth/me",
-      "status": 200
-    },
-    {
-      "route": "/simplified-dashboard",
       "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/simplified-dashboard",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/simplified-dashboard",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/simplified-dashboard",
-      "path": "/api/auth/preferences",
-      "status": 200
-    },
-    {
-      "route": "/simplified-dashboard",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/simplified-dashboard",
-      "path": "/api/bootstrap",
-      "status": 200
-    },
-    {
-      "route": "/simplified-dashboard",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/simplified-dashboard",
-      "path": "/api/notifications",
-      "status": 200
-    },
-    {
-      "route": "/simplified-dashboard",
-      "path": "/api/notifications/preferences",
       "status": 200
     },
     {
@@ -1873,30 +1774,60 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/simplified-dashboard",
+      "path": "/api/auth/preferences",
+      "status": 200
+    },
+    {
+      "route": "/simplified-dashboard",
+      "path": "/api/bootstrap",
+      "status": 200
+    },
+    {
+      "route": "/simplified-dashboard",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/simplified-dashboard",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/simplified-dashboard",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/simplified-dashboard",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/simplified-dashboard",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/simplified-dashboard",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/simplified-dashboard",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/simplified-dashboard",
+      "path": "/api/notifications/preferences",
+      "status": 200
+    },
+    {
+      "route": "/simplified-dashboard",
       "path": "/api/dashboard/comprehensive",
       "status": 200
     },
     {
-      "route": "/simplified-dashboard",
-      "path": "/api/health",
-      "status": 200
-    },
-    {
-      "route": "/simplified-dashboard",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/projects",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/projects",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
       "route": "/projects",
       "path": "/api/metrics/web-vitals",
       "status": 204
@@ -1908,7 +1839,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/projects",
-      "path": "/api/auth/heartbeat",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/projects",
+      "path": "/api/projects",
       "status": 200
     },
     {
@@ -1918,12 +1854,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/projects",
-      "path": "/api/version",
+      "path": "/api/bootstrap",
       "status": 200
     },
     {
       "route": "/projects",
-      "path": "/api/auth/refresh-token",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -1938,7 +1874,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/projects",
-      "path": "/api/bootstrap",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -1948,27 +1884,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/projects",
-      "path": "/api/notifications",
-      "status": 200
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
       "route": "/projects",
-      "path": "/api/auth/me",
-      "status": 200
-    },
-    {
-      "route": "/projects",
-      "path": "/api/projects",
-      "status": 200
-    },
-    {
-      "route": "/projects",
-      "path": "/api/studio/projects",
-      "status": 200
-    },
-    {
-      "route": "/projects",
-      "path": "/api/projects",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -1978,32 +1899,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/analytics/ai",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/analytics/ai",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/analytics/ai",
       "path": "/api/metrics/web-vitals",
       "status": 204
     },
     {
       "route": "/analytics/ai",
       "path": "/api/auth/me",
-      "status": 200
-    },
-    {
-      "route": "/analytics/ai",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/analytics/ai",
-      "path": "/api/version",
       "status": 200
     },
     {
@@ -2018,37 +1919,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/analytics/ai",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/analytics/ai",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/analytics/ai",
       "path": "/api/bootstrap",
       "status": 200
     },
     {
       "route": "/analytics/ai",
-      "path": "/api/notifications",
-      "status": 200
-    },
-    {
-      "route": "/analytics/ai",
-      "path": "/api/notifications/preferences",
-      "status": 200
-    },
-    {
-      "route": "/analytics/ai",
-      "path": "/api/auth/me",
-      "status": 200
-    },
-    {
-      "route": "/analytics/ai",
-      "path": "/api/projects",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -2058,13 +1934,43 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/analytics/ai",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/analytics/ai",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/analytics/ai",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/analytics/ai",
       "path": "/api/health",
       "status": 200
     },
     {
-      "route": "/analytics",
-      "path": "/api/version",
+      "route": "/analytics/ai",
+      "path": "/api/health",
       "status": 200
+    },
+    {
+      "route": "/analytics/ai",
+      "path": "/api/notifications/preferences",
+      "status": 200
+    },
+    {
+      "route": "/analytics/ai",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/analytics/ai",
+      "path": "/api/ai/analytics/insights",
+      "status": 503
     },
     {
       "route": "/analytics",
@@ -2078,8 +1984,8 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/analytics",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
+      "path": "/api/auth/refresh-token",
+      "status": 200
     },
     {
       "route": "/analytics",
@@ -2088,16 +1994,6 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/analytics",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/analytics",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/analytics",
       "path": "/api/auth/heartbeat",
       "status": 200
     },
@@ -2108,7 +2004,22 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/analytics",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/analytics",
       "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/analytics",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/analytics",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -2123,7 +2034,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/analytics",
-      "path": "/api/notifications/preferences",
+      "path": "/api/analytics-alerts/alerts/summary",
       "status": 200
     },
     {
@@ -2133,43 +2044,28 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/analytics",
-      "path": "/api/analytics/dashboard/30d",
-      "status": 200
-    },
-    {
-      "route": "/analytics",
       "path": "/api/analytics/anomalies/summary",
       "status": 403
     },
     {
       "route": "/analytics",
-      "path": "/api/analytics-alerts/alerts/summary",
+      "path": "/api/analytics/dashboard/30d",
       "status": 200
     },
     {
       "route": "/analytics",
-      "path": "/api/auth/me",
-      "status": 200
-    },
-    {
-      "route": "/analytics",
-      "path": "/api/health",
-      "status": 200
-    },
-    {
-      "route": "/analytics",
-      "path": "/api/projects",
-      "status": 200
-    },
-    {
-      "route": "/developer-api",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/developer-api",
       "path": "/api/metrics/web-vitals",
       "status": 204
+    },
+    {
+      "route": "/analytics",
+      "path": "/api/notifications/preferences",
+      "status": 200
+    },
+    {
+      "route": "/analytics",
+      "path": "/api/analytics/collection-agent",
+      "status": 200
     },
     {
       "route": "/developer-api",
@@ -2184,11 +2080,6 @@ Report generated: 2026-10-29T23:21:20.017Z
     {
       "route": "/developer-api",
       "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/developer-api",
-      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -2198,11 +2089,6 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/developer-api",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/developer-api",
       "path": "/api/auth/heartbeat",
       "status": 200
     },
@@ -2213,17 +2099,27 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/developer-api",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/developer-api",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/developer-api",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/developer-api",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/developer-api",
       "path": "/api/bootstrap",
-      "status": 200
-    },
-    {
-      "route": "/developer-api",
-      "path": "/api/notifications",
-      "status": 200
-    },
-    {
-      "route": "/developer-api",
-      "path": "/api/notifications/preferences",
       "status": 200
     },
     {
@@ -2233,21 +2129,21 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/developer-api",
-      "path": "/api/health",
-      "status": 200
-    },
-    {
-      "route": "/developer-api",
       "path": "/api/developer/usage",
       "status": 200
     },
     {
-      "route": "/social-media",
-      "path": "/api/version",
+      "route": "/developer-api",
+      "path": "/api/notifications",
       "status": 200
     },
     {
-      "route": "/social-media",
+      "route": "/developer-api",
+      "path": "/api/notifications/preferences",
+      "status": 200
+    },
+    {
+      "route": "/developer-api",
       "path": "/api/metrics/web-vitals",
       "status": 204
     },
@@ -2263,6 +2159,11 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/social-media",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/social-media",
       "path": "/api/auth/heartbeat",
       "status": 200
     },
@@ -2273,7 +2174,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/social-media",
-      "path": "/api/version",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -2293,17 +2194,22 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/social-media",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/social-media",
       "path": "/api/notifications",
       "status": 200
     },
     {
       "route": "/social-media",
       "path": "/api/notifications/preferences",
+      "status": 200
+    },
+    {
+      "route": "/social-media",
+      "path": "/api/social/platform-status",
+      "status": 200
+    },
+    {
+      "route": "/social-media",
+      "path": "/api/onboarding/progress",
       "status": 200
     },
     {
@@ -2318,37 +2224,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/social-media",
-      "path": "/api/social/platform-status",
-      "status": 200
-    },
-    {
-      "route": "/social-media",
       "path": "/api/social/ai-insights",
-      "status": 200
-    },
-    {
-      "route": "/social-media",
-      "path": "/api/onboarding/progress",
-      "status": 200
-    },
-    {
-      "route": "/social-media",
-      "path": "/api/social/activity",
-      "status": 200
-    },
-    {
-      "route": "/social-media",
-      "path": "/api/social/calendar",
-      "status": 200
-    },
-    {
-      "route": "/social-media",
-      "path": "/api/social/weekly-stats",
-      "status": 200
-    },
-    {
-      "route": "/social-media",
-      "path": "/api/auth/me",
       "status": 200
     },
     {
@@ -2358,22 +2234,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/social-media",
-      "path": "/api/social/calendar/stats",
+      "path": "/api/health",
       "status": 200
     },
     {
       "route": "/social-media",
-      "path": "/api/analytics/dashboard",
-      "status": 200
-    },
-    {
-      "route": "/social-media",
-      "path": "/api/projects",
-      "status": 200
-    },
-    {
-      "route": "/advertising",
-      "path": "/api/version",
+      "path": "/api/social/activity",
       "status": 200
     },
     {
@@ -2388,32 +2254,32 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/advertising",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/advertising",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/advertising",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/advertising",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/advertising",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/advertising",
       "path": "/api/auth/preferences",
-      "status": 200
-    },
-    {
-      "route": "/advertising",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/advertising",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/advertising",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/advertising",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/advertising",
-      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
@@ -2428,12 +2294,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/advertising",
-      "path": "/api/social/promotable-content",
+      "path": "/api/notifications/preferences",
       "status": 200
     },
     {
       "route": "/advertising",
-      "path": "/api/notifications/preferences",
+      "path": "/api/social/promotable-content",
       "status": 200
     },
     {
@@ -2458,58 +2324,18 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/advertising",
-      "path": "/api/advertising/competitor-insights",
-      "status": 200
-    },
-    {
-      "route": "/advertising",
       "path": "/api/advertising/forecasts",
       "status": 200
     },
     {
       "route": "/advertising",
-      "path": "/api/health",
+      "path": "/api/advertising/competitor-insights",
       "status": 200
     },
     {
       "route": "/advertising",
       "path": "/api/organic/metrics",
       "status": 200
-    },
-    {
-      "route": "/advertising",
-      "path": "/api/organic/recommendations",
-      "status": 200
-    },
-    {
-      "route": "/advertising",
-      "path": "/api/advertising/campaigns",
-      "status": 200
-    },
-    {
-      "route": "/advertising",
-      "path": "/api/advertising/ai-insights",
-      "status": 200
-    },
-    {
-      "route": "/advertising",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/advertising",
-      "path": "/api/social/platform-status",
-      "status": 200
-    },
-    {
-      "route": "/marketplace",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/marketplace",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
     },
     {
       "route": "/marketplace",
@@ -2523,57 +2349,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/marketplace",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/marketplace",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/marketplace",
       "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/marketplace",
-      "path": "/api/auth/preferences",
-      "status": 200
-    },
-    {
-      "route": "/marketplace",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/marketplace",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/marketplace",
-      "path": "/api/bootstrap",
-      "status": 200
-    },
-    {
-      "route": "/marketplace",
-      "path": "/api/notifications",
-      "status": 200
-    },
-    {
-      "route": "/marketplace",
-      "path": "/api/notifications/preferences",
-      "status": 200
-    },
-    {
-      "route": "/marketplace",
-      "path": "/api/marketplace/producers",
-      "status": 200
-    },
-    {
-      "route": "/marketplace",
-      "path": "/api/marketplace/beats",
       "status": 200
     },
     {
@@ -2588,12 +2364,22 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/marketplace",
-      "path": "/api/health",
+      "path": "/api/marketplace/producers",
       "status": 200
     },
     {
       "route": "/marketplace",
-      "path": "/api/auth/me",
+      "path": "/api/marketplace/beats",
+      "status": 200
+    },
+    {
+      "route": "/marketplace",
+      "path": "/api/auth/preferences",
+      "status": 200
+    },
+    {
+      "route": "/marketplace",
+      "path": "/api/bootstrap",
       "status": 200
     },
     {
@@ -2603,17 +2389,47 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/marketplace",
-      "path": "/api/projects",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
       "route": "/marketplace",
-      "path": "/api/studio/projects",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/marketplace",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/marketplace",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/marketplace",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/marketplace",
+      "path": "/api/notifications/preferences",
+      "status": 200
+    },
+    {
+      "route": "/marketplace",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/marketplace",
+      "path": "/api/health",
       "status": 200
     },
     {
       "route": "/royalties",
-      "path": "/api/version",
+      "path": "/api/auth/me",
       "status": 200
     },
     {
@@ -2623,12 +2439,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/royalties",
-      "path": "/api/auth/me",
-      "status": 200
-    },
-    {
-      "route": "/royalties",
-      "path": "/api/version",
+      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
@@ -2643,7 +2454,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/royalties",
-      "path": "/api/auth/refresh-token",
+      "path": "/api/bootstrap",
+      "status": 200
+    },
+    {
+      "route": "/royalties",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -2658,22 +2474,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/royalties",
-      "path": "/api/bootstrap",
-      "status": 200
-    },
-    {
-      "route": "/royalties",
-      "path": "/api/notifications",
-      "status": 200
-    },
-    {
-      "route": "/royalties",
       "path": "/api/notifications/preferences",
-      "status": 200
-    },
-    {
-      "route": "/royalties",
-      "path": "/api/royalties",
       "status": 200
     },
     {
@@ -2683,12 +2484,17 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/royalties",
-      "path": "/api/royalties/top-tracks",
+      "path": "/api/royalties",
       "status": 200
     },
     {
       "route": "/royalties",
       "path": "/api/royalties/payment-methods",
+      "status": 200
+    },
+    {
+      "route": "/royalties",
+      "path": "/api/royalties/top-tracks",
       "status": 200
     },
     {
@@ -2702,173 +2508,138 @@ Report generated: 2026-10-29T23:21:20.017Z
       "status": 200
     },
     {
-      "route": "/royalties",
-      "path": "/api/publishing",
-      "status": 200
-    },
-    {
-      "route": "/royalties",
-      "path": "/api/health",
-      "status": 200
-    },
-    {
-      "route": "/royalties",
-      "path": "/api/payouts/disputes",
-      "status": 200
-    },
-    {
-      "route": "/royalties",
-      "path": "/api/payouts/tax-forms",
-      "status": 200
-    },
-    {
-      "route": "/royalties",
-      "path": "/api/payouts/statements",
-      "status": 200
-    },
-    {
-      "route": "/royalties",
-      "path": "/api/payouts/history",
-      "status": 200
-    },
-    {
-      "route": "/royalties",
-      "path": "/api/publishing/stats",
-      "status": 200
-    },
-    {
-      "route": "/royalties",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/studio/7654874e-6b8d-4242-af7f-f1a912be9962",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/studio/7654874e-6b8d-4242-af7f-f1a912be9962",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/studio/7654874e-6b8d-4242-af7f-f1a912be9962",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/studio/7654874e-6b8d-4242-af7f-f1a912be9962",
+      "route": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
       "path": "/api/auth/me",
       "status": 200
     },
     {
-      "route": "/studio/7654874e-6b8d-4242-af7f-f1a912be9962",
-      "path": "/api/auth/heartbeat",
+      "route": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
+      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
-      "route": "/studio/7654874e-6b8d-4242-af7f-f1a912be9962",
+      "route": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
       "path": "/api/auth/preferences",
       "status": 200
     },
     {
-      "route": "/studio/7654874e-6b8d-4242-af7f-f1a912be9962",
-      "path": "/api/version",
+      "route": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
+      "path": "/api/studio/projects/15ce2301-080f-49c9-852c-3dde8272336e/daw-state",
       "status": 200
     },
     {
-      "route": "/studio/7654874e-6b8d-4242-af7f-f1a912be9962",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/studio/7654874e-6b8d-4242-af7f-f1a912be9962",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/studio/7654874e-6b8d-4242-af7f-f1a912be9962",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/studio/7654874e-6b8d-4242-af7f-f1a912be9962",
-      "path": "/api/studio/projects/7654874e-6b8d-4242-af7f-f1a912be9962/daw-state",
-      "status": 200
-    },
-    {
-      "route": "/studio/7654874e-6b8d-4242-af7f-f1a912be9962",
+      "route": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
       "path": "/api/bootstrap",
       "status": 200
     },
     {
-      "route": "/studio/7654874e-6b8d-4242-af7f-f1a912be9962",
-      "path": "/api/notifications",
-      "status": 200
-    },
-    {
-      "route": "/studio/7654874e-6b8d-4242-af7f-f1a912be9962",
-      "path": "/api/notifications/preferences",
-      "status": 200
-    },
-    {
-      "route": "/studio/7654874e-6b8d-4242-af7f-f1a912be9962",
-      "path": "/api/projects",
-      "status": 200
-    },
-    {
-      "route": "/studio/7654874e-6b8d-4242-af7f-f1a912be9962",
-      "path": "/api/auth/me",
-      "status": 200
-    },
-    {
-      "route": "/studio/7654874e-6b8d-4242-af7f-f1a912be9962",
-      "path": "/api/projects",
-      "status": 200
-    },
-    {
-      "route": "/studio/7654874e-6b8d-4242-af7f-f1a912be9962",
-      "path": "/api/studio/projects/7654874e-6b8d-4242-af7f-f1a912be9962",
-      "status": 200
-    },
-    {
-      "route": "/studio/7654874e-6b8d-4242-af7f-f1a912be9962",
-      "path": "/api/studio/projects/7654874e-6b8d-4242-af7f-f1a912be9962/tracks",
-      "status": 200
-    },
-    {
-      "route": "/studio/7654874e-6b8d-4242-af7f-f1a912be9962",
-      "path": "/api/health",
-      "status": 200
-    },
-    {
-      "route": "/studio",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/studio",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/studio",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/studio",
-      "path": "/api/auth/me",
-      "status": 200
-    },
-    {
-      "route": "/studio",
+      "route": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
       "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
+      "route": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
+      "path": "/api/studio/projects/15ce2301-080f-49c9-852c-3dde8272336e/daw-state",
+      "status": 200
+    },
+    {
+      "route": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
+      "path": "/api/studio/projects/15ce2301-080f-49c9-852c-3dde8272336e",
+      "status": 200
+    },
+    {
+      "route": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
+      "path": "/api/studio/projects/15ce2301-080f-49c9-852c-3dde8272336e/tracks",
+      "status": 200
+    },
+    {
+      "route": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
+      "path": "/api/studio/projects/15ce2301-080f-49c9-852c-3dde8272336e/daw-state",
+      "status": 200
+    },
+    {
+      "route": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
+      "path": "/api/notifications/preferences",
+      "status": 200
+    },
+    {
+      "route": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
+      "path": "/api/studio/projects/15ce2301-080f-49c9-852c-3dde8272336e",
+      "status": 200
+    },
+    {
+      "route": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
+      "path": "/api/studio/projects/15ce2301-080f-49c9-852c-3dde8272336e/daw-state",
+      "status": 200
+    },
+    {
+      "route": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
+      "path": "/api/studio/projects/15ce2301-080f-49c9-852c-3dde8272336e/tracks",
+      "status": 200
+    },
+    {
+      "route": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
+      "path": "/api/studio/projects/15ce2301-080f-49c9-852c-3dde8272336e",
+      "status": 200
+    },
+    {
+      "route": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
+      "path": "/api/studio/projects/15ce2301-080f-49c9-852c-3dde8272336e/tracks",
+      "status": 200
+    },
+    {
+      "route": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
+      "path": "/api/studio/projects/15ce2301-080f-49c9-852c-3dde8272336e",
+      "status": 200
+    },
+    {
+      "route": "/studio/15ce2301-080f-49c9-852c-3dde8272336e",
+      "path": "/api/studio/projects/15ce2301-080f-49c9-852c-3dde8272336e/tracks",
+      "status": 200
+    },
+    {
       "route": "/studio",
-      "path": "/api/version",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/studio",
+      "path": "/api/auth/me",
       "status": 200
     },
     {
@@ -2883,6 +2654,16 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/studio",
+      "path": "/api/bootstrap",
+      "status": 200
+    },
+    {
+      "route": "/studio",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/studio",
       "path": "/api/auth/heartbeat",
       "status": 200
     },
@@ -2893,18 +2674,18 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/studio",
-      "path": "/api/bootstrap",
-      "status": 200
-    },
-    {
-      "route": "/studio",
-      "path": "/api/notifications",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
       "route": "/studio",
       "path": "/api/notifications/preferences",
       "status": 200
+    },
+    {
+      "route": "/studio",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
       "route": "/studio",
@@ -2913,17 +2694,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/studio",
-      "path": "/api/projects",
-      "status": 200
-    },
-    {
-      "route": "/studio",
-      "path": "/api/auth/me",
-      "status": 200
-    },
-    {
-      "route": "/studio",
-      "path": "/api/projects",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -2933,16 +2704,6 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/show",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/show",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/show",
       "path": "/api/auth/me",
       "status": 200
     },
@@ -2954,36 +2715,6 @@ Report generated: 2026-10-29T23:21:20.017Z
     {
       "route": "/show",
       "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/show",
-      "path": "/api/auth/preferences",
-      "status": 200
-    },
-    {
-      "route": "/show",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/show",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/show",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/show",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/show",
-      "path": "/api/bootstrap",
       "status": 200
     },
     {
@@ -2998,7 +2729,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/show",
-      "path": "/api/health",
+      "path": "/api/auth/preferences",
       "status": 200
     },
     {
@@ -3007,14 +2738,59 @@ Report generated: 2026-10-29T23:21:20.017Z
       "status": 200
     },
     {
-      "route": "/distribution",
-      "path": "/api/version",
+      "route": "/show",
+      "path": "/api/notifications",
       "status": 200
     },
     {
-      "route": "/distribution",
+      "route": "/show",
+      "path": "/api/notifications/preferences",
+      "status": 200
+    },
+    {
+      "route": "/show",
+      "path": "/api/bootstrap",
+      "status": 200
+    },
+    {
+      "route": "/show",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/show",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/show",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/show",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/show",
+      "path": "/api/notifications/preferences",
+      "status": 200
+    },
+    {
+      "route": "/show",
       "path": "/api/metrics/web-vitals",
       "status": 204
+    },
+    {
+      "route": "/show",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/show",
+      "path": "/api/health",
+      "status": 200
     },
     {
       "route": "/distribution",
@@ -3028,7 +2804,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/distribution",
-      "path": "/api/version",
+      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
@@ -3043,7 +2819,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/distribution",
-      "path": "/api/auth/refresh-token",
+      "path": "/api/bootstrap",
+      "status": 200
+    },
+    {
+      "route": "/distribution",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -3058,22 +2839,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/distribution",
-      "path": "/api/bootstrap",
-      "status": 200
-    },
-    {
-      "route": "/distribution",
-      "path": "/api/notifications/preferences",
-      "status": 200
-    },
-    {
-      "route": "/distribution",
       "path": "/api/notifications",
       "status": 200
     },
     {
       "route": "/distribution",
-      "path": "/api/distribution/releases",
+      "path": "/api/notifications/preferences",
       "status": 200
     },
     {
@@ -3083,7 +2854,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/distribution",
-      "path": "/api/distribution/hyperfollow/analytics",
+      "path": "/api/distribution/releases",
       "status": 200
     },
     {
@@ -3093,12 +2864,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/distribution",
-      "path": "/api/distribution/platforms",
-      "status": 409
-    },
-    {
-      "route": "/distribution",
-      "path": "/api/distribution/toolost/status",
+      "path": "/api/distribution/hyperfollow/analytics",
       "status": 200
     },
     {
@@ -3107,14 +2873,9 @@ Report generated: 2026-10-29T23:21:20.017Z
       "status": 200
     },
     {
-      "route": "/subscribe/monthly",
-      "path": "/api/version",
+      "route": "/distribution",
+      "path": "/api/health",
       "status": 200
-    },
-    {
-      "route": "/subscribe/monthly",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
     },
     {
       "route": "/subscribe/monthly",
@@ -3128,12 +2889,27 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/subscribe/monthly",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/subscribe/monthly",
       "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
       "route": "/subscribe/monthly",
       "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/subscribe/monthly",
+      "path": "/api/create-subscription",
+      "status": 503
+    },
+    {
+      "route": "/subscribe/monthly",
+      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
@@ -3143,22 +2919,27 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/subscribe/monthly",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/subscribe/monthly",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/subscribe/monthly",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/subscribe/monthly",
       "path": "/api/bootstrap",
+      "status": 200
+    },
+    {
+      "route": "/subscribe/monthly",
+      "path": "/api/create-subscription",
+      "status": 503
+    },
+    {
+      "route": "/subscribe/monthly",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/subscribe/monthly",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/subscribe/monthly",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -3167,87 +2948,77 @@ Report generated: 2026-10-29T23:21:20.017Z
       "status": 200
     },
     {
-      "route": "/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
+      "route": "/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
       "path": "/api/metrics/web-vitals",
       "status": 204
     },
     {
-      "route": "/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
+      "route": "/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
       "path": "/api/auth/me",
       "status": 200
     },
     {
-      "route": "/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
+      "route": "/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "path": "/api/auth/refresh-token",
+      "status": 200
     },
     {
-      "route": "/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
+      "route": "/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
       "path": "/api/auth/preferences",
       "status": 200
     },
     {
-      "route": "/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-      "path": "/api/support/my/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-      "status": 200
-    },
-    {
-      "route": "/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-      "path": "/api/notifications",
-      "status": 200
-    },
-    {
-      "route": "/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
+      "route": "/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
       "path": "/api/bootstrap",
       "status": 200
     },
     {
-      "route": "/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
+      "route": "/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "path": "/api/support/my/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "status": 200
+    },
+    {
+      "route": "/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
       "path": "/api/notifications/preferences",
       "status": 200
     },
     {
-      "route": "/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
+      "route": "/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
       "path": "/api/health",
       "status": 200
     },
     {
       "route": "/settings",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/settings",
       "path": "/api/metrics/web-vitals",
       "status": 204
     },
@@ -3258,22 +3029,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/settings",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/settings",
       "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/settings",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/settings",
-      "path": "/api/version",
       "status": 200
     },
     {
@@ -3293,12 +3049,17 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/settings",
-      "path": "/api/auth/refresh-token",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
       "route": "/settings",
-      "path": "/api/notifications/preferences",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/settings",
+      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
@@ -3309,6 +3070,11 @@ Report generated: 2026-10-29T23:21:20.017Z
     {
       "route": "/settings",
       "path": "/api/auth/notifications",
+      "status": 200
+    },
+    {
+      "route": "/settings",
+      "path": "/api/notifications/preferences",
       "status": 200
     },
     {
@@ -3328,12 +3094,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/settings",
-      "path": "/api/auth/sessions",
-      "status": 200
-    },
-    {
-      "route": "/settings",
-      "path": "/api/billing/history",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -3343,12 +3104,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/settings",
-      "path": "/api/auth/me",
-      "status": 200
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
       "route": "/settings",
-      "path": "/api/projects",
+      "path": "/api/auth/sessions",
       "status": 200
     },
     {
@@ -3358,12 +3119,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/settings",
-      "path": "/api/auth/update-onboarding",
+      "path": "/api/billing/history",
       "status": 200
     },
     {
-      "route": "/onboarding",
-      "path": "/api/version",
+      "route": "/settings",
+      "path": "/api/auth/update-onboarding",
       "status": 200
     },
     {
@@ -3378,22 +3139,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/onboarding",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/onboarding",
       "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/onboarding",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/onboarding",
-      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -3403,6 +3149,11 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/onboarding",
+      "path": "/api/bootstrap",
+      "status": 200
+    },
+    {
+      "route": "/onboarding",
       "path": "/api/auth/heartbeat",
       "status": 200
     },
@@ -3413,12 +3164,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/onboarding",
-      "path": "/api/bootstrap",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
       "route": "/onboarding",
-      "path": "/api/notifications",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -3428,6 +3179,16 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/onboarding",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/onboarding",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/onboarding",
       "path": "/api/health",
       "status": 200
     },
@@ -3438,16 +3199,6 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/storefront",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/storefront",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/storefront",
       "path": "/api/auth/me",
       "status": 200
     },
@@ -3455,6 +3206,11 @@ Report generated: 2026-10-29T23:21:20.017Z
       "route": "/storefront",
       "path": "/api/metrics/web-vitals",
       "status": 204
+    },
+    {
+      "route": "/storefront",
+      "path": "/api/auth/refresh-token",
+      "status": 200
     },
     {
       "route": "/storefront",
@@ -3473,12 +3229,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/storefront",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/storefront",
-      "path": "/api/auth/refresh-token",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -3489,6 +3240,16 @@ Report generated: 2026-10-29T23:21:20.017Z
     {
       "route": "/storefront",
       "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/storefront",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/storefront",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -3498,16 +3259,6 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/verification",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/verification",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/verification",
       "path": "/api/metrics/web-vitals",
       "status": 204
     },
@@ -3518,17 +3269,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/verification",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/verification",
       "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/verification",
-      "path": "/api/version",
       "status": 200
     },
     {
@@ -3538,12 +3279,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/verification",
-      "path": "/api/auth/heartbeat",
+      "path": "/api/bootstrap",
       "status": 200
     },
     {
       "route": "/verification",
-      "path": "/api/bootstrap",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -3553,7 +3294,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/verification",
-      "path": "/api/notifications",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/verification",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -3568,12 +3314,22 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/verification",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/verification",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/verification",
       "path": "/api/health",
       "status": 200
     },
     {
       "route": "/contracts",
-      "path": "/api/version",
+      "path": "/api/auth/me",
       "status": 200
     },
     {
@@ -3583,12 +3339,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/contracts",
-      "path": "/api/auth/me",
-      "status": 200
-    },
-    {
-      "route": "/contracts",
-      "path": "/api/auth/heartbeat",
+      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
@@ -3598,12 +3349,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/contracts",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/contracts",
-      "path": "/api/auth/refresh-token",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -3613,17 +3359,17 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/contracts",
-      "path": "/api/bootstrap",
-      "status": 200
-    },
-    {
-      "route": "/contracts",
       "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
       "route": "/contracts",
-      "path": "/api/notifications",
+      "path": "/api/bootstrap",
+      "status": 200
+    },
+    {
+      "route": "/contracts",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -3638,11 +3384,6 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/contracts",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/contracts",
       "path": "/api/contracts/stats/summary",
       "status": 200
     },
@@ -3653,12 +3394,17 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/contracts",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/contracts",
       "path": "/api/health",
       "status": 200
     },
     {
-      "route": "/workspaces",
-      "path": "/api/version",
+      "route": "/contracts",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -3673,21 +3419,6 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/workspaces",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/workspaces",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/workspaces",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/workspaces",
       "path": "/api/auth/refresh-token",
       "status": 200
     },
@@ -3698,17 +3429,27 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/workspaces",
+      "path": "/api/bootstrap",
+      "status": 200
+    },
+    {
+      "route": "/workspaces",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/workspaces",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/workspaces",
       "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
       "route": "/workspaces",
       "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/workspaces",
-      "path": "/api/bootstrap",
       "status": 200
     },
     {
@@ -3718,13 +3459,13 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/workspaces",
-      "path": "/api/notifications",
+      "path": "/api/workspace/user/workspaces",
       "status": 200
     },
     {
       "route": "/workspaces",
-      "path": "/api/workspace/user/workspaces",
-      "status": 200
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
       "route": "/workspaces",
@@ -3732,14 +3473,9 @@ Report generated: 2026-10-29T23:21:20.017Z
       "status": 200
     },
     {
-      "route": "/collaborations",
-      "path": "/api/version",
+      "route": "/workspaces",
+      "path": "/api/health",
       "status": 200
-    },
-    {
-      "route": "/collaborations",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
     },
     {
       "route": "/collaborations",
@@ -3753,12 +3489,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/collaborations",
-      "path": "/api/auth/heartbeat",
+      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
       "route": "/collaborations",
-      "path": "/api/version",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -3768,7 +3504,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/collaborations",
-      "path": "/api/auth/refresh-token",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -3783,12 +3519,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/collaborations",
-      "path": "/api/notifications",
+      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
       "route": "/collaborations",
-      "path": "/api/auth/refresh-token",
+      "path": "/api/notifications",
       "status": 200
     },
     {
@@ -3808,12 +3544,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/collaborations",
-      "path": "/api/collaborations/projects",
+      "path": "/api/collaborations/suggestions",
       "status": 200
     },
     {
       "route": "/collaborations",
-      "path": "/api/collaborations/suggestions",
+      "path": "/api/collaborations/projects",
       "status": 200
     },
     {
@@ -3822,12 +3558,12 @@ Report generated: 2026-10-29T23:21:20.017Z
       "status": 200
     },
     {
-      "route": "/career-coach",
-      "path": "/api/version",
+      "route": "/collaborations",
+      "path": "/api/health",
       "status": 200
     },
     {
-      "route": "/career-coach",
+      "route": "/collaborations",
       "path": "/api/metrics/web-vitals",
       "status": 204
     },
@@ -3838,12 +3574,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/career-coach",
-      "path": "/api/auth/refresh-token",
-      "status": 200
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
       "route": "/career-coach",
-      "path": "/api/version",
+      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
@@ -3863,7 +3599,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/career-coach",
-      "path": "/api/auth/refresh-token",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -3873,7 +3609,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/career-coach",
-      "path": "/api/notifications/preferences",
+      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
@@ -3883,13 +3619,8 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/career-coach",
-      "path": "/api/career-coach/goals",
+      "path": "/api/notifications/preferences",
       "status": 200
-    },
-    {
-      "route": "/career-coach",
-      "path": "/api/career-coach/recommendations",
-      "status": 503
     },
     {
       "route": "/career-coach",
@@ -3897,26 +3628,6 @@ Report generated: 2026-10-29T23:21:20.017Z
       "status": 200
     },
     {
-      "route": "/career-coach",
-      "path": "/api/assistant/history",
-      "status": 200
-    },
-    {
-      "route": "/career-coach",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/career-coach",
-      "path": "/api/health",
-      "status": 200
-    },
-    {
-      "route": "/assistant",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
       "route": "/assistant",
       "path": "/api/metrics/web-vitals",
       "status": 204
@@ -3924,36 +3635,6 @@ Report generated: 2026-10-29T23:21:20.017Z
     {
       "route": "/assistant",
       "path": "/api/auth/me",
-      "status": 200
-    },
-    {
-      "route": "/assistant",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/assistant",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/assistant",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/assistant",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/assistant",
-      "path": "/api/auth/preferences",
-      "status": 200
-    },
-    {
-      "route": "/assistant",
-      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -3968,33 +3649,33 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/assistant",
+      "path": "/api/auth/preferences",
+      "status": 200
+    },
+    {
+      "route": "/assistant",
       "path": "/api/bootstrap",
       "status": 200
     },
     {
       "route": "/assistant",
-      "path": "/api/notifications",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
       "route": "/assistant",
-      "path": "/api/notifications/preferences",
+      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
       "route": "/assistant",
-      "path": "/api/health",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
-      "route": "/release-countdown",
-      "path": "/api/version",
+      "route": "/assistant",
+      "path": "/api/auth/heartbeat",
       "status": 200
-    },
-    {
-      "route": "/release-countdown",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
     },
     {
       "route": "/release-countdown",
@@ -4004,11 +3685,6 @@ Report generated: 2026-10-29T23:21:20.017Z
     {
       "route": "/release-countdown",
       "path": "/api/auth/me",
-      "status": 200
-    },
-    {
-      "route": "/release-countdown",
-      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -4023,7 +3699,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/release-countdown",
-      "path": "/api/version",
+      "path": "/api/bootstrap",
       "status": 200
     },
     {
@@ -4038,18 +3714,18 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/release-countdown",
-      "path": "/api/notifications",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
       "route": "/release-countdown",
-      "path": "/api/bootstrap",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
       "route": "/release-countdown",
-      "path": "/api/notifications/preferences",
-      "status": 200
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
       "route": "/release-countdown",
@@ -4058,27 +3734,22 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/release-countdown",
-      "path": "/api/health",
+      "path": "/api/notifications/preferences",
       "status": 200
-    },
-    {
-      "route": "/invoices",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/invoices",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/invoices",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
     },
     {
       "route": "/invoices",
       "path": "/api/auth/me",
+      "status": 200
+    },
+    {
+      "route": "/invoices",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/invoices",
+      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
@@ -4088,37 +3759,37 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/invoices",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/invoices",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/invoices",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/invoices",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/invoices",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/invoices",
       "path": "/api/bootstrap",
       "status": 200
     },
     {
       "route": "/invoices",
-      "path": "/api/notifications",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/invoices",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/invoices",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/invoices",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/invoices",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/invoices",
+      "path": "/api/notifications/preferences",
       "status": 200
     },
     {
@@ -4128,7 +3799,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/invoices",
-      "path": "/api/notifications/preferences",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -4138,16 +3809,6 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/handle-link",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/handle-link",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/handle-link",
       "path": "/api/metrics/web-vitals",
       "status": 204
     },
@@ -4158,7 +3819,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/handle-link",
-      "path": "/api/auth/heartbeat",
+      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
@@ -4173,22 +3834,32 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/handle-link",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/handle-link",
       "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
       "route": "/handle-link",
-      "path": "/api/auth/refresh-token",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/handle-link",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
       "route": "/handle-link",
       "path": "/api/bootstrap",
+      "status": 200
+    },
+    {
+      "route": "/handle-link",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/handle-link",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -4197,104 +3868,84 @@ Report generated: 2026-10-29T23:21:20.017Z
       "status": 200
     },
     {
-      "route": "/notifications/0d5db1fd-fca6-4eb5-a08c-622450c3c44f",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/notifications/0d5db1fd-fca6-4eb5-a08c-622450c3c44f",
+      "route": "/notifications/f93aad7d-333c-429b-a58f-8a771523c977",
       "path": "/api/metrics/web-vitals",
       "status": 204
     },
     {
-      "route": "/notifications/0d5db1fd-fca6-4eb5-a08c-622450c3c44f",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/notifications/0d5db1fd-fca6-4eb5-a08c-622450c3c44f",
+      "route": "/notifications/f93aad7d-333c-429b-a58f-8a771523c977",
       "path": "/api/auth/me",
       "status": 200
     },
     {
-      "route": "/notifications/0d5db1fd-fca6-4eb5-a08c-622450c3c44f",
+      "route": "/notifications/f93aad7d-333c-429b-a58f-8a771523c977",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/notifications/f93aad7d-333c-429b-a58f-8a771523c977",
+      "path": "/api/notifications/f93aad7d-333c-429b-a58f-8a771523c977",
+      "status": 200
+    },
+    {
+      "route": "/notifications/f93aad7d-333c-429b-a58f-8a771523c977",
       "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
-      "route": "/notifications/0d5db1fd-fca6-4eb5-a08c-622450c3c44f",
+      "route": "/notifications/f93aad7d-333c-429b-a58f-8a771523c977",
       "path": "/api/auth/preferences",
       "status": 200
     },
     {
-      "route": "/notifications/0d5db1fd-fca6-4eb5-a08c-622450c3c44f",
+      "route": "/notifications/f93aad7d-333c-429b-a58f-8a771523c977",
       "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
-      "route": "/notifications/0d5db1fd-fca6-4eb5-a08c-622450c3c44f",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/notifications/0d5db1fd-fca6-4eb5-a08c-622450c3c44f",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/notifications/0d5db1fd-fca6-4eb5-a08c-622450c3c44f",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/notifications/0d5db1fd-fca6-4eb5-a08c-622450c3c44f",
+      "route": "/notifications/f93aad7d-333c-429b-a58f-8a771523c977",
       "path": "/api/bootstrap",
       "status": 200
     },
     {
-      "route": "/notifications/0d5db1fd-fca6-4eb5-a08c-622450c3c44f",
-      "path": "/api/notifications/preferences",
+      "route": "/notifications/f93aad7d-333c-429b-a58f-8a771523c977",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
-      "route": "/notifications/0d5db1fd-fca6-4eb5-a08c-622450c3c44f",
-      "path": "/api/notifications",
+      "route": "/notifications/f93aad7d-333c-429b-a58f-8a771523c977",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
-      "route": "/notifications/0d5db1fd-fca6-4eb5-a08c-622450c3c44f",
-      "path": "/api/notifications/0d5db1fd-fca6-4eb5-a08c-622450c3c44f",
-      "status": 200
-    },
-    {
-      "route": "/notifications/0d5db1fd-fca6-4eb5-a08c-622450c3c44f",
-      "path": "/api/notifications/0d5db1fd-fca6-4eb5-a08c-622450c3c44f/read",
-      "status": 200
-    },
-    {
-      "route": "/notifications/0d5db1fd-fca6-4eb5-a08c-622450c3c44f",
+      "route": "/notifications/f93aad7d-333c-429b-a58f-8a771523c977",
       "path": "/api/health",
       "status": 200
     },
     {
-      "route": "/notifications/0d5db1fd-fca6-4eb5-a08c-622450c3c44f",
+      "route": "/notifications/f93aad7d-333c-429b-a58f-8a771523c977",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/notifications/f93aad7d-333c-429b-a58f-8a771523c977",
       "path": "/api/notifications",
       "status": 200
     },
     {
-      "route": "/notifications/0d5db1fd-fca6-4eb5-a08c-622450c3c44f",
-      "path": "/api/notifications/0d5db1fd-fca6-4eb5-a08c-622450c3c44f",
+      "route": "/notifications/f93aad7d-333c-429b-a58f-8a771523c977",
+      "path": "/api/notifications/preferences",
       "status": 200
     },
     {
-      "route": "/notifications",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/notifications",
+      "route": "/notifications/f93aad7d-333c-429b-a58f-8a771523c977",
       "path": "/api/metrics/web-vitals",
       "status": 204
+    },
+    {
+      "route": "/notifications/f93aad7d-333c-429b-a58f-8a771523c977",
+      "path": "/api/notifications/f93aad7d-333c-429b-a58f-8a771523c977/read",
+      "status": 200
     },
     {
       "route": "/notifications",
@@ -4308,17 +3959,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/notifications",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/notifications",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/notifications",
-      "path": "/api/auth/heartbeat",
+      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
@@ -4328,12 +3969,17 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/notifications",
-      "path": "/api/auth/refresh-token",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
       "route": "/notifications",
       "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/notifications",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -4343,12 +3989,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/notifications",
-      "path": "/api/notifications",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
       "route": "/notifications",
-      "path": "/api/notifications/preferences",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -4358,16 +4004,6 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/workflow-automations",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/workflow-automations",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/workflow-automations",
       "path": "/api/metrics/web-vitals",
       "status": 204
     },
@@ -4378,27 +4014,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/workflow-automations",
-      "path": "/api/auth/preferences",
-      "status": 200
-    },
-    {
-      "route": "/workflow-automations",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/workflow-automations",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/workflow-automations",
       "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
       "route": "/workflow-automations",
-      "path": "/api/auth/heartbeat",
+      "path": "/api/auth/preferences",
       "status": 200
     },
     {
@@ -4408,22 +4029,32 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/workflow-automations",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/workflow-automations",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/workflow-automations",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/workflow-automations",
       "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
       "route": "/workflow-automations",
-      "path": "/api/notifications",
+      "path": "/api/health",
       "status": 200
     },
     {
       "route": "/workflow-automations",
-      "path": "/api/notifications/preferences",
-      "status": 200
-    },
-    {
-      "route": "/workflow-automations",
-      "path": "/api/music-workflow-automations",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -4432,21 +4063,6 @@ Report generated: 2026-10-29T23:21:20.017Z
       "status": 200
     },
     {
-      "route": "/workflow-automations",
-      "path": "/api/health",
-      "status": 200
-    },
-    {
-      "route": "/shows",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/shows",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
       "route": "/shows",
       "path": "/api/metrics/web-vitals",
       "status": 204
@@ -4458,12 +4074,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/shows",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/shows",
-      "path": "/api/auth/heartbeat",
+      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
@@ -4473,17 +4084,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/shows",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/shows",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/shows",
-      "path": "/api/auth/refresh-token",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -4493,17 +4094,47 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/shows",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/shows",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/shows",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/shows",
       "path": "/api/notifications",
       "status": 200
     },
     {
       "route": "/shows",
-      "path": "/api/shows",
+      "path": "/api/health",
       "status": 200
     },
     {
       "route": "/shows",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/shows",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/shows",
       "path": "/api/notifications/preferences",
+      "status": 200
+    },
+    {
+      "route": "/shows",
+      "path": "/api/shows",
       "status": 200
     },
     {
@@ -4517,34 +4148,14 @@ Report generated: 2026-10-29T23:21:20.017Z
       "status": 200
     },
     {
-      "route": "/shows",
-      "path": "/api/health",
-      "status": 200
-    },
-    {
-      "route": "/fan-hub",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/fan-hub",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/fan-hub",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
       "route": "/fan-hub",
       "path": "/api/auth/me",
       "status": 200
     },
     {
       "route": "/fan-hub",
-      "path": "/api/auth/heartbeat",
-      "status": 200
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
       "route": "/fan-hub",
@@ -4554,11 +4165,6 @@ Report generated: 2026-10-29T23:21:20.017Z
     {
       "route": "/fan-hub",
       "path": "/api/auth/preferences",
-      "status": 200
-    },
-    {
-      "route": "/fan-hub",
-      "path": "/api/version",
       "status": 200
     },
     {
@@ -4578,17 +4184,27 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/fan-hub",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/fan-hub",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/fan-hub",
       "path": "/api/notifications",
       "status": 200
     },
     {
       "route": "/fan-hub",
-      "path": "/api/notifications/preferences",
+      "path": "/api/fan-hub/subscribers",
       "status": 200
     },
     {
       "route": "/fan-hub",
-      "path": "/api/fan-hub/subscribers",
+      "path": "/api/notifications/preferences",
       "status": 200
     },
     {
@@ -4602,21 +4218,6 @@ Report generated: 2026-10-29T23:21:20.017Z
       "status": 200
     },
     {
-      "route": "/fan-hub",
-      "path": "/api/health",
-      "status": 200
-    },
-    {
-      "route": "/fan-memberships",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/fan-memberships",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
       "route": "/fan-memberships",
       "path": "/api/metrics/web-vitals",
       "status": 204
@@ -4628,47 +4229,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/fan-memberships",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/fan-memberships",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/fan-memberships",
       "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/fan-memberships",
-      "path": "/api/auth/preferences",
-      "status": 200
-    },
-    {
-      "route": "/fan-memberships",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/fan-memberships",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/fan-memberships",
-      "path": "/api/bootstrap",
-      "status": 200
-    },
-    {
-      "route": "/fan-memberships",
-      "path": "/api/notifications",
-      "status": 200
-    },
-    {
-      "route": "/fan-memberships",
-      "path": "/api/notifications/preferences",
       "status": 200
     },
     {
@@ -4693,7 +4254,47 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/fan-memberships",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/fan-memberships",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/fan-memberships",
       "path": "/api/fan-memberships/wallet-leaderboard",
+      "status": 200
+    },
+    {
+      "route": "/fan-memberships",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/fan-memberships",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/fan-memberships",
+      "path": "/api/auth/preferences",
+      "status": 200
+    },
+    {
+      "route": "/fan-memberships",
+      "path": "/api/bootstrap",
+      "status": 200
+    },
+    {
+      "route": "/fan-memberships",
+      "path": "/api/notifications",
+      "status": 200
+    },
+    {
+      "route": "/fan-memberships",
+      "path": "/api/notifications/preferences",
       "status": 200
     },
     {
@@ -4702,14 +4303,14 @@ Report generated: 2026-10-29T23:21:20.017Z
       "status": 200
     },
     {
-      "route": "/ar-intelligence",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/ar-intelligence",
+      "route": "/fan-memberships",
       "path": "/api/metrics/web-vitals",
       "status": 204
+    },
+    {
+      "route": "/fan-memberships",
+      "path": "/api/health",
+      "status": 200
     },
     {
       "route": "/ar-intelligence",
@@ -4723,47 +4324,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/ar-intelligence",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/ar-intelligence",
       "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/ar-intelligence",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/ar-intelligence",
-      "path": "/api/auth/preferences",
-      "status": 200
-    },
-    {
-      "route": "/ar-intelligence",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/ar-intelligence",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/ar-intelligence",
-      "path": "/api/bootstrap",
-      "status": 200
-    },
-    {
-      "route": "/ar-intelligence",
-      "path": "/api/notifications",
-      "status": 200
-    },
-    {
-      "route": "/ar-intelligence",
-      "path": "/api/notifications/preferences",
       "status": 200
     },
     {
@@ -4783,18 +4344,68 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/ar-intelligence",
+      "path": "/api/auth/preferences",
+      "status": 200
+    },
+    {
+      "route": "/ar-intelligence",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/ar-intelligence",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/ar-intelligence",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/ar-intelligence",
+      "path": "/api/bootstrap",
+      "status": 200
+    },
+    {
+      "route": "/ar-intelligence",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/ar-intelligence",
+      "path": "/api/notifications/preferences",
+      "status": 200
+    },
+    {
+      "route": "/ar-intelligence",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/ar-intelligence",
+      "path": "/api/ar-intelligence/trend-forecast",
+      "status": 501
+    },
+    {
+      "route": "/ar-intelligence",
+      "path": "/api/ar-intelligence/release-timing",
+      "status": 501
+    },
+    {
+      "route": "/ar-intelligence",
+      "path": "/api/ar-intelligence/catalog-gap",
+      "status": 503
+    },
+    {
+      "route": "/ar-intelligence",
       "path": "/api/health",
       "status": 200
     },
     {
-      "route": "/outreach",
-      "path": "/api/version",
+      "route": "/ar-intelligence",
+      "path": "/api/health",
       "status": 200
-    },
-    {
-      "route": "/outreach",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
     },
     {
       "route": "/outreach",
@@ -4808,52 +4419,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/outreach",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/outreach",
-      "path": "/api/version",
+      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
       "route": "/outreach",
       "path": "/api/auth/preferences",
-      "status": 200
-    },
-    {
-      "route": "/outreach",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/outreach",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/outreach",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/outreach",
-      "path": "/api/bootstrap",
-      "status": 200
-    },
-    {
-      "route": "/outreach",
-      "path": "/api/notifications",
-      "status": 200
-    },
-    {
-      "route": "/outreach",
-      "path": "/api/outreach/campaigns",
-      "status": 200
-    },
-    {
-      "route": "/outreach",
-      "path": "/api/notifications/preferences",
       "status": 200
     },
     {
@@ -4863,18 +4434,53 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/outreach",
+      "path": "/api/outreach/campaigns",
+      "status": 200
+    },
+    {
+      "route": "/outreach",
+      "path": "/api/bootstrap",
+      "status": 200
+    },
+    {
+      "route": "/outreach",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/outreach",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/outreach",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/outreach",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/outreach",
+      "path": "/api/notifications/preferences",
+      "status": 200
+    },
+    {
+      "route": "/outreach",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/outreach",
       "path": "/api/health",
       "status": 200
     },
     {
-      "route": "/merch",
-      "path": "/api/version",
+      "route": "/outreach",
+      "path": "/api/health",
       "status": 200
-    },
-    {
-      "route": "/merch",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
     },
     {
       "route": "/merch",
@@ -4884,16 +4490,6 @@ Report generated: 2026-10-29T23:21:20.017Z
     {
       "route": "/merch",
       "path": "/api/auth/me",
-      "status": 200
-    },
-    {
-      "route": "/merch",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/merch",
-      "path": "/api/version",
       "status": 200
     },
     {
@@ -4913,12 +4509,22 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/merch",
+      "path": "/api/bootstrap",
+      "status": 200
+    },
+    {
+      "route": "/merch",
       "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
       "route": "/merch",
-      "path": "/api/bootstrap",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/merch",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -4948,18 +4554,18 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/merch",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/merch",
       "path": "/api/health",
       "status": 200
     },
     {
-      "route": "/press-kit",
-      "path": "/api/version",
+      "route": "/merch",
+      "path": "/api/health",
       "status": 200
-    },
-    {
-      "route": "/press-kit",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
     },
     {
       "route": "/press-kit",
@@ -4973,7 +4579,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/press-kit",
-      "path": "/api/auth/heartbeat",
+      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
@@ -4983,12 +4589,17 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/press-kit",
-      "path": "/api/version",
+      "path": "/api/bootstrap",
       "status": 200
     },
     {
       "route": "/press-kit",
-      "path": "/api/auth/refresh-token",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/press-kit",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -5003,22 +4614,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/press-kit",
-      "path": "/api/bootstrap",
-      "status": 200
-    },
-    {
-      "route": "/press-kit",
-      "path": "/api/health",
-      "status": 200
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
       "route": "/press-kit",
       "path": "/api/notifications/preferences",
-      "status": 200
-    },
-    {
-      "route": "/press-kit",
-      "path": "/api/notifications",
       "status": 200
     },
     {
@@ -5027,19 +4628,14 @@ Report generated: 2026-10-29T23:21:20.017Z
       "status": 200
     },
     {
-      "route": "/playlist-pitching",
-      "path": "/api/version",
+      "route": "/press-kit",
+      "path": "/api/health",
       "status": 200
     },
     {
-      "route": "/playlist-pitching",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/playlist-pitching",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
+      "route": "/press-kit",
+      "path": "/api/health",
+      "status": 200
     },
     {
       "route": "/playlist-pitching",
@@ -5048,12 +4644,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/playlist-pitching",
-      "path": "/api/auth/heartbeat",
-      "status": 200
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
       "route": "/playlist-pitching",
-      "path": "/api/version",
+      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
@@ -5063,12 +4659,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/playlist-pitching",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/playlist-pitching",
-      "path": "/api/auth/refresh-token",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -5078,7 +4669,17 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/playlist-pitching",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/playlist-pitching",
       "path": "/api/bootstrap",
+      "status": 200
+    },
+    {
+      "route": "/playlist-pitching",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -5089,6 +4690,11 @@ Report generated: 2026-10-29T23:21:20.017Z
     {
       "route": "/playlist-pitching",
       "path": "/api/notifications/preferences",
+      "status": 200
+    },
+    {
+      "route": "/playlist-pitching",
+      "path": "/api/playlist-pitching",
       "status": 200
     },
     {
@@ -5098,8 +4704,8 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/playlist-pitching",
-      "path": "/api/playlist-pitching",
-      "status": 200
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
       "route": "/playlist-pitching",
@@ -5112,14 +4718,9 @@ Report generated: 2026-10-29T23:21:20.017Z
       "status": 200
     },
     {
-      "route": "/publishing",
-      "path": "/api/version",
+      "route": "/playlist-pitching",
+      "path": "/api/health",
       "status": 200
-    },
-    {
-      "route": "/publishing",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
     },
     {
       "route": "/publishing",
@@ -5138,7 +4739,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/publishing",
-      "path": "/api/version",
+      "path": "/api/auth/preferences",
       "status": 200
     },
     {
@@ -5148,7 +4749,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/publishing",
-      "path": "/api/auth/preferences",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -5163,17 +4764,17 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/publishing",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/publishing",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/publishing",
       "path": "/api/bootstrap",
-      "status": 200
-    },
-    {
-      "route": "/publishing",
-      "path": "/api/notifications/preferences",
-      "status": 200
-    },
-    {
-      "route": "/publishing",
-      "path": "/api/notifications",
       "status": 200
     },
     {
@@ -5188,13 +4789,18 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/publishing",
-      "path": "/api/health",
+      "path": "/api/notifications",
       "status": 200
     },
     {
-      "route": "/sync-licensing",
-      "path": "/api/version",
+      "route": "/publishing",
+      "path": "/api/notifications/preferences",
       "status": 200
+    },
+    {
+      "route": "/publishing",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
       "route": "/sync-licensing",
@@ -5208,12 +4814,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/sync-licensing",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/sync-licensing",
-      "path": "/api/auth/heartbeat",
+      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
@@ -5223,27 +4824,27 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/sync-licensing",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/sync-licensing",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/sync-licensing",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/sync-licensing",
       "path": "/api/bootstrap",
       "status": 200
     },
     {
       "route": "/sync-licensing",
-      "path": "/api/notifications",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/sync-licensing",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/sync-licensing",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/sync-licensing",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -5272,19 +4873,9 @@ Report generated: 2026-10-29T23:21:20.017Z
       "status": 200
     },
     {
-      "route": "/page80-unmatched",
-      "path": "/api/version",
+      "route": "/sync-licensing",
+      "path": "/api/health",
       "status": 200
-    },
-    {
-      "route": "/page80-unmatched",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/page80-unmatched",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
     },
     {
       "route": "/page80-unmatched",
@@ -5293,23 +4884,8 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/page80-unmatched",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/page80-unmatched",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/page80-unmatched",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/page80-unmatched",
-      "path": "/api/auth/refresh-token",
-      "status": 200
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
       "route": "/page80-unmatched",
@@ -5323,7 +4899,37 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/page80-unmatched",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/page80-unmatched",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/page80-unmatched",
       "path": "/api/bootstrap",
+      "status": 200
+    },
+    {
+      "route": "/page80-unmatched",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/page80-unmatched",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/page80-unmatched",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/page80-unmatched",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -5353,16 +4959,6 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/security",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/admin/security",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/admin/security",
       "path": "/api/metrics/web-vitals",
       "status": 204
     },
@@ -5373,52 +4969,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/security",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/admin/security",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/admin/security",
-      "path": "/api/auth/preferences",
-      "status": 200
-    },
-    {
-      "route": "/admin/security",
       "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/admin/security",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/admin/security",
-      "path": "/api/bootstrap",
-      "status": 200
-    },
-    {
-      "route": "/admin/security",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/admin/security",
-      "path": "/api/notifications",
-      "status": 200
-    },
-    {
-      "route": "/admin/security",
-      "path": "/api/notifications/preferences",
-      "status": 200
-    },
-    {
-      "route": "/admin/security",
-      "path": "/api/security/metrics",
       "status": 200
     },
     {
@@ -5428,12 +4979,72 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/security",
+      "path": "/api/security/metrics",
+      "status": 200
+    },
+    {
+      "route": "/admin/security",
+      "path": "/api/security/anomaly-detection",
+      "status": 200
+    },
+    {
+      "route": "/admin/security",
       "path": "/api/security/pentest-results",
       "status": 501
     },
     {
       "route": "/admin/security",
-      "path": "/api/security/anomaly-detection",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/admin/security",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/admin/security",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/admin/security",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/admin/security",
+      "path": "/api/auth/preferences",
+      "status": 200
+    },
+    {
+      "route": "/admin/security",
+      "path": "/api/bootstrap",
+      "status": 200
+    },
+    {
+      "route": "/admin/security",
+      "path": "/api/notifications",
+      "status": 200
+    },
+    {
+      "route": "/admin/security",
+      "path": "/api/notifications/preferences",
+      "status": 200
+    },
+    {
+      "route": "/admin/security",
+      "path": "/api/security/pentest-results",
+      "status": 501
+    },
+    {
+      "route": "/admin/security",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/admin/security",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -5443,57 +5054,17 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/audit-log",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/admin/audit-log",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/admin/audit-log",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/admin/audit-log",
       "path": "/api/auth/me",
       "status": 200
     },
     {
       "route": "/admin/audit-log",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/admin/audit-log",
-      "path": "/api/auth/preferences",
-      "status": 200
-    },
-    {
-      "route": "/admin/audit-log",
-      "path": "/api/version",
-      "status": 200
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
       "route": "/admin/audit-log",
       "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/admin/audit-log",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/admin/audit-log",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/admin/audit-log",
-      "path": "/api/bootstrap",
       "status": 200
     },
     {
@@ -5503,12 +5074,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/audit-log",
-      "path": "/api/notifications",
-      "status": 200
-    },
-    {
-      "route": "/admin/audit-log",
-      "path": "/api/notifications/preferences",
+      "path": "/api/auth/preferences",
       "status": 200
     },
     {
@@ -5518,98 +5084,133 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/audit-log",
-      "path": "/api/health",
-      "status": 200
-    },
-    {
-      "route": "/admin/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/admin/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/admin/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/admin/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-      "path": "/api/auth/me",
-      "status": 200
-    },
-    {
-      "route": "/admin/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/admin/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-      "path": "/api/auth/preferences",
-      "status": 200
-    },
-    {
-      "route": "/admin/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/admin/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/admin/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/admin/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/admin/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-      "path": "/api/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-      "status": 200
-    },
-    {
-      "route": "/admin/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
       "path": "/api/bootstrap",
       "status": 200
     },
     {
-      "route": "/admin/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
+      "route": "/admin/audit-log",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/admin/audit-log",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/admin/audit-log",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/admin/audit-log",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/admin/audit-log",
       "path": "/api/notifications/preferences",
       "status": 200
     },
     {
-      "route": "/admin/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
-      "path": "/api/notifications",
-      "status": 200
+      "route": "/admin/audit-log",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
-      "route": "/admin/support/tickets/39b953a2-a0e5-4161-b002-7ddbfcdf7aad",
+      "route": "/admin/audit-log",
       "path": "/api/health",
       "status": 200
     },
     {
-      "route": "/admin/support",
-      "path": "/api/version",
+      "route": "/admin/audit-log",
+      "path": "/api/health",
       "status": 200
     },
     {
-      "route": "/admin/support",
+      "route": "/admin/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
       "path": "/api/metrics/web-vitals",
       "status": 204
     },
     {
-      "route": "/admin/support",
+      "route": "/admin/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "path": "/api/auth/me",
+      "status": 200
+    },
+    {
+      "route": "/admin/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/admin/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/admin/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/admin/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/admin/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "path": "/api/auth/preferences",
+      "status": 200
+    },
+    {
+      "route": "/admin/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "path": "/api/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "status": 200
+    },
+    {
+      "route": "/admin/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "path": "/api/bootstrap",
+      "status": 200
+    },
+    {
+      "route": "/admin/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/admin/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
       "path": "/api/metrics/web-vitals",
       "status": 204
+    },
+    {
+      "route": "/admin/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "path": "/api/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "status": 200
+    },
+    {
+      "route": "/admin/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "path": "/api/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "status": 200
+    },
+    {
+      "route": "/admin/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "path": "/api/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "status": 200
+    },
+    {
+      "route": "/admin/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "path": "/api/notifications/preferences",
+      "status": 200
+    },
+    {
+      "route": "/admin/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/admin/support/tickets/b13b2984-480a-498e-9fc7-bf57aa356a61",
+      "path": "/api/health",
+      "status": 200
     },
     {
       "route": "/admin/support",
@@ -5618,28 +5219,8 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/support",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/admin/support",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/admin/support",
-      "path": "/api/auth/preferences",
-      "status": 200
-    },
-    {
-      "route": "/admin/support",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/admin/support",
-      "path": "/api/auth/heartbeat",
-      "status": 200
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
       "route": "/admin/support",
@@ -5658,8 +5239,58 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/support",
+      "path": "/api/auth/preferences",
+      "status": 200
+    },
+    {
+      "route": "/admin/support",
       "path": "/api/bootstrap",
       "status": 200
+    },
+    {
+      "route": "/admin/support",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/admin/support",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/admin/support",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/admin/support",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/admin/support",
+      "path": "/api/support/stats",
+      "status": 200
+    },
+    {
+      "route": "/admin/support",
+      "path": "/api/support/tickets/all",
+      "status": 200
+    },
+    {
+      "route": "/admin/support",
+      "path": "/api/support/tickets/all",
+      "status": 200
+    },
+    {
+      "route": "/admin/support",
+      "path": "/api/support/stats",
+      "status": 200
+    },
+    {
+      "route": "/admin/support",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
       "route": "/admin/support",
@@ -5668,7 +5299,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/support",
-      "path": "/api/notifications",
+      "path": "/api/support/tickets/all",
+      "status": 200
+    },
+    {
+      "route": "/admin/support",
+      "path": "/api/support/stats",
       "status": 200
     },
     {
@@ -5677,8 +5313,8 @@ Report generated: 2026-10-29T23:21:20.017Z
       "status": 200
     },
     {
-      "route": "/admin/kyc",
-      "path": "/api/version",
+      "route": "/admin/support",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -5693,8 +5329,8 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/kyc",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
+      "path": "/api/auth/refresh-token",
+      "status": 200
     },
     {
       "route": "/admin/kyc",
@@ -5703,32 +5339,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/kyc",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/admin/kyc",
-      "path": "/api/auth/preferences",
-      "status": 200
-    },
-    {
-      "route": "/admin/kyc",
       "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/admin/kyc",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/admin/kyc",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/admin/kyc",
-      "path": "/api/bootstrap",
       "status": 200
     },
     {
@@ -5738,12 +5349,37 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/kyc",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/admin/kyc",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/admin/kyc",
+      "path": "/api/bootstrap",
+      "status": 200
+    },
+    {
+      "route": "/admin/kyc",
+      "path": "/api/auth/preferences",
+      "status": 200
+    },
+    {
+      "route": "/admin/kyc",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/admin/kyc",
       "path": "/api/health",
       "status": 200
     },
     {
-      "route": "/admin/training",
-      "path": "/api/version",
+      "route": "/admin/kyc",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -5759,41 +5395,6 @@ Report generated: 2026-10-29T23:21:20.017Z
     {
       "route": "/admin/training",
       "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/admin/training",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/admin/training",
-      "path": "/api/auth/preferences",
-      "status": 200
-    },
-    {
-      "route": "/admin/training",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/admin/training",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/admin/training",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/admin/training",
-      "path": "/api/bootstrap",
-      "status": 200
-    },
-    {
-      "route": "/admin/training",
-      "path": "/api/notifications",
       "status": 200
     },
     {
@@ -5803,13 +5404,38 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/training",
-      "path": "/api/training/datasets",
+      "path": "/api/training/live/status",
       "status": 503
     },
     {
       "route": "/admin/training",
-      "path": "/api/notifications/preferences",
+      "path": "/api/training/candidates/internal",
+      "status": 503
+    },
+    {
+      "route": "/admin/training",
+      "path": "/api/generation/capabilities",
+      "status": 503
+    },
+    {
+      "route": "/admin/training",
+      "path": "/api/admin/maxcore/health",
+      "status": 503
+    },
+    {
+      "route": "/admin/training",
+      "path": "/api/admin/maxcore/readiness",
+      "status": 503
+    },
+    {
+      "route": "/admin/training",
+      "path": "/api/auth/heartbeat",
       "status": 200
+    },
+    {
+      "route": "/admin/training",
+      "path": "/api/admin/maxcore/warm/status",
+      "status": 503
     },
     {
       "route": "/admin/training",
@@ -5818,26 +5444,66 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/training",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
+      "path": "/api/training/datasets",
+      "status": 503
     },
     {
       "route": "/admin/training",
-      "path": "/api/health",
+      "path": "/api/auth/preferences",
       "status": 200
     },
     {
-      "route": "/admin/content-sampler",
-      "path": "/api/version",
+      "route": "/admin/training",
+      "path": "/api/bootstrap",
       "status": 200
     },
     {
-      "route": "/admin/content-sampler",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
+      "route": "/admin/training",
+      "path": "/api/auth/heartbeat",
+      "status": 200
     },
     {
-      "route": "/admin/content-sampler",
+      "route": "/admin/training",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/admin/training",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/admin/training",
+      "path": "/api/notifications",
+      "status": 200
+    },
+    {
+      "route": "/admin/training",
+      "path": "/api/notifications/preferences",
+      "status": 200
+    },
+    {
+      "route": "/admin/training",
+      "path": "/api/training/status",
+      "status": 503
+    },
+    {
+      "route": "/admin/training",
+      "path": "/api/training/live/status",
+      "status": 503
+    },
+    {
+      "route": "/admin/training",
+      "path": "/api/training/candidates/internal",
+      "status": 503
+    },
+    {
+      "route": "/admin/training",
+      "path": "/api/generation/capabilities",
+      "status": 503
+    },
+    {
+      "route": "/admin/training",
       "path": "/api/metrics/web-vitals",
       "status": 204
     },
@@ -5848,13 +5514,8 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/content-sampler",
-      "path": "/api/auth/heartbeat",
-      "status": 200
-    },
-    {
-      "route": "/admin/content-sampler",
-      "path": "/api/version",
-      "status": 200
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
       "route": "/admin/content-sampler",
@@ -5868,7 +5529,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/content-sampler",
-      "path": "/api/auth/refresh-token",
+      "path": "/api/bootstrap",
       "status": 200
     },
     {
@@ -5878,12 +5539,27 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/content-sampler",
-      "path": "/api/bootstrap",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
       "route": "/admin/content-sampler",
-      "path": "/api/notifications",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/admin/content-sampler",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/admin/content-sampler",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/admin/content-sampler",
+      "path": "/api/admin/content-sampler/summary",
       "status": 200
     },
     {
@@ -5893,23 +5569,13 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/content-sampler",
-      "path": "/api/admin/content-sampler/summary",
+      "path": "/api/health",
       "status": 200
     },
     {
       "route": "/admin/content-sampler",
       "path": "/api/health",
       "status": 200
-    },
-    {
-      "route": "/admin/dashboard",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/admin/dashboard",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
     },
     {
       "route": "/admin/dashboard",
@@ -5928,6 +5594,31 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/dashboard",
+      "path": "/api/awareness/unified/admin/source-status",
+      "status": 503
+    },
+    {
+      "route": "/admin/dashboard",
+      "path": "/api/maxcore/cognitive/status",
+      "status": 503
+    },
+    {
+      "route": "/admin/dashboard",
+      "path": "/api/maxcore/cognitive/expansion/status",
+      "status": 200
+    },
+    {
+      "route": "/admin/dashboard",
+      "path": "/api/maxcore/cognitive/organization",
+      "status": 200
+    },
+    {
+      "route": "/admin/dashboard",
+      "path": "/api/maxcore/cognitive/tools/catalog",
+      "status": 200
+    },
+    {
+      "route": "/admin/dashboard",
       "path": "/api/auth/heartbeat",
       "status": 200
     },
@@ -5938,7 +5629,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/dashboard",
-      "path": "/api/version",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -5948,13 +5639,23 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/dashboard",
-      "path": "/api/bootstrap",
+      "path": "/api/admin/users",
       "status": 200
     },
     {
       "route": "/admin/dashboard",
       "path": "/api/auth/refresh-token",
       "status": 200
+    },
+    {
+      "route": "/admin/dashboard",
+      "path": "/api/bootstrap",
+      "status": 200
+    },
+    {
+      "route": "/admin/dashboard",
+      "path": "/api/awareness/unified/admin/source-status",
+      "status": 503
     },
     {
       "route": "/admin/dashboard",
@@ -5973,7 +5674,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/dashboard",
-      "path": "/api/admin/analytics",
+      "path": "/api/testing/results",
       "status": 200
     },
     {
@@ -5983,12 +5684,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/dashboard",
-      "path": "/api/testing/results",
-      "status": 200
-    },
-    {
-      "route": "/admin/dashboard",
-      "path": "/api/admin/activity",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -5998,23 +5694,18 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/dashboard",
-      "path": "/api/admin/system-health",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/admin/dashboard",
+      "path": "/api/admin/analytics",
       "status": 200
     },
     {
       "route": "/admin/dashboard",
-      "path": "/api/admin/users",
+      "path": "/api/admin/activity",
       "status": 200
-    },
-    {
-      "route": "/admin/beat-money-loop",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/admin/beat-money-loop",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
     },
     {
       "route": "/admin/beat-money-loop",
@@ -6028,12 +5719,12 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/beat-money-loop",
-      "path": "/api/auth/heartbeat",
+      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
       "route": "/admin/beat-money-loop",
-      "path": "/api/auth/refresh-token",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -6043,17 +5734,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/beat-money-loop",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/admin/beat-money-loop",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/admin/beat-money-loop",
-      "path": "/api/auth/heartbeat",
+      "path": "/api/admin/users",
       "status": 200
     },
     {
@@ -6063,12 +5744,17 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/beat-money-loop",
-      "path": "/api/notifications/preferences",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
       "route": "/admin/beat-money-loop",
-      "path": "/api/notifications",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/admin/beat-money-loop",
+      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
@@ -6078,6 +5764,11 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/beat-money-loop",
+      "path": "/api/notifications/preferences",
+      "status": 200
+    },
+    {
+      "route": "/admin/beat-money-loop",
       "path": "/api/admin/metrics",
       "status": 200
     },
@@ -6098,6 +5789,11 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/beat-money-loop",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/admin/beat-money-loop",
       "path": "/api/admin/activity",
       "status": 200
     },
@@ -6113,18 +5809,8 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/beat-money-loop",
-      "path": "/api/admin/users",
+      "path": "/api/health",
       "status": 200
-    },
-    {
-      "route": "/admin",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/admin",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
     },
     {
       "route": "/admin",
@@ -6138,12 +5824,32 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin",
+      "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/admin",
+      "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/admin",
+      "path": "/api/dns/resolver/status",
+      "status": 200
+    },
+    {
+      "route": "/admin",
       "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
       "route": "/admin",
       "path": "/api/auth/heartbeat",
+      "status": 200
+    },
+    {
+      "route": "/admin",
+      "path": "/api/auth/refresh-token",
       "status": 200
     },
     {
@@ -6153,27 +5859,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/admin",
       "path": "/api/bootstrap",
-      "status": 200
-    },
-    {
-      "route": "/admin",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/admin",
-      "path": "/api/auth/refresh-token",
-      "status": 200
-    },
-    {
-      "route": "/admin",
-      "path": "/api/admin/analytics",
       "status": 200
     },
     {
@@ -6183,7 +5869,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin",
-      "path": "/api/dns/resolver/status",
+      "path": "/api/admin/analytics",
       "status": 200
     },
     {
@@ -6208,58 +5894,18 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin",
-      "path": "/api/health",
-      "status": 200
-    },
-    {
-      "route": "/admin/autonomy",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/admin/autonomy",
       "path": "/api/metrics/web-vitals",
-      "status": 429,
-      "retryAfter": "60"
+      "status": 204
     },
     {
-      "route": "/admin/autonomy",
-      "path": "/api/auth/me",
-      "status": 429,
-      "retryAfter": "60"
-    },
-    {
-      "route": "/admin/autonomy",
-      "path": "/api/metrics/web-vitals",
-      "status": 429,
-      "retryAfter": "60"
-    },
-    {
-      "route": "/admin/autonomy",
+      "route": "/admin",
       "path": "/api/health",
       "status": 200
     },
     {
-      "route": "/admin/autonomy",
-      "path": "/api/kill-switch/status",
-      "status": 429,
-      "retryAfter": "60"
-    },
-    {
-      "route": "/admin/autonomy",
-      "path": "/api/auth/logout",
-      "status": 429,
-      "retryAfter": "60"
-    },
-    {
-      "route": "/admin/autonomy",
+      "route": "/admin",
       "path": "/api/health",
       "status": 200
-    },
-    {
-      "route": "/admin/autonomy",
-      "path": "/api/kill-switch/status",
-      "status": 403
     },
     {
       "route": "/admin/autonomy",
@@ -6268,8 +5914,8 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/autonomy",
-      "path": "/api/version",
-      "status": 200
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
       "route": "/admin/autonomy",
@@ -6289,6 +5935,11 @@ Report generated: 2026-10-29T23:21:20.017Z
     {
       "route": "/admin/autonomy",
       "path": "/api/auth/refresh-token",
+      "status": 200
+    },
+    {
+      "route": "/admin/autonomy",
+      "path": "/api/auth/heartbeat",
       "status": 200
     },
     {
@@ -6298,48 +5949,93 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/admin/autonomy",
-      "path": "/api/health",
-      "status": 200
-    },
-    {
-      "route": "/admin/autonomy",
-      "path": "/api/auth/onboarding-status",
-      "status": 200
-    },
-    {
-      "route": "/admin/autonomy",
-      "path": "/api/dashboard/comprehensive",
-      "status": 200
-    },
-    {
-      "route": "/admin/autonomy",
       "path": "/api/bootstrap",
       "status": 200
     },
     {
       "route": "/admin/autonomy",
-      "path": "/api/projects",
+      "path": "/api/notifications",
       "status": 200
     },
     {
       "route": "/admin/autonomy",
-      "path": "/api/studio/projects",
+      "path": "/api/auto-updates/upgrades",
       "status": 200
     },
     {
       "route": "/admin/autonomy",
-      "path": "/api/ai/insights",
+      "path": "/api/notifications/preferences",
+      "status": 200
+    },
+    {
+      "route": "/admin/autonomy",
+      "path": "/api/auto-updates/changes",
+      "status": 200
+    },
+    {
+      "route": "/admin/autonomy",
+      "path": "/api/auto-updates/status",
+      "status": 200
+    },
+    {
+      "route": "/admin/autonomy",
+      "path": "/api/security/metrics",
+      "status": 200
+    },
+    {
+      "route": "/admin/autonomy",
+      "path": "/api/security/threats",
+      "status": 200
+    },
+    {
+      "route": "/admin/autonomy",
+      "path": "/api/auto/social/status",
+      "status": 200
+    },
+    {
+      "route": "/admin/autonomy",
+      "path": "/api/autopilot/status",
       "status": 503
     },
     {
       "route": "/admin/autonomy",
-      "path": "/api/projects",
+      "path": "/api/admin/platform-fixer/status",
       "status": 200
     },
     {
       "route": "/admin/autonomy",
-      "path": "/api/analytics/dashboard",
+      "path": "/api/admin/chain-fixer/status",
       "status": 200
+    },
+    {
+      "route": "/admin/autonomy",
+      "path": "/api/security/self-healing/status",
+      "status": 200
+    },
+    {
+      "route": "/admin/autonomy",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/admin/autonomy",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/admin/autonomy",
+      "path": "/api/kill-switch/status",
+      "status": 200
+    },
+    {
+      "route": "/admin/autonomy",
+      "path": "/api/security/self-healing/metrics",
+      "status": 200
+    },
+    {
+      "route": "/admin/autonomy",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
       "route": "/admin/autonomy",
@@ -6353,18 +6049,13 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/",
-      "path": "/api/version",
+      "path": "/api/auth/me",
       "status": 200
     },
     {
       "route": "/",
       "path": "/api/metrics/web-vitals",
       "status": 204
-    },
-    {
-      "route": "/",
-      "path": "/api/auth/me",
-      "status": 200
     },
     {
       "route": "/",
@@ -6378,26 +6069,6 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/",
-      "path": "/api/auth/me",
-      "status": 200
-    },
-    {
-      "route": "/login",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/login",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/login",
-      "path": "/api/auth/me",
-      "status": 200
-    },
-    {
-      "route": "/login",
       "path": "/api/health",
       "status": 200
     },
@@ -6412,8 +6083,23 @@ Report generated: 2026-10-29T23:21:20.017Z
       "status": 204
     },
     {
-      "route": "/forgot-password",
-      "path": "/api/version",
+      "route": "/login",
+      "path": "/api/auth/public-policy",
+      "status": 200
+    },
+    {
+      "route": "/login",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/login",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/login",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -6423,12 +6109,17 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/forgot-password",
+      "path": "/api/auth/me",
+      "status": 200
+    },
+    {
+      "route": "/forgot-password",
       "path": "/api/metrics/web-vitals",
       "status": 204
     },
     {
       "route": "/forgot-password",
-      "path": "/api/auth/me",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -6438,7 +6129,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/reset-password",
-      "path": "/api/version",
+      "path": "/api/auth/me",
       "status": 200
     },
     {
@@ -6453,7 +6144,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/reset-password",
-      "path": "/api/auth/me",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -6463,23 +6154,18 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/register",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/register",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/register",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/register",
       "path": "/api/auth/me",
       "status": 200
+    },
+    {
+      "route": "/register",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/register",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
       "route": "/register",
@@ -6488,12 +6174,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/register",
-      "path": "/api/auth/me",
-      "status": 200
-    },
-    {
-      "route": "/register/payment/monthly",
-      "path": "/api/version",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -6518,12 +6199,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/register/payment/monthly",
-      "path": "/api/auth/me",
-      "status": 200
-    },
-    {
-      "route": "/register/success",
-      "path": "/api/version",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -6548,31 +6224,6 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/register/success",
-      "path": "/api/auth/me",
-      "status": 200
-    },
-    {
-      "route": "/desktop-app",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/desktop-app",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/desktop-app",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/desktop-app",
-      "path": "/api/auth/me",
-      "status": 200
-    },
-    {
-      "route": "/desktop-app",
       "path": "/api/health",
       "status": 200
     },
@@ -6582,9 +6233,29 @@ Report generated: 2026-10-29T23:21:20.017Z
       "status": 200
     },
     {
-      "route": "/marketplace/beat/page80-missing",
-      "path": "/api/version",
+      "route": "/desktop-app",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/desktop-app",
+      "path": "/api/health",
       "status": 200
+    },
+    {
+      "route": "/desktop-app",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/desktop-app",
+      "path": "/api/auth/public-policy",
+      "status": 200
+    },
+    {
+      "route": "/desktop-app",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
       "route": "/marketplace/beat/page80-missing",
@@ -6594,16 +6265,6 @@ Report generated: 2026-10-29T23:21:20.017Z
     {
       "route": "/marketplace/beat/page80-missing",
       "path": "/api/auth/me",
-      "status": 200
-    },
-    {
-      "route": "/marketplace/beat/page80-missing",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/marketplace/beat/page80-missing",
-      "path": "/api/health",
       "status": 200
     },
     {
@@ -6622,39 +6283,14 @@ Report generated: 2026-10-29T23:21:20.017Z
       "status": 200
     },
     {
-      "route": "/marketplace/beat/page80-missing",
-      "path": "/api/auth/me",
-      "status": 200
-    },
-    {
       "route": "/marketplace/producer/page80-missing",
-      "path": "/api/version",
+      "path": "/api/auth/me",
       "status": 200
     },
     {
       "route": "/marketplace/producer/page80-missing",
       "path": "/api/metrics/web-vitals",
       "status": 204
-    },
-    {
-      "route": "/marketplace/producer/page80-missing",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/marketplace/producer/page80-missing",
-      "path": "/api/auth/me",
-      "status": 200
-    },
-    {
-      "route": "/marketplace/producer/page80-missing",
-      "path": "/api/health",
-      "status": 200
-    },
-    {
-      "route": "/marketplace/producer/page80-missing",
-      "path": "/api/auth/me",
-      "status": 200
     },
     {
       "route": "/marketplace/producer/page80-missing",
@@ -6672,8 +6308,23 @@ Report generated: 2026-10-29T23:21:20.017Z
       "status": 200
     },
     {
+      "route": "/marketplace/producer/page80-missing",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/marketplace/producer/page80-missing",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/marketplace/producer/page80-missing",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
       "route": "/pricing",
-      "path": "/api/version",
+      "path": "/api/auth/me",
       "status": 200
     },
     {
@@ -6688,7 +6339,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/pricing",
-      "path": "/api/auth/me",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -6698,8 +6349,13 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/features",
-      "path": "/api/version",
+      "path": "/api/auth/me",
       "status": 200
+    },
+    {
+      "route": "/features",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
       "route": "/features",
@@ -6708,12 +6364,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/features",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/features",
-      "path": "/api/auth/me",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -6723,11 +6374,6 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/documentation",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/documentation",
       "path": "/api/metrics/web-vitals",
       "status": 204
     },
@@ -6747,14 +6393,9 @@ Report generated: 2026-10-29T23:21:20.017Z
       "status": 200
     },
     {
-      "route": "/about",
-      "path": "/api/version",
+      "route": "/documentation",
+      "path": "/api/health",
       "status": 200
-    },
-    {
-      "route": "/about",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
     },
     {
       "route": "/about",
@@ -6768,12 +6409,22 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/about",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/about",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/about",
       "path": "/api/health",
       "status": 200
     },
     {
       "route": "/blog",
-      "path": "/api/version",
+      "path": "/api/auth/me",
       "status": 200
     },
     {
@@ -6788,7 +6439,7 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/blog",
-      "path": "/api/auth/me",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -6798,8 +6449,13 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/blog/welcome-to-max-booster",
-      "path": "/api/version",
+      "path": "/api/auth/me",
       "status": 200
+    },
+    {
+      "route": "/blog/welcome-to-max-booster",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     },
     {
       "route": "/blog/welcome-to-max-booster",
@@ -6808,28 +6464,13 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/blog/welcome-to-max-booster",
-      "path": "/api/auth/me",
-      "status": 200
-    },
-    {
-      "route": "/blog/welcome-to-max-booster",
       "path": "/api/health",
       "status": 200
     },
     {
       "route": "/blog/welcome-to-max-booster",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/solo-founder-story",
-      "path": "/api/version",
+      "path": "/api/health",
       "status": 200
-    },
-    {
-      "route": "/solo-founder-story",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
     },
     {
       "route": "/solo-founder-story",
@@ -6843,12 +6484,17 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/solo-founder-story",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/solo-founder-story",
       "path": "/api/health",
       "status": 200
     },
     {
-      "route": "/security",
-      "path": "/api/version",
+      "route": "/solo-founder-story",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -6872,19 +6518,9 @@ Report generated: 2026-10-29T23:21:20.017Z
       "status": 200
     },
     {
-      "route": "/dmca",
-      "path": "/api/version",
+      "route": "/security",
+      "path": "/api/health",
       "status": 200
-    },
-    {
-      "route": "/dmca",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/dmca",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
     },
     {
       "route": "/dmca",
@@ -6893,18 +6529,23 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/dmca",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/dmca",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/dmca",
       "path": "/api/health",
       "status": 200
     },
     {
-      "route": "/terms",
-      "path": "/api/version",
+      "route": "/dmca",
+      "path": "/api/health",
       "status": 200
-    },
-    {
-      "route": "/terms",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
     },
     {
       "route": "/terms",
@@ -6918,23 +6559,18 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/terms",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/terms",
       "path": "/api/health",
       "status": 200
     },
     {
-      "route": "/privacy",
-      "path": "/api/version",
+      "route": "/terms",
+      "path": "/api/health",
       "status": 200
-    },
-    {
-      "route": "/privacy",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/privacy",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
     },
     {
       "route": "/privacy",
@@ -6943,23 +6579,23 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/privacy",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/privacy",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/privacy",
       "path": "/api/health",
       "status": 200
     },
     {
-      "route": "/help",
-      "path": "/api/version",
+      "route": "/privacy",
+      "path": "/api/health",
       "status": 200
-    },
-    {
-      "route": "/help",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/help",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
     },
     {
       "route": "/help",
@@ -6968,112 +6604,122 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/help",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/help",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/help",
       "path": "/api/health",
       "status": 200
     },
     {
-      "route": "/storefront/page80-store-b74451bfc91c",
-      "path": "/api/version",
+      "route": "/help",
+      "path": "/api/health",
       "status": 200
     },
     {
-      "route": "/storefront/page80-store-b74451bfc91c",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/storefront/page80-store-b74451bfc91c",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/storefront/page80-store-b74451bfc91c",
+      "route": "/storefront/page80-store-20d25eea91b5",
       "path": "/api/auth/me",
       "status": 200
     },
     {
-      "route": "/storefront/page80-store-b74451bfc91c",
+      "route": "/storefront/page80-store-20d25eea91b5",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/storefront/page80-store-20d25eea91b5",
+      "path": "/api/storefront/public/page80-store-20d25eea91b5",
+      "status": 200
+    },
+    {
+      "route": "/storefront/page80-store-20d25eea91b5",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/storefront/page80-store-20d25eea91b5",
+      "path": "/api/storefront/8d24b307-2c31-4f04-8d52-5311408e5dc3/membership-tiers/public",
+      "status": 200
+    },
+    {
+      "route": "/storefront/page80-store-20d25eea91b5",
+      "path": "/api/storefront/8d24b307-2c31-4f04-8d52-5311408e5dc3/listings",
+      "status": 200
+    },
+    {
+      "route": "/storefront/page80-store-20d25eea91b5",
+      "path": "/api/storefront/8d24b307-2c31-4f04-8d52-5311408e5dc3/social",
+      "status": 200
+    },
+    {
+      "route": "/storefront/page80-store-20d25eea91b5",
+      "path": "/api/storefront/8d24b307-2c31-4f04-8d52-5311408e5dc3/bogo-promotions",
+      "status": 200
+    },
+    {
+      "route": "/storefront/page80-store-20d25eea91b5",
       "path": "/api/health",
       "status": 200
     },
     {
-      "route": "/storefront/page80-store-b74451bfc91c",
-      "path": "/api/storefront/public/page80-store-b74451bfc91c",
+      "route": "/storefront/page80-store-20d25eea91b5",
+      "path": "/api/health",
       "status": 200
     },
     {
-      "route": "/storefront/page80-store-b74451bfc91c",
-      "path": "/api/storefront/2fbbf1ba-9216-4d69-b498-c86ae2c6225a/membership-tiers/public",
-      "status": 200
-    },
-    {
-      "route": "/storefront/page80-store-b74451bfc91c",
-      "path": "/api/storefront/2fbbf1ba-9216-4d69-b498-c86ae2c6225a/social",
-      "status": 200
-    },
-    {
-      "route": "/storefront/page80-store-b74451bfc91c",
-      "path": "/api/storefront/2fbbf1ba-9216-4d69-b498-c86ae2c6225a/listings",
-      "status": 200
-    },
-    {
-      "route": "/storefront/page80-store-b74451bfc91c",
-      "path": "/api/storefront/2fbbf1ba-9216-4d69-b498-c86ae2c6225a/bogo-promotions",
-      "status": 200
-    },
-    {
-      "route": "/store/page80-store-b74451bfc91c",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/store/page80-store-b74451bfc91c",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/store/page80-store-b74451bfc91c",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/store/page80-store-b74451bfc91c",
+      "route": "/store/page80-store-20d25eea91b5",
       "path": "/api/auth/me",
       "status": 200
     },
     {
-      "route": "/store/page80-store-b74451bfc91c",
+      "route": "/store/page80-store-20d25eea91b5",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/store/page80-store-20d25eea91b5",
+      "path": "/api/storefront/public/page80-store-20d25eea91b5",
+      "status": 200
+    },
+    {
+      "route": "/store/page80-store-20d25eea91b5",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/store/page80-store-20d25eea91b5",
+      "path": "/api/storefront/8d24b307-2c31-4f04-8d52-5311408e5dc3/membership-tiers/public",
+      "status": 200
+    },
+    {
+      "route": "/store/page80-store-20d25eea91b5",
+      "path": "/api/storefront/8d24b307-2c31-4f04-8d52-5311408e5dc3/listings",
+      "status": 200
+    },
+    {
+      "route": "/store/page80-store-20d25eea91b5",
+      "path": "/api/storefront/8d24b307-2c31-4f04-8d52-5311408e5dc3/bogo-promotions",
+      "status": 200
+    },
+    {
+      "route": "/store/page80-store-20d25eea91b5",
+      "path": "/api/storefront/8d24b307-2c31-4f04-8d52-5311408e5dc3/social",
+      "status": 200
+    },
+    {
+      "route": "/store/page80-store-20d25eea91b5",
       "path": "/api/health",
       "status": 200
     },
     {
-      "route": "/store/page80-store-b74451bfc91c",
-      "path": "/api/storefront/public/page80-store-b74451bfc91c",
-      "status": 200
-    },
-    {
-      "route": "/store/page80-store-b74451bfc91c",
-      "path": "/api/storefront/2fbbf1ba-9216-4d69-b498-c86ae2c6225a/membership-tiers/public",
-      "status": 200
-    },
-    {
-      "route": "/store/page80-store-b74451bfc91c",
-      "path": "/api/storefront/2fbbf1ba-9216-4d69-b498-c86ae2c6225a/listings",
-      "status": 200
-    },
-    {
-      "route": "/store/page80-store-b74451bfc91c",
-      "path": "/api/storefront/2fbbf1ba-9216-4d69-b498-c86ae2c6225a/bogo-promotions",
-      "status": 200
-    },
-    {
-      "route": "/store/page80-store-b74451bfc91c",
-      "path": "/api/storefront/2fbbf1ba-9216-4d69-b498-c86ae2c6225a/social",
-      "status": 200
-    },
-    {
-      "route": "/s/page80-missing",
-      "path": "/api/version",
+      "route": "/store/page80-store-20d25eea91b5",
+      "path": "/api/health",
       "status": 200
     },
     {
@@ -7088,78 +6734,73 @@ Report generated: 2026-10-29T23:21:20.017Z
     },
     {
       "route": "/s/page80-missing",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/s/page80-missing",
       "path": "/api/auth/me",
       "status": 200
     },
     {
       "route": "/s/page80-missing",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/s/page80-missing",
       "path": "/api/health",
       "status": 200
     },
     {
-      "route": "/epk/acceptance-9b162c60a45e464d",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/epk/acceptance-9b162c60a45e464d",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/epk/acceptance-9b162c60a45e464d",
-      "path": "/api/auth/me",
-      "status": 200
-    },
-    {
-      "route": "/epk/acceptance-9b162c60a45e464d",
-      "path": "/api/metrics/web-vitals",
-      "status": 204
-    },
-    {
-      "route": "/epk/acceptance-9b162c60a45e464d",
+      "route": "/s/page80-missing",
       "path": "/api/health",
       "status": 200
     },
     {
-      "route": "/epk/acceptance-9b162c60a45e464d",
-      "path": "/api/press-kit/public/acceptance-9b162c60a45e464d",
-      "status": 200
-    },
-    {
-      "route": "/epk/acceptance-9b162c60a45e464d",
-      "path": "/api/version",
-      "status": 200
-    },
-    {
-      "route": "/epk/acceptance-9b162c60a45e464d",
+      "route": "/epk/acceptance-7f4d32f0f190e1cf",
       "path": "/api/metrics/web-vitals",
       "status": 204
     },
     {
-      "route": "/epk/acceptance-9b162c60a45e464d",
+      "route": "/epk/acceptance-7f4d32f0f190e1cf",
       "path": "/api/auth/me",
       "status": 200
     },
     {
-      "route": "/epk/acceptance-9b162c60a45e464d",
+      "route": "/epk/acceptance-7f4d32f0f190e1cf",
+      "path": "/api/press-kit/public/acceptance-7f4d32f0f190e1cf",
+      "status": 200
+    },
+    {
+      "route": "/epk/acceptance-7f4d32f0f190e1cf",
       "path": "/api/metrics/web-vitals",
       "status": 204
     },
     {
-      "route": "/epk/acceptance-9b162c60a45e464d",
+      "route": "/epk/acceptance-7f4d32f0f190e1cf",
       "path": "/api/health",
       "status": 200
     },
     {
-      "route": "/epk/acceptance-9b162c60a45e464d",
+      "route": "/epk/acceptance-7f4d32f0f190e1cf",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "route": "/epk/acceptance-7f4d32f0f190e1cf",
       "path": "/api/auth/me",
       "status": 200
+    },
+    {
+      "route": "/epk/acceptance-7f4d32f0f190e1cf",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
+    },
+    {
+      "route": "/epk/acceptance-7f4d32f0f190e1cf",
+      "path": "/api/auth/public-policy",
+      "status": 200
+    },
+    {
+      "route": "/epk/acceptance-7f4d32f0f190e1cf",
+      "path": "/api/metrics/web-vitals",
+      "status": 204
     }
   ],
   "lastReadinessObservation": {

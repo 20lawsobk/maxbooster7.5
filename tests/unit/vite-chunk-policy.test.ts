@@ -31,9 +31,24 @@ describe("production client chunk classification", () => {
     expect(
       classifyClientChunk("/app/node_modules/@sentry/react/build/esm/index.js"),
     ).toBe("vendor-telemetry");
-    expect(classifyClientChunk("/app/node_modules/react/index.js")).toBe(
-      "vendor-react",
-    );
+    expect(classifyClientChunk("/app/node_modules/react/index.js")).toBeNull();
+    expect(
+      classifyClientChunk("/app/node_modules/react-dom/client.js"),
+    ).toBeNull();
+    expect(
+      classifyClientChunk(
+        "/app/node_modules/@tanstack/react-query/build/index.js",
+      ),
+    ).toBeNull();
+    expect(
+      classifyClientChunk("/app/node_modules/wouter/esm/index.js"),
+    ).toBeNull();
+    expect(
+      classifyClientChunk("/app/node_modules/react-i18next/dist/es/index.js"),
+    ).toBeNull();
+    expect(
+      classifyClientChunk("/app/node_modules/zustand/esm/index.mjs"),
+    ).toBeNull();
     expect(classifyClientChunk("/app/client/src/studio/StudioPage.tsx")).toBe(
       "studio",
     );

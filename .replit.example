@@ -1,7 +1,7 @@
 # Public configuration template; keep credentials in Replit Secrets.
 # Development and deployment share the repository entrypoints.
 entrypoint = "server/index.ts"
-modules = ["python-3.11", "nodejs-24"]
+modules = ["web", "nodejs-24", "python-3.12"]
 run = "npm run dev"
 
 [gitHubImport]

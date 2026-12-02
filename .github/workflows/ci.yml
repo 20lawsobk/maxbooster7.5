@@ -86,12 +86,12 @@ jobs:
       - name: Install pinned pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 10.12.4
+          version: 10.26.1
           run_install: false
 
       - name: Reconcile locked MaxCore and PDIM dependencies
         run: |
-          test "$(cd external/maxcore && pnpm --version)" = "10.12.4"
+          test "$(cd external/maxcore && pnpm --version)" = "10.26.1"
           node scripts/reconcile-nested-dependencies.mjs --apply --online
 
       - name: Prepare private PostgreSQL fixture binaries
@@ -151,11 +151,11 @@ jobs:
       - name: Install pinned pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 10.12.4
+          version: 10.26.1
           run_install: false
 
       - name: Verify pinned pnpm
-        run: test "$(cd external/maxcore && pnpm --version)" = "10.12.4"
+        run: test "$(cd external/maxcore && pnpm --version)" = "10.26.1"
 
       - name: Install dependencies
         run: npm ci --no-audit --no-fund --legacy-peer-deps
@@ -170,7 +170,7 @@ jobs:
 
       - name: Reconcile independent runtime dependencies
         run: |
-          test "$(cd external/maxcore && pnpm --version)" = "10.12.4"
+          test "$(cd external/maxcore && pnpm --version)" = "10.26.1"
           node scripts/reconcile-nested-dependencies.mjs --apply --online
           npm ci --prefix dns-os --ignore-scripts --no-audit --no-fund
           npm ci --prefix tls-proxy --ignore-scripts --no-audit --no-fund
@@ -309,12 +309,12 @@ jobs:
       - name: Install pinned pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 10.12.4
+          version: 10.26.1
           run_install: false
 
       - name: Reconcile locked MaxCore and PDIM dependencies
         run: |
-          test "$(cd external/maxcore && pnpm --version)" = "10.12.4"
+          test "$(cd external/maxcore && pnpm --version)" = "10.26.1"
           node scripts/reconcile-nested-dependencies.mjs --apply --online
 
       - name: Ensure capsule codec

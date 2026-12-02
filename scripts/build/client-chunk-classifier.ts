@@ -32,15 +32,6 @@ export function classifyClientChunk(id: string): string | null {
   }
 
   if (
-    moduleId.includes("/node_modules/zustand/") ||
-    moduleId.includes("/node_modules/i18next/") ||
-    moduleId.includes("/node_modules/react-i18next/") ||
-    moduleId.includes("/node_modules/immer/")
-  ) {
-    return "vendor-state";
-  }
-
-  if (
     moduleId.includes("/node_modules/recharts/") ||
     /\/node_modules\/d3-[^/]+\//.test(moduleId) ||
     moduleId.includes("/node_modules/victory")
@@ -83,16 +74,9 @@ export function classifyClientChunk(id: string): string | null {
     return "vendor-utils";
   }
 
-  if (
-    moduleId.includes("/node_modules/react/") ||
-    moduleId.includes("/node_modules/react-dom/") ||
-    moduleId.includes("/node_modules/scheduler/") ||
-    moduleId.includes("/node_modules/@tanstack/react-query/") ||
-    moduleId.includes("/node_modules/wouter/") ||
-    moduleId.includes("/node_modules/use-sync-external-store/")
-  ) {
-    return "vendor-react";
-  }
-
+  // Keep React/query/router/state modules under Rolldown's automatic
+  // splitting. Forcing those shared modules into named vendor chunks can make
+  // a vendor chunk depend on the application entry while the entry imports
+  // that chunk; the cycle leaves CommonJS exports uninitialized during login.
   return null;
 }

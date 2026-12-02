@@ -511,7 +511,7 @@ async function runBrowserJourney(email, password, expectedUserId, browserEnv) {
     evidence.browser = { engine: "Chromium CDP", hydrated, screenshot: screenshotEvidence };
     if (!hydrated) {
       const diagnosis = await evaluate(`({href:location.href,title:document.title,text:(document.body?.innerText||'').slice(0,160),scripts:[...document.scripts].map(s=>s.src).slice(0,4)})`);
-      throw new Error(`login page did not hydrate: ${JSON.stringify(diagnosis)}`);
+      throw new Error(`login page did not hydrate: ${JSON.stringify({ ...diagnosis, browserErrors: browserErrors.slice(0, 8) })}`);
     }
 
     await new Promise(resolveWait => setTimeout(resolveWait, 500));

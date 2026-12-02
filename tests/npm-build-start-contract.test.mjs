@@ -3,10 +3,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
 import vm from "node:vm";
 import http from "node:http";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { transformSync } from "esbuild";
 import { validateBuild, writeBuildContract, readBuildInputs } from "../scripts/start-production.mjs";
 
@@ -21,10 +22,53 @@ test("Replit preview runs the documented development workflow while deployment s
   const repl = fs.readFileSync(".replit", "utf8");
   const deploymentDocs = fs.readFileSync("docs/DEPLOYMENT.md", "utf8");
   assert.match(repl, /^run = "npm run dev"$/m);
-  assert.match(repl, /modules = \["nodejs-24", "python-3\.12", "dotnet-10\.0"\]/);
+  assert.match(repl, /modules = \["web", "nodejs-24", "python-3\.12"\]/);
+  assert.match(repl, /^runButton = "Start application"$/m);
+  assert.doesNotMatch(repl, /name = "Project"/);
   assert.match(repl, /name = "Start application"[\s\S]*?args = "npm run dev"[\s\S]*?waitForPort = 5000/);
+  assert.match(repl, /name = "Max Booster production build verification"[\s\S]*?npm ci --ignore-scripts[\s\S]*?npm ci --prefix dns-os --ignore-scripts --no-audit --no-fund[\s\S]*?npm ci --prefix tls-proxy --ignore-scripts --no-audit --no-fund[\s\S]*?pnpm install --frozen-lockfile --ignore-scripts[\s\S]*?bash script\/sync-subsystem-dependencies\.sh/);
   assert.match(repl, /\[deployment\][\s\S]*?run = \["npm", "run", "deployment:start"\]/);
   assert.match(deploymentDocs, /configured Node 24 runtime/);
+});
+
+test("production bootstrap packages the production port map, not the editor profile", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "production-port-map-"));
+  try {
+    const write = (relative, content) => {
+      const target = path.join(root, relative);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, content);
+    };
+    const productionMap = [
+      "# production map",
+      "[[ports]]",
+      "localPort = 53",
+      "exposeLocalhost = false",
+      "",
+      "[[ports]]",
+      "localPort = 5000",
+      "externalPort = 80",
+      "",
+    ].join("\n");
+    write(".replit", "[[ports]]\nlocalPort = 1053\n\n[[ports]]\nlocalPort = 5000\nexternalPort = 80\n");
+    write("scripts/deployment/ports.replit", productionMap);
+    write("scripts/port-contract.sh", "#!/bin/sh\n");
+    write("scripts/boot-stub-server.mjs", "export {};\n");
+    write("script/deployment/image-size-gate.sh", "#!/bin/sh\n");
+    write("scripts/check-port-contract.ts", "export const fixture = true;\n");
+
+    const entry = path.resolve("script/lib/serverBundles.ts");
+    const script = `const { buildDeploymentBootstrap } = await import(${JSON.stringify(pathToFileURL(entry).href)}); await buildDeploymentBootstrap(${JSON.stringify(root)}, ${JSON.stringify(path.join(root, "dist"))});`;
+    const result = spawnSync(process.execPath, ["--import", "tsx", "--input-type=module", "-e", script], {
+      cwd: process.cwd(),
+      encoding: "utf8",
+      timeout: 20_000,
+    });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(fs.readFileSync(path.join(root, "dist/deployment/ports.replit"), "utf8"), productionMap);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test("development startup launches the app before repository completion analysis", () => {
@@ -104,22 +148,22 @@ test("release CI preserves PostgreSQL fixtures, builds through npm, and validate
   const unitJob = ci.slice(testStart, buildStart);
   const buildJob = ci.slice(buildStart, integrationStart);
   const integrationJob = ci.slice(integrationStart, summaryStart);
-  assert.match(unitJob, /uses: pnpm\/action-setup@v4[\s\S]*?version: 10\.12\.4\s+run_install: false/);
+  assert.match(unitJob, /uses: pnpm\/action-setup@v4[\s\S]*?version: 10\.26\.1\s+run_install: false/);
   assert.match(unitJob, /Reconcile locked MaxCore and PDIM dependencies[\s\S]*?scripts\/reconcile-nested-dependencies\.mjs --apply --online/);
   const nix = fs.readFileSync("replit.nix", "utf8");
   const subsystemSync = fs.readFileSync("script/sync-subsystem-dependencies.sh", "utf8");
   assert.match(nix, /pkgs\.pnpm_10/);
-  assert.match(buildJob, /uses: pnpm\/action-setup@v4[\s\S]*?version: 10\.12\.4\s+run_install: false/);
-  assert.match(buildJob, /test "\$\(cd external\/maxcore && pnpm --version\)" = "10\.12\.4"/);
+  assert.match(buildJob, /uses: pnpm\/action-setup@v4[\s\S]*?version: 10\.26\.1\s+run_install: false/);
+  assert.match(buildJob, /test "\$\(cd external\/maxcore && pnpm --version\)" = "10\.26\.1"/);
   assert.doesNotMatch(buildJob, /npm exec --yes --package=pnpm@/);
-  assert.match(subsystemSync, /PNPM_VERSION="\$\{PNPM_VERSION:-10\.12\.4\}"/);
+  assert.match(subsystemSync, /PNPM_VERSION="\$\{PNPM_VERSION:-10\.26\.1\}"/);
   assert.match(buildJob, /- name: Build release capsules through the production npm launcher[\s\S]*?run: npm run deployment:build\s+env:\s+NODE_ENV: production\s+DEPLOY_PACK: "1"/);
-  assert.match(buildJob, /test "\$\(cd external\/maxcore && pnpm --version\)" = "10\.12\.4"/);
+  assert.match(buildJob, /test "\$\(cd external\/maxcore && pnpm --version\)" = "10\.26\.1"/);
   assert.match(buildJob, /- name: Restore app remainder for source validation[\s\S]*?restoreAppRemainderCapsule[\s\S]*?app_remainder\.pdim[\s\S]*?\.pdim-restored-app[\s\S]*?- name: Restore release capsules with the shipped runtime[\s\S]*?- name: Restore source capsule for post-build validation[\s\S]*?restoreAppRemainderCapsule[\s\S]*?source\.pdim[\s\S]*?\.pdim-restored-source[\s\S]*?- name: Validate source and artifact hashes after restore/);
   assert.match(buildJob, /- name: Validate source and artifact hashes after restore[\s\S]*?validateBuild\(process\.cwd\(\)\)/);
   assert.match(buildJob, /- name: Verify build output/);
   assert.match(buildJob, /- name: Ensure capsule codec[\s\S]*?if ! command -v zstd[\s\S]*?sudo apt-get install -y zstd/);
-  assert.match(integrationJob, /uses: pnpm\/action-setup@v4[\s\S]*?version: 10\.12\.4\s+run_install: false/);
+  assert.match(integrationJob, /uses: pnpm\/action-setup@v4[\s\S]*?version: 10\.26\.1\s+run_install: false/);
   assert.match(integrationJob, /- name: Ensure capsule codec[\s\S]*?if ! command -v zstd[\s\S]*?sudo apt-get install -y zstd/);
   assert.match(integrationJob, /Reconcile locked MaxCore and PDIM dependencies[\s\S]*?scripts\/reconcile-nested-dependencies\.mjs --apply --online/);
   assert.match(integrationJob, /- name: Build application for integration tests\s+run: npm run build\s+env:\s+NODE_ENV: production\s+DEPLOY_PACK: "1"/);
@@ -217,13 +261,13 @@ test("embedded production MaxCore has a compiled entry and excludes the dashboar
   const supervisor = fs.readFileSync("server/services/maxcoreLocalSupervisor.ts", "utf8");
   const app = fs.readFileSync("external/maxcore/artifacts/api-server/src/app.ts", "utf8");
   assert.match(build, /external\/maxcore\/artifacts\/api-server/);
-  assert.match(supervisor, /production \? process\.execPath : TSX_BIN/);
+  assert.match(supervisor, /production \? process\.execPath : tsxBin!/);
   assert.match(supervisor, /production \? "production" : "development"/);
   assert.match(supervisor, /MAXBOOSTER_EMBEDDED: "1"/);
   assert.match(supervisor, /MAXBOOSTER_PYTHON: process\.env\.MAXBOOSTER_PYTHON/);
   assert.match(supervisor, /path\.resolve\(process\.cwd\(\), "python_runtime", "bin", "python3"\)/);
   const start = supervisor.slice(supervisor.indexOf("export async function startMaxcoreLocal"));
-  assert.ok(start.indexOf('if (process.env.NODE_ENV === "production")') < start.indexOf("if (fs.existsSync(TSX_BIN))"));
+  assert.ok(start.indexOf('if (process.env.NODE_ENV === "production")') < start.indexOf("if (resolveTsxBin())"));
   assert.match(start, /Never attempt network installation/);
   assert.match(app, /NODE_ENV === "production" && process\.env\.MAXBOOSTER_EMBEDDED !== "1"/);
 });

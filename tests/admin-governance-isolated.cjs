@@ -39,6 +39,9 @@ function load(file, boundaries = {}, runtimeEnv = {}) {
     if (name === "./regularE2eAccountPolicy.js") {
       return load("server/services/regularE2eAccountPolicy.ts", {}, env);
     }
+    if (name === "../lib/requestPath.js") {
+      return load("server/lib/requestPath.ts");
+    }
     if (name === "zod") return require("zod");
     if (name === "../../shared/supportTicketValidation.js") return load("shared/supportTicketValidation.ts");
     if (name === "./kycReviewRevision.js") return load("server/services/kycReviewRevision.ts");

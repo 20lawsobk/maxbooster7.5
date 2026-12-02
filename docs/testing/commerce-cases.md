@@ -12,7 +12,16 @@ python3 scripts/testing/run-commerce.py --only beat-loop-lifecycle-postgres.test
 
 Command: **failed**; exit 1.
 
-- FAILED: Beat Money Loop lifecycle on a disposable PostgreSQL database
+- PASSED: concurrent initialization creates exactly one paused state row
+- PASSED: generates decoded audio, a shorter private preview, awareness artwork, atomic listing and royalty ownership
+- PASSED: a second replica cannot run or orphan an active cycle while its database lock is held
+- PASSED: only a completed marketplace settlement marks sold; replay does not duplicate seller earnings
+- PASSED: zero published posts is reported honestly while retaining the payable listing
+- PASSED: concurrent manual requests cannot overlap and pause clears queued cycles
+- PASSED: listing failure rolls back beat and royalty rows and removes public/audio uploads
+- PASSED: silent audio is rejected before listing even without renderer quality metadata
+- PASSED: renderer failure lists nothing, releases the slot and records backoff
+- FAILED: real Python ASGI synthesizes and delivers beat audio and poster into the SQL listing without a checkpoint
 
 ## `tests/payment-processing/business-integrity-postgres.test.mjs`
 
@@ -195,7 +204,7 @@ Command: **failed**; exit 1.
 - PASSED: refund request orchestration persists one idempotent operation and leaves failed execution retryable
 - FAILED: Connect onboarding creates an Express account with requested capabilities and exact return URLs
 - PASSED: charge refund/dispute reconciliation sums provider states, releases won holds, and writes operation identities
-- PASSED: actual webhook signature middleware preserves raw-byte signature boundary and rejects invalid, missing, or unconfigured signatures
+- FAILED: actual webhook signature middleware preserves raw-byte signature boundary and rejects invalid, missing, or unconfigured signatures
 - PASSED: webhook receipt transaction retries failed settlement and ignores a successfully replayed duplicate
 - PASSED: repository payout idempotency cannot silently move a reserved withdrawal to a different Connect account
 - PASSED: refund provider failure preserves the same operation key for retry
@@ -314,8 +323,22 @@ Command: **failed**; exit 1.
 python3 scripts/testing/run-commerce.py --only legacy-beat
 ```
 
-Command: **failed**; exit 1.
+Command: **passed**; exit 0.
 
+- PASSED: A. Royalty split ledger > writes a royalty_transactions row with the correct amount
+- PASSED: A. Royalty split ledger > increments royalty_splits.total_earned and pending_payout
+- PASSED: A. Royalty split ledger > does NOT double-credit on a second call (idempotency)
+- PASSED: B. Revenue events > records a revenue_events row with source='marketplace'
+- PASSED: B. Revenue events > ON CONFLICT: a second revenue_events insert is a no-op
+- PASSED: C. Sale notifications — confirmed payment idempotency > processPayment on completed order delivers beat_sold + beat_purchased notifications
+- PASSED: C. Sale notifications — confirmed payment idempotency > replay — second processPayment call produces no additional notifications
+- PASSED: C. Sale notifications — confirmed payment idempotency > concurrent calls — only one delivery wins; exactly one notification per recipient
+- PASSED: C. Sale notifications — confirmed payment idempotency > failure resets notifStatus so the next retry can re-attempt delivery
+- PASSED: C. Sale notifications — confirmed payment idempotency > no beat_sold notification from initiation-time route send
+- PASSED: D. Content-dispatch — beat-loop posts > beat-loop post was inserted with _beatMoneyLoop marker and overdue scheduledAt
+- PASSED: D. Content-dispatch — beat-loop posts > runContentDispatch query selects the overdue beat-loop post
+- PASSED: D. Content-dispatch — beat-loop posts > publishToPlatform enqueues a job without throwing
+- PASSED: D. Content-dispatch — beat-loop posts > post transitions to published after successful dispatch
 
 ## `tests/payment-processing/real-stripe-api.mjs`
 

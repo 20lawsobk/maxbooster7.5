@@ -7,9 +7,15 @@
 - scope: isolated production journal/recovery/readiness functions; disposable fixture storage transport and loopback HTTP only
 - production_data_touched: False
 - inference_invoked: False
-- stage: outage_launch
+- stage: first_launch
 
-Failure: RuntimeError: /ready: HTTP 500 returned invalid JSON (content-type=text/plain, bytes=21, sha256=e41656eb2ba6c6293bf6dd928e5a88cdbc50535cab661c1969e0f598e497ed62)
+Failure: RuntimeError: isolated child exited 1: Traceback (most recent call last):
+  File "/home/runner/workspace/scripts/maxcore-isolated-recovery-acceptance.py", line 312, in <module>
+    child(Path(sys.argv[2]), int(sys.argv[3]))
+  File "/home/runner/workspace/scripts/maxcore-isolated-recovery-acceptance.py", line 34, in child
+    from fastapi import FastAPI
+ModuleNotFoundError: No module named 'fastapi'
+
 
 ## Limits
 
