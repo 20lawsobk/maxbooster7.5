@@ -7,6 +7,11 @@ import { neon } from "@neondatabase/serverless";
 import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
+import {
+  getMaxcoreGenerationHeaders,
+  getMaxcoreGenerationKey,
+  getMaxcoreOrigin,
+} from "../server/services/maxcoreConnector.js";
 
 const NEON_URL =
   process.env.NEON_PRIMARY_URL ||
@@ -15,11 +20,14 @@ const NEON_URL =
 if (!NEON_URL) throw new Error("No application database URL configured");
 const sql = neon(NEON_URL);
 
-const MAXCORE_BASE = (
-  process.env.AI_SERVER_URL || "https://secure-ai-forge.replit.app"
-).replace(/\/api\/?$/, "");
-const MAXCORE_KEY = process.env.AI_SERVER_KEY || "";
-const ADMIN_ID = "31b06dba-b992-4da5-90ef-3dac95692716";
+const MAXCORE_BASE = getMaxcoreOrigin();
+const MAXCORE_KEY = getMaxcoreGenerationKey();
+if (!MAXCORE_BASE || !MAXCORE_KEY) {
+  throw new Error("Local MaxCore and its generation channel must be configured");
+}
+const MAXCORE_HEADERS = getMaxcoreGenerationHeaders();
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL?.trim();
+if (!ADMIN_EMAIL) throw new Error("ADMIN_EMAIL must identify the beat owner");
 
 const JOBS_FILE = path.join(process.cwd(), "scripts", "_beatJobs.json");
 const AUDIO_DIR = path.join(process.cwd(), "public", "generated-content", "audio");
@@ -35,8 +43,21 @@ type Job = {
 
 const headers: Record<string, string> = {
   "Content-Type": "application/json",
-  ...(MAXCORE_KEY ? { Authorization: `Bearer ${MAXCORE_KEY}` } : {}),
+  ...MAXCORE_HEADERS,
 };
+
+function localMediaUrl(value: string): string {
+  const resolved = new URL(value, MAXCORE_BASE);
+  if (
+    resolved.origin !== MAXCORE_BASE ||
+    resolved.username ||
+    resolved.password ||
+    resolved.hash
+  ) {
+    throw new Error("MaxCore audio media must be served by the local service");
+  }
+  return resolved.toString();
+}
 
 async function extractAudioBytes(data: Record<string, unknown>): Promise<Buffer | null> {
   if (data.wav_data || data.audio_data) {
@@ -44,8 +65,11 @@ async function extractAudioBytes(data: Record<string, unknown>): Promise<Buffer 
   }
   const url = (data.audio_url || data.url) as string | undefined;
   if (url) {
-    const abs = url.startsWith("http") ? url : `${MAXCORE_BASE}${url}`;
-    const r = await fetch(abs, { headers, signal: AbortSignal.timeout(60_000) });
+    const r = await fetch(localMediaUrl(url), {
+      headers,
+      redirect: "error",
+      signal: AbortSignal.timeout(60_000),
+    });
     if (!r.ok) return null;
     return Buffer.from(await r.arrayBuffer());
   }
@@ -63,10 +87,18 @@ async function saveBeat(job: Job, wav: Buffer): Promise<string> {
   const stamp = new Date().toISOString().slice(5, 10).replace("-", "/");
   const title = `${adj} ${gen} Type Beat (${job.key}) ${job.bpm} BPM — ${stamp}`;
   const tags = [job.genre, job.mood, "type beat", job.key.toLowerCase()];
+  const owners = await sql`
+    SELECT id FROM users
+    WHERE lower(email) = lower(${ADMIN_EMAIL}) AND role = 'admin'
+    LIMIT 1
+  `;
+  if (owners.length !== 1) {
+    throw new Error("Configured beat owner does not resolve to one administrator");
+  }
 
   const rows = await sql`
     INSERT INTO beats (user_id, title, genre, bpm, key, audio_url, price, is_published, tags, created_at)
-    VALUES (${ADMIN_ID}, ${title}, ${job.genre}, ${job.bpm}, ${job.key}, ${audioUrl}, ${job.price}, true, ${JSON.stringify(tags)}, NOW())
+    VALUES (${owners[0].id}, ${title}, ${job.genre}, ${job.bpm}, ${job.key}, ${audioUrl}, ${job.price}, true, ${JSON.stringify(tags)}, NOW())
     RETURNING id
   `;
   return rows[0].id as string;
@@ -84,6 +116,7 @@ async function pollJob(job: Job): Promise<{ wav: Buffer; status: string } | null
 
   const res = await fetch(`${MAXCORE_BASE}/api/audio-job/${job.jobId}`, {
     headers,
+    redirect: "error",
     signal: AbortSignal.timeout(30_000),
   }).catch(() => null);
   if (!res || !res.ok) return null;

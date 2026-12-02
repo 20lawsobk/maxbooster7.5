@@ -18,7 +18,7 @@ export {
   isReplitWorkspace,
   getBaseUrl,
 } from "./defaults.js";
-import { dnsNodeLocalHealthPort, runtimePorts } from "./ports.js";
+import { dnsNodeLocalHealthPort, loopbackUrl, runtimePorts } from "./ports.js";
 import {
   selectStripePublishableKey,
   selectStripeSecretKey,
@@ -31,14 +31,11 @@ import { selectApplicationDatabaseUrl } from "./databaseTarget.js";
 const p = process.env;
 
 // ─── MaxCore local-subsystem resolution ──────────────────────────────────────
-// Local mode is the default: the imported MaxCore repo runs as a supervised
-// child on loopback. MAXCORE_LOCAL=0 restores the remote-URL behavior.
+// MaxCore is an internal, supervised subsystem. MAXCORE_LOCAL=0 may disable
+// it for isolated checks, but must never restore a remote URL.
 const _maxcoreLocalEnabled = p.MAXCORE_LOCAL !== "0";
 const _maxcoreLocalPort = runtimePorts.maxcoreApi;
-// Deterministic loopback credentials, derived from SESSION_SECRET, used only
-// when no explicit MaxCore key is configured in local mode. Never used for a
-// remote MaxCore (remote mode without keys keeps keys empty → callers fail
-// explicit, as before).
+// Local process credentials are separate from user-configured external keys.
 import { createHmac, randomBytes } from "node:crypto";
 // Generated before child/worker forks; all local transports inherit one owner
 // secret. It is not an admin or training credential.
@@ -62,9 +59,8 @@ export const config = {
   // URLs as fallbacks for older environments.
   dbUrl: selectApplicationDatabaseUrl(p),
 
-  // MaxCore AI — runs as a LOCAL supervised subsystem by default (the imported
-  // repo at external/maxcore). Set MAXCORE_LOCAL=0 to point back at a remote
-  // MaxCore deployment via MAXCORE_URL / AI_SERVER_URL.
+  // MaxCore AI — the imported repo runs as a local supervised subsystem.
+  // Disabling it never enables a remote MaxCore deployment.
   maxcoreLocal: {
     enabled: _maxcoreLocalEnabled,
     port: _maxcoreLocalPort,
@@ -72,7 +68,7 @@ export const config = {
   },
   maxcoreUrl: _maxcoreLocalEnabled
     ? `http://127.0.0.1:${_maxcoreLocalPort}`
-    : p.MAXCORE_URL || p.AI_SERVER_URL || "",
+    : "",
 
   // Local DNS node — internal-only supervised child process running the
   // dns-node authoritative nameserver (dns-node/src) for backend testing.
@@ -94,21 +90,20 @@ export const config = {
     port: runtimePorts.dnsApi,
     schema: "dns_os",
   },
-  // Keep generation and administrative credentials distinct. A missing
-  // generation key may fall back to the admin key for backwards-compatible
-  // deployments, but an admin request must never inherit the generation key.
-  // Local generation exclusively uses the inherited private channel token;
-  // administrative credentials remain separate.
+  // Keep generation and administrative credentials distinct. Local MaxCore
+  // generation exclusively uses the inherited private channel token.
   maxcoreGenerationKey: _maxcoreLocalEnabled
     ? p.PDIM_LOCAL_CHANNEL_TOKEN!
-    : p.AI_SERVER_KEY || p.MAXCORE_ADMIN_KEY || "",
+    : "",
   maxcoreAdminKey: p.MAXCORE_ADMIN_KEY || _maxcoreDerivedKey("admin"),
-  aiTrainingUrl: p.MBS_AI_TRAINING_URL || p.PEER_TRAINING_NODE || "",
-  aiTrainingKey: p.MBS_AI_TRAINING_KEY || p.AI_Training_Server || "",
+  // Legacy peer-training settings are intentionally not consumed. Training
+  // belongs to the local supervised MaxCore instance.
+  aiTrainingUrl: "",
+  aiTrainingKey: "",
 
   // PDIM / Pocket Dimension
-  pdimUrl: p.PDIM_EXEC_URL || p.PDIM_HTTP_EXEC_URL || "",
-  pdimToken: p.PDIM_BEARER_TOKEN || p.PDIM_EXEC_TOKEN || p.POCKET_DIMENSION_KEY || "",
+  pdimUrl: `${loopbackUrl(runtimePorts.localPdim)}/api/redis/instances/local/exec`,
+  pdimToken: p.PDIM_LOCAL_CHANNEL_TOKEN || "",
 
   // Session / Security
   jwtSecret: p.SESSION_SECRET || "",

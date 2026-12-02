@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PdimRedisClient } from "../../server/lib/pdimClient.js";
 
-const EXEC_URL = "https://pdim.test/api/redis/exec";
+const EXEC_URL = "http://127.0.0.1:5556/api/redis/instances/local/exec";
 const TOKEN = "test-bearer-token";
 
 type FetchCall = { url: string; init: RequestInit };
@@ -42,6 +42,13 @@ describe("PDIM command argument contract (PdimRedisClient)", () => {
     expect(headers.Authorization).toBe(`Bearer ${TOKEN}`);
     const body = JSON.parse(String(calls[0].init.body));
     expect(body).toEqual({ cmd: "GET", args: ["some-key"] });
+  });
+
+  it("rejects non-loopback PDIM endpoints before any HTTP request", () => {
+    expect(
+      () => new PdimRedisClient("https://pdim.test/api/redis/exec", TOKEN),
+    ).toThrow(/local loopback/);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("reports ready after two consecutive successful PINGs", async () => {

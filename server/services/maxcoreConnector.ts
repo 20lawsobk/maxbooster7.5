@@ -19,17 +19,33 @@ const RELATIVE_MEDIA = /^\/(uploads|media|static|files|outputs)\//i;
 export type MaxcoreAuthScope = "generation" | "admin";
 
 export function getMaxcoreOrigin(): string {
-  // Deployments have historically set the URL as either the root origin or
-  // the "/api" form — normalize to the root origin so every caller appends
-  // paths consistently.
-  return config.maxcoreUrl.replace(/\/+$/, "").replace(/\/api$/, "");
+  const configured = config.maxcoreUrl.trim();
+  if (!configured) return "";
+
+  let url: URL;
+  try {
+    url = new URL(configured);
+  } catch {
+    throw new Error("[MaxCore] Internal origin is not a valid URL");
+  }
+  const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (
+    url.protocol !== "http:" ||
+    !["127.0.0.1", "localhost", "::1"].includes(hostname) ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    (url.pathname !== "/" && url.pathname !== "")
+  ) {
+    throw new Error("[MaxCore] Only the local loopback service is supported");
+  }
+  return url.origin;
 }
 
 /**
- * Historical alias. MaxCore now runs as a local subsystem by default, so the
- * origin always resolves (loopback in local mode, MAXCORE_URL in remote
- * mode). The old hardcoded external deployment default has been removed —
- * an unconfigured remote mode yields "" and callers fail explicit.
+ * Historical alias retained for callers. MaxCore is local-only; a disabled
+ * local service resolves to an empty origin and callers fail explicitly.
  */
 export function getMaxcoreOriginOrDefault(): string {
   return getMaxcoreOrigin();
@@ -69,7 +85,7 @@ export function normalizeMaxcorePath(path: string): string {
 
 export function maxcoreUrl(path: string): string {
   const origin = getMaxcoreOrigin();
-  if (!origin) throw new Error("[MaxCore] MAXCORE_URL / AI_SERVER_URL is not configured");
+  if (!origin) throw new Error("[MaxCore] Local MaxCore is disabled");
   return `${origin}${normalizeMaxcorePath(path)}`;
 }
 
@@ -77,18 +93,16 @@ export function maxcoreUrl(path: string): string {
  * Rewrites server-relative media references returned by MaxCore so browser
  * clients never accidentally resolve them against the Max Booster UDS origin.
  *
- * In local mode, MaxCore's origin is a loopback address (http://127.0.0.1:PORT)
+ * MaxCore's origin is a loopback address (http://127.0.0.1:PORT)
  * that only the Node server can reach — a browser can never load it directly,
  * and even if it could, http:// loopback URLs are blocked by the app's CSP
  * img-src/media-src ("https:" only). So local-mode media is rewritten to a
  * same-origin proxy path (`/api/maxcore-media/...`, see maxcoreProxy.ts) that
- * streams the bytes through the Node server instead. Remote MaxCore mode
- * keeps the historical behavior of pointing straight at MaxCore's own
- * (public, https) origin, since the browser can reach that directly.
+ * streams the bytes through the Node server instead.
  */
 export function absolutizeMaxcoreMediaUrls(value: unknown): unknown {
   const origin = getMaxcoreOrigin();
-  const useProxyPath = config.maxcoreLocal.enabled;
+  const useProxyPath = true;
   if (Array.isArray(value)) return value.map(absolutizeMaxcoreMediaUrls);
   // Marketplace rows contain Date instances. Preserve them so Express can
   // serialize them to ISO strings rather than turning them into `{}` while

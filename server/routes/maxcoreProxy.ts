@@ -7,7 +7,8 @@
  * authenticated user id).
  *
  * Every route here forwards method + path + query + body to
- * `${AI_SERVER_URL}${req.originalUrl}` using Bearer auth ONLY — MaxCore
+ * the supervised local MaxCore origin using generation Bearer auth by default
+ * and X-Admin-Key only on explicitly administrative paths.
  * validates X-API-Key / X-Admin-Key schemes first and 401s the whole request
  * if either is present (see replit.md + .agents/memory/maxcore-auth-header.md).
  *
@@ -322,7 +323,7 @@ async function proxyToMaxCore(
   if (!origin) {
     res.status(503).json({
       error: "MaxCore not configured",
-      message: "AI_SERVER_URL is not set on this environment",
+      message: "The local MaxCore subsystem is disabled or unavailable",
     });
     return;
   }
@@ -351,11 +352,8 @@ async function proxyToMaxCore(
   const hasBody = method !== "GET" && method !== "HEAD" && method !== "DELETE";
   let generationRequestBody: Record<string, unknown> | undefined;
 
-  const ownerEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-  const isOwnerAdmin = authUser?.id && authUser.role === "admin" && ownerEmail &&
-    authUser.email?.trim().toLowerCase() === ownerEmail;
   const headers: Record<string, string> = {
-    ...(isOwnerAdmin ? getMaxcoreAdminHeaders() : getMaxcoreGenerationHeaders()),
+    ...getMaxcoreGenerationHeaders(),
     Accept: "application/json, */*",
   };
   if (authUser?.id) {

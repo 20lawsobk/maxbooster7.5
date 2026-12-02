@@ -7,9 +7,11 @@ describe("MaxCore connector contract", () => {
     vi.resetModules();
     process.env = {
       ...env,
-      MAXCORE_LOCAL: "0",
+      MAXCORE_LOCAL: "1",
       AI_SERVER_URL: "https://maxcore.example.test/",
-      AI_SERVER_KEY: "generation-key",
+      AI_SERVER_KEY: "stale-external-generation-key",
+      PDIM_LOCAL_CHANNEL_TOKEN: "test-local-channel",
+      SESSION_SECRET: "test-session-secret-0123456789abcdef",
       MAXCORE_ADMIN_KEY: "admin-key",
     };
   });
@@ -17,9 +19,9 @@ describe("MaxCore connector contract", () => {
   it("uses only the generation Bearer credential for artist workflows", async () => {
     const connector = await import("../../server/services/maxcoreConnector.js");
 
-    expect(connector.getMaxcoreOrigin()).toBe("https://maxcore.example.test");
+    expect(connector.getMaxcoreOrigin()).toBe("http://127.0.0.1:8090");
     expect(connector.getMaxcoreGenerationHeaders()).toEqual({
-      Authorization: "Bearer generation-key",
+      Authorization: "Bearer test-local-channel",
     });
     expect(connector.getMaxcoreGenerationHeaders()).not.toHaveProperty("X-Admin-Key");
   });
@@ -29,14 +31,14 @@ describe("MaxCore connector contract", () => {
     "https://maxcore.example.test/",
     "https://maxcore.example.test/api",
     "https://maxcore.example.test/api/",
-  ])("resolves the public API-server root from %s", async (configuredUrl) => {
+  ])("ignores obsolete external API-server origin %s", async (configuredUrl) => {
     process.env.AI_SERVER_URL = configuredUrl;
     const connector = await import("../../server/services/maxcoreConnector.js");
 
-    expect(connector.getMaxcoreOrigin()).toBe("https://maxcore.example.test");
-    expect(connector.maxcoreUrl("/api/health")).toBe("https://maxcore.example.test/api/health");
+    expect(connector.getMaxcoreOrigin()).toBe("http://127.0.0.1:8090");
+    expect(connector.maxcoreUrl("/api/health")).toBe("http://127.0.0.1:8090/api/health");
     expect(connector.maxcoreUrl("/api/awareness/unified/status"))
-      .toBe("https://maxcore.example.test/api/awareness/unified/status");
+      .toBe("http://127.0.0.1:8090/api/awareness/unified/status");
   });
 
   it("generates one inherited local channel key without external service credentials", async () => {
@@ -63,10 +65,12 @@ describe("MaxCore connector contract", () => {
     expect(connector.getMaxcoreAdminHeaders()).toEqual({ "X-Admin-Key": "admin-key" });
   });
 
-  it("never leaks the private channel to remote MaxCore", async () => {
+  it("disables MaxCore instead of resolving an obsolete remote origin", async () => {
+    process.env.MAXCORE_LOCAL = "0";
     process.env.PDIM_LOCAL_CHANNEL_TOKEN = "private-only";
     const connector = await import("../../server/services/maxcoreConnector.js");
-    expect(connector.getMaxcoreGenerationHeaders()).toEqual({ Authorization: "Bearer generation-key" });
+    expect(connector.getMaxcoreOrigin()).toBe("");
+    expect(() => connector.maxcoreUrl("/api/health")).toThrow(/disabled/);
   });
 
   it("uses only the documented admin header for administrative operations", async () => {
@@ -90,12 +94,12 @@ describe("MaxCore connector contract", () => {
         variants: [{ file_path: "/outputs/image.png" }],
       }),
     ).toEqual({
-      url: "https://maxcore.example.test/uploads/beat.mp3",
+      url: "/api/maxcore-media/uploads/beat.mp3",
       nested: {
-        preview_url: "https://maxcore.example.test/media/preview.mp4",
+        preview_url: "/api/maxcore-media/media/preview.mp4",
         title: "/uploads/not-a-url",
       },
-      variants: [{ file_path: "https://maxcore.example.test/outputs/image.png" }],
+      variants: [{ file_path: "/api/maxcore-media/outputs/image.png" }],
     });
   });
 
@@ -157,6 +161,6 @@ describe("MaxCore connector contract", () => {
     }) as { createdAt: Date; coverArt: string };
 
     expect(result.createdAt).toBe(createdAt);
-    expect(result.coverArt).toBe("https://maxcore.example.test/media/a.png");
+    expect(result.coverArt).toBe("/api/maxcore-media/media/a.png");
   });
 });

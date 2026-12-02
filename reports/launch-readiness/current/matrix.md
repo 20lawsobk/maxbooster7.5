@@ -89,7 +89,7 @@ Source evidence: **PASS**. Pages: 80; Green: 0; sections: 2162; dimension steps:
 | 79 | PublicPressKit `/epk/:slug` | Unknown | 0.0 | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | RED | 0.0 |
 | 80 | NotFound `*` | Unknown | 0.0 | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | RED | 0.0 |
 
-All per-page blockers, required actions, exact section/control/API/backend IDs, source dependencies and explicit criterion pass/fail conditions are in [status.json](status.json). Every feature, seven-level section roadmap and every original global work item remain in [features.json](features.json), [roadmap.json](roadmap.json) and [gaps.json](gaps.json). Declarations and runtime dependency prerequisites are in [dependencies.json](dependencies.json).
+All per-page blockers, required actions, exact section/control/API/backend IDs, source dependencies and explicit criterion pass/fail conditions are in [status.json](status.json). Every feature, seven-level section roadmap and every original global work item remain in [features.json](features.json), [roadmap.json](roadmap.json) and the privately stored `gaps.json`. Retrieve the full gap register with `node scripts/testing/report-artifact-storage.mjs read reports/launch-readiness/current/gaps.json > /tmp/gaps.json`. Declarations and runtime dependency prerequisites are in [dependencies.json](dependencies.json).
 
 ## 1. Landing — `/`
 

@@ -32,11 +32,10 @@ const timedFetch = (
 const AI_SERVER_URL = getMaxcoreOrigin();
 const AI_SERVER_KEY = getMaxcoreGenerationKey();
 const AI_SERVER_ADMIN_HEADERS = getMaxcoreAdminHeaders();
-// Local deployments train through the same supervised subsystem, not a
-// historical public peer URL that may point back to the frontend.
-const localTraining = process.env.MAXCORE_LOCAL !== "0";
-const PEER_NODE = localTraining ? AI_SERVER_URL : process.env.PEER_TRAINING_NODE || "";
-const MBS_KEY = localTraining ? AI_SERVER_KEY : process.env.MBS_AI_TRAINING_KEY || "";
+// Training feedback uses the same supervised local MaxCore subsystem. Old
+// peer URLs and peer credentials are never consulted.
+const PEER_NODE = AI_SERVER_URL;
+const MBS_KEY = AI_SERVER_KEY;
 
 // Sync every 10 minutes — aligned with the continuous training session cycle.
 // Each training session takes ~10 real minutes and produces 10 simulated years
@@ -179,30 +178,21 @@ async function probeConnectivity(): Promise<void> {
     );
   }
 
-  // Training peer node
+  // Local training route
   if (PEER_NODE && MBS_KEY) {
-    const peerUrl = PEER_NODE?.startsWith("pdim://") ? null : PEER_NODE;
-    if (peerUrl) {
-      const { ok } = await fetchMaxCore("/api/health", {
-        key: "peer",
-        timeout: HEALTH_TIMEOUT,
-      });
-      if (ok) {
-        logger.info(`[MaxCoreSync] Training peer ✅ reachable — ${PEER_NODE}`);
-      } else {
-        logger.warn(
-          `[MaxCoreSync] Training peer ⚠️ unreachable — ${PEER_NODE}`,
-        );
-      }
+    const { ok } = await fetchMaxCore("/api/health", {
+      key: "peer",
+      timeout: HEALTH_TIMEOUT,
+    });
+    if (ok) {
+      logger.info(`[MaxCoreSync] Local training route ✅ reachable`);
     } else {
-      logger.info(
-        `[MaxCoreSync] Training peer — PDIM-bus mode (pdim://…) — no HTTP health check needed`,
+      logger.warn(
+        `[MaxCoreSync] Local training route ⚠️ unreachable — ${PEER_NODE}`,
       );
     }
   } else {
-    logger.warn(
-      "[MaxCoreSync] Training peer not configured — PEER_TRAINING_NODE / MBS_AI_TRAINING_KEY missing",
-    );
+    logger.warn("[MaxCoreSync] Local MaxCore training route is disabled");
   }
 }
 
@@ -343,15 +333,15 @@ export async function pushTrainingFeedback(
         );
       } else {
         logger.warn(
-          `[MaxCoreSync] Training peer did not confirm owner curriculum storage (HTTP ${r?.status ?? "unavailable"}) — queuing to PDIM`,
+          `[MaxCoreSync] Local MaxCore did not confirm owner curriculum storage (HTTP ${r?.status ?? "unavailable"}) — queuing to PDIM`,
         );
       }
     } catch {
-      logger.warn("[MaxCoreSync] Training peer unreachable — queuing to PDIM");
+      logger.warn("[MaxCoreSync] Local MaxCore training route unavailable — queuing to PDIM");
     }
   }
 
-  // Also notify inference server if different from training peer
+  // The local generation and training routes share one MaxCore origin.
   if (
     !curriculumRecorded &&
     AI_SERVER_URL &&

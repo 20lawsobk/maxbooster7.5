@@ -1,6 +1,7 @@
 // Actual installed MaxCore generator consumers, not mocked dependency versions.
 // node --test tests/maxcore-dev-dependency-security.test.mjs
 import { test } from "node:test";
+/* global URL, performance, Buffer */
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -17,6 +18,7 @@ const bidiRequire = createRequire(bidiEntry);
 const { z } = bidiRequire("zod");
 const specRequire = createRequire(new URL("../external/maxcore/lib/api-spec/package.json", import.meta.url));
 const orvalRequire = createRequire(specRequire.resolve("orval"));
+const execaRequire = createRequire(orvalRequire.resolve("execa"));
 const typedocRequire = createRequire(orvalRequire.resolve("typedoc"));
 const MarkdownIt = typedocRequire("markdown-it");
 
@@ -34,6 +36,18 @@ test("actual scripts and TypeDoc consumers resolve the compatible patched graph"
   assert.equal(manifest(puppeteerRequire, "chromium-bidi").version, "157.0.8090-0");
   assert.equal(manifest(bidiRequire, "zod").version, "4.6.7");
   assert.equal(manifest(typedocRequire, "markdown-it").version, "14.3.3");
+});
+
+test("MaxCore's installed execa consumer resolves firewall-compatible cross-spawn", () => {
+  assert.equal(manifest(execaRequire, "cross-spawn").version, "7.1.2");
+
+  const lock = fs.readFileSync(new URL("../external/maxcore/pnpm-lock.yaml", import.meta.url), "utf8");
+  const workspace = fs.readFileSync(new URL("../external/maxcore/pnpm-workspace.yaml", import.meta.url), "utf8");
+  assert.ok(workspace.includes("\n  cross-spawn: 7.1.2\n"));
+  assert.ok(lock.includes("\n  cross-spawn: 7.1.2\n"));
+  assert.ok(lock.includes("\n  cross-spawn@7.1.2:\n"));
+  assert.match(lock, /sha512-8BPK2r\+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG\+HPdMSVpe\+k\/s96\+AtDEOgPg==/);
+  assert.doesNotMatch(lock, /cross-spawn@7\.0\.6|cross-spawn: 7\.0\.6/);
 });
 
 test("actual BiDi parser handles valid input and reports invalid field paths with its own Zod", async () => {

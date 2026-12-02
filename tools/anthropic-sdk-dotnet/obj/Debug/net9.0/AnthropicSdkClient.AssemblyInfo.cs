@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("AnthropicSdkClient")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+60ac7de28d85c8db43a45659c8182598fdbdb141")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+1d6b2a08023aad0d2c48f9e64800825a70f0643c")]
 [assembly: System.Reflection.AssemblyProductAttribute("AnthropicSdkClient")]
 [assembly: System.Reflection.AssemblyTitleAttribute("AnthropicSdkClient")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

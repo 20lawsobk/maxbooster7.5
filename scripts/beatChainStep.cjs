@@ -21,6 +21,10 @@ const s = neon(databaseUrl);
 const API_HOST = '127.0.0.1';
 const API_PORT = 5000;
 const API_PATH = '/api/dev/trigger-beat';
+const MAXCORE_PORT = Number(process.env.MAXCORE_LOCAL_PORT || 8090);
+if (!Number.isInteger(MAXCORE_PORT) || MAXCORE_PORT < 1 || MAXCORE_PORT > 65535) {
+  throw new Error('MAXCORE_LOCAL_PORT must be a valid TCP port');
+}
 
 // Ordered genre/mood targets for this session
 const GENRES = [
@@ -56,20 +60,17 @@ function post(body) {
 function checkMaxCore() {
   return new Promise((resolve) => {
     const req = http.request({
-      hostname: 'secure-ai-forge.replit.app',
-      port: 443,
-      path: '/api/platform/model/info',
+      hostname: '127.0.0.1',
+      port: MAXCORE_PORT,
+      path: '/api/health',
       method: 'GET',
-      headers: { 'Authorization': `Bearer ${process.env.MAXCORE_API_KEY || process.env.MAXCORE_ADMIN_KEY || ''}` },
       timeout: 8000,
     }, (res) => {
-      let buf = '';
-      res.on('data', d => buf += d);
-      res.on('end', () => resolve(res.statusCode < 500));
+      res.resume();
+      res.on('end', () => resolve(res.statusCode === 200));
     });
     req.on('error', () => resolve(false));
     req.on('timeout', () => { req.destroy(); resolve(false); });
-    // Need https for external
     req.end();
   });
 }
@@ -118,23 +119,7 @@ async function main() {
   }
 
   // Check MaxCore before firing next (don't burn genres when MaxCore is down)
-  // Use https module for external
-  const { request } = require('https');
-  const mcReachable = await new Promise((resolve) => {
-    const r = request({
-      hostname: 'secure-ai-forge.replit.app',
-      port: 443,
-      path: '/api/platform/model/info',
-      method: 'GET',
-      timeout: 8000,
-    }, (res) => {
-      res.resume();
-      resolve(res.statusCode < 500);
-    });
-    r.on('error', () => resolve(false));
-    r.on('timeout', () => { r.destroy(); resolve(false); });
-    r.end();
-  });
+  const mcReachable = await checkMaxCore();
 
   if (!mcReachable) {
     console.log(`MaxCore unreachable — not firing next genre yet (${nextIdx} chain cycles done, ${GENRES.length - nextIdx} remaining)`);

@@ -3,6 +3,7 @@
 import argparse
 import copy
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -13,6 +14,11 @@ ROOT = Path(__file__).resolve().parents[2]
 COLLECTIONS = ("pages", "interactions", "backendRoutes", "frontendContracts", "sourceCoverage", "unknownMappings")
 REFERENCE_FIELDS = {"uiInteractionIds": "interactions", "frontendContractIds": "frontendContracts", "backendRouteIds": "backendRoutes"}
 EXCLUDED_FILE_ROOTS = {".git", "node_modules", ".prepared-release", ".local", "reports", "docs", "coverage", "test-results", "playwright-report"}
+REPORT_ARTIFACTS_SPEC = importlib.util.spec_from_file_location(
+    "platform_plan_report_artifacts", ROOT / "scripts/testing/report_artifacts.py"
+)
+REPORT_ARTIFACTS = importlib.util.module_from_spec(REPORT_ARTIFACTS_SPEC)
+REPORT_ARTIFACTS_SPEC.loader.exec_module(REPORT_ARTIFACTS)
 
 
 def canonical(value):
@@ -493,11 +499,22 @@ def main(argv=None):
         mismatches = []
         for path, text in outputs.items():
             if args.check:
-                if not path.exists() or path.read_text() != text:
+                if not path.exists():
+                    current = None
+                elif path == args.output:
+                    current = REPORT_ARTIFACTS.read_bytes(path)
+                else:
+                    current = path.read_bytes()
+                if current is None or current.decode("utf-8") != text:
                     mismatches.append(str(path))
             else:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(text)
+        if (
+            not args.check
+            and args.output.resolve() == (ROOT / "reports/test-verification/completion-plan.json").resolve()
+        ):
+            REPORT_ARTIFACTS.archive(args.output)
         if args.check:
             page_root = args.docs_root / "platform-pages"
             if page_root.exists():

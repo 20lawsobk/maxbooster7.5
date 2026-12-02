@@ -190,8 +190,9 @@ and realistic shared-state/job-routing/global-capacity proof. Configured Replit
 API secrets are already acknowledged and are not repeatedly requested.
 
 The [current matrix](../../reports/launch-readiness/current/matrix.md) records
-Green/Yellow/Red per declaration. The [gap register](../../reports/launch-readiness/current/gaps.json)
-retains unresolved work and dependencies; the [machine roadmap](../../reports/launch-readiness/current/roadmap.json)
+Green/Yellow/Red per declaration. The full gap register is private in App
+Storage and can be retrieved using
+[these instructions](report-artifact-storage.md); the [machine roadmap](../../reports/launch-readiness/current/roadmap.json)
 preserves exhaustive task identities. Unknown implementation completion stays
 unknown; a verified-acceptance ratio or launch-domain score is labelled as
 such. **Launch approval remains withheld until all 80 declarations and every

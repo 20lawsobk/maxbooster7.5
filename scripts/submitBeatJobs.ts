@@ -6,11 +6,18 @@
 
 import fs from "node:fs/promises";
 import path from "node:path";
+import {
+  getMaxcoreGenerationHeaders,
+  getMaxcoreGenerationKey,
+  getMaxcoreOrigin,
+} from "../server/services/maxcoreConnector.js";
 
-const MAXCORE_BASE = (
-  process.env.AI_SERVER_URL || "https://secure-ai-forge.replit.app"
-).replace(/\/api\/?$/, "");
-const MAXCORE_KEY = process.env.AI_SERVER_KEY || "";
+const MAXCORE_BASE = getMaxcoreOrigin();
+const MAXCORE_KEY = getMaxcoreGenerationKey();
+if (!MAXCORE_BASE || !MAXCORE_KEY) {
+  throw new Error("Local MaxCore and its generation channel must be configured");
+}
+const MAXCORE_HEADERS = getMaxcoreGenerationHeaders();
 
 const TARGETS = [
   { genre: "afrobeats",  mood: "energetic",   key: "A Minor",  bpm: 105, price: 59.99 },
@@ -30,11 +37,12 @@ const JOBS_FILE = path.join(process.cwd(), "scripts", "_beatJobs.json");
 async function submitJob(target: typeof TARGETS[0]) {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
-    ...(MAXCORE_KEY ? { Authorization: `Bearer ${MAXCORE_KEY}` } : {}),
+    ...MAXCORE_HEADERS,
   };
   const res = await fetch(`${MAXCORE_BASE}/api/generate/audio`, {
     method: "POST",
     headers,
+    redirect: "error",
     body: JSON.stringify({
       genre: target.genre,
       mood: target.mood,

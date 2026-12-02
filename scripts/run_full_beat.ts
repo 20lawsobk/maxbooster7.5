@@ -4,16 +4,22 @@
  * (generate → upload → list → price). Exits 0 on success, 1 on failure,
  * 2 when MaxCore never became reachable within the wait budget.
  */
+import { getMaxcoreOrigin } from "../server/services/maxcoreConnector.js";
+
 process.env.BEAT_DURATION_SECONDS = "120";
 
-const MAXCORE = (process.env.AI_SERVER_URL || "https://secure-ai-forge.replit.app").replace(/\/api\/?$/, "");
+const MAXCORE = getMaxcoreOrigin();
+if (!MAXCORE) throw new Error("Local MaxCore is disabled");
 const WAIT_BUDGET_MS = Number(process.env.MC_WAIT_BUDGET_MS || 180_000);
 
 async function reachable(): Promise<boolean> {
   try {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 10_000);
-    const res = await fetch(`${MAXCORE}/api/health`, { signal: ctrl.signal });
+    const res = await fetch(`${MAXCORE}/api/health`, {
+      redirect: "error",
+      signal: ctrl.signal,
+    });
     clearTimeout(t);
     return res.ok;
   } catch {

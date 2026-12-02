@@ -8,7 +8,7 @@ so zero pip installs are required.
 Architecture (direct-call path — bypasses Express CSRF):
   pythonAIService.ts  →  THIS SIDECAR (port 9880, 127.0.0.1 only)
                                 ↓
-                          MaxCore  (local loopback / MAXCORE_URL)
+                           MaxCore  (local loopback only)
 
 The sidecar also remains reachable via the Express proxy for any
 browser-side callers that go through /api/ai-service/* (BOOSTERSTATE_SECRET
@@ -20,8 +20,6 @@ unreachable or returns nothing usable, endpoints answer 503 — the sidecar
 never substitutes locally-templated content.
 """
 
-import hashlib
-import hmac as _hmac
 import json
 import logging
 import os
@@ -38,36 +36,20 @@ PORT   = int(os.environ.get('PYTHON_AI_PORT', 9880))
 
 
 def _resolve_maxcore_url() -> str:
-    """Mirror server/config/index.ts + maxcoreConnector.getMaxcoreOrigin().
-
-    - Local mode (default, MAXCORE_LOCAL != "0"): the supervised MaxCore child
-      on loopback — never the public app URL, so requests can't bounce off
-      Express CSRF/Origin validation.
-    - Remote mode: MAXCORE_URL / AI_SERVER_URL, normalized to the root origin.
-      Deployments have historically set the URL with a trailing "/api"; strip
-      it so `f"{MC_URL}/api{path}"` never produces a doubled "/api/api/..."
-      path (which the main app rejects with 403).
-    """
-    if os.environ.get('MAXCORE_LOCAL', '1') != '0':
-        port = os.environ.get('MAXCORE_LOCAL_PORT') or '8090'
-        return f'http://127.0.0.1:{port}'
-    raw = (os.environ.get('MAXCORE_URL') or os.environ.get('AI_SERVER_URL') or '').rstrip('/')
-    if raw.endswith('/api'):
-        raw = raw[:-len('/api')]
-    return raw
+    """Resolve only the supervised local MaxCore API; never use remote aliases."""
+    if os.environ.get('MAXCORE_LOCAL', '1') == '0':
+        return ''
+    port = os.environ.get('MAXCORE_LOCAL_PORT') or '8090'
+    if not port.isdigit() or not 1 <= int(port) <= 65535:
+        raise ValueError('MAXCORE_LOCAL_PORT must be a valid TCP port')
+    return f'http://127.0.0.1:{port}'
 
 
 def _resolve_maxcore_key() -> str:
-    """Mirror config.maxcoreGenerationKey: explicit key, else the deterministic
-    loopback key derived from SESSION_SECRET in local mode."""
-    explicit = os.environ.get('AI_SERVER_KEY') or os.environ.get('MAXCORE_ADMIN_KEY')
-    if explicit:
-        return explicit
-    secret = os.environ.get('SESSION_SECRET', '')
-    if os.environ.get('MAXCORE_LOCAL', '1') != '0' and secret:
-        digest = _hmac.new(secret.encode(), b'maxcore-gen', hashlib.sha256).hexdigest()
-        return 'mclocal-' + digest[:40]
-    return ''
+    """Use only the process-inherited private local channel credential."""
+    if os.environ.get('MAXCORE_LOCAL', '1') == '0':
+        return ''
+    return os.environ.get('PDIM_LOCAL_CHANNEL_TOKEN', '')
 
 
 MC_URL = _resolve_maxcore_url()

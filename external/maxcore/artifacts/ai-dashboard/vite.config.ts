@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
+import { classifyDashboardChunk } from "./chunk-classifier";
 
 const isBuild = process.argv.includes("build");
 
@@ -59,21 +60,16 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks: {
-          "vendor-react": ["react", "react-dom"],
-          "vendor-query": ["@tanstack/react-query"],
-          "vendor-motion": ["framer-motion"],
-          "vendor-radix": [
-            "@radix-ui/react-dialog",
-            "@radix-ui/react-select",
-            "@radix-ui/react-tooltip",
-            "@radix-ui/react-checkbox",
+        codeSplitting: {
+          groups: [
+            {
+              debugName: "maxcore-dashboard-vendor-chunks",
+              name: classifyDashboardChunk,
+              includeDependenciesRecursively: false,
+            },
           ],
-          "vendor-router": ["wouter"],
-          "vendor-charts": ["recharts"],
-          "vendor-date": ["date-fns"],
         },
       },
     },

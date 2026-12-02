@@ -7,8 +7,9 @@ retain their recorded status.
 
 Reviewed the [completion ledger](platform-completion-plan.md),
 [execution schedule](platform-work-schedule.md), all 80 page Markdown ledgers,
-both business-section supplements and
-[completion-plan.json](../../reports/test-verification/completion-plan.json).
+both business-section supplements and the complete machine-readable plan, now
+stored privately in App Storage. See
+[report artifact retrieval](report-artifact-storage.md).
 The review was read-only for implementation, configuration, tests and generators
 while the integrated master ran from frozen source.
 

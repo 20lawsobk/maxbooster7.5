@@ -5,6 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 import { fileURLToPath } from "url";
 import { selectStripePublishableKey } from "./shared/stripeCredentials.ts";
+import { classifyClientChunk } from "./scripts/build/client-chunk-classifier.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -32,7 +33,7 @@ export function createClientViteConfig(mode: string): UserConfig {
     outDir: path.resolve(__dirname, "dist/public"),
     emptyOutDir: true,
     target: "esnext",
-    minify: "esbuild",
+      minify: "oxc",
     cssMinify: true,
     sourcemap: false,
     cssCodeSplit: true,
@@ -42,124 +43,20 @@ export function createClientViteConfig(mode: string): UserConfig {
     // Inline assets smaller than 8 kB (icons, tiny SVGs) directly into the JS/CSS
     // bundle to eliminate extra round-trips on first load.
     assetsInlineLimit: 8192,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
+          charset: "utf8",
         chunkFileNames: "assets/[name]-[hash].js",
         entryFileNames: "assets/[name]-[hash].js",
         assetFileNames: "assets/[name]-[hash].[ext]",
-        manualChunks: (id) => {
-          const moduleId = id.replaceAll("\\", "/");
-
-          // Studio chunk (heaviest page) — includes DSP plugin processors
-          if (
-            moduleId.includes("/studio/") ||
-            moduleId.includes("built-in plugins dsp") ||
-            moduleId.includes("@plugins/")
-          ) {
-            return "studio";
-          }
-
-          if (moduleId.includes("/node_modules/")) {
-            // Keep optional telemetry out of the shared React runtime chunk.
-            if (moduleId.includes("/node_modules/@sentry/")) {
-              return "vendor-telemetry";
-            }
-
-            // Package-specific checks must precede core React matching. Many
-            // unrelated package names contain the substring "react".
-            if (moduleId.includes("/node_modules/@radix-ui/")) {
-              return "vendor-ui";
-            }
-            if (
-              moduleId.includes("/node_modules/class-variance-authority/") ||
-              moduleId.includes("/node_modules/clsx/") ||
-              moduleId.includes("/node_modules/tailwind-merge/") ||
-              moduleId.includes("/node_modules/lucide-react/") ||
-              moduleId.includes("/node_modules/cmdk/")
-            ) {
-              return "vendor-ui";
-            }
-
-            // Animation
-            if (moduleId.includes("/node_modules/framer-motion/")) {
-              return "vendor-animation";
-            }
-
-            // State management
-            if (
-              moduleId.includes("/node_modules/zustand/") ||
-              moduleId.includes("/node_modules/i18next/") ||
-              moduleId.includes("/node_modules/react-i18next/") ||
-              moduleId.includes("/node_modules/immer/")
-            ) {
-              return "vendor-state";
-            }
-
-            // Charts (depends on React, must be separate)
-            if (
-              moduleId.includes("/node_modules/recharts/") ||
-              /\/node_modules\/d3-[^/]+\//.test(moduleId) ||
-              moduleId.includes("/node_modules/victory")
-            ) {
-              return "vendor-charts";
-            }
-
-            // Audio engine — Tone.js and Howler are heavy (~600KB+); isolate so
-            // users who never visit the Studio page don't pay the download cost.
-            if (
-              moduleId.includes("/node_modules/tone/") ||
-              moduleId.includes("/node_modules/howler/")
-            ) {
-              return "vendor-audio-engine";
-            }
-
-            // Canvas / WebGL — Pixi.js is very large (~1MB+); lazy-loaded only
-            // by the visualizer/studio canvas pages.
-            if (
-              moduleId.includes("/node_modules/pixi.js/") ||
-              moduleId.includes("/node_modules/@pixi/")
-            ) {
-              return "vendor-canvas";
-            }
-
-            // Forms — react-hook-form is medium weight, standalone
-            if (
-              moduleId.includes("/node_modules/react-hook-form/") ||
-              moduleId.includes("/node_modules/@hookform/")
-            ) {
-              return "vendor-forms";
-            }
-
-            // Icons — @icons-pack/react-simple-icons contains hundreds of SVG
-            // brand icons and is only used on specific pages (social, marketplace).
-            // Isolating it prevents it from bloating any route chunk.
-            if (
-              moduleId.includes("/node_modules/@icons-pack/react-simple-icons/") ||
-              moduleId.includes("/node_modules/simple-icons/")
-            ) {
-              return "vendor-icons";
-            }
-
-            // Utils (no React dependency)
-            if (
-              moduleId.includes("/node_modules/date-fns/") ||
-              moduleId.includes("/node_modules/zod/")
-            ) {
-              return "vendor-utils";
-            }
-
-            // Only the actual core packages belong in the shared React chunk.
-            if (
-              moduleId.includes("/node_modules/react/") ||
-              moduleId.includes("/node_modules/react-dom/") ||
-              moduleId.includes("/node_modules/scheduler/") ||
-              moduleId.includes("/node_modules/@tanstack/react-query/") ||
-              moduleId.includes("/node_modules/wouter/") ||
-              moduleId.includes("/node_modules/use-sync-external-store/")
-            ) {
-              return "vendor-react";
-            }
-          }
+        codeSplitting: {
+          groups: [
+            {
+                debugName: "main-client-feature-and-vendor-chunks",
+              name: classifyClientChunk,
+              includeDependenciesRecursively: false,
+            },
+          ],
         },
       },
     },
@@ -208,9 +105,6 @@ export function createClientViteConfig(mode: string): UserConfig {
         "./src/components/auth/AuthProvider.tsx",
       ],
     },
-  },
-  esbuild: {
-    charset: "utf8",
   },
   optimizeDeps: {
     include: [

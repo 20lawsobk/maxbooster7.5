@@ -10,6 +10,11 @@ import { neon } from "@neondatabase/serverless";
 import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
+import {
+  getMaxcoreGenerationHeaders,
+  getMaxcoreGenerationKey,
+  getMaxcoreOrigin,
+} from "../server/services/maxcoreConnector.js";
 
 const NEON_URL =
   process.env.NEON_PRIMARY_URL ||
@@ -18,11 +23,14 @@ const NEON_URL =
 if (!NEON_URL) { console.error("No application database URL configured"); process.exit(1); }
 const sql = neon(NEON_URL);
 
-const MAXCORE_BASE = (
-  process.env.AI_SERVER_URL || "https://secure-ai-forge.replit.app"
-).replace(/\/api\/?$/, "");
-const MAXCORE_KEY = process.env.AI_SERVER_KEY || "";
-const ADMIN_ID   = "31b06dba-b992-4da5-90ef-3dac95692716";
+const MAXCORE_BASE = getMaxcoreOrigin();
+const MAXCORE_KEY = getMaxcoreGenerationKey();
+if (!MAXCORE_BASE || !MAXCORE_KEY) {
+  throw new Error("Local MaxCore and its generation channel must be configured");
+}
+const authHeaders = getMaxcoreGenerationHeaders();
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL?.trim();
+if (!ADMIN_EMAIL) throw new Error("ADMIN_EMAIL must identify the beat owner");
 const AUDIO_DIR  = path.join(process.cwd(), "public", "generated-content", "audio");
 
 /** Top genre × mood combinations by combined engagement+sales score */
@@ -44,15 +52,12 @@ const log = (msg: string) => {
   console.log(`[${ts}] ${msg}`);
 };
 
-const authHeaders: Record<string, string> = MAXCORE_KEY
-  ? { Authorization: `Bearer ${MAXCORE_KEY}` }
-  : {};
-
 async function callMaxCore(t: typeof TARGETS[0]): Promise<Buffer> {
   log(`  POST /api/generate/audio [${t.genre} × ${t.mood}]`);
   const res = await fetch(`${MAXCORE_BASE}/api/generate/audio`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders },
+    redirect: "error",
     body: JSON.stringify({
       genre: t.genre, mood: t.mood, bpm: t.bpm, key: t.key,
       duration: 30, style: t.mood, production_style: "modern", quality: "release",
@@ -73,6 +78,7 @@ async function callMaxCore(t: typeof TARGETS[0]): Promise<Buffer> {
       await new Promise((r) => setTimeout(r, 10_000));
       const jr = await fetch(`${MAXCORE_BASE}/api/audio-job/${data.job_id}`, {
         headers: authHeaders,
+        redirect: "error",
         signal: AbortSignal.timeout(30_000),
       }).catch(() => null);
       if (!jr?.ok) { process.stdout.write("."); continue; }
@@ -108,10 +114,18 @@ async function saveBeat(t: typeof TARGETS[0], wav: Buffer): Promise<string> {
   const stamp = new Date().toISOString().slice(5, 10).replace("-", "/");
   const title = `${adj} ${gen} Type Beat (${t.key}) ${t.bpm} BPM — ${stamp}`;
   const tags  = [t.genre, t.mood, "type beat", t.key.toLowerCase()];
+  const owners = await sql`
+    SELECT id FROM users
+    WHERE lower(email) = lower(${ADMIN_EMAIL}) AND role = 'admin'
+    LIMIT 1
+  `;
+  if (owners.length !== 1) {
+    throw new Error("Configured beat owner does not resolve to one administrator");
+  }
 
   const rows = await sql`
     INSERT INTO beats (user_id, title, genre, bpm, key, audio_url, price, is_published, tags, created_at)
-    VALUES (${ADMIN_ID}, ${title}, ${t.genre}, ${t.bpm}, ${t.key}, ${audioUrl}, ${t.price}, true, ${JSON.stringify(tags)}, NOW())
+    VALUES (${owners[0].id}, ${title}, ${t.genre}, ${t.bpm}, ${t.key}, ${audioUrl}, ${t.price}, true, ${JSON.stringify(tags)}, NOW())
     RETURNING id
   `;
   return rows[0].id as string;

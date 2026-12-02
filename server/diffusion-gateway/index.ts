@@ -40,15 +40,9 @@ const __dirname = path.dirname(__filename);
 const PORT = runtimePorts.diffusionGateway;
 const MC_URL = getMaxcoreOrigin();
 const MC_KEY = getMaxcoreGenerationKey();
-const PDIM_URL =
-  process.env.PDIM_BASE_URL || "https://maxbooster.replit.app";
-const PDIM_TOKEN =
-  process.env.PDIM_AUTH_TOKEN ||
-  process.env.PDIM_BEARER_TOKEN ||
-  process.env.POCKET_DIMENSION_KEY ||
-  "";
-const PDIM_INST =
-  process.env.PDIM_INSTANCE_ID || process.env.REPLIT_BUCKET_ID || "";
+const PDIM_EXEC_URL =
+  `${loopbackUrl(runtimePorts.localPdim)}/api/redis/instances/local/exec`;
+const PDIM_TOKEN = process.env.PDIM_LOCAL_CHANNEL_TOKEN || "";
 // Max Booster internal URL — used to trigger an immediate weight sync after each session
 const APP_URL = loopbackUrl(runtimePorts.app);
 const APP_SECRET = process.env.BOOSTERSTATE_SECRET || "";
@@ -489,11 +483,10 @@ function notifyMaxBooster(
 
 let lastPdimSync = 0;
 
-async function syncMemoryToPdim() {
-  if (!PDIM_URL || !PDIM_TOKEN || !PDIM_INST) return;
+async function syncMemoryToPdim(): Promise<boolean> {
+  if (!PDIM_TOKEN) return false;
   const now = Date?.now();
-  if (now - lastPdimSync < 60_000) return; // rate limit: once per minute
-  lastPdimSync = now;
+  if (now - lastPdimSync < 60_000) return true; // rate limit: once per minute
 
   const snapshot = {
     total_sessions: tState.total_sessions,
@@ -507,21 +500,31 @@ async function syncMemoryToPdim() {
   };
 
   try {
-    await fetch(`${PDIM_URL}/api/redis/instances/${PDIM_INST}/exec`, {
+    const response = await fetch(PDIM_EXEC_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${PDIM_TOKEN}`,
       },
       body: JSON.stringify({
-        command: "SET",
+        cmd: "SET",
         args: ["maxcore:gateway:memory_snapshot", JSON.stringify(snapshot)],
       }),
       signal: AbortSignal.timeout(8_000),
     });
+    if (!response.ok) {
+      throw new Error(`local PDIM returned HTTP ${response.status}`);
+    }
+    const result = await response.json() as unknown;
+    if (result && typeof result === "object" && "error" in result) {
+      throw new Error("local PDIM rejected the memory snapshot write");
+    }
+    lastPdimSync = now;
     console?.log("[DiffGateway] Memory snapshot synced to PDIM");
+    return true;
   } catch {
-    console?.warn("[DiffGateway] PDIM memory sync skipped (PDIM unreachable)");
+    console?.warn("[DiffGateway] Local PDIM memory sync failed");
+    return false;
   }
 }
 
@@ -606,9 +609,10 @@ app.get("/status", (_req: Request, res: Response) => {
             ).final_loss
           : null,
     },
-    maxcore_remote: { url: MC_URL || null, configured: !!(MC_URL && MC_KEY) },
+    maxcore_local: { url: MC_URL || null, configured: !!(MC_URL && MC_KEY) },
     pdim: {
-      configured: !!(PDIM_URL && PDIM_TOKEN && PDIM_INST),
+      configured: !!PDIM_TOKEN,
+      endpoint: "local",
       last_sync: lastPdimSync || null,
     },
   });
@@ -624,7 +628,7 @@ app.get("/gpu/status", (_req: Request, res: Response) => {
     cores: 4,
     memory_gb: 2,
     mode: "relay-to-maxcore",
-    note: "Relay server — GPU inference runs on MaxCore remote",
+    note: "Relay server — GPU inference runs on the supervised local MaxCore service",
   });
 });
 
@@ -724,7 +728,7 @@ app.post("/generate", async (req: Request, res: Response) => {
   if (!MC_URL || !MC_KEY) {
     return res
       .status(503)
-      .json({ error: "MaxCore remote not configured", relay: false });
+      .json({ error: "Local MaxCore is disabled or unavailable", relay: false });
   }
   try {
     const upstream = await fetch(`${MC_URL}/api/generate/video`, {
@@ -757,7 +761,7 @@ app.post("/generate", async (req: Request, res: Response) => {
 // POST /generate/keyframe — relay single frame to MaxCore
 app.post("/generate/keyframe", async (req: Request, res: Response) => {
   if (!MC_URL || !MC_KEY) {
-    return res.status(503).json({ error: "MaxCore remote not configured" });
+    return res.status(503).json({ error: "Local MaxCore is disabled or unavailable" });
   }
   try {
     const upstream = await fetch(`${MC_URL}/api/generate/keyframe`, {
@@ -783,11 +787,12 @@ app.post("/generate/keyframe", async (req: Request, res: Response) => {
 // POST /memory/sync — force-flush memory state to PDIM
 app.post("/memory/sync", async (_req: Request, res: Response) => {
   lastPdimSync = 0; // reset rate limit
-  await syncMemoryToPdim();
-  res.json({
-    ok: true,
-    synced_at: new Date().toISOString(),
-    sessions: tState.total_sessions,
+  const synced = await syncMemoryToPdim();
+  res.status(synced ? 200 : 503).json({
+    ok: synced,
+    synced_at: synced ? new Date().toISOString() : null,
+    sessions: synced ? tState.total_sessions : null,
+    error: synced ? undefined : "Local PDIM is unavailable or rejected the write",
   });
 });
 
@@ -810,9 +815,9 @@ app.listen(PORT, "127.0.0.1", () => {
   console?.log(
     `[DiffGateway] Memory: ${mState.state.session_log.length} session logs, replay_buffer=${mState?.replay_buffer.length}`,
   );
-  console?.log(`[DiffGateway] MaxCore remote: ${MC_URL || "(not configured)"}`);
+  console?.log(`[DiffGateway] Local MaxCore: ${MC_URL || "(disabled)"}`);
   console?.log(
-    `[DiffGateway] PDIM: ${PDIM_INST ? "configured" : "(not configured)"}`,
+    `[DiffGateway] Local PDIM: ${PDIM_TOKEN ? "configured" : "(channel token missing)"}`,
   );
 
   // Kick off continuous training loop

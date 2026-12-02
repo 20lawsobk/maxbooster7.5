@@ -1,0 +1,4 @@
+/.local/repository-verification/
+/reports/test-verification/completion-plan.json
+/reports/launch-readiness/current/gaps.json
+/.local/readiness-restore-verification/

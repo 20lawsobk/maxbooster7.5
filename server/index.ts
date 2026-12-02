@@ -9,14 +9,9 @@ ensureDnsSyncSecret();
 import "./lib/pdimEnvFix.js";
 // Give the packaged Python runtime a CA bundle before anything spawns Python.
 import "./lib/pythonTrustStore.js";
-// Start the internal PDIM subsystem (:5556) BEFORE any client's first call —
-// pdimEnvFix above has already pointed every PDIM/storage URL at it.
+// The internal PDIM subsystem (:5556) starts as soon as the web health socket
+// is bound. Route and worker initialization waits for the resulting promise.
 import { startLocalPdimServer } from "./lib/localPdimServer.js";
-// In clustered deployments the cluster primary is the sole authority and has
-// already started it before forking. Workers are clients of that owned process.
-if (process.env.CLUSTER_WORKER_ID === undefined) {
-  await startLocalPdimServer();
-}
 // Import console error filter FIRST to suppress non-critical localhost Redis errors
 import "./lib/consoleErrorFilter.js";
 // Mandatory observability — must load before anything else can throw
@@ -99,14 +94,6 @@ app.use(securityMiddleware as import("express").RequestHandler);
 
 setupStartupEndpoints(app);
 
-// Initialize this process's MaxCore role before probes run. Standalone mode
-// owns the supervised child; clustered workers become IPC clients of the
-// cluster-primary owner and can never spawn/probe a competing localhost child.
-// No-op when MAXCORE_LOCAL=0.
-import("./services/maxcoreLocalSupervisor.js")
-  .then(({ startMaxcoreLocal }) => startMaxcoreLocal())
-  .catch((err) => logger.error({ err }, "[MaxCoreLocal] failed to start supervisor"));
-
 // Optionally start an internal-only dns-node instance (backend testing of the
 // DNS zone pipeline only — never publicly reachable). No-op unless
 // DNS_NODE_LOCAL=1. See server/services/dnsNodeLocalSupervisor.ts for why.
@@ -165,19 +152,31 @@ httpServer?.on("connection", (socket) => {
 
 // START LISTENING IMMEDIATELY so deployment health checks succeed.
 // /health (registered above by setupStartupEndpoints) responds with 200 at once.
-// Session middleware and API routes are wired up in the async IIFE below —
-// requests that arrive before they are ready will get 404/503 for a few seconds,
-// which is acceptable; the deployment health check only needs /health to pass.
-{
+// Session middleware and API routes are wired up after local PDIM recovery in
+// the async IIFE below. Health and boot-status endpoints stay available while
+// durable state is being restored.
+const localPdimReady = new Promise<void>((resolve, reject) => {
   const _earlyPort = runtimePorts.app;
-  httpServer?.listen(
+  const onListenError = (error: Error) => reject(error);
+  httpServer.once("error", onListenError);
+  httpServer.listen(
     { port: _earlyPort, host: "0.0.0.0", reusePort: true },
-    () =>
-      log(
-        `serving on port ${_earlyPort} (early listen — full init in progress)`,
-      ),
+    () => {
+      httpServer.off("error", onListenError);
+      log(`serving on port ${_earlyPort} (early listen — full init in progress)`);
+      try {
+        // In clustered deployments the primary owns PDIM before forking; a
+        // worker must use that authority rather than start a second owner.
+        const pdimStart = process.env.CLUSTER_WORKER_ID === undefined
+          ? startLocalPdimServer()
+          : Promise.resolve();
+        void pdimStart.then(resolve, reject);
+      } catch (error) {
+        reject(error);
+      }
+    },
   );
-}
+});
 
 // Trust proxy — configured for Cloudflare + Replit's reverse proxy.
 // Using an IP allowlist (Cloudflare ranges + private/loopback) is more secure than a hop
@@ -351,8 +350,8 @@ app.use((req, res, next) => {
 
 // ── Boot-time SPA fallback ────────────────────────────────────────────────────
 // The server starts accepting connections immediately (early listen) for health
-// checks, but Vite / serveStatic is the last thing registered — about 10-11 s
-// after boot.  During that window, any browser request to GET / (or any non-API
+// checks, but Vite / serveStatic is registered after local PDIM recovery and
+// route imports. During that window, any browser request to GET / (or any non-API
 // route) falls through with no handler and returns 404.
 //
 // This middleware fires BEFORE all API routes. During the startup window it
@@ -556,6 +555,17 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 });
 
 (async () => {
+  // Keep the early health/boot listener responsive while durable PDIM state is
+  // recovered. Do not initialize routes or workers until the local owner is ready.
+  await localPdimReady;
+
+  // Initialize this process's MaxCore role after PDIM is ready. Standalone mode
+  // owns the supervised child; clustered workers use the cluster-primary owner.
+  // No remote MaxCore fallback exists when local mode is disabled.
+  import("./services/maxcoreLocalSupervisor.js")
+    .then(({ startMaxcoreLocal }) => startMaxcoreLocal())
+    .catch((err) => logger.error({ err }, "[MaxCoreLocal] failed to start supervisor"));
+
   const developmentMode = !isProductionEnv();
   let viteRuntime: ViteRuntime | null = null;
   // ── Option 2: Parallel deferred imports ──────────────────────────────────

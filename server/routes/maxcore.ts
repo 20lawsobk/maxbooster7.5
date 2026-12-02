@@ -4,13 +4,14 @@ import fs from "fs";
 import { writeFile as fsWriteFile } from "fs/promises";
 import path from "path";
 import crypto from "crypto";
+import { loopbackUrl, runtimePorts } from "../config/ports.js";
+import { getMaxcoreAdminHeaders, getMaxcoreOrigin } from "../services/maxcoreConnector.js";
 
 const router = Router();
 
-const RAW_PEER =
-  process.env.PEER_TRAINING_NODE || process.env.MBS_AI_TRAINING_URL || "";
+const RAW_PEER = getMaxcoreOrigin();
 const TIMEOUT_MS = 12_000;
-const MBS_KEY = process.env.MBS_AI_TRAINING_KEY || "";
+const ADMIN_HEADERS = getMaxcoreAdminHeaders();
 
 // ── PDIM peer detection ───────────────────────────────────────────────────────
 // Accepts pdim://TOKEN@host/path  →  uses PDIM exec endpoint as command bus.
@@ -39,14 +40,14 @@ function parsePeer(raw: string): PeerCfg {
       // fall through to http fallback
     }
   }
-  const base = raw || "http://localhost:8000";
+  const base = raw || "";
   return { type: "http", baseUrl: base };
 }
 
 const PEER_CFG: PeerCfg = parsePeer(RAW_PEER);
 
 logger.info(
-  `[MaxCore] Peer mode: ${PEER_CFG?.type} — ${PEER_CFG?.type === "pdim" ? PEER_CFG?.execUrl : (PEER_CFG as HttpPeer).baseUrl}`,
+  `[MaxCore] Local subsystem mode: ${PEER_CFG?.type} — ${PEER_CFG?.type === "pdim" ? "disabled" : (PEER_CFG as HttpPeer).baseUrl || "disabled"}`,
 );
 
 // ── PDIM exec helper ──────────────────────────────────────────────────────────
@@ -135,13 +136,20 @@ async function httpPeer(
   timeoutMs = TIMEOUT_MS,
 ): Promise<{ ok: boolean; status: number; data: unknown }> {
   const cfg = PEER_CFG as HttpPeer;
+  if (!cfg.baseUrl) {
+    return {
+      ok: false,
+      status: 503,
+      data: { error: "Local MaxCore subsystem is disabled" },
+    };
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller?.abort(), timeoutMs);
   try {
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
+      ...ADMIN_HEADERS,
     };
-    if (MBS_KEY) headers["Authorization"] = `Bearer ${MBS_KEY}`;
     const opts: RequestInit = { method, signal: controller.signal, headers };
     if (body !== undefined) opts.body = JSON.stringify(body);
     const res = await fetch(`${cfg?.baseUrl}${p}`, opts);
@@ -203,29 +211,20 @@ router.use(requireAdmin);
 // ── Status & diagnostics ──────────────────────────────────────────────────────
 
 router.get("/status", async (_req, res) => {
-  const result = await peer("GET", "/control/status");
+  const result = await peer("GET", "/api/health");
   if (!result?.ok) {
-    const health = await peer("GET", "/health");
-    return send(res, health?.ok ? health : result);
+    return send(res, result);
   }
   send(res, result);
 });
 
 router.get("/health", async (_req, res) => {
-  if (PEER_CFG?.type === "pdim") {
-    try {
-      const pong = await pdimExec(PEER_CFG, "PING", []);
-      return res.json({ ok: true, mode: "pdim", ping: pong });
-    } catch (err) {
-      return res.status(503).json({ ok: false, error: String((err as any)?.message) });
-    }
-  }
-  send(res, await peer("GET", "/health"));
+  send(res, await peer("GET", "/api/health"));
 });
 
 router.get("/logs", async (req, res) => {
   const n = Math.min(Number(req.query.n) || 300, 1000);
-  send(res, await peer("GET", `/control/logs?n=${n}`));
+  send(res, await peer("GET", `/api/training/logs?limit=${n}`));
 });
 
 router.delete("/logs", async (_req, res) => {
@@ -235,43 +234,22 @@ router.delete("/logs", async (_req, res) => {
 // ── Training control ──────────────────────────────────────────────────────────
 
 router.get("/train/status", async (_req, res) => {
-  send(res, await peer("GET", "/train/status"));
+  send(res, await peer("GET", "/api/training/status"));
 });
 
 router.post("/train/start", async (_req, res) => {
-  logger.info("[MaxCore] Remote train/start triggered");
-  send(res, await peer("POST", "/train/start"));
+  logger.info("[MaxCore] Local train/start triggered");
+  send(res, await peer("POST", "/api/training/start"));
 });
 
 router.post("/train/stop", async (_req, res) => {
-  logger.info("[MaxCore] Remote train/stop triggered");
-  send(res, await peer("POST", "/train/stop"));
+  logger.info("[MaxCore] Local train/stop triggered");
+  send(res, await peer("POST", "/api/training/stop"));
 });
 
-router.post("/train/trigger-session", async (_req, res) => {
-  logger.info("[MaxCore] Remote trigger-session triggered");
-  const ts = Date?.now();
-  const job = {
-    id: `sess-${ts}`,
-    action: "start-7tb-download",
-    source: "maxbooster",
-    api_key: MBS_KEY,
-    bytes: 7_696_581_394_432,
-    ts,
-  };
-  try {
-    await mainPdimPush("mbs:training:session", job);
-    await mainPdimPush("mbs:downloads", job);
-    logger.info("[MaxCore] trigger-session pushed directly to main PDIM");
-    return res.json({
-      ok: true,
-      detail: "Session pushed directly to PDIM",
-      keys: ["mbs:training:session", "mbs:downloads"],
-    });
-  } catch (err) {
-    logger.warn(`[MaxCore] trigger-session PDIM push failed: ${(err as any)?.message}`);
-    return res.status(500).json({ ok: false, error: (err as Error).message });
-  }
+router.post("/train/trigger-session", async (req, res) => {
+  logger.info("[MaxCore] Local training session requested");
+  send(res, await peer("POST", "/api/training/start", req.body));
 });
 
 router.post("/train/set-phase", async (req, res) => {
@@ -336,9 +314,8 @@ router.post("/shutdown", async (req, res) => {
 // the MaxCore training server can pull them on its own schedule.
 
 const MAIN_PDIM_EXEC =
-  process.env.PDIM_EXEC_URL || process.env.PDIM_HTTP_EXEC_URL || "";
-const MAIN_PDIM_TOKEN =
-  process.env.PDIM_EXEC_TOKEN || process.env.PDIM_BEARER_TOKEN || "";
+  `${loopbackUrl(runtimePorts.localPdim)}/api/redis/instances/local/exec`;
+const MAIN_PDIM_TOKEN = process.env.PDIM_LOCAL_CHANNEL_TOKEN || "";
 
 async function mainPdimPush(
   key: string,
@@ -366,7 +343,6 @@ async function mainPdimPush(
 
 const ROOT_DIR = path?.resolve(process.cwd());
 const CTRL_DIR = path?.join(ROOT_DIR, "control");
-const DL_STOP_FLAG = path?.join(CTRL_DIR, "downloader.stop");
 const MC_STOP_FLAG = path?.join(CTRL_DIR, "maxcore.stop");
 
 function ensureCtrl() {
@@ -377,10 +353,8 @@ function ensureCtrl() {
   }
 }
 
-router.get("/downloader/status", (_req, res) => {
-  ensureCtrl();
-  const stopped = fs?.existsSync(DL_STOP_FLAG);
-  res.json({ stopped, flag: DL_STOP_FLAG, peerMode: PEER_CFG.type });
+router.get("/downloader/status", async (_req, res) => {
+  send(res, await peer("GET", "/api/training/puller/status"));
 });
 
 router.post("/downloader/stop", async (req, res) => {
@@ -390,52 +364,13 @@ router.post("/downloader/stop", async (req, res) => {
       .status(400)
       .json({ error: 'Send { "confirm": "STOP" } to confirm' });
   }
-  ensureCtrl();
-  await fsWriteFile(DL_STOP_FLAG, new Date().toISOString());
-  logger.warn("[MaxCore] Dataset Downloader STOP flag written by admin");
-  res.json({
-    ok: true,
-    detail: "Downloader will stop after current dataset completes",
-  });
+  logger.warn("[MaxCore] Local dataset puller stop requested");
+  send(res, await peer("POST", "/api/training/puller/stop"));
 });
 
 router.post("/downloader/start", async (_req, res) => {
-  ensureCtrl();
-  try {
-    fs?.unlinkSync(DL_STOP_FLAG);
-  } catch {
-    /* intentional: flag may not exist yet */
-  }
-  logger.info("[MaxCore] Dataset Downloader stop flag cleared");
-
-  const ts = Date?.now();
-  const job = {
-    id: `dl-${ts}`,
-    action: "downloader:start",
-    source: "maxbooster",
-    api_key: MBS_KEY,
-    bytes: 7_696_581_394_432,
-    ts,
-  };
-
-  try {
-    await mainPdimPush("mbs:downloads", job);
-    await mainPdimPush("mbs:training:session", {
-      ...job,
-      action: "start-7tb-download",
-    });
-    logger.info(
-      "[MaxCore] downloader:start pushed directly to main PDIM (mbs:downloads, mbs:training:session)",
-    );
-    res.json({
-      ok: true,
-      detail: "Download job pushed directly to PDIM",
-      keys: ["mbs:downloads", "mbs:training:session"],
-    });
-  } catch (err) {
-    logger.warn(`[MaxCore] Failed to push to main PDIM: ${(err as any)?.message}`);
-    res.status(500).json({ ok: false, error: (err as Error).message });
-  }
+  logger.info("[MaxCore] Local dataset puller start requested");
+  send(res, await peer("POST", "/api/training/puller/start"));
 });
 
 router.post("/maxcore/stop", async (req, res) => {
@@ -477,7 +412,6 @@ router.post("/maxcore/start", (_req, res) => {
 router.post("/ai-jobs/push-all", async (_req, res) => {
   const ts = Date?.now();
   const src = "maxbooster";
-  const key = MBS_KEY;
 
   const jobs: Array<{ key: string; payload: Record<string, unknown> }> = [
     // ── Content generation (ai?.ts) ─────────────────────────────────────────
@@ -667,7 +601,6 @@ router.post("/ai-jobs/push-all", async (_req, res) => {
       payload: {
         action: "start-7tb-download",
         source: src,
-        api_key: key,
         bytes: 7_696_581_394_432,
         ts,
       },
@@ -677,7 +610,6 @@ router.post("/ai-jobs/push-all", async (_req, res) => {
       payload: {
         action: "downloader:start",
         source: src,
-        api_key: key,
         bytes: 7_696_581_394_432,
         ts,
       },
@@ -687,7 +619,6 @@ router.post("/ai-jobs/push-all", async (_req, res) => {
       payload: {
         action: "training.push_weights",
         source: src,
-        api_key: key,
         ts,
       },
     },
@@ -706,7 +637,6 @@ router.post("/ai-jobs/push-all", async (_req, res) => {
       await mainPdimPush(k, {
         id: `${k?.replace(/:/g, "-")}-${ts}`,
         source: src,
-        api_key: key,
         ...payload,
       });
       results?.push({ key: k, ok: true });

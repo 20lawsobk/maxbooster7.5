@@ -85,6 +85,10 @@ author = "agent"
 task = "workflow.run"
 args = "Start application"
 
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Max Booster production build verification"
+
 [[workflows.workflow]]
 name = "Start application"
 author = "agent"
@@ -96,6 +100,19 @@ waitForPort = 5000
 
 [workflows.workflow.metadata]
 outputType = "webview"
+
+[[workflows.workflow]]
+name = "Max Booster production build verification"
+author = "agent"
+
+[workflows.workflow.metadata]
+outputType = "console"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = """
+bash -lc 'set -euo pipefail
+SUBSYSTEM_INSTALL=1 npm run build'"""
 
 [postMerge]
 path = "scripts/post-merge.sh"

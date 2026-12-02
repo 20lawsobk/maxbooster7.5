@@ -34,7 +34,14 @@ let databaseBridge: Awaited<ReturnType<typeof startNeonPostgresBridge>> | null =
 
 const MAXCORE_ROOT = path.resolve(process.cwd(), "external", "maxcore");
 const API_SERVER_DIR = path.join(MAXCORE_ROOT, "artifacts", "api-server");
-const TSX_BIN = path.join(API_SERVER_DIR, "node_modules", ".bin", "tsx");
+const TSX_BIN_CANDIDATES = [
+  path.join(API_SERVER_DIR, "node_modules", ".bin", "tsx"),
+  path.join(MAXCORE_ROOT, "node_modules", ".bin", "tsx"),
+];
+
+function resolveTsxBin(): string | null {
+  return TSX_BIN_CANDIDATES.find((candidate) => fs.existsSync(candidate)) ?? null;
+}
 
 /** Resource-only contract; applies equally to nested Node and Python children. */
 export function maxcoreResourceEnv(
@@ -429,51 +436,59 @@ async function spawnChild(): Promise<void> {
   if (production && !fs.existsSync(productionEntry)) {
     throw new Error("MaxCore production bundle is missing; run npm run build before starting");
   }
-  child = spawn(production ? process.execPath : TSX_BIN, [production ? productionEntry : "src/index.ts"], {
-    cwd: API_SERVER_DIR,
-    env: {
-      ...withMaxcoreCheckpointPath(process.env, checkpointPath),
-      ...resourceEnv,
-      NODE_ENV: production ? "production" : "development",
-      MAXBOOSTER_EMBEDDED: "1",
-      MAXCORE_MODEL_STATE_DIR: process.env.MAXCORE_MODEL_STATE_DIR || path.join(
-        process.env.MAXCORE_PRIVATE_STATE_DIR || path.join(os.homedir(), ".local", "state", "maxcore"), "models"),
-      // The child runs in artifacts/api-server; its cwd is not the directory
-      // containing the parent application's packaged interpreter, so its own
-      // lookup would fall through to an unvalidated `python3` on PATH (which
-      // lacks MaxCore's dependencies, e.g. psycopg2). Production always pins
-      // the packaged runtime; development pins it whenever it is present.
-      ...(production || fs.existsSync(packagedPython) ? {
-        MAXBOOSTER_PYTHON: process.env.MAXBOOSTER_PYTHON || packagedPython,
-      } : {}),
-      // Resolved at spawn time: a runtime restored after boot still gets its
-      // CA bundle (no-op when SSL_CERT_FILE is already set).
-      ...pythonTrustStoreEnv(),
-      PORT: String(port),
-      // MODEL_API_PORT set ⇒ this instance is the Python owner (see the
-      // imported python-server.ts PYTHON_SPAWN_DISABLED logic).
-      MODEL_API_PORT: String(modelApiPort),
-      NODE_CLUSTER_WORKERS: String(nodeSizing.workerCount),
-      HYPER_GPU_LANES: String(hyperGpuSizing.lanes),
-      HYPER_GPU_TENSOR_CORES: String(hyperGpuSizing.tensorCores),
-      SESSION_SECRET: process.env.SESSION_SECRET ?? "",
-      // Keep the restricted channel out of legacy service-key bypasses.
-      // Python grants it loopback generation/read/write only, never admin/train.
-      PDIM_LOCAL_CHANNEL_TOKEN: process.env.PDIM_LOCAL_CHANNEL_TOKEN,
-      MAXBOOSTER_ARTIFACT_COMMIT_URL: `${loopbackUrl(runtimePorts.app)}/api/internal/generated-artifacts/commit`,
-      ADMIN_KEY: config.maxcoreAdminKey,
-      AI_SERVER_KEY: process.env.AI_SERVER_KEY ?? "",
-      // The Python service persists API keys / training state in Postgres.
-      // It shares the app database but is confined to its own `maxcore`
-      // schema via search_path — its DDL (e.g. api_keys with varchar ids)
-      // collides with Max Booster's own tables in `public` otherwise.
-      DATABASE_URL: withMaxcoreSchema(childDbUrl),
+  const tsxBin = production ? null : resolveTsxBin();
+  if (!production && !tsxBin) {
+    throw new Error("MaxCore workspace is installed without a runnable tsx binary");
+  }
+  child = spawn(
+    production ? process.execPath : tsxBin!,
+    [production ? productionEntry : "src/index.ts"],
+    {
+      cwd: API_SERVER_DIR,
+      env: {
+        ...withMaxcoreCheckpointPath(process.env, checkpointPath),
+        ...resourceEnv,
+        NODE_ENV: production ? "production" : "development",
+        MAXBOOSTER_EMBEDDED: "1",
+        MAXCORE_MODEL_STATE_DIR: process.env.MAXCORE_MODEL_STATE_DIR || path.join(
+          process.env.MAXCORE_PRIVATE_STATE_DIR || path.join(os.homedir(), ".local", "state", "maxcore"), "models"),
+        // The child runs in artifacts/api-server; its cwd is not the directory
+        // containing the parent application's packaged interpreter, so its own
+        // lookup would fall through to an unvalidated `python3` on PATH (which
+        // lacks MaxCore's dependencies, e.g. psycopg2). Production always pins
+        // the packaged runtime; development pins it whenever it is present.
+        ...(production || fs.existsSync(packagedPython) ? {
+          MAXBOOSTER_PYTHON: process.env.MAXBOOSTER_PYTHON || packagedPython,
+        } : {}),
+        // Resolved at spawn time: a runtime restored after boot still gets its
+        // CA bundle (no-op when SSL_CERT_FILE is already set).
+        ...pythonTrustStoreEnv(),
+        PORT: String(port),
+        // MODEL_API_PORT set ⇒ this instance is the Python owner (see the
+        // imported python-server.ts PYTHON_SPAWN_DISABLED logic).
+        MODEL_API_PORT: String(modelApiPort),
+        NODE_CLUSTER_WORKERS: String(nodeSizing.workerCount),
+        HYPER_GPU_LANES: String(hyperGpuSizing.lanes),
+        HYPER_GPU_TENSOR_CORES: String(hyperGpuSizing.tensorCores),
+        SESSION_SECRET: process.env.SESSION_SECRET ?? "",
+        // Keep the restricted channel out of legacy service-key bypasses.
+        // Python grants it loopback generation/read/write only, never admin/train.
+        PDIM_LOCAL_CHANNEL_TOKEN: process.env.PDIM_LOCAL_CHANNEL_TOKEN,
+        MAXBOOSTER_ARTIFACT_COMMIT_URL: `${loopbackUrl(runtimePorts.app)}/api/internal/generated-artifacts/commit`,
+        ADMIN_KEY: config.maxcoreAdminKey,
+        AI_SERVER_KEY: process.env.AI_SERVER_KEY ?? "",
+        // The Python service persists API keys / training state in Postgres.
+        // It shares the app database but is confined to its own `maxcore`
+        // schema via search_path — its DDL (e.g. api_keys with varchar ids)
+        // collides with Max Booster's own tables in `public` otherwise.
+        DATABASE_URL: withMaxcoreSchema(childDbUrl),
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+      // Own process group so cluster workers / the Python child can be swept
+      // as a tree if the primary dies uncleanly (SIGKILL leaves orphans).
+      detached: true,
     },
-    stdio: ["ignore", "pipe", "pipe"],
-    // Own process group so cluster workers / the Python child can be swept
-    // as a tree if the primary dies uncleanly (SIGKILL leaves orphans).
-    detached: true,
-  });
+  );
   startupError = null;
 
   const prefixPipe = (data: Buffer) => {
@@ -580,7 +595,7 @@ async function bootstrapMaxcoreWorkspace(): Promise<boolean> {
  *  never gives up permanently in either case. */
 export async function startMaxcoreLocal(): Promise<void> {
   if (!config.maxcoreLocal.enabled) {
-    logger.info("[MaxCoreLocal] Local mode disabled (MAXCORE_LOCAL=0) — using remote MaxCore URL.");
+    logger.info("[MaxCoreLocal] Local mode disabled (MAXCORE_LOCAL=0) — MaxCore features are unavailable.");
     return;
   }
   if (isClusterWorker) {
@@ -592,8 +607,8 @@ export async function startMaxcoreLocal(): Promise<void> {
   }
   // Re-entrancy guard: a scheduled retry can fire while an earlier call is
   // still mid-bootstrap (that subprocess alone can take up to 10 minutes).
-  // Without this, two overlapping calls could both pass the TSX_BIN check
-  // and both invoke spawnChild(), racing two children for the same port.
+  // Without this, two overlapping calls could both pass the workspace
+  // binary check and both invoke spawnChild(), racing two children for one port.
   if (shuttingDown || child || startInFlight) return;
   startInFlight = true;
   try {
@@ -614,7 +629,7 @@ export async function startMaxcoreLocal(): Promise<void> {
       await spawnChild();
       return;
     }
-    if (fs.existsSync(TSX_BIN)) {
+    if (resolveTsxBin()) {
       workspaceWaitStartedAt = 0;
       provisionAttempts = 0;
       startupError = null;
@@ -656,7 +671,7 @@ export async function startMaxcoreLocal(): Promise<void> {
     workspaceWaitStartedAt = 0;
     const ok = await bootstrapMaxcoreWorkspace();
     if (shuttingDown) return;
-    if (!ok || !fs.existsSync(TSX_BIN)) {
+    if (!ok || !resolveTsxBin()) {
       provisionAttempts++;
       const delay = provisionBackoffMs();
       startupError =

@@ -16,13 +16,19 @@ import json
 from pathlib import Path
 import sys
 
+REPORT_ARTIFACTS_SPEC = importlib.util.spec_from_file_location(
+    'progress_report_artifacts', Path(__file__).with_name('report_artifacts.py')
+)
+REPORT_ARTIFACTS = importlib.util.module_from_spec(REPORT_ARTIFACTS_SPEC)
+REPORT_ARTIFACTS_SPEC.loader.exec_module(REPORT_ARTIFACTS)
+
 
 class InvalidEvidence(ValueError):
     pass
 
 
 def sha(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    return REPORT_ARTIFACTS.sha256(path)
 
 
 def integer(value, label):
@@ -168,7 +174,7 @@ def _collect(repo, base, readiness_dir):
     }
     docs, input_hashes = {}, {}
     for key, path in paths.items():
-        raw = path.read_bytes()
+        raw = REPORT_ARTIFACTS.read_bytes(path)
         input_hashes[key] = hashlib.sha256(raw).hexdigest()
         docs[key] = json.loads(raw)
     audit = load_module(repo / 'scripts/testing/launch-readiness-audit.py', 'progress_launch_audit')

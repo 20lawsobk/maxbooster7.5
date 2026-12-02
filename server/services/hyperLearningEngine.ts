@@ -49,13 +49,9 @@ const HYPER_ANALYSIS_DIMENSIONS =
 // Hyper A/B testing — 30 simultaneous variates for signal density
 const AB_MIN_IMPRESSIONS_PER_VARIATE = 30;
 const AB_SIGNIFICANCE_THRESHOLD = 0.8;
-// AI server for CurriculumTrainer / DiffusionTrainer dispatch
-// PEER_TRAINING_NODE env var is always set to MaxCore — localhost fallback
-// would only apply in an isolated dev environment with no env vars at all.
-const AI_SERVER_URL =
-  process.env.MAXCORE_LOCAL !== "0"
-    ? getMaxcoreOriginOrDefault()
-    : process.env.PEER_TRAINING_NODE || getMaxcoreOriginOrDefault();
+// CurriculumTrainer / DiffusionTrainer dispatch always uses the local,
+// supervised MaxCore connector; historical peer URLs are ignored.
+const AI_SERVER_URL = getMaxcoreOriginOrDefault();
 
 interface MicroPattern {
   id: string;

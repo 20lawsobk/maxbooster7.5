@@ -17,9 +17,35 @@ export PORT_CONTRACT_REQUIRE_ALL=1
 source "${_SCRIPT_DIR}/port-contract.sh"
 source "${_SCRIPT_DIR}/redis-supervisor.sh"
 
+# Sidecars start before server/index.ts imports the application PDIM bootstrap.
+# Establish the exact same local-only endpoints and channel token here so none
+# of them inherit a stale remote URL or begin without local storage credentials.
+if [[ -z "${PDIM_LOCAL_CHANNEL_TOKEN:-}" ]]; then
+  PDIM_LOCAL_CHANNEL_TOKEN="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')"
+fi
+export PDIM_LOCAL_CHANNEL_TOKEN
+export MAXCORE_LOCAL=1
+export MAXCORE_URL="http://127.0.0.1:${MAXCORE_LOCAL_PORT}"
+export AI_SERVER_URL="$MAXCORE_URL"
+export STORAGE_HTTP_URL="http://127.0.0.1:${LOCAL_PDIM_PORT}/api/redis/instances/local/exec"
+export PDIM_EXEC_URL="$STORAGE_HTTP_URL"
+export PDIM_HTTP_EXEC_URL="$STORAGE_HTTP_URL"
+export STORAGE_BEARER_TOKEN="$PDIM_LOCAL_CHANNEL_TOKEN"
+export PDIM_EXEC_TOKEN="$PDIM_LOCAL_CHANNEL_TOKEN"
+export PDIM_BEARER_TOKEN="$PDIM_LOCAL_CHANNEL_TOKEN"
+export POCKET_DIMENSION_KEY="$PDIM_LOCAL_CHANNEL_TOKEN"
+export PDIM_FORCE_REMOTE=0
+unset AI_SERVER_KEY PEER_TRAINING_NODE MBS_AI_TRAINING_URL MBS_AI_TRAINING_KEY \
+  PDIM_BASE_URL PDIM_AUTH_TOKEN PDIM_INSTANCE_ID
+
 # Cross-check the shell/runtime port contract above against .replit's own
 # [[ports]] table, catching drift between the two before the app boots.
-if ! npx tsx "${_SCRIPT_DIR}/check-port-contract.ts"; then
+_TSX_BIN="${_SCRIPT_DIR}/../node_modules/.bin/tsx"
+if [[ ! -x "$_TSX_BIN" ]]; then
+  echo "[Ports] FATAL: installed tsx binary is missing at ${_TSX_BIN}" >&2
+  exit 1
+fi
+if ! "$_TSX_BIN" "${_SCRIPT_DIR}/check-port-contract.ts"; then
   echo "[Ports] FATAL: port contract check failed; aborting startup" >&2
   exit 1
 fi

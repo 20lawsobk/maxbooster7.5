@@ -18,6 +18,26 @@ import { execLuaViaPdim } from "./luaExecutor.js";
 import { cbAllowRequest, cbRecordFailure as cbRecord503, cbRecordSuccess, cbHalfOpenFailed, cbForceClose, cbGetState } from "./pdimCircuitBreaker.js";
 import { retryTransientStorageOperation } from "./transientStorageRetry.js";
 
+function assertLocalPdimEndpoint(execUrl: string): void {
+  let url: URL;
+  try {
+    url = new URL(execUrl);
+  } catch {
+    throw new Error("PDIM endpoint must be a valid local loopback URL");
+  }
+  const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (
+    url.protocol !== "http:" ||
+    !["127.0.0.1", "localhost", "::1"].includes(hostname) ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash
+  ) {
+    throw new Error("PDIM only supports the canonical local loopback service");
+  }
+}
+
 // ── Adaptive PDIM Rate Limiter (AIMD) ────────────────────────────────────────
 // "Fluid like water: easy to contain but expands freely when userbase expands."
 //
@@ -1160,6 +1180,7 @@ export class PdimRedisClient extends EventEmitter {
     if (!this.execUrl) {
       throw new Error("PDIM_HTTP_EXEC_URL is required for PdimRedisClient");
     }
+    assertLocalPdimEndpoint(this.execUrl);
   }
 
   // Static rate-limit deadline — shared across ALL PdimRedisClient instances.

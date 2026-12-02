@@ -237,7 +237,6 @@ test(
         MAXCORE_PRIVATE_STATE_DIR: stateDir,
         MAXCORE_MODEL_STATE_DIR: path.join(stateDir, "models"),
         MODEL_SINGLETON_LOCK: path.join(stateDir, "model.lock"),
-        PDIM_FORCE_REMOTE: "1",
         MAXCORE_AWARENESS_USE_PROXY: "1",
         HTTPS_PROXY: "http://127.0.0.1:9",
         HTTP_PROXY: "http://127.0.0.1:9",

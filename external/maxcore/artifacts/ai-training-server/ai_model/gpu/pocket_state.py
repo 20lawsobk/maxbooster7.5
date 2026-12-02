@@ -17,15 +17,13 @@ from trusted_http import request, validated_origin
 class PDIMStateStore:
     def __init__(self, url=None, token=None, namespace=None):
         self.url = url or os.environ.get("STORAGE_HTTP_URL", "")
-        self._token = token or os.environ.get("STORAGE_BEARER_TOKEN", "")
+        self._token = token or os.environ.get("PDIM_LOCAL_CHANNEL_TOKEN", "")
         self.namespace = namespace or os.environ.get("STORAGE_INSTANCE", "max-booster-training")
         if not self.url or not self._token:
             raise RuntimeError("GPU state requires canonical PDIM URL and private channel token")
-        if (os.environ.get("PDIM_FORCE_REMOTE") != "1"
-                and urlsplit(self.url).hostname not in {"127.0.0.1", "localhost", "::1"}):
-            raise RuntimeError("Local GPU state requires the canonical loopback PDIM endpoint")
-        self._origin = validated_origin(
-            self.url, local_only=os.environ.get("PDIM_FORCE_REMOTE") != "1")
+        if urlsplit(self.url).hostname not in {"127.0.0.1", "localhost", "::1"}:
+            raise RuntimeError("GPU state requires the canonical loopback PDIM endpoint")
+        self._origin = validated_origin(self.url, local_only=True)
 
     def _exec(self, cmd, *args):
         response = request(

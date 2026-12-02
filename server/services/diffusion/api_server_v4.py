@@ -62,6 +62,15 @@ if _SVC not in sys.path:
 
 from secure_http import request as secure_request
 
+def _local_maxcore_origin() -> str:
+    """Resolve only the supervised loopback MaxCore API; ignore legacy origins."""
+    if os.environ.get("MAXCORE_LOCAL", "1") == "0":
+        return ""
+    raw_port = os.environ.get("MAXCORE_LOCAL_PORT", "8090")
+    if not raw_port.isdigit() or not 1 <= int(raw_port) <= 65535:
+        raise RuntimeError("MAXCORE_LOCAL_PORT must be a valid TCP port")
+    return f"http://127.0.0.1:{int(raw_port)}"
+
 # ── DigitalGPU — the compute backend for all training and inference ───────────
 from digitalgpu import get_gpu as _get_gpu_ctx, gpu_info as _gpu_info
 
@@ -522,13 +531,14 @@ _SESSION_PAUSE_S       = 1       # 1 s gap between sessions — dedicated VM, no
 
 def _push_weights_to_maxcore(session_label: str) -> None:
     """
-    After each training session, push a lightweight sync record to MaxCore so
-    the external server knows new weights are available.  This complements the
+    After each local training session, push a sync record to local MaxCore.
+    This complements the
     periodic pull in maxcoreSync.ts.  Fires-and-forgets in a daemon thread.
     """
-    mc_url = os.environ.get('AI_SERVER_URL', '').rstrip('/')
-    mc_key = os.environ.get('AI_SERVER_KEY', '')
-    if not mc_url or not mc_key:
+    mc_url = _local_maxcore_origin()
+    admin_key = os.environ.get('MAXCORE_ADMIN_KEY', '')
+    if not mc_url or not admin_key:
+        logger.debug('[ContinuousTrainer] Local MaxCore sync is not configured')
         return
 
     payload = json.dumps({
@@ -542,7 +552,7 @@ def _push_weights_to_maxcore(session_label: str) -> None:
             f'{mc_url}/api/train/weights_updated', trusted_origin=mc_url, data=payload,
             headers={
                 'Content-Type': 'application/json',
-                'Authorization': f'Bearer {mc_key}',
+                'X-Admin-Key': admin_key,
             },
             method='POST', timeout=8, allow_private=True,
         ) as resp:
@@ -920,10 +930,13 @@ def _relay_to_maxcore_video(body: dict) -> dict:
     (mirrors the TypeScript side which omits undefined fields via JSON.stringify).
     """
     import json as _json
-    base = os.environ.get('AI_SERVER_URL', 'https://maxbooster.replit.app')
-    base = base.rstrip('/').removesuffix('/api')
+    base = _local_maxcore_origin()
+    if not base:
+        raise RuntimeError("Local MaxCore is disabled")
     api_url = f'{base}/api/generate-video'
-    key = os.environ.get('AI_SERVER_KEY', '')
+    key = os.environ.get('PDIM_LOCAL_CHANNEL_TOKEN', '')
+    if not key:
+        raise RuntimeError("Local MaxCore channel credential is unavailable")
     hdrs: Dict[str, str] = {'Content-Type': 'application/json'}
     if key:
         hdrs['Authorization'] = f'Bearer {key}'
@@ -1317,9 +1330,17 @@ def sync_weights_to_maxcore(req: SyncRequest):
     # ── 4. Push to MaxCore ────────────────────────────────────────────────────
     import base64 as _b64
 
-    base_url = _os.environ.get('AI_SERVER_URL', 'https://maxbooster.replit.app')
-    api_key  = _os.environ.get('AI_SERVER_KEY', '')
-    sync_url = base_url.rstrip('/').removesuffix('/api') + '/api/model/sync'
+    base_url = _local_maxcore_origin()
+    admin_key = _os.environ.get('MAXCORE_ADMIN_KEY', '')
+    if not base_url or not admin_key:
+        with _train_lock:
+            _train_status['last_sync_ok'] = False
+            _train_status['pending_retry'] = True
+        raise HTTPException(
+            status_code=503,
+            detail="Local MaxCore is disabled or its admin credential is unavailable",
+        )
+    sync_url = base_url + '/api/model/sync'
 
     with _train_lock:
         train_snapshot = dict(_train_status)
@@ -1336,8 +1357,7 @@ def sync_weights_to_maxcore(req: SyncRequest):
     }
 
     hdrs = {'Content-Type': 'application/json'}
-    if api_key:
-        hdrs['Authorization'] = f'Bearer {api_key}'
+    hdrs['X-Admin-Key'] = admin_key
 
     import json as _json2
     import time as _time
@@ -1431,8 +1451,8 @@ def sync_status():
         'pending_retry':         state.get('pending_retry', False),
         'total_sessions':        sessions,
         'maxcore_url':           (
-            _os.environ.get('AI_SERVER_URL', 'https://maxbooster.replit.app')
-            .rstrip('/').removesuffix('/api') + '/api/model/sync'
+            _local_maxcore_origin() + '/api/model/sync'
+            if _local_maxcore_origin() else None
         ),
     }
 
@@ -1442,17 +1462,18 @@ def sync_status():
 def _maxcore_proxy(path: str, body: dict, timeout: int = 30) -> dict:
     """Forward any request body to MaxCore and return the JSON response.
 
-    Used by the /proxy/* endpoints so all platform content generation flows
-    through this server (training time simulator + syncer) as the single source.
-    Falls back to an empty dict with an error key on failure so callers can
-    detect the problem without a 5xx propagating up.
+    Used by /proxy/* routes to reach local MaxCore. Errors propagate instead of
+    being presented as successful empty generation results.
     """
     import json as _json
 
-    base = os.environ.get('AI_SERVER_URL', 'https://maxbooster.replit.app')
-    base = base.rstrip('/').removesuffix('/api')
+    base = _local_maxcore_origin()
+    if not base:
+        raise RuntimeError("Local MaxCore is disabled")
     url  = f'{base}/api{path}'
-    key  = os.environ.get('AI_SERVER_KEY', '')
+    key  = os.environ.get('PDIM_LOCAL_CHANNEL_TOKEN', '')
+    if not key:
+        raise RuntimeError("Local MaxCore channel credential is unavailable")
 
     hdrs: Dict[str, str] = {'Content-Type': 'application/json'}
     if key:
@@ -1552,7 +1573,7 @@ def combined_status():
         'continuous_loop_enabled':   _training_enabled,
         'continuous_thread_alive':   ct is not None and ct.is_alive(),
         'training':                  train,
-        'proxy_maxcore_configured':  bool(os.environ.get('AI_SERVER_URL')),
+        'proxy_maxcore_configured':  bool(_local_maxcore_origin()),
         'proxy_endpoints': [
             '/proxy/generate/text',
             '/proxy/generate/image',

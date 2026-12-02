@@ -1,6 +1,6 @@
 /** Public configuration contract for the pinned coverage producer. */
 export interface SharedCoverageContract {
-  version: "maxbooster-shared-vite-provider-v1";
+  version: "maxbooster-shared-vite-provider-v2";
   implementations: Record<string, string>;
   runtime: { node: string; v8: string };
   versions: Record<string, string>;

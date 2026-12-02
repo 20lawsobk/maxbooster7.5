@@ -2,7 +2,7 @@
 MaxBooster Storage Client
 Connects to the storage server via its Redis-like HTTP exec API.
 Inherited private local PDIM is canonical and fails explicitly on outage.
-Legacy remote mode retains its disk fallback.
+No remote transport or disk fallback is enabled in this runtime.
 
 API format: POST /exec  body: {"cmd": "SET", "args": ["key", "value"]}
 """
@@ -32,14 +32,13 @@ class StorageUnavailable(RuntimeError):
 
 
 STORAGE_HTTP_URL = os.getenv("STORAGE_HTTP_URL", "")
-STORAGE_BEARER_TOKEN = os.getenv("STORAGE_BEARER_TOKEN", "")
 STORAGE_INSTANCE = os.getenv("STORAGE_INSTANCE", "max-booster-training")
 
 KEY_PREFIX = "mb:"
 
 # ─── Connection pools ────────────────────────────────────────────────────────
-# Main pool: high-throughput SET/GET/LPUSH traffic.  read=8 s keeps individual
-# storage calls snappy; we fall back to the disk store on a miss anyway.
+# Main pool: historical high-throughput pool retained for isolated legacy
+# helpers. Canonical StorageClient requests use the pinned trusted transport.
 #
 # Ping pool: dedicated single connection used exclusively by health checks.
 # Kept separate so a saturated main pool (64 connections in-flight) can never
@@ -85,13 +84,7 @@ def _get_ping_pool() -> Any:
 
 
 class _DiskStore:
-    """SQLite-backed persistent key-value store.
-
-    Used as a durable fallback when the remote pdim storage is offline.
-    Handles large values (e.g. base64 audio chunks) via BLOB storage.
-    Thread-safe: each operation opens its own short-lived connection via
-    check_same_thread=False + WAL mode.
-    """
+    """Historical SQLite helper for isolated tests; never used by StorageClient."""
 
     _DB_PATH = Path(os.environ.get(
         "MAXCORE_PRIVATE_STATE_DIR", str(Path.home() / ".local" / "state" / "maxcore"))) / "local_kv.db"
@@ -231,24 +224,23 @@ class StorageClient:
     """
     Redis-like storage client for the MaxBooster storage server.
     Uses HTTP exec API: {"cmd": "SET", "args": ["key", "value"]}
-    Local canonical mode never opens SQLite or replays local cache values.
-    Legacy remote mode retains the disk-backed fallback.
+    PDIM is always the canonical local store. External peers and disk-backed
+    fallback modes are intentionally unsupported.
     """
 
     def __init__(self):
         self._url = STORAGE_HTTP_URL
-        self._local_canonical = bool(os.environ.get("PDIM_LOCAL_CHANNEL_TOKEN")) and os.environ.get("PDIM_FORCE_REMOTE") != "1"
-        self._origin = validated_origin(self._url, local_only=self._local_canonical) if self._url else None
-        self._token = (os.environ.get("PDIM_LOCAL_CHANNEL_TOKEN")
-                       if self._local_canonical else STORAGE_BEARER_TOKEN)
-        if self._local_canonical and not self._origin:
-            raise StorageUnavailable("Local PDIM requires inherited loopback STORAGE_HTTP_URL")
+        self._local_canonical = True
+        self._origin = validated_origin(self._url, local_only=True) if self._url else None
+        self._token = os.environ.get("PDIM_LOCAL_CHANNEL_TOKEN", "")
+        if self._url and not self._token:
+            raise StorageUnavailable("Local PDIM requires the inherited private channel token")
         self._available: Optional[bool] = None
         self._lock = threading.Lock()
         self._fallback: dict[str, Any] = {}
         # Never open/replay a repository SQLite database into canonical local
         # PDIM. Redis owns values and TTLs, including authoritative misses.
-        self._disk = None if self._local_canonical else _DiskStore()
+        self._disk = None
         self._check_thread = threading.Thread(
             target=self._periodic_health_check, daemon=True
         )
@@ -257,6 +249,11 @@ class StorageClient:
     def _exec(self, cmd: str, *args) -> Any:
         """Execute a Redis command via HTTP exec API."""
         if self._local_canonical:
+            if not self._url or not self._origin or not self._token:
+                self._available = False
+                raise StorageUnavailable(
+                    "Canonical local PDIM is not configured; no external or disk fallback used"
+                )
             started = time.monotonic()
             try:
                 response = trusted_request(
@@ -289,59 +286,7 @@ class StorageClient:
                     f"Canonical local PDIM {cmd} failed after {elapsed:.2f}s "
                     f"({cause}: {exc}); no fallback used"
                 ) from exc
-        if not self._url or not self._token:
-            return None
-
-        payload: dict = {"cmd": cmd}
-        if args:
-            payload["args"] = [str(a) for a in args]
-
-        data = json.dumps(payload).encode("utf-8")
-        headers = {
-            "Authorization": f"Bearer {self._token}",
-            "Content-Type": "application/json",
-        }
-
-        pool = _get_pool()
-        if pool is not None:
-            try:
-                resp = pool.request(
-                    "POST", self._url, body=data, headers=headers, redirect=False
-                )
-                if resp.status in {301, 302, 303, 307, 308}:
-                    raise RuntimeError("storage redirects are not allowed")
-                body = resp.data.decode("utf-8").strip()
-                if not body:
-                    return None
-                parsed = json.loads(body)
-                if isinstance(parsed, dict):
-                    if "error" in parsed:
-                        logger.debug(f"[Storage] {cmd} error: {parsed['error']}")
-                        return None
-                    return parsed.get("result")
-                return parsed
-            except Exception as e:
-                logger.debug(f"[Storage] exec {cmd} failed: {e}")
-                return None
-
-        try:
-            resp = trusted_request(
-                "POST", self._url, origin=self._origin, body=data,
-                headers=headers, timeout=8,
-            )
-            body = resp.body.decode("utf-8").strip()
-            if not body:
-                return None
-            parsed = json.loads(body)
-            if isinstance(parsed, dict):
-                if "error" in parsed:
-                    logger.debug(f"[Storage] {cmd} error: {parsed['error']}")
-                    return None
-                return parsed.get("result")
-            return parsed
-        except (URLError, HTTPError, Exception) as e:
-            logger.debug(f"[Storage] exec {cmd} failed: {e}")
-            return None
+        raise StorageUnavailable("Remote PDIM transport is not supported")
 
     def mget(self, *keys: str) -> list:
         """
@@ -495,12 +440,8 @@ class StorageClient:
 
     @property
     def disk_store_available(self) -> bool:
-        """True when the on-disk SQLite fallback is operational.
-
-        Callers that need a durable (restart-safe) store but can tolerate
-        pdim being offline should check ``is_available or disk_store_available``.
-        """
-        return bool(self._disk and self._disk.available)
+        """The canonical client does not attach an alternate disk data source."""
+        return False
 
     def set(self, key: str, value: Any, ex: Optional[int] = None) -> bool:
         serialized = json.dumps(value) if not isinstance(value, str) else value

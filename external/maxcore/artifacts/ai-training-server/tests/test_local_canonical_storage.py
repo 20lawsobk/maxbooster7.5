@@ -3,6 +3,7 @@ import json
 from types import SimpleNamespace
 
 import pytest
+from trusted_http import TrustedHTTPError
 
 import storage_client as storage
 
@@ -13,7 +14,7 @@ def canonical(monkeypatch):
     monkeypatch.delenv("PDIM_FORCE_REMOTE", raising=False)
     monkeypatch.setattr(storage, "STORAGE_HTTP_URL",
                         "http://127.0.0.1:5999/api/redis/instances/local/exec")
-    monkeypatch.setattr(storage, "STORAGE_BEARER_TOKEN", "stale-external-token")
+    monkeypatch.setenv("STORAGE_BEARER_TOKEN", "stale-external-token")
     monkeypatch.setattr(storage.threading.Thread, "start", lambda self: None)
     monkeypatch.setattr(storage, "_DiskStore",
                         lambda: pytest.fail("canonical mode must not open SQLite"))
@@ -82,44 +83,52 @@ def test_curriculum_read_distinguishes_authoritative_empty_from_failure(canonica
         curriculum.get_user_curriculum("creator-1")
 
 
-def test_legacy_curriculum_read_does_not_use_empty_fallback_on_pdim_failure(monkeypatch):
-    monkeypatch.delenv("PDIM_LOCAL_CHANNEL_TOKEN", raising=False)
+def test_remote_flag_cannot_reenable_external_or_disk_fallback(monkeypatch):
+    monkeypatch.setenv("PDIM_LOCAL_CHANNEL_TOKEN", "local-private-token")
     monkeypatch.setenv("PDIM_FORCE_REMOTE", "1")
     monkeypatch.setattr(
         storage,
         "STORAGE_HTTP_URL",
         "https://storage.example.invalid/api/redis/instances/test/exec",
     )
-    monkeypatch.setattr(storage, "STORAGE_BEARER_TOKEN", "test-remote-token")
     monkeypatch.setattr(storage.threading.Thread, "start", lambda self: None)
-    monkeypatch.setattr(storage, "_DiskStore", lambda: None)
-    monkeypatch.setattr(storage, "_get_ping_pool", lambda: None)
-    monkeypatch.setattr(storage, "_get_pool", lambda: None)
-    monkeypatch.setattr(
-        storage,
-        "validated_origin",
-        lambda url, local_only=False: SimpleNamespace(local_only=local_only),
-    )
-    monkeypatch.setattr(
-        storage,
-        "trusted_request",
-        lambda *a, **k: SimpleNamespace(status=503, body=b'{"error":"offline"}'),
-    )
+    monkeypatch.setattr(storage, "_DiskStore",
+                        lambda: pytest.fail("PDIM must never open SQLite"))
 
+    with pytest.raises(TrustedHTTPError, match="loopback"):
+        storage.StorageClient()
+
+
+def test_gpu_state_ignores_remote_override_and_rejects_external_origin(monkeypatch):
+    from ai_model.gpu.pocket_state import PDIMStateStore
+
+    monkeypatch.setenv("PDIM_FORCE_REMOTE", "1")
+    monkeypatch.setenv("PDIM_LOCAL_CHANNEL_TOKEN", "local-private-token")
+    with pytest.raises(RuntimeError, match="loopback"):
+        PDIMStateStore(
+            url="https://storage.example.invalid/api/redis/instances/test/exec",
+        )
+
+
+def test_missing_local_pdim_fails_without_external_or_disk_fallback(monkeypatch):
+    monkeypatch.setenv("PDIM_LOCAL_CHANNEL_TOKEN", "local-private-token")
+    monkeypatch.delenv("PDIM_FORCE_REMOTE", raising=False)
+    monkeypatch.setattr(storage, "STORAGE_HTTP_URL", "")
+    monkeypatch.setattr(storage.threading.Thread, "start", lambda self: None)
+    monkeypatch.setattr(storage, "_DiskStore",
+                        lambda: pytest.fail("PDIM must never open SQLite"))
     client = storage.StorageClient()
-    stale_local_value = [{"user_id": "creator-1", "engagement_rate": 0.9}]
-    client._fallback["mb:curriculum:creator-1:feedback"] = stale_local_value
 
-    with pytest.raises(storage.StorageUnavailable):
-        storage.CurriculumStateClient(client).get_user_curriculum("creator-1")
-    assert client._fallback["mb:curriculum:creator-1:feedback"] == stale_local_value
+    with pytest.raises(storage.StorageUnavailable, match="no external or disk fallback"):
+        client._exec("GET", "missing")
+    assert client._disk is None
 
 
 def test_local_secret_cannot_be_sent_to_stale_external_origin(monkeypatch):
     monkeypatch.setenv("PDIM_LOCAL_CHANNEL_TOKEN", "test-channel-secret")
     monkeypatch.delenv("PDIM_FORCE_REMOTE", raising=False)
     monkeypatch.setattr(storage, "STORAGE_HTTP_URL", "https://external.example/exec")
-    with pytest.raises(Exception, match="loopback"):
+    with pytest.raises(TrustedHTTPError, match="loopback"):
         storage.StorageClient()
 
 

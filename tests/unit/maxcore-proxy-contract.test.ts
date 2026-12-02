@@ -13,11 +13,13 @@ import express from "express";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 
-process.env.MAXCORE_LOCAL = "0";
+process.env.MAXCORE_LOCAL = "1";
 process.env.AI_SERVER_URL = "https://maxcore.test";
-process.env.AI_SERVER_KEY = "gen-key-123";
+process.env.AI_SERVER_KEY = "stale-external-key";
+process.env.PDIM_LOCAL_CHANNEL_TOKEN = "local-channel-key";
 process.env.MAXCORE_ADMIN_KEY = "admin-key-456";
 process.env.ADMIN_EMAIL = "owner@example.test";
+const localMaxcoreOrigin = "http://127.0.0.1:8090";
 
 vi.mock("../../server/middleware/auth.js", () => ({
   requireAuthOnly: (req: express.Request, _res: express.Response, next: express.NextFunction) => {
@@ -53,7 +55,7 @@ describe("MaxCore proxy route contract", () => {
     // local express server pass through to the real fetch.
     vi.stubGlobal("fetch", async (url: RequestInfo | URL, init?: RequestInit) => {
       const u = String(url);
-      if (u.startsWith("https://maxcore.test")) {
+      if (u.startsWith(localMaxcoreOrigin)) {
         upstreamCalls.push({ url: u, init: init ?? {} });
         if (mediaResponseFactory && u.includes("/uploads/")) {
           return mediaResponseFactory();
@@ -120,10 +122,10 @@ describe("MaxCore proxy route contract", () => {
     });
     expect(res.status).toBe(200);
     expect(upstreamCalls.length).toBe(2);
-    expect(upstreamCalls[0].url).toBe("https://maxcore.test/api/awareness/unified/context");
-    expect(upstreamCalls[1].url).toBe("https://maxcore.test/api/generate/content");
+    expect(upstreamCalls[0].url).toBe(`${localMaxcoreOrigin}/api/awareness/unified/context`);
+    expect(upstreamCalls[1].url).toBe(`${localMaxcoreOrigin}/api/generate/content`);
     const headers = upstreamCalls[1].init.headers as Record<string, string>;
-    expect(headers.Authorization).toBe("Bearer gen-key-123");
+    expect(headers.Authorization).toBe("Bearer local-channel-key");
     expect(headers["X-Admin-Key"]).toBeUndefined();
     const body = JSON.parse(String(upstreamCalls[1].init.body));
     // Identity binding: the caller-supplied user_id must be overwritten.
@@ -132,7 +134,7 @@ describe("MaxCore proxy route contract", () => {
     expect(body.awareness.snapshot_id).toBe("canonical-live");
   });
 
-  it("uses the admin credential only for the configured owner account's generation", async () => {
+  it("keeps owner generation on the private generation credential, never the admin key", async () => {
     upstreamCalls.length = 0;
     const res = await fetch(`${base}/api/generate/content`, {
       method: "POST",
@@ -142,8 +144,8 @@ describe("MaxCore proxy route contract", () => {
     expect(res.status).toBe(200);
     expect(upstreamCalls).toHaveLength(2);
     const generationHeaders = upstreamCalls[1].init.headers as Record<string, string>;
-    expect(generationHeaders["X-Admin-Key"]).toBe("admin-key-456");
-    expect(generationHeaders.Authorization).toBeUndefined();
+    expect(generationHeaders.Authorization).toBe("Bearer local-channel-key");
+    expect(generationHeaders["X-Admin-Key"]).toBeUndefined();
     expect(JSON.parse(String(upstreamCalls[1].init.body)).user_id).toBe("owner-1");
   });
 
@@ -156,7 +158,7 @@ describe("MaxCore proxy route contract", () => {
     });
     expect(res.status).toBe(200);
     const generationHeaders = upstreamCalls[1].init.headers as Record<string, string>;
-    expect(generationHeaders.Authorization).toBe("Bearer gen-key-123");
+    expect(generationHeaders.Authorization).toBe("Bearer local-channel-key");
     expect(generationHeaders["X-Admin-Key"]).toBeUndefined();
   });
 
@@ -169,7 +171,7 @@ describe("MaxCore proxy route contract", () => {
     expect(res.status).toBe(200);
     expect(upstreamCalls).toHaveLength(1);
     expect(upstreamCalls[0].url).toBe(
-      "https://maxcore.test/uploads/images/public-cover.png",
+      `${localMaxcoreOrigin}/uploads/images/public-cover.png`,
     );
     // MaxCore's media surface requires Bearer auth; the proxy must forward
     // the service key or the upstream fetch is rejected. Assert the scheme,

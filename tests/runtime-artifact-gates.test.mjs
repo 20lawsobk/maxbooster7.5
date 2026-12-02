@@ -44,6 +44,14 @@ test("empty optional legacy directories do not fail installed-tree verification"
   fs.mkdirSync(path.join(root, "maxbooster7.5"), { recursive: true });
   assert.equal(inspectDependencies(root).ready, true);
 });
+test("Vite firewall floor rejects releases before 8.4.0", t => {
+  const root = fixture(t);
+  write(root, "package.json", "{}");
+  write(root, "node_modules/vite/package.json", '{"name":"vite","version":"8.3.9"}');
+  assert.match(inspectDependencies(root, ["."]).failures.join(), /vite@8\.3\.9; validated floor 8\.4\.0/);
+  write(root, "node_modules/vite/package.json", '{"name":"vite","version":"8.4.0"}');
+  assert.equal(inspectDependencies(root, ["."]).ready, true);
+});
 test("installed stale nested copy fails despite patched top-level package and lock", t => {
   const root = fixture(t);
   write(root, "package.json", '{"dependencies":{"qs":"6.16.1"}}');

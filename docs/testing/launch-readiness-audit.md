@@ -6,10 +6,10 @@ The current [matrix](../../reports/launch-readiness/current/matrix.md) contains
 all 80 route declarations, including aliases. Machine-readable
 [status](../../reports/launch-readiness/current/status.json),
 [features](../../reports/launch-readiness/current/features.json),
-[gaps](../../reports/launch-readiness/current/gaps.json),
 [seven-level roadmap](../../reports/launch-readiness/current/roadmap.json) and
 [dependencies](../../reports/launch-readiness/current/dependencies.json) preserve
-the detail behind every row.
+the detail behind every row. The large full gap register is private in App
+Storage; see [report artifact retrieval](report-artifact-storage.md).
 
 The canonical inventory currently contains 2,162 business sections, 12,972 section
 dimension steps and 53,020 existing work items after the latest source additions.
@@ -183,10 +183,10 @@ frontend request, mounted backend and candidate AI/database dependencies remain
 in `status.json`; shared prerequisites do not masquerade as each page's direct
 dependency. Dynamic mappings remain explicit unresolved work.
 
-`gaps.json` retains root cause, affected systems, fixes, prerequisite IDs/order,
-risk, validation and production acceptance for every existing work item and
-observed cross-platform blocker. Unknown risk is explicitly unassessed rather
-than a fabricated severity. The fresh
+The privately stored `gaps.json` retains root cause, affected systems, fixes,
+prerequisite IDs/order, risk, validation and production acceptance for every
+existing work item and observed cross-platform blocker. Unknown risk is
+explicitly unassessed rather than a fabricated severity. The fresh
 [Neon metadata observation](../../reports/deployment-observations/2026-10-28/README.md)
 is a confirmed target schema dependency; it does not authorize blind DDL.
 No tooling can establish the absence of all hidden runtime dependencies from

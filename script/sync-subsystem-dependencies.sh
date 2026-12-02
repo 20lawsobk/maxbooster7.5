@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # Normal builds verify installed dependencies without modifying them. Explicit
 # synchronization requires the pinned local pnpm and cached packages; it must
 # never bootstrap tools or run subsystem preinstall scripts that delete locks.
-PNPM_VERSION="${PNPM_VERSION:-10.12.4}"
+PNPM_VERSION="${PNPM_VERSION:-10.26.1}"
 run_pnpm() {
   command -v pnpm >/dev/null || { echo "Install pnpm $PNPM_VERSION before explicit subsystem synchronization" >&2; exit 1; }
   test "$(pnpm --version)" = "$PNPM_VERSION" || { echo "Expected pnpm $PNPM_VERSION" >&2; exit 1; }
@@ -25,7 +25,7 @@ for subsystem in external/maxcore external/pdim; do
   echo "==> Installing cached locked dependencies: $subsystem"
   (
     cd "$ROOT/$subsystem"
-    CI=true run_pnpm install --offline --frozen-lockfile --ignore-scripts
+    CI=true run_pnpm install --offline --frozen-lockfile --ignore-scripts --force
   )
   fi
   cmp -s "$ROOT/$subsystem/pnpm-lock.yaml" "$ROOT/$subsystem/node_modules/.pnpm/lock.yaml" || {

@@ -61,17 +61,13 @@ class PocketDimensionStorageProvider implements StorageProvider {
     const { PocketDimensionManager } = await import("../pocket-dimension/index.js");
     const { PdimRedisClient } = await import("../lib/pdimClient.js");
     const { runtimePorts, loopbackUrl } = await import("../config/ports.js");
-    const local = process.env.PDIM_FORCE_REMOTE !== "1";
-    const execUrl = local
-      ? `${loopbackUrl(runtimePorts.localPdim)}/api/redis/instances/local/exec`
-      : process.env.PDIM_EXEC_URL || process.env.PDIM_HTTP_EXEC_URL;
-    const token = local
-      ? process.env.PDIM_LOCAL_CHANNEL_TOKEN
-      : process.env.PDIM_EXEC_TOKEN || process.env.PDIM_BEARER_TOKEN;
+    const execUrl =
+      `${loopbackUrl(runtimePorts.localPdim)}/api/redis/instances/local/exec`;
+    const token = process.env.PDIM_LOCAL_CHANNEL_TOKEN;
     if (!execUrl || !token) {
-      throw new Error(local
-        ? "Canonical local PDIM endpoint requires the inherited private channel token"
-        : "Remote PDIM requires an explicitly configured endpoint and credential");
+      throw new Error(
+        "Canonical local PDIM endpoint requires the inherited private channel token",
+      );
     }
     // Bind endpoint and credential together. Do not reuse a singleton that
     // may have captured stale external env vars before pdimEnvFix ran.

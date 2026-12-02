@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """
-Resilient MaxCore audio-job poller with parallel keep-alive pings.
+MaxCore audio-job poller for the supervised local service.
 
-MaxCore auto-sleeps if it sees no traffic for ~45 s. We beat that by firing a
-lightweight heartbeat every 2 s in a background thread while the job polls run
-every 4 s in the main thread — keeping MaxCore active through the full render.
+Uses only loopback MaxCore and the local generation channel. The heartbeat
+reports local readiness during long renders; it does not wake a remote service.
 
 Usage:
   python3 scripts/poll_chart_topper.py [JOB_ID]
@@ -14,8 +13,15 @@ If JOB_ID is omitted a new chart-topper audio job is submitted first.
 import sys, os, time, json, base64, threading
 from server.services.secure_http import request
 
-BASE   = "https://secure-ai-forge.replit.app"
-KEY    = "mbs_283fb680fcfcfc1f83300442f4185712392c7c7c3d4868bbd925085ace25ec8e"
+if os.environ.get("MAXCORE_LOCAL", "1") == "0":
+    raise RuntimeError("Local MaxCore is disabled")
+_port = os.environ.get("MAXCORE_LOCAL_PORT", "8090")
+if not _port.isdigit() or not 1 <= int(_port) <= 65535:
+    raise RuntimeError("MAXCORE_LOCAL_PORT must be a valid TCP port")
+BASE = f"http://127.0.0.1:{int(_port)}"
+KEY = os.environ.get("PDIM_LOCAL_CHANNEL_TOKEN", "")
+if not KEY:
+    raise RuntimeError("PDIM_LOCAL_CHANNEL_TOKEN is required for local MaxCore access")
 BUDGET = 30 * 60   # 30 min total poll budget (seconds)
 OUT_DIR = "/home/runner/workspace/generated-content/audio"
 
@@ -45,7 +51,8 @@ def _send(method, path, payload=None, timeout=20):
         r = request(
         f"{BASE}{path}", trusted_origin=BASE, data=data,
         headers={"Authorization": f"Bearer {KEY}", "Content-Type": "application/json"},
-        method=method, timeout=timeout, raise_for_status=False,
+            method=method, timeout=timeout, require_loopback=True,
+            raise_for_status=False,
     )
         return r.status, r.read()
     except Exception:
@@ -53,10 +60,10 @@ def _send(method, path, payload=None, timeout=20):
 
 
 def _keepalive_loop():
-    """Fire a GET /api/health every 2 s to prevent MaxCore auto-sleep."""
+    """Check local MaxCore readiness during long-running audio jobs."""
     while _keepalive_active:
         _send("GET", "/api/health", timeout=8)
-        time.sleep(2)
+        time.sleep(15)
 
 
 def start_keepalive():
@@ -64,7 +71,7 @@ def start_keepalive():
     _keepalive_active = True
     _keepalive_thread = threading.Thread(target=_keepalive_loop, daemon=True)
     _keepalive_thread.start()
-    print("  [keepalive] started (ping every 2 s)")
+    print("  [keepalive] started (local readiness every 15 s)")
 
 
 def stop_keepalive():
@@ -137,6 +144,7 @@ def save_audio(job_data, job_id):
                 with request(
                     url, trusted_origin=BASE,
                     headers={"Authorization": f"Bearer {KEY}"}, timeout=60,
+                    require_loopback=True,
                 ) as r:
                     with open(path, "wb") as f:
                         f.write(r.read())

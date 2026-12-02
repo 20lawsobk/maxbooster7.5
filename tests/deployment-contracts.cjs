@@ -223,11 +223,11 @@ test("capsule restoration reuses only the matching generation and rejects corrup
 
 test("build verifies dependencies without fetching package managers; explicit synchronization is offline", () => {
   const script = fs.readFileSync("script/sync-subsystem-dependencies.sh", "utf8");
-  assert.match(script, /PNPM_VERSION=.*10[.]12[.]4/);
+  assert.match(script, /PNPM_VERSION=.*10[.]26[.]1/);
   assert.doesNotMatch(script, /npm exec|npx /);
   assert.match(script, /SUBSYSTEM_INSTALL/);
   assert.match(script, /command -v pnpm/);
-  assert.match(script, /CI=true run_pnpm install --offline --frozen-lockfile --ignore-scripts/);
+  assert.match(script, /CI=true run_pnpm install --offline --frozen-lockfile --ignore-scripts --force/);
 });
 
 test("bootstrap discovers pinned pnpm when its package manifest is not exported", (t) => {

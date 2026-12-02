@@ -13,10 +13,11 @@ each canonical test's purpose, command and prerequisites.
 - `coverage/` retains raw counters and summaries. Python coverage is separate
   under `python/`; Node/browser profiles cannot be merged without compatible
   source identity and complete maps.
-- `platform-register.json`, `remediation.json` and `completion-plan.json`
-  retain the complete 80-page, backend and shared-platform inventory, exact
-  evidence gaps and detailed remaining work. Planning completeness is separate
-  from execution acceptance.
+- `platform-register.json` and `remediation.json` remain local. The complete
+  machine-readable `completion-plan.json` is privately stored in App Storage
+  because it exceeds checkpoint limits. Retrieve it using
+  [the report artifact instructions](../../docs/testing/report-artifact-storage.md).
+  Planning completeness is separate from execution acceptance.
 - `history/` preserves earlier attempts. The full repaired baseline is also
   retained in Git at `c06fbecdb32a5c3b76662f631604bfd9abac386b`.
 
