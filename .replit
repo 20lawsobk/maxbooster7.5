@@ -1,5 +1,5 @@
 entrypoint = "server/index.ts"
-modules = ["web", "nodejs-20", "python-3.12"]
+modules = ["web", "python-3.12", "nodejs-24"]
 run = "npm run dev"
 
 [gitHubImport]
