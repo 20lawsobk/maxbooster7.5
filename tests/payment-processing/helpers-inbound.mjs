@@ -256,6 +256,8 @@ export const eq=(...x)=>x, and=(...x)=>x, or=(...x)=>x, inArray=(...x)=>x,
 
 export async function loadBillingRoutes(state) {
   globalThis.__inboundBilling = state;
+  // billing.ts resolves its key through getStripeSecretKey() (process.env), not config/env.js.
+  process.env.STRIPE_TEST_SECRET = state.secretKey || 'sk_test_contract_only';
   const stripeModule = state.RealStripe
     ? "export default globalThis.__inboundBilling.RealStripe;"
     : "export default class Stripe {constructor(){return globalThis.__inboundBilling.stripe;}}";

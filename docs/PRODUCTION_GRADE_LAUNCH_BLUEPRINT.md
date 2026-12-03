@@ -23,13 +23,15 @@ The executor must follow these rules for every change:
    attempt count.
 5. Do not weaken authorization, validation, rate limits, CSRF checks, webhook
    signatures, or money/ledger invariants to make a test pass.
-6. Do not write fake provider credentials or invent third-party data. All
-   provider credentials referenced by a test or launch step are assumed to be
-   present in Replit Secrets, as requested. If one is absent, the result is
+6. Do not write fake provider credentials or invent third-party data. Do not
+   assume required credentials exist in Replit Secrets; verify configuration
+   by name without printing values. If a credential is absent, the result is
    **blocked**, never **passed**.
 7. Every changed behavior gets a regression test that fails if the old
    behavior returns.
 8. Do not mark a feature ready until its failure path has been exercised.
+9. Set `EVIDENCE_DIR` to a unique path outside the repository before running
+   inventory or test commands. Never overwrite tracked reports or fixtures.
 
 The final launch verdict is `GO` only if every required gate is green. A
 single red, unknown, skipped-without-reason, simulated-success, missing
@@ -45,18 +47,27 @@ Run:
 
 ```bash
 set -euo pipefail
-mkdir -p reports/production-readiness
-find server/routes -type f -name '*.ts' -o -name '*.tsx' | sort \
-  > reports/production-readiness/backend-route-files.txt
-find server/services -type f -name '*.ts' -o -name '*.tsx' | sort \
-  > reports/production-readiness/backend-service-files.txt
-find client/src/pages -type f -name '*.tsx' -o -name '*.ts' | sort \
-  > reports/production-readiness/frontend-page-files.txt
-find client/src/components -type f -name '*.tsx' -o -name '*.ts' | sort \
-  > reports/production-readiness/frontend-component-files.txt
+REPO_ROOT="$(realpath "$(git rev-parse --show-toplevel)")"
+: "${EVIDENCE_DIR:?Set EVIDENCE_DIR to a unique directory outside this checkout}"
+mkdir -p "$EVIDENCE_DIR"
+EVIDENCE_DIR="$(realpath "$EVIDENCE_DIR")"
+case "$EVIDENCE_DIR" in
+  "$REPO_ROOT"|"$REPO_ROOT"/*)
+    echo "EVIDENCE_DIR must be outside the repository to avoid replacing tracked evidence." >&2
+    exit 1
+    ;;
+esac
+find server/routes -type f \( -name '*.ts' -o -name '*.tsx' \) | sort \
+  > "$EVIDENCE_DIR/backend-route-files.txt"
+find server/services -type f \( -name '*.ts' -o -name '*.tsx' \) | sort \
+  > "$EVIDENCE_DIR/backend-service-files.txt"
+find client/src/pages -type f \( -name '*.tsx' -o -name '*.ts' \) | sort \
+  > "$EVIDENCE_DIR/frontend-page-files.txt"
+find client/src/components -type f \( -name '*.tsx' -o -name '*.ts' \) | sort \
+  > "$EVIDENCE_DIR/frontend-component-files.txt"
 find server -type f \( -name '*.ts' -o -name '*.tsx' \) | sort \
-  > reports/production-readiness/server-files.txt
-find tests -type f | sort > reports/production-readiness/test-files.txt
+  > "$EVIDENCE_DIR/server-files.txt"
+find tests -type f | sort > "$EVIDENCE_DIR/test-files.txt"
 ```
 
 The current feature domains that must each receive a completed checklist row
@@ -93,7 +104,7 @@ are:
   discovered by the inventory commands above.
 
 For each discovered file, create a row in
-`reports/production-readiness/feature-matrix.csv` with:
+`$EVIDENCE_DIR/feature-matrix.csv` with:
 
 ```text
 path,domain,entrypoints,authz,side_effects,external_dependencies,
@@ -113,17 +124,21 @@ Do not start a later phase while an earlier phase has a red gate.
 1. Create a clean branch/checkpoint.
 2. Record `git status`, current commit, Node version, package-manager version,
    workflow name, and the database target.
-3. Confirm that application schema and data work target `NEON_PRIMARY_URL`
-   (falling back to `NEON_DATABASE_URL` only when the primary is not set),
-   not the separate managed `DATABASE_URL`.
-4. Run `npm run check`, `npm test -- --run`, `npm run build`, and the existing
-   pre-launch/smoke commands. Save every output under
-   `reports/production-readiness/baseline/`.
-5. Start the configured `Start application` workflow. Do not run a second
-   server process.
+3. Verify the exact database target mapping before any schema or data work.
+   Prefer `NEON_PRIMARY_URL`, falling back to `NEON_DATABASE_URL` only when the
+   primary is unset. Do not use generic `DATABASE_URL` unless the deployment
+   owner confirms it is the intended Neon binding. Never print connection
+   strings or migrate an existing database without explicit approval.
+4. Run the repository's sanitized test orchestrator and safe isolated groups;
+   save outputs under `$EVIDENCE_DIR`, outside tracked source. Do not run a
+   generic integration suite against an unknown `TEST_BASE_URL`.
+5. Start the app only through a disposable test harness with test-only
+   configuration and egress controls. The configured `Start application`
+   workflow may inherit deployment secrets; inspect its target before using it.
+   Do not launch a second server process.
 6. Record baseline responses for `/api/health`, `/api/ready`, and
-   `/api/version`. A failed baseline is recorded as a defect; it is not
-   edited out of the report.
+   `/api/version` from the isolated app. A failed baseline is recorded as a
+   defect; it is not edited out of the report.
 
 **Gate:** the baseline report exists, the app starts, and all baseline
 failures are listed with an owner. No baseline failure may be silently

@@ -39,6 +39,7 @@ async function execute({ text, values: v }) {
     state.job.done_nodes.push(...JSON.parse(v[0])); return [];
   }
   if (text.startsWith("UPDATE fabric_deletion_chunks SET state='complete'")) { state.job.state = "complete"; return []; }
+  if (text.startsWith("SELECT 1 FROM fabric_deletion_objects")) return state.outbox ? [{}] : [];
   if (text.startsWith("SELECT 1 FROM fabric_deletion_chunks")) return state.job.state === "complete" ? [] : [{}];
   if (text.startsWith("DELETE FROM fabric_segments")) return [];
   if (text.startsWith("DELETE FROM fabric_deletion_chunks")) { state.job = null; return []; }

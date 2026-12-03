@@ -10,6 +10,9 @@ import {
   drizzleStub,
 } from "./helpers-inbound.mjs";
 
+// billing.ts resolves its key via getStripeSecretKey() (process.env); config/env.js stubs no longer supply it.
+process.env.STRIPE_TEST_SECRET ??= 'sk_test_contract_only';
+
 test("marketplace checkout freezes database pricing, metadata identity, and provider idempotency", async () => {
   let storedOrder;
   const calls = [];
