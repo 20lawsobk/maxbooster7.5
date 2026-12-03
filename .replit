@@ -33,10 +33,6 @@ MAXCORE_SERVING_RELEASE = "live-awareness"
 STRIPE_ALLOW_CATALOG_PROVISIONING = "0"
 
 [[ports]]
-localPort = 53
-externalPort = 3000
-
-[[ports]]
 localPort = 1053
 
 [[ports]]
@@ -134,4 +130,4 @@ MAXCORE_AWARENESS_PLATFORM_DISCOVERY = "1"
 MAXCORE_AWARENESS_PLATFORM_DISCOVERY_PROVIDER = "exa"
 
 [objectStorage]
-defaultBucketID = "replit-objstore-dff07b1e-3724-424b-9a40-6603b5908003"
+defaultBucketID = "replit-objstore-e250f306-5aeb-45a2-afe1-9a61314ba958"
