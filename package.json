@@ -400,7 +400,7 @@
     "web-vitals": "^5.2.0",
     "worker-timers": "^8.0.30",
     "wouter": "^3.9.0",
-    "ws": "^8.19.0",
+    "ws": "^8.23.0",
     "xmlbuilder2": "^4.0.3",
     "y-websocket": "^3.0.0",
     "yjs": "^13.6.29",
