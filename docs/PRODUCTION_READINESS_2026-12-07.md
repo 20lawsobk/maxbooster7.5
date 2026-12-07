@@ -290,6 +290,7 @@ npm run test:maxcore-packaged-routes
 **New**
 
 - `server/services/mediaBinaries.ts`
+- `scripts/smoke/money-loop.mjs` — one-command beat → checkout → payout smoke runner
 - `tests/unit/media-binaries.test.ts`
 - `scripts/testing/python-check.sh`
 - `docs/PRODUCTION_READINESS_2026-12-07.md` (this document)
@@ -313,3 +314,45 @@ npm run test:maxcore-packaged-routes
 **Removed**
 
 - `client/src/pages/analytics/CrossPlatformComparison.tsx` (644 lines, zero importers)
+
+---
+
+## 11. Project provenance and continuity (addendum, 2026-12-07)
+
+This repository is the deployment trunk, but its Git history begins on **2026-07-28**
+and contains **two unrelated root commits** (`3081cb78` and `fa3ed5c3`), not one.
+The project itself began on **2025-04-03**; the earlier months live in several
+separate repositories owned by the same solo founder. Verified with
+`git rev-list --max-parents=0 HEAD`, `git log --reverse` and a check that the
+clone is not shallow.
+
+**Impact:** no single `git log` reconstructs the build, so history-based bisect
+and attribution do not cover the first ~16 months. The code itself is complete in
+the working tree; nothing is lost. The exposure is continuity, not content.
+
+**Mitigation:** `PROVENANCE.md` at the repository root records the two roots, the
+lineage table for the earlier repositories, the recovery commands, and five
+continuity rules (canonical trunk, tag every release, offsite mirror verified
+quarterly, no history rewriting, bundle before risky refactors).
+
+**Residual risk:** the older repositories are not mirrored here. Until each row
+of the lineage table names a remote and a SHA, recovery of those months depends
+on the owner's local copies.
+
+## 12. Live revenue-loop smoke runner
+
+`scripts/smoke/money-loop.mjs` (`npm run test:smoke:money-loop`) executes the
+sequence this audit could not run: preflight (`/health`, `/ready`, `media`
+probe), Beat Money Loop generation (or `--listing-id` for a repeatable run),
+listing resolution, `POST /api/marketplace/checkout/initiate`, payment,
+`/api/marketplace/purchases` settlement, `/api/marketplace/sales-analytics`
+attribution, and `/api/payouts/{balance,ledger}` + `/api/kyc/payout-eligibility`.
+
+It prints every identifier it touches, redacts cookies/keys/emails from stdout
+and from the JSON/log artifacts under `reports/smoke/`, refuses non-loopback
+targets unless `--allow-non-local` and `SMOKE_ALLOW_LIVE=1` are both set, and
+never auto-confirms a payment with a live Stripe key. Exit codes: `0` verified,
+`1` failed, `2` configuration, `3` refused, `4` payment pending.
+
+Run it on a provisioned staging host to close risk item 1 in §7 and convert the
+certification line in §9 from "not certified" to evidence-backed.

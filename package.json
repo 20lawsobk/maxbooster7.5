@@ -68,6 +68,7 @@
     "simulate:all": "tsx server/simulations/runSimulation.ts all",
     "test:load": "tsx tests/load/load-test.ts",
     "test:smoke": "tsx tests/smoke/post-deployment-tests.ts",
+    "test:smoke:money-loop": "node scripts/smoke/money-loop.mjs",
     "test:security": "tsx scripts/penetration-test.ts",
     "security:audit": "npm audit --omit=dev --audit-level=high",
     "test:all": "python3 scripts/testing/run-all.py",
