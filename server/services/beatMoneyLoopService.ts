@@ -66,6 +66,7 @@ import {
   selectBestVariant,
 } from "../lib/contentPostProcessor.js";
 import { beatAudioInputs, beatAudioObservation, type BeatAudioContext } from "./beatAudioContext.js";
+import { readAudioDurationSeconds, requireMediaBinary } from "./mediaBinaries.js";
 import { recordGeneration } from "./adaptiveGenerationEngine.js";
 import { advertisingDispatchService } from "./advertisingDispatchService.js";
 import path from "path";
@@ -1373,26 +1374,17 @@ class BeatMoneyLoopService {
         const { execFile } = await import("child_process");
         const { promisify } = await import("util");
         const runFf = promisify(execFile);
-        const probe = await runFf(
-          "ffprobe",
-          [
-            "-v",
-            "error",
-            "-show_entries",
-            "format=duration",
-            "-of",
-            "default=noprint_wrappers=1:nokey=1",
-            audioAbsPath,
-          ],
-          { timeout: 15_000 },
-        );
-        const sourceDurationSeconds = Number(probe.stdout.trim());
-        if (!Number.isFinite(sourceDurationSeconds) || sourceDurationSeconds < 2) {
+        // A system ffprobe is preferred; when it is absent the shared resolver
+        // reads the same duration from the WAV container metadata instead of
+        // failing the whole revenue cycle on a missing host binary.
+        const sourceDurationSeconds = await readAudioDurationSeconds(audioAbsPath);
+        if (sourceDurationSeconds === null || sourceDurationSeconds < 2) {
           throw new Error(
-            `generated audio duration is invalid (${probe.stdout.trim() || "missing"})`,
+            `generated audio duration is invalid (${sourceDurationSeconds ?? "missing"})`,
           );
         }
-        const levels = await runFf("ffmpeg", ["-v", "info", "-i", audioAbsPath,
+        const ffmpegBin = requireMediaBinary("ffmpeg");
+        const levels = await runFf(ffmpegBin, ["-v", "info", "-i", audioAbsPath,
           "-af", "volumedetect", "-f", "null", "-"], { timeout: 90_000, maxBuffer: 1024 * 1024 });
         const meanDb = Number(levels.stderr.match(/mean_volume:\s*(-?[\d.]+) dB/)?.[1]);
         const peakDb = Number(levels.stderr.match(/max_volume:\s*(-?[\d.]+) dB/)?.[1]);
@@ -1405,7 +1397,7 @@ class BeatMoneyLoopService {
         const previewDurationSeconds = Math.min(30, sourceDurationSeconds / 2);
         const previewFilename = `preview_30s_${Date.now()}_${randomBytes(6).toString("hex")}.wav`;
         const previewAbs = path.join(outputDir, previewFilename);
-        await runFf("ffmpeg", [
+        await runFf(ffmpegBin, [
           "-y", "-i", audioAbsPath,
           "-t", previewDurationSeconds.toFixed(3),
           "-c", "copy",
@@ -1851,7 +1843,7 @@ class BeatMoneyLoopService {
     const absPath = path.join(outDir, filename);
 
     await run(
-      "ffmpeg",
+      requireMediaBinary("ffmpeg"),
       [
         "-y",
         "-i",

@@ -15,7 +15,13 @@ vi.mock("../../server/services/hybridStorageService", () => ({ hybridStorageServ
 vi.mock("../../server/services/genericExportRepository", () => ({ exportRepository: { transition: mocks.transition, get: mocks.get, recover: mocks.recover } }));
 vi.mock("../../server/middleware/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
 vi.mock("../../server/pocket-dimension/index.js", () => ({ PocketDimensionManager: { getInstance: () => ({ openPocket: async () => mocks.pocket }) } }));
-vi.mock("fs", () => ({ mkdirSync: vi.fn(), existsSync: vi.fn(() => false), rmSync: vi.fn() }));
+// Preserve the real fs surface: `fs` and `node:fs` resolve to the same module
+// under Vitest, so a partial mock also strips accessSync/createWriteStream
+// from production helpers (the media-tool resolver could never find ffmpeg).
+vi.mock("fs", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("fs")>();
+  return { ...actual, mkdirSync: vi.fn(), existsSync: vi.fn(() => false), rmSync: vi.fn() };
+});
 
 import { getStudioProjectAccess } from "../../server/services/studioProjectAccess";
 import { modulationRouting } from "../../server/services/modulationRoutingRepository";

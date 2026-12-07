@@ -6,6 +6,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import { MediaTranscoder, classifyContentType } from "../../server/pocket-dimension/fabric/compression/MediaTranscoder";
+import { requireMediaBinary } from "../../server/services/mediaBinaries";
 
 const run = promisify(execFile);
 let fixtures: string;
@@ -39,7 +40,7 @@ function createSilentWave(): Buffer {
 beforeAll(async () => {
   fixtures = await fs.mkdtemp(path.join(os.tmpdir(), "fabric-test-"));
   audio = createSilentWave();
-  await run("ffmpeg", ["-nostdin", "-loglevel", "error", "-f", "lavfi",
+  await run(requireMediaBinary("ffmpeg"), ["-nostdin", "-loglevel", "error", "-f", "lavfi",
     "-i", "color=c=black:s=32x32:r=1", "-t", "1", "-c:v", "libx264",
     path.join(fixtures, "video.mp4")], { shell: false });
   video = await fs.readFile(path.join(fixtures, "video.mp4"));

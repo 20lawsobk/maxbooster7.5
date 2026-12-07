@@ -38,6 +38,7 @@ Desktop/mobile and multi-application workflows are excluded from this web/API ga
 | [`replit.md`](../replit.md) | Quick-start, required env vars, key scripts, troubleshooting table |
 | [`threat_model.md`](../threat_model.md) | STRIDE threat model, mitigation matrix, CVSS severity, scanning tools |
 | [`design_guidelines.md`](../design_guidelines.md) | Spacing/type scales, motion, accessibility, component library mapping |
+| [PRODUCTION_READINESS_2026-12-07.md](PRODUCTION_READINESS_2026-12-07.md) | 2026-12-07 audit: root causes, fixes, validation evidence, blocked suites, certification status |
 | [`HARDENING_COMPLETE.md`](../HARDENING_COMPLETE.md) | Historical utility hardening report; not current release certification |
 | [`EXECUTIVE_BRIEFING.txt`](../EXECUTIVE_BRIEFING.txt) | Platform overview for stakeholders |
 

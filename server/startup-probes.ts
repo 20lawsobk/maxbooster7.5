@@ -85,6 +85,14 @@ class StartupProbeManager {
           status: "pending",
           lastCheck: null,
         },
+        media: {
+          // ffmpeg/ffprobe back beat preview rendering, export and generated
+          // artifact validation. Audio has a metadata fallback, but a missing
+          // toolchain is reported (degraded) instead of discovered mid-cycle.
+          name: "Media toolchain (ffmpeg/ffprobe)",
+          status: "pending",
+          lastCheck: null,
+        },
       },
     };
 
@@ -269,6 +277,41 @@ class StartupProbeManager {
     }
   }
 
+  // Report whether the ffmpeg/ffprobe toolchain is usable. Never fatal: the
+  // audio path falls back to container metadata, and every caller that cannot
+  // continue without a binary raises MediaToolUnavailableError with the fix.
+  async checkMediaTools(): Promise<boolean> {
+    this.status.probes.media.status = "checking";
+    const startedAt = Date.now();
+    try {
+      const { getMediaToolStatus } = await import("./services/mediaBinaries.js");
+      const tools = getMediaToolStatus();
+      const missing = (["ffmpeg", "ffprobe"] as const).filter(
+        (tool) => !tools[tool].available,
+      );
+      this.status.probes.media.lastCheck = new Date();
+      this.status.probes.media.latencyMs = Date.now() - startedAt;
+      if (missing.length === 0) {
+        this.status.probes.media.status = "ready";
+        this.status.probes.media.error = undefined;
+      } else {
+        this.status.probes.media.status = "degraded";
+        this.status.probes.media.error = `Missing ${missing.join(", ")} — install ffmpeg or set ${missing
+          .map((tool) => (tool === "ffmpeg" ? "FFMPEG_PATH" : "FFPROBE_PATH"))
+          .join("/")}`;
+        logger.warn(`⚠️ Media toolchain probe: ${this.status.probes.media.error}`);
+      }
+      return true;
+    } catch (error) {
+      this.status.probes.media.status = "degraded";
+      this.status.probes.media.lastCheck = new Date();
+      this.status.probes.media.error =
+        error instanceof Error ? error.message : String(error);
+      logger.warn(`⚠️ Media toolchain probe failed: ${this.status.probes.media.error}`);
+      return true;
+    }
+  }
+
   // Run all probes and determine overall readiness
   async runAllProbes(): Promise<boolean> {
     try {
@@ -327,17 +370,23 @@ class StartupProbeManager {
     logger.info("🔍 Running startup probes...");
 
     // Run probes in parallel
-    const [_dbReady, _redisReady, _maxcoreReady] = await Promise.all([
+    const [_dbReady, _redisReady, _maxcoreReady, _mediaReady] = await Promise.all([
       this.checkDatabase(),
       this.checkRedis(),
       this.checkMaxcore(),
+      this.checkMediaTools(),
     ]);
 
     // Determine overall status
     const allProbes = Object.values(this.status.probes);
     const failedCount = allProbes.filter((p) => p.status === "failed").length;
-    const degradedCount = allProbes.filter(
-      (p) => p.status === "degraded",
+    // The media toolchain is reported from /startup but does not gate overall
+    // readiness: audio-specific work has a metadata fallback, and hard-required
+    // call sites raise MediaToolUnavailableError with the exact fix. Keeping it
+    // out of the degraded gate avoids taking an otherwise healthy deployment
+    // offline for a missing optional host binary.
+    const degradedCount = Object.entries(this.status.probes).filter(
+      ([key, p]) => key !== "media" && p.status === "degraded",
     ).length;
 
     if (failedCount > 0) {

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../config/index.js", () => ({
   config: {
-    maxcoreUrl: "http://stub-maxcore",
+    maxcoreUrl: "http://127.0.0.1:8090",
     maxcoreGenerationKey: "stub-key",
   },
 }));
@@ -36,7 +36,7 @@ describe("MaxCoreAIClient strict job polling", () => {
       ).rejects.toMatchObject<Partial<MaxCoreControlError>>({ status: 502 });
 
       expect(fetchMock).toHaveBeenCalledWith(
-        "http://stub-maxcore/api/video-job/job-1",
+        "http://127.0.0.1:8090/api/video-job/job-1",
         expect.objectContaining({
           method: "GET",
           headers: expect.objectContaining({

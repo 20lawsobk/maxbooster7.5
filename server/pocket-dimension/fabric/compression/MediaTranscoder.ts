@@ -4,6 +4,7 @@ import fs from "fs/promises";
 import os from "os";
 import path from "path";
 import type { ContentClass } from "./types.js";
+import { requireMediaBinary } from "../../../services/mediaBinaries.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -93,7 +94,7 @@ export class MediaTranscoder {
     try {
       await fs?.writeFile(inFile, data);
       await execFileAsync(
-        "ffmpeg",
+        requireMediaBinary("ffmpeg"),
         ["-nostdin", "-loglevel", "error", "-y", "-i", inFile,
           "-c:v", "libx264", "-crf", "28", "-preset", "fast",
           "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", outFile],
@@ -124,7 +125,7 @@ export class MediaTranscoder {
     try {
       await fs?.writeFile(inFile, data);
       await execFileAsync(
-        "ffmpeg",
+        requireMediaBinary("ffmpeg"),
         ["-nostdin", "-loglevel", "error", "-y", "-i", inFile,
           "-c:a", "libopus", "-b:a", "64k", outFile],
         { shell: false },
@@ -177,7 +178,7 @@ export class MediaTranscoder {
     if (this.ffmpegAvailable === false) throw new Error("ffmpeg not available");
     if (this.ffmpegAvailable === null) {
       try {
-        await execFileAsync("ffmpeg", ["-version"], { shell: false });
+        await execFileAsync(requireMediaBinary("ffmpeg"), ["-version"], { shell: false });
         this.ffmpegAvailable = true;
       } catch {
         this.ffmpegAvailable = false;

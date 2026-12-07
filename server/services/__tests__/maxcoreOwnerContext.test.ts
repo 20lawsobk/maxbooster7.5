@@ -12,7 +12,7 @@ vi.mock("../userPocketDimensionService.js", () => ({
   userPocketService: pocket,
 }));
 vi.mock("../../config/index.js", () => ({ config: {
-  maxcoreUrl: "http://private-maxcore", maxcoreGenerationKey: "private-channel",
+  maxcoreUrl: "http://127.0.0.1:8090", maxcoreGenerationKey: "private-channel",
 } }));
 vi.mock("../../logger.js", () => ({ logger: { info: vi.fn(), debug: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 vi.mock("../maxcoreCognitiveService.js", () => ({

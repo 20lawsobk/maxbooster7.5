@@ -116,6 +116,7 @@ const Analytics = lazy(() => import("@/pages/Analytics"));
 const AIDashboard = lazy(() => import("@/pages/analytics/AIDashboard"));
 const SocialMedia = lazy(() => import("@/pages/SocialMedia"));
 const Advertisement = lazy(() => import("@/pages/Advertisement"));
+const VideoGeneratorPage = lazy(() => import("@/pages/VideoGeneratorPage"));
 const Distribution = lazy(() => import("@/pages/Distribution"));
 const Royalties = lazy(() => import("@/pages/Royalties"));
 const Settings = lazy(() => import("@/pages/Settings"));
@@ -219,6 +220,11 @@ function Router() {
       <Route path="/developer-api" component={DeveloperApi} />
       <Route path="/social-media" component={SocialMedia} />
       <Route path="/advertising" component={Advertisement} />
+      {/* Deep-link target for the AI video studio. The page reads platform,
+          topic, hook, body, CTA, template and colors from the query string so
+          social/ad flows can hand off a pre-filled video job. It was never
+          routed, so every documented /video-generator link rendered 404. */}
+      <Route path="/video-generator" component={VideoGeneratorPage} />
       <Route path="/marketplace" component={Marketplace} />
       <Route path="/marketplace/beat/:beatId" component={Marketplace} />
       <Route

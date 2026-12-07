@@ -8,6 +8,10 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import archiver from "archiver";
 import ffmpeg from "fluent-ffmpeg";
+import {
+  requireMediaBinary,
+  tryResolveMediaBinary,
+} from "./mediaBinaries.js";
 import { hybridStorageService } from "./hybridStorageService";
 import { exportRepository, type DurableExportJob } from "./genericExportRepository";
 import { logger } from "../logger";
@@ -61,6 +65,11 @@ async function renderAudio(job: DurableExportJob, dir: string, signal: AbortSign
   async function encode(output: string, sources: string[], filters: string[], out: string, intermediate = false) {
     await new Promise<void>((resolve, reject) => {
       signal.throwIfAborted();
+      // fluent-ffmpeg defaults to the bare `ffmpeg` command on PATH, which is
+      // absent in desktop/CI containers even though ffmpeg-static is installed.
+      ffmpeg.setFfmpegPath(requireMediaBinary("ffmpeg"));
+      const probe = tryResolveMediaBinary("ffprobe");
+      if (probe) ffmpeg.setFfprobePath(probe);
       let command = ffmpeg();
       for (const source of sources) command = command.input(source);
       const timer = setTimeout(() => { command.kill("SIGKILL"); reject(new Error("Audio rendering exceeded execution limit")); }, 10 * 60_000);

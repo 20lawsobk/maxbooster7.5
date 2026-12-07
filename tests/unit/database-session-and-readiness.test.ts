@@ -53,14 +53,18 @@ describe("worker database schema gate", () => {
       .mockResolvedValueOnce({ rows: [{ current_schema: "public", missing_relations: null }] })
       .mockResolvedValue({});
     await assertWorkerSchema(query, true, true);
-    expect(query).toHaveBeenCalledTimes(8);
+    // 1 schema probe + 2 integration tables + 2 backup tables + 4 fan-mail
+    // tables. The notification digest probe was added after this test was
+    // written; the count and indices must track the actual gate.
+    expect(query).toHaveBeenCalledTimes(9);
     expect(query.mock.calls[0][0]).toContain("to_regclass('public.' || required.name)");
     expect(query.mock.calls[1][0]).toContain("FROM public.integration_catalog_jobs");
-    expect(query.mock.calls[2][0]).toContain("FROM public.runtime_backup_catalog");
-    expect(query.mock.calls[3][0]).toContain("FROM public.runtime_backup_runs");
-    expect(query.mock.calls[4][0]).toContain("FROM public.growth_fan_commands");
-    expect(query.mock.calls[5][0]).toContain("FROM public.growth_fan_recipients");
-    expect(query.mock.calls[6][0]).toContain("FROM public.growth_fan_permissions");
-    expect(query.mock.calls[7][0]).toContain("FROM public.growth_fan_provider_events");
+    expect(query.mock.calls[2][0]).toContain("FROM public.integration_notification_digest");
+    expect(query.mock.calls[3][0]).toContain("FROM public.runtime_backup_catalog");
+    expect(query.mock.calls[4][0]).toContain("FROM public.runtime_backup_runs");
+    expect(query.mock.calls[5][0]).toContain("FROM public.growth_fan_commands");
+    expect(query.mock.calls[6][0]).toContain("FROM public.growth_fan_recipients");
+    expect(query.mock.calls[7][0]).toContain("FROM public.growth_fan_permissions");
+    expect(query.mock.calls[8][0]).toContain("FROM public.growth_fan_provider_events");
   });
 });

@@ -1,7 +1,45 @@
 import { defineConfig } from "vitest/config";
 import path from "path";
 
+/**
+ * The imported MaxCore and PDIM subsystems are pnpm workspaces with their own
+ * `@workspace/*` packages. A root npm install does not create those workspace
+ * links, and both subsystems export a package named `@workspace/db` (their
+ * schemas differ), so a single flat alias would silently give one subsystem
+ * the other's database module. Resolve by importing subsystem instead.
+ */
+const workspacePackages = [
+  "api-zod",
+  "db",
+  "api-spec",
+  "api-client-react",
+] as const;
+
+function workspacePackageResolver() {
+  return {
+    name: "maxbooster-workspace-package-resolver",
+    enforce: "pre" as const,
+    resolveId(source: string, importer?: string) {
+      if (!importer) return null;
+      const subsystem = ["maxcore", "pdim"].find((name) =>
+        importer.split(path.sep).join("/").includes(`/external/${name}/`),
+      );
+      if (!subsystem) return null;
+      for (const pkg of workspacePackages) {
+        if (source !== `@workspace/${pkg}`) continue;
+        const resolved = path.resolve(
+          __dirname,
+          `external/${subsystem}/lib/${pkg}/src/index.ts`,
+        );
+        return resolved;
+      }
+      return null;
+    },
+  };
+}
+
 export default defineConfig({
+  plugins: [workspacePackageResolver()],
   test: {
     // Unit tests only — no running server required.
     // Integration tests (tests/*.integration.test.ts) run separately via `npm run test:integration`.

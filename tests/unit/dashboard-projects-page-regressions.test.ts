@@ -4,7 +4,6 @@ import * as projectContracts from "../../client/src/lib/projectsPageContracts";
 import { describe, expect, it, vi } from "vitest";
 import { resolveProjectAudioSource } from "../../client/src/lib/projectsPageContracts";
 import { parseOnboardingUpdateResponse } from "../../client/src/lib/onboardingMode";
-import { resolveProjectAudioSource } from "../../client/src/lib/projectsPageContracts";
 
 const paths = {
   dashboard: "client/src/pages/Dashboard.tsx",

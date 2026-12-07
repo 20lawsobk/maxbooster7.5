@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "390c8ad2230ad8c058b65b41cfd785e370153ea9",
-  "workingTreeInputDigest": "7cc305d9b26ea1031171d236f671c0d4f6a40ea5370f189637ccce6a046161d1",
+  "sourceRevision": "c3ee2089e04c157d7df29c309ebcc75d5f71f44f",
+  "workingTreeInputDigest": "694f6b01d5a16e91ff7a333181a58af9d38492f4f8afd840711448d8472b569f",
   "scope": "Canonical first-party tracked tests, operational acceptance scripts, test support and newly added testing runners; not runtime execution evidence",
   "caseEnumeration": "Literal source labels only, not a count of runtime test cases or coverage percentage",
   "counts": {
-    "canonicalTestFiles": 1712,
-    "supportSourceFiles": 211,
+    "canonicalTestFiles": 1713,
+    "supportSourceFiles": 212,
     "retainedSnapshotFiles": 220,
     "nonExecutableSupportFiles": 28,
     "byGroup": {
@@ -15,8 +15,8 @@
       "manual-destructive-provider": 60,
       "python": 382,
       "root-node": 396,
-      "root-unit": 832,
-      "runner-support": 211,
+      "root-unit": 833,
+      "runner-support": 212,
       "subsystems": 9
     }
   },
@@ -31137,6 +31137,23 @@
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
     {
+      "path": "scripts/testing/python-check.sh",
+      "sha256": "bde0df65071582a1001f9bed723ab83ac17c6be4e8222df3f44ad8e89625e9c8",
+      "category": "support",
+      "group": "runner-support",
+      "runner": "support",
+      "cwd": ".",
+      "command": null,
+      "prerequisites": [
+        "Invoked or imported by its owning test runner; do not run as a standalone test"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "environment. The portable runtime provisions the pinned dependencies these checks inspect (fsspec, urllib3); the host interpreter usually has neither, which previously made the advisory check fail on an otherwise healthy host.",
+      "caseTitles": [],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
       "path": "scripts/testing/python-runtime-env.mjs",
       "sha256": "8a67a96dec3c1a827d9d08ad941950b9e993fe85eb6a60fb2d2fec57dc5563a7",
       "category": "support",
@@ -32466,7 +32483,7 @@
     },
     {
       "path": "server/services/__tests__/maxcoreClientStrictPoll.test.ts",
-      "sha256": "b37e0242c1dab07045d3e84f12e08d0c20ac2eabbf12eb1d601149cc39afb1f4",
+      "sha256": "3036704ccba2ac04796b7514d773d3b3b4ca42245f76776ee0eb31ca78d2e35c",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -32545,7 +32562,7 @@
     },
     {
       "path": "server/services/__tests__/maxcoreOwnerContext.test.ts",
-      "sha256": "d03a13e2c3b1ee8c8f97bb3e86bbbceb3ccd80f093a113effd26212b1e6b996f",
+      "sha256": "1d6d293d0797181e4eefd87de1acfae0c02142b73f53cf74d103d8e9dd457a38",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -37118,7 +37135,7 @@
     },
     {
       "path": "tests/npm-build-start-contract.test.mjs",
-      "sha256": "425894694a61bc42bf05c200b127e5830843b77d9e0d39a8dc5a11b173410a4e",
+      "sha256": "43636c04b4788769ef7423a22b00235ee9338118c60ad5b635619755285f5a76",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -40600,7 +40617,7 @@
     },
     {
       "path": "tests/unit/account-analytics-proxy.test.ts",
-      "sha256": "b1eabc20585c17abd89637003976de141b411d1d23c4d772f41fbabdfa8cb249",
+      "sha256": "7fdc6eb26d8ab389c37f961684635b6841fe7abec0cc4df18d9bfa7d7cf09aee",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -41421,7 +41438,7 @@
     },
     {
       "path": "tests/unit/awareness-proxy-independence.test.ts",
-      "sha256": "de00435f50e3cc04494fb1a2fac0a98a533ba654a2c0d909f0f17e453d9bba22",
+      "sha256": "e706dbba6243e274b7d948ed0d34fc5b1b4a712741826cdb0d9d239b55a87883",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -42364,7 +42381,7 @@
     },
     {
       "path": "tests/unit/coverage-gaps.test.ts",
-      "sha256": "6b7d538ac01fd677bdca9b6f02f24fcd16c77be447a7393169c5fbe7f07357a9",
+      "sha256": "baa183ee0acd3a3503f7d6c19f4b6f7be18440771a9e01d2c5582067d26da278",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -42487,7 +42504,7 @@
     },
     {
       "path": "tests/unit/dashboard-projects-page-regressions.test.ts",
-      "sha256": "39bd23ef84c50212d7a8db00a46595ef4922d063425e8a24e83cdf45af0c0aa5",
+      "sha256": "4d49e52ba23468489d138b08d6bd96708b74da059a546678bb91c9f67c6bd9ae",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -42553,7 +42570,7 @@
     },
     {
       "path": "tests/unit/database-session-and-readiness.test.ts",
-      "sha256": "ce12e6443a973d788846f264afecccc97afc4497799ce110a5df57201f9b6875",
+      "sha256": "68a0e7be0fc4d33fac454e15f7d2ecbdddf84841ba3c7932f948673078ede167",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -42662,7 +42679,7 @@
     },
     {
       "path": "tests/unit/deployment-execution.test.ts",
-      "sha256": "20e2f31911d22f5d48553a9c4968f5661fa882020bb4aef8953f1c3adf988dc0",
+      "sha256": "68f6007e584c183b601acb25fe595a7d37e9884776cd4899e173285cd8068bae",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -43802,7 +43819,7 @@
     },
     {
       "path": "tests/unit/fabricMediaTranscoder.test.ts",
-      "sha256": "b6be538ba943e8f78769700714444498edfb581cef626cebe4ce119eba1e3bcc",
+      "sha256": "8ad24aa232a51f7ca3fa46f759caea1f482a75afee5706b174db33fce7a36086",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -45453,6 +45470,36 @@
         "preserves completed and partial checkpoint warm results",
         "reports warm-pass errors distinctly from timeouts",
         "rejects malformed status payloads"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
+      "path": "tests/unit/media-binaries.test.ts",
+      "sha256": "d3d4b02ba3bdd4f04f191c5d60f7b8a47f1a02c21d0cd7437a47a5348176a685",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/media-binaries.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "media binary resolution; resolves a binary from PATH",
+      "caseTitles": [
+        "media binary resolution",
+        "resolves a binary from PATH",
+        "prefers an explicit environment override and ignores a non-executable one",
+        "reports a precise fix when a required tool cannot be resolved",
+        "exposes an operator snapshot without throwing",
+        "audio metadata fallback",
+        "reads duration and format from the container without ffprobe",
+        "returns null instead of throwing for a non-audio file"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
       "configMembership": [
@@ -50584,7 +50631,7 @@
     },
     {
       "path": "vitest.config.ts",
-      "sha256": "77dd3aa5ab6de7cc7a4815ecba0b841d8f4803694437fb14fdcac39fbdafe10a",
+      "sha256": "17c471e299d1c8f61d696f0b5f1663383aa0a99681bcab9decd382bbd6627983",
       "category": "support",
       "group": "runner-support",
       "runner": "support",

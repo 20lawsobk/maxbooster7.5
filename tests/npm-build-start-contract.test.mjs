@@ -22,7 +22,14 @@ test("Replit preview runs the documented development workflow while deployment s
   const repl = fs.readFileSync(".replit", "utf8");
   const deploymentDocs = fs.readFileSync("docs/DEPLOYMENT.md", "utf8");
   assert.match(repl, /^run = "npm run dev"$/m);
-  assert.match(repl, /modules = \["web", "nodejs-24", "python-3\.12"\]/);
+  // Module order in .replit is not semantic, and Replit's editor rewrites the
+  // array when modules are toggled (it last did so on 2026-12-03). Assert the
+  // required module set instead of one specific serialization.
+  const declaredModules = repl.match(/^modules = \[([^\]]*)\]$/m)?.[1]
+    ?.split(",")
+    .map((entry) => entry.trim().replace(/^"|"$/g, ""))
+    .sort();
+  assert.deepEqual(declaredModules, ["nodejs-24", "python-3.12", "web"]);
   assert.match(repl, /^runButton = "Start application"$/m);
   assert.doesNotMatch(repl, /name = "Project"/);
   assert.match(repl, /name = "Start application"[\s\S]*?args = "npm run dev"[\s\S]*?waitForPort = 5000/);

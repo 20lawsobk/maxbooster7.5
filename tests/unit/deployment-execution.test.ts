@@ -54,7 +54,11 @@ describe("deployment execution", () => {
         const relative = path.relative(path.dirname(entry), "common.ts").replaceAll("\\", "/");
         fs.writeFileSync(path.join(root, entry), `import { shared } from ${JSON.stringify(relative.startsWith(".") ? relative : "./" + relative)}; console.log(${JSON.stringify(name)} + ':' + (shared+1));`);
       }
+      // The builder reads bootstrap scripts from script/deployment and the
+      // production port map from scripts/deployment; the fixture must provide
+      // both real repository directories.
       fs.cpSync("script/deployment", path.join(root, "script/deployment"), { recursive: true });
+      fs.cpSync("scripts/deployment", path.join(root, "scripts/deployment"), { recursive: true });
       for (const file of ["scripts/port-contract.sh", "scripts/boot-stub-server.mjs", "scripts/check-port-contract.ts", "server/config/ports.ts"]) {
         fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
         fs.copyFileSync(file, path.join(root, file));

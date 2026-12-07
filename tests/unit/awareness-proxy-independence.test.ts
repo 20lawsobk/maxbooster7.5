@@ -2,7 +2,12 @@ import express from "express";
 import type { AddressInfo } from "node:net";
 import { afterEach, expect, it, vi } from "vitest";
 const upstream = vi.hoisted(() => vi.fn());
+// The MaxCore api-server is a pnpm workspace, so its `undici` resolves to the
+// subsystem's own 6.x copy once subsystem dependencies are installed. Mock
+// both ids: the workspace-local module the route resolves and the root
+// specifier used by a checkout that has not installed subsystems yet.
 vi.mock("../../external/maxcore/artifacts/api-server/node_modules/undici/index.js", () => ({ Agent: class {}, request: upstream }));
+vi.mock("undici", () => ({ Agent: class {}, request: upstream }));
 vi.mock("../../external/maxcore/artifacts/api-server/src/server-state.js", () => ({ isPythonRestarting: () => true }));
 vi.mock("../../external/maxcore/artifacts/api-server/src/keepalive.js", () => ({ runActivation: vi.fn(), getKeepaliveStatus: vi.fn() }));
 import router from "../../external/maxcore/artifacts/api-server/src/routes/model-proxy.js";
