@@ -1,0 +1,711 @@
+{
+  "generatedAt": "2026-12-07T17:08:55.230Z",
+  "keysWithMoreThanOneValue": 15,
+  "keys": [
+    {
+      "key": "APP_URL",
+      "changePoints": [
+        {
+          "date": "2026-10-21",
+          "sha": "88ea9742",
+          "subject": "Update server boot logic and enhance CLI comparison tool",
+          "file": "server/routes.ts",
+          "values": [
+            "https://maxbooster.replit.app"
+          ]
+        },
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/services/dunningService.ts",
+          "values": [
+            "https://maxbooster.app"
+          ]
+        },
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/services/promotableContentService.ts",
+          "values": [
+            "https://maxbooster.replit.app"
+          ]
+        },
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/services/reEngagementService.ts",
+          "values": [
+            "https://maxbooster.app"
+          ]
+        },
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/services/socialOAuthService.ts",
+          "values": [
+            "https://maxbooster.replit.app"
+          ]
+        },
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/services/weeklyInsightsService.ts",
+          "values": [
+            "https://maxbooster.ai"
+          ]
+        },
+        {
+          "date": "2026-11-06",
+          "sha": "fe9159ab",
+          "subject": "Fix verified admin and regular-account entitlement boundaries",
+          "file": "server/routes.ts",
+          "values": [
+            "https://maxbooster.replit.app"
+          ]
+        }
+      ],
+      "currentValues": [
+        "https://maxbooster.ai"
+      ]
+    },
+    {
+      "key": "BULLMQ_CONCURRENCY",
+      "changePoints": [
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/lib/configValidator.ts",
+          "values": [
+            "5"
+          ]
+        },
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/lib/scaleJobQueue.ts",
+          "values": [
+            "3"
+          ]
+        }
+      ],
+      "currentValues": [
+        "3"
+      ]
+    },
+    {
+      "key": "DB_CONNECTION_TIMEOUT",
+      "changePoints": [
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/config/defaults.ts",
+          "values": [
+            "3000"
+          ]
+        },
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/infrastructure/readReplicaPool.ts",
+          "values": [
+            "5000"
+          ]
+        },
+        {
+          "date": "2026-11-14",
+          "sha": "355e6103",
+          "subject": "Refactor database configuration and connection logic",
+          "file": "server/config/defaults.ts",
+          "values": [
+            "3000"
+          ]
+        },
+        {
+          "date": "2026-11-14",
+          "sha": "55e4faf8",
+          "subject": "Update documentation and system maintenance scripts",
+          "file": "server/infrastructure/readReplicaPool.ts",
+          "values": [
+            "5000"
+          ]
+        }
+      ],
+      "currentValues": [
+        "5000"
+      ]
+    },
+    {
+      "key": "DB_IDLE_TIMEOUT",
+      "changePoints": [
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/config/defaults.ts",
+          "values": [
+            "60000"
+          ]
+        },
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/infrastructure/readReplicaPool.ts",
+          "values": [
+            "30000"
+          ]
+        },
+        {
+          "date": "2026-11-14",
+          "sha": "355e6103",
+          "subject": "Refactor database configuration and connection logic",
+          "file": "server/config/defaults.ts",
+          "values": [
+            "60000"
+          ]
+        },
+        {
+          "date": "2026-11-14",
+          "sha": "55e4faf8",
+          "subject": "Update documentation and system maintenance scripts",
+          "file": "server/infrastructure/readReplicaPool.ts",
+          "values": [
+            "30000"
+          ]
+        }
+      ],
+      "currentValues": [
+        "30000"
+      ]
+    },
+    {
+      "key": "DNS_PORT",
+      "changePoints": [
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "dns-node/src/health.ts",
+          "values": [
+            "5353"
+          ]
+        },
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/index.ts",
+          "values": [
+            "53"
+          ]
+        },
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/nameserver.ts",
+          "values": [
+            "5353"
+          ]
+        },
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/services/dnsServer.ts",
+          "values": [
+            "53"
+          ]
+        },
+        {
+          "date": "2026-11-11",
+          "sha": "da10e3d0",
+          "subject": "Implement booster state recovery logic and update server infrastructure",
+          "file": "dns-node/src/server.ts",
+          "values": [
+            "5353"
+          ]
+        },
+        {
+          "date": "2026-11-11",
+          "sha": "48623df0",
+          "subject": "Refactor prefetching logic and update service worker integration",
+          "file": "server/index.ts",
+          "values": [
+            "53"
+          ]
+        }
+      ],
+      "currentValues": [
+        "5353"
+      ]
+    },
+    {
+      "key": "DNS_SERVER_IP",
+      "changePoints": [
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "dns-node/src/geodns.ts",
+          "values": [
+            "34.117.33.233"
+          ]
+        },
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/modules/domains/domain.controller.ts",
+          "values": [
+            "34.111.179.208"
+          ]
+        },
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/routes/dnsManager.ts",
+          "values": [
+            "34.68.76.67"
+          ]
+        },
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/routes/storefront.ts",
+          "values": [
+            "34.111.179.208"
+          ]
+        },
+        {
+          "date": "2026-11-11",
+          "sha": "da10e3d0",
+          "subject": "Implement booster state recovery logic and update server infrastructure",
+          "file": "dns-node/src/server.ts",
+          "values": [
+            "34.117.33.233"
+          ]
+        },
+        {
+          "date": "2026-11-11",
+          "sha": "d4d05948",
+          "subject": "Update deployment logic and refactor compute sizing assets",
+          "file": "server/services/dnsServer.ts",
+          "values": [
+            "34.111.179.208"
+          ]
+        },
+        {
+          "date": "2026-11-18",
+          "sha": "c190cad8",
+          "subject": "Implement read replica connection pooling and refine recovery worker lifecycle logic",
+          "file": "server/routes/dnsManager.ts",
+          "values": [
+            "34.68.76.67"
+          ]
+        },
+        {
+          "date": "2026-11-18",
+          "sha": "c190cad8",
+          "subject": "Implement read replica connection pooling and refine recovery worker lifecycle logic",
+          "file": "server/routes/storefrontDomains.ts",
+          "values": [
+            "34.111.179.208"
+          ]
+        },
+        {
+          "date": "2026-11-22",
+          "sha": "76d6c113",
+          "subject": "Update configuration and clean up stale build assets",
+          "file": "server/routes/dnsManager.ts",
+          "values": [
+            "34.68.76.67"
+          ]
+        },
+        {
+          "date": "2026-11-22",
+          "sha": "76d6c113",
+          "subject": "Update configuration and clean up stale build assets",
+          "file": "server/services/dnsServer.ts",
+          "values": [
+            "34.111.179.208"
+          ]
+        }
+      ],
+      "currentValues": [
+        "34.111.179.208"
+      ]
+    },
+    {
+      "key": "DOMAIN",
+      "changePoints": [
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/routes/auth.ts",
+          "values": [
+            "https://maxbooster.replit.app"
+          ]
+        },
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/services/statusPageService.ts",
+          "values": [
+            "https://maxbooster.ai"
+          ]
+        },
+        {
+          "date": "2026-11-12",
+          "sha": "af07c0d2",
+          "subject": "Refactor Stripe integration and add unit tests",
+          "file": "server/routes/billing.ts",
+          "values": [
+            "https://maxbooster.replit.app"
+          ]
+        }
+      ],
+      "currentValues": [
+        "https://maxbooster.ai"
+      ]
+    },
+    {
+      "key": "MAX_CONCURRENT_REQUESTS",
+      "changePoints": [
+        {
+          "date": "2026-10-21",
+          "sha": "e943edf8",
+          "subject": "Refactor studio automation and readiness worker logic",
+          "file": "server/index.ts",
+          "values": [
+            "5000"
+          ]
+        },
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/middleware/admissionControl.ts",
+          "values": [
+            "50000"
+          ]
+        },
+        {
+          "date": "2026-11-08",
+          "sha": "3b7d3be3",
+          "subject": "Implement enhanced logging and regression testing for agent scripts and server services",
+          "file": "server/index.ts",
+          "values": [
+            "5000"
+          ]
+        }
+      ],
+      "currentValues": [
+        "50000"
+      ]
+    },
+    {
+      "key": "MAXBOOSTER_TEST_REPORT_DIR",
+      "changePoints": [
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "scripts/testing/integration-browser.mjs",
+          "values": [
+            "reports/test-verification/integration-browser/http"
+          ]
+        },
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "scripts/testing/page80-acceptance.mjs",
+          "values": [
+            "reports/test-verification/integration-browser/page80"
+          ]
+        },
+        {
+          "date": "2026-11-05",
+          "sha": "8e6b4fbc",
+          "subject": "Exercise owned PDIM authority in isolated security acceptance",
+          "file": "scripts/testing/integration-browser.mjs",
+          "values": [
+            "reports/test-verification/integration-browser/http"
+          ]
+        },
+        {
+          "date": "2026-11-09",
+          "sha": "8ea980e4",
+          "subject": "Update module metadata and clean up build assets",
+          "file": "scripts/testing/page80-acceptance.mjs",
+          "values": [
+            "reports/test-verification/integration-browser/page80"
+          ]
+        },
+        {
+          "date": "2026-11-22",
+          "sha": "76d6c113",
+          "subject": "Update configuration and clean up stale build assets",
+          "file": "scripts/testing/integration-browser.mjs",
+          "values": [
+            "reports/test-verification/integration-browser/http"
+          ]
+        },
+        {
+          "date": "2026-11-22",
+          "sha": "76d6c113",
+          "subject": "Update configuration and clean up stale build assets",
+          "file": "scripts/testing/page80-acceptance.mjs",
+          "values": [
+            "reports/test-verification/integration-browser/page80"
+          ]
+        },
+        {
+          "date": "2026-11-27",
+          "sha": "e104bfe7",
+          "subject": "Update CI workflow and deployment test infrastructure",
+          "file": "scripts/testing/integration-browser.mjs",
+          "values": [
+            "reports/test-verification/integration-browser/http"
+          ]
+        },
+        {
+          "date": "2026-12-02",
+          "sha": "390c8ad2",
+          "subject": "Update environment configuration and clean up build assets",
+          "file": "scripts/testing/page80-acceptance.mjs",
+          "values": [
+            "reports/test-verification/integration-browser/page80"
+          ]
+        }
+      ],
+      "currentValues": [
+        "reports/test-verification/integration-browser/page80"
+      ]
+    },
+    {
+      "key": "NODE_ENV",
+      "changePoints": [
+        {
+          "date": "2026-10-21",
+          "sha": "88ea9742",
+          "subject": "Update server boot logic and enhance CLI comparison tool",
+          "file": "server/instrument.ts",
+          "values": [
+            "development"
+          ]
+        },
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "scripts/security-self-healing-demo.ts",
+          "values": [
+            "production"
+          ]
+        },
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/instrument.ts",
+          "values": [
+            "development"
+          ]
+        }
+      ],
+      "currentValues": [
+        "development"
+      ]
+    },
+    {
+      "key": "NS1",
+      "changePoints": [
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/routes/dnsManager.ts",
+          "values": [
+            "ns1.${BASE_DOMAIN}"
+          ]
+        },
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/services/domainRegistrarService.ts",
+          "values": [
+            "ns1.${PLATFORM_DOMAIN}"
+          ]
+        },
+        {
+          "date": "2026-11-18",
+          "sha": "c190cad8",
+          "subject": "Implement read replica connection pooling and refine recovery worker lifecycle logic",
+          "file": "server/routes/dnsManager.ts",
+          "values": [
+            "ns1.${BASE_DOMAIN}"
+          ]
+        }
+      ],
+      "currentValues": [
+        "ns1.${PLATFORM_DOMAIN}"
+      ]
+    },
+    {
+      "key": "NS2",
+      "changePoints": [
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/routes/dnsManager.ts",
+          "values": [
+            "ns2.${BASE_DOMAIN}"
+          ]
+        },
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/services/domainRegistrarService.ts",
+          "values": [
+            "ns2.${PLATFORM_DOMAIN}"
+          ]
+        },
+        {
+          "date": "2026-11-18",
+          "sha": "c190cad8",
+          "subject": "Implement read replica connection pooling and refine recovery worker lifecycle logic",
+          "file": "server/routes/dnsManager.ts",
+          "values": [
+            "ns2.${BASE_DOMAIN}"
+          ]
+        }
+      ],
+      "currentValues": [
+        "ns2.${PLATFORM_DOMAIN}"
+      ]
+    },
+    {
+      "key": "THREADS_REDIRECT_URI",
+      "changePoints": [
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/routes/socialOAuth.ts",
+          "values": [
+            "${process.env.DOMAIN || process.env.APP_URL || \"https://maxbooster.replit.app\"}/auth/threads/callback"
+          ]
+        },
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/services/socialOAuthService.ts",
+          "values": [
+            "${getOAuthDomain()}/auth/threads/callback"
+          ]
+        },
+        {
+          "date": "2026-11-28",
+          "sha": "5c0b7cf8",
+          "subject": "Merge the entire current working copy, including retained build assets, into Failed Max Booster; this covers the analytics agent and migration, awareness/generation wiring, and scheduler test fix. Local build/type/lint/audit, 3,337 unit tests, 536 isolated HTTP tests (7 intentionally skipped for live provider/MaxCore access), and Chromium acceptance passed; production MaxCore quality remains unverified, and approval may run the configured migration against the project’s staging database.",
+          "file": "server/routes/socialOAuth.ts",
+          "values": [
+            "${process.env.DOMAIN || process.env.APP_URL || \"https://maxbooster.replit.app\"}/auth/threads/callback"
+          ]
+        }
+      ],
+      "currentValues": [
+        "${getOAuthDomain()}/auth/threads/callback"
+      ]
+    },
+    {
+      "key": "TIKTOK_PROD_REDIRECT_URI",
+      "changePoints": [
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/routes/socialOAuth.ts",
+          "values": [
+            "${process.env.DOMAIN || process.env.APP_URL || \"https://maxbooster.replit.app\"}/auth/tiktok/callback"
+          ]
+        },
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/services/socialOAuthService.ts",
+          "values": [
+            "${getOAuthDomain()}/auth/tiktok/callback"
+          ]
+        },
+        {
+          "date": "2026-11-28",
+          "sha": "5c0b7cf8",
+          "subject": "Merge the entire current working copy, including retained build assets, into Failed Max Booster; this covers the analytics agent and migration, awareness/generation wiring, and scheduler test fix. Local build/type/lint/audit, 3,337 unit tests, 536 isolated HTTP tests (7 intentionally skipped for live provider/MaxCore access), and Chromium acceptance passed; production MaxCore quality remains unverified, and approval may run the configured migration against the project’s staging database.",
+          "file": "server/routes/socialOAuth.ts",
+          "values": [
+            "${process.env.DOMAIN || process.env.APP_URL || \"https://maxbooster.replit.app\"}/auth/tiktok/callback"
+          ]
+        }
+      ],
+      "currentValues": [
+        "${getOAuthDomain()}/auth/tiktok/callback"
+      ]
+    },
+    {
+      "key": "TIKTOK_SANDBOX_REDIRECT_URI",
+      "changePoints": [
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/routes/socialOAuth.ts",
+          "values": [
+            "${process.env.DOMAIN || process.env.APP_URL || \"https://maxbooster.replit.app\"}/tiktok/sandbox/callback"
+          ]
+        },
+        {
+          "date": "2026-11-01",
+          "sha": "89e8b6c8",
+          "subject": "Sync imported Max Booster source",
+          "file": "server/services/socialOAuthService.ts",
+          "values": [
+            "${getOAuthDomain()}/tiktok/sandbox/callback"
+          ]
+        },
+        {
+          "date": "2026-11-28",
+          "sha": "5c0b7cf8",
+          "subject": "Merge the entire current working copy, including retained build assets, into Failed Max Booster; this covers the analytics agent and migration, awareness/generation wiring, and scheduler test fix. Local build/type/lint/audit, 3,337 unit tests, 536 isolated HTTP tests (7 intentionally skipped for live provider/MaxCore access), and Chromium acceptance passed; production MaxCore quality remains unverified, and approval may run the configured migration against the project’s staging database.",
+          "file": "server/routes/socialOAuth.ts",
+          "values": [
+            "${process.env.DOMAIN || process.env.APP_URL || \"https://maxbooster.replit.app\"}/tiktok/sandbox/callback"
+          ]
+        }
+      ],
+      "currentValues": [
+        "${getOAuthDomain()}/tiktok/sandbox/callback"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+{
+  "generatedAt": "2026-12-07T17:09:28.138Z",
+  "ref": "89e8b6c8^",
+  "compared": 2933,
+  "deltas": [
+    {
+      "file": "client/src/components/distribution/ContentIDManager.tsx",
+      "name": "prop:title",
+      "from": "Fingerprint Generated",
+      "to": "Exact file digest saved",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "client/src/components/distribution/ContentIDManager.tsx",
+      "name": "prop:label",
+      "from": "Registered",
+      "to": "Provider-confirmed registration",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "client/src/components/distribution/ISRCManager.tsx",
+      "name": "prop:title",
+      "from": "Codes Generated",
+      "to": "Provisional codes generated",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "client/src/components/studio/FlowStateCollaboration.tsx",
+      "name": "prop:title",
+      "from": "Invitation sent",
+      "to": "Room messages unavailable",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "client/src/pages/SocialMedia.tsx",
+      "name": "prop:description",
+      "from": "The AI service returned no usable content. Please try again.",
+      "to": "Review the copy and suggested time, then choose Schedule to queue it.",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "script/lib/serverBundles.ts",
+      "name": "prop:index",
+      "from": "server/index.ts",
+      "to": "src/index.ts",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/db.ts",
+      "name": "prop:message",
+      "from": "[DB] Failed to set statement_timeout on new connection",
+      "to": "[DB] Failed to initialize application database session",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/diffusion-gateway/index.ts",
+      "name": "prop:note",
+      "from": "Relay server — GPU inference runs on MaxCore remote",
+      "to": "Relay server — GPU inference runs on the supervised local MaxCore service",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/admin.ts",
+      "name": "prop:success",
+      "from": "true",
+      "to": "false",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/admin.ts",
+      "name": "prop:userRegistrationEnabled",
+      "from": "true",
+      "to": "false",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/autopilot.ts",
+      "name": "prop:message",
+      "from": "Autopilot activated",
+      "to": "Autopilot configuration saved for scheduled processing",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/distribution.ts",
+      "name": "prop:contentIdStatus",
+      "from": "generating",
+      "to": "fingerprint_generated",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/marketplace.ts",
+      "name": "prop:interactionType",
+      "from": "purchase",
+      "to": "like",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/maxcore.ts",
+      "name": "prop:action",
+      "from": "start-7tb-download",
+      "to": "content.generate",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/maxcoreProxy.ts",
+      "name": "prop:message",
+      "from": "AI_SERVER_URL is not set on this environment",
+      "to": "The local MaxCore subsystem is disabled or unavailable",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/safety/envValidation.ts",
+      "name": "prop:required",
+      "from": "true",
+      "to": "false",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/safety/envValidation.ts",
+      "name": "prop:description",
+      "from": "PostgreSQL database connection string",
+      "to": "PostgreSQL compatibility database URL",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/autopilotLearningService.ts",
+      "name": "prop:source",
+      "from": "maxcore",
+      "to": "user_submitted",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/autopilotLearningService.ts",
+      "name": "prop:trigger",
+      "from": "high_engagement_post",
+      "to": "measured_autopilot_outcome",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/autopilotLearningService.ts",
+      "name": "prop:curriculum_hint",
+      "from": "reinforce_high_engagement_visual_style",
+      "to": "reinforce_high_engagement_style",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "vite.config.ts",
+      "name": "prop:minify",
+      "from": "esbuild",
+      "to": "oxc",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "vitest.config.ts",
+      "name": "prop:statements",
+      "from": "100",
+      "to": "20",
+      "numeric": true,
+      "direction": "reduced"
+    },
+    {
+      "file": "vitest.config.ts",
+      "name": "prop:functions",
+      "from": "100",
+      "to": "20",
+      "numeric": true,
+      "direction": "reduced"
+    },
+    {
+      "file": "vitest.config.ts",
+      "name": "prop:lines",
+      "from": "100",
+      "to": "20",
+      "numeric": true,
+      "direction": "reduced"
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "generatedAt": "2026-12-07T17:08:47.547Z",
+  "commits": 1118,
+  "roots": [
+    "fa3ed5c30d531210c738e28913d236fe8ed969a7",
+    "3081cb78366b60c9204e88ce52735588346370c8"
+  ],
+  "sourceFiles": 2042,
+  "singleCommitFiles": 1790,
+  "multiCommitFiles": 252,
+  "mostRevised": [
+    {
+      "file": "server/index.ts",
+      "revisions": 21
+    },
+    {
+      "file": "scripts/start-production.mjs",
+      "revisions": 12
+    },
+    {
+      "file": "scripts/testing/repository-verification.mjs",
+      "revisions": 12
+    },
+    {
+      "file": "server/routes.ts",
+      "revisions": 12
+    },
+    {
+      "file": "server/routes/maxcoreProxy.ts",
+      "revisions": 12
+    },
+    {
+      "file": "client/src/pages/admin/TrainingDashboard.tsx",
+      "revisions": 8
+    },
+    {
+      "file": "scripts/testing/completion-learning.mjs",
+      "revisions": 7
+    },
+    {
+      "file": "scripts/testing/integration-browser.mjs",
+      "revisions": 7
+    },
+    {
+      "file": "server/config/index.ts",
+      "revisions": 7
+    },
+    {
+      "file": "server/middleware/governanceBoundary.ts",
+      "revisions": 7
+    },
+    {
+      "file": "server/realtime/studioCollabServer.ts",
+      "revisions": 7
+    },
+    {
+      "file": "client/src/pages/RegisterPayment.tsx",
+      "revisions": 6
+    },
+    {
+      "file": "scripts/testing/page80-acceptance.mjs",
+      "revisions": 6
+    },
+    {
+      "file": "scripts/verify-runtime-artifacts.mjs",
+      "revisions": 6
+    },
+    {
+      "file": "scripts/wait-configured-ports.mjs",
+      "revisions": 6
+    },
+    {
+      "file": "server/lib/pdimClient.ts",
+      "revisions": 6
+    },
+    {
+      "file": "server/safety/envValidation.ts",
+      "revisions": 6
+    },
+    {
+      "file": "server/services/maxcoreLocalSupervisor.ts",
+      "revisions": 6
+    },
+    {
+      "file": "scripts/check-port-contract.ts",
+      "revisions": 5
+    },
+    {
+      "file": "scripts/rehearse-publishing-build.mjs",
+      "revisions": 5
+    },
+    {
+      "file": "server/lib/pdimBucketObjects.ts",
+      "revisions": 5
+    },
+    {
+      "file": "server/routes/billing.ts",
+      "revisions": 5
+    },
+    {
+      "file": "server/routes/socialMedia.ts",
+      "revisions": 5
+    },
+    {
+      "file": "server/services/maxcoreClient.ts",
+      "revisions": 5
+    },
+    {
+      "file": "server/vite.ts",
+      "revisions": 5
+    }
+  ]
+}

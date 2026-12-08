@@ -1,0 +1,807 @@
+{
+  "generatedAt": "2026-12-07T17:08:55.487Z",
+  "ref": "reports/fix-all/.snapshots/ts-server-1786102456133",
+  "compared": 325,
+  "deltas": [
+    {
+      "file": "server/automation-system.ts",
+      "name": "prop:success",
+      "from": "true",
+      "to": "false",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/automation-system.ts",
+      "name": "prop:message",
+      "from": "Posted to social media",
+      "to": "post-social-media failed: schedulePost returned no record",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/index.ts",
+      "name": "prop:status",
+      "from": "404",
+      "to": "degraded",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/middleware/auth.ts",
+      "name": "prop:error",
+      "from": "Two-factor authentication required for this action",
+      "to": "Paid subscription required",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/middleware/selfHealingMiddleware.ts",
+      "name": "prop:error",
+      "from": "Access denied",
+      "to": "Service unavailable",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/middleware/selfHealingMiddleware.ts",
+      "name": "prop:code",
+      "from": "IP_BLOCKED",
+      "to": "SECURITY_STATE_UNAVAILABLE",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/middleware/selfHealingMiddleware.ts",
+      "name": "prop:message",
+      "from": "Your IP has been temporarily blocked due to suspicious activity",
+      "to": "Security policy state is temporarily unavailable",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/admin/index.ts",
+      "name": "prop:error",
+      "from": "No valid fields to update",
+      "to": "User reporting is unavailable until a durable report workflow is configured",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/admin.ts",
+      "name": "prop:pending",
+      "from": "0",
+      "to": "flagged",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/admin.ts",
+      "name": "prop:reviewed",
+      "from": "0",
+      "to": "dismissed",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/admin.ts",
+      "name": "prop:resolved",
+      "from": "0",
+      "to": "removed",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/admin.ts",
+      "name": "prop:success",
+      "from": "true",
+      "to": "false",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/admin.ts",
+      "name": "prop:status",
+      "from": "reviewed",
+      "to": "response_received",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/admin.ts",
+      "name": "prop:userRegistrationEnabled",
+      "from": "true",
+      "to": "false",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/admin.ts",
+      "name": "prop:reason",
+      "from": "@sentry/node unavailable — check installation and restart the server",
+      "to": "flagged_content",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/advertising.ts",
+      "name": "prop:status",
+      "from": "active",
+      "to": "draft",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/advertising.ts",
+      "name": "prop:message",
+      "from": "Advertising autopilot activated",
+      "to": "Advertising autopilot started",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/advertising.ts",
+      "name": "prop:methodology",
+      "from": "organic_amplification",
+      "to": "unavailable",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/auth.ts",
+      "name": "prop:message",
+      "from": "No active session found",
+      "to": "No active session to extend",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/auth.ts",
+      "name": "prop:action",
+      "from": "reauth_required",
+      "to": "reauthorize",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/auth.ts",
+      "name": "prop:outcome",
+      "from": "token_refresh_successful",
+      "to": "session_extended",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/autopilot.ts",
+      "name": "prop:message",
+      "from": "Autopilot activated",
+      "to": "Autopilot configuration saved for scheduled processing",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/contracts.ts",
+      "name": "prop:message",
+      "from": "Contract sent for signature",
+      "to": "Dispute created. Our team will review within 24-48 hours.",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/contracts.ts",
+      "name": "prop:status",
+      "from": "pending_signature",
+      "to": "open",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/distribution.ts",
+      "name": "prop:error",
+      "from": "Failed to create campaign - database insert returned null",
+      "to": "Release can no longer be edited",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/distribution.ts",
+      "name": "prop:status",
+      "from": "draft",
+      "to": "pending",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/distribution.ts",
+      "name": "prop:message",
+      "from": "Release has not been submitted yet. Submit it first before checking status.",
+      "to": "This release cannot be deleted because its DSP takedown has not been submitted.",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/distribution.ts",
+      "name": "prop:source",
+      "from": "labelgrid",
+      "to": "toolost_api",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/distribution.ts",
+      "name": "prop:contentIdStatus",
+      "from": "generating",
+      "to": "fingerprint_generated",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/distribution.ts",
+      "name": "prop:type",
+      "from": "draft_saved",
+      "to": "stream_discrepancy_dispute",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/dmca.ts",
+      "name": "prop:message",
+      "from": "DMCA notice submitted successfully. It will be reviewed within 24-48 hours.",
+      "to": "Strike revoked successfully",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/fanCampaigns.ts",
+      "name": "prop:status",
+      "from": "sent",
+      "to": "needs_reconciliation",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/files.ts",
+      "name": "prop:maxFiles",
+      "from": "10",
+      "to": "1",
+      "numeric": true,
+      "direction": "reduced"
+    },
+    {
+      "file": "server/routes/marketplace.ts",
+      "name": "prop:interactionType",
+      "from": "purchase",
+      "to": "like",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/socialMedia.ts",
+      "name": "prop:status",
+      "from": "read",
+      "to": "draft",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/socialMedia.ts",
+      "name": "prop:error",
+      "from": "Reply content is required",
+      "to": "Post delivery started while the delete was being processed.",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/socialMedia.ts",
+      "name": "prop:message",
+      "from": "Please enter a reply message.",
+      "to": "At least one platform is required",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/socialMedia.ts",
+      "name": "prop:name",
+      "from": "New Release Friday",
+      "to": "Thank you",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/socialMedia.ts",
+      "name": "prop:content_category",
+      "from": "general",
+      "to": "pricing",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/studio.ts",
+      "name": "prop:status",
+      "from": "completed",
+      "to": "pending",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/studio.ts",
+      "name": "prop:error",
+      "from": "Some track IDs are invalid or do not belong to this project",
+      "to": "DAW state save could not be verified",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/studioWarping.ts",
+      "name": "prop:message",
+      "from": "Warp rendering started. The clip will be updated when complete.",
+      "to": "All warp markers deleted",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/vstBridge.ts",
+      "name": "prop:nativeProcessing",
+      "from": "true",
+      "to": "false",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/webhooks/stripe.ts",
+      "name": "prop:status",
+      "from": "completed",
+      "to": "active",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/webhooks/stripe.ts",
+      "name": "prop:success",
+      "from": "true",
+      "to": "false",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes/webhooks/stripe.ts",
+      "name": "prop:message",
+      "from": "Payment intent succeeded (no user context)",
+      "to": "Merchant settlement is reconciled from its Checkout Session",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes.ts",
+      "name": "prop:dataExportStatus",
+      "from": "pending",
+      "to": "ready",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes.ts",
+      "name": "prop:acknowledged",
+      "from": "false",
+      "to": "true",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes.ts",
+      "name": "prop:id",
+      "from": "upload-track",
+      "to": "stripe",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/routes.ts",
+      "name": "prop:apiVersion",
+      "from": "2025-12-15.clover",
+      "to": "2026-02-25.clover",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/advancedSocialAIService.ts",
+      "name": "prop:id",
+      "from": "twitter",
+      "to": "x",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/advancedSocialAIService.ts",
+      "name": "prop:type",
+      "from": "concise",
+      "to": "improvement",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/advertisingAIService.ts",
+      "name": "prop:messagingTone",
+      "from": "Casual",
+      "to": "",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/advertisingAIService.ts",
+      "name": "prop:callToAction",
+      "from": "Stream Now",
+      "to": "",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/aiContentService.ts",
+      "name": "prop:tone",
+      "from": "professional",
+      "to": "authentic",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/aiContentService.ts",
+      "name": "prop:confidence",
+      "from": "0.92",
+      "to": "1",
+      "numeric": true,
+      "direction": "raised"
+    },
+    {
+      "file": "server/services/aiContentService.ts",
+      "name": "prop:reasoning",
+      "from": "Friday evening is peak engagement time for music content — weekend kickoff",
+      "to": "MaxCore social autopilot posting window",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/aiInsightsEngine.ts",
+      "name": "prop:title",
+      "from": "Strong Revenue Growth",
+      "to": "Increase Platform Distribution",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/aiInsightsEngine.ts",
+      "name": "prop:category",
+      "from": "revenue",
+      "to": "distribution",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/aiInsightsEngine.ts",
+      "name": "prop:expectedImpact",
+      "from": "+15-20% additional growth",
+      "to": "-25% churn risk",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/aiInsightsEngine.ts",
+      "name": "prop:description",
+      "from": "Post daily content on TikTok and Instagram featuring your music.",
+      "to": "Provide guided tutorial for underutilized features with high value.",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/algorithmIntelligence.ts",
+      "name": "prop:impressionRatio",
+      "from": "1",
+      "to": "62",
+      "numeric": true,
+      "direction": "raised"
+    },
+    {
+      "file": "server/services/algorithmIntelligence.ts",
+      "name": "prop:followerGrowth",
+      "from": "0",
+      "to": "0.6",
+      "numeric": true,
+      "direction": "raised"
+    },
+    {
+      "file": "server/services/algorithmIntelligence.ts",
+      "name": "prop:hashtagReach",
+      "from": "50",
+      "to": "48",
+      "numeric": true,
+      "direction": "reduced"
+    },
+    {
+      "file": "server/services/artistProfileService.ts",
+      "name": "prop:status",
+      "from": "queued",
+      "to": "error",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/auditLoggerService.ts",
+      "name": "prop:archived",
+      "from": "false",
+      "to": "0",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/distributionService.ts",
+      "name": "prop:success",
+      "from": "true",
+      "to": "false",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/distributionService.ts",
+      "name": "prop:status",
+      "from": "processing",
+      "to": "active",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/dmcaService.ts",
+      "name": "prop:contentType",
+      "from": "project",
+      "to": "notice",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/instantPayoutService.ts",
+      "name": "prop:success",
+      "from": "false",
+      "to": "true",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/instantPayoutService.ts",
+      "name": "prop:title",
+      "from": "Payout Pending - Action Required",
+      "to": "Money Received!",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/instantPayoutService.ts",
+      "name": "prop:action",
+      "from": "connect_bank_account",
+      "to": "stripe_transfer_untracked_reconciled",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/instantPayoutService.ts",
+      "name": "prop:operation",
+      "from": "increment_total_payouts",
+      "to": "transfer_failed_balance_restored",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/labelgrid-service.ts",
+      "name": "prop:status",
+      "from": "draft",
+      "to": "live",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/multimodalGenerationService.ts",
+      "name": "prop:redirect",
+      "from": "follow",
+      "to": "manual",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/multimodalGenerationService.ts",
+      "name": "prop:source",
+      "from": "local_ffmpeg",
+      "to": "maxcore_audio_conductor",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/musicWorkflowAutomationService.ts",
+      "name": "prop:name",
+      "from": "Auto-Analyze Uploaded Tracks",
+      "to": "Track Upload Follow-up",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/musicWorkflowAutomationService.ts",
+      "name": "prop:default",
+      "from": "true",
+      "to": "false",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/musicWorkflowAutomationService.ts",
+      "name": "prop:suggestGenre",
+      "from": "true",
+      "to": "false",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/musicWorkflowAutomationService.ts",
+      "name": "prop:postToSocial",
+      "from": "true",
+      "to": "false",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/musicWorkflowAutomationService.ts",
+      "name": "prop:sendConfirmationEmail",
+      "from": "true",
+      "to": "false",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/musicWorkflowAutomationService.ts",
+      "name": "prop:setFollowUpReminder",
+      "from": "true",
+      "to": "false",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/musicWorkflowAutomationService.ts",
+      "name": "prop:triggerABTest",
+      "from": "true",
+      "to": "false",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/musicWorkflowAutomationService.ts",
+      "name": "prop:tryNewPostingTime",
+      "from": "true",
+      "to": "false",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/musicWorkflowAutomationService.ts",
+      "name": "prop:checkPROBalance",
+      "from": "true",
+      "to": "false",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/musicWorkflowAutomationService.ts",
+      "name": "prop:generateReport",
+      "from": "true",
+      "to": "false",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/musicWorkflowAutomationService.ts",
+      "name": "prop:title",
+      "from": "Track Analysis Complete",
+      "to": "Track Upload Processed",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/musicWorkflowAutomationService.ts",
+      "name": "prop:link",
+      "from": "/collaborations",
+      "to": "/projects",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/musicWorkflowAutomationService.ts",
+      "name": "prop:source",
+      "from": "Self",
+      "to": "Press Release",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/notificationService.ts",
+      "name": "prop:marketing",
+      "from": "true",
+      "to": "📢",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/notificationService.ts",
+      "name": "prop:system",
+      "from": "true",
+      "to": "⚙️",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/pdimMediaStorageService.ts",
+      "name": "prop:folder",
+      "from": "voices",
+      "to": "videos",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/pdimMediaStorageService.ts",
+      "name": "prop:type",
+      "from": "voice_synthesis",
+      "to": "music_video",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/releaseWorkflowService.ts",
+      "name": "prop:error",
+      "from": "Release not found",
+      "to": "Release not found or access denied",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/socialStrategyAIService.ts",
+      "name": "prop:tone",
+      "from": "energetic",
+      "to": "",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/socialStrategyAIService.ts",
+      "name": "prop:type",
+      "from": "post",
+      "to": "recommendation",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/stripeService.ts",
+      "name": "prop:status",
+      "from": "completed",
+      "to": "generated",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/unifiedAIController.ts",
+      "name": "prop:status",
+      "from": "healthy",
+      "to": "unhealthy",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/services/unifiedAIController.ts",
+      "name": "prop:initialized",
+      "from": "true",
+      "to": "false",
+      "numeric": false,
+      "direction": "changed"
+    },
+    {
+      "file": "server/storage.ts",
+      "name": "prop:title",
+      "from": "Top performing content identified",
+      "to": "Negative mention detected",
+      "numeric": false,
+      "direction": "changed"
+    }
+  ]
+}
