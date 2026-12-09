@@ -8,7 +8,6 @@ import {
   buildReviewPlan,
   envForCommand,
   isModelArtifactPath,
-  parseLfsPointer,
   parseNulPaths,
   verifyStagedJson,
 } from "../../scripts/testing/review-staged.mjs";
@@ -101,8 +100,7 @@ test("staged JSON validation reads package files larger than 4 KiB", () => {
   }
 });
 
-test("model artifacts must be represented by a valid Git LFS pointer", () => {
-  const sha = "a".repeat(64);
+test("model artifacts are recognized and rejected instead of staged", () => {
   assert.equal(isModelArtifactPath("model.corrupt"), true);
   assert.equal(isModelArtifactPath("external/model.corrupt"), true);
   assert.equal(
@@ -112,11 +110,4 @@ test("model artifacts must be represented by a valid Git LFS pointer", () => {
     true,
   );
   assert.equal(isModelArtifactPath("client/model-card.tsx"), false);
-  assert.deepEqual(
-    parseLfsPointer(
-      `version https://git-lfs.github.com/spec/v1\noid sha256:${sha}\nsize 109368185\n`,
-    ),
-    { sha256: sha, bytes: 109368185 },
-  );
-  assert.equal(parseLfsPointer("model weights"), null);
 });

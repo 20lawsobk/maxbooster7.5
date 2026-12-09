@@ -663,19 +663,15 @@ async function copyFilteredTree() {
   console.log(
     `Copied filtered source tree with ${copied.files} files, ${copied.directories} directories, and ${copied.symlinks} symlinks`,
   );
-  // The verified immutable release source is the only model checkpoint
-  // admitted into the simulation copy. The build materializes model.pt from it.
+  // The manifest-pinned imported model is the only checkpoint admitted into
+  // the simulation copy. The broad copy skips .pt files.
   const releaseManifestRelative =
     "external/maxcore/artifacts/ai-training-server/ai_model/weights/model.release.json";
   const releaseManifest = JSON.parse(readFileSync(join(root, releaseManifestRelative), "utf8"));
   const requiredModelRelative =
     "external/maxcore/artifacts/ai-training-server/ai_model/weights/model.pt";
-  const releaseSourceRelative =
-    "external/maxcore/artifacts/ai-training-server/ai_model/weights/model.corrupt";
   if (
-    releaseManifest.schemaVersion !== 1 ||
-    releaseManifest.sourcePath !== releaseSourceRelative ||
-    releaseManifest.sourceGitBlob !== "6c42ee77db0ed344e62b4cf86ad1353c79e818a0" ||
+    releaseManifest.schemaVersion !== 2 ||
     releaseManifest.path !== requiredModelRelative ||
     releaseManifest.capability !== "numerical-inference" ||
     releaseManifest.qualityClaim !== "not-evaluated" ||
@@ -684,13 +680,13 @@ async function copyFilteredTree() {
   ) {
     throw new Error("filtered copy refused an invalid model release manifest");
   }
-  const sourceModel = join(root, releaseSourceRelative);
-  const copiedModel = join(copyRoot, releaseSourceRelative);
+  const sourceModel = join(root, requiredModelRelative);
+  const copiedModel = join(copyRoot, requiredModelRelative);
   if (!existsSync(sourceModel) || statSync(sourceModel).size !== releaseManifest.bytes) {
-    throw new Error("filtered copy is missing the manifest-bound immutable model source");
+    throw new Error("filtered copy is missing the manifest-bound imported model");
   }
   if (await hashFile(sourceModel) !== releaseManifest.sha256) {
-    throw new Error("filtered copy source model does not match its release manifest");
+    throw new Error("filtered copy model does not match its release manifest");
   }
   mkdirSync(dirname(copiedModel), { recursive: true });
   copyFileSync(sourceModel, copiedModel);
@@ -1095,7 +1091,7 @@ async function main() {
       "server/services/toolostRuntimeConfig.ts",
       "external/maxcore/artifacts/ai-training-server/server.py",
       "external/maxcore/artifacts/ai-training-server/ai_model/weights/model.release.json",
-      "external/maxcore/artifacts/ai-training-server/ai_model/weights/model.corrupt",
+      "external/maxcore/artifacts/ai-training-server/ai_model/weights/model.pt",
       "external/pdim/artifacts/api-server/src/index.ts",
       ...REQUIRED_SIMULATION_TEST_PATHS,
     ];
@@ -1249,14 +1245,13 @@ async function main() {
     }
     // build.ts uses Git only to enumerate intended deploy source for its size
     // preflight. Copy the source index verbatim instead of `git add -A` over the
-    // disposable tree: add -A applies LFS filters and scans multi-GiB untracked
-    // fixture/artifact data which is intentionally not deploy-tracked.
+    // disposable tree: add -A scans multi-GiB untracked fixture/artifact data
+    // which is intentionally not deploy-tracked.
     copyFileSync(sourceIndex, join(gitMetadata, "index"));
     const requiredIndexAnchors = [
       ".gitattributes",
       "script/lib/modelRelease.ts",
       "external/maxcore/artifacts/ai-training-server/ai_model/weights/model.release.json",
-      "external/maxcore/artifacts/ai-training-server/ai_model/weights/model.corrupt",
       "scripts/boosterstate-toolchain.nix",
       "scripts/build-boosterstate.sh",
       "server/services/toolostRuntimeConfig.ts",
@@ -1307,7 +1302,7 @@ async function main() {
       throw new Error(`temporary tracked-size index omitted required source anchors: ${missingIndexedAnchors.join(", ")}`);
     }
     report.build.gitIndexPreparation = {
-      method: "source tracked index copy plus explicit required source anchors; no work-tree add and no LFS filtering",
+      method: "source tracked index copy plus explicit required source anchors; no work-tree add and no content filters",
       indexedPathCount: indexedPaths.length,
       requiredIndexAnchors,
       boundedTimeouts: true,

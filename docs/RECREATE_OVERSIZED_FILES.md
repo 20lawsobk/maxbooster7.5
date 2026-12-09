@@ -449,9 +449,9 @@ Do not use a new checkpoint to claim the legacy release. `legacy` mode checks
 the exact pinned bytes in `ai_model/weights/model.release.json`:
 109,368,185 bytes and SHA-256
 `80c19ffc3ec155808f0a2a3ce5b75f09e203d336ebf3e076144dd6e970d3b419`.
-`checkpoint_release.py` rejects a file with a different size or hash, and it
-rejects a Git LFS pointer. `npm run model:prepare -- --fetch` fetches the
-pinned object. Or set `MAXCORE_CHECKPOINT_PATH` to an exact copy.
+`checkpoint_release.py` rejects a file with a different size or hash.
+Put the imported file at `ai_model/weights/model.pt`, or set
+`MAXCORE_CHECKPOINT_PATH` to an exact copy.
 
 Use these rules:
 

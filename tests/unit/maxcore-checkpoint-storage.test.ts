@@ -10,8 +10,6 @@ import {
   withMaxcoreCheckpointPath,
 } from "../../server/services/maxcoreCheckpointStorage.js";
 
-const SOURCE_PATH =
-  "external/maxcore/artifacts/ai-training-server/ai_model/weights/model.corrupt";
 const TARGET_PATH =
   "external/maxcore/artifacts/ai-training-server/ai_model/weights/model.pt";
 
@@ -25,20 +23,10 @@ async function makeFixture(contents: Buffer) {
   await fs.mkdir(weightsDir);
 
   const sha256 = createHash("sha256").update(contents).digest("hex");
-  const pointer = Buffer.from(
-    `version https://git-lfs.github.com/spec/v1\n` +
-      `oid sha256:${sha256}\nsize ${contents.length}\n`,
-  );
-  const sourceGitBlob = createHash("sha1")
-    .update(`blob ${pointer.length}\0`)
-    .update(pointer)
-    .digest("hex");
   await fs.writeFile(
     path.join(weightsDir, "model.release.json"),
     JSON.stringify({
-      schemaVersion: 1,
-      sourcePath: SOURCE_PATH,
-      sourceGitBlob,
+      schemaVersion: 2,
       path: TARGET_PATH,
       bytes: contents.length,
       sha256,

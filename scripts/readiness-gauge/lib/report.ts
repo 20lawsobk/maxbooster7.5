@@ -113,7 +113,7 @@ function fixSteps(s: ScoredCheck, profileName: string): string[] {
       for (const e of s.evidence.slice(0, 10)) {
         const file = e.replace(/\s*\([\d.]+ MB\)\s*$/, "");
         steps.push(
-          `Move \`${file}\` out of the repo (object storage or a CDN) or track it with Git LFS.`,
+          `Move \`${file}\` out of the repo to object storage or a CDN.`,
         );
       }
       steps.push(

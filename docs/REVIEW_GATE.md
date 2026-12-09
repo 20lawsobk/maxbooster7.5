@@ -9,8 +9,8 @@ The gate:
 
 - checks the staged patch for whitespace errors and refuses to review files
   whose staged and working-tree contents differ;
-- validates staged JSON and rejects full checkpoint blobs in favor of small
-  Git LFS pointers; it does not independently verify the remote object;
+- validates staged JSON and rejects staged model weight files; model weights
+  belong in App Storage and are not committed;
 - runs the applicable TypeScript, ESLint, Node/Vitest, Python, Rust, shell,
   schema-contract, and dependency-audit checks based on staged paths;
 - fails on a check error or timeout rather than recording a pass.

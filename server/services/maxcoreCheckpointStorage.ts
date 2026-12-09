@@ -5,8 +5,6 @@ import os from "node:os";
 import path from "node:path";
 import { Client } from "@replit/object-storage";
 
-const RELEASE_SOURCE =
-  "external/maxcore/artifacts/ai-training-server/ai_model/weights/model.corrupt";
 const RELEASE_TARGET =
   "external/maxcore/artifacts/ai-training-server/ai_model/weights/model.pt";
 const STORAGE_PREFIX = "maxcore/checkpoints/sha256-";
@@ -14,8 +12,6 @@ const STORAGE_PREFIX = "maxcore/checkpoints/sha256-";
 type CheckpointManifest = {
   schemaVersion: number;
   path: string;
-  sourcePath: string;
-  sourceGitBlob: string;
   capability: string;
   qualityClaim: string;
   bytes: number;
@@ -63,35 +59,17 @@ function validateManifest(value: unknown): CheckpointManifest {
 
   const manifest = value as Partial<CheckpointManifest>;
   if (
-    manifest.schemaVersion !== 1 ||
+    manifest.schemaVersion !== 2 ||
     manifest.path !== RELEASE_TARGET ||
-    manifest.sourcePath !== RELEASE_SOURCE ||
     manifest.capability !== "numerical-inference" ||
     manifest.qualityClaim !== "not-evaluated" ||
     !Number.isSafeInteger(manifest.bytes) ||
     (manifest.bytes ?? 0) <= 0 ||
     typeof manifest.sha256 !== "string" ||
-    !/^[a-f0-9]{64}$/.test(manifest.sha256) ||
-    typeof manifest.sourceGitBlob !== "string" ||
-    !/^[a-f0-9]{40}$/.test(manifest.sourceGitBlob)
+    !/^[a-f0-9]{64}$/.test(manifest.sha256)
   ) {
     throw new MaxcoreCheckpointStorageError(
       "Pinned checkpoint release manifest failed validation",
-    );
-  }
-
-  const pointer = Buffer.from(
-    `version https://git-lfs.github.com/spec/v1\n` +
-      `oid sha256:${manifest.sha256}\n` +
-      `size ${manifest.bytes}\n`,
-  );
-  const sourceGitBlob = createHash("sha1")
-    .update(`blob ${pointer.length}\0`)
-    .update(pointer)
-    .digest("hex");
-  if (manifest.sourceGitBlob !== sourceGitBlob) {
-    throw new MaxcoreCheckpointStorageError(
-      "Pinned checkpoint manifest does not match its Git LFS pointer",
     );
   }
 

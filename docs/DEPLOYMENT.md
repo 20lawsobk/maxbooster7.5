@@ -45,15 +45,12 @@ which the supervisor defaults to `models` beneath `MAXCORE_PRIVATE_STATE_DIR`
 application capsules and require durable attachment/recovery. Missing qualified
 state remains a generation-readiness failure; rebuilding source cannot create it.
 
-Git LFS is required only by explicit `MAXCORE_SERVING_RELEASE=legacy` checkpoint
-preparation. The default release packager requires no legacy checkpoint and
-excludes `model.corrupt`. An LFS budget error therefore does not block default
-live-awareness packaging. See the imported [live-learning runtime contract](../external/maxcore/artifacts/ai-training-server/ai_model/training/LIVE_LEARNING.md).
-The previously reported Git LFS errors for
-`external/maxcore/artifacts/ai-training-server/ai_model/weights/model.corrupt`
-are resolved: the artifact has been imported into the MaxCore checkout and is
-present as a file, not an LFS pointer. This does not change the default package
-contents or the explicit legacy-mode checkpoint requirement.
+Explicit `MAXCORE_SERVING_RELEASE=legacy` checkpoint preparation verifies the
+imported file. The default release packager requires no legacy checkpoint and
+excludes `model.corrupt`. The artifact has been imported into the MaxCore
+checkout and is verified by size and SHA-256, not by a file pointer. This does
+not change the default package contents or the explicit legacy-mode checkpoint
+requirement. See the imported [live-learning runtime contract](../external/maxcore/artifacts/ai-training-server/ai_model/training/LIVE_LEARNING.md).
 
 Chunk uploads use a private shared staging directory and PostgreSQL advisory
 locks so requests can alternate between workers on the Reserved VM. The default

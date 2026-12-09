@@ -207,9 +207,9 @@ archive retained jobs deliberately before capacity is exhausted. No automatic
 deletion or retrospective quality fabrication occurs.
 
 
-Production packaging defaults to live awareness and does not require Git LFS,
-`model.corrupt` or `model.pt`. Only explicit `MAXCORE_SERVING_RELEASE=legacy`
-requires the pinned legacy checkpoint. Model state is independent of the
+Production packaging defaults to live awareness and does not require a
+checkpoint file. Only explicit `MAXCORE_SERVING_RELEASE=legacy` requires the
+pinned imported checkpoint. Model state is independent of the
 replaceable application capsules: the supervisor defaults `MAXCORE_MODEL_STATE_DIR`
 to `models` beneath `MAXCORE_PRIVATE_STATE_DIR` (or `~/.local/state/maxcore`).
 Mount that directory durably at the same absolute path on replacement instances.

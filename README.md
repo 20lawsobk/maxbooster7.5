@@ -73,10 +73,11 @@ their original model. Invalid or missing candidates keep generation unavailable;
 runtime readiness does not assert general output quality. See
 `external/maxcore/artifacts/ai-training-server/ai_model/training/LIVE_LEARNING.md`.
 
-The old pinned LFS artifact is needed only for explicit
-`MAXCORE_SERVING_RELEASE=legacy`. For that mode, `npm run model:prepare -- --fetch`
-downloads and verifies the checkpoint; `MAXCORE_CHECKPOINT_PATH` can point to
-another copy matching the release manifest. Live-awareness mode does not load it.
+The old pinned checkpoint is needed only for explicit
+`MAXCORE_SERVING_RELEASE=legacy`. For that mode, put the imported file at
+`external/maxcore/artifacts/ai-training-server/ai_model/weights/model.pt`, or set
+`MAXCORE_CHECKPOINT_PATH` to a copy that matches `model.release.json`.
+`npm run model:prepare` verifies it. Live-awareness mode does not load it.
 
 ## Scripts
 
@@ -128,6 +129,6 @@ Deployment is operated from Replit; do not deploy from a local checkout.
 
 ### Live model packaging and automatic selection
 
-Production release preparation defaults to live awareness and has no Git LFS checkpoint requirement. Explicit legacy mode retains hash validation. Imported MaxCore keeps model state under `MAXCORE_MODEL_STATE_DIR` (default: `models` under its private state directory); mount it durably at the same absolute path across deployments. Application capsules exclude that private state.
+Production release preparation defaults to live awareness and has no checkpoint requirement. Explicit legacy mode retains hash validation. Imported MaxCore keeps model state under `MAXCORE_MODEL_STATE_DIR` (default: `models` under its private state directory); mount it durably at the same absolute path across deployments. Application capsules exclude that private state.
 
 `MAXCORE_AUTO_SELECT=1` discovers scanner-certified public live candidates directly and selects the freshest eligible observation set. Signatures and reviewer trust are not required for this path. Traditional-corpus selection retains its separate signed review policy. See [live learning and selection](external/maxcore/artifacts/ai-training-server/ai_model/training/LIVE_LEARNING.md).

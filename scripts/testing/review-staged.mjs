@@ -6,7 +6,6 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const TIMEOUT_MS = 20 * 60 * 1000;
-const LFS_POINTER_LIMIT = 1024;
 const MAX_STAGED_JSON_BYTES = 16 * 1024 * 1024;
 const GIT_CONTEXT_ENV_KEYS = [
   "GIT_DIR",
@@ -41,16 +40,6 @@ function run(
 
 export function parseNulPaths(value) {
   return value.split("\0").filter(Boolean);
-}
-
-export function parseLfsPointer(value) {
-  const match =
-    /^version https:\/\/git-lfs\.github\.com\/spec\/v1\noid sha256:([a-f0-9]{64})\nsize ([1-9]\d*)\n?$/.exec(
-      value,
-    );
-  if (!match) return null;
-  const bytes = Number(match[2]);
-  return Number.isSafeInteger(bytes) ? { sha256: match[1], bytes } : null;
 }
 
 export function isModelArtifactPath(filePath) {
@@ -242,35 +231,12 @@ function stagedBlob(root, filePath, maxBuffer = 4096) {
   });
 }
 
-function verifyStagedModelPointers(root, paths, deletedPaths) {
+function rejectStagedModelArtifacts(paths, deletedPaths) {
   for (const file of paths.filter(isModelArtifactPath)) {
     if (deletedPaths.has(file)) continue;
-    const exists = run("git", ["cat-file", "-e", `:${file}`], {
-      cwd: root,
-      capture: true,
-    });
-    if (exists.status !== 0) {
-      throw new Error(`Could not read staged model artifact: ${file}`);
-    }
-    const sizeResult = run("git", ["cat-file", "-s", `:${file}`], {
-      cwd: root,
-      capture: true,
-    });
-    if (sizeResult.status !== 0) {
-      throw new Error(`Could not inspect staged model artifact: ${file}`);
-    }
-    const bytes = Number(sizeResult.stdout.trim());
-    if (!Number.isSafeInteger(bytes) || bytes > LFS_POINTER_LIMIT) {
-      throw new Error(
-        `${file} is ${bytes} bytes in the staged changes. Model weights belong in App Storage; stage only the small Git LFS pointer.`,
-      );
-    }
-    const pointer = stagedBlob(root, file, LFS_POINTER_LIMIT + 1);
-    if (pointer.status !== 0 || !parseLfsPointer(pointer.stdout)) {
-      throw new Error(
-        `${file} is not a valid Git LFS pointer. Keep checkpoint bytes in App Storage.`,
-      );
-    }
+    throw new Error(
+      `${file} is a model weight file. Model weights belong in App Storage; do not stage them.`,
+    );
   }
 }
 
@@ -360,7 +326,7 @@ function main() {
       );
     }
     verifyStagedJson(root, paths, deletedPaths);
-    verifyStagedModelPointers(root, paths, deletedPaths);
+    rejectStagedModelArtifacts(paths, deletedPaths);
   } catch (error) {
     console.error(`Review gate failed: ${error.message}`);
     return 1;

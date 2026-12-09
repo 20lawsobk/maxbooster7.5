@@ -41,33 +41,18 @@ async function sha256File(filePath) {
 
 async function readPinnedManifest() {
   const manifest = JSON.parse(await fs.readFile(manifestPath, "utf8"));
-  const expectedSource =
-    "external/maxcore/artifacts/ai-training-server/ai_model/weights/model.corrupt";
   const expectedTarget =
     "external/maxcore/artifacts/ai-training-server/ai_model/weights/model.pt";
   if (
-    manifest.schemaVersion !== 1 ||
-    manifest.sourcePath !== expectedSource ||
+    manifest.schemaVersion !== 2 ||
     manifest.path !== expectedTarget ||
     manifest.capability !== "numerical-inference" ||
     manifest.qualityClaim !== "not-evaluated" ||
     !Number.isSafeInteger(manifest.bytes) ||
     manifest.bytes <= 0 ||
-    !/^[a-f0-9]{64}$/.test(manifest.sha256) ||
-    !/^[a-f0-9]{40}$/.test(manifest.sourceGitBlob)
+    !/^[a-f0-9]{64}$/.test(manifest.sha256)
   ) {
     throw new Error("The pinned checkpoint manifest is invalid.");
-  }
-  const pointer = Buffer.from(
-    `version https://git-lfs.github.com/spec/v1\n` +
-      `oid sha256:${manifest.sha256}\nsize ${manifest.bytes}\n`,
-  );
-  const sourceBlob = createHash("sha1")
-    .update(`blob ${pointer.length}\0`)
-    .update(pointer)
-    .digest("hex");
-  if (sourceBlob !== manifest.sourceGitBlob) {
-    throw new Error("The release manifest does not match its Git LFS pointer.");
   }
   return manifest;
 }

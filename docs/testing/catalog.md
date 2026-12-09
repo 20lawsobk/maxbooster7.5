@@ -27088,7 +27088,7 @@ Requirements: Node.js >=22.12; npm ci.
 - NUL-delimited Git paths preserve names containing spaces
 - non-Git review commands do not inherit Git hook repository context
 - staged JSON validation reads package files larger than 4 KiB
-- model artifacts must be represented by a valid Git LFS pointer
+- model artifacts are recognized and rejected instead of staged
 
 </details>
 

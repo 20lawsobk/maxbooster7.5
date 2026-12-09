@@ -8,6 +8,9 @@ import {
   validateModelRelease,
 } from "../../script/lib/modelRelease.js";
 
+const MODEL_RELATIVE =
+  "external/maxcore/artifacts/ai-training-server/ai_model/weights/model.pt";
+
 describe("model release manifest", () => {
   const roots: string[] = [];
 
@@ -17,118 +20,68 @@ describe("model release manifest", () => {
     }
   });
 
-  function fixture(content = Buffer.from("validated model bytes")) {
+  function fixture(contents = Buffer.from("validated model bytes")) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "model-release-"));
     roots.push(root);
-    const modelRelative =
-      "external/maxcore/artifacts/ai-training-server/ai_model/weights/model.pt";
-    const sourceRelative =
-      "external/maxcore/artifacts/ai-training-server/ai_model/weights/model.corrupt";
-    const modelPath = path.join(root, modelRelative);
-    const sourcePath = path.join(root, sourceRelative);
+    const modelPath = path.join(root, MODEL_RELATIVE);
     const manifestPath = path.join(root, MODEL_RELEASE_MANIFEST);
-    const sha256 = createHash("sha256").update(content).digest("hex");
-    const lfsPointer = Buffer.from(
-      `version https://git-lfs.github.com/spec/v1\n` +
-        `oid sha256:${sha256}\n` +
-        `size ${content.length}\n`,
-    );
-    const sourceGitBlob = createHash("sha1")
-      .update(`blob ${lfsPointer.length}\0`)
-      .update(lfsPointer)
-      .digest("hex");
-    fs.mkdirSync(path.dirname(sourcePath), { recursive: true });
-    fs.writeFileSync(sourcePath, content);
+    const sha256 = createHash("sha256").update(contents).digest("hex");
+    fs.mkdirSync(path.dirname(modelPath), { recursive: true });
+    fs.writeFileSync(modelPath, contents);
     fs.writeFileSync(
       manifestPath,
       JSON.stringify({
-        schemaVersion: 1,
-        sourcePath: sourceRelative,
-        sourceGitBlob,
-        path: modelRelative,
-        bytes: content.length,
+        schemaVersion: 2,
+        path: MODEL_RELATIVE,
+        bytes: contents.length,
         sha256,
         capability: "numerical-inference",
         qualityClaim: "not-evaluated",
       }),
     );
-    return { root, modelPath };
+    return { root, modelPath, contents };
   }
 
-  it("materializes and binds the active checkpoint path, size, and SHA-256", () => {
-    const { root, modelPath } = fixture();
+  it("binds the checkpoint path, size, and SHA-256", () => {
+    const { root, contents } = fixture();
     expect(validateModelRelease(root)).toEqual({
       path: "artifacts/ai-training-server/ai_model/weights/model.pt",
-      bytes: 21,
-      sha256: "efb1284431c15ffa97bdae51c605e353cc0ff4f17e345faf106fc6e4e6e8da46",
+      bytes: contents.length,
+      sha256: createHash("sha256").update(contents).digest("hex"),
     });
-    expect(fs.readFileSync(modelPath, "utf8")).toBe("validated model bytes");
   });
 
-  it("uses an existing checksum-verified checkpoint without fetching an LFS source", () => {
+  it("fails closed when the imported checkpoint is absent", () => {
     const { root, modelPath } = fixture();
-    validateModelRelease(root);
-    const source = path.join(
-      root,
-      "external/maxcore/artifacts/ai-training-server/ai_model/weights/model.corrupt",
-    );
-    fs.rmSync(source);
-    expect(validateModelRelease(root, { readOnly: true }).sha256).toBe(
-      createHash("sha256").update("validated model bytes").digest("hex"),
-    );
-  });
-
-  it("accepts an unmaterialized LFS pointer only when model.pt is valid", () => {
-    const { root, modelPath } = fixture();
-    const source = path.join(
-      root,
-      "external/maxcore/artifacts/ai-training-server/ai_model/weights/model.corrupt",
-    );
-    const valid = fs.readFileSync(source);
-    const pointer = Buffer.from(
-      `version https://git-lfs.github.com/spec/v1\n` +
-        `oid sha256:${createHash("sha256").update(valid).digest("hex")}\n` +
-        `size ${valid.length}\n`,
-    );
-    fs.writeFileSync(source, pointer);
-    expect(() => validateModelRelease(root)).toThrow(/model checkpoint not available/);
-    fs.writeFileSync(modelPath, valid);
-    expect(validateModelRelease(root, { readOnly: true }).bytes).toBe(valid.length);
-    fs.appendFileSync(modelPath, "tampered");
-    expect(() => validateModelRelease(root, { readOnly: true })).toThrow(/size mismatch/);
-  });
-
-  it("fails closed if neither source nor active model is available", () => {
-    const { root } = fixture();
-    fs.rmSync(path.join(
-      root,
-      "external/maxcore/artifacts/ai-training-server/ai_model/weights/model.corrupt",
-    ));
+    fs.rmSync(modelPath);
     expect(() => validateModelRelease(root)).toThrow(/checkpoint not available/);
   });
 
-  it("rejects corrupted materialized source even when the active checkpoint is valid", () => {
+  it("rejects the removed Git LFS pointer schema", () => {
     const { root } = fixture();
-    validateModelRelease(root);
-    const source = path.join(
-      root,
-      "external/maxcore/artifacts/ai-training-server/ai_model/weights/model.corrupt",
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(root, MODEL_RELEASE_MANIFEST), "utf8"),
     );
-    // Same byte count: only an actual digest comparison catches the mutation.
-    const bytes = fs.readFileSync(source);
-    bytes[0] ^= 1;
-    fs.writeFileSync(source, bytes);
-    expect(() => validateModelRelease(root)).toThrow(/source SHA-256 mismatch/);
+    fs.writeFileSync(
+      path.join(root, MODEL_RELEASE_MANIFEST),
+      JSON.stringify({
+        ...manifest,
+        schemaVersion: 1,
+        sourcePath:
+          "external/maxcore/artifacts/ai-training-server/ai_model/weights/model.corrupt",
+        sourceGitBlob: "a".repeat(40),
+      }),
+    );
+    expect(() => validateModelRelease(root)).toThrow(/manifest is invalid/);
   });
 
   it("fails closed when checkpoint bytes differ", () => {
-    const { root } = fixture();
-    validateModelRelease(root);
-    const modelPath = path.join(
-      root,
-      "external/maxcore/artifacts/ai-training-server/ai_model/weights/model.pt",
-    );
+    const { root, modelPath, contents } = fixture();
     fs.appendFileSync(modelPath, "changed");
     expect(() => validateModelRelease(root)).toThrow(/size mismatch/);
+    const tampered = Buffer.from(contents);
+    tampered[0] ^= 1;
+    fs.writeFileSync(modelPath, tampered);
+    expect(() => validateModelRelease(root)).toThrow(/SHA-256 mismatch/);
   });
 });

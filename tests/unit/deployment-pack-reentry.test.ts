@@ -33,13 +33,11 @@ function fixture() {
   }
   const content = Buffer.from("small authentic fixture checkpoint\n".repeat(128));
   const sha256 = createHash("sha256").update(content).digest("hex");
-  const pointer = Buffer.from(`version https://git-lfs.github.com/spec/v1\noid sha256:${sha256}\nsize ${content.length}\n`);
-  const sourceGitBlob = createHash("sha1").update(`blob ${pointer.length}\0`).update(pointer).digest("hex");
   const weights = "external/maxcore/artifacts/ai-training-server/ai_model/weights";
   write(`${weights}/model.corrupt`, content);
   write(`${weights}/model.pt`, content);
   write(MODEL_RELEASE_MANIFEST, JSON.stringify({
-    schemaVersion: 1, sourcePath: `${weights}/model.corrupt`, sourceGitBlob,
+    schemaVersion: 2,
     path: `${weights}/model.pt`, bytes: content.length, sha256,
     capability: "numerical-inference", qualityClaim: "not-evaluated",
   }));
