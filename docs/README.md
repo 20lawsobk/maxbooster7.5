@@ -29,6 +29,7 @@ Desktop/mobile and multi-application workflows are excluded from this web/API ga
 | [INTEGRATIONS.md](INTEGRATIONS.md) | MaxCore AI, PDIM, Stripe, SendGrid, Twilio, social OAuth, Cloudflare, Redis |
 | [FRONTEND.md](FRONTEND.md) | React architecture, routing, state, audio engine, service worker, offline |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Current build/start, local service authority, readiness and isolated acceptance |
+| [RECREATE_OVERSIZED_FILES.md](RECREATE_OVERSIZED_FILES.md) | End-to-end rebuild of the ignored `python_runtime/`, `dist/`, `boosterstate-data/` and `logs/` trees |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Setup, scripts, TS config, conventions, security checklist, gotchas |
 
 ## Other key docs
