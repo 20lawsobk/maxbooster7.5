@@ -50,7 +50,10 @@ describe("required generation awareness is a fixed internal dependency", () => {
       expect(error.details.details).toEqual({ detail: `owned snapshot HTTP ${status}` });
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(fetchMock.mock.calls[0][0]).toBe("https://owned-awareness.example.test/api/awareness/unified/context");
-      expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ modality: "social" });
+      expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+        modality: "social",
+        include_connected_context: true,
+      });
       expect(state._inFlight).toBe(0);
       expect(state._cbProbing).toBe(false);
       expect(MaxCoreAIClient.getCircuitBreakerState().consecutiveFailures).toBe(0);

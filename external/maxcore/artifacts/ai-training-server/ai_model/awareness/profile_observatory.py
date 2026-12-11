@@ -52,8 +52,10 @@ def _reference(value):
     if value is None:
         return {
             **DEFAULT_VEO_REFERENCE,
-            "metadata_verified": True,
-            "verification_basis": "public YouTube search result and oEmbed metadata",
+            # This branch makes no network call. Do not claim independent
+            # verification for the built-in reference.
+            "metadata_verified": False,
+            "verification_basis": "built-in reference; not independently verified",
         }
     if not isinstance(value, dict):
         raise ValueError("benchmark_reference must be an object")

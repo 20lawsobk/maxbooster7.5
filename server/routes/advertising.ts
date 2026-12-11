@@ -718,6 +718,25 @@ router.post(
       const normalizedPlatforms = [
         ...new Set(platforms.map((candidate) => candidate.trim().toLowerCase())),
       ];
+      // Activation can only publish through these providers. Rejecting an
+      // unsupported target here is actionable; failing at activation is not.
+      const publishablePlatforms = new Set([
+        "twitter",
+        "x",
+        "facebook",
+        "instagram",
+        "linkedin",
+        "tiktok",
+        "threads",
+      ]);
+      const unsupportedPlatforms = normalizedPlatforms.filter(
+        (candidate) => !publishablePlatforms.has(candidate),
+      );
+      if (unsupportedPlatforms.length > 0) {
+        return res.status(400).json({
+          error: `Unsupported campaign platform(s): ${unsupportedPlatforms.join(", ")}. Supported: ${[...publishablePlatforms].join(", ")}.`,
+        });
+      }
       if (
         targetAudience?.ageMin !== undefined &&
         (!Number.isInteger(targetAudience.ageMin) ||

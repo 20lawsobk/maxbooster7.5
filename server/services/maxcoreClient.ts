@@ -319,7 +319,10 @@ export class MaxCoreAIClient {
    * GET a stable named endpoint (suppression applies on permanent failures).
    * Do NOT use this for per-job poll paths — use poll() instead.
    */
-  static async get<T = any>(endpoint: string): Promise<T | null> {
+  static async get<T = any>(
+    endpoint: string,
+    ownerId?: string,
+  ): Promise<T | null> {
     if (!MC_AI_URL || !MC_AI_KEY) return null;
     const path = endpoint?.startsWith("/api/") ? endpoint : `/api${endpoint}`;
     if (MaxCoreAIClient.isEndpointSuppressed(path)) return null;

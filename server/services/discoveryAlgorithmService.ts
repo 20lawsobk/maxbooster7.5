@@ -1,7 +1,8 @@
 // @ts-nocheck
 import { db } from "../db";
-import { eq, desc, and, sql } from "drizzle-orm";
-import { userTasteProfiles, beatInteractions, listings, users, storefronts, storefrontFollows } from "@shared/schema";
+import { eq, desc, and, inArray, sql } from "drizzle-orm";
+import { userTasteProfiles, beatInteractions, listings, listingLicenseTiers, users, storefronts, storefrontFollows } from "@shared/schema";
+import { resolveMarketplaceLicenses } from "@shared/marketplaceLicenses";
 import { logger } from "../logger.js";
 import { getDistinctBeatMoneyLoopPreviewUrl } from "./beatMoneyLoopAudioAccess.js";
 
@@ -484,6 +485,29 @@ export class DiscoveryAlgorithmService {
       const diversifiedBeats = this.diversifyResults(filteredBeats);
       const paginatedResults = diversifiedBeats?.slice(offset, offset + limit);
 
+      // The signed-in feed must expose the same license prices as checkout.
+      const pageIds = (paginatedResults ?? [])
+        .map(({ beat }) => beat?.id)
+        .filter(Boolean);
+      const tierRows = pageIds.length
+        ? await db
+            .select()
+            .from(listingLicenseTiers)
+            .where(
+              and(
+                inArray(listingLicenseTiers.listingId, pageIds),
+                eq(listingLicenseTiers.isActive, true),
+              ),
+            )
+            .orderBy(listingLicenseTiers.sortOrder)
+        : [];
+      const tiersByListing = new Map<string, typeof tierRows>();
+      for (const tier of tierRows) {
+        const bucket = tiersByListing.get(tier.listingId) ?? [];
+        bucket.push(tier);
+        tiersByListing.set(tier.listingId, bucket);
+      }
+
       return paginatedResults?.map(({ beat, discoveryScore }) => {
         const metadata = (beat?.metadata as Record<string, any>) || {};
         const safePreviewUrl = getDistinctBeatMoneyLoopPreviewUrl(
@@ -518,23 +542,31 @@ export class DiscoveryAlgorithmService {
           isNew: (beat as any).createdAt && (beat as any)?.createdAt >= oneWeekAgo,
           isTrending: discoveryScore > 0.8 && (metadata?.plays || 0) > 50,
           discoveryScore: Math.round(discoveryScore * 100) / 100,
-          licenseOptions: metadata.licenses || [
-            {
-              type: "basic",
-              price: ((beat as any)?.priceCents || 0) / 100,
-              name: "Basic License",
-            },
-            {
-              type: "premium",
-              price: (((beat as any)?.priceCents || 0) / 100) * 2,
-              name: "Premium License",
-            },
-            {
-              type: "exclusive",
-              price: (((beat as any)?.priceCents || 0) / 100) * 10,
-              name: "Exclusive Rights",
-            },
-          ],
+          ...(() => {
+            const priceCents = (beat as any)?.priceCents || 0;
+            const tiers = tiersByListing.get((beat as any)?.id) ?? [];
+            const resolved = resolveMarketplaceLicenses(priceCents, tiers);
+            return {
+              hasLicenseTiers: resolved.hasLicenseTiers,
+              licenseTiers: tiers.map((tier) => ({
+                id: tier.id,
+                licenseType: tier.licenseType,
+                label: tier.label,
+                price: tier.priceCents / 100,
+                discountPrice:
+                  resolved.licenses.find(
+                    (license) => license.type === tier.licenseType,
+                  )?.discountPrice ?? null,
+                isActive: true,
+              })),
+              licenses: resolved.licenses,
+              licenseOptions: resolved.licenses.map((license) => ({
+                type: license.type,
+                price: license.discountPrice ?? license.price,
+                name: `${license.label} License`,
+              })),
+            };
+          })(),
         };
       });
     } catch (error) {

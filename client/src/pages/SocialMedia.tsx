@@ -1785,11 +1785,27 @@ export default function SocialMedia() {
         return;
       }
     }
-    const scheduledDate = scheduledTime ? new Date(scheduledTime) : new Date();
+    if (!scheduledTime) {
+      toast({
+        title: "Schedule Time Required",
+        description: "Choose a future date and time. Use Publish Now for an immediate post.",
+        variant: "destructive",
+      });
+      return;
+    }
+    const scheduledDate = new Date(scheduledTime);
     if (Number.isNaN(scheduledDate.getTime())) {
       toast({
         title: "Invalid Schedule",
         description: "Choose a valid date and time.",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (scheduledDate.getTime() < Date.now() + 60_000) {
+      toast({
+        title: "Schedule Time Is Too Soon",
+        description: "Choose a time at least one minute in the future.",
         variant: "destructive",
       });
       return;

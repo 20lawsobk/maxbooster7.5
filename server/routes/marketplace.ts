@@ -210,12 +210,25 @@ router.get("/beats", async (req: Request, res: Response) => {
       tags,
     } = req.query;
 
-    // If filtering by producer, get their beats directly (short TTL since producer pages update often)
+    const pageLimit = Math.min(Math.max(1, parseInt(limit as string) || 20), 200);
+    const pageOffset = Math.min(Math.max(0, parseInt(offset as string) || 0), 100_000);
+    const finiteNumber = (value: unknown): number | undefined => {
+      const parsed = Number(value);
+      return Number.isFinite(parsed) ? parsed : undefined;
+    };
+
+    // If filtering by producer, get their beats directly (short TTL since
+    // producer pages update often). Public producer pages must never include
+    // drafts, and they are paginated to bound payload size.
     if (producerId) {
-      const cacheKey = `marketplace:producer-beats:${producerId}`;
+      const cacheKey = `marketplace:producer-beats:${producerId}:${pageLimit}:${pageOffset}`;
       const producerBeats = await distributedCache.getOrSet(
         cacheKey,
-        () => marketplaceService.getListingsByProducer(producerId as string),
+        () =>
+          marketplaceService.getListingsByProducer(producerId as string, {
+            limit: pageLimit,
+            offset: pageOffset,
+          }),
         30,
       );
       return res.json(absolutizeMaxcoreMediaUrls(producerBeats));
@@ -226,18 +239,24 @@ router.get("/beats", async (req: Request, res: Response) => {
       genre: genre as string,
       mood: mood as string,
       key: key as string,
-      bpmMin: bpmMin ? parseInt(bpmMin as string) : undefined,
-      bpmMax: bpmMax ? parseInt(bpmMax as string) : undefined,
-      priceMin: priceMin ? parseFloat(priceMin as string) : undefined,
-      priceMax: priceMax ? parseFloat(priceMax as string) : undefined,
-      tags: tags ? (tags as string).split(",") : undefined,
-      limit: Math.min(Math.max(1, parseInt(limit as string) || 20), 200),
-      offset: Math.min(Math.max(0, parseInt(offset as string) || 0), 100_000),
+      bpmMin: finiteNumber(bpmMin),
+      bpmMax: finiteNumber(bpmMax),
+      minPrice: finiteNumber(priceMin),
+      maxPrice: finiteNumber(priceMax),
+      tags: tags ? (tags as string).split(",").map((tag) => tag.trim()).filter(Boolean) : undefined,
+      limit: pageLimit,
+      offset: pageOffset,
     };
 
     // Personalized feeds are cached per-user (30s) to still feel fresh
     if (userId) {
-      const filterSig = `${genre ?? ""}:${mood ?? ""}:${search ?? ""}:${sortBy ?? ""}:${limit ?? 20}:${offset ?? 0}`;
+      // Every filter participates in the cache key; otherwise one filter's page
+      // is served for a different query for the TTL window.
+      const filterSig = JSON.stringify([
+        genre ?? "", mood ?? "", search ?? "", sortBy ?? "", key ?? "",
+        bpmMin ?? "", bpmMax ?? "", priceMin ?? "", priceMax ?? "",
+        tags ?? "", pageLimit, pageOffset,
+      ]);
       const cacheKey = `marketplace:beats:user:${userId}:${filterSig}`;
       const personalizedBeats = await distributedCache.getOrSet(
         cacheKey,
@@ -248,7 +267,11 @@ router.get("/beats", async (req: Request, res: Response) => {
     }
 
     // Anonymous browse — longer TTL since it's not personalized
-    const filterSig = `${genre ?? ""}:${mood ?? ""}:${search ?? ""}:${sortBy ?? ""}:${limit ?? 20}:${offset ?? 0}`;
+    const filterSig = JSON.stringify([
+      genre ?? "", mood ?? "", search ?? "", sortBy ?? "", key ?? "",
+      bpmMin ?? "", bpmMax ?? "", priceMin ?? "", priceMax ?? "",
+      tags ?? "", pageLimit, pageOffset,
+    ]);
     const cacheKey = `marketplace:beats:anon:${filterSig}`;
     const beats = await distributedCache.getOrSet(
       cacheKey,
@@ -374,6 +397,35 @@ router.get("/producer-analytics", async (req: Request, res: Response) => {
           {} as Record<string, { count: number; revenue: number }>,
         );
 
+        // Traffic is measured from recorded interactions, never apportioned
+        // from a fixed percentage split.
+        const trafficRows = await db
+          .select({
+            source: sql<string>`COALESCE(${beatInteractions.source}, 'browse')`,
+            visits: sql<number>`COUNT(*)`,
+          })
+          .from(beatInteractions)
+          .innerJoin(listings, eq(beatInteractions.beatId, listings.id))
+          .where(eq(listings.userId, userId))
+          .groupBy(sql`COALESCE(${beatInteractions.source}, 'browse')`)
+          .orderBy(desc(sql`COUNT(*)`))
+          .limit(10);
+        const trafficTotal = trafficRows.reduce(
+          (sum, row) => sum + Number(row.visits || 0),
+          0,
+        );
+        const measuredTrafficSources = trafficRows.map((row) => ({
+          source: row.source,
+          visits: Number(row.visits || 0),
+          conversions: 0,
+          percentage:
+            trafficTotal > 0
+              ? parseFloat(
+                  ((Number(row.visits || 0) / trafficTotal) * 100).toFixed(1),
+                )
+              : 0,
+        }));
+
         return {
           overview: {
             totalViews,
@@ -423,38 +475,7 @@ router.get("/producer-analytics", async (req: Request, res: Response) => {
                   : 0,
             }),
           ),
-          trafficSources: [
-            {
-              source: "Direct",
-              visits: Math.floor(totalViews * 0.33),
-              conversions: Math.floor(totalSales * 0.35),
-              percentage: 33.3,
-            },
-            {
-              source: "Social Media",
-              visits: Math.floor(totalViews * 0.28),
-              conversions: Math.floor(totalSales * 0.25),
-              percentage: 28.1,
-            },
-            {
-              source: "Search",
-              visits: Math.floor(totalViews * 0.21),
-              conversions: Math.floor(totalSales * 0.22),
-              percentage: 20.8,
-            },
-            {
-              source: "Referral",
-              visits: Math.floor(totalViews * 0.11),
-              conversions: Math.floor(totalSales * 0.12),
-              percentage: 11.2,
-            },
-            {
-              source: "Email",
-              visits: Math.floor(totalViews * 0.07),
-              conversions: Math.floor(totalSales * 0.06),
-              percentage: 6.6,
-            },
-          ],
+          trafficSources: measuredTrafficSources,
         };
       },
       60,

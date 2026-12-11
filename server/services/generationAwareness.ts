@@ -38,7 +38,13 @@ export async function prepareGenerationAwareness(
     receipt = await maxCoreControlTransport.request<UnifiedAwarenessReceipt>(
       "/api/awareness/unified/context", {
         method: "POST", authScope: "generation", timeoutMs: 5_000,
-        body: { modality: mode, platform: typeof body.platform === "string" ? body.platform : undefined },
+        body: {
+          modality: mode,
+          platform: typeof body.platform === "string" ? body.platform : undefined,
+          // Trusted server-to-server call: the receipt is never returned to a
+          // public user, so the admin's connected-account context may enrich it.
+          include_connected_context: true,
+        },
       },
     );
   } catch (cause) {

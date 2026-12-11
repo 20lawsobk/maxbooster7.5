@@ -2046,6 +2046,27 @@ router.put("/:storefrontId/listings/:listingId/discount", async (req, res) => {
     const {  listingId } = req.params as Record<string, string>;
     const { discountPercent, discountExpiresAt } = req.body;
 
+    let percent: number | null = null;
+    if (discountPercent !== undefined && discountPercent !== null && discountPercent !== "") {
+      const parsed = Number(discountPercent);
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > 99) {
+        return res.status(400).json({
+          error: "discountPercent must be a whole number between 1 and 99",
+        });
+      }
+      percent = parsed;
+    }
+    let expiresAt: Date | null = null;
+    if (discountExpiresAt !== undefined && discountExpiresAt !== null && discountExpiresAt !== "") {
+      const parsed = new Date(discountExpiresAt);
+      if (Number.isNaN(parsed.getTime()) || parsed.getTime() <= Date.now()) {
+        return res.status(400).json({
+          error: "discountExpiresAt must be a valid future date",
+        });
+      }
+      expiresAt = parsed;
+    }
+
     const [listing] = await db
       .select()
       .from(listings)
@@ -2053,21 +2074,17 @@ router.put("/:storefrontId/listings/:listingId/discount", async (req, res) => {
       .limit(1);
     if (!listing) return res.status(404).json({ error: "Listing not found" });
 
-    let discountPriceCents: number | null = null;
-    if (discountPercent && discountPercent > 0 && discountPercent <= 100) {
-      discountPriceCents = Math.round(
-        listing?.priceCents * (1 - discountPercent / 100),
-      );
-    }
+    const discountPriceCents =
+      percent === null
+        ? null
+        : Math.round(listing.priceCents * (1 - percent / 100));
 
     const [updated] = await db
       .update(listings)
       .set({
-        discountPercent: discountPercent || null,
+        discountPercent: percent,
         discountPriceCents,
-        discountExpiresAt: discountExpiresAt
-          ? new Date(discountExpiresAt)
-          : null,
+        discountExpiresAt: expiresAt,
         updatedAt: new Date(),
       })
       .where(eq(listings.id, listingId))
@@ -2779,6 +2796,15 @@ router.post("/:id/checkout/preview", async (req, res) => {
         ),
       )
       .limit(50);
+
+    const requestedIds = [...new Set(listingIds)];
+    if (validListings.length !== requestedIds.length) {
+      const available = new Set(validListings.map((listing) => listing.id));
+      return res.status(409).json({
+        error: "Some listings are unavailable",
+        unavailableListingIds: requestedIds.filter((id) => !available.has(id)),
+      });
+    }
 
     const cartItems = validListings?.map((l) => {
       let priceCents = l?.priceCents;

@@ -98,7 +98,7 @@ const PLATFORMS = {
     authUrl: "https://www.facebook.com/v19.0/dialog/oauth",
     tokenUrl: "https://graph.facebook.com/v19.0/oauth/access_token",
     scope:
-      "public_profile,email,pages_show_list,pages_read_engagement,pages_read_user_content,pages_manage_engagement,business_management,instagram_basic,instagram_content_publish,instagram_manage_comments",
+      "public_profile,email,pages_show_list,pages_read_engagement,pages_read_user_content,pages_manage_posts,pages_manage_engagement,business_management,instagram_basic,instagram_content_publish,instagram_manage_comments",
     clientId: process.env.FACEBOOK_APP_ID,
     clientSecret: process.env.FACEBOOK_APP_SECRET,
     usePKCE: false,
@@ -137,7 +137,8 @@ const PLATFORMS = {
     const scopes = isSandbox
       ? process.env.TIKTOK_SANDBOX_SCOPES ||
         "user.info.basic,video.list,video.upload,video.publish"
-      : process.env.TIKTOK_PROD_SCOPES || "user.info.basic";
+      : process.env.TIKTOK_PROD_SCOPES ||
+        "user.info.basic,video.list,video.upload,video.publish";
     const redirectUri = isSandbox
       ? process.env.TIKTOK_SANDBOX_REDIRECT_URI ||
         `${process.env.DOMAIN || process.env.APP_URL || "https://maxbooster.replit.app"}/tiktok/sandbox/callback`
@@ -726,13 +727,21 @@ router.get("/callback/:platform", async (req: Request, res: Response) => {
 
         try {
           const igResponse = await timedFetch(
-            `https://graph.facebook.com/me/accounts?access_token=${tokenData.access_token}`,
+            `https://graph.facebook.com/me/accounts?fields=id,name,access_token,followers_count,fan_count&access_token=${tokenData.access_token}`,
             { signal: AbortSignal.timeout(10_000) },
           );
           const igData = await igResponse.json();
           if (igData.data && igData.data.length > 0) {
             const pageId = igData.data[0].id;
             const pageToken = igData.data[0].access_token;
+            // Page follower count was previously never assigned, so every
+            // Facebook connection reported zero followers.
+            facebookFollowers = Number(
+              igData.data[0].followers_count ??
+                igData.data[0].fan_count ??
+                0,
+            );
+            if (igData.data[0].name) facebookUsername = igData.data[0].name;
             // Hoist page token so both FB and IG rows can use it for posting.
             metaPageToken = pageToken;
             const igAccountResponse = await timedFetch(

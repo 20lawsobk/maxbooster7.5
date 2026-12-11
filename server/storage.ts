@@ -7,6 +7,7 @@ import {
 } from "./services/toolostEnvironment.js";
 import { randomBytes } from "crypto";
 import { users, dspProviders, projects, releases, posts, socialAccounts, socialCampaigns, adCampaigns, adCreatives, adDeliveryLogs, contentCalendar, aiModels, notifications, analytics, pluginCatalog, pluginPresets, distroReleases, distroTracks, artistProfiles, instantPayouts, royaltyTransactions, hyperFollowPages, jwtTokens, refreshTokens, listings, listingLicenseTiers, sessions, collabSnapshots, orders, autopilotLearningData, inferenceRuns, socialKeywords, socialMentions, socialAutopilotContent, systemSettings, workspaceAuditLog, contractTemplates, systemLogs, toolostConnection, youtubeConnections, youtubeUploads, type User, type InsertUser, type DSPProvider, type InsertProject, type CollabSnapshot, type InsertCollabSnapshot, type ToolostConnection, type InsertToolostConnection, type YoutubeConnection, type InsertYoutubeConnection, type YoutubeUpload, type InsertYoutubeUpload } from "@shared/schema";
+import { resolveMarketplaceLicenses } from "@shared/marketplaceLicenses";
 import { db, dbRead } from "./db";
 import {
   canAccessBeatMoneyLoopSourceAudio,
@@ -3134,13 +3135,18 @@ export class DatabaseStorage implements IStorage {
     limit?: number;
     offset?: number;
     userId?: string;
+    /** Public catalog reads must never expose drafts. Owner reads omit this. */
+    publishedOnly?: boolean;
+    bpmMin?: number;
+    bpmMax?: number;
   }): Promise<any[]> {
     try {
       const conditions: import("drizzle-orm").SQL<unknown>[] = [];
 
       if (filters?.userId) {
         conditions?.push(eq(listings.userId, filters?.userId));
-      } else {
+      }
+      if (!filters?.userId || filters?.publishedOnly === true) {
         conditions?.push(eq(listings.isPublished, true));
       }
 
@@ -3176,9 +3182,24 @@ export class DatabaseStorage implements IStorage {
         );
       }
 
-      if (filters?.bpm != null) {
+      if (filters?.bpm != null && Number.isFinite(filters.bpm)) {
         conditions?.push(
-          sql`(${listings.metadata}->>'bpm')::int = ${filters?.bpm}`,
+          sql`(${listings.metadata}->>'bpm')::int = ${filters.bpm}`,
+        );
+      }
+      if (filters?.bpmMin != null && Number.isFinite(filters.bpmMin)) {
+        conditions?.push(
+          sql`(${listings.metadata}->>'bpm')::int >= ${filters.bpmMin}`,
+        );
+      }
+      if (filters?.bpmMax != null && Number.isFinite(filters.bpmMax)) {
+        conditions?.push(
+          sql`(${listings.metadata}->>'bpm')::int <= ${filters.bpmMax}`,
+        );
+      }
+      if (filters?.tags?.length) {
+        conditions?.push(
+          sql`${listings.metadata}->'tags' @> ${JSON.stringify(filters.tags)}::jsonb`,
         );
       }
 
@@ -3236,7 +3257,33 @@ export class DatabaseStorage implements IStorage {
           : [];
       const userMap = new Map(userRows?.map((u) => [u?.id, u]));
 
+      // One batched tier read keeps card prices identical to checkout prices.
+      const listingIds = results?.map((row) => row.id) ?? [];
+      const tierRows = listingIds.length
+        ? await dbRead
+            .select()
+            .from(listingLicenseTiers)
+            .where(
+              and(
+                inArray(listingLicenseTiers.listingId, listingIds),
+                eq(listingLicenseTiers.isActive, true),
+              ),
+            )
+            .orderBy(asc(listingLicenseTiers.sortOrder))
+        : [];
+      const tiersByListing = new Map<string, typeof tierRows>();
+      for (const tier of tierRows) {
+        const bucket = tiersByListing.get(tier.listingId) ?? [];
+        bucket.push(tier);
+        tiersByListing.set(tier.listingId, bucket);
+      }
+
       return results?.map((listing) => {
+        const tiers = tiersByListing.get(listing.id) ?? [];
+        const resolvedLicenses = resolveMarketplaceLicenses(
+          listing.priceCents || 0,
+          tiers,
+        );
         const meta = (listing?.metadata as Record<string, unknown>) || {};
         const publicPreviewUrl = getDistinctBeatMoneyLoopPreviewUrl(
           meta.source,
@@ -3289,11 +3336,24 @@ export class DatabaseStorage implements IStorage {
           waveformData: meta.waveformData || [],
           createdAt: listing.createdAt,
           updatedAt: listing.updatedAt ?? listing?.createdAt,
-          licenses: [
-            { type: "basic", price: (listing?.priceCents || 0) / 100 },
-            { type: "premium", price: ((listing?.priceCents || 0) / 100) * 2 },
-            { type: "exclusive", price: ((listing?.priceCents || 0) / 100) * 5 },
-          ],
+          hasLicenseTiers: resolvedLicenses.hasLicenseTiers,
+          licenseTiers: tiers.map((tier) => ({
+            id: tier.id,
+            licenseType: tier.licenseType,
+            label: tier.label,
+            price: tier.priceCents / 100,
+            priceCents: tier.priceCents,
+            discountType: tier.discountType,
+            discountPercent: tier.discountPercent,
+            discountPriceCents: tier.discountPriceCents,
+            discountPrice:
+              resolvedLicenses.licenses.find(
+                (license) => license.type === tier.licenseType,
+              )?.discountPrice ?? null,
+            discountExpiresAt: tier.discountExpiresAt,
+            isActive: tier.isActive,
+          })),
+          licenses: resolvedLicenses.licenses,
         };
       });
     } catch (error) {
@@ -3312,6 +3372,22 @@ export class DatabaseStorage implements IStorage {
 
       if (!listing) return null;
 
+      const activeTiers = await db
+        .select()
+        .from(listingLicenseTiers)
+        .where(
+          and(
+            eq(listingLicenseTiers.listingId, id),
+            eq(listingLicenseTiers.isActive, true),
+          ),
+        )
+        .orderBy(asc(listingLicenseTiers.sortOrder))
+        .limit(20);
+      const resolvedLicenses = resolveMarketplaceLicenses(
+        listing.priceCents || 0,
+        activeTiers,
+      );
+
       return {
         id: listing.id,
         userId: listing.userId,
@@ -3327,39 +3403,26 @@ export class DatabaseStorage implements IStorage {
         isPublished: listing.isPublished,
         metadata: listing.metadata,
         createdAt: listing.createdAt,
-        licenses: await (async () => {
-          const tiers = await db
-            .select()
-            .from(listingLicenseTiers)
-            .where(
-              and(
-                eq(listingLicenseTiers.listingId, id),
-                eq(listingLicenseTiers.isActive, true),
-              ),
-            )
-            .orderBy(asc(listingLicenseTiers.sortOrder))
-            .limit(20);
-          if (tiers?.length > 0)
-            return tiers?.map((t) => ({
-              id: t.id,
-              type: t.licenseType,
-              label: t.label,
-              price: (t?.priceCents || 0) / 100,
-              discountType: t.discountType,
-              discountPercent: t.discountPercent,
-              discountPrice: t.discountPriceCents
-                ? t?.discountPriceCents / 100
-                : null,
-              bogoEnabled: t.bogoEnabled,
-              fileFormats: t.fileFormats,
-            }));
-          const base = (listing?.priceCents || 0) / 100;
-          return [
-            { type: "basic", label: "Basic", price: base },
-            { type: "premium", label: "Premium", price: base * 2 },
-            { type: "exclusive", label: "Exclusive", price: base * 5 },
-          ];
-        })(),
+        hasLicenseTiers: resolvedLicenses.hasLicenseTiers,
+        licenseTiers: activeTiers.map((tier) => ({
+          id: tier.id,
+          licenseType: tier.licenseType,
+          label: tier.label,
+          price: tier.priceCents / 100,
+          priceCents: tier.priceCents,
+          discountType: tier.discountType,
+          discountPercent: tier.discountPercent,
+          discountPriceCents: tier.discountPriceCents,
+          discountPrice:
+            resolvedLicenses.licenses.find(
+              (license) => license.type === tier.licenseType,
+            )?.discountPrice ?? null,
+          discountExpiresAt: tier.discountExpiresAt,
+          bogoEnabled: tier.bogoEnabled,
+          fileFormats: tier.fileFormats,
+          isActive: tier.isActive,
+        })),
+        licenses: resolvedLicenses.licenses,
       };
     } catch (error) {
       logger.warn({ err: error }, "Error fetching beat listing:");
@@ -3450,14 +3513,24 @@ export class DatabaseStorage implements IStorage {
         .orderBy(asc(listingLicenseTiers.sortOrder))
         .limit(20);
 
-      const licenseTiers = tiers?.map((t) => ({
+      const resolvedLicenses = resolveMarketplaceLicenses(
+        listing.priceCents || 0,
+        tiers,
+      );
+      const licenseTiers = tiers.map((t) => ({
         id: t.id,
         licenseType: t.licenseType,
         label: t.label,
         price: (t?.priceCents || 0) / 100,
+        priceCents: t.priceCents,
         discountType: t.discountType,
         discountPercent: t.discountPercent,
-        discountPrice: t.discountPriceCents ? t.discountPriceCents / 100 : null,
+        discountPriceCents: t.discountPriceCents,
+        discountPrice:
+          resolvedLicenses.licenses.find(
+            (license) => license.type === t.licenseType,
+          )?.discountPrice ?? null,
+        discountExpiresAt: t.discountExpiresAt,
         bogoEnabled: t.bogoEnabled,
         bogoGetType: t.bogoGetType,
         bogoGetPercent: t.bogoGetPercent,
@@ -3509,20 +3582,7 @@ export class DatabaseStorage implements IStorage {
         updatedAt: listing.updatedAt ?? listing?.createdAt,
         hasLicenseTiers: licenseTiers.length > 0,
         licenseTiers,
-        licenses:
-          licenseTiers.length > 0
-            ? licenseTiers.map((t) => ({ type: t.licenseType, price: t.price }))
-            : [
-                { type: "basic", price: (listing?.priceCents || 0) / 100 },
-                {
-                  type: "premium",
-                  price: ((listing?.priceCents || 0) / 100) * 2,
-                },
-                {
-                  type: "exclusive",
-                  price: ((listing?.priceCents || 0) / 100) * 5,
-                },
-              ],
+        licenses: resolvedLicenses.licenses,
       };
     } catch (error) {
       logger.warn({ err: error }, "Error fetching beat listing detail:");

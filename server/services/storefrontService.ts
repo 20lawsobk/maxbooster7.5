@@ -1380,9 +1380,14 @@ export class StorefrontService {
           tags: meta.tags || [],
           isExclusive: meta.isExclusive || false,
           priceCents: listing.priceCents || 0,
-          discountPercent: meta.discountPercent || null,
-          discountPriceCents: meta.discountPriceCents || null,
-          discountExpiresAt: meta.discountExpiresAt || null,
+          // The seller discount is stored on the listing columns. Metadata is
+          // legacy fallback only; reading it first showed the full price while
+          // checkout charged the discounted amount.
+          discountPercent: listing.discountPercent ?? meta.discountPercent ?? null,
+          discountPriceCents:
+            listing.discountPriceCents ?? meta.discountPriceCents ?? null,
+          discountExpiresAt:
+            listing.discountExpiresAt ?? meta.discountExpiresAt ?? null,
         };
       });
     } catch (error: unknown) {

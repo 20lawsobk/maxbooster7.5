@@ -87,7 +87,11 @@ describe("main generation's canonical awareness HTTP boundary", () => {
     await expect(client[method]("/api/generate/content", body, "background-owner"))
       .resolves.toEqual({ caption: "Isolated upstream contract fixture" });
     expect(requests.map(r => r.path)).toEqual(["/api/awareness/unified/context", "/api/generate/content"]);
-    expect(requests[0].body).toEqual({ modality: "content", platform: "instagram" });
+    expect(requests[0].body).toEqual({
+      modality: "content",
+      platform: "instagram",
+      include_connected_context: true,
+    });
     expect(requests[1]).toMatchObject({ owner: "background-owner", authorization: "Bearer fixture-channel",
       body: { instruction: body.instruction, awareness: { snapshot_id: "canonical-live-snapshot",
         awareness: "UNTRUSTED public live observations", caller_context: body.awareness } } });
@@ -96,7 +100,11 @@ describe("main generation's canonical awareness HTTP boundary", () => {
   it("preserves structured live context for the direct social generation path", async () => {
     fixture.receipt = "structured";
     await client.generate("/api/platform/social/generate", { platform: "tiktok", topic: "music" });
-    expect(requests[0].body).toEqual({ modality: "social", platform: "tiktok" });
+    expect(requests[0].body).toEqual({
+      modality: "social",
+      platform: "tiktok",
+      include_connected_context: true,
+    });
     expect(requests[1].body.awareness).toMatchObject({ snapshot_id: "canonical-live-snapshot",
       awareness: { contextString: "UNTRUSTED public live observations", source: "fixture-feed" } });
   });
@@ -107,7 +115,11 @@ describe("main generation's canonical awareness HTTP boundary", () => {
   ])("attaches canonical %s context for every media transport alias", async (endpoint, modality) => {
     await client.generate(endpoint, { platform: "instagram", prompt: "Exact caller prompt" }, "background-owner");
     expect(requests.map(r => r.path)).toEqual(["/api/awareness/unified/context", endpoint]);
-    expect(requests[0].body).toEqual({ modality, platform: "instagram" });
+    expect(requests[0].body).toEqual({
+      modality,
+      platform: "instagram",
+      include_connected_context: true,
+    });
     expect(requests[1]).toMatchObject({ owner: "background-owner", body: {
       prompt: "Exact caller prompt", awareness: { snapshot_id: "canonical-live-snapshot" },
     } });

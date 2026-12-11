@@ -119,7 +119,8 @@ function parseAwarenessStatus(value: unknown): AwarenessStatus {
       !Array.isArray(row.source_health) ||
       !isRecord(row.native_crawl) ||
       typeof row.native_crawl.authorized !== "boolean" ||
-      typeof row.native_crawl.reason !== "string" ||
+      (row.native_crawl.reason !== null &&
+        typeof row.native_crawl.reason !== "string") ||
       !isRecord(row.training_eligibility) ||
       typeof row.training_eligibility.eligible !== "boolean" ||
       !row.source_health.every(
@@ -308,6 +309,38 @@ export function MaxCoreAwarenessStatus() {
       });
     },
   });
+  const refreshSources = useMutation({
+    mutationFn: async () => {
+      const csrfToken = getCsrfTokenFromCookie();
+      const response = await fetch(
+        "/api/awareness/unified/admin/refresh",
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+            ...(csrfToken ? { "x-csrf-token": csrfToken } : {}),
+          },
+          body: "{}",
+        },
+      );
+      const body: unknown = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const detail = isRecord(body) && typeof body.detail === "string" ? body.detail : "";
+        throw new Error(
+          detail ||
+            (response.status === 401 || response.status === 403
+              ? "Administrator authentication and two-factor verification are required."
+              : `Awareness refresh failed with HTTP ${response.status}.`),
+        );
+      }
+      return body;
+    },
+    onSuccess: async () => {
+      await query.refetch();
+    },
+  });
   const refreshConnectedSocial = useMutation({
     mutationFn: async () => {
       const csrfToken = getCsrfTokenFromCookie();
@@ -358,12 +391,12 @@ export function MaxCoreAwarenessStatus() {
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => void query.refetch()}
-            disabled={query.isFetching}
-            aria-label="Refresh MaxCore source status"
+            onClick={() => refreshSources.mutate()}
+            disabled={refreshSources.isPending || query.isFetching}
+            aria-label="Start a MaxCore awareness source scan"
           >
             <RefreshCw
-              className={`mr-2 h-4 w-4 ${query.isFetching ? "animate-spin" : ""}`}
+              className={`mr-2 h-4 w-4 ${refreshSources.isPending || query.isFetching ? "animate-spin" : ""}`}
               aria-hidden="true"
             />
             Refresh

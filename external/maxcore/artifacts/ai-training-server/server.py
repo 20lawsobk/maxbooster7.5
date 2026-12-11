@@ -3002,7 +3002,12 @@ async def unified_awareness_context(request: Request, _key=Depends(require_scope
         return {"snapshot_id": None, "expires_at": None, "ready": False,
                 "awareness": "", "context": ""}
     context = conditioning(snapshot, data.get("platform", "general"), data.get("modality", "text"))
-    account_context = get_engine().connected_account_context()
+    # Connected-account metrics belong to the admin who linked the accounts.
+    # Only an explicit trusted caller may merge them into the returned context.
+    include_connected = data.get("include_connected_context") is True
+    account_context = (
+        get_engine().connected_account_context() if include_connected else None
+    )
     if account_context:
         context = append_context(context, account_context)
     if context:

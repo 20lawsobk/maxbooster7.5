@@ -1,3 +1,5 @@
+import { getMarketplaceLicenseMultiplier } from "@shared/marketplaceLicenses";
+
 export const MARKETPLACE_CART_LIMIT = 20;
 const CART_VERSION = 1;
 const CART_PREFIX = "maxbooster:marketplace-cart:";
@@ -11,6 +13,11 @@ export interface MarketplaceCartBeat {
   id: string;
   price: number;
   status?: string;
+  licenses?: Array<{
+    type: string;
+    price: number;
+    discountPrice?: number | null;
+  }>;
   hasLicenseTiers?: boolean;
   licenseTiers?: Array<{
     licenseType: string;
@@ -124,28 +131,29 @@ export function getMarketplaceLicensePrice(
   licenseType: string,
 ): number | null {
   if (beat.status && beat.status !== "active") return null;
+  // Server-resolved prices are authoritative: they already include active
+  // tier discounts and expiry checks. Never re-derive them from a stale table.
+  const listed = beat.licenses?.find(
+    (candidate) => candidate.type === licenseType,
+  );
+  if (listed) {
+    const price = listed.discountPrice ?? listed.price;
+    return Number.isFinite(price) ? price : null;
+  }
+
   if (beat.hasLicenseTiers && beat.licenseTiers?.length) {
     const tier = beat.licenseTiers.find(
       (candidate) =>
         candidate.licenseType === licenseType && candidate.isActive,
     );
     if (!tier) return null;
-    if (
-      tier.discountType === "percent" &&
-      typeof tier.discountPrice === "number"
-    ) {
+    if (typeof tier.discountPrice === "number") {
       return tier.discountPrice;
     }
     return tier.price;
   }
 
-  const multipliers: Record<string, number> = {
-    basic: 1,
-    premium: 2,
-    unlimited: 5,
-    exclusive: 20,
-  };
-  const multiplier = multipliers[licenseType];
+  const multiplier = getMarketplaceLicenseMultiplier(licenseType);
   return multiplier == null ? null : beat.price * multiplier;
 }
 

@@ -18,7 +18,8 @@ import {
   revenueEvents,
   type ListingLicenseTier,
 } from "@shared/schema";
-import { and as _and, eq, sql } from "drizzle-orm";
+import { and as _and, eq, inArray, sql } from "drizzle-orm";
+import { activeTierUnitCents } from "@shared/marketplaceLicenses";
 import { instantPayoutService } from "./instantPayoutService";
 import { notificationService } from "./notificationService.js";
 import { logger } from "../logger.js";
@@ -507,6 +508,8 @@ export class MarketplaceService {
     minPrice?: number;
     maxPrice?: number;
     bpm?: number;
+    bpmMin?: number;
+    bpmMax?: number;
     key?: string;
     tags?: string[];
     sortBy?: "recent" | "popular" | "price_low" | "price_high";
@@ -1203,19 +1206,14 @@ export class MarketplaceService {
       const listings = await storage.getBeatListings({ userId });
       const user = await storage.getUser(userId);
 
-      const listingIds = listings.map((l) => l?.id);
-      const allTiers: ListingLicenseTier[] = [];
-      if (listingIds?.length > 0) {
-        for (const lid of listingIds) {
-          const tiers = await db
+      const listingIds = listings.map((l) => l?.id).filter(Boolean);
+      const allTiers: ListingLicenseTier[] = listingIds.length
+        ? await db
             .select()
             .from(listingLicenseTiers)
-            .where(eq(listingLicenseTiers.listingId, lid))
+            .where(inArray(listingLicenseTiers.listingId, listingIds))
             .orderBy(listingLicenseTiers.sortOrder)
-            .limit(20);
-          allTiers?.push(...tiers);
-        }
-      }
+        : [];
 
       return listings.map((listing) => {
         const tiers = allTiers?.filter((t) => t?.listingId === listing?.id);
@@ -1259,24 +1257,28 @@ export class MarketplaceService {
     }
   }
 
-  async getListingsByProducer(producerId: string): Promise<any[]> {
+  async getListingsByProducer(
+    producerId: string,
+    options: { limit?: number; offset?: number } = {},
+  ): Promise<any[]> {
     try {
-      const listings = await storage.getBeatListings({ userId: producerId });
+      const listings = await storage.getBeatListings({
+        userId: producerId,
+        // Producer pages are public: drafts and hidden inventory stay private.
+        publishedOnly: true,
+        limit: options.limit ?? 200,
+        offset: options.offset ?? 0,
+      });
       const producer = await storage.getUser(producerId);
 
-      const listingIds = listings.map((l) => l?.id);
-      const allTiers: ListingLicenseTier[] = [];
-      if (listingIds?.length > 0) {
-        for (const lid of listingIds) {
-          const tiers = await db
+      const listingIds = listings.map((l) => l?.id).filter(Boolean);
+      const allTiers: ListingLicenseTier[] = listingIds.length
+        ? await db
             .select()
             .from(listingLicenseTiers)
-            .where(eq(listingLicenseTiers.listingId, lid))
+            .where(inArray(listingLicenseTiers.listingId, listingIds))
             .orderBy(listingLicenseTiers.sortOrder)
-            .limit(20);
-          allTiers?.push(...tiers);
-        }
-      }
+        : [];
 
       return listings.map((listing) => {
         const tiers = allTiers?.filter((t) => t?.listingId === listing?.id);
@@ -1473,28 +1475,33 @@ export class MarketplaceService {
       }
 
       const beat = await this.getListing(beatId);
-      if (!beat) {
+      if (!beat || beat.isPublished !== true) {
+        // Draft, hidden and deleted inventory is not purchasable by id.
         throw new Error("Beat not found");
       }
 
       let priceInCents: number;
       let licenseLabel = licenseType;
       let licenseSnapshot: Record<string, unknown> | null = null;
+      const tiers = Array.isArray(beat.licenseTiers) ? beat.licenseTiers : [];
 
-      if (beat?.hasLicenseTiers && beat?.licenseTiers?.length) {
-        const tier = beat?.licenseTiers.find(
-          (t) => t?.licenseType === licenseType && t?.isActive,
+      if (beat?.hasLicenseTiers && tiers.length) {
+        const tier = tiers.find(
+          (t) => t?.licenseType === licenseType && t?.isActive !== false,
         );
         if (!tier) {
           throw new Error("Invalid or inactive license type");
         }
-        priceInCents = tier?.discountPriceCents || tier?.priceCents;
+        // An expired or missing discount must never reduce the charge.
+        priceInCents = activeTierUnitCents(tier);
         licenseLabel = tier?.label || licenseType;
         licenseSnapshot = {
           licenseType: tier.licenseType,
           label: tier.label,
           priceCents: tier.priceCents,
-          discountPriceCents: tier.discountPriceCents,
+          discountPriceCents:
+            priceInCents < tier.priceCents ? priceInCents : null,
+          discountExpiresAt: tier.discountExpiresAt ?? null,
           fileFormats: tier.fileFormats,
           bogoEnabled: tier.bogoEnabled,
           bogoGetType: tier.bogoGetType,
@@ -1507,12 +1514,18 @@ export class MarketplaceService {
         if (!license) {
           throw new Error("Invalid license type");
         }
-        priceInCents = Math.round(license?.price * 100);
+        const unitPrice = license.discountPrice ?? license.price;
+        priceInCents = Math.round(Number(unitPrice) * 100);
         licenseSnapshot = {
           licenseType,
-          label: license.type,
+          label: license.label || license.type,
           price: license.price,
+          discountPrice: license.discountPrice ?? null,
         };
+      }
+
+      if (!Number.isInteger(priceInCents) || priceInCents <= 0) {
+        throw new Error("Invalid license price");
       }
 
       return createMarketplaceCheckout(stripe,{
@@ -1528,6 +1541,7 @@ export class MarketplaceService {
         msg === "Beat not found" ||
         msg === "Invalid license type" ||
         msg === "Invalid or inactive license type" ||
+        msg === "Invalid license price" ||
         msg === "Payment system not configured" ||
         msg === "Cannot purchase your own beat"
       ) {

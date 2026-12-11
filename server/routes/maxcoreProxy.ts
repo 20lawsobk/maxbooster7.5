@@ -62,6 +62,13 @@ router.post(
   requireAdmin,
   proxyToMaxCore,
 );
+// Operator recovery for a failed or stale scan. This performs bounded network
+// I/O, so it must not inherit the 4 s control-plane deadline.
+router.post(
+  "/api/awareness/unified/admin/refresh",
+  requireAdmin,
+  proxyToMaxCore,
+);
 router.post("/api/awareness/unified/context", requireAuthOnly, proxyToMaxCore);
 router.post("/api/awareness/unified/profile-discover", requireAuthOnly, proxyToMaxCore);
 
@@ -127,6 +134,7 @@ generatedArtifactRouter.post("/api/internal/generated-artifacts/commit",
 const ADMIN_PATH_SUFFIXES = [
   "/awareness/unified/admin/source-status",
   "/awareness/unified/admin/source-review",
+  "/awareness/unified/admin/refresh",
   "/training/live/status",
   "/training/candidates/internal",
   "/platform/model/reload",
@@ -149,6 +157,8 @@ const ADMIN_MAXCORE_ENDPOINT_ALIASES: Record<string, string> = {
 
 const DEFAULT_PROXY_TIMEOUT_MS = 120_000;
 const CONTROL_TIMEOUT_MS = 4_000;
+const ADMIN_REFRESH_PATH = "/api/awareness/unified/admin/refresh";
+const ADMIN_REFRESH_TIMEOUT_MS = 60_000;
 const ACCOUNT_ANALYTICS_TIMEOUT_MS = 10_000;
 const MEDIA_HEADERS_TIMEOUT_MS = 30_000;
 const MEDIA_BODY_TIMEOUT_MS = 600_000;
@@ -160,6 +170,7 @@ const CONTROL_PATHS = new Set([
   "/api/awareness/unified/profile-discover",
   "/api/awareness/unified/admin/source-status",
   "/api/awareness/unified/admin/source-review",
+  "/api/awareness/unified/admin/refresh",
   "/api/generation/capabilities",
   "/api/admin/maxcore/health",
   "/api/admin/maxcore/readiness",
@@ -187,6 +198,12 @@ export function maxcoreProxyTimeouts(
   path: string,
   body?: unknown,
 ): MaxcoreProxyTimeouts {
+  if (path === ADMIN_REFRESH_PATH) {
+    return {
+      headersTimeoutMs: ADMIN_REFRESH_TIMEOUT_MS,
+      totalTimeoutMs: ADMIN_REFRESH_TIMEOUT_MS,
+    };
+  }
   if (CONTROL_PATHS.has(path)) {
     return {
       headersTimeoutMs: CONTROL_TIMEOUT_MS,
@@ -381,9 +398,16 @@ async function proxyToMaxCore(
         : {};
     for (const key of ["owner_id", "ownerId", "user_id", "userId", "trusted_owner",
       "trustedOwner", "_owner", "_auth", "auth_context"]) delete src[key];
-    if (authUser?.id) {
+    // This endpoint's Python model forbids extra fields. Identity travels in
+    // X-MaxCore-User-Id instead of the request body.
+    if (authUser?.id && !req.path.endsWith("/awareness/unified/profile-discover")) {
       src.user_id = authUser.id;
       src.userId = authUser.id;
+    }
+    if (req.path.endsWith("/awareness/unified/context")) {
+      // Connected-account metrics are admin data. The trusted server-side
+      // generation path asks for them explicitly; a public user never does.
+      src.include_connected_context = authUser?.role === "admin";
     }
     try {
       let prepared = await prepareGenerationAwareness(req.originalUrl, src);

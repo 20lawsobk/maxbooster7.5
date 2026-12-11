@@ -1080,18 +1080,6 @@ export default function Advertisement() {
 
   const platforms = [
     {
-      value: "spotify",
-      label: "Spotify Personal Network",
-      icon: Music,
-      description: "Use your Spotify for Artists profile for organic promotion",
-    },
-    {
-      value: "youtube",
-      label: "YouTube Channel Network",
-      icon: Tv,
-      description: "Leverage your YouTube channel for cross-promotion",
-    },
-    {
       value: "instagram",
       label: "Instagram Profile Power",
       icon: Users,

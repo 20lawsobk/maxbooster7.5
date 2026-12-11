@@ -72,8 +72,23 @@ router.post("/run-now", async (req, res) => {
         error: "A Beat Money Loop cycle is already in-flight",
       });
     }
-    beatMoneyLoopService
-      .runCycle("manual", overrides)
+    // Report success only after the cluster lock and the pending row exist.
+    // Otherwise a second replica (or a double click) receives 202 for a cycle
+    // that was rejected after the response was sent.
+    let resolveClaim: (cycleId: string) => void = () => {};
+    let rejectClaim: (error: Error) => void = () => {};
+    const claimed = new Promise<string>((resolve, reject) => {
+      resolveClaim = resolve;
+      rejectClaim = reject;
+    });
+    let claimedCycleId: string | null = null;
+    const run = beatMoneyLoopService.runCycle("manual", overrides, {
+      onClaimed: (cycleId) => {
+        claimedCycleId = cycleId;
+        resolveClaim(cycleId);
+      },
+    });
+    run
       .then((result) => {
         logger.info(
           `[BeatMoneyLoop] manual cycle finished: ${JSON.stringify(result)?.slice(0, 300)}`,
@@ -81,10 +96,30 @@ router.post("/run-now", async (req, res) => {
       })
       .catch((err) => {
         logger.warn({ err }, "[BeatMoneyLoop] manual cycle failed");
+        rejectClaim(err instanceof Error ? err : new Error(String(err)));
       });
+    let cycleId: string | null;
+    try {
+      cycleId = await Promise.race([
+        claimed,
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 15_000)),
+      ]);
+    } catch (claimError) {
+      const message =
+        claimError instanceof Error ? claimError.message : String(claimError);
+      return res.status(409).json({ error: message });
+    }
+    if (!cycleId) {
+      return res.status(409).json({
+        error:
+          "The cycle did not claim its database lock in time. Poll GET /api/admin/beat-money-loop/status before retrying.",
+        ...(claimedCycleId ? { cycleId: claimedCycleId } : {}),
+      });
+    }
     res.status(202).json({
       ok: true,
       status: "started",
+      cycleId,
       message:
         "Cycle started in background. Poll GET /api/admin/beat-money-loop/status for progress.",
     });

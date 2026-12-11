@@ -574,6 +574,7 @@ class BeatMoneyLoopService {
   async runCycle(
     triggeredBy: "schedule" | "manual",
     overrides?: { genre?: string; mood?: string; key?: string },
+    options?: { onClaimed?: (cycleId: string) => void },
   ): Promise<RunCycleResult> {
     if (this._runningCycle) {
       throw new Error("A Beat Money Loop cycle is already in-flight");
@@ -641,6 +642,9 @@ class BeatMoneyLoopService {
         })
         .returning();
       cycleId = cycleRow.id;
+      // The cluster lock and the pending row now exist. Callers may report
+      // "started" only after this point, never before.
+      options?.onClaimed?.(cycleId);
       logger.info(
         `[BeatMoneyLoop] ▶ Cycle ${cycleId} started (trigger=${triggeredBy})${overrides ? ` overrides=${JSON.stringify(overrides)}` : ""}`,
       );
@@ -732,17 +736,12 @@ class BeatMoneyLoopService {
         previewAbsPath,
         title,
         musicalKey,
+        cycleId,
         assertBeforePublish: assertCycleLock,
       });
       listedBeatId = beatId;
-      await db
-        .update(beatMoneyLoopCycles)
-        .set({
-          status: sql<string>`CASE WHEN ${beatMoneyLoopCycles.status} = 'sold' THEN 'sold' ELSE 'awaiting_sale' END`,
-          beatId,
-          price,
-        })
-        .where(eq(beatMoneyLoopCycles.id, cycleId));
+      // The cycle link is written in the same transaction as the listing. A
+      // crash can no longer leave a purchasable beat that no cycle references.
       logger.info(
         `[BeatMoneyLoop] ${cycleId} beat ${beatId} listed at $${price.toFixed(2)}`,
       );
@@ -1619,6 +1618,7 @@ class BeatMoneyLoopService {
     previewAbsPath?: string;
     title: string;
     musicalKey?: string;
+    cycleId?: string;
     assertBeforePublish?: () => void;
   }): Promise<{
     beatId: string;
@@ -1807,9 +1807,21 @@ class BeatMoneyLoopService {
               // sourceBeatId for existing marketplace queries/backfills.
               beatId: created.id,
               sourceBeatId: created.id,
+              ...(args.cycleId ? { cycleId: args.cycleId } : {}),
             },
           })
           .returning({ id: listings.id });
+
+        if (args.cycleId) {
+          await tx
+            .update(beatMoneyLoopCycles)
+            .set({
+              status: sql<string>`CASE WHEN ${beatMoneyLoopCycles.status} = 'sold' THEN 'sold' ELSE 'awaiting_sale' END`,
+              beatId: created.id,
+              price: args.price,
+            })
+            .where(eq(beatMoneyLoopCycles.id, args.cycleId));
+        }
         return { beatId: created.id, listingId: listing.id };
       });
       const { beatId, listingId } = created;
@@ -1986,11 +1998,24 @@ class BeatMoneyLoopService {
         .set({ creativeIds: [creative.id] })
         .where(eq(adCampaigns.id, campaign.id));
 
-      const result = await advertisingDispatchService.activateCampaign(
+      // Provider and network failures are often transient. Retry the same
+      // campaign while no post exists yet; a partial success is never retried.
+      let result = await advertisingDispatchService.activateCampaign(
         campaign.id,
         adminId,
       );
-      const postsCreated = result.results?.postsCreated ?? 0;
+      let postsCreated = result.results?.postsCreated ?? 0;
+      for (let attempt = 1; attempt <= 2 && !(result.success && postsCreated > 0); attempt++) {
+        logger.warn(
+          `[BeatMoneyLoop] campaign ${campaign.id} dispatch attempt ${attempt} created no post; retrying`,
+        );
+        await new Promise((resolve) => setTimeout(resolve, attempt === 1 ? 2_000 : 5_000));
+        result = await advertisingDispatchService.activateCampaign(
+          campaign.id,
+          adminId,
+        );
+        postsCreated = result.results?.postsCreated ?? 0;
+      }
       if (result.success && postsCreated > 0) {
         logger.info(
           `[BeatMoneyLoop] campaign ${campaign.id} posted to ${result.results!.platformsUsed.join(", ")} (${postsCreated} posts)`,

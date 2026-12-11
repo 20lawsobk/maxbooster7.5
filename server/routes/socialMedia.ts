@@ -413,6 +413,13 @@ router.post(
       if (scheduledDate && Number.isNaN(scheduledDate.getTime())) {
         return res.status(400).json({ error: "scheduledAt must be a valid date" });
       }
+      // A past date is queued with delay 0 and publishes immediately. Require
+      // a real future slot so a "scheduled" post cannot go live at once.
+      if (scheduledDate && scheduledDate.getTime() < Date.now() + 60_000) {
+        return res.status(400).json({
+          error: "scheduledAt must be at least one minute in the future",
+        });
+      }
 
       const targetPlatforms = [...new Set(
         (platforms ?? [platform!]).map(normalizePublishingPlatform),
@@ -596,17 +603,11 @@ router.get(
       res.json(metrics);
     } catch (error) {
       logger.warn({ err: error }, "Failed to get social metrics:");
-      res.json({
-        totalFollowers: 0,
-        totalEngagement: 0,
-        totalReach: 0,
-        totalImpressions: 0,
-        postsThisWeek: 0,
-        avgEngagementRate: 0,
-        followersGrowth: null,
-        contentPerformance: null,
-        platformGrowth: null,
-        aiRecommendation: null,
+      // Zeroes are a valid measurement. Returning them for an outage hides the
+      // failure and tells the artist their reach collapsed.
+      res.status(503).json({
+        error: "Social metrics are temporarily unavailable",
+        code: "metrics_unavailable",
       });
     }
   },
@@ -865,6 +866,11 @@ router.put(
             : {}),
       };
       const requestedStatus = status || "draft";
+      if (!["draft", "scheduled"].includes(requestedStatus)) {
+        return res.status(400).json({
+          error: "Only draft or scheduled status can be set from the calendar",
+        });
+      }
       if (requestedStatus === "scheduled") {
         if (!scheduledDate) {
           return res.status(400).json({
@@ -952,6 +958,11 @@ router.patch(
         return res.status(400).json({
           error:
             "Posts cannot be marked published before platform delivery is verified",
+        });
+      }
+      if (updates.status !== undefined && updates.status !== "draft") {
+        return res.status(400).json({
+          error: "Bulk updates may only return posts to draft status",
         });
       }
       if (updates.status === "scheduled") {

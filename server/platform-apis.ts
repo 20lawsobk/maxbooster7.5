@@ -42,15 +42,16 @@ export const platformAPI = {
     platforms: string[],
     userId?: string,
   ): Promise<PublishResult[]> {
-    // Backward compatibility: If no userId provided, simulate
+    // Publishing always needs the account owner's OAuth token. Returning a
+    // fabricated id here would report an impression that never happened.
     if (!userId) {
       logger.warn(
-        "platformAPI.publishContent called without userId - using simulation mode",
+        "platformAPI.publishContent called without userId - refusing to publish",
       );
-      return platforms?.map((p) => ({
+      return platforms.map((p) => ({
         platform: p,
-        success: true,
-        postId: `simulated-${p}-${Date?.now()}`,
+        success: false,
+        error: "Publishing requires an authenticated account",
       }));
     }
 
@@ -399,14 +400,25 @@ export const platformAPI = {
 
         // For video containers, Instagram needs time to process — poll until ready.
         if (isVideo) {
+          let finished = false;
           for (let i = 0; i < 12; i++) {
             await new Promise((r) => setTimeout(r, 5_000));
             const statusRes = await axios?.get(
               `https://graph.facebook.com/v19.0/${creationId}?fields=status_code&access_token=${token}`,
             );
             const sc = statusRes?.data?.status_code;
-            if (sc === "FINISHED") break;
+            if (sc === "FINISHED") {
+              finished = true;
+              break;
+            }
             if (sc === "ERROR") throw new Error(`Instagram video processing failed: ${statusRes?.data?.status}`);
+          }
+          // Publishing an unfinished container returns an opaque Graph error
+          // and leaves the container behind. Fail with an actionable message.
+          if (!finished) {
+            throw new Error(
+              "Instagram video processing did not finish within 60 seconds; retry when the media is ready",
+            );
           }
         }
 
@@ -442,17 +454,32 @@ export const platformAPI = {
     const result = await executeSocialApiOperation(
       "linkedin",
       async () => {
-        const profileResponse = await axios?.get(
-          "https://api.linkedin.com/v2/me",
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-              "Content-Type": "application/json",
-            },
-          },
+        // OAuth requests openid/profile, not r_liteprofile, so /v2/me is not
+        // authorized. Use the stored `sub` from /v2/userinfo instead.
+        const details = await storage.getUserSocialAccountDetails(
+          userId,
+          "linkedin",
         );
+        let memberId = details?.platformUserId;
+        if (!memberId) {
+          const profileResponse = await axios?.get(
+            "https://api.linkedin.com/v2/userinfo",
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+                "Content-Type": "application/json",
+              },
+            },
+          );
+          memberId = profileResponse?.data?.sub || profileResponse?.data?.id;
+        }
+        if (!memberId) {
+          throw new Error(
+            "LinkedIn member id is unavailable; reconnect LinkedIn from Social Media Settings",
+          );
+        }
 
-        const personUrn = `urn:li:person:${profileResponse?.data.id}`;
+        const personUrn = `urn:li:person:${memberId}`;
 
         const shareData: Record<string, unknown> = {
           author: personUrn,
@@ -520,21 +547,35 @@ export const platformAPI = {
     const result = await executeSocialApiOperation(
       "tiktok",
       async () => {
+        // TikTok retired the legacy share/video/upload endpoint. The current
+        // Content Posting API initializes a direct post from a public URL.
         const response = await axios?.post(
-          "https://open-api.tiktok.com/share/video/upload/",
+          "https://open.tiktokapis.com/v2/post/publish/video/init/",
           {
-            video_url: videoUrl,
-            description: text,
-            access_token: token,
+            post_info: {
+              title: text.slice(0, 2200),
+              privacy_level: "PUBLIC_TO_EVERYONE",
+            },
+            source_info: {
+              source: "PULL_FROM_URL",
+              video_url: videoUrl,
+            },
           },
           {
             headers: {
-              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json; charset=UTF-8",
             },
           },
         );
+        const errorCode = response?.data?.error?.code;
+        if (errorCode && errorCode !== "ok") {
+          throw new Error(
+            response?.data?.error?.message || `TikTok publish failed: ${errorCode}`,
+          );
+        }
 
-        return response?.data.data?.share_id;
+        return response?.data?.data?.publish_id;
       },
       {
         queueOnFailure: true,
@@ -558,15 +599,23 @@ export const platformAPI = {
       let creationResponse;
 
       if (mediaUrl) {
-        // Create Threads post with media
+        // Create Threads post with media. Video must use VIDEO/video_url.
+        const isVideo = /\.(mp4|mov|avi|webm)(\?|$)/i.test(mediaUrl);
         creationResponse = await axios?.post(
           `https://graph.threads.net/v1.0/me/threads`,
-          {
-            media_type: "IMAGE",
-            image_url: mediaUrl,
-            text: text,
-            access_token: token,
-          },
+          isVideo
+            ? {
+                media_type: "VIDEO",
+                video_url: mediaUrl,
+                text: text,
+                access_token: token,
+              }
+            : {
+                media_type: "IMAGE",
+                image_url: mediaUrl,
+                text: text,
+                access_token: token,
+              },
         );
       } else {
         // Create text-only Threads post
