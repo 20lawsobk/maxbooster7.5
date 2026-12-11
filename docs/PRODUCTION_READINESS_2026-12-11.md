@@ -80,6 +80,7 @@ that are not present in this environment.
 | ML-01 | High | `run-now` returned 202 before the cluster advisory lock and pending row existed. A second replica could report "started" for a rejected cycle. | The service exposes an `onClaimed` handshake. The route waits up to 15 s and returns 409 when the claim fails. |
 | ML-02 | High | The listing transaction committed before the cycle row stored `beatId`. A crash left a purchasable beat that no cycle referenced. | The cycle row is updated in the same transaction, and the listing metadata stores `cycleId`. |
 | ML-03 | High | A transient social dispatch failure permanently lost the beat's only promotion. | The same campaign is retried twice (2 s, then 5 s). A partial post is never retried. |
+| ML-04 | Blocker | The loop requested a 180 s beat at 44.1 kHz. MaxCore's render budget is 44,100 × 120 frames, so every `/generate/audio` call returned HTTP 422 ("Audio exceeds the sample-frame budget"). 158 of 227 live cycles failed this way or on a stale awareness snapshot. | Added `shared/maxcoreAudioBudget.ts`. The chart-topper target stays 180 s, then is clamped to the 120 s budget at 44.1 kHz. Restored release mastering (`mastering: "streaming"`) and chart-ready production direction. |
 
 ### Dependency security
 
@@ -105,6 +106,23 @@ The preview is client-only. It has no API server, database, Stripe keys or
 MaxCore process, so sign-in and data pages cannot complete. It proves layout,
 routing and access gating, not end-to-end function.
 
+## Live runtime check
+
+The full app was started from the repo root on port 3000 against the live Neon
+database (318 tables), local PDIM and local MaxCore. The preview serves the
+current source and the real API on the same origin.
+
+| Check | Result |
+|---|---|
+| `/api/health` | 200. |
+| Admin login | 200 with the account email and supplied password. |
+| `/api/auth/me` | Admin user returned. |
+| `/api/awareness/unified/status` | `ready=true`, `snapshot_ready=true`, 6 configured sources. |
+| `/api/social/platforms` | 200, 9 platforms. |
+| `/api/admin/beat-money-loop/status` | 200. 227 cycles: 69 success, 158 failed, 0 revenue. |
+| MaxCore `/api/health` | 200, but `model_loaded=false`; the learned model is not present. The parametric audio renderer is separate. |
+| Fresh beat cycle after ML-04 | Not run. This is still required to prove audio, listing and promotion end to end. |
+
 ## Verification results
 
 | Check | Result | Notes |
@@ -120,6 +138,7 @@ routing and access gating, not end-to-end function.
 | Storefront/marketplace route tests | Pass | 8 Node tests plus the page-contract suite. |
 | Preview access check | Pass | `GET /` = 200 with the preview Host header; an unknown Host = 403. The landing page rendered in the browser. |
 | Page access policy | Pass | 3/3 tests after the route gate. |
+| MaxCore audio budget | Pass | 4/4 tests. The 180 s chart target clamps to 120 s at 44.1 kHz; 48 kHz clamps further. |
 
 ## Remaining risks
 

@@ -18,7 +18,9 @@ export async function createViteRuntime(server: Server) {
       path: "/vite-hmr",
       timeout: 120000, // 2 minutes - prevents page reload during long uploads
     },
-    allowedHosts: true as const,
+    // Reuse the allowlist from vite.config.ts. A wildcard here lets any Host
+    // header reach the embedded dev server, bypassing the config guard.
+    allowedHosts: clientViteConfig.server?.allowedHosts,
   };
 
   const inlineConfig = {

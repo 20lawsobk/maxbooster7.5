@@ -67,6 +67,13 @@ import {
 } from "../lib/contentPostProcessor.js";
 import { beatAudioInputs, beatAudioObservation, type BeatAudioContext } from "./beatAudioContext.js";
 import { readAudioDurationSeconds, requireMediaBinary } from "./mediaBinaries.js";
+import {
+  CHART_TOPPER_MASTERING,
+  CHART_TOPPER_TARGET_DURATION_SECONDS,
+  DEFAULT_BEAT_AUDIO_SAMPLE_RATE,
+  clampBeatDurationSeconds,
+  maxAudioDurationSeconds,
+} from "@shared/maxcoreAudioBudget";
 import { recordGeneration } from "./adaptiveGenerationEngine.js";
 import { advertisingDispatchService } from "./advertisingDispatchService.js";
 import path from "path";
@@ -1021,12 +1028,21 @@ class BeatMoneyLoopService {
     const ownerId = await this._requireAdminId();
     const base = getMaxcoreOriginOrDefault();
     const key = getMaxcoreGenerationKey();
-    // Beat duration. Default 180 s (full-length sellable beat).
-    // Override via BEAT_DURATION_SECONDS env var (max 300 s / 5 min).
-    const durationSec = Math.min(
-      300,
-      Math.max(10, Number(process.env.BEAT_DURATION_SECONDS) || 180),
+    // Keep the chart-topper target (three minutes at release quality). The
+    // renderer budget is a hard limit, so an over-budget target is clamped
+    // rather than silently replaced by an arbitrary short default.
+    const maxDurationSec = maxAudioDurationSeconds(
+      DEFAULT_BEAT_AUDIO_SAMPLE_RATE,
     );
+    const requestedDurationSec =
+      Number(process.env.BEAT_DURATION_SECONDS) ||
+      CHART_TOPPER_TARGET_DURATION_SECONDS;
+    const durationSec = clampBeatDurationSeconds(requestedDurationSec);
+    if (requestedDurationSec > maxDurationSec) {
+      logger.warn(
+        `[BeatMoneyLoop] chart-topper target ${requestedDurationSec}s exceeds the MaxCore ${maxDurationSec}s render budget; rendering ${durationSec}s at ${DEFAULT_BEAT_AUDIO_SAMPLE_RATE} Hz`,
+      );
+    }
     let body: Record<string, unknown> = {
       ...(scan.genre !== undefined ? { genre: scan.genre } : {}),
       ...(scan.tempo !== undefined ? { bpm: scan.tempo } : {}),
@@ -1034,9 +1050,17 @@ class BeatMoneyLoopService {
       duration: durationSec,
       instrument: "ensemble",
       format: "wav",
-      prompt: "Parametric instrumental synthesis without vocals",
+      prompt: [
+        "Chart-ready instrumental at chart-topping production quality.",
+        scan.genre ? `${scan.genre} direction.` : "",
+        scan.productionStyles.length
+          ? `Production: ${scan.productionStyles.slice(0, 3).join(", ")}.`
+          : "",
+        "Streaming-optimized, radio-ready mix. No vocals.",
+      ].filter(Boolean).join(" "),
       dedicated_controls: {
-        duration_sec: durationSec, instrument: "ensemble", arrangement: "structured", sample_rate: 44100,
+        duration_sec: durationSec, instrument: "ensemble", arrangement: "structured", sample_rate: DEFAULT_BEAT_AUDIO_SAMPLE_RATE,
+        mastering: CHART_TOPPER_MASTERING,
         ...(scan.genre !== undefined ? { genre: scan.genre } : {}),
         ...(scan.mood !== undefined ? { mood: scan.mood } : {}),
         ...(scan.tempo !== undefined ? { bpm: scan.tempo } : {}),
