@@ -476,6 +476,11 @@ function AppWithKeyboardShortcuts() {
     prefetchAdjacentRoutes(location);
   }, [location]);
 
+  // A protected page must not mount before the session check resolves: its
+  // queries would fail against an unknown identity and show signed-in chrome
+  // to a visitor who may not be signed in. Public pages stay available.
+  const waitingForSession = isLoading && !isPublicPageRoute(location);
+
   return (
     <>
       <ScrollToTop />
@@ -488,7 +493,19 @@ function AppWithKeyboardShortcuts() {
           />
         </Suspense>
       </ErrorBoundary>
-      <Router />
+      {waitingForSession ? (
+        <main
+          id="main-content"
+          className="mx-auto flex min-h-[60vh] max-w-xl flex-col justify-center gap-3 p-6 text-center"
+        >
+          <h1 className="text-2xl font-semibold">Verifying your session</h1>
+          <p role="status" className="text-muted-foreground">
+            This page opens after Max Booster confirms your sign-in.
+          </p>
+        </main>
+      ) : (
+        <Router />
+      )}
     </>
   );
 }

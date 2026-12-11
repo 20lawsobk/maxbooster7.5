@@ -4,7 +4,8 @@
 
 **Not certified.** The priority revenue, marketplace, social and MaxCore
 awareness defects are fixed and verified by type checks, lint, focused tests, a
-production build and the static endpoint audit. The platform is not 100 %
+production build and the static endpoint audit. A browser preview of the
+current client source is running on port 3000. The platform is not 100 %
 production-ready. Remaining high-severity defects and missing live services are
 listed in [Remaining risks](#remaining-risks).
 
@@ -86,6 +87,24 @@ that are not present in this environment.
 |---|---|---|---|
 | SEC-01 | High | ExcelJS pulled `unzipper <= 0.12.3`, which has a zip-slip arbitrary write advisory. | Added an npm override to `unzipper ^0.12.5`. `npm audit` now reports 0 vulnerabilities. ExcelJS write/load round-trip was verified. |
 
+### Preview and route access
+
+| ID | Severity | Root cause | Fix |
+|---|---|---|---|
+| UI-01 | High | `vite.config.ts` set `allowedHosts: true`, so the dev server answered any Host header. A malicious site could reach it through DNS rebinding. | The allowed hosts come from `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` plus `localhost` and `127.0.0.1`. The preview hostname returns 200; an unknown host returns 403. |
+| UI-02 | High | Protected pages mounted while the session check was unresolved. The marketplace fired data calls, showed JSON parse errors, and rendered signed-in chrome with a false "Sign Out" before the user was known. | `App.tsx` holds protected routes on a "Verifying your session" panel until the check completes. Public landing, login and storefront pages stay available. |
+
+## Local preview
+
+The preview runs the client from the repo root with `npx vite --config
+vite.config.ts --host 0.0.0.0 --port 3000`. The port-3000 preview hostname is
+allowlisted for that process. The landing page renders from current source and
+the protected-route gate replaces the signed-in shell when the API is absent.
+
+The preview is client-only. It has no API server, database, Stripe keys or
+MaxCore process, so sign-in and data pages cannot complete. It proves layout,
+routing and access gating, not end-to-end function.
+
 ## Verification results
 
 | Check | Result | Notes |
@@ -99,6 +118,8 @@ that are not present in this environment.
 | Python compile | Pass | `sources.py`, `profile_observatory.py`, `server.py`. Python runtime tests were not run: system Python has no NumPy. |
 | `npm audit --omit=dev --audit-level=high` | Pass | 0 vulnerabilities after the `unzipper` override. |
 | Storefront/marketplace route tests | Pass | 8 Node tests plus the page-contract suite. |
+| Preview access check | Pass | `GET /` = 200 with the preview Host header; an unknown Host = 403. The landing page rendered in the browser. |
+| Page access policy | Pass | 3/3 tests after the route gate. |
 
 ## Remaining risks
 
@@ -146,7 +167,8 @@ These are known and were not fixed in this pass. They block a 100 % claim.
     required before launch.
 12. **Environment — Validation gaps.** No load, stress, security penetration,
     accessibility, cross-browser or cross-device test was run. The repository
-    has harnesses for these, but they need services and browsers.
+    has harnesses for these, but they need services and browsers. The running
+    preview is client-only and cannot exercise API, database or AI paths.
 
 ## Production certification
 
