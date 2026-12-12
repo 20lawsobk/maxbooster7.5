@@ -573,7 +573,7 @@ router.post("/train", requireAuth, requireAdmin, async (req, res) => {
     }
 
     const trainingResponse = await maxCoreControlTransport.request<unknown>(
-      "/training/start-from-storage",
+      "/api/training/start-from-storage",
       {
         method: "POST",
         authScope: "admin",

@@ -1,10 +1,10 @@
 /**
  * MaxCore Local Inference Engine
  *
- * The 8TB dataset (MaxCore remote) is the ONLY text source.
- * This module no longer generates local content — all generation
- * routes through MaxCoreAIClient?.infer() against the remote server.
- * When the remote is unavailable, callers receive null/empty (no fallback).
+ * MaxCore's owned corpus is the ONLY text source.
+ * This module no longer generates local content — all generation routes
+ * through MaxCoreAIClient.infer() against the local supervised subsystem.
+ * When MaxCore is unavailable, callers receive null/empty (no fallback).
  */
 
 import { logger } from "../logger.js";
@@ -39,14 +39,14 @@ export interface MaxCoreInferResponse {
 }
 
 /**
- * @deprecated The local inference engine is removed. Use MaxCoreAIClient?.infer()
- * directly — the 8TB dataset is only accessible through the remote MaxCore server.
+ * @deprecated The local inference engine is removed. Use MaxCoreAIClient.infer()
+ * directly — MaxCore owns the corpus and runs as the local subsystem.
  */
 export async function maxcoreLocalInfer(
   _req: MaxCoreInferRequest,
 ): Promise<MaxCoreInferResponse | null> {
   logger.warn(
-    "[MaxCoreLocal] maxcoreLocalInfer() called — local engine removed. Use MaxCoreAIClient.infer() for 8TB dataset access.",
+    "[MaxCoreLocal] maxcoreLocalInfer() called — local engine removed. Use MaxCoreAIClient.infer().",
   );
   return null;
 }

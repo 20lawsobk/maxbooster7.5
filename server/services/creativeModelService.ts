@@ -91,7 +91,7 @@ type AudioAnalysis = {
 async function analyze(audioPath: string, brief: CreativeBrief, userId: string): Promise<MusicMeta> {
   if (!audioPath) throw new AIUnavailableError("creative audio analysis (audio path required)");
   const raw = requireMaxCore(
-    await MaxCoreAIClient.infer<AudioAnalysis>("/audio/analyze", {
+    await MaxCoreAIClient.infer<AudioAnalysis>("/api/audio/analyze", {
       user_id: userId,
       audio_url: audioPath,
       context: {

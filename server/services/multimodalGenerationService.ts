@@ -50,7 +50,6 @@ function safeErrorType(err: unknown): string {
 // Resolved through the shared connector (single MaxCore contract boundary);
 // the connector normalizes root-vs-/api URL forms.
 const _MAXCORE_BASE = getMaxcoreOriginOrDefault();
-const MAXCORE_URL = `${_MAXCORE_BASE}/api`;
 const MAXCORE_KEY = getMaxcoreGenerationKey();
 const MAX_URL_FETCH_BYTES = 1_500_000;
 const SPOTIFY_URI_RE =
@@ -62,8 +61,11 @@ async function maxcorePost(
   timeoutMs = 90_000,
   trustedUserId?: string,
 ): Promise<unknown> {
+  const normalizedPath = path.startsWith("/api/")
+    ? path
+    : `/api${path.startsWith("/") ? path : `/${path}`}`;
   const result = await MaxCoreAIClient.generate<unknown>(
-    path,
+    normalizedPath,
     body,
     trustedUserId,
     timeoutMs,

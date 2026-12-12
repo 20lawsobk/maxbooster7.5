@@ -286,7 +286,7 @@ class AIModelManager {
     },
   ): Promise<Record<string, unknown>> {
     return maxCoreControlTransport.request<Record<string, unknown>>(
-      "/predict/engagement",
+      "/api/predict/engagement",
       {
         method: "POST",
         authScope: "generation",

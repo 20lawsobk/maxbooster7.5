@@ -58,7 +58,7 @@ describe("creative model MaxCore orchestration", () => {
     });
 
     expect(mocks.infer).toHaveBeenCalledTimes(1);
-    expect(mocks.infer.mock.calls[0][0]).toBe("/audio/analyze");
+    expect(mocks.infer.mock.calls[0][0]).toBe("/api/audio/analyze");
     expect(mocks.infer.mock.calls[0][1].user_id).toBe("actor-7");
     expect(mocks.renderVideo).toHaveBeenCalledWith(
       expect.objectContaining({

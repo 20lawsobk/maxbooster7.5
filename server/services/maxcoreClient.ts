@@ -2,20 +2,20 @@
 /**
  * MaxCore AI HTTP Client — TF-free
  *
- * Standalone module that connects to the MaxCore training server
- * (maxbooster.replit.app).
+ * Standalone module that connects to the LOCAL supervised MaxCore subsystem.
+ * The shared connector owns the loopback origin; this client never uses a
+ * remote host.
  *
  * Intentionally has ZERO TensorFlow dependencies so it can be imported by any
  * module (e.g. advancedVideoRendererService) without pulling in native bindings.
  *
  * Reliability strategy:
- *   1. Immediate wake ping on import — fires a request the moment the app starts
- *      so MaxCore finishes waking before the first user request arrives.
- *   2. Warmth pinger — keeps the Replit project awake every 55 s (well under
- *      the ~5 min inactivity sleep threshold).
- *   3. 503 retry — MaxCore exposes its own circuit-breaker; when it reports
+ *   1. Readiness probe — /api/ready must confirm a generation mode and fresh
+ *      awareness before generation is considered available.
+ *   2. 503 retry — MaxCore exposes its own circuit-breaker; when it reports
  *      "retry in ~Ns" we honour that delay and retry once before giving up.
- *   4. Cold-start timeout — 45 s covers the Replit wake-up window (~30-60 s).
+ *   3. Bulkhead and circuit breaker — bound concurrent slow generations and
+ *      fail fast while the local child restarts.
  */
 
 import { logger } from "../logger.js";
@@ -409,7 +409,7 @@ export class MaxCoreAIClient {
 
   /**
    * Call MaxCore's generation endpoint.
-   * - 45 s timeout to cover Replit cold-start wake-up (observed ~30-60 s).
+   * - The caller sets the deadline; generation defaults to 10 minutes.
    * - On 503 with circuit-breaker body, waits the suggested retry delay and
    *   retries once before returning null.
    */
@@ -557,8 +557,8 @@ export class MaxCoreAIClient {
   }
 
   /**
-   * Infer via MaxCore remote server.
-   * - 45 s timeout to cover Replit cold-start wake-up.
+   * Infer via the local MaxCore subsystem.
+   * - Inference defaults to a 10-minute deadline.
    * - On 503 with circuit-breaker body, waits the suggested retry delay and
    *   retries once before returning null.
    */
@@ -813,6 +813,6 @@ if (MC_AI_URL && MC_AI_KEY) {
   // owned by the local supervisor. The 55s liveness monitor tracks readiness.
 } else {
   logger.warn(
-    "[MaxCoreAI] No remote URL/key configured — all generate/infer calls will return null",
+    "[MaxCoreAI] Local MaxCore disabled or no channel key — all generate/infer calls will return null",
   );
 }

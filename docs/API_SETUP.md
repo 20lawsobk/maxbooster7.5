@@ -808,7 +808,7 @@ throw new AppError('Resource not found', 404, true, 'NOT_FOUND', { id: userId })
 
 ## 13. Environment Variables Reference
 
-All validated at startup by `server/config/env.ts` (Zod schema). Required variables crash the process with a clear message if missing.
+Required variables crash the process with a clear message if missing. `server/config/env.ts` validates the core set with a Zod schema; provider keys are read by `server/config/index.ts` and the provider modules listed below.
 
 | Variable | Required | Description |
 |----------|----------|-------------|
@@ -818,9 +818,10 @@ All validated at startup by `server/config/env.ts` (Zod schema). Required variab
 | `DATABASE_URL` | **Yes** (one of) | Compatibility fallback |
 | `NODE_ENV` | No (default `development`) | `production` enables secure cookies, HTTPS redirects, stricter error messages |
 | `PORT` | No (default `5000`) | Server listen port |
-| `AI_SERVER_URL` | For AI features | Base URL of the MaxCore Python server (no trailing slash) |
-| `AI_SERVER_KEY` | For AI features | Bearer token for MaxCore generation endpoints |
-| `MAXCORE_ADMIN_KEY` | For admin AI ops | Additional header for model/reload and training routes |
+| `MAXCORE_LOCAL` | No (default `1`) | Runs MaxCore as the supervised local subsystem. `0` disables it; no remote URL mode exists. |
+| `MAXCORE_ADMIN_KEY` | For admin AI ops | Optional local admin credential for model/reload and training routes. Derived from `SESSION_SECRET` when unset. |
+| `MAXCORE_URL` / `AI_SERVER_URL` | Internal only | Set by the runtime to the loopback MaxCore origin for child processes. Do not set manually. |
+| `AI_SERVER_KEY` | No | Obsolete. The local subsystem uses the inherited channel token. |
 | `AD_TRACKING_SECRET` | For first-party ad links | HMAC key (≥32 chars) for signed click, impression, and conversion tokens. Falls back to `SESSION_SECRET`. |
 | `AD_CONVERSION_KEY` | For first-party ad conversions | ≥32-char shared key for the server-to-server conversion postback. Without it, `/api/ad-tracking/conversion` returns 503. |
 | `PUBLIC_APP_URL` | For tracked ad links | Public origin used in click links placed in posts. Without it, posts keep the owned landing link and measurement is marked unavailable. |
@@ -837,6 +838,9 @@ All validated at startup by `server/config/env.ts` (Zod schema). Required variab
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | For Google OAuth | |
 | `YOUTUBE_CLIENT_ID` / `YOUTUBE_CLIENT_SECRET` | For YouTube OAuth | |
 | `SENTRY_DSN` | For monitoring | Sentry error tracking DSN |
+| `GITHUB_TOKEN` / `GITHUB_PAT` | For repository automation | GitHub token; `GITHUB_PAT` takes precedence |
+| `GITHUB_REPO` | For repository automation | `owner/repository` target |
+| `DNS_NODE_LOCAL_DOMAIN` | For local DNS checks | Internal zone only; not a public nameserver |
 | `APP_URL` | For CSP | Used in `connectSrc` in Helmet CSP policy |
 | `BASE_URL` / `BASE_DOMAIN` | For callbacks | Used in OAuth redirect URIs and email links |
 | `BOOSTERSTATE_SECRET` | For internal S2S | Bypasses CSRF for server-to-server API calls |

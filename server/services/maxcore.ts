@@ -82,7 +82,7 @@ export async function getMaxcore<T = unknown>(
 /** Ping MaxCore — returns true if reachable. */
 export async function pingMaxcore(): Promise<boolean> {
   try {
-    const res = await fetch(maxcoreUrl("/health"), {
+    const res = await fetch(maxcoreUrl("/api/health"), {
       signal: AbortSignal.timeout(10_000),
     });
     return res.ok;

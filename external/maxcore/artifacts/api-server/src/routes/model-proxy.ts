@@ -770,6 +770,19 @@ router.post("/training/start", async (req, res) => {
   await proxyRequest(req, res, "/training/start");
 });
 
+// Fast awareness trainer — Python exposes these under /api.
+router.post("/training/fast/start", async (req, res) => {
+  await proxyRequest(req, res, "/api/training/fast/start");
+});
+
+router.post("/training/fast/stop", async (req, res) => {
+  await proxyRequest(req, res, "/api/training/fast/stop");
+});
+
+router.get("/training/fast/status", async (req, res) => {
+  await proxyRequest(req, res, "/api/training/fast/status");
+});
+
 router.get("/training/logs", async (req, res) => {
   await proxyRequest(
     req,
@@ -1111,6 +1124,18 @@ router.post("/platform/ads/optimize", async (req, res) => {
   await proxyRequest(req, res, "/platform/ads/optimize");
 });
 
+router.post("/platform/ads/plan", async (req, res) => {
+  await proxyRequest(req, res, "/platform/ads/plan");
+});
+
+router.post("/platform/ads/measure", async (req, res) => {
+  await proxyRequest(req, res, "/platform/ads/measure");
+});
+
+router.get("/platform/ads/capabilities", async (req, res) => {
+  await proxyRequest(req, res, "/platform/ads/capabilities");
+});
+
 // ─── Safety, Audio Analysis & Scoring ───────────────────────────────────────
 
 router.post("/safety/screen", async (req, res) => {
@@ -1181,6 +1206,12 @@ router.get("/awareness/unified/admin/source-status", async (req, res) => {
 router.post("/awareness/unified/admin/source-review", async (req, res) => {
   await proxyRequest(req, res, "/api/awareness/unified/admin/source-review");
 });
+router.post("/awareness/unified/admin/refresh", async (req, res) => {
+  await proxyRequest(req, res, "/api/awareness/unified/admin/refresh");
+});
+router.post("/awareness/unified/admin/connected-social", async (req, res) => {
+  await proxyRequest(req, res, "/api/awareness/unified/admin/connected-social");
+});
 
 // Bounded, model-free statistics contract; never held behind weight recovery.
 // No owner identifiers are injected into the private numeric request body.
@@ -1232,6 +1263,11 @@ router.post("/warm", async (req, res) => {
 // Non-destructive: last warm-pass result without triggering a new one
 router.get("/warm/status", async (req, res) => {
   await proxyRequest(req, res, "/api/warm/status");
+});
+
+// Python readiness — liveness alone is insufficient for generation callers.
+router.get("/ready", async (req, res) => {
+  await proxyRequest(req, res, "/api/ready");
 });
 
 // ─── System readiness ────────────────────────────────────────────────────────
@@ -1433,6 +1469,19 @@ router.post("/generate/text", async (req, res) => {
     [["mode", "content"]],
   );
   await proxyRequest(req, res, "/api/generate/text");
+});
+
+// Parallel script bundles and the deterministic optimizer live in Python /api.
+router.post("/generate/scripts/parallel", async (req, res) => {
+  await proxyRequest(req, res, "/api/generate/scripts/parallel");
+});
+
+router.get("/generate/scripts/parallel/status", async (req, res) => {
+  await proxyRequest(req, res, "/api/generate/scripts/parallel/status");
+});
+
+router.post("/generate/scripts/optimize", async (req, res) => {
+  await proxyRequest(req, res, "/api/generate/scripts/optimize");
 });
 
 router.post("/content/score", async (req, res) => {

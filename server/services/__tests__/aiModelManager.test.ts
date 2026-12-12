@@ -29,7 +29,7 @@ describe("AIModelManager MaxCore engagement transport", () => {
     ).resolves.toEqual(response);
 
     expect(mocks.maxCoreRequest).toHaveBeenCalledWith(
-      "/predict/engagement",
+      "/api/predict/engagement",
       {
         method: "POST",
         authScope: "generation",

@@ -276,7 +276,7 @@ describe("autopilot MaxCore routes", () => {
     await getHandler("/train")({ body: { epochs: "2" } }, res);
 
     expect(mocks.maxCoreRequest).toHaveBeenCalledWith(
-      "/training/start-from-storage",
+      "/api/training/start-from-storage",
       {
         method: "POST",
         authScope: "admin",
