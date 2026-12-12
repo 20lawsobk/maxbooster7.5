@@ -25,6 +25,7 @@ import {
 } from "../../shared/stripeCredentials.js";
 import { isProductionEnv } from "../lib/envHelpers.js";
 import { selectApplicationDatabaseUrl } from "./databaseTarget.js";
+import { publicMaxcoreBaseUrl, publicPdimExecUrl } from "./serviceUrls.js";
 
 // ─── Unified config object (self-confinement spec) ───────────────────────────
 
@@ -66,9 +67,12 @@ export const config = {
     port: _maxcoreLocalPort,
     modelApiPort: runtimePorts.maxcoreModelApi,
   },
+  // Hot in-process calls stay on loopback. The public address follows APP_URL
+  // and is served by the authenticated /internal/maxcore proxy.
   maxcoreUrl: _maxcoreLocalEnabled
     ? `http://127.0.0.1:${_maxcoreLocalPort}`
     : "",
+  maxcorePublicUrl: _maxcoreLocalEnabled ? publicMaxcoreBaseUrl() : "",
 
   // Local DNS node — internal-only supervised child process running the
   // dns-node authoritative nameserver (dns-node/src) for backend testing.
@@ -101,8 +105,10 @@ export const config = {
   aiTrainingUrl: "",
   aiTrainingKey: "",
 
-  // PDIM / Pocket Dimension
+  // PDIM / Pocket Dimension. The Redis adapter requires the owned loopback
+  // endpoint; the public alias follows APP_URL through /internal/pdim.
   pdimUrl: `${loopbackUrl(runtimePorts.localPdim)}/api/redis/instances/local/exec`,
+  pdimPublicUrl: publicPdimExecUrl(),
   pdimToken: p.PDIM_LOCAL_CHANNEL_TOKEN || "",
 
   // Session / Security

@@ -150,10 +150,12 @@ Route handler
   → For sync: returns content directly (25s timeout)
 ```
 
-The local startup contract sets `MAXCORE_URL` and `AI_SERVER_URL` to
-`127.0.0.1`, and sets the PDIM execution URL to the local loopback listener
-with remote PDIM mode disabled. No external MaxCore or PDIM server is required
-or used by that path. Replit App Storage is a separate configured persistence
+The local startup contract sets `MAXCORE_URL` and `PDIM_URL` to the app's
+public origin plus `/internal/maxcore` and `/internal/pdim`. Those routes
+require the private channel token and forward only to the local services.
+Latency-sensitive in-process callers keep using `AI_SERVER_URL` and
+`PDIM_EXEC_URL` on `127.0.0.1`, so no external MaxCore or PDIM server is
+required or used by that path. Replit App Storage is a separate configured persistence
 boundary; Stripe, Too Lost, social OAuth and other provider integrations remain
 independent external services.
 

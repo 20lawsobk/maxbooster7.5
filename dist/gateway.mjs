@@ -476,6 +476,29 @@ function selectStripePublishableKey(bindings, production) {
 // server/lib/envHelpers.ts
 var isProductionEnv = () => process.env.NODE_ENV === "production" || !!process.env.REPLIT_DEPLOYMENT;
 
+// server/config/serviceUrls.ts
+function appPublicOrigin() {
+  const raw = process.env.APP_URL?.trim();
+  if (!raw) return "";
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" && url.protocol !== "http:" || url.username || url.password || url.search || url.hash) {
+      return "";
+    }
+    return url.origin;
+  } catch {
+    return "";
+  }
+}
+function publicMaxcoreBaseUrl() {
+  const origin = appPublicOrigin();
+  return origin ? `${origin}/internal/maxcore` : loopbackUrl(runtimePorts.maxcoreApi);
+}
+function publicPdimExecUrl() {
+  const origin = appPublicOrigin();
+  return origin ? `${origin}/internal/pdim/api/redis/instances/local/exec` : `${loopbackUrl(runtimePorts.localPdim)}/api/redis/instances/local/exec`;
+}
+
 // server/config/index.ts
 import { createHmac, randomBytes } from "node:crypto";
 var p = process.env;
@@ -502,7 +525,10 @@ var config2 = {
     port: _maxcoreLocalPort,
     modelApiPort: runtimePorts.maxcoreModelApi
   },
+  // Hot in-process calls stay on loopback. The public address follows APP_URL
+  // and is served by the authenticated /internal/maxcore proxy.
   maxcoreUrl: _maxcoreLocalEnabled ? `http://127.0.0.1:${_maxcoreLocalPort}` : "",
+  maxcorePublicUrl: _maxcoreLocalEnabled ? publicMaxcoreBaseUrl() : "",
   // Local DNS node — internal-only supervised child process running the
   // dns-node authoritative nameserver (dns-node/src) for backend testing.
   // NOT publicly reachable: Replit's deployment proxy is HTTP(S)-only and
@@ -531,8 +557,10 @@ var config2 = {
   // belongs to the local supervised MaxCore instance.
   aiTrainingUrl: "",
   aiTrainingKey: "",
-  // PDIM / Pocket Dimension
+  // PDIM / Pocket Dimension. The Redis adapter requires the owned loopback
+  // endpoint; the public alias follows APP_URL through /internal/pdim.
   pdimUrl: `${loopbackUrl(runtimePorts.localPdim)}/api/redis/instances/local/exec`,
+  pdimPublicUrl: publicPdimExecUrl(),
   pdimToken: p.PDIM_LOCAL_CHANNEL_TOKEN || "",
   // Session / Security
   jwtSecret: p.SESSION_SECRET || "",

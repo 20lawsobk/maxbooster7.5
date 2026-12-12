@@ -820,7 +820,9 @@ Required variables crash the process with a clear message if missing. `server/co
 | `PORT` | No (default `5000`) | Server listen port |
 | `MAXCORE_LOCAL` | No (default `1`) | Runs MaxCore as the supervised local subsystem. `0` disables it; no remote URL mode exists. |
 | `MAXCORE_ADMIN_KEY` | For admin AI ops | Optional local admin credential for model/reload and training routes. Derived from `SESSION_SECRET` when unset. |
-| `MAXCORE_URL` / `AI_SERVER_URL` | Internal only | Set by the runtime to the loopback MaxCore origin for child processes. Do not set manually. |
+| `MAXCORE_URL` | Derived | Set by the runtime to `APP_URL` + `/internal/maxcore`. The app's own clients use loopback instead. |
+| `AI_SERVER_URL` | Internal only | Set by the runtime to the loopback MaxCore origin for child processes. Do not set manually. |
+| `PDIM_URL` | Derived | Set by the runtime to `APP_URL` + `/internal/pdim`. Requires the private channel token. |
 | `AI_SERVER_KEY` | No | Obsolete. The local subsystem uses the inherited channel token. |
 | `AD_TRACKING_SECRET` | For first-party ad links | HMAC key (≥32 chars) for signed click, impression, and conversion tokens. Falls back to `SESSION_SECRET`. |
 | `AD_CONVERSION_KEY` | For first-party ad conversions | ≥32-char shared key for the server-to-server conversion postback. Without it, `/api/ad-tracking/conversion` returns 503. |

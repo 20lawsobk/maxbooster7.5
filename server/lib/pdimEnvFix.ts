@@ -9,6 +9,7 @@
 
 import { logger } from "../logger.js";
 import { loopbackUrl, runtimePorts } from "../config/ports.js";
+import { publicMaxcoreBaseUrl, publicPdimExecUrl } from "../config/serviceUrls.js";
 import { randomBytes } from "node:crypto";
 
 const localExecUrl =
@@ -33,11 +34,15 @@ process.env.PDIM_FORCE_REMOTE = "0";
 // external origin or peer credential when the local MaxCore service is off.
 if (process.env.MAXCORE_LOCAL === "0") {
   process.env.MAXCORE_URL = "";
+  process.env.PDIM_URL = "";
   process.env.AI_SERVER_URL = "";
 } else {
-  const localMaxcoreUrl = loopbackUrl(runtimePorts.maxcoreApi);
-  process.env.MAXCORE_URL = localMaxcoreUrl;
-  process.env.AI_SERVER_URL = localMaxcoreUrl;
+  // Public addresses follow the app URL and are served by the authenticated
+  // /internal proxies. The latency-sensitive in-process clients keep the
+  // loopback endpoints through AI_SERVER_URL and PDIM_EXEC_URL.
+  process.env.MAXCORE_URL = publicMaxcoreBaseUrl();
+  process.env.PDIM_URL = publicPdimExecUrl();
+  process.env.AI_SERVER_URL = loopbackUrl(runtimePorts.maxcoreApi);
 }
 // AI_SERVER_KEY is an obsolete external service credential. Internal callers
 // use the dedicated connector and private channel token instead.

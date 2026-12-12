@@ -7117,9 +7117,14 @@ export async function registerRoutes(
     import("./routes/batch.js"),
     import("./routes/distribution.js"),
   ]);
-  const { aiServiceProxyRouter, boosterstateProxyRouter } = await import(
-    "./routes/internalProxy.js"
-  );
+  const {
+    aiServiceProxyRouter,
+    boosterstateProxyRouter,
+    maxcoreInternalProxyRouter,
+    pdimInternalProxyRouter,
+  } = await import("./routes/internalProxy.js");
+  app.use("/internal/maxcore", maxcoreInternalProxyRouter);
+  app.use("/internal/pdim", pdimInternalProxyRouter);
   app.use("/api/ai-service", aiServiceProxyRouter);
   app.use("/api/boosterstate", boosterstateProxyRouter);
 
