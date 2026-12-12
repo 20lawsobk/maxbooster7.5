@@ -18,6 +18,8 @@ export const PLANNED_GENERATION_DEADLINES: Readonly<Record<string, number>> = Ob
   "/platform/ads/optimize": 60000,
   "/api/generate/content": 60000,
   "/api/generate/campaign": 60000,
+  "/api/generate/scripts/parallel": 60000,
+  "/api/generate/scripts/optimize": 60000,
   "/api/generate/text": 60000,
   "/api/content/score": 60000,
   "/api/analyze": 60000,

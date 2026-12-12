@@ -29,7 +29,6 @@ const DISTRIBUTION_KEYS = [
 const ADVERTISING_KEYS = [
   "/api/advertising/audience-segments",
   "/api/advertising/lookalike-audiences",
-  "/api/advertising/roas/audience-segments",
   "/api/advertising/dashboard/attribution",
   "/api/advertising/dashboard/paths",
 ];

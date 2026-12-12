@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { validateGeneratedArtifact } from "../../server/services/generatedArtifactValidation.js";
 import { isAllowedMaxcoreMediaPath } from "../../server/services/maxcoreConnector.js";
 import { beatAudioObservation } from "../../server/services/beatAudioContext.js";
+import * as maxcoreAudioBudget from "../../shared/maxcoreAudioBudget.js";
 
 function fixture(owner: string | null = "actual-admin", status = "done", foreign = false, corrupt = false) {
   // Execute the actual private generation/owner methods without importing the
@@ -33,6 +34,8 @@ function fixture(owner: string | null = "actual-admin", status = "done", foreign
     getMaxcoreOriginOrDefault: () => "http://maxcore.fixture",
     getMaxcoreGenerationKey: () => "private-fixture-channel",
     validateGeneratedArtifact, isAllowedMaxcoreMediaPath, prepareGenerationAwareness: awareness, storageService: { downloadFile }, beatAudioObservation,
+    ...maxcoreAudioBudget,
+    getMaxcoreAudioSampleFrames: async () => 480_000,
     logger: { info: vi.fn(), warn: vi.fn() },
     fetch: async (url: string, init: RequestInit) => {
       calls.push({ url, init });
@@ -65,7 +68,7 @@ describe("Beat Money Loop private audio identity", () => {
     expect(request).toMatchObject({ instrument: "ensemble", format: "wav" });
     expect(request.dedicated_controls).toEqual({
       duration_sec: 10, instrument: "ensemble", arrangement: "structured",
-      sample_rate: 44100, genre: "house", bpm: 128,
+      sample_rate: 44100, genre: "house", bpm: 128, mastering: "streaming",
     });
     expect(request.context).toMatchObject({
       synthesis_scope: "parametric_instrumental", semantic_style_applied: false,

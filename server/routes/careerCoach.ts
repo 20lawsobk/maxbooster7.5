@@ -626,7 +626,7 @@ const CAREER_KNOWLEDGE: Record<
       "paid",
     ],
     response:
-      "For music marketing on a budget, prioritize platforms where your audience already lives. Facebook/Instagram ads with a $5-15/day budget work well for awareness. Always retarget people who've engaged with your profile before — they convert at 3-5x the rate of cold audiences. Use Max Booster's Advertising dashboard to create campaigns and track ROAS. Pair paid ads with organic push on the same day for maximum impact. Video ads under 15 seconds outperform longer formats by 40%.",
+      "For music marketing, prioritize platforms where your audience already lives. Max Booster's Advertising dashboard creates organic promotion and distributes it through your connected social profiles, so there is no ad budget to manage. Always re-engage people who have interacted with your profile before — they respond at a much higher rate than cold audiences. Pair a new release post with a behind-the-scenes follow-up on the same day for maximum impact. Short video posts usually hold attention better than long ones.",
   },
   revenue: {
     keywords: [

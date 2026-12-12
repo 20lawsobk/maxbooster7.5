@@ -29,8 +29,6 @@ const advertisingAutopilotConfigSchema = z.object({
   ageMax: z.number().min(13).max(100).optional(),
   interests: z.array(z.string()).optional(),
   locations: z.array(z.string()).optional(),
-  budgetOptimization: z.boolean().optional(),
-  dailyBudgetLimit: z.number().min(0).optional(),
   viralOptimization: z.boolean().optional(),
   algorithmicTargeting: z.boolean().optional(),
   autoPublish: z.boolean().optional(),
@@ -148,8 +146,6 @@ router.get("/status", requireAuth, async (req, res) => {
         ageMax: 65,
         interests: [],
         locations: [],
-        budgetOptimization: true,
-        dailyBudgetLimit: 0,
         viralOptimization: true,
         algorithmicTargeting: true,
         autoPublish: false,
@@ -346,7 +342,7 @@ router.get("/performance", requireAuth, async (req, res) => {
         measuredImpressions,
         organicReachMultiplier: multiplier,
         note:
-          "Only platform-collected delivery metrics are reported. Cost savings and revenue uplift are unavailable because this organic campaign system does not receive paid-spend or conversion revenue data.",
+          "Only platform-collected delivery metrics are reported. Revenue uplift is unavailable because this organic campaign system does not receive conversion revenue data.",
       },
     });
   } catch (error) {
@@ -372,9 +368,7 @@ router.get("/ai-insights", requireAuth, async (req, res) => {
   try {
     const userId = req.user!.id;
     const insights = (await storage.getAdvertisingInsights?.(userId)) || null;
-    res.json(
-      insights ?? { campaigns: [], totalSpend: 0, totalRevenue: 0, roas: 0 },
-    );
+    res.json(insights ?? { campaigns: [] });
   } catch (error) {
     logger.warn({ err: error }, "Failed to get AI insights:");
     res.status(500).json({ error: "Failed to get AI insights" });
@@ -402,18 +396,6 @@ router.get("/creative-fatigue", requireAuth, async (req, res) => {
   } catch (error) {
     logger.warn({ err: error }, "Failed to get creative fatigue:");
     res.status(500).json({ error: "Failed to get creative fatigue:" });
-  }
-});
-
-// Get bidding strategies - returns empty array when no real data exists
-router.get("/bidding-strategies", requireAuth, async (req, res) => {
-  try {
-    const userId = req.user!.id;
-    const strategies = (await storage.getBiddingStrategies?.(userId)) || [];
-    res.json(strategies);
-  } catch (error) {
-    logger.warn({ err: error }, "Failed to get bidding strategies:");
-    res.status(500).json({ error: "Failed to get bidding strategies:" });
   }
 });
 
@@ -474,90 +456,6 @@ router.get("/creative-variants", requireAuth, async (req, res) => {
   } catch (error) {
     logger.warn({ err: error }, "Failed to get creative variants:");
     res.status(500).json({ error: "Failed to get creative variants:" });
-  }
-});
-
-// Get ROAS campaigns - returns empty array when no real data exists
-router.get("/roas/campaigns", requireAuth, async (req, res) => {
-  try {
-    const userId = req.user!.id;
-    const campaigns = (await storage.getRoasCampaigns?.(userId)) || [];
-    res.json(campaigns);
-  } catch (error) {
-    logger.warn({ err: error }, "Failed to get ROAS campaigns:");
-    res.status(500).json({ error: "Failed to get ROAS campaigns:" });
-  }
-});
-
-// Get ROAS audience segments - returns empty array when no real data exists
-router.get("/roas/audience-segments", requireAuth, async (req, res) => {
-  try {
-    const userId = req.user!.id;
-    const segments = (await storage.getRoasAudienceSegments?.(userId)) || [];
-    res.json(segments);
-  } catch (error) {
-    logger.warn({ err: error }, "Failed to get ROAS audience segments:");
-    res.status(500).json({ error: "Failed to get ROAS audience segments:" });
-  }
-});
-
-// Get ROAS forecast data - returns empty array when no real data exists
-router.get("/roas/forecast", requireAuth, async (req, res) => {
-  try {
-    const userId = req.user!.id;
-    const forecast = (await storage.getRoasForecast?.(userId)) || [];
-    res.json(forecast);
-  } catch (error) {
-    logger.warn({ err: error }, "Failed to get ROAS forecast:");
-    res.status(500).json({ error: "Failed to get ROAS forecast:" });
-  }
-});
-
-// Get budget optimization data - returns empty array when no real data exists
-router.get("/roas/budget-optimization", requireAuth, async (req, res) => {
-  try {
-    const userId = req.user!.id;
-    const data = (await storage.getBudgetOptimization?.(userId)) || [];
-    res.json(data);
-  } catch (error) {
-    logger.warn({ err: error }, "Failed to get budget optimization:");
-    res.status(500).json({ error: "Failed to get budget optimization:" });
-  }
-});
-
-// Get creative fatigue analysis - returns empty array when no real data exists
-router.get("/roas/creative-fatigue-analysis", requireAuth, async (req, res) => {
-  try {
-    const userId = req.user!.id;
-    const data = (await storage.getCreativeFatigueAnalysis?.(userId)) || [];
-    res.json(data);
-  } catch (error) {
-    logger.warn({ err: error }, "Failed to get creative fatigue analysis:");
-    res.status(500).json({ error: "Failed to get creative fatigue analysis:" });
-  }
-});
-
-// Get budget pacing campaigns - returns empty array when no real data exists
-router.get("/budget-pacing/campaigns", requireAuth, async (req, res) => {
-  try {
-    const userId = req.user!.id;
-    const campaigns = (await storage.getBudgetPacingCampaigns?.(userId)) || [];
-    res.json(campaigns);
-  } catch (error) {
-    logger.warn({ err: error }, "Failed to get budget pacing campaigns:");
-    res.status(500).json({ error: "Failed to get budget pacing campaigns:" });
-  }
-});
-
-// Get budget pacing history - returns empty array when no real data exists
-router.get("/budget-pacing/history", requireAuth, async (req, res) => {
-  try {
-    const userId = req.user!.id;
-    const history = (await storage.getBudgetPacingHistory?.(userId)) || [];
-    res.json(history);
-  } catch (error) {
-    logger.warn({ err: error }, "Failed to get budget pacing history:");
-    res.status(500).json({ error: "Failed to get budget pacing history:" });
   }
 });
 

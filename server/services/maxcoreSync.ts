@@ -45,6 +45,12 @@ const SYNC_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
 const HEALTH_TIMEOUT = 6_000;
 const INFER_TIMEOUT = 10_000;
 
+// Pending training feedback is replayed in bounded batches. A failed entry
+// stays at the head of the queue so the next cycle retries it in order.
+const TRAINING_FEEDBACK_QUEUE = "mbs:training:feedback";
+const TRAINING_FEEDBACK_REPLAY_BATCH = 25;
+const TRAINING_FEEDBACK_REPLAY_INTERVAL_MS = 5 * 60 * 1000;
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
 // ─────────────────────────────────────────────────────────────────────────────
@@ -270,6 +276,16 @@ async function syncWeightsFromMaxCore(): Promise<void> {
 // 3. Training feedback push
 // ─────────────────────────────────────────────────────────────────────────────
 
+export type TrainingMediaModality = "image" | "audio" | "video";
+
+export interface TrainingMediaFeedback {
+  modality: TrainingMediaModality;
+  engagement_rate: number;
+  asset_id?: string;
+  script_id?: string;
+  style_tags?: string[];
+}
+
 export interface TrainingFeedbackPayload {
   user_id: string;
   feedback_id?: string;
@@ -282,6 +298,9 @@ export interface TrainingFeedbackPayload {
   media_type: string;
   curriculum_hint: string;
   dispatched_at: string;
+  modality?: "text" | TrainingMediaModality;
+  primary?: boolean;
+  media?: TrainingMediaFeedback[];
 }
 
 function trainingFeedbackAcknowledged(value: unknown, userId: string): boolean {
@@ -293,20 +312,94 @@ function trainingFeedbackAcknowledged(value: unknown, userId: string): boolean {
   );
 }
 
-/**
- * Push a measured positive outcome to MaxCore. PDIM is a pending queue only
- * when MaxCore does not acknowledge storage; queue acceptance is not training.
- */
-export async function pushTrainingFeedback(
-  payload: TrainingFeedbackPayload,
-): Promise<void> {
-  if (typeof payload.user_id !== "string" || payload.user_id.trim() === "") {
-    throw new Error("MaxCore training feedback requires an owner user_id");
-  }
-  const enriched = { ...payload, source_node: "maxbooster", version: "1.0" };
-  let curriculumRecorded = false;
+const TRAINING_MEDIA_MODALITIES = new Set<TrainingMediaModality>([
+  "image",
+  "audio",
+  "video",
+]);
+const TRAINING_FEEDBACK_MODALITIES = new Set([
+  "text",
+  "image",
+  "audio",
+  "video",
+]);
 
-  // HTTP push to training peer (with auth)
+function boundedText(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const text = value.trim().slice(0, 128);
+  return text || undefined;
+}
+
+/** A measured rate must be a real number. Never coerce null or "" to 0. */
+function measuredRate(value: unknown, label: string): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new Error(`${label} must be a measured number in 0..10000`);
+  }
+  if (value < 0 || value > 10_000) {
+    throw new Error(`${label} must be in 0..10000`);
+  }
+  return value;
+}
+
+/** Validate media paths before transport, so a bad row cannot half-save. */
+function normalizeTrainingMedia(value: unknown): TrainingMediaFeedback[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > 3) {
+    throw new Error(
+      "MaxCore training feedback media must be an array of at most 3 entries",
+    );
+  }
+  return value.map((entry) => {
+    if (!isRecord(entry)) {
+      throw new Error("Each MaxCore media feedback entry must be an object");
+    }
+    const modality = String(entry.modality ?? "") as TrainingMediaModality;
+    if (!TRAINING_MEDIA_MODALITIES.has(modality)) {
+      throw new Error(
+        "MaxCore media feedback modality must be image, audio, or video",
+      );
+    }
+    const engagementRate = measuredRate(
+      entry.engagement_rate,
+      "MaxCore media feedback engagement_rate",
+    );
+    const styleTags = Array.isArray(entry.style_tags)
+      ? entry.style_tags
+          .filter((tag): tag is string => typeof tag === "string")
+          .map((tag) => tag.trim().slice(0, 64))
+          .filter(Boolean)
+          .slice(0, 12)
+      : [];
+    const assetId = boundedText(entry.asset_id);
+    const scriptId = boundedText(entry.script_id);
+    return {
+      modality,
+      engagement_rate: engagementRate,
+      ...(assetId ? { asset_id: assetId } : {}),
+      ...(scriptId ? { script_id: scriptId } : {}),
+      ...(styleTags.length ? { style_tags: styleTags } : {}),
+    };
+  });
+}
+
+function isTrainingFeedbackPayload(
+  value: unknown,
+): value is TrainingFeedbackPayload {
+  return (
+    isRecord(value) &&
+    typeof value.user_id === "string" &&
+    value.user_id.trim() !== ""
+  );
+}
+
+/**
+ * Send one enriched feedback payload to MaxCore and report whether the owner
+ * curriculum acknowledged storage. Delivery never queues; the caller decides.
+ */
+async function deliverTrainingFeedback(
+  enriched: TrainingFeedbackPayload,
+  ownerId: string,
+): Promise<boolean> {
   const peerIsPdim = PEER_NODE?.startsWith("pdim://");
   if (PEER_NODE && MBS_KEY && !peerIsPdim) {
     try {
@@ -324,26 +417,28 @@ export async function pushTrainingFeedback(
         : null;
       if (
         r?.ok &&
-        trainingFeedbackAcknowledged(acknowledgement, payload.user_id)
+        trainingFeedbackAcknowledged(acknowledgement, ownerId)
       ) {
-        curriculumRecorded = true;
+        const rate =
+          typeof enriched.engagement_rate === "number"
+            ? enriched.engagement_rate
+            : 0;
         logger.info(
-          `[MaxCoreSync] Training feedback sent — ${payload?.platform} ` +
-            `${payload?.content_type} at ${payload?.engagement_rate.toFixed(2)}% engagement`,
+          `[MaxCoreSync] Training feedback sent — ${enriched.platform} ` +
+            `${enriched.content_type} at ${rate.toFixed(2)}% engagement`,
         );
-      } else {
-        logger.warn(
-          `[MaxCoreSync] Local MaxCore did not confirm owner curriculum storage (HTTP ${r?.status ?? "unavailable"}) — queuing to PDIM`,
-        );
+        return true;
       }
+      logger.warn(
+        `[MaxCoreSync] Local MaxCore did not confirm owner curriculum storage (HTTP ${r?.status ?? "unavailable"})`,
+      );
     } catch {
-      logger.warn("[MaxCoreSync] Local MaxCore training route unavailable — queuing to PDIM");
+      logger.warn("[MaxCoreSync] Local MaxCore training route unavailable");
     }
   }
 
   // The local generation and training routes share one MaxCore origin.
   if (
-    !curriculumRecorded &&
     AI_SERVER_URL &&
     AI_SERVER_KEY &&
     AI_SERVER_URL !== PEER_NODE
@@ -353,26 +448,123 @@ export async function pushTrainingFeedback(
       body: enriched,
       timeout: 3_000,
     });
-    if (trainingFeedbackAcknowledged(result.data, payload.user_id)) {
-      curriculumRecorded = true;
-    } else {
-      logger.warn(
-        `[MaxCoreSync] Inference server did not confirm owner curriculum storage (HTTP ${result.status ?? "unavailable"})`,
-      );
+    if (trainingFeedbackAcknowledged(result.data, ownerId)) {
+      return true;
     }
+    logger.warn(
+      `[MaxCoreSync] Inference server did not confirm owner curriculum storage (HTTP ${result.status ?? "unavailable"})`,
+    );
   }
 
-  if (curriculumRecorded) return;
+  return false;
+}
+
+/**
+ * Push a measured positive outcome to MaxCore. PDIM is a pending queue only
+ * when MaxCore does not acknowledge storage; queue acceptance is not training.
+ */
+export async function pushTrainingFeedback(
+  payload: TrainingFeedbackPayload,
+): Promise<void> {
+  if (typeof payload.user_id !== "string" || payload.user_id.trim() === "") {
+    throw new Error("MaxCore training feedback requires an owner user_id");
+  }
+  const media = normalizeTrainingMedia(payload.media);
+  if (payload.primary === false && media.length === 0) {
+    throw new Error(
+      "MaxCore media feedback requires at least one media entry when primary is false",
+    );
+  }
+  const modality = String(payload.modality ?? "text");
+  if (!TRAINING_FEEDBACK_MODALITIES.has(modality)) {
+    throw new Error(
+      "MaxCore training feedback modality must be text, image, audio, or video",
+    );
+  }
+  measuredRate(payload.engagement_rate, "MaxCore training feedback engagement_rate");
+  const enriched: TrainingFeedbackPayload = {
+    ...payload,
+    modality: modality as TrainingFeedbackPayload["modality"],
+    ...(payload.primary === false ? { primary: false } : {}),
+    ...(media.length ? { media } : {}),
+    source_node: "maxbooster",
+    version: "1.0",
+  } as TrainingFeedbackPayload & { source_node: string; version: string };
+  if (await deliverTrainingFeedback(enriched, payload.user_id)) return;
 
   const queuedForPendingDelivery = await pdimRpush(
-    "mbs:training:feedback",
-    enriched,
+    TRAINING_FEEDBACK_QUEUE,
+    { ...enriched },
   );
   throw new Error(
     queuedForPendingDelivery
       ? "MaxCore did not acknowledge curriculum storage; feedback remains pending in PDIM"
       : "MaxCore training feedback is unavailable and no PDIM pending queue accepted the event",
   );
+}
+
+let _replayInFlight: Promise<number> | null = null;
+
+/**
+ * Retry pending feedback in order. Entries are removed only after MaxCore
+ * acknowledges owner curriculum storage. The first failed entry stops the
+ * batch so later entries keep their order and are not skipped.
+ */
+export async function replayPendingTrainingFeedback(): Promise<number> {
+  if (!isPdimConfigured()) return 0;
+  if (_replayInFlight) return _replayInFlight;
+
+  const replay = (async (): Promise<number> => {
+    let replayed = 0;
+    try {
+      const client = getPdimClient();
+      const entries = await client.lrange(
+        TRAINING_FEEDBACK_QUEUE,
+        0,
+        TRAINING_FEEDBACK_REPLAY_BATCH - 1,
+      );
+      for (const raw of entries) {
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(raw);
+        } catch {
+          logger.warn(
+            "[MaxCoreSync] Pending training feedback is not valid JSON — leaving it at the head of the queue",
+          );
+          break;
+        }
+        if (!isTrainingFeedbackPayload(parsed)) {
+          logger.warn(
+            "[MaxCoreSync] Pending training feedback has no owner — leaving it at the head of the queue",
+          );
+          break;
+        }
+        const delivered = await deliverTrainingFeedback(
+          parsed,
+          parsed.user_id,
+        );
+        if (!delivered) break;
+        await client.lrem(TRAINING_FEEDBACK_QUEUE, 1, raw);
+        replayed += 1;
+      }
+      if (replayed > 0) {
+        logger.info(
+          `[MaxCoreSync] Replayed ${replayed} pending training feedback entr${replayed === 1 ? "y" : "ies"}`,
+        );
+      }
+      return replayed;
+    } catch (err) {
+      logger.warn(
+        { err: err instanceof Error ? err?.message : String(err) },
+        "[MaxCoreSync] Pending training feedback replay failed:",
+      );
+      return replayed;
+    } finally {
+      _replayInFlight = null;
+    }
+  })();
+  _replayInFlight = replay;
+  return replay;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -394,6 +586,7 @@ export async function syncWeightsNow(): Promise<number> {
 
 let _syncTimer: NodeJS.Timeout | null = null;
 let _initialSyncTimer: NodeJS.Timeout | null = null;
+let _replayTimer: NodeJS.Timeout | null = null;
 
 export async function initMaxCoreSync(): Promise<void> {
   // 1. Health probe (non-blocking — don't hold up server startup)
@@ -406,10 +599,17 @@ export async function initMaxCoreSync(): Promise<void> {
   //    that binds within seconds of boot; no remote wake-up window applies.
   _initialSyncTimer = setTimeout(() => {
     _initialSyncTimer = null;
-    syncWeightsFromMaxCore().catch((err) =>
-      logger.warn({ err: err instanceof Error ? err?.message : String(err) }, "[MaxCoreSync] Initial weight sync error:",
-      ),
-    );
+    syncWeightsFromMaxCore()
+      .catch((err) =>
+        logger.warn({ err: err instanceof Error ? err?.message : String(err) }, "[MaxCoreSync] Initial weight sync error:",
+        ),
+      )
+      .finally(() => {
+        replayPendingTrainingFeedback().catch((err) =>
+          logger.warn({ err: err instanceof Error ? err?.message : String(err) }, "[MaxCoreSync] Initial feedback replay error:",
+          ),
+        );
+      });
   }, 15_000);
   // Background maintenance must never hold the process open during shutdown.
   _initialSyncTimer.unref();
@@ -422,6 +622,16 @@ export async function initMaxCoreSync(): Promise<void> {
     );
   }, SYNC_INTERVAL_MS);
   _syncTimer.unref();
+
+  // 4. Pending feedback replay — retry entries that MaxCore did not
+  //    acknowledge, in order, without duplicating stored signals.
+  _replayTimer = setInterval(() => {
+    replayPendingTrainingFeedback().catch((err) =>
+      logger.warn({ err: err instanceof Error ? err?.message : String(err) }, "[MaxCoreSync] Periodic feedback replay error:",
+      ),
+    );
+  }, TRAINING_FEEDBACK_REPLAY_INTERVAL_MS);
+  _replayTimer.unref();
 
   logger.info(
     "[MaxCoreSync] Initialized — health probe running, authoritative state refresh scheduled every 10 min",
@@ -436,5 +646,9 @@ export function stopMaxCoreSync(): void {
   if (_initialSyncTimer) {
     clearTimeout(_initialSyncTimer);
     _initialSyncTimer = null;
+  }
+  if (_replayTimer) {
+    clearInterval(_replayTimer);
+    _replayTimer = null;
   }
 }

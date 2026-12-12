@@ -950,7 +950,7 @@ export function AttributionDashboard() {
                     +15% Display
                   </p>
                   <p className="text-sm text-muted-foreground mt-1">
-                    Increase display budget to boost assisted conversions
+                    Post more display content to boost assisted conversions
                   </p>
                 </div>
               </div>

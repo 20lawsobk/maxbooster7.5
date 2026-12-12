@@ -14,6 +14,7 @@
  *  - stop the child cleanly on shutdown
  */
 import { spawn, type ChildProcess } from "node:child_process";
+import { createRequire } from "node:module";
 import path from "node:path";
 import fs from "node:fs";
 import os from "node:os";
@@ -433,6 +434,32 @@ async function spawnChild(): Promise<void> {
   const production = process.env.NODE_ENV === "production";
   const productionEntry = path.join(API_SERVER_DIR, "dist", "index.mjs");
   const packagedPython = path.resolve(process.cwd(), "python_runtime", "bin", "python3");
+  // MaxCore's Python renderer shells out to `ffmpeg` by name. The host image
+  // does not guarantee one, and a deployment started without the bundled
+  // binary directory on PATH failed every audio render with ENOENT. Append the
+  // resolved ffmpeg-static directory to the child PATH so the subsystem owns
+  // its media dependency instead of inheriting an operator's shell setup.
+  const mediaBinPaths: string[] = [];
+  const requireFromSupervisor = createRequire(import.meta.url);
+  try {
+    const resolved = requireFromSupervisor("ffmpeg-static");
+    const ffmpegPath = typeof resolved === "string" ? resolved : resolved?.default;
+    if (ffmpegPath && fs.existsSync(ffmpegPath)) {
+      mediaBinPaths.push(path.dirname(ffmpegPath));
+    }
+  } catch {
+    /* ffmpeg may still come from PATH */
+  }
+  try {
+    const resolved = requireFromSupervisor("ffprobe-static");
+    const ffprobePath =
+      typeof resolved === "string" ? resolved : resolved?.path;
+    if (ffprobePath && fs.existsSync(ffprobePath)) {
+      mediaBinPaths.push(path.dirname(ffprobePath));
+    }
+  } catch {
+    /* ffprobe may still come from PATH */
+  }
   if (production && !fs.existsSync(productionEntry)) {
     throw new Error("MaxCore production bundle is missing; run npm run build before starting");
   }
@@ -463,6 +490,13 @@ async function spawnChild(): Promise<void> {
         // Resolved at spawn time: a runtime restored after boot still gets its
         // CA bundle (no-op when SSL_CERT_FILE is already set).
         ...pythonTrustStoreEnv(),
+        ...(mediaBinPaths.length > 0
+          ? {
+              PATH: `${mediaBinPaths.join(path.delimiter)}${path.delimiter}${
+                process.env.PATH ?? ""
+              }`,
+            }
+          : {}),
         PORT: String(port),
         // MODEL_API_PORT set ⇒ this instance is the Python owner (see the
         // imported python-server.ts PYTHON_SPAWN_DISABLED logic).

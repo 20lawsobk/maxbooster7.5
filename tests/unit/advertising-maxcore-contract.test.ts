@@ -10,11 +10,30 @@ import {
 } from "../../server/routes/advertising.js";
 
 describe("advertising MaxCore contracts", () => {
-  it("sends optimization scoring to the API optimize contract", () => {
-    const campaign = { id: "owned-campaign", platform: "instagram" };
-    expect(buildAdOptimizationRequest(campaign)).toEqual({
-      action: "score",
-      campaign,
+  it("sends one owned campaign to the first-party optimize contract", () => {
+    expect(
+      buildAdOptimizationRequest("user-1", {
+        campaignId: "owned-campaign",
+        name: "Night Drive",
+        platform: "instagram",
+        impressions: 1200,
+        engagements: 80,
+        clicks: 40,
+        conversions: 3,
+      }),
+    ).toEqual({
+      user_id: "user-1",
+      platform: "instagram",
+      campaigns: [
+        {
+          run_id: "owned-campaign",
+          impressions: 1200,
+          engagements: 80,
+          clicks: 40,
+          conversions: 3,
+          product: "Night Drive",
+        },
+      ],
     });
   });
 

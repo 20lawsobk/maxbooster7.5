@@ -14,7 +14,6 @@ export {
   generatePlannerDirect,
   predictEngagementDirect,
   getAdsAutopilotDirect,
-  getAdsAudienceDirect,
   generateSocialDirect,
   generateAdsDirect,
 } from "./maxcoreGenerationService.js";

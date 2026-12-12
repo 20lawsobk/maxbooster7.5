@@ -23,6 +23,9 @@ class LiveModelUnavailable(RuntimeError):
 class LiveServingModel:
     def __init__(self):
         self._active = None
+        # An operational model is trained and served without a release claim.
+        # It never satisfies model_loaded/trained_checkpoint_loaded.
+        self._operational = None
         self._pinned = ContextVar("live_serving_release", default=None)
 
     def install(self, adapter, status):
@@ -32,16 +35,41 @@ class LiveServingModel:
             raise ValueError("Live serving requires a verified certified or reviewed adapter")
         self._active = (adapter, dict(status))
 
+    def install_operational(self, adapter, status):
+        """Serve a locally trained model without asserting a certified release."""
+        if (getattr(adapter, "runtime_only", True)
+                or getattr(adapter, "operational_only", False) is not True
+                or not status.get("checkpoint_sha256")):
+            raise ValueError("Operational serving requires a fast-model adapter")
+        self._operational = (adapter, {**status, "operational_model": True,
+                                       "trained_checkpoint_loaded": False})
+
     def clear(self):
-        """Stop serving a release whose current selection evidence is invalid."""
+        """Stop serving every adapter; used when the model is withdrawn."""
         self._active = None
+        self._operational = None
+
+    def clear_certified(self):
+        """Drop a release whose evidence became invalid; keep operational serving."""
+        self._active = None
+
+    def clear_operational(self):
+        self._operational = None
+
+    @property
+    def certified_available(self):
+        return self._active is not None
+
+    @property
+    def operational_available(self):
+        return self._operational is not None
 
     @property
     def available(self):
-        return self._active is not None
+        return self._active is not None or self._operational is not None
 
     def status(self):
-        selected = self._pinned.get() or self._active
+        selected = self._pinned.get() or self._active or self._operational
         return dict(selected[1]) if selected else {
             "requested": "live-awareness", "active": None,
             "candidate_quality": "awaiting_operational_public_live_candidate",
@@ -53,7 +81,7 @@ class LiveServingModel:
 
     @contextmanager
     def pin(self, checkpoint=None):
-        selected = self._pinned.get() or self._active
+        selected = self._pinned.get() or self._active or self._operational
         if selected is None:
             raise LiveModelUnavailable("No operationally capable certified public live-awareness candidate is selected")
         if checkpoint and checkpoint != selected[1]["checkpoint_sha256"]:
@@ -65,7 +93,7 @@ class LiveServingModel:
             self._pinned.reset(token)
 
     def __getattr__(self, name):
-        selected = self._pinned.get() or self._active
+        selected = self._pinned.get() or self._active or self._operational
         if selected is None:
             raise LiveModelUnavailable("No operationally capable certified public live-awareness candidate is selected")
         return getattr(selected[0], name)
@@ -236,7 +264,7 @@ class LiveLearningLoop:
                 selection = auto_select()
                 self._status = {**self._status, "selection": selection}
                 if selection.get("selected_candidate_invalid") is True:
-                    self.model.clear()
+                    self.model.clear_certified()
                 reviewed_training = (
                     selection.get("eligibility_policy") == "signed-review-v1"
                     and selection.get("trained_checkpoint_loaded") is True
@@ -255,7 +283,7 @@ class LiveLearningLoop:
                     selected_checkpoint = selection.get("checkpoint_sha256")
                     release_mode = "live-or-trained" if reviewed_training else "live-awareness"
                 if (
-                    self.model.available
+                    self.model.certified_available
                     and not selected_checkpoint
                     and selection.get("state") not in {
                         "disabled", "another_selector_running",
@@ -266,7 +294,7 @@ class LiveLearningLoop:
                         "selected_candidate_invalid": True,
                     }
                     self._status = {**self._status, "selection": selection}
-                    self.model.clear()
+                    self.model.clear_certified()
                 if not selected_checkpoint:
                     # A historical context pointer is never a peak release.
                     load_release = False
@@ -290,8 +318,8 @@ class LiveLearningLoop:
                 self._status = {
                     **self._status,
                     "serving": (
-                        "blocked_release" if invalid_selected else
                         "active" if self.model.available else
+                        "blocked_release" if invalid_selected else
                         "waiting_for_candidate"
                     ),
                     "release_error": "SelectedCandidateInvalid" if invalid_selected else None,

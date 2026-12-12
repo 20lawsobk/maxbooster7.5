@@ -1624,7 +1624,7 @@ class ContentQualityPipeline {
   }
 
   /**
-   * Generate content using Advanced Social AI (GPT-5.2 Level)
+   * Generate content using Advanced Social AI (deterministic, music-industry tuned)
    * Provides deep semantic understanding, viral pattern analysis,
    * and multi-dimensional content scoring
    */

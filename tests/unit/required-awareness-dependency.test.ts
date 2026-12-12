@@ -11,6 +11,8 @@ vi.mock("../../server/logger.js", () => ({
 vi.mock("../../server/config/index.js", () => ({ config: { maxcoreGenerationKey: "owned-awareness-key" } }));
 vi.mock("../../server/services/maxcoreConnector.js", () => ({
   getMaxcoreOrigin: () => "https://owned-awareness.example.test",
+  getMaxcoreOriginOrDefault: () => "https://owned-awareness.example.test",
+  getMaxcoreGenerationKey: () => "owned-awareness-key",
   getMaxcoreGenerationHeaders: () => ({ Authorization: "Bearer owned-awareness-key" }),
   getMaxcoreAdminHeaders: () => ({}),
 }));
@@ -101,8 +103,12 @@ describe("required generation awareness is a fixed internal dependency", () => {
       const { MaxCoreAIClient, state } = await client(fetchMock);
       const body = { topic: "owned brief", awareness: { direction: "caller only" } }, original = structuredClone(body);
       expect(await MaxCoreAIClient[method](endpoint, body, "owned-user")).toEqual(output);
-      expect(body).toEqual(original); expect(fetchMock).toHaveBeenCalledTimes(2);
-      expect(JSON.parse(fetchMock.mock.calls[1][1].body).awareness).toEqual({ ...receipt, caller_context: original.awareness });
+      expect(body).toEqual(original);
+      const urls = fetchMock.mock.calls.map(([url]) => String(url));
+      expect(urls.filter(url => url.endsWith("/api/awareness/unified/context"))).toHaveLength(1);
+      expect(urls.filter(url => url.endsWith(endpoint))).toHaveLength(1);
+      const generationCall = fetchMock.mock.calls.find(([url]) => String(url).endsWith(endpoint));
+      expect(JSON.parse(generationCall![1].body).awareness).toEqual({ ...receipt, caller_context: original.awareness });
       expect(state._inFlight).toBe(0); expect(state._cbProbing).toBe(false);
     });
   }

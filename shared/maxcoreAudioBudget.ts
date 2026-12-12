@@ -18,12 +18,33 @@ export const CHART_TOPPER_TARGET_DURATION_SECONDS = 180;
 /** Release-ready mastering requested for every chart-topper beat. */
 export const CHART_TOPPER_MASTERING = "streaming" as const;
 
+/** Read `renderers.audio.max_sample_frames` from a capability payload. */
+export function readAudioFrameLimit(payload: unknown): number | null {
+  if (!payload || typeof payload !== "object") return null;
+  const renderers = (payload as { renderers?: unknown }).renderers;
+  if (!renderers || typeof renderers !== "object") return null;
+  const audio = (renderers as { audio?: unknown }).audio;
+  if (!audio || typeof audio !== "object") return null;
+  const frames = (audio as { max_sample_frames?: unknown }).max_sample_frames;
+  return typeof frames === "number" && Number.isFinite(frames) && frames > 0
+    ? Math.floor(frames)
+    : null;
+}
+
 /** Largest whole second that fits the budget at this sample rate. */
 export function maxAudioDurationSeconds(
   sampleRate = DEFAULT_BEAT_AUDIO_SAMPLE_RATE,
+  maxFrames = MAX_AUDIO_SAMPLE_FRAMES,
 ): number {
-  if (!Number.isFinite(sampleRate) || sampleRate <= 0) return 0;
-  return Math.floor(MAX_AUDIO_SAMPLE_FRAMES / sampleRate);
+  if (
+    !Number.isFinite(sampleRate) ||
+    sampleRate <= 0 ||
+    !Number.isFinite(maxFrames) ||
+    maxFrames <= 0
+  ) {
+    return 0;
+  }
+  return Math.floor(maxFrames / sampleRate);
 }
 
 /** Total sample frames for a request, or Infinity for invalid input. */
@@ -49,8 +70,9 @@ export function audioSampleFrames(
 export function clampBeatDurationSeconds(
   requested: number,
   sampleRate = DEFAULT_BEAT_AUDIO_SAMPLE_RATE,
+  maxFrames = MAX_AUDIO_SAMPLE_FRAMES,
 ): number {
-  const max = maxAudioDurationSeconds(sampleRate);
+  const max = maxAudioDurationSeconds(sampleRate, maxFrames);
   const value = Number.isFinite(requested) ? requested : max;
   return Math.min(max, Math.max(10, value));
 }

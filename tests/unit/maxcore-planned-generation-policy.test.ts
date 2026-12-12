@@ -101,7 +101,12 @@ describe("planned route inventory is exact and complete", () => {
   it("joins actual Python decorator AST and imported API forwarding targets without missing a planned contract", () => {
     expect(declarations.length).toBe(names.size);
     expect(new Set(planned.map(row => row.path)).size).toBe(planned.length);
-    expect(Object.keys(PLANNED_GENERATION_DEADLINES).sort()).toEqual([...plannedPaths].sort());
+    // Every planned Python path needs an explicit budget. Public aliases are
+    // allowed only when they are deliberately listed here.
+    const publicAliases = new Set(["/api/optimize/ad"]);
+    expect([...plannedPaths].filter(path => !Object.hasOwn(PLANNED_GENERATION_DEADLINES, path))).toEqual([]);
+    expect(Object.keys(PLANNED_GENERATION_DEADLINES).filter(path => !plannedPaths.has(path)).sort())
+      .toEqual([...publicAliases].sort());
     expect(joined.length).toBeGreaterThan(20);
     for (const row of joined) expect(plannedGenerationDeadlineMs(row.target)).toBeGreaterThan(0);
     // Public spellings intentionally map to existing Python handlers; do not

@@ -657,7 +657,6 @@ router.get("/:type/:id", requireAuth, async (req, res) => {
         name: campaign.name,
         status: campaign.status,
         platform: campaign.platform,
-        budget: campaign.budget,
         performance: campaign.performance,
         targetAudience: campaign.targetAudience,
         startDate: campaign.startDate,

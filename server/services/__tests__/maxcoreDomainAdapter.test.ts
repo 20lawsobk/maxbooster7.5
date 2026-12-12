@@ -87,7 +87,7 @@ describe("MaxCore domain adapter contracts", () => {
         userId: "u2",
         platform: "meta",
         product: "Single",
-        budgetDaily: 25,
+        connectedPlatforms: ["instagram", "facebook"],
         intent: "pre-save",
         direction: "understated",
         context: { campaignId: "c1" },
@@ -96,7 +96,11 @@ describe("MaxCore domain adapter contracts", () => {
       transport,
     );
     expect(sentPath).toBe("/api/platform/ads/generate");
-    expect(sentBody).toMatchObject({ user_id: "u2", budget_daily: 25 });
+    expect(sentBody).toMatchObject({
+      user_id: "u2",
+      connected_platforms: ["instagram", "facebook"],
+    });
+    expect(sentBody.budget_daily).toBeUndefined();
     expect(sentBody).toMatchObject({
       intent: "pre-save",
       direction: "understated",
@@ -131,7 +135,6 @@ describe("MaxCore domain adapter contracts", () => {
         product: "single release",
         adType: "text",
         numCreatives: 5,
-        replicatePeak: false,
         varySubtypes: false,
         targetSubtypes: ["text"],
         instruction:
@@ -156,7 +159,6 @@ describe("MaxCore domain adapter contracts", () => {
     expect(sentBody).toMatchObject({
       ad_type: "text",
       num_creatives: 5,
-      replicate_peak: false,
       vary_subtypes: false,
       target_subtypes: ["text"],
     });

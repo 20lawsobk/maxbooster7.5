@@ -577,7 +577,7 @@ export class AutonomousAutopilot extends EventEmitter {
 
   // Autonomous Content Generation routed through MaxCore via Advanced Social AI.
   // Matches autopilot-engine's pipeline so both code paths produce the same
-  // GPT-5.2 level, viral-scored, music-industry-tuned output and share the
+  // deterministic, music-industry-tuned output and share the
   // same engagement-driven feedback loop.
   private async autonomousContentGeneration(params: {
     platform: string;

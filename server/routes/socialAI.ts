@@ -508,12 +508,11 @@ router.post(
   async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user!.id;
-      const { objective, budget, duration } = req.body;
+      const { objective, duration } = req.body;
 
       const recommendations =
         await socialStrategyAIService.getCampaignRecommendations(userId, {
           objective,
-          budget,
           duration,
         });
 

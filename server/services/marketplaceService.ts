@@ -9,6 +9,7 @@ import { randomUUID } from "crypto";
 
 import { createStripeClient, getStripeSecretKey } from "../lib/stripeClient";
 import {
+  adTouchpoints,
   listingLicenseTiers,
   listings,
   notifications as _notifications,
@@ -18,10 +19,11 @@ import {
   revenueEvents,
   type ListingLicenseTier,
 } from "@shared/schema";
-import { and as _and, eq, inArray, sql } from "drizzle-orm";
+import { and as _and, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { activeTierUnitCents } from "@shared/marketplaceLicenses";
 import { instantPayoutService } from "./instantPayoutService";
 import { notificationService } from "./notificationService.js";
+import { advertisingAttributionService } from "./advertisingAttributionService.js";
 import { logger } from "../logger.js";
 import { getBaseUrl } from "../config/defaults.js";
 
@@ -472,6 +474,60 @@ export class MarketplaceService {
    * its listing has this service's provenance marker. The service revalidates
    * the order, settlement source, and listing before changing cycle state.
    */
+  /**
+   * Attribute a completed order to the buyer's last measured ad click. The
+   * click already carried the advertiser's campaign and creative, so no
+   * third-party attribution service is involved. Measurement failure must
+   * never fail a real sale.
+   */
+  private async _recordAdConversion(
+    orderId: string,
+    orderRow: Record<string, any>,
+  ): Promise<void> {
+    try {
+      const buyerId =
+        typeof orderRow.userId === "string" ? orderRow.userId : null;
+      if (!buyerId) return;
+      const visitorId = `u:${buyerId}`.slice(0, 64);
+      const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      const [click] = await db
+        .select({
+          userId: adTouchpoints.userId,
+          campaignId: adTouchpoints.campaignId,
+          creativeId: adTouchpoints.creativeId,
+          platform: adTouchpoints.platform,
+        })
+        .from(adTouchpoints)
+        .where(
+          _and(
+            eq(adTouchpoints.visitorId, visitorId),
+            eq(adTouchpoints.kind, "click"),
+            gte(adTouchpoints.occurredAt, since),
+          ),
+        )
+        .orderBy(desc(adTouchpoints.occurredAt))
+        .limit(1);
+      if (!click?.campaignId || !click?.creativeId) return;
+      const value = Math.max(0, Number(orderRow.amount ?? 0) || 0);
+      await advertisingAttributionService.recordTouchpoint({
+        userId: click.userId,
+        campaignId: click.campaignId,
+        creativeId: click.creativeId,
+        platform: click.platform,
+        kind: "conversion",
+        visitorId,
+        dedupeKey: `order:${orderId}`.slice(0, 128),
+        value,
+        metadata: { orderId, source: "marketplace_order" },
+      });
+    } catch (error) {
+      logger.warn(
+        { err: error, orderId },
+        "[Marketplace] First-party ad conversion could not be recorded",
+      );
+    }
+  }
+
   private async _recordBeatMoneyLoopSale(
     orderId: string,
     orderRow: Record<string, any>,
@@ -603,6 +659,7 @@ export class MarketplaceService {
           `[Marketplace] processPayment: order ${orderId} already completed — reconciling notifications (idempotent replay)`,
         );
         await this._recordBeatMoneyLoopSale(orderId, dbOrder);
+        await this._recordAdConversion(orderId, dbOrder);
         await this._deliverSaleNotifications(orderId, dbOrder);
         return toServiceOrder(dbOrder);
       }
@@ -699,6 +756,7 @@ export class MarketplaceService {
       if(!updatedDBOrder) throw new Error("Settled order disappeared");
 
       await this._recordBeatMoneyLoopSale(orderId, updatedDBOrder);
+      await this._recordAdConversion(orderId, updatedDBOrder);
 
       // Notifications are handled by _deliverSaleNotifications — non-fatal.
       await this._deliverSaleNotifications(orderId, updatedDBOrder);

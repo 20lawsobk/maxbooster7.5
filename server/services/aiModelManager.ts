@@ -34,10 +34,7 @@ interface AdsGenerateResponse {
     source?: string;
   }>;
   targeting?: Record<string, unknown>;
-  budget_split?: Array<Record<string, unknown>> | null;
-  peak_replication?: {
-    avg_roas_of_peaks?: number | null;
-  };
+  delivery?: Record<string, unknown>;
 }
 
 async function maxCoreGet<T>(path: string): Promise<T> {
@@ -229,14 +226,9 @@ class MaxCoreAdvertisingAutopilot {
       content: creative.body ?? creative.hook ?? "",
       creatives: [creative],
       targetAudience: response.targeting ?? null,
-      suggestedBudget:
-        response.budget_split?.find((item) => item.variant === index + 1)
-          ?.daily_budget ?? null,
+      delivery: response.delivery ?? null,
       expectedReach: null,
       expectedEngagement: null,
-      predictedROI: null,
-      historicalPeakAvgRoas:
-        response.peak_replication?.avg_roas_of_peaks ?? null,
       confidence: null,
       platformOptimizations: creative.creative_brief ?? {},
     }));

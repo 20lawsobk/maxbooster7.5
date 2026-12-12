@@ -3,7 +3,10 @@ import { randomUUID } from "crypto";
 import { platformAPI } from "./platform-apis.js";
 import { logger } from "./logger.js";
 import { advancedSocialAIService } from "./services/advancedSocialAIService.js";
-import { autopilotLearningService } from "./services/autopilotLearningService.js";
+import {
+  autopilotLearningService,
+  type MediaPerformance,
+} from "./services/autopilotLearningService.js";
 import { evolutionRegistry } from "./services/evolutionRegistry.js";
 import { evolutionConsumers } from "./services/evolutionConsumers.js";
 import {
@@ -17,6 +20,41 @@ import {
   attachKnowledgeContext,
   autopilotKnowledgeBaseService,
 } from "./services/autopilotKnowledgeBaseService.js";
+
+/**
+ * Build one measured media row from a publish context. A row needs a
+ * supported image/audio/video type, a real asset reference, a finite rate,
+ * and at least one exposure counter. Zero-counter publishes are not measured
+ * outcomes and must not enter the curriculum as media results.
+ */
+export function measuredMediaEntry(input: {
+  mediaType?: unknown;
+  mediaUrl?: unknown;
+  engagementRate?: unknown;
+  impressions?: unknown;
+  reach?: unknown;
+}): MediaPerformance[] | undefined {
+  const modality =
+    typeof input.mediaType === "string" ? input.mediaType.toLowerCase() : "";
+  if (!["image", "audio", "video"].includes(modality)) return undefined;
+  const assetId =
+    typeof input.mediaUrl === "string" ? input.mediaUrl.trim() : "";
+  if (!assetId) return undefined;
+  const rate = Number(input.engagementRate);
+  if (!Number.isFinite(rate) || rate < 0) return undefined;
+  const hasExposure = [input.impressions, input.reach].some(
+    (value) =>
+      typeof value === "number" && Number.isFinite(value) && value > 0,
+  );
+  if (!hasExposure) return undefined;
+  return [
+    {
+      modality: modality as "image" | "audio" | "video",
+      assetId,
+      engagementRate: rate,
+    },
+  ];
+}
 
 interface AutopilotJob {
   id: string;
@@ -507,6 +545,8 @@ export class AutopilotEngine extends EventEmitter {
         hashtags: content.hashtags ?? [],
         text: content.text,
         topic: content.topic,
+        mediaType: content.mediaType ?? content.media_type,
+        mediaUrl: content.mediaUrl ?? content.media_url,
         intent: content.intent,
         direction: content.direction,
         context: content.context,
@@ -567,6 +607,8 @@ export class AutopilotEngine extends EventEmitter {
         contentType: ctx.type ?? "social_post",
         hashtags: ctx.hashtags ?? [],
         text: ctx.text,
+        mediaType: ctx.mediaType,
+        mediaUrl: ctx.mediaUrl,
         postId,
         topic: ctx.topic,
       });
@@ -611,7 +653,7 @@ export class AutopilotEngine extends EventEmitter {
     }
   }
 
-  // AI Content Generation using Advanced Social AI (GPT-5.2 Level)
+  // AI Content Generation using Advanced Social AI (deterministic, music-industry tuned)
   private async generateContentForAutopilot(params: {
     topic: string;
     platform: string;
@@ -649,7 +691,7 @@ export class AutopilotEngine extends EventEmitter {
           platform: params.platform,
         });
 
-      // Use Advanced Social AI for GPT-5.2 level content generation
+      // Use Advanced Social AI for deterministic music-industry content generation
       const advancedResult =
         await advancedSocialAIService?.generateAdvancedContent({
           userId: this.userId,
@@ -797,6 +839,13 @@ export class AutopilotEngine extends EventEmitter {
       | undefined;
     const platform = String(cached?.platform ?? a?.platform ?? "unknown");
     const engagementRate = Number(a?.engagementRate ?? 0);
+    const media = measuredMediaEntry({
+      mediaType: cached?.mediaType,
+      mediaUrl: cached?.mediaUrl,
+      engagementRate,
+      impressions: a?.impressions,
+      reach: a?.reach,
+    });
 
     try {
       await autopilotLearningService?.recordPerformance(
@@ -814,6 +863,7 @@ export class AutopilotEngine extends EventEmitter {
             cached?.publishedAt instanceof Date
               ? (cached?.publishedAt as Date)
               : new Date(),
+          ...(media ? { media } : {}),
           metadata: { contentId },
         },
         {

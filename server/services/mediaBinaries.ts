@@ -70,6 +70,8 @@ const SYSTEM_PREFIXES = [
 const cached = new Map<MediaTool, string | null>();
 let bundledFfmpegKnown = false;
 let bundledFfmpeg: string | null = null;
+let bundledFfprobeKnown = false;
+let bundledFfprobe: string | null = null;
 
 function isExecutableFile(candidate: string | undefined | null): candidate is string {
   if (!candidate || !path.isAbsolute(candidate)) return false;
@@ -102,6 +104,22 @@ function bundledFfmpegPath(): string | null {
     bundledFfmpeg = null;
   }
   return bundledFfmpeg;
+}
+
+function bundledFfprobePath(): string | null {
+  if (bundledFfprobeKnown) return bundledFfprobe;
+  bundledFfprobeKnown = true;
+  try {
+    const resolved = requireFromHere("ffprobe-static");
+    const candidate =
+      typeof resolved === "string"
+        ? resolved
+        : resolved?.path ?? resolved?.default?.path;
+    bundledFfprobe = isExecutableFile(candidate) ? candidate : null;
+  } catch {
+    bundledFfprobe = null;
+  }
+  return bundledFfprobe;
 }
 
 function siblingProbe(ffmpegPath: string): string | null {
@@ -142,6 +160,14 @@ export function tryResolveMediaBinary(tool: MediaTool): string | null {
     }
   }
 
+  if (tool === "ffprobe") {
+    const bundled = bundledFfprobePath();
+    if (bundled) {
+      cached.set(tool, bundled);
+      return bundled;
+    }
+  }
+
   for (const prefix of SYSTEM_PREFIXES) {
     const candidate = path.join(prefix, tool);
     if (isExecutableFile(candidate)) {
@@ -161,7 +187,9 @@ export function tryResolveMediaBinary(tool: MediaTool): string | null {
     }
   }
 
-  cached.set(tool, null);
+  // Do not cache a miss. A binary can be installed (ffmpeg-static's own
+  // installer, a system package, a late capsule restore) after boot; caching
+  // null made the process keep reporting it unavailable until restart.
   return null;
 }
 
@@ -318,6 +346,8 @@ export function resetMediaBinaryCacheForTests(): void {
   cached.clear();
   bundledFfmpegKnown = false;
   bundledFfmpeg = null;
+  bundledFfprobeKnown = false;
+  bundledFfprobe = null;
 }
 
 export function ffmpegBinaryExistsOnDisk(): boolean {

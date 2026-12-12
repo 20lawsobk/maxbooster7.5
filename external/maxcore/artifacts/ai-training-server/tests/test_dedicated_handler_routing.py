@@ -65,10 +65,15 @@ def test_ads_meta_uses_social_awareness_but_keeps_network_identity(monkeypatch):
     req = server.AdGenerateRequest(
         user_id="artist", product="Paper Lanterns", platform="meta",
         target_subtypes=["video", "audio", "text", "image"],
+        connected_platforms=["instagram", "facebook"],
         num_creatives=4, awareness={"contextString": "quiet harbor"},
     )
     result = asyncio.run(server.ads_generate(req, _key={}))
     assert result["platform"] == "meta"
+    assert result["delivery"]["model"] == "organic"
+    assert result["delivery"]["conduits"] == ["instagram", "facebook"]
+    assert "budget_split" not in result
+    assert "peak_replication" not in result
     assert curriculum_reads == [
         ("artist", "facebook"),
         ("artist", "instagram"),
@@ -79,6 +84,40 @@ def test_ads_meta_uses_social_awareness_but_keeps_network_identity(monkeypatch):
     assert all("social=facebook" in c["awareness"] and
                "quiet harbor" in c["awareness"] for c in seen)
     assert "platform_benchmarks" not in result
+
+
+def test_ads_optimize_scores_organic_metrics_only(monkeypatch):
+    import server
+
+    monkeypatch.setattr(server, "_model_ready", True)
+    result = asyncio.run(server.ads_optimize(
+        {
+            "user_id": "artist",
+            "platform": "instagram",
+            "campaigns": [
+                {"run_id": "strong", "impressions": 1000,
+                 "engagements": 80, "clicks": 25, "conversions": 2},
+                {"run_id": "early", "impressions": 50,
+                 "engagements": 2, "clicks": 0, "conversions": 0},
+            ],
+        },
+        _key={},
+    ))
+    by_id = {row["run_id"]: row for row in result["optimizations"]}
+    assert by_id["strong"]["action"] == "AMPLIFY"
+    assert by_id["early"]["action"] == "TEST"
+    assert "roas" not in by_id["strong"]["metrics"]
+    assert "spend" not in by_id["strong"]["metrics"]
+    assert result["summary"]["amplify"] == 1
+
+
+def test_paid_ad_optimizer_is_retired():
+    import server
+
+    with pytest.raises(HTTPException) as err:
+        asyncio.run(server.api_optimize_ad(_key={}))
+    assert err.value.status_code == 410
+    assert "organic" in err.value.detail.lower()
 
 
 def test_social_autopilot_conditions_base_model_on_requested_account_curriculum(
@@ -267,7 +306,7 @@ def test_ads_autopilot_does_not_generate_from_cold_audience_after_curriculum_fai
     assert_account_curriculum_unavailable(server.ads_autopilot, request)
 
 
-def test_ads_audience_does_not_return_cold_segments_after_curriculum_failure(
+def test_ads_audience_does_not_return_fallback_guidance_after_curriculum_failure(
     monkeypatch,
 ):
     import server
@@ -315,7 +354,7 @@ def test_ad_script_uses_agent_run_and_exposes_source(monkeypatch):
     monkeypatch.setattr(server, "_script_agent", Agent())
     monkeypatch.setattr(server, "_in_thread", in_thread)
     result = asyncio.run(server._generate_ad_creative(
-        "meta", "video", "Paper Lanterns", "streams", None,
+        "meta", "video", "Paper Lanterns", "streams",
         "June", "hip-hop", 0, awareness="quiet harbor",
         curriculum_tags=["story", "video"]))
     assert result["source"] == "model"
@@ -331,7 +370,7 @@ def test_ad_script_failure_is_not_disguised_as_template(monkeypatch):
     with pytest.raises(HTTPException) as err:
         asyncio.run(server._generate_ad_creative(
             "meta", "image", "Paper Lanterns", "streams",
-            None, "June", None, 0, awareness="quiet harbor"))
+            "June", None, 0, awareness="quiet harbor"))
     assert err.value.status_code == 503
 
 
@@ -352,7 +391,7 @@ def test_ad_awareness_fallback_is_not_claimed_as_generated(monkeypatch):
     with pytest.raises(HTTPException) as err:
         asyncio.run(server._generate_ad_creative(
             "meta", "audio", "Paper Lanterns", "streams",
-            None, "June", None, 0, awareness="quiet harbor"))
+            "June", None, 0, awareness="quiet harbor"))
     assert err.value.status_code == 503
     assert "source=awareness" in err.value.detail
 

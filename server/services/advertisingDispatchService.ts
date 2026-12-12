@@ -6,6 +6,12 @@ import { adCampaigns, adCreatives, contentCalendar, socialAccounts } from "@shar
 import { eq, and, sql } from "drizzle-orm";
 import { logger } from "../logger.js";
 import { autopilotLearningService } from "./autopilotLearningService.js";
+import { measureAdDelivery, planAdDelivery } from "./advertisingEngineService.js";
+import {
+  buildClickUrl,
+  getPublicTrackingOrigin,
+  signTrackingToken,
+} from "./adTrackingToken.js";
 
 /**
  * Advertising Dispatch Service
@@ -17,7 +23,7 @@ import { autopilotLearningService } from "./autopilotLearningService.js";
  * - Posts campaign creatives to all connected social platforms
  * - Creates content calendar entries for tracking
  * - Collects engagement metrics automatically
- * - Tracks organic reach vs paid ad spend savings
+ * - Tracks measured organic reach and engagement
  * - Supports scheduled campaign posts
  */
 export class AdvertisingDispatchService {
@@ -42,6 +48,7 @@ export class AdvertisingDispatchService {
       errors: string[];
     };
     error?: string;
+    code?: string;
     requiredConnections?: string[];
     connectUrl?: string;
   }> {
@@ -163,13 +170,99 @@ export class AdvertisingDispatchService {
         };
       }
 
+      // 5b. The delivery plan is MaxCore's decision. It ranks creative ×
+      // connected-profile slots from measured delivery, applies the daily cap,
+      // and blocks a profile that has not reached its minimum spacing. An
+      // unavailable engine is an explicit failure — never a silent plan.
+      let deliveryPlan: Awaited<ReturnType<typeof planAdDelivery>>;
+      try {
+        deliveryPlan = await planAdDelivery({
+          userId,
+          campaignId,
+          objective: campaign.objective,
+          platform: campaign.platform,
+          platforms: platformsToUse,
+          creatives: creatives.map((creative) => {
+            const performance =
+              (creative.performance as Record<string, unknown> | null) ?? {};
+            return {
+              creative_id: creative.id,
+              platform: null,
+              impressions: Math.max(0, Number(performance.impressions ?? 0) || 0),
+              engagements: Math.max(0, Number(performance.engagements ?? 0) || 0),
+              clicks: Math.max(0, Number(performance.clicks ?? 0) || 0),
+              conversions: Math.max(0, Number(performance.conversions ?? 0) || 0),
+            };
+          }),
+          recentPosts: this.recentPostWindows(campaign),
+          dailyPostLimit: this.dailyPostLimit(campaign),
+          minHoursBetweenPosts: 4,
+        });
+      } catch (error: unknown) {
+        logger.warn(
+          { err: error, campaignId, userId },
+          "MaxCore advertising delivery plan unavailable",
+        );
+        return {
+          success: false,
+          code: "AD_ENGINE_UNAVAILABLE",
+          message: "Advertising delivery planning is unavailable",
+          error:
+            "MaxCore could not produce a delivery plan. No post was published.",
+        };
+      }
+
+      const slotScore = new Map<string, number>();
+      for (const slot of deliveryPlan.plan.slots) {
+        slotScore.set(`${slot.creative_id}:${slot.platform}`, slot.score);
+      }
+      if (deliveryPlan.plan.slots.length === 0) {
+        const reasons = deliveryPlan.plan.blocked_platforms
+          .map((blocked) => `${blocked.platform}: ${blocked.reason}`)
+          .join("; ");
+        return {
+          success: false,
+          code: "AD_DELIVERY_CAPPED",
+          message: "No delivery slot is open right now",
+          error:
+            reasons ||
+            "Every connected profile for this campaign has reached its measured delivery limit.",
+        };
+      }
+
+      // Order both axes by the plan. A profile the planner blocked is not
+      // posted to, even if the campaign asked for it.
+      const allowedPlatforms = new Set(
+        deliveryPlan.plan.slots.map((slot) => slot.platform),
+      );
+      platformsToUse = platformsToUse.filter((platform) =>
+        allowedPlatforms.has(platform),
+      );
+      const creativeRank = (creativeId: string) =>
+        Math.max(
+          ...platformsToUse.map(
+            (platform) => slotScore.get(`${creativeId}:${platform}`) ?? -1,
+          ),
+          -1,
+        );
+      const orderedCreatives = [...creatives].sort(
+        (a, b) => creativeRank(b.id) - creativeRank(a.id),
+      );
+
       // 6. Post creatives to platforms
       const postResults: Record<string, string> = {};
       const calendarEntries: string[] = [];
       const errors: string[] = [];
       let successfulPosts = 0;
+      const deliveredKeys = new Set(
+        (((campaign.organicMetrics as Record<string, unknown> | null)?.posts as
+          | Array<{ platform?: string; creativeId?: string }>
+          | undefined) ?? [])
+          .filter((post) => post?.platform && post?.creativeId)
+          .map((post) => `${post.creativeId}:${post.platform}`),
+      );
 
-      for (const creative of creatives) {
+      for (const creative of orderedCreatives) {
         // Prepare content for posting.
         // NOTE: adCreatives stores copy in `description`/`headline` and media in
         // `mediaUrl` (there are no `normalizedContent`/`rawContent`/`assetUrls`
@@ -207,35 +300,123 @@ export class AdvertisingDispatchService {
           typeof creative.callToAction === "string" && creative.callToAction
             ? creative.callToAction
             : null;
-        const linkAlreadyInCopy = !!landingUrl && copy.includes(landingUrl);
-        const copyWithCta = [
-          copy,
-          !linkAlreadyInCopy && callToAction && landingUrl
-            ? `${callToAction}: ${landingUrl}`
-            : !linkAlreadyInCopy && landingUrl
-              ? landingUrl
-              : null,
-        ]
-          .filter(Boolean)
-          .join("\n")
-          .trim();
+        const hashtags = this.extractHashtags(copy);
+        const publishResults: Array<{
+          success?: boolean;
+          postId?: string;
+          platform: string;
+          error?: string;
+          deliveryLogId?: string;
+        }> = [];
+        const creativePlatforms = platformsToUse
+          .filter((platform) => slotScore.has(`${creative.id}:${platform}`))
+          .sort(
+            (a, b) =>
+              (slotScore.get(`${creative.id}:${b}`) ?? 0) -
+              (slotScore.get(`${creative.id}:${a}`) ?? 0),
+          );
 
-        const content = {
-          text: copyWithCta,
-          body: copyWithCta,
-          mediaUrl: isPostableMedia ? rawMediaUrl : null,
-          mediaLocalPath: localMediaPath,
-          hashtags: this.extractHashtags(copy),
-          ...(landingUrl ? { landingUrl } : {}),
-          ...(callToAction ? { callToAction } : {}),
-        };
+        for (const platform of creativePlatforms) {
+          const deliveryKey = `${campaignId}:${creative.id}:${platform}`;
+          if (deliveredKeys.has(`${creative.id}:${platform}`)) continue;
 
-        // Post to each platform
-        const publishResults = await platformAPI?.publishContent(
-          content,
-          platformsToUse,
-          userId,
-        );
+          // Claim the delivery before publishing. A retried activation or a
+          // second worker conflicts on the unique key and will not post twice.
+          let claim: { claimed: boolean; id?: string };
+          try {
+            claim = await storage.claimAdDelivery({
+              variantId: creative.id,
+              platform,
+              deliveryKey,
+              platformResponse: {
+                type: "organic_post_claim",
+                campaignId,
+                creativeId: creative.id,
+              },
+            });
+          } catch (error: unknown) {
+            errors.push(
+              `${platform}: could not claim delivery (${(error as Error)?.message})`,
+            );
+            continue;
+          }
+          if (!claim.claimed) {
+            errors.push(`${platform}: delivery already claimed`);
+            continue;
+          }
+
+          // Every destination link is a signed first-party click URL, so the
+          // click is measured by this app and redirects to the owned landing
+          // page. If no public origin is configured, the original link stays
+          // and the delivery log records that measurement was unavailable.
+          const finalLink = this.trackedLinkFor(
+            creative,
+            campaign,
+            platform,
+            landingUrl,
+          );
+          const linkAlreadyInCopy = !!finalLink && copy.includes(finalLink);
+          const linkAlreadyInCopyLegacy =
+            !!landingUrl && copy.includes(landingUrl);
+          const copyWithCta = [
+            copy,
+            !linkAlreadyInCopy && !linkAlreadyInCopyLegacy && callToAction && finalLink
+              ? `${callToAction}: ${finalLink}`
+              : !linkAlreadyInCopy && !linkAlreadyInCopyLegacy && finalLink
+                ? finalLink
+                : null,
+          ]
+            .filter(Boolean)
+            .join("\n")
+            .trim();
+
+          const content = {
+            text: copyWithCta,
+            body: copyWithCta,
+            mediaUrl: isPostableMedia ? rawMediaUrl : null,
+            mediaLocalPath: localMediaPath,
+            hashtags,
+            ...(finalLink ? { landingUrl: finalLink } : {}),
+            ...(callToAction ? { callToAction } : {}),
+          };
+
+          // One profile at a time, in planned order. A failed profile is
+          // retried once with a short backoff before it is recorded as failed.
+          let results: Array<{
+            success?: boolean;
+            postId?: string;
+            platform: string;
+            error?: string;
+            deliveryLogId?: string;
+          }> = [];
+          for (let attempt = 0; attempt < 2; attempt += 1) {
+            try {
+              results = (await platformAPI?.publishContent(
+                content,
+                [platform],
+                userId,
+              )) ?? [];
+            } catch (error: unknown) {
+              results = [
+                {
+                  platform,
+                  success: false,
+                  error: (error as Error)?.message || "publish failed",
+                },
+              ];
+            }
+            if (results.some((result) => result?.success && result?.postId)) break;
+            if (attempt === 0) {
+              await new Promise((resolve) => setTimeout(resolve, 500));
+            }
+          }
+          publishResults.push(
+            ...results.map((result) => ({
+              ...result,
+              deliveryLogId: claim.id,
+            })),
+          );
+        }
 
         // Process results
         for (const result of publishResults) {
@@ -260,38 +441,57 @@ export class AdvertisingDispatchService {
               );
             }
 
-            // Create delivery log
+            // Complete the claimed delivery log.
             try {
-              await storage.createAdDeliveryLog({
-                variantId: creative.id,
-                platform: result.platform,
+              const delivered = {
                 platformAdId: result.postId,
-                deliveryStatus: "active",
+                deliveryStatus: "active" as const,
                 platformResponse: {
                   type: "organic_post",
                   posted_at: new Date().toISOString(),
+                  campaignId,
+                  creativeId: creative.id,
+                  deliveryKey: `${campaignId}:${creative.id}:${result.platform}`,
                 },
                 deliveredAt: new Date(),
-              });
+              };
+              if (result.deliveryLogId) {
+                await storage.updateAdDeliveryLog(result.deliveryLogId, delivered);
+              } else {
+                await storage.createAdDeliveryLog({
+                  variantId: creative.id,
+                  platform: result.platform,
+                  ...delivered,
+                  deliveryKey: delivered.platformResponse.deliveryKey,
+                });
+              }
             } catch (err: unknown) {
-              logger.warn({ err: err }, "Failed to create delivery log:");
+              logger.warn({ err: err }, "Failed to complete delivery log:");
             }
           } else {
             errors?.push(
               `${result?.platform}: ${result?.error || "Unknown error"}`,
             );
 
-            // Log failure
+            // Record the failed delivery on its claimed row.
             try {
-              await storage.createAdDeliveryLog({
-                variantId: creative.id,
-                platform: result.platform,
-                deliveryStatus: "failed",
-                errorMessage: result.error || "Unknown error",
-                retryCount: 1,
-              });
+              if (result.deliveryLogId) {
+                await storage.updateAdDeliveryLog(result.deliveryLogId, {
+                  deliveryStatus: "failed",
+                  errorMessage: result.error || "Unknown error",
+                  retryCount: 1,
+                });
+              } else {
+                await storage.createAdDeliveryLog({
+                  variantId: creative.id,
+                  platform: result.platform,
+                  deliveryStatus: "failed",
+                  errorMessage: result.error || "Unknown error",
+                  retryCount: 1,
+                });
+              }
             } catch (err: unknown) {
-              logger.warn({ err: err }, "Failed to create delivery log:");
+              logger.warn({ err: err }, "Failed to update delivery log:");
             }
           }
         }
@@ -337,6 +537,16 @@ export class AdvertisingDispatchService {
           status: successfulPosts > 0 ? "active" : "draft",
           organicMetrics: organicMetrics as Record<string, unknown>,
           connectedPlatforms: platformsToUse as unknown as Record<string, unknown>,
+          aiOptimizations: {
+            ...((campaign.aiOptimizations as Record<string, unknown> | null) ?? {}),
+            deliveryPlan: {
+              strategy: deliveryPlan.plan.strategy,
+              slots: deliveryPlan.plan.slots,
+              blockedPlatforms: deliveryPlan.plan.blocked_platforms,
+              signalCount: deliveryPlan.measurement.signal_count,
+              plannedAt: new Date().toISOString(),
+            },
+          },
         })
         .where(eq(adCampaigns.id, campaignId));
 
@@ -508,6 +718,26 @@ export class AdvertisingDispatchService {
                   ),
                   contentText: creative?.description || creative?.headline || "",
                   mediaType,
+                  ...(mediaType !== "text" &&
+                  mediaType !== "unknown" &&
+                  typeof creative?.id === "string" &&
+                  typeof creative?.mediaUrl === "string" &&
+                  creative.mediaUrl.trim().length > 0 &&
+                  typeof currentMetrics.engagementRate === "number" &&
+                  Number.isFinite(currentMetrics.engagementRate)
+                    ? {
+                        media: [
+                          {
+                            modality: mediaType as
+                              | "image"
+                              | "audio"
+                              | "video",
+                            assetId: creative.id,
+                            engagementRate: currentMetrics.engagementRate,
+                          },
+                        ],
+                      }
+                    : {}),
                   postId: post.postId,
                   postedAt: post.postedAt
                     ? new Date(post.postedAt)
@@ -612,6 +842,60 @@ export class AdvertisingDispatchService {
         ),
       );
 
+      // The measurement decision also comes from MaxCore. Collection already
+      // succeeded, so a failed decision is logged and does not discard data.
+      try {
+        const series = (updatedPosts as Array<Record<string, unknown>>).map(
+          (post) => {
+            const metrics = (post.metrics ?? {}) as Record<string, unknown>;
+            return {
+              ...(typeof post.postedAt === "string"
+                ? { date: post.postedAt }
+                : {}),
+              impressions: Number(metrics.impressions ?? 0) || 0,
+              engagements: Number(metrics.engagements ?? 0) || 0,
+              clicks: Number(metrics.clicks ?? 0) || 0,
+              conversions: Number(metrics.conversions ?? 0) || 0,
+            };
+          },
+        );
+        const measurement = await measureAdDelivery({
+          userId,
+          campaignId,
+          platform: campaign?.platform,
+          series,
+          creatives: Array.from(creativeMetrics.entries()).map(
+            ([creativeId, metrics]) => ({
+              creative_id: creativeId,
+              platform: null,
+              impressions: metrics.impressions,
+              engagements: metrics.engagements,
+              clicks: 0,
+              conversions: 0,
+            }),
+          ),
+          horizonDays: 7,
+        });
+        await db
+          .update(adCampaigns)
+          .set({
+            aiOptimizations: {
+              ...((campaign?.aiOptimizations as Record<string, unknown> | null) ?? {}),
+              measurement: {
+                ...measurement,
+                measuredAt: new Date().toISOString(),
+              },
+            },
+            updatedAt: new Date(),
+          })
+          .where(eq(adCampaigns.id, campaignId));
+      } catch (measurementError) {
+        logger.warn(
+          { err: measurementError, campaignId, userId },
+          "MaxCore advertising measurement unavailable for this collection",
+        );
+      }
+
       logger.info(
         `✅ Updated engagement metrics for campaign ${campaignId}: ${totalImpressions} impressions, ${totalEngagements} engagements`,
       );
@@ -641,6 +925,67 @@ export class AdvertisingDispatchService {
         ),
       );
     return rows.map((r) => r.platform.toLowerCase());
+  }
+
+  /** Per-campaign daily cap from metadata, clamped to a production range. */
+  private dailyPostLimit(campaign: { metadata?: unknown }): number {
+    const configured = Number(
+      (campaign.metadata as Record<string, unknown> | null)?.dailyPostLimit,
+    );
+    return Number.isInteger(configured) && configured >= 0 && configured <= 10
+      ? configured
+      : 3;
+  }
+
+  /**
+   * Recent post timestamps per connected profile, used by the planner's
+   * minimum-spacing rule. Only measured post records are returned.
+   */
+  private recentPostWindows(campaign: {
+    organicMetrics?: unknown;
+  }): Array<{ platform: string; posted_at: string | null }> {
+    const posts =
+      ((campaign.organicMetrics as Record<string, unknown> | null)?.posts as
+        | Array<{ platform?: string; postedAt?: string }>
+        | undefined) ?? [];
+    return posts
+      .filter((post) => typeof post?.platform === "string" && post.platform)
+      .map((post) => ({
+        platform: String(post.platform),
+        posted_at: typeof post.postedAt === "string" ? post.postedAt : null,
+      }));
+  }
+
+  /**
+   * Signed first-party click link for one creative on one profile. Falls back
+   * to the owned landing page when no public tracking origin is configured so
+   * a post never ships a broken relative link.
+   */
+  private trackedLinkFor(
+    creative: { id: string; userId: string },
+    campaign: { id: string },
+    platform: string,
+    landingUrl: string | null,
+  ): string | null {
+    if (!landingUrl) return null;
+    const origin = getPublicTrackingOrigin();
+    if (!origin) return landingUrl;
+    try {
+      const token = signTrackingToken({
+        userId: creative.userId,
+        campaignId: campaign.id,
+        creativeId: creative.id,
+        platform,
+        kind: "click",
+      });
+      return buildClickUrl(token, origin) ?? landingUrl;
+    } catch (error) {
+      logger.warn(
+        { err: error, creativeId: creative.id },
+        "Could not sign first-party click link; using the owned landing page",
+      );
+      return landingUrl;
+    }
   }
 
   /**
@@ -808,7 +1153,6 @@ export class AdvertisingDispatchService {
           type: "organic_post",
           status: "published",
           reach_type: "organic",
-          ad_spend: 0,
           posted_at: new Date().toISOString(),
         };
       } else {
@@ -849,7 +1193,6 @@ export class AdvertisingDispatchService {
     engagements: number;
     ctr: number;
     conversionRate: number;
-    roas: number;
     perPlatform: Record<
       string,
       { impressions: number; engagements: number; posts: number }
@@ -893,15 +1236,8 @@ export class AdvertisingDispatchService {
     // as engagement depth (engagements per impression) — same source data,
     // clearly a proxy, never invented.
     const conversionRate = ctr;
-    // ROAS proxy for zero-cost organic delivery: estimated media value of
-    // impressions (CPM $5) versus configured budget. budget=0 → roas 0 when
-    // no data, or a large value when impressions exist at no cost.
-    const budget = campaign.budget ?? 0;
-    const estimatedValue = (impressions / 1000) * 5;
-    const roas =
-      budget > 0 ? estimatedValue / budget : impressions > 0 ? 999 : 0;
 
-    return { impressions, engagements, ctr, conversionRate, roas, perPlatform };
+    return { impressions, engagements, ctr, conversionRate, perPlatform };
   }
 
   /**
@@ -1013,47 +1349,6 @@ export class AdvertisingDispatchService {
       .where(eq(adCampaigns.id, campaignId));
     logger.info(
       `[AdDispatch] optimizeCreative(${campaignId}): reordered ${reordered.length} creatives by engagement`,
-    );
-    return true;
-  }
-
-  /**
-   * Budget/pacing optimization for organic-first delivery.
-   * Real side effect: adjusts dailyBudget pacing + aiOptimizations.history.
-   */
-  async optimizeBidding(campaignId: string): Promise<boolean> {
-    const campaign = await this.getCampaignById(campaignId);
-    if (!campaign) return false;
-    const metrics = await this.getCampaignMetrics(campaignId);
-
-    const currentDaily = campaign.dailyBudget ?? 0;
-    if (currentDaily <= 0) {
-      logger.info(
-        `[AdDispatch] optimizeBidding(${campaignId}): organic-only (no paid budget) — nothing to adjust`,
-      );
-      return false;
-    }
-
-    // Low ROAS → throttle paid spend 15% and lean on organic delivery;
-    // strong ROAS is handled by the caller not invoking this method.
-    const newDaily = Math.max(1, Number((currentDaily * 0.85).toFixed(2)));
-    if (newDaily === currentDaily) return false;
-
-    await db
-      .update(adCampaigns)
-      .set({
-        dailyBudget: newDaily,
-        aiOptimizations: this.appendOptimization(campaign, {
-          type: "bidding",
-          previousDailyBudget: currentDaily,
-          newDailyBudget: newDaily,
-          roas: metrics.roas,
-        }),
-        updatedAt: new Date(),
-      })
-      .where(eq(adCampaigns.id, campaignId));
-    logger.info(
-      `[AdDispatch] optimizeBidding(${campaignId}): dailyBudget ${currentDaily} → ${newDaily} (roas=${metrics.roas.toFixed(2)})`,
     );
     return true;
   }

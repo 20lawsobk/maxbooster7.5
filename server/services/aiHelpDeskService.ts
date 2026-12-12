@@ -1,13 +1,14 @@
 // @ts-nocheck
 /**
  * AI Help Desk Service
- * Provides intelligent support assistance for Max Booster users
- * All AI response generation routes through MaxCore — no local fallback.
+ * Provides grounded support answers for Max Booster users.
+ *
+ * The local knowledge base is the primary source. MaxCore text generation is
+ * an optional rephrasing step for unknown categories, never a fact source.
  */
 
 import { BUSINESS_CONFIG } from "../config/businessConfig";
 import { MaxCoreAIClient } from "./maxcoreClient.js";
-import { requireMaxCore, AIUnavailableError as _AIUnavailableError } from "../lib/aiSource.js";
 
 interface ChatMessage {
   role: "user" | "assistant" | "system";
@@ -193,8 +194,11 @@ class AIHelpDeskService {
   }
 
   /**
-   * Process a user message and generate a response.
-   * Routes through MaxCore — the sole AI source for help desk responses.
+   * Process a user message and generate a grounded response.
+   *
+   * Known categories answer from the local knowledge base. Unknown messages
+   * get the local fallback first, then an optional MaxCore rephrase of that
+   * fallback. MaxCore is never asked to invent support facts.
    */
   async processMessage(
     sessionId: string,
@@ -203,45 +207,38 @@ class AIHelpDeskService {
   ): Promise<HelpDeskResponse> {
     const context = this.getConversation(sessionId, userId);
 
-    // Add user message to history
     context?.messages.push({
       role: "user",
       content: userMessage,
       timestamp: new Date(),
     });
 
-    // Build conversation history for context (last 10 messages)
     const historyForContext = context.messages
       .slice(-10)
       .map((m) => ({ role: m.role, content: m.content }));
 
-    const mc = requireMaxCore(
-      await MaxCoreAIClient.generate<{
-        message: string;
-        suggestedActions?: string[];
-        relatedArticles?: { title: string; url: string }[];
-        needsHumanSupport?: boolean;
-        category?: string;
-      }>("/api/generate/content", {
-        type: "help_desk_response",
-        format: "json",
-        tone: "helpful",
-        platform: BUSINESS_CONFIG.company?.platform ?? "Max Booster",
-        user_message: userMessage,
-        conversation_history: historyForContext,
-      }),
-      "help desk response",
+    const category = this.detectCategory(userMessage);
+    const intent = this.detectIntent(userMessage);
+    const grounded = this.generateResponse(
+      userMessage,
+      category,
+      intent,
+      context,
     );
 
-    const response: HelpDeskResponse = {
-      message: mc.message,
-      suggestedActions: mc.suggestedActions,
-      relatedArticles: mc.relatedArticles,
-      needsHumanSupport: mc.needsHumanSupport,
-      category: mc.category,
-    };
+    let response: HelpDeskResponse = grounded;
+    if (!category && intent !== "problem" && intent !== "gratitude") {
+      const rephrased = await this.rephraseWithMaxCore(
+        userMessage,
+        grounded.message,
+        userId,
+        historyForContext,
+      );
+      if (rephrased) response = { ...grounded, message: rephrased };
+    }
 
-    // Add assistant response to history
+    if (category) context.category = category;
+
     context?.messages.push({
       role: "assistant",
       content: response.message,
@@ -249,6 +246,69 @@ class AIHelpDeskService {
     });
 
     return response;
+  }
+
+  /**
+   * Optional wording pass. It rewrites a grounded answer and must keep every
+   * fact. Any failure or malformed response returns null, so the caller keeps
+   * the local answer.
+   */
+  private async rephraseWithMaxCore(
+    userMessage: string,
+    groundedAnswer: string,
+    userId: number | undefined,
+    history: { role: string; content: string }[],
+  ): Promise<string | null> {
+    try {
+      const result = await MaxCoreAIClient.generate<Record<string, unknown>>(
+        "/api/generate/text",
+        {
+          mode: "content",
+          platform: BUSINESS_CONFIG.company?.platform ?? "Max Booster",
+          tone: "helpful",
+          intent: "answer a help desk question",
+          topic: groundedAnswer,
+          prompt: groundedAnswer,
+          instruction:
+            "Rewrite this support answer in clear, short English. " +
+            "Keep every fact. Do not add features, prices, or promises.\n\n" +
+            `User question: ${userMessage}\n\n` +
+            `Grounded answer: ${groundedAnswer}`,
+          conversation_history: history.slice(-6),
+        },
+        userId != null ? String(userId) : undefined,
+      );
+      const text = this.extractGeneratedText(result);
+      if (!text || text.length < 20 || text.length > 4000) return null;
+      return text;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Pull the first usable text field from a MaxCore text response. */
+  private extractGeneratedText(value: unknown): string | null {
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      return null;
+    }
+    const record = value as Record<string, unknown>;
+    for (const key of ["text", "content", "caption", "script"]) {
+      const candidate = record[key];
+      if (typeof candidate === "string" && candidate.trim()) {
+        return candidate.trim();
+      }
+    }
+    const outputs = record.outputs;
+    if (Array.isArray(outputs)) {
+      for (const output of outputs) {
+        if (!output || typeof output !== "object") continue;
+        const candidate = (output as Record<string, unknown>).content;
+        if (typeof candidate === "string" && candidate.trim()) {
+          return candidate.trim();
+        }
+      }
+    }
+    return null;
   }
 
   /**
@@ -273,19 +333,21 @@ class AIHelpDeskService {
     const lowerMessage = message?.toLowerCase();
 
     if (
+      lowerMessage?.includes("problem") ||
+      lowerMessage?.includes("issue") ||
+      lowerMessage?.includes("error") ||
+      lowerMessage?.includes("not working") ||
+      lowerMessage?.includes("broken") ||
+      lowerMessage?.includes("failed")
+    ) {
+      return "problem";
+    }
+    if (
       lowerMessage?.includes("how") ||
       lowerMessage?.includes("what") ||
       lowerMessage?.includes("where")
     ) {
       return "question";
-    }
-    if (
-      lowerMessage?.includes("problem") ||
-      lowerMessage?.includes("issue") ||
-      lowerMessage?.includes("error") ||
-      lowerMessage?.includes("not working")
-    ) {
-      return "problem";
     }
     if (lowerMessage?.includes("help") || lowerMessage?.includes("assist")) {
       return "help";
@@ -313,6 +375,20 @@ class AIHelpDeskService {
       return {
         message: `You're welcome! I'm always here to help. Is there anything else you'd like to know about ${company.platform}?`,
         category: "general",
+      };
+    }
+
+    // A problem report must reach the human-support path even when its words
+    // also match a knowledge-base category (for example "upload failed").
+    if (intent === "problem") {
+      return {
+        message: `I'm sorry to hear you're experiencing an issue. Could you please provide more details about what's happening? If this is a technical problem, I may need to escalate this to our support team at ${company?.platform}.`,
+        needsHumanSupport: true,
+        suggestedActions: [
+          "Describe the exact error message you see",
+          "Tell me what you were trying to do",
+          "Let me know if this just started or has been ongoing",
+        ],
       };
     }
 
@@ -345,19 +421,6 @@ class AIHelpDeskService {
         category,
         suggestedActions: this.getSuggestedActions(category),
         relatedArticles: this.getRelatedArticles(category),
-      };
-    }
-
-    // Handle problem reports
-    if (intent === "problem") {
-      return {
-        message: `I'm sorry to hear you're experiencing an issue. Could you please provide more details about what's happening? If this is a technical problem, I may need to escalate this to our support team at ${company?.platform}.`,
-        needsHumanSupport: true,
-        suggestedActions: [
-          "Describe the exact error message you see",
-          "Tell me what you were trying to do",
-          "Let me know if this just started or has been ongoing",
-        ],
       };
     }
 

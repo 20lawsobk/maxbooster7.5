@@ -221,6 +221,9 @@ dashboard will receive a 404.
 | `/platform/ads/autopilot` | `/platform/ads/autopilot` | POST |
 | `/platform/ads/audience` | `/platform/ads/audience` | POST |
 | `/platform/ads/optimize` | `/platform/ads/optimize` | POST |
+| `/platform/ads/plan` | `/platform/ads/plan` | POST |
+| `/platform/ads/measure` | `/platform/ads/measure` | POST |
+| `/platform/ads/capabilities` | `/platform/ads/capabilities` | GET |
 | `/platform/ads/performance/:userId` | `/platform/ads/performance/:userId` | GET |
 | `/api/safety/screen` | `/api/safety/screen` | POST |
 | `/api/infer/viral-score` | `/api/infer/viral-score` | POST |
@@ -491,7 +494,94 @@ VisualSpecAgent + DistributionAgent all receive merged awareness. Returns
 
 ---
 
-### 6.6 Ads Endpoint — Content-Type Subtype System
+### 6.6 First-Party Organic Ad Engine
+
+Advertising on this server is organic promotion on the account's own connected
+social profiles. There is no bid, budget, CPC, ROAS, auction, or paid placement
+field in any contract below.
+
+#### `/platform/ads/plan`
+
+Ranks creative × connected-profile slots and enforces delivery caps.
+
+```json
+{
+  "user_id": "u1",
+  "campaign_id": "c1",
+  "objective": "awareness",
+  "platforms": ["instagram", "tiktok"],
+  "creatives": [
+    {"creative_id": "cr1", "platform": null, "impressions": 1000, "engagements": 40, "clicks": 20, "conversions": 1}
+  ],
+  "recent_posts": [{"platform": "instagram", "posted_at": "2026-12-12T10:00:00Z"}],
+  "daily_post_limit": 3,
+  "min_hours_between_posts": 4
+}
+```
+
+Response (abridged):
+
+```json
+{
+  "success": true,
+  "plan": {
+    "strategy": "ucb1_wilson",
+    "slots": [{"creative_id": "cr1", "platform": "tiktok", "score": 0.31, "exploration": false, "reason": "measured click rate 2.00% over 1000 impressions"}],
+    "blocked_platforms": [{"platform": "instagram", "reason": "minimum spacing not met (2.0h < 4.0h)"}],
+    "deferred": false,
+    "caps": {"daily_post_limit": 3, "min_hours_between_posts": 4}
+  },
+  "measurement": {"signal_count": 1, "source": "measured organic delivery"}
+}
+```
+
+Ranking is UCB1 with a Wilson lower bound. A creative with no history is
+marked `exploration: true` so it is tested instead of starved.
+
+#### `/platform/ads/measure`
+
+Turns measured delivery into one action and a bounded forecast.
+
+```json
+{
+  "user_id": "u1",
+  "campaign_id": "c1",
+  "platform": "instagram",
+  "series": [{"date": "2026-12-11", "impressions": 1000, "engagements": 80, "clicks": 20, "conversions": 2}],
+  "creatives": [{"creative_id": "cr1", "impressions": 1000, "engagements": 80, "clicks": 20, "conversions": 2}],
+  "forecast_horizon_days": 7
+}
+```
+
+Response (abridged):
+
+```json
+{
+  "success": true,
+  "measurement": {
+    "next_action": "AMPLIFY",
+    "confidence": "high",
+    "reason": "Measured engagement or click rate is at peak level",
+    "metrics": {"impressions": 1000, "engagements": 80, "clicks": 20, "conversions": 2, "engagement_rate": 8.0, "click_rate": 2.0, "conversion_rate": 10.0},
+    "fatigue": {"level": "none", "decay_percent": 0.0, "slope_per_day": 0.0, "points": 1},
+    "forecast": {"forecast": 1000.0, "low": 1000.0, "high": 1000.0, "samples": 1},
+    "forecast_horizon_days": 7,
+    "creative_scores": [{"creative_id": "cr1", "impressions": 1000, "click_rate": 2.0, "wilson_lower": 1.22}]
+  },
+  "source": "first-party measured delivery"
+}
+```
+
+The action is one of `AMPLIFY | MAINTAIN | REFRESH | TEST`. `TEST` is returned
+when there is not enough measured reach to judge the delivery.
+
+#### `/platform/ads/capabilities`
+
+Reports the engine surface: organic delivery, the ranking model, the measured
+signals, the attribution models, and the hard limits. `paid_inventory` is
+`false` and `spend_fields` is empty.
+
+### 6.7 Ads Endpoint — Content-Type Subtype System
 
 #### `/platform/ads/generate` — `AdGenerateRequest`
 
@@ -508,9 +598,8 @@ and `creative_brief` schemas.
 | `ad_type` | `str` | `"video"` | Base type (overridden when `vary_subtypes=True`) |
 | `product` | `str` | required | What is being advertised |
 | `goal` | `str` | `"streams"` | `streams\|merch\|fanbase\|tickets\|downloads\|conversions` |
-| `budget_daily` | `float` | None | Daily budget for split calculation |
+| `connected_platforms` | `List[str]` | `[]` | Social profiles that will carry the organic promotion |
 | `num_creatives` | `int` | 3 | 1–10 |
-| `replicate_peak` | `bool` | True | Pull peak performer formula from storage |
 | `genre` | `str` | None | Music genre |
 | `artist_name` | `str` | None | Artist name |
 | `vary_subtypes` | `bool` | **True** | Cycle through video/audio/text/image |
@@ -632,9 +721,12 @@ still allowing awareness-conditioned improvements.
       "source": "template"
     }
   ],
-  "targeting": { "primary_interests": [...], "placements": [...] },
-  "budget_split": [...],
-  "platform_benchmarks": { "avg_ctr": "0.9-2%", ... },
+  "targeting": { "primary_interests": [...], "profiles": [...], "posting_window": "..." },
+  "delivery": {
+    "model": "organic",
+    "conduits": ["instagram", "facebook"],
+    "source": "connected social profiles"
+  },
   "launch_checklist": [...]
 }
 ```
@@ -660,17 +752,10 @@ still allowing awareness-conditioned improvements.
 
 **Audience segments (`AUDIENCE_SEGMENTS`):**
 `music_fan`, `hip_hop`, `rb`, `pop`, `producer`, `artist`, `brand_deal` —
-each maps to a list of targeting interest labels.
+each maps to a list of organic interest labels.
 
-**Performance benchmarks by platform:**
-
-| Platform | Avg CTR | Avg CPC | Good ROAS |
-|---|---|---|---|
-| tiktok | 1.5–3% | $0.50–1.20 | 3–6x |
-| meta | 0.9–2% | $0.80–2.50 | 2–5x |
-| youtube | 0.4–1% | $0.10–0.30 | 2–4x |
-| google | 2–6% | $0.50–3.00 | 4–8x |
-| instagram | 0.8–1.5% | $1.00–3.00 | 2–4x |
+The ad system is organic promotion on connected social profiles. It does not
+model paid inventory, budget, CPC, or ROAS.
 
 ---
 
@@ -920,14 +1005,15 @@ Every client is never-raise.
 ### `AdsClient` key methods
 
 ```python
-ads.record_ad_run(user_id, record_dict)           # record a completed run
-ads.get_winning_formula(user_id, platform, type)  # peak performer pattern
-ads.get_peak_performers(user_id, limit, platform) # top ROAS/CTR runs
+ads.record_ad_run(user_id, record_dict)           # record a completed organic post
+ads.get_winning_formula(user_id, platform, type)  # organic peak performer pattern
+ads.get_peak_performers(user_id, limit, platform) # top engagement/click runs
 ads.analyse_portfolio(user_id, platform)          # portfolio-level analysis
 ```
 
-Peak performers are flagged when `ROAS >= 3` and `CTR >= 2.5%`. The formula
-includes `top_hooks`, `top_ctas`, `top_audience_tags`, `avg_roas`, `avg_ctr`.
+Peak performers are flagged when engagement is at least 6% or click rate is at
+least 2%. The formula includes `top_hooks`, `top_ctas`, `top_audience_tags`,
+`avg_engagement_rate`, `avg_click_rate`.
 
 ### `CurriculumStateClient` key methods
 
@@ -1057,11 +1143,11 @@ Expected output: `Quality checks: 104/104 passed — VERDICT: PASS`
 | `chk_sentiment` | `/api/analyze/sentiment` | label present, confidence present |
 | `chk_distribution_plan` | `/platform/distribution/plan` | plan non-empty |
 | `chk_daw_generate` | `/platform/daw/generate` | response non-empty |
-| `chk_optimize_ad` | `/api/optimize/ad` | confidence in [0,1] or recommendations present |
+| `chk_optimize_ad` | `/api/optimize/ad` | 410; the paid optimizer is retired |
 | `chk_safety_screen` | `/api/safety/screen` | benign passes |
 | `chk_pocket_multiply` | `/api/maxcore/pocket-multiply` | 2×2 result exactly `[[19,22],[43,50]]` |
 | `chk_ads_optimize` | `/platform/ads/optimize` | optimizations non-empty |
-| `chk_ads_audience` | `/platform/ads/audience` | segments non-empty |
+| `chk_ads_audience` | `/platform/ads/audience` | organic audience guidance non-empty |
 | `chk_veo_status` | `/veo/status` | 404 expected (module absent), not a 500 |
 | `chk_veo_compare("instagram/indie")` | `/api/generate/content` | Veo score ≥95 with full awareness payload |
 | `chk_veo_compare("tiktok/hip-hop")` | `/api/generate/content` | Veo score ≥95 with full awareness payload |

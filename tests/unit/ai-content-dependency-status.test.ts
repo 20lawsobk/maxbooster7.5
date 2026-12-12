@@ -16,7 +16,7 @@ vi.mock("../../server/middleware/rateLimiter.js", () => ({
 }));
 vi.mock("../../server/db.js", () => ({ db: {} }));
 vi.mock("../../server/services/notificationService.js", () => ({ notificationService: {} }));
-vi.mock("../../server/logger.js", () => ({ logger: { warn: vi.fn() } }));
+vi.mock("../../server/logger.js", () => ({ logger: { info: vi.fn(), warn: vi.fn() } }));
 import router from "../../server/routes/ai.js";
 import { MaxCoreControlError } from "../../server/services/maxcoreControlTransport.js";
 afterEach(() => vi.restoreAllMocks());

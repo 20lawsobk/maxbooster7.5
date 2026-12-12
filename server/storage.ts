@@ -1448,10 +1448,8 @@ export class DatabaseStorage implements IStorage {
     const campaigns = await this.getAdvertisingCampaigns(userId);
     if (campaigns?.length === 0) return null;
 
-    const totalSpend = campaigns?.reduce((sum, c) => sum + (c?.budget || 0), 0);
     return {
       totalCampaigns: campaigns.length,
-      totalSpend,
       activeCampaigns: campaigns.filter((c) => c?.status === "active").length,
     };
   }
@@ -1523,51 +1521,6 @@ export class DatabaseStorage implements IStorage {
     });
   }
 
-  async getBiddingStrategies(userId: string): Promise<any[]> {
-    const campaigns = await db
-      .select()
-      .from(adCampaigns)
-      .where(eq(adCampaigns.userId, userId))
-      .limit(200);
-    return campaigns?.map((c) => {
-      const meta = c?.metadata as Record<string, any> | null;
-      const perf = c?.performance as Record<string, any> | null;
-      const rawStrategy = meta?.biddingStrategy || "manual";
-      const validTypes = [
-        "maximize_conversions",
-        "target_roas",
-        "target_cpa",
-        "maximize_clicks",
-        "manual",
-      ];
-      const type = validTypes?.includes(rawStrategy) ? rawStrategy : "manual";
-      const clicks = perf?.clicks || 0;
-      const impressions = perf?.impressions || 1;
-      const ctr = clicks / impressions;
-      const currentPerformance = Math.min(
-        100,
-        Math.round(ctr * 10000 + (perf?.roas || 0) * 10),
-      );
-      return {
-        id: c.id,
-        name: c.name || "Unnamed Campaign",
-        type,
-        currentPerformance,
-        recommendedAction:
-          currentPerformance < 60
-            ? "Switch to maximize_conversions for better ROI"
-            : currentPerformance < 80
-              ? "Optimise bid cap to improve CPA"
-              : "Maintain current strategy",
-        potentialImprovement: Math.max(
-          0,
-          Math.min(50, 90 - currentPerformance),
-        ),
-        confidence: Math.min(95, 60 + Math.round(clicks / 10)),
-      };
-    });
-  }
-
   async getLookalikeAudiences(userId: string): Promise<any[]> {
     const [row] = await db
       .select()
@@ -1587,20 +1540,33 @@ export class DatabaseStorage implements IStorage {
       )
       .limit(100);
     if (!campaigns?.length) return null;
-    const totalBudget = campaigns?.reduce((s, c) => s + (c?.budget || 0), 0);
-    const totalDailyBudget = campaigns?.reduce(
-      (s, c) => s + (c?.dailyBudget || 0),
-      0,
+    const totals = campaigns.reduce(
+      (acc, campaign) => {
+        const organic = (campaign.organicMetrics ?? {}) as Record<string, unknown>;
+        const count = (value: unknown): number => {
+          const n = Number(value);
+          return Number.isFinite(n) && n > 0 ? n : 0;
+        };
+        acc.impressions += count(organic.impressions ?? campaign.impressions);
+        acc.engagements += count(organic.engagements);
+        acc.clicks += count(organic.clicks ?? campaign.clicks);
+        acc.conversions += count(organic.conversions);
+        return acc;
+      },
+      { impressions: 0, engagements: 0, clicks: 0, conversions: 0 },
     );
-    const estReach = Math.round(totalDailyBudget * 400);
-    const estImpressions = Math.round(totalDailyBudget * 1200);
     return {
       activeCampaigns: campaigns.length,
-      totalBudget,
-      totalDailyBudget,
-      estimatedWeeklyReach: estReach * 7,
-      estimatedWeeklyImpressions: estImpressions * 7,
-      estimatedMonthlyCost: totalDailyBudget * 30,
+      measuredOrganic: totals,
+      avgEngagementRate:
+        totals.impressions > 0
+          ? Number((totals.engagements / totals.impressions).toFixed(4))
+          : 0,
+      avgClickRate:
+        totals.impressions > 0
+          ? Number((totals.clicks / totals.impressions).toFixed(4))
+          : 0,
+      forecastBasis: "measured organic engagement on connected profiles",
       forecastConfidence:
         campaigns?.length >= 3
           ? "high"
@@ -1695,113 +1661,18 @@ export class DatabaseStorage implements IStorage {
     }));
   }
 
-  async getRoasCampaigns(userId: string): Promise<any[]> {
-    return this.getAdvertisingCampaigns(userId);
-  }
-
-  async getRoasAudienceSegments(userId: string): Promise<any[]> {
-    return this.getAudienceSegments(userId);
-  }
-
-  async getRoasForecast(userId: string): Promise<any[]> {
-    const campaigns = await db
-      .select()
-      .from(adCampaigns)
-      .where(
-        and(eq(adCampaigns.userId, userId), eq(adCampaigns.status, "active")),
-      )
-      .limit(100);
-    return campaigns?.map((c) => {
-      const perf = c?.performance as Record<string, any> | null;
-      const roas = perf?.roas || 0;
-      const spend = c?.budget || 0;
-      return {
-        campaignId: c.id,
-        campaignName: c.name,
-        platform: c.platform,
-        currentRoas: roas,
-        forecastedRoas: roas * 1.1,
-        spend,
-        forecastedRevenue: spend * roas * 1.1,
-        confidence: perf ? "medium" : "low",
-      };
-    });
-  }
-
-  async getBudgetOptimization(userId: string): Promise<any[]> {
-    const campaigns = await db
-      .select()
-      .from(adCampaigns)
-      .where(eq(adCampaigns.userId, userId))
-      .limit(200);
-    return campaigns?.map((c) => {
-      const perf = c?.performance as Record<string, any> | null;
-      const roas = perf?.roas || 0;
-      const spend = c?.budget || 0;
-      const efficiency = roas > 0 ? roas / Math.max(1, spend / 100) : 0;
-      const recommendation =
-        roas > 3
-          ? "increase"
-          : roas < 1 && spend > 50
-            ? "decrease"
-            : "maintain";
-      return {
-        campaignId: c.id,
-        campaignName: c.name,
-        platform: c.platform,
-        currentBudget: spend,
-        recommendedBudget:
-          recommendation === "increase"
-            ? spend * 1.2
-            : recommendation === "decrease"
-              ? spend * 0.7
-              : spend,
-        roas,
-        efficiency,
-        recommendation,
-      };
-    });
-  }
-
   async getOrganicCampaigns(userId: string): Promise<any[]> {
     const campaigns = await db
       .select()
       .from(adCampaigns)
       .where(eq(adCampaigns.userId, userId))
       .limit(200);
-    return campaigns?.filter((c) => !c?.budget || c?.budget === 0);
+    // Advertising is organic-only, so every campaign for the user is organic.
+    return campaigns ?? [];
   }
 
   async getCreativeFatigueAnalysis(userId: string): Promise<any[]> {
     return this.getCreativeFatigue(userId);
-  }
-
-  async getBudgetPacingCampaigns(userId: string): Promise<any[]> {
-    return this.getAdvertisingCampaigns(userId);
-  }
-
-  async getBudgetPacingHistory(userId: string): Promise<any[]> {
-    const campaigns = await db
-      .select()
-      .from(adCampaigns)
-      .where(eq(adCampaigns.userId, userId))
-      .orderBy(desc(adCampaigns.createdAt))
-      .limit(10);
-    const history: Record<string, unknown>[] = [];
-    campaigns?.forEach((c) => {
-      const perf = c?.performance as Record<string, any> | null;
-      if (c?.startDate) {
-        history?.push({
-          campaignId: c.id,
-          campaignName: c.name,
-          date: c.startDate,
-          budget: c.budget || 0,
-          spend: perf!.spend || 0,
-          pacing: perf!.spend && c?.budget ? (perf?.spend / c?.budget) * 100 : 0,
-        });
-      }
-    });
-    return history;
   }
 
   async getAttributionData(userId: string): Promise<any[]> {
@@ -3922,6 +3793,7 @@ export class DatabaseStorage implements IStorage {
   async createAdDeliveryLog(data: {
     variantId: string;
     platform: string;
+    deliveryKey?: string;
     platformAdId?: string;
     deliveryStatus: string;
     platformResponse?: Record<string, unknown>;
@@ -3934,6 +3806,45 @@ export class DatabaseStorage implements IStorage {
       .values(data)
       .returning();
     return log;
+  }
+
+  /**
+   * Claim one creative/profile delivery before publishing. The unique key is
+   * the idempotency guard: a concurrent or retried activation gets
+   * `claimed: false` and must not post again.
+   */
+  async claimAdDelivery(data: {
+    variantId: string;
+    platform: string;
+    deliveryKey: string;
+    platformResponse?: Record<string, unknown>;
+  }): Promise<{ claimed: boolean; id?: string }> {
+    const [row] = await db
+      .insert(adDeliveryLogs)
+      .values({
+        variantId: data.variantId,
+        platform: data.platform,
+        deliveryKey: data.deliveryKey,
+        deliveryStatus: "pending",
+        platformResponse: data.platformResponse,
+      })
+      .onConflictDoNothing({ target: adDeliveryLogs.deliveryKey })
+      .returning({ id: adDeliveryLogs.id });
+    return row?.id ? { claimed: true, id: row.id } : { claimed: false };
+  }
+
+  async updateAdDeliveryLog(
+    id: string,
+    data: {
+      platformAdId?: string;
+      deliveryStatus?: string;
+      platformResponse?: Record<string, unknown>;
+      errorMessage?: string | null;
+      retryCount?: number;
+      deliveredAt?: Date;
+    },
+  ): Promise<void> {
+    await db.update(adDeliveryLogs).set(data).where(eq(adDeliveryLogs.id, id));
   }
 
   /** Fetch a single marketplace order by id (used by payment processing). */

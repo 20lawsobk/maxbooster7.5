@@ -39,11 +39,6 @@ export interface CampaignRecommendation {
     end: Date;
   };
   platforms: string[];
-  budget?: {
-    recommended: number;
-    min: number;
-    max: number;
-  };
   contentMix: Array<{
     type: string;
     percentage: number;
@@ -367,7 +362,6 @@ class SocialStrategyAIService {
     _userId: string,
     options: {
       objective?: string;
-      budget?: number;
       duration?: number;
     } = {},
   ): Promise<CampaignRecommendation[]> {

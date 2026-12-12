@@ -21,7 +21,6 @@ interface AIAdvertisingConfig {
     location: string;
     demographics: string;
   };
-  budget: number;
   campaignType: "awareness" | "conversion" | "engagement" | "viral";
 }
 

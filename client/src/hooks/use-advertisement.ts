@@ -7,8 +7,6 @@ interface AdCampaign {
   id: string;
   name: string;
   objective: string;
-  budget: number;
-  spent: number;
   impressions: number;
   clicks: number;
   conversions: number;
@@ -35,7 +33,6 @@ interface AdCampaign {
   };
   aiOptimizations?: {
     performanceBoost: string;
-    costReduction: string;
     viralityScore: number;
     algorithmicAdvantage: string;
     realTimeOptimization: boolean;
@@ -45,7 +42,6 @@ interface AdCampaign {
 interface CreateCampaignData {
   name: string;
   objective: string;
-  budget: number;
   duration: number;
   targetAudience: {
     ageMin: number;
@@ -204,20 +200,11 @@ export function useAdvertisement() {
 
   // Optimize campaign mutation
   const optimizeCampaignMutation = useMutation({
-    mutationFn: async ({
-      campaignId,
-      performance,
-    }: {
-      campaignId: string;
-      performance: Record<string, unknown>;
-    }) => {
+    mutationFn: async ({ campaignId }: { campaignId: string }) => {
       const response = await apiRequest(
         "POST",
         "/api/advertising/optimize-campaign",
-        {
-          campaignId,
-          performance,
-        },
+        { campaignId },
       );
       return response?.json();
     },
@@ -253,8 +240,8 @@ export function useAdvertisement() {
     return generateAIContentMutation?.mutate({ musicData, targetAudience });
   };
 
-  const optimizeCampaign = (campaignId: string, performance: unknown) => {
-    return optimizeCampaignMutation?.mutate({ campaignId, performance });
+  const optimizeCampaign = (campaignId: string) => {
+    return optimizeCampaignMutation?.mutate({ campaignId });
   };
 
   return {

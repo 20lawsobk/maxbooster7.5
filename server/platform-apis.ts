@@ -404,14 +404,23 @@ export const platformAPI = {
           for (let i = 0; i < 12; i++) {
             await new Promise((r) => setTimeout(r, 5_000));
             const statusRes = await axios?.get(
-              `https://graph.facebook.com/v19.0/${creationId}?fields=status_code&access_token=${token}`,
+              `https://graph.facebook.com/v19.0/${creationId}?fields=status_code,status&access_token=${token}`,
             );
             const sc = statusRes?.data?.status_code;
             if (sc === "FINISHED") {
               finished = true;
               break;
             }
-            if (sc === "ERROR") throw new Error(`Instagram video processing failed: ${statusRes?.data?.status}`);
+            // Instagram reports the human-readable reason in `status`, which
+            // was never requested, so every terminal failure logged
+            // "processing failed: undefined". Request it and surface it.
+            if (sc === "ERROR" || sc === "EXPIRED") {
+              throw new Error(
+                `Instagram video processing ${String(sc).toLowerCase()}: ${
+                  statusRes?.data?.status ?? "Instagram returned no reason"
+                }`,
+              );
+            }
           }
           // Publishing an unfinished container returns an opaque Graph error
           // and leaves the container behind. Fail with an actionable message.

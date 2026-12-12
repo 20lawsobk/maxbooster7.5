@@ -142,7 +142,7 @@ export class SupportAIService {
       "advertising ai",
       {
         answer:
-          "Zero-Cost Advertising AI is Max Booster's revolutionary feature:\n\n**What It Does:**\n- Generates viral content without paid ads\n- Uses your connected social profiles as organic advertising channels\n- Achieves 50-100% BETTER results than paid advertising\n- Saves you $60,000+ per year in ad spend\n\n**How It Works:**\n1. Go to Advertising AI page\n2. Connect social platforms\n3. AI analyzes your audience and content performance\n4. Generates engagement-optimized content\n5. Auto-posts at optimal times\n6. Predicts virality before posting\n\n**Features:**\n- Viral prediction scoring (0-1 scale)\n- Expected reach and engagement estimates\n- Platform algorithm compatibility scores\n- A/B testing\n- Performance analytics\n\n**100% organic - no ad budget required!**",
+          "Advertising AI is Max Booster's organic promotion system:\n\n**What It Does:**\n- Generates platform-ready promotion with MaxCore\n- Posts through your connected social profiles\n- Measures reach and engagement on your own posts\n- Has no ad budget, bid, or spend settings\n\n**How It Works:**\n1. Go to the Advertising page\n2. Connect social platforms\n3. Select the content to promote\n4. MaxCore writes the campaign copy\n5. Review the draft and activate it\n6. The post is delivered to each connected profile\n\n**Features:**\n- Platform-specific copy\n- Audience themes from your own account history\n- A/B creative variants\n- Measured performance analytics\n\n**100% organic - no ad budget required.**",
         category: "advertising",
       },
     ],

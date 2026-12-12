@@ -934,6 +934,34 @@ def _build_awareness_body(
 
 # ── Agent ──────────────────────────────────────────────────────────────────────
 
+_LIVE_CTA_STRENGTH = {
+    "soft": {
+        "instagram": "Keep this for a moment when you want to hear something new.",
+        "instagram_reels": "Keep the moment that stays with you.",
+        "tiktok": "If this hits, come back and tell us why.",
+        "youtube": "If this stays with you, let us know in the comments.",
+        "youtube_shorts": "If it stays with you, share your first reaction.",
+        "facebook": "Share it with someone who would enjoy the sound.",
+        "twitter": "If it connects, quote-post the part that stayed.",
+        "linkedin": "If this resonates, share the idea behind it.",
+        "threads": "If this stands out, reply with the detail you noticed.",
+        "google_business": "If it fits your day, give it a listen.",
+    },
+    "strong": {
+        "instagram": "Save this now and send it to one person who needs it.",
+        "instagram_reels": "Share the moment that stays with you now.",
+        "tiktok": "Comment your first reaction and send this to a friend.",
+        "youtube": "Subscribe now and tell us which part you would replay.",
+        "youtube_shorts": "Share your first reaction now.",
+        "facebook": "Share this now with someone who needs to hear it.",
+        "twitter": "Repost this now and quote the line that hits hardest.",
+        "linkedin": "Share this now with one person who should see it.",
+        "threads": "Reply now with your take and repost the part that stands out.",
+        "google_business": "Listen now and tell us what you think.",
+    },
+}
+
+
 def _script_prompt(req: ScriptRequest) -> str:
     """Faithful word-checkpoint prompt, without serializer-created OOV words.
 
@@ -981,6 +1009,10 @@ class ScriptAgent:
         # direction afterwards. Neither awareness nor template pools substitute
         # for a failed model. Those failures remain explicit.
         prompt = _script_prompt(req)
+        try:
+            operational = getattr(self.model, "operational_only", False) is True
+        except Exception:
+            operational = False
 
         try:
             max_new_tokens = 80  # Legacy checkpoint vocabulary measures words.
@@ -1027,6 +1059,12 @@ class ScriptAgent:
                 raise RuntimeError("Script readability validation failed") from exc
 
             if _garble_detected:
+                if operational:
+                    # A fast operational model is best-effort. Its failure must
+                    # use the live-awareness composer, not break the request.
+                    raise LiveModelUnavailable(
+                        "Operational model output failed readability check"
+                    )
                 raise ValueError("Checkpoint output failed script readability check")
 
             hook = ""
@@ -1084,6 +1122,12 @@ class ScriptAgent:
                 self._live_model_unavailable_logged = False
             return response
         except Exception:
+            if operational:
+                logger.warning(
+                    "Operational checkpoint failed; using live-awareness composer",
+                    exc_info=True,
+                )
+                return self._validated_live_awareness_script(req)
             logger.exception("ScriptAgent checkpoint generation failed")
             raise
         raise ValueError("Checkpoint did not generate a meaningful script")
@@ -1163,8 +1207,24 @@ class ScriptAgent:
         else:
             strategy = "Keep the focus on the musical idea and the feeling behind it."
 
+        variant = req.variant_idx % 3 if isinstance(req.variant_idx, int) else 0
+        length = (
+            req.caption_length
+            if req.caption_length in {"short", "optimal", "long"}
+            else "optimal"
+        )
+        strength = (
+            req.cta_strength
+            if req.cta_strength in {"soft", "medium", "strong"}
+            else "medium"
+        )
+
         if genre:
-            hook = f"{idea} — {tone_article} {tone} point of view on {genre}."
+            hooks = (
+                f"{idea} — {tone_article} {tone} point of view on {genre}.",
+                f"A {tone} {genre} record for the moment: {idea}.",
+                f"{idea} brings {tone_article} {tone} {genre} sound into focus.",
+            )
             audience_line = (
                 f"Made for {audience} who connect with {genre}."
                 if audience
@@ -1173,17 +1233,39 @@ class ScriptAgent:
                     f"{tone_article} {tone} feel."
                 )
             )
-            body = (
+            core = (
                 f"{idea} puts {genre} at the center, with "
-                f"{tone_article} {tone} direction. {audience_line} {strategy}"
+                f"{tone_article} {tone} direction."
+            )
+            closing = (
+                f"The {genre} direction and the {tone} feel stay in the same "
+                "frame from start to finish."
             )
         else:
-            hook = f"{idea} — expressed with {tone_article} {tone} point of view."
+            hooks = (
+                f"{idea} — expressed with {tone_article} {tone} point of view.",
+                f"A {tone} record for the moment: {idea}.",
+                f"{idea} brings {tone_article} {tone} point of view into focus.",
+            )
             audience_line = (
                 f"Made for {audience}."
                 if audience else "Made for listeners who value a distinct musical point of view."
             )
-            body = f"{idea} keeps the focus on the idea and its {tone} feel. {audience_line} {strategy}"
+            core = f"{idea} keeps the focus on the idea and its {tone} feel."
+            closing = f"The {tone} feel stays in the same frame from start to finish."
+
+        hook = hooks[variant]
+        if variant == 0:
+            parts = (core, audience_line, strategy)
+        elif variant == 1:
+            parts = (audience_line, core, strategy)
+        else:
+            parts = (strategy, core, audience_line)
+        if length == "short":
+            parts = tuple(part for part in parts if part != strategy)
+        elif length == "long":
+            parts = parts + (closing,)
+        body = " ".join(parts)
 
         ctas = {
             "instagram": "Save this and share the part you connect with.",
@@ -1198,6 +1280,8 @@ class ScriptAgent:
             "google_business": "Listen and let us know what you think.",
         }
         cta = ctas.get(platform, "Listen and tell us what you connect with.")
+        if strength != "medium":
+            cta = _LIVE_CTA_STRENGTH.get(strength, {}).get(platform, cta)
         response = ScriptResponse(
             hook=hook,
             body=body,

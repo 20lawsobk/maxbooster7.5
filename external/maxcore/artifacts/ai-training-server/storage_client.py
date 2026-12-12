@@ -958,9 +958,8 @@ class AdsClient:
       mb:ads:global:patterns         — cross-user peak patterns for cold-start
     """
 
-    PEAK_ROAS_THRESHOLD = 3.0    # ROAS above this = peak performer
-    PEAK_CTR_THRESHOLD  = 2.5    # CTR % above this = peak performer
-    PEAK_CPC_CEILING    = 1.50   # CPC below this = efficient
+    PEAK_ENGAGEMENT_RATE_THRESHOLD = 6.0  # % of reached accounts that engaged
+    PEAK_CLICK_RATE_THRESHOLD      = 2.0  # % of reached accounts that clicked
 
     def __init__(self, storage: StorageClient):
         self.storage = storage
@@ -969,24 +968,27 @@ class AdsClient:
 
     def record_ad_run(self, user_id: str, record: dict) -> dict:
         """
-        Store a completed ad run. Automatically flags peak performers.
+        Store a completed organic delivery. Automatically flags peak performers.
         record fields: platform, ad_type, hook, body, cta, headline,
-                       audience_tags, ctr, cpc, roas, conversions,
-                       spend, impressions, clicks, run_id (optional)
+                       audience_tags, impressions, engagements, clicks,
+                       conversions, run_id (optional)
         """
         record = dict(record)
         record.setdefault("recorded_at", time.time())
         record.setdefault("user_id", user_id)
         record.setdefault("run_id", f"run-{int(time.time() * 1000)}")
 
-        ctr   = float(record.get("ctr", 0))
-        roas  = float(record.get("roas", 0))
-        cpc   = float(record.get("cpc", 999))
+        impressions = max(0, int(record.get("impressions", 0) or 0))
+        engagements = max(0, int(record.get("engagements", 0) or 0))
+        clicks      = max(0, int(record.get("clicks", 0) or 0))
+        engagement_rate = round(engagements / impressions * 100, 2) if impressions else 0.0
+        click_rate      = round(clicks / impressions * 100, 2) if impressions else 0.0
+        record["engagement_rate"] = engagement_rate
+        record["click_rate"] = click_rate
 
         is_peak = (
-            roas >= self.PEAK_ROAS_THRESHOLD or
-            ctr  >= self.PEAK_CTR_THRESHOLD  or
-            (cpc <= self.PEAK_CPC_CEILING and ctr >= 1.5)
+            engagement_rate >= self.PEAK_ENGAGEMENT_RATE_THRESHOLD or
+            click_rate >= self.PEAK_CLICK_RATE_THRESHOLD
         )
         record["is_peak"] = is_peak
 
@@ -1010,8 +1012,9 @@ class AdsClient:
         self.storage.hset(f"mb:ads:{user_id}:stats", "total_peaks",
                           self.storage.llen(f"mb:ads:{user_id}:peaks"))
 
-        logger.info(f"[Ads] Recorded run {record['run_id']} for {user_id} "
-                    f"(peak={is_peak}, ROAS={roas}, CTR={ctr}%)")
+        logger.info(f"[Ads] Recorded organic run {record['run_id']} for {user_id} "
+                    f"(peak={is_peak}, engagement={engagement_rate}%, "
+                    f"clicks={click_rate}%)")
         return record
 
     def _update_patterns(self, user_id: str, peak: dict):
@@ -1031,8 +1034,8 @@ class AdsClient:
             "platform": platform,
             "ad_type": ad_type,
             "samples": [],
-            "avg_roas": 0.0,
-            "avg_ctr": 0.0,
+            "avg_engagement_rate": 0.0,
+            "avg_click_rate": 0.0,
             "top_hooks": [],
             "top_ctas": [],
             "top_audience_tags": [],
@@ -1043,8 +1046,8 @@ class AdsClient:
             "hook": peak.get("hook", ""),
             "cta":  peak.get("cta", ""),
             "headline": peak.get("headline", ""),
-            "roas": peak.get("roas", 0),
-            "ctr":  peak.get("ctr", 0),
+            "engagement_rate": peak.get("engagement_rate", 0),
+            "click_rate": peak.get("click_rate", 0),
             "audience_tags": peak.get("audience_tags", []),
         })
         if len(entry["samples"]) > 20:
@@ -1052,8 +1055,12 @@ class AdsClient:
 
         # Update aggregates
         samples = entry["samples"]
-        entry["avg_roas"] = round(sum(s.get("roas", 0) for s in samples) / len(samples), 2)
-        entry["avg_ctr"]  = round(sum(s.get("ctr", 0) for s in samples) / len(samples), 2)
+        entry["avg_engagement_rate"] = round(
+            sum(s.get("engagement_rate", 0) for s in samples) / len(samples), 2
+        )
+        entry["avg_click_rate"] = round(
+            sum(s.get("click_rate", 0) for s in samples) / len(samples), 2
+        )
         entry["top_hooks"] = list({s["hook"] for s in samples if s.get("hook")})[:5]
         entry["top_ctas"]  = list({s["cta"] for s in samples if s.get("cta")})[:5]
         all_tags = [t for s in samples for t in s.get("audience_tags", [])]
@@ -1074,7 +1081,7 @@ class AdsClient:
         peaks = self.storage.lrange(f"mb:ads:{user_id}:peaks", 0, limit * 2)
         if platform:
             peaks = [p for p in peaks if p.get("platform") == platform]
-        peaks.sort(key=lambda x: float(x.get("roas", 0)) + float(x.get("ctr", 0)) * 0.5,
+        peaks.sort(key=lambda x: float(x.get("engagement_rate", 0)) + float(x.get("click_rate", 0)) * 0.5,
                    reverse=True)
         return peaks[:limit]
 
@@ -1083,7 +1090,7 @@ class AdsClient:
         peaks = self.storage.lrange("mb:ads:global:peaks", 0, limit * 2)
         if platform:
             peaks = [p for p in peaks if p.get("platform") == platform]
-        peaks.sort(key=lambda x: float(x.get("roas", 0)) + float(x.get("ctr", 0)) * 0.5,
+        peaks.sort(key=lambda x: float(x.get("engagement_rate", 0)) + float(x.get("click_rate", 0)) * 0.5,
                    reverse=True)
         return peaks[:limit]
 
@@ -1104,8 +1111,8 @@ class AdsClient:
     def analyse_portfolio(self, user_id: str,
                           platform: Optional[str] = None) -> dict:
         """
-        Classify every ad run as: scale | maintain | test | kill
-        Based on ROAS, CTR, and CPC benchmarks.
+        Classify every organic delivery as: scale | maintain | test | kill
+        based on measured engagement and click rates.
         """
         runs = self.get_ad_runs(user_id, limit=200)
         if platform:
@@ -1117,22 +1124,27 @@ class AdsClient:
         kill     = []
 
         for run in runs:
-            roas = float(run.get("roas", 0))
-            ctr  = float(run.get("ctr", 0))
-            _cpc = float(run.get("cpc", 999))
+            engagement_rate = float(run.get("engagement_rate", 0))
+            click_rate      = float(run.get("click_rate", 0))
+            impressions     = int(run.get("impressions", 0) or 0)
 
-            if roas >= self.PEAK_ROAS_THRESHOLD and ctr >= self.PEAK_CTR_THRESHOLD:
-                scale.append(run)
-            elif roas >= 2.0 or ctr >= 1.5:
-                maintain.append(run)
-            elif roas == 0 and ctr == 0:
+            if impressions < 200:
                 test.append(run)
+            elif (engagement_rate >= self.PEAK_ENGAGEMENT_RATE_THRESHOLD or
+                  click_rate >= self.PEAK_CLICK_RATE_THRESHOLD):
+                scale.append(run)
+            elif engagement_rate >= 2.0:
+                maintain.append(run)
             else:
                 kill.append(run)
 
-        total_spend       = sum(float(r.get("spend", 0)) for r in runs)
-        total_conversions = sum(int(r.get("conversions", 0)) for r in runs)
-        avg_roas = (sum(float(r.get("roas", 0)) for r in runs) / len(runs)) if runs else 0
+        total_impressions = sum(int(r.get("impressions", 0) or 0) for r in runs)
+        total_engagements = sum(int(r.get("engagements", 0) or 0) for r in runs)
+        total_conversions = sum(int(r.get("conversions", 0) or 0) for r in runs)
+        avg_engagement_rate = (
+            sum(float(r.get("engagement_rate", 0)) for r in runs) / len(runs)
+            if runs else 0
+        )
 
         return {
             "total_runs": len(runs),
@@ -1143,9 +1155,10 @@ class AdsClient:
             "scale_count":    len(scale),
             "maintain_count": len(maintain),
             "kill_count":     len(kill),
-            "total_spend":       round(total_spend, 2),
+            "total_impressions": total_impressions,
+            "total_engagements": total_engagements,
             "total_conversions": total_conversions,
-            "avg_roas":          round(avg_roas, 2),
+            "avg_engagement_rate": round(avg_engagement_rate, 2),
             "peak_patterns":     self.get_patterns(user_id),
         }
 
@@ -1164,10 +1177,14 @@ class AdsClient:
                 "ad_type": ad_type,
                 "top_hooks": list({p.get("hook", "") for p in global_peaks if p.get("hook")})[:5],
                 "top_ctas":  list({p.get("cta", "") for p in global_peaks if p.get("cta")})[:5],
-                "avg_roas":  round(sum(float(p.get("roas", 0)) for p in global_peaks)
-                                   / len(global_peaks), 2),
-                "avg_ctr":   round(sum(float(p.get("ctr", 0)) for p in global_peaks)
-                                   / len(global_peaks), 2),
+                "avg_engagement_rate": round(
+                    sum(float(p.get("engagement_rate", 0)) for p in global_peaks)
+                    / len(global_peaks), 2
+                ),
+                "avg_click_rate": round(
+                    sum(float(p.get("click_rate", 0)) for p in global_peaks)
+                    / len(global_peaks), 2
+                ),
                 "top_audience_tags": list({t for p in global_peaks
                                           for t in p.get("audience_tags", [])}),
                 "source": "global",

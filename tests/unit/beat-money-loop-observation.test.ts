@@ -319,7 +319,7 @@ describe("Beat Money Loop — marketplace sale completion", () => {
     expect(runCycle).toContain("this._launchCampaign");
     expect(runCycle).toContain("status: sql<string>`CASE WHEN ${beatMoneyLoopCycles.status} = 'sold' THEN 'sold' ELSE 'awaiting_sale' END`");
     expect(campaign).toContain("advertisingDispatchService.activateCampaign");
-    expect(campaign).toContain("budget: 0");
+    expect(campaign).not.toMatch(/\bbudget\s*:/);
     expect(campaign).toContain("postsCreated > 0");
     expect(runCycle).toContain("awaiting_sale");
     expect(failureHandler).toContain("listedBeatId ? \"awaiting_sale\" : \"failed\"");

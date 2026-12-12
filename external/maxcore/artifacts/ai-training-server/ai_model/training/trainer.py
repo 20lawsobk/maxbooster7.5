@@ -76,11 +76,13 @@ def train(
     warmup_steps = int(total_steps * config.warmup_ratio)
     min_lr = config.lr * config.min_lr_ratio
 
-    use_autocast = hasattr(torch, "autocast")
+    use_autocast = config.use_autocast and hasattr(torch, "autocast")
+    step_budget = max(0, int(getattr(config, "max_steps", 0)))
     global_step = 0
     best_val_loss = float("inf")
     best_state = None
     start_time = time.time()
+    stopped_early = False
 
     for epoch in range(config.epochs):
         model.train()
@@ -115,6 +117,9 @@ def train(
                 optimizer.step()
                 optimizer.zero_grad(set_to_none=True)
                 global_step += 1
+                if step_budget and global_step >= step_budget:
+                    stopped_early = True
+                    break
 
         avg_train = epoch_loss / max(count, 1)
 
@@ -147,6 +152,8 @@ def train(
             f"Val: {val_loss:.4f} | PPL: {ppl:.2f} | {elapsed:.0f}s",
             flush=True,
         )
+        if stopped_early:
+            break
 
     if best_state is not None:
         model.load_state_dict(best_state)
@@ -162,6 +169,8 @@ def train(
         "epochs": config.epochs,
         "samples": len(dataset),
         "elapsed_seconds": total_time,
+        "steps": global_step,
+        "stopped_early": stopped_early,
     }
 
 

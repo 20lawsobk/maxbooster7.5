@@ -24,10 +24,96 @@ import {
 } from "../services/accountAnalyticsService.js";
 import { notificationService } from "../services/notificationService.js";
 import { loopbackUrl, runtimePorts } from "../config/ports.js";
+import { aiContentService } from "../services/aiContentService.js";
 
 const router = Router();
 
 router.use(aiRateLimiter);
+
+// Features with no live MaxCore contract. Returning 410 is deliberate: a
+// silent 500 or a fabricated local answer would hide that the capability is
+// gone. Callers can use /api/ai/features to see the current status.
+const RETIRED_AI_PATHS: Record<string, string> = {
+  "/recommendations/get": "recommendations",
+  "/social/predict": "engagement prediction",
+  "/forecast": "metric forecasting",
+  "/content/adapt": "cross-platform content adaptation",
+  "/trends": "social trend detection",
+  "/anomalies": "anomaly detection",
+  "/churn/predict": "churn prediction",
+  "/revenue/forecast": "revenue forecasting",
+};
+
+router.use((req, res, next) => {
+  const path = req.path.replace(/\/+$/, "") || "/";
+  const feature = RETIRED_AI_PATHS[path];
+  if (!feature) return next();
+  return res.status(410).json({
+    success: false,
+    code: "AI_FEATURE_RETIRED",
+    error: `${feature} is not available. No live MaxCore contract exists for it.`,
+    feature: path,
+  });
+});
+
+// Honest feature inventory for the UI and support tooling. This is static on
+// purpose: it reports what the code actually serves, not a model health probe.
+const AI_FEATURES = {
+  content_generation: { status: "live", route: "POST /api/ai/content/generate" },
+  social_variants: { status: "live", route: "POST /api/social/ai/generate" },
+  ad_copy: { status: "live", route: "POST /api/advertising/generate-content" },
+  ad_optimization: {
+    status: "live",
+    route: "POST /api/ai/ads/optimize",
+    note: "Scores measured organic reach and engagement on connected social profiles. No spend, CPC, or ROAS.",
+  },
+  image_generation: {
+    status: "degraded",
+    route: "POST /api/generate/image",
+    note: "In-house PIL compositor. Not a diffusion image model.",
+  },
+  audio_generation: {
+    status: "degraded",
+    route: "POST /api/generate/audio",
+    note: "Dataset retrieval plus synthesis and DSP. Not a learned music model.",
+  },
+  video_generation: { status: "live", route: "POST /api/generate-video" },
+  mixing: { status: "live", route: "POST /api/audio/mixing-recommendation" },
+  mastering: { status: "live", route: "POST /api/audio/mastering-recommendation" },
+  stem_separation: {
+    status: "degraded",
+    route: "POST /api/studio/stems/separate",
+    note: "FFT frequency filters, not ML source separation.",
+  },
+  hashtags: { status: "live", route: "POST /api/ai/hashtags/generate" },
+  sentiment: { status: "live", route: "POST /api/ai/sentiment/analyze" },
+  analytics_prediction: { status: "live", route: "POST /api/ai/analytics/predict" },
+  analytics_insights: { status: "live", route: "POST /api/ai/analytics/insights" },
+  social_autopilot: { status: "live", route: "POST /api/platform/social/autopilot" },
+  ads_autopilot: { status: "live", route: "POST /api/platform/ads/autopilot" },
+  assistant: {
+    status: "degraded",
+    route: "POST /api/assistant/chat",
+    note: "Local knowledge base. No language model in the chat path.",
+  },
+  help_desk: { status: "live", route: "POST /api/help-desk/chat" },
+  training: { status: "live", route: "POST /api/training/fast/start" },
+  recommendations: { status: "retired", route: "/api/ai/recommendations/get" },
+  engagement_prediction: { status: "retired", route: "/api/ai/social/predict" },
+  trends: { status: "retired", route: "/api/ai/trends" },
+  content_adaptation: { status: "retired", route: "/api/ai/content/adapt" },
+  metric_forecast: { status: "retired", route: "/api/ai/forecast" },
+  anomalies: { status: "retired", route: "/api/ai/anomalies" },
+  churn: { status: "retired", route: "/api/ai/churn/predict" },
+  revenue_forecast: { status: "retired", route: "/api/ai/revenue/forecast" },
+  image_model: { status: "missing", note: "Requires a local diffusion checkpoint." },
+  music_model: { status: "missing", note: "Requires a licensed generative audio checkpoint." },
+  stem_model: { status: "missing", note: "Requires Demucs or an equivalent source-separation model." },
+} as const;
+
+router.get("/features", requireAuth, (_req: Request, res: Response) => {
+  res.json({ success: true, data: AI_FEATURES });
+});
 
 router.post(
   "/content/generate",
@@ -213,41 +299,30 @@ router.post(
   requireAuth,
   async (req: Request, res: Response) => {
     try {
-      const { campaign, action, campaigns, totalBudget, forecastPeriod } =
-        req.body;
+      const { campaign, action } = req.body;
 
       if (!campaign) {
         return res.status(400).json({ error: "Campaign data is required" });
       }
 
-      if (
-        !action ||
-        ![
-          "score",
-          "optimize_budget",
-          "predict_creative",
-          "forecast_roi",
-        ].includes(action)
-      ) {
+      // Max Booster's ad system is organic promotion on connected social
+      // profiles. Only measured reach, engagement, clicks, and conversions
+      // have a contract. Budget and ROAS actions are gone.
+      if (action !== "score") {
         return res
           .status(400)
           .json({
             error:
-              "Valid action is required (score, optimize_budget, predict_creative, forecast_roi)",
+              "Valid action is required (score). Budget allocation and ROI forecasting are not available.",
           });
       }
 
       const defaultMetrics = {
-        ctr: 0.02,
-        cvr: 0.05,
-        roas: 1.5,
-        spend: 0,
-        revenue: 0,
         impressions: 0,
+        organicReach: 0,
+        engagements: 0,
         clicks: 0,
         conversions: 0,
-        cpc: 0.5,
-        cpa: 10,
       };
       const defaultTargeting = {
         ageMin: 18,
@@ -261,11 +336,12 @@ router.post(
       };
       const enrichedCampaign = {
         ...campaign,
+        // The authenticated owner, not a caller-supplied ID, scopes any peak
+        // performer that MaxCore records from this request.
+        userId: req.user?.id,
         metrics: campaign.metrics || defaultMetrics,
         targeting: campaign.targeting || defaultTargeting,
         creatives: campaign.creatives || [],
-        budget: campaign.budget || 100,
-        dailyBudget: campaign.dailyBudget || 10,
         historicalData: campaign.historicalData || [],
         platform: campaign.platform || "instagram",
         objective: campaign.objective || "engagement",
@@ -278,9 +354,6 @@ router.post(
       const options: AdOptimizationOptions = {
         campaign: enrichedCampaign,
         action,
-        campaigns,
-        totalBudget,
-        forecastPeriod,
       };
 
       const result = await unifiedAIController?.optimizeAd(options);
@@ -538,17 +611,23 @@ router.post(
           .json({ error: "topic is required for hashtag generation" });
       }
 
-      const hashtags = unifiedAIController?.generateHashtags({
-        topic,
-        genre,
-        platform,
-        tone,
-        count: count ?? 10,
-      });
+      const limit = Math.min(Math.max(Number(count) || 10, 1), 30);
+      const suggestions = await aiContentService.optimizeHashtags(
+        [topic, genre, tone].filter(Boolean).join(" "),
+        typeof platform === "string" && platform.trim()
+          ? platform.trim()
+          : "instagram",
+        "engagement",
+        req.user!.id,
+      );
+      const hashtags = suggestions
+        .map((suggestion) => suggestion.hashtag)
+        .filter((hashtag): hashtag is string => typeof hashtag === "string")
+        .slice(0, limit);
 
       res.json({
         success: true,
-        data: { hashtags },
+        data: { hashtags, source: "MaxCoreAI" },
       });
     } catch (error) {
       if (error instanceof AIUnavailableError) {
@@ -930,7 +1009,7 @@ router.post(
 
 // ============================================================================
 // PERSONAL AD NETWORK - ORGANIC GROWTH ENDPOINTS
-// Achieve paid-ad-level results without ad spend
+// Promotion runs through the user's connected social profiles
 // ============================================================================
 
 router.post(
@@ -1003,7 +1082,8 @@ router.post(
       res.json({
         success: true,
         data: result,
-        message: "Organic ROI calculated - see equivalent ad spend savings",
+        message:
+          "Organic reach and engagement measured on connected social profiles",
       });
     } catch (error) {
       if (error instanceof AIUnavailableError) {

@@ -386,7 +386,7 @@ async function main() {
 
   await test("ads", "POST /api/ai/ads/optimize", async () => {
     const r = await api("POST", "/api/ai/ads/optimize", {
-      body: { campaign: { id: "test_camp", name: "Test Campaign", budget: 100, platform: "instagram", objective: "engagement" }, action: "score" },
+      body: { campaign: { id: "test_camp", name: "Test Campaign", platform: "instagram", objective: "engagement", metrics: { impressions: 1200, engagements: 90, clicks: 24, conversions: 1 } }, action: "score" },
     });
     if (!r.ok) return { status: "FAIL", detail: `${r.status} ${snippet(r.json, r.text)}` };
     const ok = r.json?.success && nonEmpty(r.json?.data);

@@ -118,10 +118,7 @@ export interface RecommendationOptions {
 
 export interface AdOptimizationOptions {
   campaign: Campaign;
-  action: "score" | "optimize_budget" | "predict_creative" | "forecast_roi";
-  campaigns?: Campaign[];
-  totalBudget?: number;
-  forecastPeriod?: number;
+  action: "score";
 }
 
 export interface EngagementPredictionOptions {
@@ -710,40 +707,51 @@ export class UnifiedAIController {
     await this.ensureInitialized();
 
     try {
-      // MaxCore is the ONLY source — no local AdOptimizationEngine fallback.
+      // The ad system promotes through the account's connected social
+      // profiles. Score measured reach and engagement only. Spend, CPC, and
+      // ROAS are not part of this product and must not be sent to MaxCore.
+      if (options.action !== "score") {
+        throw new AIUnavailableError(
+          `ad optimization action "${options.action}" is not available; the organic ad system only scores measured reach and engagement`,
+        );
+      }
+      const campaign = (options.campaign ?? {}) as Record<string, any>;
+      const metrics = (campaign.metrics ?? {}) as Record<string, any>;
       const mcRaw = await MaxCoreAIClient?.infer<Record<string, unknown>>(
-        "/optimize/ad",
+        "/api/platform/ads/optimize",
         {
-          action: options.action,
-          campaign: options.campaign,
-          campaigns: options.campaigns,
-          totalBudget: options.totalBudget,
-          forecastPeriod: options.forecastPeriod,
+          user_id: campaign.userId,
+          platform: campaign.platform ?? "meta",
+          campaigns: [
+            {
+              run_id: campaign.id ?? campaign.name ?? "campaign",
+              impressions: Number(metrics.impressions ?? metrics.organicReach ?? 0),
+              engagements: Number(metrics.engagements ?? 0),
+              clicks: Number(metrics.clicks ?? 0),
+              conversions: Number(metrics.conversions ?? 0),
+              product: campaign.name,
+            },
+          ],
         },
       );
       const mc = requireMaxCore(mcRaw, "ad optimization");
-      // A non-null response with no usable optimization payload is unavailability.
-      if (
-        !(
-          mc?.score !== undefined ||
-          mc?.allocations ||
-          mc?.predictedCTR !== undefined ||
-          mc?.expectedROI !== undefined ||
-          mc?.confidence !== undefined
-        )
-      ) {
+      const optimizations = Array.isArray(mc.optimizations)
+        ? (mc.optimizations as Array<Record<string, unknown>>)
+        : [];
+      const optimization = optimizations[0];
+      if (!optimization || typeof optimization.action !== "string") {
         throw new AIUnavailableError("ad optimization");
       }
       return {
         success: true,
-        data: mc as unknown as
-          | CampaignScore
-          | BudgetOptimizationResult
-          | CreativePrediction
-          | ROIForecast,
+        data: {
+          action: optimization.action,
+          detail: optimization.detail ?? "",
+          replacementHook: optimization.replacement_hook ?? null,
+          summary: mc.summary ?? null,
+        } as unknown as CampaignScore,
         processingTimeMs: Date.now() - startTime,
         source: "MaxCoreAI",
-        confidence: (mc.confidence as number | undefined) || 0.9,
       };
     } catch (error) {
       if (error instanceof AIUnavailableError) throw error;
@@ -760,7 +768,6 @@ export class UnifiedAIController {
         location: string;
         demographics: string;
       };
-      budget: number;
       campaignType: "awareness" | "conversion" | "engagement" | "viral";
     },
     musicData: unknown,

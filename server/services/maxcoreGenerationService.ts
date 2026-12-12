@@ -64,9 +64,8 @@ export interface AdsGenerationRequest {
   product: string;
   adType?: string;
   goal?: string;
-  budgetDaily?: number;
+  connectedPlatforms?: string[];
   numCreatives?: number;
-  replicatePeak?: boolean;
   genre?: string;
   artistName?: string;
   varySubtypes?: boolean;
@@ -99,8 +98,7 @@ export interface MaxCoreAdsGeneration {
   goal: string;
   creatives: MaxCoreAdCreative[];
   targeting: Record<string, unknown>;
-  budget_split?: Array<Record<string, unknown>> | null;
-  platform_benchmarks?: Record<string, unknown>;
+  delivery?: Record<string, unknown>;
   launch_checklist?: string[];
   peak_replication?: Record<string, unknown>;
   subtype_selection?: Record<string, unknown>;
@@ -284,7 +282,6 @@ export async function getAdsAutopilotDirect(
   request: {
     userId: string;
     platform?: string;
-    budgetTotal?: number;
     goal?: string;
     currentCampaigns?: Array<Record<string, unknown>>;
     intent?: unknown;
@@ -299,7 +296,6 @@ export async function getAdsAutopilotDirect(
     {
       user_id: requiredText(request.userId, "ads autopilot user_id"),
       platform: request.platform,
-      budget_total: request.budgetTotal,
       goal: request.goal ?? "streams",
       current_campaigns: request.currentCampaigns ?? [],
       intent: request.intent,
@@ -310,53 +306,6 @@ export async function getAdsAutopilotDirect(
   );
   if (!raw || raw.success !== true || !Array.isArray(raw.next_campaigns)) {
     throw new AIUnavailableError("ads autopilot");
-  }
-  return raw;
-}
-
-export async function getAdsAudienceDirect(
-  request: {
-    userId: string;
-    platform: string;
-    product: string;
-    goal?: string;
-    genre?: string;
-    budgetDaily?: number;
-    intent?: unknown;
-    direction?: unknown;
-    context?: unknown;
-    awareness?: unknown;
-  },
-  transport: MaxCoreTransport = defaultTransport,
-): Promise<Record<string, unknown>> {
-  const raw = await transport<Record<string, unknown>>(
-    "/api/platform/ads/audience",
-    {
-      user_id: requiredText(request.userId, "ads audience user_id"),
-      platform: requiredText(request.platform, "ads audience platform"),
-      product: requiredText(request.product, "ads audience product"),
-      goal: request.goal ?? "streams",
-      genre: request.genre,
-      budget_daily: request.budgetDaily,
-      intent: request.intent,
-      direction: request.direction,
-      context: request.context,
-      awareness: request.awareness,
-    },
-  );
-  const cold =
-    raw?.cold_audience &&
-    typeof raw.cold_audience === "object" &&
-    !Array.isArray(raw.cold_audience)
-      ? (raw.cold_audience as Record<string, unknown>)
-      : null;
-  if (
-    !raw ||
-    raw.success !== true ||
-    !cold ||
-    !Array.isArray(cold.interests)
-  ) {
-    throw new AIUnavailableError("ad audience targeting");
   }
   return raw;
 }
@@ -480,9 +429,8 @@ export async function generateAdsDirect(
       product: requiredText(request.product, "ads product"),
       ad_type: request.adType ?? "video",
       goal: request.goal ?? "streams",
-      budget_daily: request.budgetDaily,
+      connected_platforms: request.connectedPlatforms ?? [],
       num_creatives: Math.max(1, Math.min(10, request.numCreatives ?? 3)),
-      replicate_peak: request.replicatePeak ?? true,
       genre: request.genre,
       artist_name: request.artistName,
       vary_subtypes: request.varySubtypes ?? true,
@@ -542,13 +490,9 @@ export async function generateAdsDirect(
       raw.targeting && typeof raw.targeting === "object"
         ? (raw.targeting as Record<string, unknown>)
         : {},
-    budget_split: Array.isArray(raw.budget_split)
-      ? (raw.budget_split as Array<Record<string, unknown>>)
-      : null,
-    platform_benchmarks:
-      raw.platform_benchmarks &&
-      typeof raw.platform_benchmarks === "object"
-        ? (raw.platform_benchmarks as Record<string, unknown>)
+    delivery:
+      raw.delivery && typeof raw.delivery === "object"
+        ? (raw.delivery as Record<string, unknown>)
         : undefined,
     launch_checklist: Array.isArray(raw.launch_checklist)
       ? raw.launch_checklist.filter(

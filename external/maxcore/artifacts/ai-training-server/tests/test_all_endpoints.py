@@ -174,7 +174,7 @@ PY_POSTS = [
     ("/api/content/score",           SCORE,     (200,)),
     ("/api/safety/screen",           SAFETY,    (200,)),
     ("/api/train/feedback",          API_FB,    (200,)),
-    ("/api/optimize/ad",             AD_OPT,    (200,)),
+    ("/api/optimize/ad",             AD_OPT,    (410,)),
     ("/api/analyze/audio",           AUD_ANA,   (200,)),
     ("/api/awareness/quality/harvest", {},       (200, 202, 401)),  # admin-gated
     ("/api/maxcore/pocket-multiply", MULTIPLY,  (200,)),
@@ -263,7 +263,7 @@ API_POSTS = [
     ("/api/analyze",                     ANALYZE,   (200,)),
     ("/api/analyze/sentiment",           SENTIMENT, (200,)),
     ("/api/analyze/audio",               AUD_ANA,   (200,)),
-    ("/api/optimize/ad",                 AD_OPT,    (200,)),
+    ("/api/optimize/ad",                 AD_OPT,    (410,)),
     ("/api/platform/social/generate",    SOCIAL,    (200,)),
     ("/api/platform/ads/generate",       AD,        (200,)),
     ("/api/platform/ads/audience",       AD,        (200,)),

@@ -9,7 +9,7 @@
  * - Studio / DAW (beat-making, mixing, mastering, MIDI, stems)
  * - Distribution (release wizard, DSP delivery, metadata)
  * - Social Management (autopilot, scheduling, listening)
- * - Advertising (ad builder, autopilot, ROAS)
+ * - Advertising (organic promotion builder and autopilot)
  * - Analytics (insights, HyperLearning, real-time metrics)
  * - Marketplace (beat store, licensing, storefronts)
  * - Collaboration (sessions, contracts, splits)
@@ -161,20 +161,20 @@ export const MAX_BOOSTER_FEATURES: MaxBoosterFeature[] = [
     id: "advertising_autopilot",
     displayName: "Advertising Autopilot",
     category: "advertising",
-    tagline: "AI Ads That Actually Convert — On Any Budget",
+    tagline: "AI Promotion Through Your Own Profiles",
     painPoint:
-      "Running ads is expensive, confusing, and most artists lose money on them.",
+      "Promoting music consistently takes time, and most artists cannot keep every profile active.",
     valueProp:
-      "Max Booster's AI builds, launches, and optimizes your ad campaigns automatically.",
+      "Max Booster's AI creates organic promotion and distributes it through your connected social profiles.",
     proofPoint:
-      "Predictive ROAS forecasting. Stop wasting money on ads that don't work.",
-    ctaText: "Launch Ad Campaign",
+      "Measured reach and engagement on your own profiles, with no ad budget to manage.",
+    ctaText: "Start Organic Promotion",
     ctaDestination: "/advertising",
     relevantPlatforms: ["instagram", "facebook", "youtube", "twitter"],
     contentAngles: [
-      "$10/day ad strategy breakdown",
-      "AI ad copy that outperforms human-written ads",
-      "ROAS forecast: know your ROI before you spend",
+      "One post, every connected profile",
+      "AI copy that fits each platform",
+      "Measured reach and engagement, not estimated spend",
       "Competitor analysis — what's working for similar artists",
     ],
   },

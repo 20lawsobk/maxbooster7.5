@@ -1,6 +1,6 @@
 // @ts-nocheck
 /**
- * Advanced Social AI Service - Server-side GPT-5.2 Level Content Generation
+ * Advanced Social AI Service - Server-side deterministic content generation
  *
  * Integrates the AdvancedSocialAI engine with Max Booster's content generation
  * pipeline for sophisticated social media post creation and autopilot capabilities.
@@ -574,7 +574,7 @@ export interface AudienceResonance {
 }
 
 // ============================================================================
-// KNOWLEDGE BASES (GPT-5.2 LEVEL)
+// KNOWLEDGE BASES
 // ============================================================================
 
 const PLATFORM_PROFILES: Record<string, PlatformProfile> = {
@@ -1345,7 +1345,7 @@ class AdvancedSocialAIService {
     if (this.initialized) return;
     this.initialized = true;
     logger.info(
-      "[AdvancedSocialAI] GPT-5.2 level social AI engine initialized",
+      "[AdvancedSocialAI] deterministic social content engine initialized",
     );
   }
 

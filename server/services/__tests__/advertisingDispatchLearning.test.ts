@@ -131,6 +131,126 @@ describe("advertising campaign MaxCore learning", () => {
     );
   });
 
+  it("adds one measured image media row for an image creative", async () => {
+    mocks.selectResults.push(
+      [
+        {
+          id: "campaign-1",
+          userId: "creator-1",
+          metadata: { source: "advertising-autopilot" },
+          organicMetrics: {
+            activatedAt: "2026-11-10T10:00:00.000Z",
+            posts: [
+              {
+                platform: "instagram",
+                postId: "platform-post-1",
+                creativeId: "creative-1",
+                postedAt: "2026-11-10T10:00:00.000Z",
+                metrics: {
+                  impressions: 0,
+                  engagements: 0,
+                  reach: 0,
+                  engagementRate: 0,
+                },
+              },
+            ],
+          },
+        },
+      ],
+      [
+        {
+          id: "creative-1",
+          userId: "creator-1",
+          description: "New visual out now",
+          headline: "New visual",
+          mediaUrl: "https://cdn.example.com/visual.png",
+          variants: { content_type: "image" },
+        },
+      ],
+    );
+    mocks.collectEngagementData.mockResolvedValue({
+      impressions: 120,
+      likes: 5,
+      comments: 1,
+      shares: 2,
+      reach: 100,
+      engagementRate: 4.5,
+    });
+
+    await advertisingDispatchService.collectCampaignEngagement(
+      "campaign-1",
+      "creator-1",
+    );
+
+    expect(mocks.recordPerformance).toHaveBeenCalledWith(
+      "creator-1",
+      expect.objectContaining({
+        mediaType: "image",
+        media: [
+          {
+            modality: "image",
+            assetId: "creative-1",
+            engagementRate: 4.5,
+          },
+        ],
+      }),
+      expect.objectContaining({ engagementRate: 4.5, impressions: 120 }),
+    );
+  });
+
+  it("does not add a media row for a text creative", async () => {
+    mocks.selectResults.push(
+      [
+        {
+          id: "campaign-1",
+          userId: "creator-1",
+          metadata: { source: "advertising-autopilot" },
+          organicMetrics: {
+            posts: [
+              {
+                platform: "instagram",
+                postId: "platform-post-1",
+                creativeId: "creative-1",
+                metrics: {
+                  impressions: 0,
+                  engagements: 0,
+                  reach: 0,
+                  engagementRate: 0,
+                },
+              },
+            ],
+          },
+        },
+      ],
+      [
+        {
+          id: "creative-1",
+          userId: "creator-1",
+          description: "Text only post",
+          headline: "Text only",
+          mediaUrl: null,
+        },
+      ],
+    );
+    mocks.collectEngagementData.mockResolvedValue({
+      impressions: 80,
+      likes: 2,
+      comments: 1,
+      shares: 0,
+      reach: 70,
+      engagementRate: 3,
+    });
+
+    await advertisingDispatchService.collectCampaignEngagement(
+      "campaign-1",
+      "creator-1",
+    );
+
+    const postData = mocks.recordPerformance.mock.calls[0]?.[1];
+    expect(postData).toBeTruthy();
+    expect(postData.media).toBeUndefined();
+  });
+
   it("does not resend unchanged metrics as a new learning observation", async () => {
     const metrics = {
       impressions: 100,

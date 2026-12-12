@@ -36,6 +36,26 @@ async function silentAuthCheck(): Promise<SessionUser | null> {
   return probeSession<SessionUser>();
 }
 
+/** A login POST must never leave before the double-submit cookie exists. */
+async function ensureLoginCsrfToken(): Promise<string | null> {
+  const existing = getCsrfTokenFromCookie();
+  if (existing) return existing;
+  try {
+    const response = await fetch("/api/csrf-token", {
+      credentials: "include",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) return null;
+    const data = (await response.json()) as { csrfToken?: unknown };
+    return (
+      getCsrfTokenFromCookie() ??
+      (typeof data.csrfToken === "string" ? data.csrfToken : null)
+    );
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const { acceptAccountTheme } = useTheme();
@@ -132,8 +152,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
   const login = async (credentials: { username: string; password: string }) => {
+    const csrfToken = await ensureLoginCsrfToken();
     const result = await authenticate(async () => {
-      const response = await apiRequest("POST", "/api/auth/login", credentials);
+      const response = await apiRequest("POST", "/api/auth/login", credentials, {
+        headers: csrfToken ? { "x-csrf-token": csrfToken } : undefined,
+      });
       const data = await response.json();
       return { response, data };
     });

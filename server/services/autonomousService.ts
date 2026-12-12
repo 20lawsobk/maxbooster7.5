@@ -153,11 +153,12 @@ export class AutonomousService extends EventEmitter {
   }
 
   private getDefaultConfig(): AutonomousConfig {
-    // Spend-capable categories (advertising, distribution, marketplace) default
-    // OFF — they must be enabled explicitly per user via `configure()` so that
-    // turning on autonomous mode never silently authorises budget, licensing
-    // or fulfilment actions. Read-only / analysis-only categories stay on so
-    // the user gets immediate value the moment they opt in.
+    // Categories that act on external systems (advertising, distribution,
+    // marketplace) default OFF — they must be enabled explicitly per user via
+    // `configure()` so that turning on autonomous mode never silently
+    // authorises publishing, licensing or fulfilment actions. Read-only /
+    // analysis-only categories stay on so the user gets immediate value the
+    // moment they opt in.
     return {
       socialPosting: true,
       advertising: false,
@@ -889,14 +890,9 @@ export class AutonomousService extends EventEmitter {
           applied.push("creative");
       }
 
-      if (metrics?.roas < 2) {
-        if (await advertisingDispatchService?.optimizeBidding(campaignId))
-          applied.push("bidding");
-      }
-
       if (applied.length === 0) {
         logger.info(
-          `[AUTONOMOUS] Campaign ${campaignId}: no optimization applied (metrics healthy or insufficient data) - CTR: ${metrics?.ctr}, ROAS: ${metrics?.roas}`,
+          `[AUTONOMOUS] Campaign ${campaignId}: no optimization applied (metrics healthy or insufficient data) - engagement rate: ${metrics?.ctr}`,
         );
         return;
       }
@@ -905,25 +901,21 @@ export class AutonomousService extends EventEmitter {
       this.metrics.lastUpdated = new Date();
 
       logger.info(
-        `[AUTONOMOUS] Campaign ${campaignId} optimized (${applied.join(", ")}) - CTR: ${metrics?.ctr}, ROAS: ${metrics?.roas}`,
+        `[AUTONOMOUS] Campaign ${campaignId} optimized (${applied.join(", ")}) - engagement rate: ${metrics?.ctr}`,
       );
 
       if (campaign?.userId) {
-        const roasLabel =
-          metrics?.roas >= 2
-            ? `ROAS ${metrics?.roas.toFixed(1)}x`
-            : `CTR ${(metrics?.ctr * 100).toFixed(2)}%`;
+        const metricLabel = `Engagement rate ${(metrics.ctr * 100).toFixed(2)}%`;
         notificationService
           .send({
             userId: campaign.userId,
             type: "ad_campaign_optimized",
             title: "🚀 Campaign Automatically Optimized",
-            message: `Your campaign "${campaign.name || campaignId}" was optimized by the AI. ${roasLabel}. Updated: ${applied.join(", ")}.`,
+            message: `Your campaign "${campaign.name || campaignId}" was optimized by the AI. ${metricLabel}. Updated: ${applied.join(", ")}.`,
             link: `/campaigns/${campaignId}`,
             metadata: {
               campaignId,
-              ctr: metrics.ctr,
-              roas: metrics.roas,
+              engagementRate: metrics.ctr,
               conversionRate: metrics.conversionRate,
             },
           })

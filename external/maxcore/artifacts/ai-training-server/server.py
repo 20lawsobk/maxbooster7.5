@@ -83,7 +83,37 @@ _srv_logger = logging.getLogger(__name__)
 
 # ─── DB Setup ────────────────────────────────────────────────────────────────
 
-DATABASE_URL = os.environ.get("DATABASE_URL")
+def _maxcore_dsn(dsn: Optional[str]) -> Optional[str]:
+    """Confine unqualified SQL to the training server's own Postgres schema.
+
+    The app database also has public ``api_keys``/``request_logs`` tables with
+    different column types. Without an explicit search path the server finds
+    those tables and ``init_db`` fails its foreign key. The Node supervisor
+    already passes this option; adding it here makes a direct start safe too.
+
+    Neon's pooler rejects the ``options`` parameter, so use the unpooled host,
+    as the supervisor does, whenever a search path is added.
+    """
+    if not dsn:
+        return dsn
+    from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+    parts = urlsplit(dsn)
+    if parts.scheme not in ("postgres", "postgresql"):
+        return dsn
+    query = dict(parse_qsl(parts.query, keep_blank_values=True))
+    options = query.get("options", "")
+    if re.search(r"search_path=\S+", options):
+        options = re.sub(r"search_path=\S+", "search_path=maxcore", options)
+    else:
+        options = (options + " -csearch_path=maxcore").strip()
+    # Neon's pooler rejects `options`, so the service must use the direct host.
+    netloc = parts.netloc.replace("-pooler.", ".")
+    query["options"] = options
+    return urlunsplit((parts.scheme, netloc, parts.path, urlencode(query), parts.fragment))
+
+
+DATABASE_URL = _maxcore_dsn(os.environ.get("DATABASE_URL"))
 
 _db_pool: Optional[psycopg2.pool.ThreadedConnectionPool] = None
 _db_pool_lock = threading.Lock()
@@ -124,94 +154,117 @@ def get_db():
         _release(conn)
 
 def init_db():
-    """Initialize database tables."""
+    """Initialize database tables inside the ``maxcore`` schema."""
     conn = _acquire()
     cur = conn.cursor()
+    try:
+        # Postgres only selects schemas through search_path; it never creates
+        # them. Do both here so a direct start needs no parent-side bootstrap.
+        cur.execute("CREATE SCHEMA IF NOT EXISTS maxcore")
+        cur.execute("SET search_path TO maxcore")
 
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS api_keys (
-            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-            name TEXT NOT NULL,
-            key_hash TEXT NOT NULL UNIQUE,
-            prefix TEXT NOT NULL,
-            scopes TEXT[] NOT NULL DEFAULT '{}',
-            is_active BOOLEAN NOT NULL DEFAULT TRUE,
-            request_count INTEGER NOT NULL DEFAULT 0,
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-            last_used_at TIMESTAMPTZ,
-            expires_at TIMESTAMPTZ
-        )
-    """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS api_keys (
+                id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                name TEXT NOT NULL,
+                key_hash TEXT NOT NULL UNIQUE,
+                prefix TEXT NOT NULL,
+                scopes TEXT[] NOT NULL DEFAULT '{}',
+                is_active BOOLEAN NOT NULL DEFAULT TRUE,
+                request_count INTEGER NOT NULL DEFAULT 0,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                last_used_at TIMESTAMPTZ,
+                expires_at TIMESTAMPTZ
+            )
+        """)
 
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS training_logs (
-            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-            timestamp TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-            level TEXT NOT NULL DEFAULT 'info',
-            message TEXT NOT NULL,
-            epoch INTEGER,
-            loss FLOAT,
-            job_id TEXT
-        )
-    """)
+        # Older deployments may already hold a non-UUID api_keys table in this
+        # schema. Match its id type instead of failing the foreign key at boot.
+        cur.execute("""
+            SELECT data_type FROM information_schema.columns
+            WHERE table_schema = 'maxcore' AND table_name = 'api_keys'
+              AND column_name = 'id'
+        """)
+        id_type = (cur.fetchone() or ("",))[0].lower()
+        fk_type = {
+            "uuid": "UUID",
+            "character varying": "VARCHAR",
+            "text": "TEXT",
+        }.get(id_type, "TEXT")
 
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS request_logs (
-            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-            api_key_id UUID REFERENCES api_keys(id),
-            endpoint TEXT NOT NULL,
-            method TEXT NOT NULL,
-            status_code INTEGER,
-            response_time_ms INTEGER,
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        )
-    """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS training_logs (
+                id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                timestamp TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                level TEXT NOT NULL DEFAULT 'info',
+                message TEXT NOT NULL,
+                epoch INTEGER,
+                loss FLOAT,
+                job_id TEXT
+            )
+        """)
 
-    # Create a default admin key if none exists
-    cur.execute("SELECT COUNT(*) FROM api_keys")
-    count = cur.fetchone()[0]
-    if count == 0:
-        admin_key = f"mbs_{secrets.token_hex(32)}"
-        key_hash = hashlib.sha256(admin_key.encode()).hexdigest()
-        prefix = admin_key[:12]
-        cur.execute(
-            """INSERT INTO api_keys (name, key_hash, prefix, scopes, is_active)
-               VALUES (%s, %s, %s, %s, TRUE)""",
-            ("Default Admin Key", key_hash, prefix, ["read", "write", "train", "admin", "generate"])
-        )
-        # Bootstrap state is private, never a credential in public logs.
-        key_path = _PRIVATE_STATE_DIR / "bootstrap-admin.key"
-        flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
-        with os.fdopen(os.open(key_path, flags, 0o600), "w") as key_file:
-            os.fchmod(key_file.fileno(), 0o600)
-            key_file.write(admin_key)
-        print("[Server] Bootstrap administrator credential stored in private state directory")
+        cur.execute(f"""
+            CREATE TABLE IF NOT EXISTS request_logs (
+                id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                api_key_id {fk_type} REFERENCES api_keys(id),
+                endpoint TEXT NOT NULL,
+                method TEXT NOT NULL,
+                status_code INTEGER,
+                response_time_ms INTEGER,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            )
+        """)
 
-    # Ensure AI_TRAINING_KEY_PROD is registered (idempotent — upsert by hash)
-    _prod_key = os.environ.get("AI_TRAINING_KEY_PROD")
-    if _prod_key:
-        _prod_hash   = hashlib.sha256(_prod_key.encode()).hexdigest()
-        _prod_prefix = _prod_key[:12]
-        cur.execute("SELECT id FROM api_keys WHERE key_hash = %s", (_prod_hash,))
-        if not cur.fetchone():
+        # Create a default admin key if none exists
+        cur.execute("SELECT COUNT(*) FROM api_keys")
+        count = cur.fetchone()[0]
+        if count == 0:
+            admin_key = f"mbs_{secrets.token_hex(32)}"
+            key_hash = hashlib.sha256(admin_key.encode()).hexdigest()
+            prefix = admin_key[:12]
             cur.execute(
                 """INSERT INTO api_keys (name, key_hash, prefix, scopes, is_active)
                    VALUES (%s, %s, %s, %s, TRUE)""",
-                ("AI Training Key (prod)", _prod_hash, _prod_prefix,
-                 ["read", "write", "train", "admin", "generate"])
+                ("Default Admin Key", key_hash, prefix, ["read", "write", "train", "admin", "generate"])
             )
-            print(f"[Server] AI_TRAINING_KEY_PROD registered: {_prod_prefix}...")
-        else:
-            # Ensure it's active
-            cur.execute(
-                "UPDATE api_keys SET is_active = TRUE WHERE key_hash = %s",
-                (_prod_hash,)
-            )
-            print(f"[Server] AI_TRAINING_KEY_PROD already registered: {_prod_prefix}...")
+            # Bootstrap state is private, never a credential in public logs.
+            key_path = _PRIVATE_STATE_DIR / "bootstrap-admin.key"
+            flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
+            with os.fdopen(os.open(key_path, flags, 0o600), "w") as key_file:
+                os.fchmod(key_file.fileno(), 0o600)
+                key_file.write(admin_key)
+            print("[Server] Bootstrap administrator credential stored in private state directory")
 
-    conn.commit()
-    cur.close()
-    _release(conn)
+        # Ensure AI_TRAINING_KEY_PROD is registered (idempotent — upsert by hash)
+        _prod_key = os.environ.get("AI_TRAINING_KEY_PROD")
+        if _prod_key:
+            _prod_hash   = hashlib.sha256(_prod_key.encode()).hexdigest()
+            _prod_prefix = _prod_key[:12]
+            cur.execute("SELECT id FROM api_keys WHERE key_hash = %s", (_prod_hash,))
+            if not cur.fetchone():
+                cur.execute(
+                    """INSERT INTO api_keys (name, key_hash, prefix, scopes, is_active)
+                       VALUES (%s, %s, %s, %s, TRUE)""",
+                    ("AI Training Key (prod)", _prod_hash, _prod_prefix,
+                     ["read", "write", "train", "admin", "generate"])
+                )
+                print(f"[Server] AI_TRAINING_KEY_PROD registered: {_prod_prefix}...")
+            else:
+                # Ensure it's active
+                cur.execute(
+                    "UPDATE api_keys SET is_active = TRUE WHERE key_hash = %s",
+                    (_prod_hash,)
+                )
+                print(f"[Server] AI_TRAINING_KEY_PROD already registered: {_prod_prefix}...")
+
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        cur.close()
+        _release(conn)
 
 def log_training(message: str, level: str = "info", epoch: int = None,
                  loss: float = None, job_id: str = None):
@@ -781,6 +834,75 @@ _serving_release_status: dict[str, Any] = {
 _model_lock = threading.Lock()
 _live_serving_model = None
 _live_learning_loop = None
+_fast_model_service = None
+_fast_model_status: dict[str, Any] = {
+    "enabled": False,
+    "loaded": False,
+    "training": "idle",
+    "loop_running": False,
+    "continuous": False,
+    "interval_seconds": 0,
+    "cycle": 0,
+    "next_run_at": None,
+    "run_id": None,
+    "backend_scope": "cpu-torch-operational",
+    "trained_checkpoint_loaded": False,
+}
+
+_parallel_script_engine = None
+_parallel_script_engine_lock = threading.Lock()
+_script_optimizer = None
+_script_optimizer_lock = threading.Lock()
+
+
+def _script_optimizer_state_path() -> Path:
+    configured = os.environ.get("MAXCORE_SCRIPT_OPTIMIZER_STATE", "").strip()
+    if configured:
+        return Path(configured)
+    root = Path(os.environ.get(
+        "MAXCORE_PRIVATE_STATE_DIR",
+        str(Path.home() / ".local" / "state" / "maxcore"),
+    ))
+    return root / "script_optimizer.json"
+
+
+def _get_script_optimizer():
+    global _script_optimizer
+    with _script_optimizer_lock:
+        if _script_optimizer is None:
+            from ai_model.generation.script_optimizer import ScriptOptimizer
+            _script_optimizer = ScriptOptimizer(_script_optimizer_state_path())
+        return _script_optimizer
+
+
+def _parallel_script_text_runner(req):
+    """Use the serving model, or the live-awareness composer when it is absent."""
+    if _script_agent is None:
+        raise RuntimeError("ScriptAgent is unavailable")
+    if _model_ready:
+        return _script_agent.run(req)
+    return _script_agent.run_live_awareness(req)
+
+
+def _parallel_script_visual_runner(req):
+    if _visual_spec_agent is None:
+        raise RuntimeError("VisualSpecAgent is unavailable")
+    return _visual_spec_agent.run(req)
+
+
+def _get_parallel_script_engine():
+    global _parallel_script_engine
+    with _parallel_script_engine_lock:
+        if _parallel_script_engine is None:
+            from ai_model.generation.parallel_script_engine import ParallelScriptEngine
+            _parallel_script_engine = ParallelScriptEngine(
+                text_runner=_parallel_script_text_runner,
+                visual_runner=_parallel_script_visual_runner,
+                optimizer=_get_script_optimizer(),
+                cache_ttl_seconds=60.0,
+                cache_entries=128,
+            )
+        return _parallel_script_engine
 
 # ─── Workers (DataPuller + ContinuousTrainer + Watchdog) ─────────────────────
 
@@ -849,14 +971,15 @@ def _init_live_awareness_model():
         global _model_ready, _trained_checkpoint_loaded
         global _model_init_error, _serving_release_status, _tokenizer
         with _model_lock:
-            _model_ready = ready
+            operational = bool(getattr(model, "operational_available", False))
+            _model_ready = ready or operational
             _trained_checkpoint_loaded = (
                 ready is True and status.get("trained_checkpoint_loaded") is True
             )
-            _model_init_error = None if ready else status.get(
+            _model_init_error = None if (ready or operational) else status.get(
                 "unavailable_reason", "No operationally capable public peak-content model is selected")
             _serving_release_status = status
-            _tokenizer = model.tokenizer if ready else None
+            _tokenizer = model.tokenizer if (ready or operational) else None
 
     private = Path(os.environ.get("MAXCORE_PRIVATE_STATE_DIR", str(Path.home() / ".local/state/maxcore")))
     _live_learning_loop = LiveLearningLoop(
@@ -876,6 +999,128 @@ def _init_live_awareness_model():
     )
     changed(False, model.status())
     _live_learning_loop.start()
+    _start_fast_model_service()
+
+
+def _install_fast_model(report, adapter):
+    """Hot-swap a completed fast checkpoint behind the live serving facade."""
+    global _fast_model_status, _model_ready
+    if _live_serving_model is None:
+        return
+    status = adapter.status()
+    _live_serving_model.install_operational(adapter, status)
+    with _model_lock:
+        _model_ready = True
+        _tokenizer = adapter.tokenizer
+        _fast_model_status = {
+            "enabled": True,
+            "loaded": True,
+            "training": "trained",
+            "run_id": report.get("run_id"),
+            "steps": report.get("steps"),
+            "records": report.get("records"),
+            "validation_loss": report.get("validation_loss"),
+            "perplexity": report.get("perplexity"),
+            "elapsed_seconds": report.get("elapsed_seconds"),
+            "checkpoint_sha256": report.get("checkpoint_sha256"),
+            "backend_scope": report.get("backend_scope"),
+            "quality_scope": report.get("quality_scope"),
+            "holdout_bits_per_character": (report.get("holdout") or {}).get(
+                "bits_per_character"
+            ),
+            "awareness": report.get("awareness"),
+            "curriculum": report.get("curriculum"),
+            "trained_checkpoint_loaded": False,
+        }
+    print(
+        f"[Fast Model] serving {report.get('run_id')} "
+        f"steps={report.get('steps')} ppl={report.get('perplexity')} "
+        f"in {report.get('elapsed_seconds')}s",
+        flush=True,
+    )
+
+
+def _start_fast_model_service():
+    global _fast_model_service, _fast_model_status
+    if os.environ.get("MAXCORE_FAST_MODEL", "0") != "1" or _fast_model_service is not None:
+        return
+    try:
+        from ai_model.training.fast_awareness_train import (
+            FastTrainService,
+            load_latest_adapter,
+        )
+        from ai_model.awareness import get_engine
+
+        # Serve the last good checkpoint immediately after a restart, then
+        # refresh it with a new awareness-conditioned run in the background.
+        previous_adapter, previous_report = load_latest_adapter()
+        if previous_adapter is not None and previous_report is not None:
+            _install_fast_model(previous_report, previous_adapter)
+            print(
+                "[Fast Model] loaded champion "
+                f"{previous_report.get('run_id')} "
+                f"bpc={(previous_report.get('holdout') or {}).get('bits_per_character')}; "
+                "refresh follows",
+                flush=True,
+            )
+
+        # Continuous is the deployed default, like the platform self-evolution
+        # engine: train once now, then every interval for the life of the
+        # server. Set MAXCORE_FAST_MODEL_CONTINUOUS=0 for a single boot run.
+        continuous = os.environ.get("MAXCORE_FAST_MODEL_CONTINUOUS", "1").strip().lower() not in {
+            "0", "false", "no", "off"
+        }
+        try:
+            interval = int(os.environ.get("MAXCORE_FAST_MODEL_INTERVAL_SECONDS", "3600"))
+        except ValueError:
+            interval = 3600
+        interval = max(60, min(86400, interval))
+        try:
+            min_gain = float(os.environ.get("MAXCORE_FAST_MODEL_MIN_GAIN", "0.01"))
+        except ValueError:
+            min_gain = 0.01
+        min_gain = max(0.0, min(0.5, min_gain))
+        _fast_model_status.update(
+            enabled=True,
+            training="starting",
+            continuous=continuous,
+            interval_seconds=interval,
+            loop_running=continuous,
+        )
+        _fast_model_service = FastTrainService(
+            get_engine,
+            on_ready=_install_fast_model,
+            continuous=continuous,
+            interval_seconds=interval,
+            min_gain=min_gain,
+        )
+        _fast_model_service.start(
+            steps=int(os.environ.get("MAXCORE_FAST_MODEL_STEPS", "300")),
+            epochs=int(os.environ.get("MAXCORE_FAST_MODEL_EPOCHS", "2")),
+            max_records=int(os.environ.get("MAXCORE_FAST_MODEL_RECORDS", "2000")),
+            max_len=int(os.environ.get("MAXCORE_FAST_MODEL_CONTEXT", "192")),
+        )
+        if continuous:
+            print(
+                f"[Fast Model] continuous training started (every {interval}s)",
+                flush=True,
+            )
+        else:
+            print("[Fast Model] single background training run started", flush=True)
+    except Exception as exc:
+        _fast_model_status = {
+            "enabled": True,
+            "loaded": False,
+            "training": "failed",
+            "loop_running": False,
+            "continuous": False,
+            "interval_seconds": 0,
+            "cycle": 0,
+            "run_id": None,
+            "error": f"{type(exc).__name__}: {exc}",
+            "trained_checkpoint_loaded": False,
+        }
+        print(f"[Fast Model] start failed: {exc}", flush=True)
 
 
 def _init_ai_model():
@@ -2708,7 +2953,10 @@ def _live_awareness_capability(awareness_ready):
         "trained_model_loaded": _trained_checkpoint_loaded is True,
         "trained_checkpoint_loaded": _trained_checkpoint_loaded is True,
         "generation_model_loaded": _model_ready is True,
-        "trained_candidate_serving": bool(serving and serving.available),
+        "trained_candidate_serving": bool(serving and serving.certified_available),
+        "operational_model_loaded": bool(serving and getattr(serving, "operational_available", False)),
+        "operational_model": _fast_model_status,
+        "fast_trainer": _fast_model_service.status() if _fast_model_service is not None else {"training": "disabled"},
         "learning_loop_running": learning.get("running") is True,
         "learning_state": learning.get("training", "disabled"),
         "last_training_run_id": learning.get("last_run_id"),
@@ -2732,15 +2980,22 @@ def _generation_readiness(awareness_ready: bool) -> dict:
         and awareness_ready is True
         and live_runtime_ready
     )
-    ready = trained_ready or live_ready
+    operational_ready = bool(
+        _model_ready is True
+        and _live_serving_model is not None
+        and getattr(_live_serving_model, "operational_available", False)
+    )
+    ready = trained_ready or live_ready or operational_ready
     return {
         "ready": ready,
         "generation_mode": (
             "trained_checkpoint" if trained_ready
+            else "operational_awareness_model" if operational_ready
             else "live_awareness" if live_ready
             else "unavailable"
         ),
         "trained_checkpoint_ready": trained_ready,
+        "operational_model_ready": operational_ready,
         "live_awareness_generation_ready": live_ready,
     }
 
@@ -2985,7 +3240,61 @@ async def live_learning_status(_admin=Depends(verify_admin)):
         "trained_checkpoint_ready": generation["trained_checkpoint_ready"],
         "learning": _live_learning_loop.status() if _live_learning_loop is not None else {"training": "disabled"},
         "serving": _live_serving_model.status() if _live_serving_model is not None else _serving_release_status,
+        "operational_model": _fast_model_status,
+        "fast_trainer": _fast_model_service.status() if _fast_model_service is not None else {"training": "disabled"},
     }
+
+
+class FastTrainingRequest(BaseModel):
+    steps: int = Field(default=300, ge=20, le=4000)
+    epochs: int = Field(default=2, ge=1, le=20)
+    max_records: int = Field(default=2000, ge=128, le=10000)
+    max_len: int = Field(default=192, ge=64, le=1024)
+
+
+@app.post("/api/training/fast/start")
+async def fast_training_start(
+    body: FastTrainingRequest = FastTrainingRequest(),
+    _admin=Depends(verify_admin),
+):
+    """Run a cycle now; wake the continuous loop when it is sleeping."""
+    if _fast_model_service is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Fast trainer is disabled; set MAXCORE_FAST_MODEL=1",
+        )
+    payload = body.model_dump() if hasattr(body, "model_dump") else body.dict()
+    return _fast_model_service.start(**payload)
+
+
+@app.post("/api/training/fast/stop")
+async def fast_training_stop(_admin=Depends(verify_admin)):
+    if _fast_model_service is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Fast trainer is disabled; set MAXCORE_FAST_MODEL=1",
+        )
+    return _fast_model_service.stop()
+
+
+@app.get("/api/training/fast/status")
+async def fast_training_status(_admin=Depends(verify_admin)):
+    return {
+        "enabled": _fast_model_service is not None,
+        "service": (
+            _fast_model_service.status()
+            if _fast_model_service is not None
+            else {"training": "disabled"}
+        ),
+        "model": _fast_model_status,
+        "model_loaded": _trained_checkpoint_loaded is True,
+        "operational_model_loaded": bool(
+            _live_serving_model is not None
+            and getattr(_live_serving_model, "operational_available", False)
+        ),
+    }
+
+
 from ai_model.training.media_learning import create_router as _media_learning_router
 app.include_router(_media_learning_router(verify_admin))
 
@@ -4221,7 +4530,7 @@ CURRICULUM_PHASES = [
     {
         "id": "phase_2_ads",
         "name": "Ad Creative & Performance",
-        "description": "Trains on high-ROAS ad copy, hooks, CTAs, and audience signals",
+        "description": "Trains on high-engagement organic ad copy, hooks, CTAs, and audience signals",
         "loss_target": 3.0,
         "datasets": ["ad_creatives", "peak_performers"],
         "epochs": 3,
@@ -4923,7 +5232,7 @@ def _planned_generation(modality, *, specification=False, deterministic_planner=
                          and getattr(req, "mode", None) == "content")
                         # Some native text paths (for example social copy)
                         # have no mode field and opt in at their route.
-                        or (live_awareness_text and modality in {"text", "content"})
+                        or (live_awareness_text and modality in {"text", "content", "campaign"})
                     )
                 )
                 live_media_generation = (
@@ -6836,9 +7145,9 @@ async def maxcore_generate_video(req: MaxcoreMediaRequest, _key = Depends(requir
 
 # ─── AI Ad System & Autopilot ─────────────────────────────────────────────────
 #
-# Replicates peak performance of paid ads across Meta, TikTok, YouTube, Google.
-# Every ad run is stored; peak performers (high ROAS/CTR/low CPC) are extracted
-# into pattern signatures the AI uses to generate the next winning creative set.
+# Creates organic promotion for the account's connected social profiles.
+# Every delivery is stored; peak performers (high engagement and click rate)
+# become pattern signatures the AI uses for the next creative set.
 
 AD_PLATFORMS = {"meta", "facebook", "instagram", "tiktok", "youtube", "google", "twitter", "snapchat"}
 AD_TYPES = {"video", "image", "carousel", "story", "reel", "search", "display", "ugc"}
@@ -6968,6 +7277,13 @@ AUDIENCE_SEGMENTS = {
 
 
 class AdRecordRequest(BaseModel):
+    """Organic delivery outcome for one post.
+
+    This server does not buy ad inventory. Outcomes are measured reach and
+    engagement on the account's connected social profiles, so no spend, CPC,
+    or ROAS field exists on this contract.
+    """
+
     user_id: str
     platform: str
     ad_type: str = "video"
@@ -6976,13 +7292,10 @@ class AdRecordRequest(BaseModel):
     body: str = ""
     cta: str = ""
     audience_tags: List[str] = []
-    ctr: float = Field(0.0, ge=0)
-    cpc: float = Field(0.0, ge=0)
-    roas: float = Field(0.0, ge=0)
-    conversions: int = 0
-    impressions: int = 0
-    clicks: int = 0
-    spend: float = 0.0
+    impressions: int = Field(0, ge=0)
+    engagements: int = Field(0, ge=0)
+    clicks: int = Field(0, ge=0)
+    conversions: int = Field(0, ge=0)
     run_id: Optional[str] = None
 
 
@@ -6992,9 +7305,10 @@ class AdGenerateRequest(_AwarenessMixin):
     ad_type: str = "video"
     product: str
     goal: str = "streams"
-    budget_daily: Optional[float] = None
+    # Social profiles that will carry this organic promotion. The account
+    # curriculum behind each profile conditions the copy.
+    connected_platforms: List[str] = []
     num_creatives: int = Field(3, ge=1, le=10)
-    replicate_peak: bool = True
     genre: Optional[str] = None
     artist_name: Optional[str] = None
     # When True (default), each creative cycles through all four content-type
@@ -7022,8 +7336,8 @@ class AdGenerateRequest(_AwarenessMixin):
 def _ad_social_platform(platform: str) -> str:
     """Map an ad-network name to a real social profile for awareness/scripts.
 
-    Keep the original ad-network identifier for ads storage, placements and
-    performance queries; only the social conditioning path needs this mapping.
+    Keep the original ad-network identifier for ads storage and performance
+    queries; only the social conditioning path needs this mapping.
     """
     name = (platform or "").strip().lower()
     return {"meta": "facebook", "google": "general"}.get(name, normalize_platform(name))
@@ -7042,7 +7356,6 @@ def _ad_curriculum_platforms(platform: str) -> tuple[str, ...]:
 class AdAutopilotRequest(_AwarenessMixin):
     user_id: str
     platform: Optional[str] = None
-    budget_total: Optional[float] = None
     goal: str = "streams"
     current_campaigns: List[dict] = []
 
@@ -7053,6 +7366,52 @@ class AdAudienceRequest(_AwarenessMixin):
     product: str
     genre: Optional[str] = None
     goal: str = "streams"
+
+
+class AdPlanCreative(BaseModel):
+    """One creative with the measured delivery it already produced."""
+    creative_id: str
+    platform: Optional[str] = None
+    impressions: int = Field(0, ge=0)
+    engagements: int = Field(0, ge=0)
+    clicks: int = Field(0, ge=0)
+    conversions: int = Field(0, ge=0)
+
+
+class AdRecentPost(BaseModel):
+    platform: str
+    posted_at: Optional[str] = None
+
+
+class AdPlanRequest(_AwarenessMixin):
+    """First-party delivery plan request: no spend, bid, or auction fields."""
+    user_id: str
+    campaign_id: str
+    objective: str = "awareness"
+    platform: Optional[str] = None
+    platforms: List[str] = []
+    creatives: List[AdPlanCreative] = []
+    recent_posts: List[AdRecentPost] = []
+    daily_post_limit: int = Field(3, ge=0, le=100)
+    min_hours_between_posts: float = Field(4, ge=0, le=168)
+
+
+class AdMeasurePoint(BaseModel):
+    date: Optional[str] = None
+    impressions: int = Field(0, ge=0)
+    engagements: int = Field(0, ge=0)
+    clicks: int = Field(0, ge=0)
+    conversions: int = Field(0, ge=0)
+
+
+class AdMeasureRequest(_AwarenessMixin):
+    """Measured organic delivery used for fatigue and forecast decisions."""
+    user_id: str
+    campaign_id: str
+    platform: Optional[str] = None
+    series: List[AdMeasurePoint] = []
+    creatives: List[AdPlanCreative] = []
+    forecast_horizon_days: int = Field(7, ge=1, le=90)
 
 
 _AD_HOOK_POWER = {
@@ -7088,7 +7447,6 @@ async def _generate_ad_creative(
     ad_type: str,
     product: str,
     goal: str,
-    peak_formula: Optional[dict],
     artist_name: Optional[str],
     genre: Optional[str],
     variant_idx: int,
@@ -7214,9 +7572,9 @@ async def _generate_ad_creative(
 @app.post("/platform/ads/record")
 async def ads_record_run(req: AdRecordRequest, _key = Depends(require_scope("write"))):
     """
-    Record a completed ad run's performance metrics.
-    Peak performers (ROAS ≥ 3, CTR ≥ 2.5%) are automatically extracted
-    as patterns the autopilot uses to generate the next winning creative.
+    Record a completed organic delivery's measured metrics.
+    Peak performers (engagement ≥ 6%, clicks ≥ 2%) are automatically extracted
+    as patterns the autopilot uses to generate the next creative.
     """
     from storage_client import get_ads_client
     ads = get_ads_client()
@@ -7233,14 +7591,138 @@ async def ads_record_run(req: AdRecordRequest, _key = Depends(require_scope("wri
     }
 
 
+@app.post("/platform/ads/plan")
+async def ads_plan(req: AdPlanRequest, _key = Depends(require_scope("generate"))):
+    """
+    Rank creative x connected-profile slots for this campaign.
+
+    Ranking uses only measured organic delivery from the account. Daily caps
+    and minimum spacing are enforced before the caller posts anything. There
+    is no bid, budget, auction, or paid placement in this contract.
+    """
+    from ai_model.advertising.first_party import CreativeSignal, plan_delivery
+
+    creatives = [
+        CreativeSignal(
+            creative_id=item.creative_id,
+            platform=item.platform,
+            impressions=item.impressions,
+            engagements=item.engagements,
+            clicks=item.clicks,
+            conversions=item.conversions,
+        )
+        for item in req.creatives
+    ]
+    platforms = list(req.platforms)
+    if not platforms and req.platform:
+        platforms = [req.platform]
+    result = plan_delivery(
+        creatives=creatives,
+        platforms=platforms,
+        recent_posts=[(post.platform, post.posted_at) for post in req.recent_posts],
+        daily_post_limit=req.daily_post_limit,
+        min_hours_between_posts=req.min_hours_between_posts,
+    )
+    plan = result.as_dict()
+    plan["caps"] = {
+        "daily_post_limit": req.daily_post_limit,
+        "min_hours_between_posts": req.min_hours_between_posts,
+    }
+    return {
+        "success": True,
+        "user_id": req.user_id,
+        "campaign_id": req.campaign_id,
+        "plan": plan,
+        "measurement": {
+            "signal_count": result.signal_count,
+            "source": "measured organic delivery",
+        },
+    }
+
+
+@app.post("/platform/ads/measure")
+async def ads_measure(req: AdMeasureRequest, _key = Depends(require_scope("generate"))):
+    """
+    Turn measured delivery into one next action plus a bounded forecast.
+
+    Fatigue is detected against the creative's own measured peak, so a small
+    account is never compared to a platform-wide benchmark it cannot reach.
+    """
+    from ai_model.advertising.first_party import CreativeSignal, measure_delivery
+
+    series = [point.model_dump() for point in req.series]
+    creatives = [
+        CreativeSignal(
+            creative_id=item.creative_id,
+            platform=item.platform,
+            impressions=item.impressions,
+            engagements=item.engagements,
+            clicks=item.clicks,
+            conversions=item.conversions,
+        )
+        for item in req.creatives
+    ]
+    measurement = measure_delivery(
+        series=series,
+        creatives=creatives,
+        horizon_days=req.forecast_horizon_days,
+    )
+    return {
+        "success": True,
+        "user_id": req.user_id,
+        "campaign_id": req.campaign_id,
+        "measurement": measurement,
+        "source": "first-party measured delivery",
+    }
+
+
+@app.get("/platform/ads/capabilities")
+async def ads_capabilities(_key = Depends(verify_api_key)):
+    """Describe the first-party organic ad engine surface and its limits."""
+    return {
+        "success": True,
+        "engine": "first_party_organic",
+        "version": "1.0.0",
+        "delivery": {
+            "model": "organic",
+            "conduits": "connected social profiles",
+            "paid_inventory": False,
+            "spend_fields": [],
+        },
+        "planning": {
+            "ranking": "ucb1_wilson_lower_bound",
+            "cold_start": True,
+            "daily_cap": True,
+            "minimum_spacing": True,
+            "platforms": ["instagram", "tiktok", "youtube", "facebook", "x", "linkedin", "threads"],
+        },
+        "measurement": {
+            "signals": ["impressions", "engagements", "clicks", "conversions"],
+            "fatigue": True,
+            "forecast": True,
+            "forecast_interval": "95_percent",
+        },
+        "attribution": {
+            "models": ["first-click", "last-click", "linear", "time-decay", "position-based"],
+            "source": "first-party signed touchpoints",
+        },
+        "limits": {
+            "max_creatives": 100,
+            "max_platforms": 12,
+            "max_forecast_days": 90,
+        },
+    }
+
+
 @app.post("/platform/ads/generate")
 @_planned_generation("content", specification=True)
 async def ads_generate(req: AdGenerateRequest, _key = Depends(require_scope("generate"))):
     """
     Generate model-written ad copy with subtype-specific placement briefs.
 
-    Account performance history informs targeting, but is not asserted as
-    replicated creative. Media briefs are specifications, not rendered assets.
+    The account's own measured engagement informs audience guidance, but is
+    not asserted as replicated creative. Media briefs are specifications, not
+    rendered assets.
     """
     start = time.time()
     from storage_client import get_ads_client, get_curriculum_client
@@ -7249,12 +7731,8 @@ async def ads_generate(req: AdGenerateRequest, _key = Depends(require_scope("gen
     plat     = req.platform.lower()
     ad_type  = req.ad_type.lower()
 
-    # Pull account-specific performance history for targeting.
-    peak_formula = None
-    if req.replicate_peak:
-        peak_formula = ads.get_winning_formula(req.user_id, plat, ad_type)
-
-    # Pull organic engagement signals to cross-enrich targeting
+    # Organic reach on the account's connected social profiles is the only
+    # performance signal. This route does not model paid ad inventory.
     try:
         curriculum = get_curriculum_client()
         top_organic = []
@@ -7280,6 +7758,15 @@ async def ads_generate(req: AdGenerateRequest, _key = Depends(require_scope("gen
             status_code=503,
             detail="MaxCore account curriculum is unavailable for advertising generation",
         ) from exc
+
+    # Delivery runs only on connected profiles. Unknown or disconnected names
+    # are not promised to the caller.
+    requested_channels = [
+        str(name).strip().lower()
+        for name in (req.connected_platforms or [])
+        if isinstance(name, str) and name.strip()
+    ]
+    delivery_channels = list(dict.fromkeys(requested_channels)) or [_ad_social_platform(plat)]
 
     # ── Subtype selection & cycling ───────────────────────────────────────────
     # Priority order (highest wins):
@@ -7327,7 +7814,6 @@ async def ads_generate(req: AdGenerateRequest, _key = Depends(require_scope("gen
             ad_type=this_type,
             product=req.product,
             goal=req.goal,
-            peak_formula=peak_formula,
             artist_name=req.artist_name,
             genre=req.genre,
             variant_idx=i,
@@ -7341,37 +7827,23 @@ async def ads_generate(req: AdGenerateRequest, _key = Depends(require_scope("gen
     # Audience targeting recommendations
     genre_key = (req.genre or "music_fan").lower().replace("-", "_").replace(" ", "_")
     base_audience = AUDIENCE_SEGMENTS.get(genre_key) or AUDIENCE_SEGMENTS["music_fan"]
-    peak_audience = []
-    if peak_formula:
-        peak_audience = peak_formula.get("top_audience_tags", [])
 
+    # Organic audience guidance only. There is no paid placement, lookalike
+    # expansion, or retargeting pool because delivery runs on the account's
+    # own connected profiles.
     targeting = {
-        "primary_interests": list(dict.fromkeys(peak_audience + base_audience + organic_tags))[:8],
-        "lookalike_source": "existing fans and buyers (1-3%)",
-        "retargeting_pool": "website visitors, video viewers (75%+), engagers last 30 days",
-        "exclusions": ["existing buyers", "low-quality traffic countries"],
-        "age_range": "18-35",
-        "placements": {
-            "tiktok":    ["TikTok Feed", "TikTok Search"],
-            "meta":      ["Instagram Feed", "Instagram Reels", "Facebook Feed", "Meta Audience Network"],
-            "youtube":   ["YouTube In-Stream", "YouTube Shorts"],
-            "google":    ["Google Search", "Display Network", "Performance Max"],
-            "instagram": ["Instagram Feed", "Instagram Reels", "Instagram Stories"],
-        }.get(plat, ["Feed", "Stories"]),
+        "primary_interests": list(dict.fromkeys(base_audience + organic_tags))[:8],
+        "profiles": delivery_channels,
+        "posting_window": "use the times this account's own posts get the most engagement",
+        "engagement_actions": [
+            "reply to comments and messages in the first 24 hours",
+            "share the post to Stories on the same profile",
+        ],
+        "measurement": (
+            "record measured impressions, engagements, clicks, and conversions "
+            "in /platform/ads/record"
+        ),
     }
-
-    # Budget allocation across creatives (A/B test split)
-    budget_split = []
-    if req.budget_daily and req.num_creatives > 0:
-        test_budget   = round(req.budget_daily * 0.7 / req.num_creatives, 2)
-        winner_budget = round(req.budget_daily * 0.3, 2)
-        for i in range(req.num_creatives):
-            budget_split.append({"variant": i + 1, "daily_budget": test_budget, "phase": "test"})
-        budget_split.append({
-            "variant": "winner",
-            "daily_budget": winner_budget,
-            "phase": "scale (set after 3-day test)",
-        })
 
     return {
         "success": True,
@@ -7380,12 +7852,12 @@ async def ads_generate(req: AdGenerateRequest, _key = Depends(require_scope("gen
         "ad_type": ad_type,
         "product": req.product,
         "goal": req.goal,
-        "peak_replication": {
-            "enabled": req.replicate_peak,
-            "formula_found": peak_formula is not None,
-            "applied": False,  # History is inspected; no unverified replication claim.
-            "avg_roas_of_peaks": peak_formula.get("avg_roas") if peak_formula else None,
-            "avg_ctr_of_peaks": peak_formula.get("avg_ctr") if peak_formula else None,
+        "delivery": {
+            "model": "organic",
+            "conduits": delivery_channels,
+            "source": "connected social profiles",
+            "organic_signal_count": len(top_organic),
+            "organic_theme_count": len(organic_tags),
         },
         "subtype_selection": {
             "mode": _selection_mode,
@@ -7402,14 +7874,12 @@ async def ads_generate(req: AdGenerateRequest, _key = Depends(require_scope("gen
         },
         "creatives": creatives,
         "targeting": targeting,
-        "budget_split": budget_split if budget_split else None,
         "launch_checklist": [
-            "Upload creative assets in the correct format for " + plat + " (MP4 for video, PNG/JPG for image)",
-            "Set campaign objective to match goal: " + req.goal,
-            "Enable auto-bidding (lowest cost) for first 3 days",
-            "Set frequency cap: 3 impressions/user/day",
-            "Run A/B test for minimum 3 days before scaling winner",
-            "Record results in /platform/ads/record to improve future generations",
+            "Attach each creative to the selected post or asset for " + plat,
+            "Publish through these connected profiles: " + ", ".join(delivery_channels),
+            "Keep the post live for at least 7 days so organic reach has time to build",
+            "Reply to comments and messages from the first 24 hours",
+            "Record measured reach and engagement in /platform/ads/record so the next generation learns from this account",
         ],
         "processing_time_ms": round((time.time() - start) * 1000, 1),
     }
@@ -7423,8 +7893,8 @@ async def ads_autopilot(req: AdAutopilotRequest, _key = Depends(require_scope("g
     - Analyses the entire ad portfolio for this user
     - Classifies every ad as: SCALE | MAINTAIN | TEST | KILL
     - Identifies peak performer patterns across all platforms
-    - Generates the next campaign recommendations with budget allocation
-    - Uses both ad performance data AND organic engagement signals
+    - Generates the next organic promotion recommendations
+    - Uses the account's own organic engagement signals only
     """
     start = time.time()
     from storage_client import get_ads_client, get_curriculum_client
@@ -7475,26 +7945,20 @@ async def ads_autopilot(req: AdAutopilotRequest, _key = Depends(require_scope("g
             hook_pool = AD_HOOKS_BY_PLATFORM.get(plat, AD_HOOKS_BY_PLATFORM["meta"])
             hook = hook_pool[0]
 
-        budget_rec = None
-        if req.budget_total and len(active_platforms) > 0:
-            # Allocate more to platforms with proven peaks
-            plat_peaks = [p for p in peaks if p.get("platform") == plat]
-            weight     = 1.5 if plat_peaks else 1.0
-            total_w    = sum(1.5 if [p for p in peaks if p.get("platform") == ap] else 1.0
-                            for ap in active_platforms)
-            budget_rec = round(req.budget_total * (weight / total_w), 2)
-
         next_campaigns.append({
             "platform": plat,
             "recommended_hook": hook,
             "recommended_cta": cta,
             "ad_type": "video",
-            "daily_budget": budget_rec,
             "audience": (formula.get("top_audience_tags", [])[:4]
                          if formula else organic_tags[:4]),
-            "peak_formula_available": formula is not None,
-            "expected_roas": formula.get("avg_roas") if formula else "unknown",
-            "expected_ctr": formula.get("avg_ctr") if formula else "unknown",
+            "organic_pattern_available": formula is not None,
+            "expected_engagement_rate": (
+                formula.get("avg_engagement_rate") if formula else "unknown"
+            ),
+            "expected_click_rate": (
+                formula.get("avg_click_rate") if formula else "unknown"
+            ),
         })
 
     # Kill list — what to pause immediately
@@ -7503,17 +7967,16 @@ async def ads_autopilot(req: AdAutopilotRequest, _key = Depends(require_scope("g
         kill_recommendations.append({
             "run_id": run_id,
             "action": "PAUSE",
-            "reason": "Below performance threshold (ROAS < 2.0, CTR < 1.5%)",
+            "reason": "Below organic engagement threshold after measured reach",
         })
 
-    # Scale list — what to double budget on
+    # Scale list — what to amplify through connected profiles
     scale_recommendations = []
     for run_id in portfolio.get("scale", [])[:5]:
         scale_recommendations.append({
             "run_id": run_id,
-            "action": "SCALE",
-            "reason": "Peak performer — ROAS ≥ 3.0 AND CTR ≥ 2.5%",
-            "budget_multiplier": 2.0,
+            "action": "AMPLIFY",
+            "reason": "Top organic engagement on this account's connected profiles",
         })
 
     return {
@@ -7523,8 +7986,9 @@ async def ads_autopilot(req: AdAutopilotRequest, _key = Depends(require_scope("g
             "total_ad_runs": portfolio["total_runs"],
             "scale_count":   portfolio["scale_count"],
             "kill_count":    portfolio["kill_count"],
-            "avg_roas":      portfolio["avg_roas"],
-            "total_spend":   portfolio["total_spend"],
+            "avg_engagement_rate": portfolio["avg_engagement_rate"],
+            "total_impressions": portfolio["total_impressions"],
+            "total_engagements": portfolio["total_engagements"],
             "total_conversions": portfolio["total_conversions"],
         },
         "autopilot_actions": {
@@ -7551,8 +8015,8 @@ async def ads_autopilot(req: AdAutopilotRequest, _key = Depends(require_scope("g
 @_planned_generation("content", specification=True)
 async def ads_audience(req: AdAudienceRequest, _key = Depends(require_scope("generate"))):
     """
-    AI-generated audience targeting for paid ads.
-    Merges peak performer audience data from storage with organic engagement signals.
+    Organic audience guidance for the account's connected profiles.
+    Merges measured promotion tags with the account's own organic engagement.
     """
     start = time.time()
     from storage_client import get_ads_client, get_curriculum_client
@@ -7560,9 +8024,12 @@ async def ads_audience(req: AdAudienceRequest, _key = Depends(require_scope("gen
     ads = get_ads_client()
     plat = req.platform.lower()
 
-    # Pull what audiences worked in peak ad runs
+    # Pull measured tags from this account's own promotion runs.
     peaks = ads.get_peak_performers(req.user_id, limit=20, platform=plat)
-    ad_audiences = list({t for p in peaks for t in p.get("audience_tags", [])})
+    measured_tags = list({
+        t for p in peaks for t in p.get("audience_tags", [])
+        if isinstance(t, str) and t.strip()
+    })
 
     # Pull what content resonated organically
     try:
@@ -7578,50 +8045,27 @@ async def ads_audience(req: AdAudienceRequest, _key = Depends(require_scope("gen
     genre_key = (req.genre or "music_fan").lower().replace("-", "_").replace(" ", "_")
     base_segs = AUDIENCE_SEGMENTS.get(genre_key) or AUDIENCE_SEGMENTS["music_fan"]
 
-    cold_audience = list(dict.fromkeys(ad_audiences + organic_tags + base_segs))[:10]
-
-    lookalikes = []
-    if peaks:
-        lookalikes = [
-            {"source": "peak ad engagers", "percentage": "1%",   "priority": "highest"},
-            {"source": "video viewers 75%+", "percentage": "2%", "priority": "high"},
-            {"source": "website visitors 30d", "percentage": "3%","priority": "medium"},
-        ]
-    else:
-        lookalikes = [
-            {"source": "interest-based cold",  "percentage": "N/A", "priority": "start here"},
-            {"source": "video viewers 75%+",   "percentage": "2%",  "priority": "after first campaign"},
-        ]
-
-    retargeting_windows = {
-        "tiktok":    ["Profile visitors 30d", "Video viewers 50%+ 30d", "Followers"],
-        "meta":      ["Page engagers 30d", "Video viewers 75%+ 30d", "Website visitors 30d",
-                      "Instagram story openers 7d"],
-        "youtube":   ["Channel subscribers", "Video viewers last 30d", "Similar YouTube channels"],
-        "google":    ["Website visitors", "Customer list upload", "Similar audiences"],
-        "instagram": ["Post engagers 30d", "Story viewers 14d", "Profile visitors 7d"],
-    }.get(plat, ["Engagers 30d", "Website visitors"])
+    themes = list(dict.fromkeys(measured_tags + organic_tags + base_segs))[:10]
+    profiles = list(_ad_curriculum_platforms(plat))
 
     return {
         "success": True,
         "user_id": req.user_id,
         "platform": plat,
         "product": req.product,
-        "cold_audience": {
-            "interests": cold_audience,
-            "age_range": "18-34 primary, 35-44 secondary",
-            "gender": "all",
-            "source": "peak_ad_data + organic_signals" if peaks else "genre_defaults",
+        "audience_guidance": {
+            "themes": themes,
+            "profiles": profiles,
+            "posting_window": "use the times this account's own posts get the most engagement",
+            "source": "measured organic signals" if organic_tags else "genre defaults",
         },
-        "lookalike_audiences": lookalikes,
-        "retargeting_audiences": retargeting_windows,
-        "campaign_funnel": {
-            "top_of_funnel":    "Cold interest targeting + lookalikes — awareness",
-            "middle_of_funnel": "Video viewers 25%+ + page engagers — consideration",
-            "bottom_of_funnel": "Website visitors + past purchasers — conversion",
+        "content_funnel": {
+            "top": "behind-the-scenes and story content that introduces the artist",
+            "middle": "process, context, and proof content for people who already engaged",
+            "bottom": "direct call to action on the same connected profiles",
         },
         "data_quality": {
-            "peak_ad_data_points": len(peaks),
+            "measured_promotion_runs": len(peaks),
             "organic_signal_count": len(organic_tops) if organic_tags else 0,
             "confidence": "high" if len(peaks) >= 5 else "building — record more runs",
         },
@@ -7648,8 +8092,9 @@ async def ads_performance(user_id: str, platform: Optional[str] = None,
             "total_runs":      portfolio["total_runs"],
             "scale_count":     portfolio["scale_count"],
             "kill_count":      portfolio["kill_count"],
-            "avg_roas":        portfolio["avg_roas"],
-            "total_spend":     portfolio["total_spend"],
+            "avg_engagement_rate": portfolio["avg_engagement_rate"],
+            "total_impressions": portfolio["total_impressions"],
+            "total_engagements": portfolio["total_engagements"],
             "total_conversions": portfolio["total_conversions"],
         },
         "peak_performers": peaks[:5],
@@ -7665,17 +8110,20 @@ async def ads_optimize(
     _key = Depends(require_scope("generate")),
 ):
     """
-    Given live campaign metrics, tell the platform exactly what to do:
-    scale, adjust, pause, or A/B test a new angle.
-    Body: {user_id, platform, campaigns: [{run_id, ctr, cpc, roas, spend, conversions}]}
+    Given measured organic reach, tell the account what to do next.
+
+    This server does not buy ad inventory. A campaign row is one post on a
+    connected social profile, and the decision uses reach, engagement, clicks,
+    and conversions only.
+
+    Body: {user_id, platform, campaigns: [{run_id, impressions, engagements,
+    clicks, conversions, product}]}
     """
     start = time.time()
-    from storage_client import get_ads_client
 
     user_id   = body.get("user_id", "unknown")
     platform  = body.get("platform", "meta")
     campaigns = body.get("campaigns", [])
-    ads       = get_ads_client()
     # This route historically accepted a raw dict.  Normalize its awareness
     # fields into the same cascade used by typed generation requests instead of
     # handing the replacement-hook model an empty context.
@@ -7692,30 +8140,40 @@ async def ads_optimize(
 
     actions   = []
     for camp in campaigns:
-        roas = float(camp.get("roas", 0))
-        ctr  = float(camp.get("ctr", 0))
-        _cpc = float(camp.get("cpc", 999))
+        impressions = max(0, int(camp.get("impressions", 0) or 0))
+        engagements = max(0, int(camp.get("engagements", 0) or 0))
+        clicks      = max(0, int(camp.get("clicks", 0) or 0))
+        conversions = max(0, int(camp.get("conversions", 0) or 0))
+        engagement_rate = round(engagements / impressions * 100, 2) if impressions else 0.0
+        click_rate      = round(clicks / impressions * 100, 2) if impressions else 0.0
         run_id = camp.get("run_id", "unknown")
 
-        if roas >= 3.0 and ctr >= 2.5:
-            action = "SCALE"
-            detail = f"Peak performer. Double budget. ROAS={roas}x CTR={ctr}%"
-        elif roas >= 2.0 or ctr >= 1.5:
-            action = "MAINTAIN"
-            detail = "Solid performance. Hold budget. Consider testing new angle."
-        elif roas >= 1.0:
-            action = "OPTIMISE"
-            detail = f"Borderline. Try new hook/audience. ROAS={roas}x CTR={ctr}%"
-        elif ctr < 0.5:
-            action = "KILL"
-            detail = f"CTR too low ({ctr}%). Pause and replace creative immediately."
-        else:
+        if impressions < 200:
             action = "TEST"
-            detail = "Insufficient data. Run for 3 more days before deciding."
+            detail = "Not enough measured reach yet. Keep the post live and collect more impressions."
+        elif engagement_rate >= 6.0 or click_rate >= 2.0:
+            action = "AMPLIFY"
+            detail = (
+                "Top organic response on this account. Reuse the hook and post "
+                f"the next angle to every connected profile. engagement={engagement_rate}% "
+                f"clicks={click_rate}%"
+            )
+        elif engagement_rate >= 2.0:
+            action = "MAINTAIN"
+            detail = (
+                "Steady organic response. Keep the same style and test one new "
+                f"hook. engagement={engagement_rate}% clicks={click_rate}%"
+            )
+        else:
+            action = "REFRESH"
+            detail = (
+                "Organic response is below this account's usual range. Replace the "
+                f"hook and post again. engagement={engagement_rate}% clicks={click_rate}%"
+            )
 
-        # Generate a replacement hook if killing
+        # Generate a replacement hook when the current angle is not landing.
         new_hook = None
-        if action in ("KILL", "OPTIMISE") and _model_ready and _script_agent:
+        if action == "REFRESH" and _model_ready and _script_agent:
             try:
                 from ai_model.agents.script_agent import ScriptRequest
                 product_hint = camp.get('product', 'music')
@@ -7728,15 +8186,22 @@ async def ads_optimize(
             except Exception:
                 pass
 
-        result = {"run_id": run_id, "action": action, "detail": detail}
+        result = {
+            "run_id": run_id,
+            "action": action,
+            "detail": detail,
+            "metrics": {
+                "impressions": impressions,
+                "engagements": engagements,
+                "clicks": clicks,
+                "conversions": conversions,
+                "engagement_rate": engagement_rate,
+                "click_rate": click_rate,
+            },
+        }
         if new_hook:
             result["replacement_hook"] = new_hook
         actions.append(result)
-
-    # Record any peak performers automatically
-    for camp in campaigns:
-        if float(camp.get("roas", 0)) >= 3.0 or float(camp.get("ctr", 0)) >= 2.5:
-            ads.record_ad_run(user_id, {**camp, "platform": platform})
 
     return {
         "success": True,
@@ -7744,9 +8209,9 @@ async def ads_optimize(
         "platform": platform,
         "optimizations": actions,
         "summary": {
-            "scale":    sum(1 for a in actions if a["action"] == "SCALE"),
+            "amplify":  sum(1 for a in actions if a["action"] == "AMPLIFY"),
             "maintain": sum(1 for a in actions if a["action"] == "MAINTAIN"),
-            "kill":     sum(1 for a in actions if a["action"] == "KILL"),
+            "refresh":  sum(1 for a in actions if a["action"] == "REFRESH"),
             "test":     sum(1 for a in actions if a["action"] == "TEST"),
         },
         "processing_time_ms": round((time.time() - start) * 1000, 1),
@@ -8398,6 +8863,47 @@ class ApiGenerateCampaignRequest(_AwarenessMixin):
     content_themes: Optional[List[str]] = None
 
 
+class ApiParallelScriptRequest(_AwarenessMixin):
+    idea: Optional[str] = None
+    prompt: Optional[str] = None
+    platform: str = "instagram"
+    goal: str = "engagement"
+    tone: str = "authentic"
+    genre: str = ""
+    target_audience: str = ""
+    bpm: Optional[float] = Field(default=None, ge=40.0, le=220.0)
+    key: Optional[str] = None
+    modalities: List[str] = Field(
+        default_factory=lambda: ["text", "image", "audio", "video"]
+    )
+    duration_seconds: float = Field(default=15.0, ge=5.0, le=120.0)
+    aspect_ratio: Optional[str] = None
+    max_workers: int = Field(default=4, ge=1, le=8)
+    timeout_seconds: float = Field(default=25.0, ge=2.0, le=120.0)
+    retries: int = Field(default=1, ge=0, le=3)
+
+
+class ApiOptimizeScriptRequest(ApiParallelScriptRequest):
+    """Best-of-N request. The policy chooses one distinct arm per candidate."""
+
+    candidates: int = Field(default=3, ge=1, le=4)
+
+
+class ApiScriptFeedbackRequest(BaseModel):
+    """Real outcome for one served script. All counts are optional."""
+
+    script_id: str = Field(
+        min_length=8, max_length=80, pattern=r"^sc_[0-9a-f]+$"
+    )
+    impressions: int = Field(default=0, ge=0, le=1_000_000_000)
+    likes: int = Field(default=0, ge=0, le=1_000_000_000)
+    comments: int = Field(default=0, ge=0, le=1_000_000_000)
+    shares: int = Field(default=0, ge=0, le=1_000_000_000)
+    saves: int = Field(default=0, ge=0, le=1_000_000_000)
+    clicks: int = Field(default=0, ge=0, le=1_000_000_000)
+    conversions: int = Field(default=0, ge=0, le=1_000_000_000)
+
+
 class ApiGenerateTextRequest(_AwarenessMixin):
     mode: str  # "planner" | "content"
     system: Optional[str] = None
@@ -8458,17 +8964,6 @@ class ApiSentimentRequest(_AwarenessMixin):
 class ApiAnalyzeAudioRequest(BaseModel):
     audio_url: str
     artist_id: Optional[str] = None
-
-
-class ApiOptimizeAdRequest(_AwarenessMixin):
-    action: str  # "score"|"optimize_budget"|"predict_creative"|"forecast_roi"
-    campaign: Optional[Any] = None
-    campaigns: Optional[List[Any]] = None
-    totalBudget: Optional[float] = None
-    forecastPeriod: Optional[int] = None
-    instruction: Optional[str] = None
-    extra_context: Optional[str] = None
-    content_themes: Optional[List[str]] = None
 
 
 class ApiPredictEngagementRequest(_AwarenessMixin):
@@ -8770,6 +9265,16 @@ class ApiViralScoreRequest(BaseModel):
     inputs: Optional[Any] = None
 
 
+class ApiMediaFeedback(BaseModel):
+    """One measured image, audio, or video outcome."""
+
+    modality: str = Field(pattern=r"^(image|audio|video)$")
+    engagement_rate: float = Field(ge=0.0, le=10_000.0, allow_inf_nan=False)
+    asset_id: Optional[str] = Field(default=None, max_length=128)
+    script_id: Optional[str] = Field(default=None, max_length=128)
+    style_tags: List[str] = Field(default_factory=list, max_length=12)
+
+
 class ApiTrainFeedbackRequest(BaseModel):
     user_id: Optional[str] = Field(default=None, min_length=1, max_length=128)
     feedback_id: Optional[str] = Field(default=None, max_length=128)
@@ -8780,10 +9285,19 @@ class ApiTrainFeedbackRequest(BaseModel):
     content_type: str = Field(min_length=1, max_length=128)
     hook_type: str = Field(min_length=1, max_length=128)
     media_type: str = Field(min_length=1, max_length=64)
+    modality: str = Field(default="text", pattern=r"^(text|image|audio|video)$")
+    primary: bool = True
+    media: List[ApiMediaFeedback] = Field(default_factory=list, max_length=3)
     curriculum_hint: Optional[str] = None
     dispatched_at: Optional[str] = None
     source_node: str = "maxbooster"
     version: str = "1.0"
+
+    @model_validator(mode="after")
+    def _media_only_signal_needs_media(self):
+        if not self.primary and not self.media:
+            raise ValueError("media must contain an entry when primary is false")
+        return self
 
 
 # -- Shared helpers ------------------------------------------------------------
@@ -9473,6 +9987,116 @@ async def api_campaign_schedule(campaign_id: str, req: CampaignScheduleRequest,
     }
 
 
+async def _run_parallel_script_bundle(
+    req: ApiParallelScriptRequest, candidates: int
+) -> dict:
+    """Build and run one linked bundle. Candidate count stays bounded."""
+    start = time.time()
+    idea = _resolve_topic_from_url(
+        req.idea or req.topic or req.prompt or req.description or ""
+    )
+    if not idea.strip():
+        raise HTTPException(status_code=422, detail="idea, topic, or prompt is required")
+    platform = normalize_platform(req.platform)
+    from ai_model.generation.parallel_script_engine import ScriptBundleRequest
+    request = ScriptBundleRequest(
+        idea=idea,
+        platform=platform,
+        goal=req.goal,
+        tone=req.tone,
+        genre=req.genre or "",
+        target_audience=req.target_audience or "",
+        bpm=req.bpm,
+        key=req.key or "",
+        awareness=_effective_awareness(platform, _merged_awareness_for(req)),
+        modalities=tuple(req.modalities or ["text", "image", "audio", "video"]),
+        duration_seconds=req.duration_seconds,
+        aspect_ratio=req.aspect_ratio or "",
+        max_workers=req.max_workers,
+        timeout_seconds=req.timeout_seconds,
+        retries=req.retries,
+        seed=req.seed or 0,
+        candidates=candidates,
+    )
+    try:
+        from ai_model.generation.parallel_script_engine import ScriptEngineError
+        bundle = await _in_thread(lambda: _get_parallel_script_engine().run(request))
+    except ScriptEngineError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "error": "Parallel script generation failed",
+                "reason": f"{type(exc).__name__}: {exc}",
+            },
+        ) from exc
+    result = bundle.to_dict()
+    result["request_id"] = bundle.bundle_id
+    result["processing_time_ms"] = round((time.time() - start) * 1000, 1)
+    # The engine owns per-modality failures and reports them in the bundle.
+    # Do not let a recovered text fallback turn a usable partial bundle into
+    # a route-level 503 through the shared candidate-error channel.
+    if bundle.status != "failed":
+        try:
+            from ai_model.generation.release import candidate_errors
+            errors = candidate_errors.get()
+            if errors:
+                errors.clear()
+        except Exception:
+            pass
+    return result
+
+
+@app.post("/api/generate/scripts/parallel")
+@_planned_generation("campaign", live_awareness_text=True)
+async def api_generate_parallel_scripts(
+    req: ApiParallelScriptRequest, _key=Depends(require_scope("generate"))
+):
+    """Generate linked text, image, audio, and video scripts in one bounded run."""
+    return await _run_parallel_script_bundle(req, 1)
+
+
+@app.post("/api/generate/scripts/optimize")
+@_planned_generation("campaign", live_awareness_text=True)
+async def api_optimize_scripts(
+    req: ApiOptimizeScriptRequest, _key=Depends(require_scope("generate"))
+):
+    """Generate several candidates and serve the best critic score."""
+    return await _run_parallel_script_bundle(req, req.candidates)
+
+
+@app.get("/api/generate/scripts/parallel/status")
+async def api_parallel_scripts_status(_key=Depends(require_scope("generate"))):
+    """Report engine health, worker state, cache, and recent latency."""
+    return _get_parallel_script_engine().status()
+
+
+@app.post("/api/generate/scripts/feedback")
+async def api_script_feedback(
+    req: ApiScriptFeedbackRequest, _key=Depends(require_scope("generate"))
+):
+    """Attach real outcome counts to one served script candidate."""
+    try:
+        result = _get_script_optimizer().feedback(
+            req.script_id, req.model_dump(exclude={"script_id"})
+        )
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=404,
+            detail="script id is not in the optimizer window",
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"status": "recorded", **result}
+
+
+@app.get("/api/generate/scripts/optimizer/status")
+async def api_script_optimizer_status(_key=Depends(require_scope("generate"))):
+    """Report arm pulls, mean reward, feedback count, and recent scores."""
+    return _get_script_optimizer().status()
+
+
 @app.post("/api/generate/text")
 @_planned_generation("text", deterministic_planner=True)
 async def api_generate_text(req: ApiGenerateTextRequest, _key=Depends(require_scope("generate"))):
@@ -9951,113 +10575,21 @@ async def api_analyze_audio(req: ApiAnalyzeAudioRequest, request: Request, _key=
 # -- Advertising & Engagement --------------------------------------------------
 
 @app.post("/api/optimize/ad")
-@_planned_generation("content", specification=True)
-async def api_optimize_ad(req: ApiOptimizeAdRequest, _key=Depends(require_scope("generate"))):
-    """Campaign scoring, budget allocation, creative prediction, ROI forecasting — AI model powered."""
-    import numpy as _np
-    result: dict = {"action": req.action, "confidence": 0.78, "source": "heuristic"}
-    _request_awareness = _merged_awareness_for(req)
+async def api_optimize_ad(_key=Depends(require_scope("generate"))):
+    """Retired paid-ad optimizer.
 
-    if req.action == "score":
-        c     = req.campaign or {}
-        score = _api_heuristic_score(str(c.get("name", "campaign")), c.get("platform", "instagram"))
-        model_hook = None
-        if _model_ready and _script_agent:
-            try:
-                from ai_model.agents.script_agent import ScriptRequest
-                plat = normalize_platform(c.get("platform", "instagram"))
-                sr   = await _in_thread(lambda: _script_agent.run(ScriptRequest(
-                    idea=str(c.get("name", "ad campaign")),
-                    platform=plat, goal=c.get("objective", "conversions"), tone="direct",
-                    awareness=_effective_awareness(plat, _request_awareness),
-                )))
-                if sr:
-                    model_score = min(100.0, 40.0 + len(sr.hook or "") * 0.35 + len(sr.body or "") * 0.2)
-                    score       = round(score * 0.40 + model_score * 0.60, 1)
-                    model_hook  = sr.hook
-                    result["source"] = getattr(sr, "source", "model")
-            except Exception:
-                pass
-        result["score"]      = score
-        result["model_hook"] = model_hook
-
-    elif req.action == "optimize_budget":
-        campaigns = req.campaigns or []
-        total     = req.totalBudget or 1000.0
-        _n        = max(1, len(campaigns))
-        # Score each campaign via model, allocate proportionally
-        scores: list[float] = []
-        for c in campaigns:
-            s = _api_heuristic_score(str(c.get("name", "campaign")), c.get("platform", "instagram"))
-            if _model_ready and _script_agent:
-                try:
-                    from ai_model.agents.script_agent import ScriptRequest
-                    sr = await _in_thread(lambda _c=c: _script_agent.run(ScriptRequest(
-                        idea=str(_c.get("name", "campaign")),
-                        platform=normalize_platform(_c.get("platform", "instagram")),
-                        goal=_c.get("objective", "conversions"), tone="direct",
-                        awareness=_effective_awareness(
-                            normalize_platform(_c.get("platform", "instagram")),
-                            _request_awareness),
-                    )))
-                    if sr:
-                        s = round(s * 0.4 + min(100.0, 40 + len(sr.hook or "") * 0.35) * 0.6, 1)
-                        result["source"] = getattr(sr, "source", "model")
-                except Exception:
-                    pass
-            scores.append(max(1.0, s))
-        total_score = sum(scores)
-        result["allocations"] = [
-            {"campaign": c.get("name", f"campaign_{i}"), "budget": round(total * (scores[i] / total_score), 2), "model_score": round(scores[i], 1)}
-            for i, c in enumerate(campaigns)
-        ]
-
-    elif req.action == "predict_creative":
-        content = str(req.campaign or req.campaigns or "")
-        base_ctr = round(float(_np.random.uniform(0.02, 0.12)), 4)
-        model_suggestion = None
-        if _model_ready and _script_agent:
-            try:
-                from ai_model.agents.script_agent import ScriptRequest
-                sr = await _in_thread(lambda: _script_agent.run(ScriptRequest(
-                    idea=content[:150] or "ad creative",
-                    platform="instagram", goal="conversions", tone="direct",
-                    awareness=_effective_awareness("instagram", _request_awareness),
-                )))
-                if sr:
-                    hook_quality     = min(1.0, len(sr.hook or "") / 80)
-                    base_ctr         = round(0.02 + hook_quality * 0.10, 4)
-                    model_suggestion = sr.hook
-                    result["source"] = getattr(sr, "source", "model")
-            except Exception:
-                pass
-        result["predictedCTR"]       = base_ctr
-        result["model_hook_preview"] = model_suggestion
-
-    elif req.action == "forecast_roi":
-        base_roi = round(float(_np.random.uniform(1.2, 4.5)), 3)
-        model_rationale = None
-        if _model_ready and _script_agent:
-            try:
-                from ai_model.agents.script_agent import ScriptRequest
-                context = str(req.campaign or "campaign")
-                sr = await _in_thread(lambda: _script_agent.run(ScriptRequest(
-                    idea=f"ROI forecast for: {context[:100]}",
-                    platform="general", goal="revenue", tone="professional",
-                    awareness=_effective_awareness("general", _request_awareness),
-                )))
-                if sr:
-                    hook_quality    = min(1.0, len(sr.hook or "") / 80)
-                    base_roi        = round(1.2 + hook_quality * 3.3, 3)
-                    model_rationale = sr.body
-                    result["source"] = getattr(sr, "source", "model")
-            except Exception:
-                pass
-        result["expectedROI"]    = base_roi
-        result["forecastDays"]   = req.forecastPeriod or 30
-        result["model_rationale"] = model_rationale
-
-    return result
+    This route modelled spend, ROAS, and CPC. Max Booster's ad system is
+    organic promotion on connected social profiles, so the route no longer
+    serves results. Use /platform/ads/optimize with organic metrics instead.
+    """
+    raise HTTPException(
+        status_code=410,
+        detail=(
+            "The paid-ad optimizer is retired. Use the organic "
+            "/platform/ads/optimize route with impressions, engagements, "
+            "clicks, and conversions."
+        ),
+    )
 
 
 @app.post("/api/predict/engagement")
@@ -13201,28 +13733,23 @@ async def api_audio_midi(job_id: str, request: Request, _key=Depends(require_sco
 
 # -- Model weight sync (no /api/ prefix) --------------------------------------
 
-@app.get("/api/models/social/state")
-async def models_social_state(_key=Depends(require_scope("read"))):
-    """Current trained weight state for the social model domain."""
-    return _api_model_state("social")
+_MODEL_STATE_DOMAINS = frozenset({
+    "social", "advertising", "content", "engagement",
+})
 
 
-@app.get("/api/models/advertising/state")
-async def models_advertising_state(_key=Depends(require_scope("read"))):
-    """Current trained weight state for the advertising model domain."""
-    return _api_model_state("advertising")
-
-
-@app.get("/api/models/content/state")
-async def models_content_state(_key=Depends(require_scope("read"))):
-    """Current trained weight state for the content model domain."""
-    return _api_model_state("content")
-
-
-@app.get("/api/models/engagement/state")
-async def models_engagement_state(_key=Depends(require_scope("read"))):
-    """Current trained weight state for the engagement model domain."""
-    return _api_model_state("engagement")
+@app.get("/api/models/{domain}/state")
+async def models_domain_state(domain: str, _key=Depends(require_scope("read"))):
+    """Current trained weight state for a supported model domain."""
+    if domain not in _MODEL_STATE_DOMAINS:
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                f"Unknown model domain '{domain}'; expected one of: "
+                f"{', '.join(sorted(_MODEL_STATE_DOMAINS))}"
+            ),
+        )
+    return _api_model_state(domain)
 
 
 # -- Training feedback ---------------------------------------------------------
@@ -13236,9 +13763,11 @@ async def train_feedback_endpoint(req: ApiTrainFeedbackRequest, _key=Depends(req
     """Persist scoped engagement outcomes; ownerless legacy signals stay audit-only."""
     record = {**req.model_dump(), "received_at": datetime.utcnow().isoformat() + "Z"}
     curriculum_status = "not_recorded_ownerless"
+    media_status: List[dict] = []
     if req.user_id:
         try:
             from storage_client import get_curriculum_client
+            curriculum = get_curriculum_client()
             style_tags = [
                 tag
                 for tag in (
@@ -13248,19 +13777,46 @@ async def train_feedback_endpoint(req: ApiTrainFeedbackRequest, _key=Depends(req
                 )
                 if tag and tag != "unknown"
             ]
-            get_curriculum_client().record_feedback(
-                user_id=req.user_id,
-                platform=req.platform,
-                engagement_rate=req.engagement_rate,
-                content_type=req.content_type,
-                style_tags=style_tags,
-            )
+            if req.primary:
+                curriculum.record_feedback(
+                    user_id=req.user_id,
+                    platform=req.platform,
+                    engagement_rate=req.engagement_rate,
+                    content_type=req.content_type,
+                    style_tags=style_tags,
+                )
+            # Each media asset takes the same owner-scoped path as text, with
+            # its own modality label and provenance tags. One post can carry
+            # an image, an audio track, and a video without mixing the paths.
+            for entry in req.media:
+                media_tags = [entry.modality]
+                media_tags.extend(
+                    " ".join(tag.split())[:64]
+                    for tag in entry.style_tags
+                    if isinstance(tag, str) and tag.strip()
+                )
+                curriculum.record_feedback(
+                    user_id=req.user_id,
+                    platform=req.platform,
+                    engagement_rate=entry.engagement_rate,
+                    content_type=entry.modality,
+                    style_tags=list(dict.fromkeys(media_tags))[:12],
+                )
             curriculum_status = "recorded"
         except Exception as exc:
             raise HTTPException(
                 status_code=503,
                 detail="MaxCore curriculum storage did not acknowledge training feedback",
             ) from exc
+    if req.media:
+        media_status = [
+            {
+                "modality": entry.modality,
+                "recorded": curriculum_status == "recorded",
+                "asset_id": entry.asset_id,
+            }
+            for entry in req.media
+        ]
     with _feedback_lock:
         _feedback_records.append(record)
         if len(_feedback_records) > 10_000:
@@ -13277,12 +13833,15 @@ async def train_feedback_endpoint(req: ApiTrainFeedbackRequest, _key=Depends(req
         fb_path.write_text(json.dumps(existing[-10_000:], indent=2))
     except Exception as e:
         print(f"[Feedback] WARNING: could not persist: {e}", flush=True)
-    return {
+    result = {
         "ok": True,
         "curriculum": curriculum_status,
         "user_id": req.user_id,
         "feedback_id": req.feedback_id,
     }
+    if media_status:
+        result["media"] = media_status
+    return result
 
 
 # ─── MaxBooster contract endpoints (aliases / new) ───────────────────────────

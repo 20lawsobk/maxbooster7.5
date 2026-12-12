@@ -4290,6 +4290,9 @@ export const adDeliveryLogs = pgTable(
       .default(sql`gen_random_uuid()`),
     variantId: varchar("variant_id").notNull(),
     platform: text("platform").notNull(),
+    // Idempotency key for one creative/profile delivery. A second worker that
+    // tries the same delivery conflicts here instead of double-posting.
+    deliveryKey: varchar("delivery_key", { length: 200 }).unique(),
     platformAdId: text("platform_ad_id"),
     deliveryStatus: text("delivery_status").default("pending").notNull(),
     platformResponse: jsonb("platform_response"),
@@ -4309,6 +4312,74 @@ export const adDeliveryLogs = pgTable(
 
 export type AdDeliveryLog = typeof adDeliveryLogs.$inferSelect;
 export type InsertAdDeliveryLog = typeof adDeliveryLogs.$inferInsert;
+
+// ============================================================================
+// AD TOUCHPOINTS (first-party measurement)
+// ============================================================================
+// Written only by this app's signed /api/ad-tracking routes. No third-party
+// analytics vendor or ad-network pixel feeds this table.
+export const adTouchpoints = pgTable(
+  "ad_touchpoints",
+  {
+    id: varchar("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    userId: varchar("user_id").notNull(),
+    campaignId: varchar("campaign_id"),
+    creativeId: varchar("creative_id"),
+    platform: text("platform").notNull(),
+    kind: text("kind").notNull(),
+    visitorId: varchar("visitor_id", { length: 64 }).notNull(),
+    dedupeKey: varchar("dedupe_key", { length: 128 }).notNull().unique(),
+    value: real("value").notNull().default(0),
+    metadata: jsonb("metadata"),
+    occurredAt: timestamp("occurred_at").notNull().defaultNow(),
+    createdAt: timestamp("created_at").defaultNow(),
+  },
+  (t) => [
+    index("ad_touchpoints_user_time_idx").on(t.userId, t.occurredAt),
+    index("ad_touchpoints_visitor_time_idx").on(t.visitorId, t.occurredAt),
+    index("ad_touchpoints_campaign_kind_idx").on(t.campaignId, t.kind),
+  ],
+);
+
+export type AdTouchpoint = typeof adTouchpoints.$inferSelect;
+export type InsertAdTouchpoint = typeof adTouchpoints.$inferInsert;
+
+// ============================================================================
+// AD EXPERIMENTS
+// ============================================================================
+export const adExperiments = pgTable(
+  "ad_experiments",
+  {
+    id: varchar("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    userId: varchar("user_id").notNull(),
+    campaignId: varchar("campaign_id").notNull(),
+    name: text("name").notNull(),
+    status: text("status").notNull().default("running"),
+    metric: text("metric").notNull().default("click_rate"),
+    minRuntimeHours: integer("min_runtime_hours").notNull().default(24),
+    minSampleSize: integer("min_sample_size").notNull().default(100),
+    minimumDetectableEffect: real("minimum_detectable_effect")
+      .notNull()
+      .default(0.01),
+    winnerCreativeId: varchar("winner_creative_id"),
+    result: jsonb("result"),
+    startedAt: timestamp("started_at").notNull().defaultNow(),
+    concludedAt: timestamp("concluded_at"),
+    createdAt: timestamp("created_at").defaultNow(),
+    updatedAt: timestamp("updated_at"),
+  },
+  (t) => [
+    index("ad_experiments_user_status_idx").on(t.userId, t.status, t.createdAt),
+    index("ad_experiments_campaign_idx").on(t.campaignId),
+  ],
+);
+
+export type AdExperiment = typeof adExperiments.$inferSelect;
+export type InsertAdExperiment = typeof adExperiments.$inferInsert;
 
 // ============================================================================
 // CONTENT CALENDAR

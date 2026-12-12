@@ -1275,7 +1275,7 @@ const MAX_BOOSTER_ADVANTAGES = new Map<string, AdvantageEntry>([
     {
       level: "surpassed",
       reason:
-        "AI-managed campaigns with music-native targeting, automatic creative rotation, and ROAS optimization — no music distribution platform offers this.",
+        "AI-managed organic campaigns with music-native targeting, automatic creative rotation, and engagement optimization — no music distribution platform offers this.",
     },
   ],
 
@@ -2615,7 +2615,7 @@ export class SelfEvolutionEngine extends EventEmitter {
         "server/services/aiContentService.ts",
         "server/autonomous-autopilot.ts",
       ],
-      advertising: ["server/services/advertisingAIService.ts"],
+      advertising: ["server/routes/advertising.ts"],
       marketplace: ["server/services/marketplaceService.ts"],
       analytics: [
         "server/services/aiAnalyticsService.ts",

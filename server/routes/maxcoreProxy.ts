@@ -34,6 +34,7 @@ import {
   usesGenerationAwareness,
 } from "../services/generationAwareness.js";
 import { MaxCoreControlError } from "../services/maxcoreControlTransport.js";
+import { applyMaxcoreGenerationLimits } from "../services/maxcoreGenerationLimits.js";
 import { plannedGenerationDeadlineMs } from "../../external/maxcore/artifacts/api-server/src/config/planned-generation-policy.js";
 import {
   absolutizeMaxcoreMediaUrls,
@@ -136,6 +137,8 @@ const ADMIN_PATH_SUFFIXES = [
   "/awareness/unified/admin/source-review",
   "/awareness/unified/admin/refresh",
   "/training/live/status",
+  "/training/fast/start",
+  "/training/fast/stop",
   "/training/candidates/internal",
   "/platform/model/reload",
   "/training/start",
@@ -157,6 +160,10 @@ const ADMIN_MAXCORE_ENDPOINT_ALIASES: Record<string, string> = {
 
 const DEFAULT_PROXY_TIMEOUT_MS = 120_000;
 const CONTROL_TIMEOUT_MS = 4_000;
+// The capability document enumerates every renderer and its limits; MaxCore
+// rebuilds it from live runtime state and can take tens of seconds on a cold
+// subsystem. A 4 s control-plane deadline made every first read return 504.
+const CAPABILITIES_TIMEOUT_MS = 30_000;
 const ADMIN_REFRESH_PATH = "/api/awareness/unified/admin/refresh";
 const ADMIN_REFRESH_TIMEOUT_MS = 60_000;
 const ACCOUNT_ANALYTICS_TIMEOUT_MS = 10_000;
@@ -202,6 +209,12 @@ export function maxcoreProxyTimeouts(
     return {
       headersTimeoutMs: ADMIN_REFRESH_TIMEOUT_MS,
       totalTimeoutMs: ADMIN_REFRESH_TIMEOUT_MS,
+    };
+  }
+  if (path === "/api/generation/capabilities") {
+    return {
+      headersTimeoutMs: CAPABILITIES_TIMEOUT_MS,
+      totalTimeoutMs: CAPABILITIES_TIMEOUT_MS,
     };
   }
   if (CONTROL_PATHS.has(path)) {
@@ -417,6 +430,9 @@ async function proxyToMaxCore(
         );
         prepared = await prepareCognitiveGenerationRequest(prepared, authUser?.id);
       }
+      // Read MaxCore's live text/image/video budgets and clamp here, before the
+      // renderer can reject an over-budget request with HTTP 422.
+      prepared = await applyMaxcoreGenerationLimits(req.originalUrl, prepared);
       generationRequestBody = prepared;
       body = JSON.stringify(prepared);
     } catch (error) {
@@ -691,6 +707,7 @@ router.post("/api/audio/upload", requireAuthOnly, proxyAudioUpload);
 const POST_PATHS = [
   "/api/content/generate",
   "/api/generate/content",
+  "/api/generate/scripts/parallel",
   "/api/generate/text",
   "/api/generate/image",
   "/api/generate/audio",
@@ -710,6 +727,8 @@ const POST_PATHS = [
   "/api/platform/ads/audience",
   "/api/platform/ads/optimize",
   "/api/platform/ads/record",
+  "/api/platform/ads/plan",
+  "/api/platform/ads/measure",
   // Analysis / scoring / prediction
   "/api/content/score",
   "/api/analyze",
@@ -728,6 +747,8 @@ const POST_PATHS = [
   // Training / model management
   "/api/train/feedback",
   "/api/training/start",
+  "/api/training/fast/start",
+  "/api/training/fast/stop",
   "/api/training/stop",
   "/api/training/schedule",
   "/api/training/continuous/start",
@@ -783,12 +804,15 @@ router.get(
   proxyToMaxCore,
 );
 router.get("/api/platform/model/info", requireAuthOnly, proxyToMaxCore);
+router.get("/api/platform/ads/capabilities", requireAuthOnly, proxyToMaxCore);
 router.get("/api/models/social/state", requireAuthOnly, proxyToMaxCore);
 router.get("/api/models/advertising/state", requireAuthOnly, proxyToMaxCore);
 router.get("/api/models/content/state", requireAuthOnly, proxyToMaxCore);
 router.get("/api/models/engagement/state", requireAuthOnly, proxyToMaxCore);
+router.get("/api/generate/scripts/parallel/status", requireAuthOnly, proxyToMaxCore);
 router.get("/api/training/status", requireAdmin, proxyToMaxCore);
 router.get("/api/training/live/status", requireAdmin, proxyToMaxCore);
+router.get("/api/training/fast/status", requireAdmin, proxyToMaxCore);
 router.get("/api/training/candidates/internal", requireAdmin, proxyToMaxCore);
 router.get("/api/training/candidates/internal/:runId", requireAdmin, proxyToMaxCore);
 router.get("/api/training/logs", requireAdmin, proxyToMaxCore);

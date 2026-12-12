@@ -9,13 +9,19 @@ import {
 } from "./maxcoreControlTransport.js";
 import { randomUUID } from "node:crypto";
 
-const CURRICULUM_TRIGGER_ENGAGEMENT_THRESHOLD = 3.0;
-
 function hasMeasuredEngagement(analytics: AnalyticsData): boolean {
   return [analytics.impressions, analytics.reach].some(
     (value) =>
       typeof value === "number" && Number.isFinite(value) && value > 0,
   );
+}
+
+export interface MediaPerformance {
+  modality: "image" | "audio" | "video";
+  assetId?: string;
+  scriptId?: string;
+  engagementRate?: number;
+  styleTags?: string[];
 }
 
 export interface PostData {
@@ -25,6 +31,7 @@ export interface PostData {
   hashtags?: string[];
   contentText?: string;
   mediaType?: string;
+  media?: MediaPerformance[];
   postId?: string;
   generationId?: string;
   postedAt?: Date;
@@ -247,15 +254,11 @@ class AutopilotLearningService {
 
       await this.updateInsightsIfNeeded(userId, postData?.platform);
 
-      // A successful publish with zero counters is not a measured outcome.
-      // Only send a reinforcement label after real exposure is measured and
-      // the result meets the existing positive-performance threshold. Lower
-      // outcomes remain in the user's application learning history but are
-      // not presented to MaxCore as examples to replicate.
-      if (
-        hasMeasuredEngagement(analytics) &&
-        engagementRate >= CURRICULUM_TRIGGER_ENGAGEMENT_THRESHOLD
-      ) {
+      // A publish with zero counters is not a measured outcome. Every
+      // measured outcome is recorded, including a low one. Low rows stay in
+      // the curriculum history and sort below the top performers, so they do
+      // not become examples to replicate.
+      if (hasMeasuredEngagement(analytics)) {
         this.dispatchCurriculumSessionAsync(
           userId,
           engagementRate,
@@ -274,6 +277,69 @@ class AutopilotLearningService {
     } catch (error) {
       logger.warn({ err: error }, "Failed to record performance:");
       throw error;
+    }
+  }
+
+  /**
+   * Send one measured image, audio, or video outcome through the same owner
+   * curriculum path as text. Use this when the asset is not a single post.
+   * Every measured outcome is stored, including a low one. The curriculum
+   * stores the outcome; local post history is unchanged.
+   */
+  async recordMediaPerformance(
+    userId: string,
+    media: MediaPerformance,
+    analytics: AnalyticsData,
+    options: { platform?: string; curriculumHint?: string } = {},
+  ): Promise<boolean> {
+    const suppliedRate =
+      typeof media.engagementRate === "number"
+        ? media.engagementRate
+        : undefined;
+    const engagementRate =
+      suppliedRate ?? this.calculateEngagementScore(analytics);
+    const hasMeasuredOutcome =
+      suppliedRate !== undefined || hasMeasuredEngagement(analytics);
+    if (
+      !hasMeasuredOutcome ||
+      !Number.isFinite(engagementRate) ||
+      engagementRate < 0 ||
+      engagementRate > 10_000
+    ) {
+      return false;
+    }
+    try {
+      await pushTrainingFeedback({
+        user_id: userId,
+        source: "media_performance",
+        trigger: "measured_media_outcome",
+        engagement_rate: engagementRate,
+        platform: options.platform || "instagram",
+        content_type: `${media.modality}_asset`,
+        hook_type: "unknown",
+        media_type: media.modality,
+        curriculum_hint:
+          options.curriculumHint || "reinforce_high_engagement_media",
+        dispatched_at: new Date().toISOString(),
+        modality: media.modality,
+        primary: false,
+        media: [
+          {
+            modality: media.modality,
+            engagement_rate: engagementRate,
+            ...(media.assetId ? { asset_id: media.assetId } : {}),
+            ...(media.scriptId ? { script_id: media.scriptId } : {}),
+            ...(media.styleTags?.length ? { style_tags: media.styleTags } : {}),
+          },
+        ],
+      });
+      return true;
+    } catch (error) {
+      logger.warn(
+        { err: error },
+        "[AutopilotLearning] Media curriculum dispatch skipped:",
+      );
+      return false;
     }
   }
 
@@ -724,7 +790,31 @@ class AutopilotLearningService {
     postData: PostData,
     feedbackId?: string,
   ): Promise<void> {
-    await pushTrainingFeedback({
+    // Every measured asset outcome is kept, including a low one. The endpoint
+    // accepts three entries per request, so send larger sets in ordered
+    // batches. No asset is dropped.
+    const mediaRows = (postData.media ?? [])
+      .map((asset) => ({
+        asset,
+        rate: asset.engagementRate ?? engagementRate,
+      }))
+      .filter(
+        ({ rate }) =>
+          Number.isFinite(rate) && rate >= 0 && rate <= 10_000,
+      )
+      .map(({ asset, rate }) => ({
+        modality: asset.modality,
+        engagement_rate: rate,
+        ...(asset.assetId ? { asset_id: asset.assetId } : {}),
+        ...(asset.scriptId ? { script_id: asset.scriptId } : {}),
+        ...(asset.styleTags?.length ? { style_tags: asset.styleTags } : {}),
+      }));
+    const batches: (typeof mediaRows)[] = [];
+    for (let index = 0; index < mediaRows.length; index += 3) {
+      batches.push(mediaRows.slice(index, index + 3));
+    }
+
+    const basePayload: Parameters<typeof pushTrainingFeedback>[0] = {
       user_id: userId,
       source: "autopilot_performance",
       trigger: "measured_autopilot_outcome",
@@ -736,7 +826,36 @@ class AutopilotLearningService {
       curriculum_hint: "reinforce_high_engagement_style",
       dispatched_at: new Date().toISOString(),
       feedback_id: feedbackId,
+    };
+
+    const deliver = async (
+      payload: Parameters<typeof pushTrainingFeedback>[0],
+    ): Promise<void> => {
+      try {
+        await pushTrainingFeedback(payload);
+      } catch (error) {
+        // The transport keeps the outcome in the pending PDIM queue. Continue
+        // so one failed batch cannot strand the remaining assets.
+        logger.warn(
+          { err: error },
+          "[AutopilotLearning] CurriculumTrainer dispatch skipped:",
+        );
+      }
+    };
+
+    await deliver({
+      ...basePayload,
+      modality: batches[0]?.[0]?.modality ?? "text",
+      ...(batches[0]?.length ? { media: batches[0] } : {}),
     });
+    for (const batch of batches.slice(1)) {
+      await deliver({
+        ...basePayload,
+        modality: batch[0]!.modality,
+        primary: false,
+        media: batch,
+      });
+    }
   }
 }
 

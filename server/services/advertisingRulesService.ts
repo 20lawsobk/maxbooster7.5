@@ -212,14 +212,6 @@ export class AdvertisingRulesService {
       }
     }
 
-    // Cost savings learnings
-    const organicReach = metrics?.reach || 0;
-    if (organicReach > 0) {
-      learnings?.push(
-        `Achieved ${organicReach} organic reach with $0 ad spend - equivalent to ~$${this.estimateAdSpendEquivalent(organicReach, (variant as any)?.platform)} in traditional advertising`,
-      );
-    }
-
     return learnings?.join(". ");
   }
 
@@ -231,23 +223,6 @@ export class AdvertisingRulesService {
     variant: unknown,
   ): Promise<void> {
     if (!strategy) return;
-
-    if ((strategy as any)?.reallocateBudget) {
-      // Find best performing variant in campaign
-      const allVariants = await (storage as any)?.getCampaignVariants((variant as any)?.campaignId);
-      const bestVariant = allVariants?.reduce((best: any, v: any) => {
-        const bestEngagement = best?.actualMetrics?.engagement || 0;
-        const currentEngagement = v?.actualMetrics?.engagement || 0;
-        return currentEngagement > bestEngagement ? v : best;
-      }, allVariants[0]);
-
-      if (bestVariant && bestVariant?.id !== (variant as any)?.id) {
-        // In organic posting, "budget" means posting frequency/reach
-        // Increase frequency for best performer, decrease for underperformer
-        const note = `Pivot: Increasing posting frequency for high-performing ${bestVariant?.platform} content`;
-        logger.info(note);
-      }
-    }
 
     if ((strategy as any)?.swapCreative) {
       // Pause underperforming variant
@@ -293,23 +268,6 @@ export class AdvertisingRulesService {
     if ((metrics as any)?.saves) parts?.push(`${(metrics as any)?.saves} saves`);
 
     return parts?.join(", ") || "No metrics yet";
-  }
-
-  /**
-   * Estimate ad spend equivalent for organic reach
-   */
-  private estimateAdSpendEquivalent(reach: number, platform: string): number {
-    const cpm: Record<string, number> = {
-      facebook: 12.0,
-      instagram: 9.0,
-      twitter: 6.5,
-      linkedin: 33.0,
-      tiktok: 10.0,
-      youtube: 20.0,
-    };
-
-    const platformCPM = cpm[platform] || 10.0;
-    return Math.round((reach / 1000) * platformCPM);
   }
 
   /**

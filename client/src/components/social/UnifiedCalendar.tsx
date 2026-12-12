@@ -38,7 +38,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Calendar, ChevronLeft, ChevronRight, Plus, Edit, Trash2, Clock, CheckCircle, XCircle, AlertCircle, DollarSign, Megaphone, FileText, MoreHorizontal, GripVertical, Send, Eye, Users, Target, Sparkles, Zap, RefreshCw, PartyPopper, CalendarDays, LayoutGrid, List } from "lucide-react";
+import { Calendar, ChevronLeft, ChevronRight, Plus, Edit, Trash2, Clock, CheckCircle, XCircle, AlertCircle, Megaphone, FileText, MoreHorizontal, GripVertical, Send, Eye, Users, Target, Sparkles, Zap, RefreshCw, PartyPopper, CalendarDays, LayoutGrid, List } from "lucide-react";
 import {
   FacebookIcon,
   InstagramIcon,
@@ -56,7 +56,7 @@ interface ScheduledPost {
   content: string;
   platforms: string[];
   scheduledFor: string;
-  type: "organic" | "paid" | "story" | "reel" | "live";
+  type: "organic" | "story" | "reel" | "live";
   status:
     | "draft"
     | "scheduled"
@@ -65,7 +65,6 @@ interface ScheduledPost {
     | "published"
     | "failed";
   campaign?: string;
-  budget?: number;
   mediaUrls?: string[];
   hashtags?: string[];
   approvedBy?: string;
@@ -80,7 +79,6 @@ interface Campaign {
   startDate: string;
   endDate: string;
   posts: number;
-  budget: number;
 }
 
 interface Holiday {
@@ -111,11 +109,6 @@ const POST_TYPE_CONFIG = {
     label: "Organic",
     color: "bg-green-500/20 text-green-500",
     icon: FileText,
-  },
-  paid: {
-    label: "Paid",
-    color: "bg-blue-500/20 text-blue-500",
-    icon: DollarSign,
   },
   story: {
     label: "Story",
@@ -182,7 +175,6 @@ export function UnifiedCalendar() {
     scheduledFor: "",
     type: "organic" as const,
     campaign: "",
-    budget: 0,
   });
 
   const {
@@ -248,10 +240,6 @@ export function UnifiedCalendar() {
       .length,
     published: posts.filter((p: ScheduledPost) => p.status === "published")
       .length,
-    totalBudget: posts.reduce(
-      (acc: number, p: ScheduledPost) => acc + (p.budget || 0),
-      0,
-    ),
   };
 
   const monthNames = [
@@ -371,8 +359,7 @@ export function UnifiedCalendar() {
       scheduledFor: "",
       type: "organic",
       campaign: "",
-      budget: 0,
-    });
+      });
     setShowPostDialog(false);
   };
 
@@ -780,9 +767,6 @@ export function UnifiedCalendar() {
                           +{post.platforms.length - 2}
                         </span>
                       )}
-                      {post.type === "paid" && (
-                        <DollarSign className="w-3 h-3 ml-auto" />
-                      )}
                     </div>
                     <p className="truncate">{post.title}</p>
                   </div>
@@ -817,7 +801,7 @@ export function UnifiedCalendar() {
             Unified Calendar
           </h2>
           <p className="text-muted-foreground mt-1">
-            Manage paid &amp; organic content across all platforms
+            Manage organic content across all platforms
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -897,19 +881,6 @@ export function UnifiedCalendar() {
           </CardContent>
         </Card>
 
-        <Card className="bg-gradient-to-br from-purple-500/10 to-purple-600/5 border-purple-500/20">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Ad Spend</p>
-                <p className="text-2xl font-bold">
-                  ${stats.totalBudget.toLocaleString()}
-                </p>
-              </div>
-              <DollarSign className="w-8 h-8 text-purple-500 opacity-50" />
-            </div>
-          </CardContent>
-        </Card>
       </div>
 
       <Card>
@@ -1224,13 +1195,6 @@ export function UnifiedCalendar() {
                         <p className="text-xs text-muted-foreground">Posts</p>
                       </div>
 
-                      <div className="text-center px-4 border-l">
-                        <p className="text-lg font-bold">
-                          ${campaign.budget.toLocaleString()}
-                        </p>
-                        <p className="text-xs text-muted-foreground">Budget</p>
-                      </div>
-
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="icon">
@@ -1386,7 +1350,7 @@ export function UnifiedCalendar() {
                 <Select
                   value={newPost.type}
                   onValueChange={(
-                    value: "organic" | "paid" | "story" | "reel" | "live",
+                    value: "organic" | "story" | "reel" | "live",
                   ) => setNewPost({ ...newPost, type: value })}
                 >
                   <SelectTrigger>
@@ -1472,23 +1436,6 @@ export function UnifiedCalendar() {
                 </Select>
               </div>
 
-              {newPost.type === "paid" && (
-                <div className="space-y-2">
-                  <Label htmlFor="budget">Budget ($)</Label>
-                  <Input
-                    id="budget"
-                    type="number"
-                    value={newPost.budget}
-                    onChange={(e) =>
-                      setNewPost({
-                        ...newPost,
-                        budget: parseInt(e.target.value) || 0,
-                      })
-                    }
-                    placeholder="0"
-                  />
-                </div>
-              )}
             </div>
           </div>
           <DialogFooter>

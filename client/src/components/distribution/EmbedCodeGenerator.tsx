@@ -668,7 +668,7 @@ function AutopilotTab({
                   Advertisement Autopilot
                 </p>
                 <p className="text-xs text-orange-700 dark:text-orange-400 leading-snug">
-                  Auto-run paid ads &amp; budget optimization for releases
+                  Auto-run organic promotion through connected profiles
                 </p>
               </div>
               <Button

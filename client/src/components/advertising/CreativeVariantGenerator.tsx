@@ -1015,7 +1015,7 @@ export function CreativeVariantGenerator() {
                   <CheckCircle className="w-6 h-6 text-green-500 mb-2" />
                   <h4 className="font-semibold mb-1">Scale Variant B</h4>
                   <p className="text-sm text-muted-foreground">
-                    96% confidence - ready to allocate 70% of budget
+                    96% confidence - ready to post through your connected profiles
                   </p>
                 </div>
                 <div className="p-4 rounded-lg bg-yellow-500/10 border border-yellow-500/20">

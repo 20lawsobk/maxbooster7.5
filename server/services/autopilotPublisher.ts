@@ -896,18 +896,9 @@ class AutopilotPublisher {
         return { campaigns: 0, error: "No campaign recommendations generated" };
       }
 
-      // Pick the best recommendation
-      const recommendationsWithRoi = recommendations.filter(
-        (campaign) =>
-          typeof campaign?.predictedROI === "number" &&
-          Number.isFinite(campaign.predictedROI),
-      );
-      const bestCampaign: Record<string, any> =
-        recommendationsWithRoi.length > 0
-          ? recommendationsWithRoi.reduce((best, current) =>
-              current.predictedROI > best.predictedROI ? current : best,
-            )
-          : recommendations[0];
+      // Pick the first recommendation. Spending and ROI are not inputs to an
+      // organic promotion decision.
+      const bestCampaign: Record<string, any> = recommendations[0];
 
       // Check confidence threshold for auto-publish
       const confidence =
@@ -984,8 +975,6 @@ class AutopilotPublisher {
           `Auto ${bestCampaign?.mediaType} Campaign - ${primaryPlatform}`,
         platform: primaryPlatform,
         objective,
-        budget: bestCampaign.suggestedBudget || 0,
-        spent: 0,
         impressions: 0,
         clicks: 0,
         conversions: 0,
@@ -1008,12 +997,8 @@ class AutopilotPublisher {
         },
       });
 
-      const roiSummary =
-        typeof bestCampaign.predictedROI === "number"
-          ? `, ROI: ${bestCampaign.predictedROI.toFixed(2)}x`
-          : "";
       logger.info(
-        `✅ User ${userId}: Created ${mediaUrl ? bestCampaign?.mediaType : "text"} ad campaign ${campaign?.id} for ${primaryPlatform} at ${nextOptimalTime?.toISOString()} (confidence: ${confidence.toFixed(2)}${roiSummary})${mediaUrl ? ` with asset: ${mediaUrl}` : ""}`,
+        `✅ User ${userId}: Created ${mediaUrl ? bestCampaign?.mediaType : "text"} ad campaign ${campaign?.id} for ${primaryPlatform} at ${nextOptimalTime?.toISOString()} (confidence: ${confidence.toFixed(2)})${mediaUrl ? ` with asset: ${mediaUrl}` : ""}`,
       );
 
       return { campaigns: 1 };

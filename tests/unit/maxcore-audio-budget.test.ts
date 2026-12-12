@@ -5,6 +5,7 @@ import {
   audioSampleFrames,
   clampBeatDurationSeconds,
   maxAudioDurationSeconds,
+  readAudioFrameLimit,
 } from "../../shared/maxcoreAudioBudget";
 
 describe("MaxCore audio sample budget", () => {
@@ -32,5 +33,16 @@ describe("MaxCore audio sample budget", () => {
     expect(audioSampleFrames(111, 48_000)).toBeGreaterThan(
       MAX_AUDIO_SAMPLE_FRAMES,
     );
+  });
+
+  it("reads a live limit from the MaxCore capability shape", () => {
+    expect(
+      readAudioFrameLimit({ renderers: { audio: { max_sample_frames: 3_969_000 } } }),
+    ).toBe(3_969_000);
+    expect(maxAudioDurationSeconds(44_100, 3_969_000)).toBe(90);
+    expect(clampBeatDurationSeconds(180, 44_100, 3_969_000)).toBe(90);
+    expect(readAudioFrameLimit({ renderers: { audio: {} } })).toBeNull();
+    expect(readAudioFrameLimit({ renderers: {} })).toBeNull();
+    expect(readAudioFrameLimit(null)).toBeNull();
   });
 });

@@ -538,7 +538,7 @@ const CAREER_COACH_PATTERNS: CoachPattern[] = [
       "Post daily for the next 30 days using Max Booster's autopilot",
       "Ask your current followers to share your music with 3 friends",
       "Collaborate with a similar-sized artist to cross-promote to each other's audiences",
-      "Run a small targeted ad ($30–50 budget) to reach fans in your genre",
+      "Run a 7-day organic promotion push through your connected profiles",
     ],
     expectedImpact:
       "With focused effort, reaching 1,000 followers typically takes 30–60 days",

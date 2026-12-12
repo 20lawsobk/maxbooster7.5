@@ -146,8 +146,8 @@ router.get("/status", requireAuth, async (req, res) => {
             topHooks: Object.values(pdimData?.patterns || {})
               .flatMap((p: Record<string, unknown>) => p?.top_hooks || [])
               .slice(0, 5),
-            avgRoas: Object.values(pdimData?.patterns || {})
-              .map((p: Record<string, unknown>) => p?.avg_roas)
+            avgEngagementRate: Object.values(pdimData?.patterns || {})
+              .map((p: Record<string, unknown>) => p?.avg_engagement_rate)
               .filter(Boolean),
             stats: pdimData.stats,
           }

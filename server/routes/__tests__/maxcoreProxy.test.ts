@@ -40,6 +40,9 @@ vi.mock("../../services/generationLearningCapture.js", () => ({
   captureGenerationResponse: learning.captureResponse,
   captureGenerationPoll: learning.capturePoll,
 }));
+vi.mock("../../services/maxcoreGenerationLimits.js", () => ({
+  applyMaxcoreGenerationLimits: async (_endpoint: string, body: unknown) => body,
+}));
 
 vi.mock("../../services/maxcoreConnector.js", () => ({
   absolutizeMaxcoreMediaUrls: (value: unknown) => value,
@@ -144,7 +147,12 @@ describe("MaxCore public proxy contract", () => {
     ["post", "/api/awareness/unified/profile-discover"],
     ["get", "/api/models/social/state"],
     ["post", "/api/train/feedback"],
+    ["post", "/api/generate/scripts/parallel"],
+    ["get", "/api/generate/scripts/parallel/status"],
     ["get", "/api/training/status"],
+    ["get", "/api/training/fast/status"],
+    ["post", "/api/training/fast/start"],
+    ["post", "/api/training/fast/stop"],
     ["get", "/api/audio/:jobId/stems"],
     ["post", "/api/audio/upload"],
   ])("registers %s %s", (method, path) => {

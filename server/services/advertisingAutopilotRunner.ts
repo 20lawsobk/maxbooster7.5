@@ -260,7 +260,6 @@ async function launch(
       name: `[Autopilot] ${source.title}`,
       platform: platforms[0],
       objective: config.campaignObjective,
-      budget: 0,
       status: "draft",
       targetAudience: { category: source.category },
       metadata: {

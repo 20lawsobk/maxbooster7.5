@@ -64,6 +64,7 @@ import {
   type ImagePlatform,
 } from "@/components/content/AIImageGenerator";
 import { CreativeVariantGenerator, CreativeAutomation } from "@/components/advertising";
+import { FirstPartyMeasurement } from "@/components/advertising/FirstPartyMeasurement";
 import { Target, TrendingUp, TrendingDown, Users, Play, Eye, MousePointerClick, Plus, Music, Tv, Zap, Brain, Rocket, Sparkles, Globe, CheckCircle, AlertTriangle, Lightbulb, Clock, Upload, X, Bot, RefreshCw, Layers, Network, PieChart, Timer, Radio, UserPlus, Copy, Search, Lock, Unlock, FileImage, Loader2, Trash2, Pencil } from "lucide-react";
 
 interface PressKitPhoto {
@@ -105,8 +106,6 @@ interface AdCampaign {
   name: string;
   platform: string;
   objective: string | null;
-  budget: number | null;
-  dailyBudget: number | null;
   impressions: number;
   clicks: number;
   status: "active" | "paused" | "completed" | "draft";
@@ -124,7 +123,6 @@ interface AdCampaign {
   connectedPlatforms?: Record<string, unknown> | null;
   aiOptimizations?: {
     performanceBoost: string;
-    costReduction: string;
     viralityScore: number;
     algorithmicAdvantage: string;
     realTimeOptimization: boolean;
@@ -629,8 +627,6 @@ export default function Advertisement() {
   const [editForm, setEditForm] = useState({
     name: "",
     objective: "",
-    budget: 0,
-    dailyBudget: "" as number | "",
     startDate: "",
     endDate: "",
   });
@@ -971,8 +967,6 @@ export default function Advertisement() {
     setEditForm({
       name: campaign.name || "",
       objective: campaign.objective || "",
-      budget: campaign.budget || 0,
-      dailyBudget: campaign.dailyBudget ?? "",
       startDate: campaign.startDate
         ? new Date(campaign.startDate).toISOString().slice(0, 10)
         : "",
@@ -999,11 +993,6 @@ export default function Advertisement() {
         updates: {
           name: editForm.name,
           objective: editForm.objective || null,
-          budget: Number(editForm.budget) || 0,
-          dailyBudget:
-            editForm.dailyBudget === ""
-              ? null
-              : Number(editForm.dailyBudget),
           startDate: editForm.startDate || null,
           endDate: editForm.endDate || null,
         },
@@ -1553,41 +1542,6 @@ export default function Advertisement() {
                       }
                       data-testid="input-edit-campaign-objective"
                     />
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label>Total Budget ($)</Label>
-                      <Input
-                        type="number"
-                        min={0}
-                        value={editForm.budget}
-                        onChange={(e) =>
-                          setEditForm((p) => ({
-                            ...p,
-                            budget: Number(e.target.value),
-                          }))
-                        }
-                        data-testid="input-edit-campaign-budget"
-                      />
-                    </div>
-                    <div>
-                      <Label>Daily Budget ($)</Label>
-                      <Input
-                        type="number"
-                        min={0}
-                        value={editForm.dailyBudget}
-                        onChange={(e) =>
-                          setEditForm((p) => ({
-                            ...p,
-                            dailyBudget:
-                              e.target.value === ""
-                                ? ""
-                                : Number(e.target.value),
-                          }))
-                        }
-                        data-testid="input-edit-campaign-daily-budget"
-                      />
-                    </div>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
@@ -2339,6 +2293,7 @@ export default function Advertisement() {
             </TabsContent>
 
             <TabsContent value="testing" className="space-y-6">
+              <FirstPartyMeasurement />
               <CreativeAutomation />
             </TabsContent>
 

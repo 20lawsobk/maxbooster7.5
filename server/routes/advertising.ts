@@ -30,6 +30,18 @@ import { adCampaigns, adCreatives, systemSettings } from "@shared/schema";
 import { aiModelManager } from "../services/aiModelManager.js";
 import { advertisingDispatchService } from "../services/advertisingDispatchService.js";
 import {
+  advertisingAttributionService,
+  ATTRIBUTION_MODELS,
+} from "../services/advertisingAttributionService.js";
+import { advertisingExperimentService } from "../services/advertisingExperimentService.js";
+import {
+  evaluateExperiment,
+  requiredSampleSize,
+  wilsonInterval,
+  type AttributionModel,
+} from "@shared/advertisingStats";
+import { socialOAuth } from "../services/socialOAuthService.js";
+import {
   PROMOTABLE_CONTENT_TYPES,
   PromotableContentError,
   resolvePromotableContent,
@@ -49,13 +61,35 @@ interface AuthenticatedRequest extends Request {
 
 const router = Router();
 
-/**
- * Keep the payloads at this boundary identical to MaxCore's documented
- * contracts.  In particular, /api/optimize/ad is not the ads-platform
- * endpoint and expects the campaign under `campaign`, not an envelope.
- */
-export function buildAdOptimizationRequest(campaign: unknown) {
-  return { action: "score", campaign };
+export interface AdOptimizationCampaign {
+  campaignId: string;
+  name: string;
+  platform: string;
+  impressions: number;
+  engagements: number;
+  clicks: number;
+  conversions: number;
+}
+
+/** Build the first-party MaxCore optimization request for one owned campaign. */
+export function buildAdOptimizationRequest(
+  userId: string,
+  campaign: AdOptimizationCampaign,
+) {
+  return {
+    user_id: userId,
+    platform: campaign.platform,
+    campaigns: [
+      {
+        run_id: campaign.campaignId,
+        impressions: campaign.impressions,
+        engagements: campaign.engagements,
+        clicks: campaign.clicks,
+        conversions: campaign.conversions,
+        product: campaign.name,
+      },
+    ],
+  };
 }
 
 export function buildAdGenerationRequest(
@@ -80,6 +114,7 @@ export function buildAdGenerationRequest(
     direction?: unknown;
     context?: unknown;
     awareness?: unknown;
+    connectedPlatforms?: string[];
   } = {},
 ) {
   const sourceContext = [
@@ -108,6 +143,7 @@ export function buildAdGenerationRequest(
     direction: options.direction,
     context: options.context,
     awareness: options.awareness,
+    connected_platforms: options.connectedPlatforms ?? [],
   };
 }
 
@@ -319,16 +355,10 @@ router.get(
     try {
       const userId = req.user!.id;
       const campaigns = await storage.getAdvertisingCampaigns(userId);
-      // This product dispatches organic posts only. A campaign's configured
-      // budget is a planning limit, not money charged or spent, so it must
-      // never be reported as actual spend.
+      // This product dispatches organic posts only. There is no spend or
+      // budget surface to report.
       res.json({
         totalCampaigns: campaigns.length,
-        totalSpend: 0,
-        plannedBudget: campaigns.reduce(
-          (total, campaign) => total + Number(campaign.budget ?? 0),
-          0,
-        ),
         activeCampaigns: campaigns.filter(
           (campaign) => campaign.status === "active",
         ).length,
@@ -437,21 +467,6 @@ router.patch(
     } catch (error) {
       logger.warn({ err: error }, "Failed to update creative:");
       return res.status(500).json({ error: "Failed to update creative" });
-    }
-  },
-);
-
-router.get(
-  "/bidding-strategies",
-  requireAuth,
-  async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const userId = req.user!.id;
-      const strategies = await storage.getBiddingStrategies(userId);
-      res.json({ strategies });
-    } catch (error) {
-      logger.warn({ err: error }, "Failed to get bidding strategies:");
-      res.status(500).json({ error: "Failed to get bidding strategies" });
     }
   },
 );
@@ -609,9 +624,20 @@ router.get("/ab-tests", requireAuth, async (req: AuthenticatedRequest, res) => {
     const normalizeVariant = (creative: (typeof creatives)[number]) => {
       const performance =
         (creative.performance as Record<string, unknown> | null) ?? {};
-      const impressions = Number(performance.impressions ?? 0);
-      const clicks = Number(performance.clicks ?? 0);
-      const conversions = Number(performance.conversions ?? 0);
+      const impressions = Math.max(0, Number(performance.impressions ?? 0) || 0);
+      const clicks = Math.min(
+        impressions,
+        Math.max(0, Number(performance.clicks ?? 0) || 0),
+      );
+      const engagements = Math.max(
+        0,
+        Number(performance.engagements ?? 0) || 0,
+      );
+      const conversions = Math.max(
+        0,
+        Number(performance.conversions ?? 0) || 0,
+      );
+      const interval = wilsonInterval(clicks, impressions);
       return {
         id: creative.id,
         name: creative.name,
@@ -622,10 +648,12 @@ router.get("/ab-tests", requireAuth, async (req: AuthenticatedRequest, res) => {
         status: creative.status ?? "draft",
         impressions,
         clicks,
+        engagements,
         conversions,
         ctr: impressions > 0 ? (clicks / impressions) * 100 : 0,
         conversionRate: clicks > 0 ? (conversions / clicks) * 100 : 0,
-        confidence: 0,
+        // Wilson lower bound: the rate we can defend at 95%, not the raw rate.
+        confidence: Math.round(interval.low * 10_000) / 100,
         predictionScore: 0,
         aiScore: 0,
         revenue: Number(performance.revenue ?? 0),
@@ -641,6 +669,23 @@ router.get("/ab-tests", requireAuth, async (req: AuthenticatedRequest, res) => {
           (total, variant) => total + variant.impressions,
           0,
         );
+        const startDate =
+          variants
+            .map((variant) => variant.createdAt)
+            .filter(Boolean)
+            .sort()[0] ?? null;
+        const decision = evaluateExperiment(
+          normalized.map((variant) => ({
+            key: variant.id,
+            trials: variant.impressions,
+            successes: variant.clicks,
+          })),
+          {
+            startedAt: startDate,
+            minRuntimeHours: 24,
+            minSampleSize: 100,
+          },
+        );
         return {
           id: campaignId,
           campaignId,
@@ -648,14 +693,23 @@ router.get("/ab-tests", requireAuth, async (req: AuthenticatedRequest, res) => {
           status: variants.some((variant) => variant.status === "active")
             ? "running"
             : "draft",
-          startDate: variants
-            .map((variant) => variant.createdAt)
-            .filter(Boolean)
-            .sort()[0] ?? null,
+          startDate,
           variants: normalized,
-          statisticalSignificance: 0,
+          statisticalSignificance:
+            decision.pValue == null
+              ? 0
+              : Math.round((1 - decision.pValue) * 10_000) / 100,
+          confidence: Math.round(decision.confidence * 10_000) / 100,
+          decision: decision.decision,
+          winnerId: decision.winnerKey,
+          lift: decision.lift,
+          pValue: decision.pValue,
+          reason: decision.reason,
           sampleSize,
-          targetSampleSize: 0,
+          targetSampleSize:
+            decision.requiredSampleSize > 0
+              ? decision.requiredSampleSize * normalized.length
+              : requiredSampleSize(0.02, 0.01) * normalized.length,
         };
       });
 
@@ -826,8 +880,6 @@ router.post(
           name,
           platform: platform.trim().toLowerCase(),
           objective: objective || null,
-          budget: 0,
-          dailyBudget: null,
           startDate: campaignStartDate,
           endDate: campaignEndDate,
           targetAudience: targetAudience || null,
@@ -925,7 +977,8 @@ router.post(
       req.user!.id,
     );
     if (!result.success || (result.results?.postsCreated ?? 0) === 0) {
-      return res.status(409).json(result);
+      const status = result.code === "AD_ENGINE_UNAVAILABLE" ? 503 : 409;
+      return res.status(status).json(result);
     }
     return res.json(result);
   },
@@ -952,8 +1005,6 @@ router.patch(
       const {
         name,
         objective,
-        budget,
-        dailyBudget,
         startDate,
         endDate,
         targetAudience,
@@ -973,30 +1024,6 @@ router.patch(
 
       if (objective !== undefined) {
         updates.objective = objective || null;
-      }
-
-      if (budget !== undefined) {
-        const parsedBudget = Number(budget);
-        if (!Number.isFinite(parsedBudget) || parsedBudget < 0) {
-          return res
-            .status(400)
-            .json({ error: "Budget must be a non-negative number" });
-        }
-        updates.budget = parsedBudget;
-      }
-
-      if (dailyBudget !== undefined) {
-        if (dailyBudget === null || dailyBudget === "") {
-          updates.dailyBudget = null;
-        } else {
-          const parsedDaily = Number(dailyBudget);
-          if (!Number.isFinite(parsedDaily) || parsedDaily < 0) {
-            return res
-              .status(400)
-              .json({ error: "Daily budget must be a non-negative number" });
-          }
-          updates.dailyBudget = parsedDaily;
-        }
       }
 
       if (startDate !== undefined) {
@@ -1237,7 +1264,6 @@ router.get("/status", requireAuth, async (req: AuthenticatedRequest, res) => {
         connectedPlatforms,
         activeCampaigns: activeCampaigns.length,
         totalOrganicReach,
-        adSpend: 0,
       },
       modelStatus: {
         trained: advertisingModel.getIsTrained(),
@@ -1397,8 +1423,6 @@ router.post(
       );
       const config = { ...(existing || {}), ...patch };
       for (const legacyField of [
-        "dailyBudgetLimit",
-        "budgetOptimization",
         "ageMin",
         "ageMax",
         "interests",
@@ -1498,7 +1522,6 @@ router.get(
       const campaigns = await db
         .select({
           platform: adCampaigns.platform,
-          budget: adCampaigns.budget,
           status: adCampaigns.status,
           performance: adCampaigns.performance,
         })
@@ -1530,33 +1553,46 @@ router.get(
         channelMap?.set(c?.platform, entry);
       }
 
+      // Model credit comes from ordered first-party touchpoints. Campaign
+      // aggregates alone are not a journey and never receive model credit.
+      const summary = await advertisingAttributionService.summary(userId, {
+        windowDays: 30,
+        model: "position-based",
+      });
+      const channelMap2 = new Map(
+        summary.channels.map((channel) => [channel.channel, channel]),
+      );
       const channels = Array.from(channelMap?.entries()).map(
-        ([platform, data]) => ({
-          // Attribution models require ordered touchpoint events, which are
-          // not stored for campaigns.  Preserve the real aggregate metrics,
-          // but report zero model credit rather than inventing a journey.
-          channel: platform,
-          platform,
-          color: undefined,
-          organicReach: data.organicReach,
-          conversions: data.conversions,
-          engagements: data.engagements,
-          campaigns: data.campaigns,
-          adEquivalentValue: Math.round(adEquivalentValue(platform, data.organicReach) * 100) / 100,
-          adSpend: 0,
-          revenue: 0,
-          assists: 0,
-          avgTouchpoints: 0,
-          firstTouch: 0,
-          lastTouch: 0,
-          linear: 0,
-          timeDecay: 0,
-          positionBased: 0,
-          dataDriven: 0,
-        }),
+        ([platform, data]) => {
+          const measured = channelMap2.get(platform);
+          return {
+            channel: platform,
+            platform,
+            color: undefined,
+            organicReach: data.organicReach,
+            conversions: measured?.conversions ?? data.conversions,
+            engagements: data.engagements,
+            campaigns: data.campaigns,
+            revenue: measured?.revenue ?? 0,
+            assists: measured?.assists ?? 0,
+            avgTouchpoints: 0,
+            firstTouch: measured?.firstClick ?? 0,
+            lastTouch: measured?.lastClick ?? 0,
+            linear: measured?.linear ?? 0,
+            timeDecay: measured?.timeDecay ?? 0,
+            positionBased: measured?.positionBased ?? 0,
+            dataDriven: measured?.positionBased ?? 0,
+            credit: measured?.credit ?? 0,
+          };
+        },
       );
 
-      res.json({ channels });
+      res.json({
+        channels,
+        totals: summary.totals,
+        models: summary.models,
+        source: summary.source,
+      });
     } catch (error) {
       logger.warn({ err: error }, "Failed to get attribution channels:");
       res.status(500).json({ error: "Failed to get attribution channels" });
@@ -1585,10 +1621,11 @@ router.get(
         )
         .limit(100);
 
-      // A campaign platform/objective is not a conversion path.  No
-      // touchpoint event store exists yet, so exposing those fields as a
-      // customer journey was fabricated attribution data.
-      res.json({ paths: [] });
+      const paths = await advertisingAttributionService.paths(userId, {
+        windowDays: 30,
+        limit: 10,
+      });
+      res.json({ paths, source: "first-party ad touchpoints" });
     } catch (error) {
       logger.warn({ err: error }, "Failed to get attribution paths:");
       res.status(500).json({ error: "Failed to get attribution paths" });
@@ -1621,22 +1658,55 @@ router.get(
         total += rev;
       }
 
-      const channels = Array.from(channelMap.entries()).map(
-        ([platform, revenue]) => ({
-          channel: platform,
-          revenue,
-          conversions: 0,
-          assists: 0,
-          firstClick: 0,
-          lastClick: 0,
-          linear: 0,
-          timeDecay: 0,
-          positionBased: 0,
-          share: total > 0 ? revenue / (total || 1) : 0,
-        }),
+      const requestedWindow = Number(req.query.window ?? 30);
+      const summary = await advertisingAttributionService.summary(userId, {
+        windowDays: Number.isFinite(requestedWindow) ? requestedWindow : 30,
+        model: "position-based",
+      });
+      const measuredTotals = new Map(
+        summary.channels.map((channel) => [channel.channel, channel]),
       );
+      const channels = Array.from(channelMap.entries()).map(
+        ([platform, revenue]) => {
+          const measured = measuredTotals.get(platform);
+          return {
+            channel: platform,
+            revenue: measured?.revenue ?? revenue,
+            conversions: measured?.conversions ?? 0,
+            assists: measured?.assists ?? 0,
+            firstClick: measured?.firstClick ?? 0,
+            lastClick: measured?.lastClick ?? 0,
+            linear: measured?.linear ?? 0,
+            timeDecay: measured?.timeDecay ?? 0,
+            positionBased: measured?.positionBased ?? 0,
+            share:
+              summary.totals.revenue > 0
+                ? (measured?.revenue ?? 0) / summary.totals.revenue
+                : 0,
+          };
+        },
+      );
+      for (const measured of summary.channels) {
+        if (!channelMap.has(measured.channel)) {
+          channels.push({
+            channel: measured.channel,
+            revenue: measured.revenue,
+            conversions: measured.conversions,
+            assists: measured.assists,
+            firstClick: measured.firstClick,
+            lastClick: measured.lastClick,
+            linear: measured.linear,
+            timeDecay: measured.timeDecay,
+            positionBased: measured.positionBased,
+            share:
+              summary.totals.revenue > 0
+                ? measured.revenue / summary.totals.revenue
+                : 0,
+          });
+        }
+      }
 
-      res.json({ channels, total });
+      res.json({ channels, total, revenue: summary.totals.revenue });
     } catch (error) {
       logger.warn({ err: error }, "Failed to get dashboard attribution:");
       res.status(500).json({ error: "Failed to get dashboard attribution" });
@@ -1661,7 +1731,12 @@ router.get(
         .where(eq(adCampaigns.userId, userId))
         .limit(100);
 
-      res.json({ paths: [] });
+      const requestedWindow = Number(req.query.window ?? 30);
+      const paths = await advertisingAttributionService.paths(userId, {
+        windowDays: Number.isFinite(requestedWindow) ? requestedWindow : 30,
+        limit: 10,
+      });
+      res.json({ paths, source: "first-party ad touchpoints" });
     } catch (error) {
       logger.warn({ err: error }, "Failed to get dashboard paths:");
       res.status(500).json({ error: "Failed to get dashboard paths" });
@@ -1669,170 +1744,95 @@ router.get(
   },
 );
 
-// ROAS endpoints
-router.get(
-  "/roas/audience-segments",
-  requireAuth,
-  async (req: AuthenticatedRequest, res) => {
-    try {
-      const userId = req.user!.id;
-      const campaigns = await db
-        .select({
-          id: adCampaigns.id,
-          name: adCampaigns.name,
-          targetAudience: adCampaigns.targetAudience,
-          budget: adCampaigns.budget,
-          performance: adCampaigns.performance,
-        })
-        .from(adCampaigns)
-        .where(
-          and(
-            eq(adCampaigns.userId, userId),
-            isNotNull(adCampaigns.targetAudience),
-          ),
-        )
-        .limit(50);
-
-      const segments = campaigns?.map((c) => {
-        const perf = (c?.performance || {}) as Record<string, unknown>;
-        const reach = Number(perf?.organicReach || perf?.reach || 0);
-        const engagements = Number(perf?.engagements || perf?.likes || 0);
-        const engagementRate = reach > 0 ? (engagements / reach) * 100 : 0;
-        return {
-          campaignId: c.id,
-          campaignName: c.name,
-          audience: c.targetAudience,
-          organicReach: reach,
-          engagements,
-          engagementRate: Math.round(engagementRate * 100) / 100,
-          adEquivalentValue: Math.round(adEquivalentValue((c as any)?.platform || "instagram", reach) * 100) / 100,
-          adSpend: 0,
-        };
+// First-party measurement summary. Every number is a stored touchpoint.
+router.get("/attribution/summary", requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const userId = req.user!.id;
+    const windowDays = Number(req.query.window ?? 30);
+    const requestedModel = String(req.query.model ?? "position-based");
+    if (!ATTRIBUTION_MODELS.includes(requestedModel as AttributionModel)) {
+      return res.status(400).json({
+        error: `Unsupported attribution model. Use one of: ${ATTRIBUTION_MODELS.join(", ")}`,
       });
-
-      res.json({ segments });
-    } catch (error) {
-      logger.warn({ err: error }, "Failed to get ROAS audience segments:");
-      res.status(500).json({ error: "Failed to get ROAS audience segments" });
     }
-  },
-);
+    const summary = await advertisingAttributionService.summary(userId, {
+      windowDays: Number.isFinite(windowDays) ? windowDays : 30,
+      model: requestedModel as AttributionModel,
+    });
+    return res.json(summary);
+  } catch (error) {
+    logger.warn({ err: error }, "Failed to get attribution summary:");
+    return res.status(500).json({ error: "Failed to get attribution summary" });
+  }
+});
 
-router.get(
-  "/roas/campaigns",
-  requireAuth,
-  async (req: AuthenticatedRequest, res) => {
-    try {
-      const userId = req.user!.id;
-      const campaigns = await db
-        .select()
-        .from(adCampaigns)
-        .where(eq(adCampaigns.userId, userId))
-        .orderBy(desc(adCampaigns.createdAt))
-        .limit(100);
-      res.json({ campaigns });
-    } catch (error) {
-      logger.warn({ err: error }, "Failed to get ROAS campaigns:");
-      res.status(500).json({ error: "Failed to get ROAS campaigns" });
-    }
-  },
-);
+const experimentCreateSchema = z.object({
+  campaignId: z.string().min(1).max(128),
+  name: z.string().trim().max(200).optional(),
+  metric: z.enum(["click_rate", "engagement_rate", "conversion_rate"]).optional(),
+  minRuntimeHours: z.number().int().min(0).max(720).optional(),
+  minSampleSize: z.number().int().min(10).max(1_000_000).optional(),
+  minimumDetectableEffect: z.number().min(0.001).max(0.5).optional(),
+});
 
-router.get(
-  "/roas/creative-fatigue-analysis",
-  requireAuth,
-  async (req: AuthenticatedRequest, res) => {
-    try {
-      const userId = req.user!.id;
-      const creatives = await db
-        .select()
-        .from(adCreatives)
-        .where(eq(adCreatives.userId, userId))
-        .orderBy(desc(adCreatives.createdAt))
-        .limit(100);
+router.get("/experiments", requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const experiments = await advertisingExperimentService.list(req.user!.id);
+    res.json({ experiments, source: "first-party measured delivery" });
+  } catch (error) {
+    logger.warn({ err: error }, "Failed to list ad experiments:");
+    res.status(500).json({ error: "Failed to list ad experiments" });
+  }
+});
 
-      const fatigued: Record<string, unknown>[] = [];
-      const healthy: Record<string, unknown>[] = [];
+router.post("/experiments", requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  const parsed = experimentCreateSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    return res.status(400).json({ error: "Invalid experiment request", details: parsed.error.issues });
+  }
+  try {
+    const experiment = await advertisingExperimentService.create(req.user!.id, parsed.data);
+    return res.status(201).json({ success: true, experiment });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Failed to create experiment";
+    const status = message === "Campaign not found" ? 404 : 400;
+    return res.status(status).json({ error: message });
+  }
+});
 
-      for (const c of creatives) {
-        const perf = (c?.performance || {}) as Record<string, unknown>;
-        const ctr = Number(perf?.ctr || 0);
-        const impressions = Number(perf?.impressions || 0);
-        const age = c?.createdAt
-          ? Math.floor(
-              (Date.now() - new Date(c?.createdAt).getTime()) /
-                (1000 * 60 * 60 * 24),
-            )
-          : 0;
-
-        const isFatigued = (impressions > 10000 && ctr < 0.5) || age > 60;
-
-        const item = {
-          id: c.id,
-          name: c.name,
-          type: c.type,
-          campaignId: c.campaignId,
-          ctr,
-          impressions,
-          ageInDays: age,
-          status: c.status,
-          fatigueScore: isFatigued
-            ? Math.min(100, age + (impressions > 10000 ? 30 : 0))
-            : Math.max(0, age / 2),
-        };
-
-        if (isFatigued) {
-          fatigued?.push(item);
-        } else {
-          healthy?.push(item);
-        }
-      }
-
-      res.json({ analysis: { fatigued, healthy } });
-    } catch (error) {
-      logger.warn(
-        { err: error },
-        "Failed to get ROAS creative fatigue analysis:",
-      );
-      res
-        .status(500)
-        .json({ error: "Failed to get ROAS creative fatigue analysis" });
-    }
-  },
-);
-
-router.get(
-  "/roas/forecast",
-  requireAuth,
-  async (req: AuthenticatedRequest, res) => {
-    try {
-      const userId = req.user!.id;
-      const campaigns = await db
-        .select({ id: adCampaigns.id })
-        .from(adCampaigns)
-        .where(
-          and(eq(adCampaigns.userId, userId), eq(adCampaigns.status, "active")),
-        )
-        .limit(100);
-
-      res.json({
-        forecast: {
-          daily: [],
-          weekly: [],
-          monthly: [],
-          activeCampaigns: campaigns.length,
-          methodology: "unavailable",
-          adSpend: 0,
-          note:
-            "Forecasts are unavailable until a validated forecasting model is connected to platform delivery data.",
-        },
+router.post("/experiments/:id/decide", requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  const apply = req.body?.apply !== false;
+  try {
+    const result = await advertisingExperimentService.decide(
+      req.user!.id,
+      req.params.id,
+      apply,
+    );
+    if (result.decision.decision !== "winner") {
+      return res.status(409).json({
+        ...result,
+        applied: false,
+        message: "The experiment does not have a winner yet",
       });
-    } catch (error) {
-      logger.warn({ err: error }, "Failed to get ROAS forecast:");
-      res.status(500).json({ error: "Failed to get ROAS forecast" });
     }
-  },
-);
+    return res.json({ ...result, applied: result.applied });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Failed to decide experiment";
+    const status = message === "Experiment not found" ? 404 : message === "Campaign not found" ? 404 : 500;
+    return res.status(status).json({ error: message });
+  }
+});
+
+router.post("/experiments/:id/stop", requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const experiment = await advertisingExperimentService.stop(req.user!.id, req.params.id);
+    if (!experiment) return res.status(404).json({ error: "Experiment not found" });
+    return res.json({ success: true, experiment });
+  } catch (error) {
+    logger.warn({ err: error }, "Failed to stop ad experiment:");
+    return res.status(500).json({ error: "Failed to stop ad experiment" });
+  }
+});
 
 // AI-powered campaign optimization
 router.post("/optimize-campaign", requireAuth, async (req, res) => {
@@ -1876,71 +1876,42 @@ router.post("/optimize-campaign", requireAuth, async (req, res) => {
       (storedCampaign.performance as Record<string, unknown> | null) ?? {};
     const perf = persistedPerformance;
     const platform = storedCampaign.platform;
-    const organicReach = Number(perf.organicReach ?? perf.impressions ?? 0);
-    const campaign = {
-      id: campaignId,
-      name: storedCampaign.name,
-      platform,
-      objective: storedCampaign.objective || "awareness",
-      status: storedCampaign.status || "draft",
-      budget: Number(storedCampaign.budget ?? 0),
-      dailyBudget: Number(storedCampaign.dailyBudget ?? 0),
-      startDate: storedCampaign.startDate ?? new Date(),
-      targeting: {
-        ageMin: Number((storedCampaign.targetAudience as any)?.ageMin ?? 0),
-        ageMax: Number((storedCampaign.targetAudience as any)?.ageMax ?? 0),
-        genders: [] as ("male" | "female")[],
-        locations: (storedCampaign.targetAudience as any)?.locations ?? [],
-        interests: (storedCampaign.targetAudience as any)?.interests ?? [],
-        behaviors: [],
-        customAudiences: [],
-        lookalikes: [],
-        excludedAudiences: [],
-      },
-      creatives: campaignCreatives.map((creative) => ({
-        id: creative.id,
-        type: creative.type === "video" ? ("video" as const) : ("image" as const),
-        headline: creative.headline ?? "",
-        body: creative.description ?? "",
-        callToAction: creative.callToAction ?? "",
-      })),
-      metrics: {
-        organicReach,
-        impressions: organicReach,
-        clicks: Number(perf.clicks ?? 0),
-        conversions: Number(perf.conversions ?? 0),
-        engagements: Number(perf.engagements ?? 0),
-        adSpend: 0,
-        adEquivalentValue: adEquivalentValue(platform, organicReach),
-        ctr: Number(perf.ctr ?? 0),
-        engagementRate: Number(perf.engagementRate ?? 0),
-        viralScore: Number(perf.viralScore ?? 0),
-      },
-    };
+    const impressions = Number(perf.impressions ?? perf.organicReach ?? 0);
+    const engagements = Number(perf.engagements ?? 0);
+    const clicks = Number(perf.clicks ?? 0);
+    const conversions = Number(perf.conversions ?? 0);
+
+    // The campaign is one organic post group on the account's connected
+    // profiles. There is no spend or budget field in this decision.
+    void campaignCreatives;
 
     const maxCoreResult = requireMaxCore(
       await MaxCoreAIClient.infer<Record<string, unknown>>(
-        "/api/optimize/ad",
-        buildAdOptimizationRequest(campaign),
+        "/api/platform/ads/optimize",
+        buildAdOptimizationRequest(userId, {
+          campaignId,
+          name: storedCampaign.name,
+          platform,
+          impressions,
+          engagements,
+          clicks,
+          conversions,
+        }),
         userId,
       ),
       "advertising campaign optimization",
     );
-    const optimization =
-      (maxCoreResult as Record<string, unknown>)?.data ?? maxCoreResult;
-    if (
-      !optimization ||
-      typeof optimization !== "object" ||
-      Object.keys(optimization as Record<string, unknown>).length === 0 ||
-      (optimization as Record<string, unknown>).success === false
-    ) {
+    const optimizations = Array.isArray(
+      (maxCoreResult as Record<string, unknown>)?.optimizations,
+    )
+      ? ((maxCoreResult as Record<string, unknown>).optimizations as Array<
+          Record<string, unknown>
+        >)
+      : [];
+    const optimization = optimizations[0];
+    if (!optimization || typeof optimization.action !== "string") {
       throw new AIUnavailableError(
-        "advertising campaign optimization returned no result",
-      );
-    }
-    if (typeof (optimization as Record<string, unknown>).score !== "number") {
-      throw new AIUnavailableError(
-        "advertising campaign optimization returned no numeric score",
+        "advertising campaign optimization returned no organic decision",
       );
     }
 
@@ -1948,16 +1919,19 @@ router.post("/optimize-campaign", requireAuth, async (req, res) => {
       success: true,
       campaignId,
       optimization,
-      recommendations:
-        (optimization as Record<string, unknown>)?.recommendations || [],
+      summary:
+        (maxCoreResult as Record<string, unknown>)?.summary ?? null,
+      recommendations: optimization.replacement_hook
+        ? [optimization.replacement_hook]
+        : [],
     });
 
     setImmediate(async () => {
         try {
           const campaignName = storedCampaign.name;
           const topRec =
-            ((optimization as any)?.recommendations as string[] | undefined)?.[0] ||
-            "Review your targeting and creatives for better performance.";
+            (optimization.replacement_hook as string | undefined) ||
+            String(optimization.detail ?? "Review the next organic angle.");
           await notificationService?.sendAdCampaignOptimizedNotification(
             userId,
             campaignName,
@@ -2078,7 +2052,7 @@ router.post("/generate-content", requireAuthOnly, async (req, res) => {
       adType: "text",
       goal: parsed.data.goal,
       numCreatives: parsed.data.numCreatives,
-      replicatePeak: false,
+      connectedPlatforms: [parsed.data.platform],
       varySubtypes: false,
       targetSubtypes: ["text"],
       artistName: readMusicText("artistName", "artist") || undefined,
@@ -2186,15 +2160,33 @@ router.post(
         throw error;
       }
 
-      const selectedPlatform =
-        Array.isArray(platforms) &&
-        typeof platforms.find(
-          (value) => typeof value === "string" && value.trim(),
-        ) === "string"
-          ? (platforms.find(
-              (value) => typeof value === "string" && value.trim(),
-            ) as string)
-          : "instagram";
+      // Every selected social profile is a delivery conduit. The first one is
+      // the primary platform column; all of them are stored for fan-out. When
+      // the caller does not pin platforms, use the account's actual connected
+      // profiles instead of a hardcoded default.
+      let connectedPlatforms = Array.isArray(platforms)
+        ? Array.from(
+            new Set(
+              platforms
+                .filter(
+                  (value): value is string =>
+                    typeof value === "string" && value.trim().length > 0,
+                )
+                .map((value) => value.trim().toLowerCase()),
+            ),
+          )
+        : [];
+      if (connectedPlatforms.length === 0) {
+        try {
+          connectedPlatforms = await socialOAuth.getConnectedPlatforms(userId);
+        } catch (err) {
+          logger.warn(
+            { err, userId },
+            "Could not read connected social profiles for ad generation",
+          );
+        }
+      }
+      const selectedPlatform = connectedPlatforms[0] ?? "instagram";
       const campaignGoal =
         typeof goal === "string" &&
         ["streams", "merch", "fanbase", "tickets", "downloads", "conversions"].includes(
@@ -2216,6 +2208,10 @@ router.post(
         direction,
         context,
         awareness,
+        connectedPlatforms:
+          connectedPlatforms.length > 0
+            ? connectedPlatforms
+            : [selectedPlatform],
       });
 
       const generated = requireMaxCore(
@@ -2333,8 +2329,6 @@ router.post(
             name: campaignName,
             platform: selectedPlatform,
             objective: campaignGoal,
-            budget: 0,
-            dailyBudget: null,
             startDate: null,
             endDate: null,
             targetAudience: null,
@@ -2345,6 +2339,10 @@ router.post(
               sourceContentType: source.contentType,
               sourceContentId: source.contentId,
               sourceTitle: source.title,
+              fanOutPlatforms:
+                connectedPlatforms.length > 0
+                  ? connectedPlatforms
+                  : [selectedPlatform],
               generatedCampaign,
             },
           })

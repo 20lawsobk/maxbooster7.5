@@ -29,6 +29,12 @@ class TrainConfig:
         self.warmup_ratio: float = 0.06
         self.min_lr_ratio: float = 0.1
         self.max_grad_norm: float = 1.0
+        # The in-house HyperGPU GEMM accepts float32. CPU bfloat16 autocast
+        # feeds it an unsupported dtype and aborts the first training step.
+        self.use_autocast: bool = bool(train_cfg.get("use_autocast", False))
+        # 0 means a full run. A positive value is a hard optimizer-step budget
+        # for bounded fast training; the run still measures validation loss.
+        self.max_steps: int = int(train_cfg.get("max_steps", 0))
 
     def __repr__(self):
         return (

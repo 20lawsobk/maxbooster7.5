@@ -74,6 +74,7 @@ import {
   clampBeatDurationSeconds,
   maxAudioDurationSeconds,
 } from "@shared/maxcoreAudioBudget";
+import { getMaxcoreAudioSampleFrames } from "./maxcoreAudioCapabilities.js";
 import { recordGeneration } from "./adaptiveGenerationEngine.js";
 import { advertisingDispatchService } from "./advertisingDispatchService.js";
 import path from "path";
@@ -168,6 +169,8 @@ class BeatMoneyLoopService {
   private _runningCycle = false;
   /** Queue of overrides to run back-to-back once the current cycle finishes. */
   private _pendingQueue: Array<{ genre?: string; mood?: string; key?: string }> = [];
+  /** Serializes promotion retries; never run two passes at once. */
+  private _retryingPromotions = false;
   /** Resolved once at startup; null means no matching admin was found. */
   private _adminId: string | null = null;
 
@@ -244,18 +247,18 @@ class BeatMoneyLoopService {
    */
   async recoverOrphanedCycles(): Promise<void> {
     let client: PoolClient | null = null;
-    let acquired = false;
-    let discardConnection = false;
     try {
       if (this._runningCycle) return;
       client = await pool.connect();
+      // Transaction-scoped lock: PgBouncer may keep a server connection alive
+      // after the client closes, so a session lock can leak across attempts.
+      await client.query("BEGIN");
       const result = await client.query<{ acquired: boolean }>(
-        "SELECT pg_try_advisory_lock(hashtextextended($1, 0)) AS acquired",
+        "SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0)) AS acquired",
         ["beat-money-loop:cycle"],
       );
-      acquired = Boolean(result.rows[0]?.acquired);
       // Another replica may own an older but still active generation cycle.
-      if (!acquired) return;
+      if (!result.rows[0]?.acquired) return;
       // Cutoff: cycles started before (process start − 30 s) are orphans.
       // Cycles started at or after that are live in this process.
       const processStartMs = Date.now() - process.uptime() * 1_000;
@@ -289,20 +292,18 @@ class BeatMoneyLoopService {
         );
       }
     } catch (err) {
-      discardConnection = true;
       logger.warn(
         { err },
         "[BeatMoneyLoop] Could not recover orphaned cycles",
       );
     } finally {
       if (client) {
-        if (acquired) await client.query(
-          "SELECT pg_advisory_unlock(hashtextextended($1, 0))", ["beat-money-loop:cycle"],
-        ).catch(err => {
-          discardConnection = true;
+        await client.query("ROLLBACK").catch(err => {
           logger.warn({ err }, "[BeatMoneyLoop] Recovery lock release failed");
         });
-        client.release(discardConnection);
+        // The transaction owns the lock; rollback releases it. Destroy the
+        // connection so no aborted transaction returns to the pool.
+        client.release(true);
       }
     }
   }
@@ -507,6 +508,13 @@ class BeatMoneyLoopService {
     if (this._runningCycle)
       return { ran: false, reason: "cycle-already-in-flight" };
     if (state.nextRunAt && state.nextRunAt.getTime() > Date.now()) {
+      // No new beat is due, so this heartbeat can recover a campaign whose
+      // listing was published but whose social post failed. The campaign row
+      // and its attempt counter are the durable job; a process restart loses
+      // nothing.
+      await this.retryUnpostedPromotions().catch((err) =>
+        logger.warn({ err }, "[BeatMoneyLoop] promotion retry pass failed"),
+      );
       return {
         ran: false,
         reason: `not-yet-due (next=${state.nextRunAt.toISOString()})`,
@@ -607,13 +615,14 @@ class BeatMoneyLoopService {
     };
 
     try {
-      // Session advisory lock is shared by every app replica. Keep this
-      // connection alive for the full generation cycle; PostgreSQL releases
-      // the lock automatically if the process or connection dies.
+      // Transaction-scoped advisory lock shared by every app replica. The
+      // transaction stays open for the cycle, so PgBouncer cannot hold or leak
+      // a session lock on a pooled server connection after the client closes.
       const client = await pool.connect();
       lockClient = client;
+      await client.query("BEGIN");
       const lockResult = await client.query<{ acquired: boolean }>(
-        "SELECT pg_try_advisory_lock(hashtextextended($1, 0)) AS acquired",
+        "SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0)) AS acquired",
         ["beat-money-loop:cycle"],
       );
       if (!lockResult.rows[0]?.acquired) {
@@ -951,22 +960,19 @@ class BeatMoneyLoopService {
       if (lockHeartbeat) clearInterval(lockHeartbeat);
       if (heartbeatInFlight) await heartbeatInFlight;
       if (lockClient) {
-        let discardConnection = !databaseLockHealthy;
-        if (databaseLockAcquired) {
-          try {
-            await lockClient.query(
-              "SELECT pg_advisory_unlock(hashtextextended($1, 0))",
-              ["beat-money-loop:cycle"],
-            );
-          } catch (unlockErr) {
-            discardConnection = true;
-            logger.warn(
-              { err: unlockErr },
-              "[BeatMoneyLoop] Database cycle-lock release failed; connection release will relinquish it",
-            );
-          }
+        try {
+          // Rollback ends the transaction that owns the advisory lock. It is
+          // safe here because only the lock and its heartbeat use this client.
+          await lockClient.query("ROLLBACK");
+        } catch (unlockErr) {
+          logger.warn(
+            { err: unlockErr },
+            "[BeatMoneyLoop] Database cycle-lock release failed; connection release will relinquish it",
+          );
         }
-        lockClient.release(discardConnection);
+        // Destroy the lock connection so an aborted transaction is never
+        // returned to the shared pool.
+        lockClient.release(true);
       }
       this._runningCycle = false;
       // Auto-chain: if someone enqueued more overrides while this cycle ran,
@@ -992,9 +998,111 @@ class BeatMoneyLoopService {
     if (this._runningCycle) return; // will be called again in finally
     const next = this._pendingQueue.shift()!;
     logger.info(`[BeatMoneyLoop] Auto-chain → starting queued cycle (${this._pendingQueue.length} remaining after this)`);
-    this.runCycle("manual", next).catch((e: Error) =>
+    // Queued cycles are scheduler-driven batch work, not operator actions;
+    // recording them as "manual" made cadence and audit reports misleading.
+    this.runCycle("schedule", next).catch((e: Error) =>
       logger.warn(`[BeatMoneyLoop] Auto-chain cycle failed: ${e.message}`),
     );
+  }
+
+  /**
+   * Retry social promotion for recent listings whose campaign never posted.
+   *
+   * `_launchCampaign` retries twice in-process. A longer outage (expired token,
+   * provider 5xx, process restart) used to leave the beat permanently
+   * unpromoted. The draft campaign plus `metadata.promotionAttempts` is the
+   * durable queue: every scheduler heartbeat retries a bounded number of them
+   * until a post exists, the attempt cap is reached, or an operator fixes the
+   * connection. Partial posts are never retried because the campaign is then
+   * `active`.
+   */
+  async retryUnpostedPromotions(
+    limit = 2,
+  ): Promise<{ retried: number; posted: number }> {
+    if (this._retryingPromotions || this._runningCycle) {
+      return { retried: 0, posted: 0 };
+    }
+    this._retryingPromotions = true;
+    try {
+      const adminId = await this._requireAdminId();
+      const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      const rows = await db
+        .select({
+          cycleId: beatMoneyLoopCycles.id,
+          campaignId: beatMoneyLoopCycles.campaignId,
+          campaignMetadata: adCampaigns.metadata,
+        })
+        .from(beatMoneyLoopCycles)
+        .innerJoin(
+          adCampaigns,
+          eq(adCampaigns.id, beatMoneyLoopCycles.campaignId),
+        )
+        .where(
+          and(
+            gte(beatMoneyLoopCycles.startedAt, cutoff),
+            inArray(beatMoneyLoopCycles.status, ["awaiting_sale", "failed"]),
+            eq(adCampaigns.status, "draft"),
+            eq(adCampaigns.userId, adminId),
+          ),
+        )
+        .orderBy(desc(beatMoneyLoopCycles.startedAt))
+        .limit(Math.max(1, Math.min(10, limit)));
+
+      let retried = 0;
+      let posted = 0;
+      for (const row of rows) {
+        if (!row.campaignId || this._runningCycle) break;
+        const metadata = (row.campaignMetadata ?? {}) as Record<string, unknown>;
+        const attempts = Number(metadata.promotionAttempts ?? 0);
+        if (!Number.isFinite(attempts) || attempts >= 3) continue;
+        retried++;
+        const result = await advertisingDispatchService.activateCampaign(
+          row.campaignId,
+          adminId,
+        );
+        const created = result.results?.postsCreated ?? 0;
+        await db
+          .update(adCampaigns)
+          .set({
+            metadata: {
+              ...metadata,
+              promotionAttempts: attempts + 1,
+              lastPromotionAttemptAt: new Date().toISOString(),
+              lastPromotionResult:
+                created > 0
+                  ? "posted"
+                  : String(result.error ?? result.message ?? "no_posts").slice(
+                      0,
+                      500,
+                    ),
+            },
+          })
+          .where(eq(adCampaigns.id, row.campaignId));
+        if (created > 0) {
+          posted++;
+          // The cycle's error slot described the missing promotion; clear it
+          // now that a real post exists.
+          await db
+            .update(beatMoneyLoopCycles)
+            .set({ errorMessage: null })
+            .where(eq(beatMoneyLoopCycles.id, row.cycleId));
+          logger.info(
+            `[BeatMoneyLoop] recovered promotion for cycle ${row.cycleId} (campaign ${row.campaignId})`,
+          );
+        }
+      }
+      if (retried > 0) {
+        logger.info(
+          `[BeatMoneyLoop] promotion retry pass: ${retried} attempted, ${posted} posted`,
+        );
+      }
+      return { retried, posted };
+    } catch (err) {
+      logger.warn({ err }, "[BeatMoneyLoop] promotion retry pass failed");
+      return { retried: 0, posted: 0 };
+    } finally {
+      this._retryingPromotions = false;
+    }
   }
 
   // ── Internal helpers ───────────────────────────────────────────────────────
@@ -1028,16 +1136,22 @@ class BeatMoneyLoopService {
     const ownerId = await this._requireAdminId();
     const base = getMaxcoreOriginOrDefault();
     const key = getMaxcoreGenerationKey();
-    // Keep the chart-topper target (three minutes at release quality). The
-    // renderer budget is a hard limit, so an over-budget target is clamped
-    // rather than silently replaced by an arbitrary short default.
+    // Keep the chart-topper target (three minutes at release quality). Read
+    // MaxCore's live render budget so a server-side limit change cannot make
+    // this request stale again.
+    const maxSampleFrames = await getMaxcoreAudioSampleFrames({ base, key });
     const maxDurationSec = maxAudioDurationSeconds(
       DEFAULT_BEAT_AUDIO_SAMPLE_RATE,
+      maxSampleFrames,
     );
     const requestedDurationSec =
       Number(process.env.BEAT_DURATION_SECONDS) ||
       CHART_TOPPER_TARGET_DURATION_SECONDS;
-    const durationSec = clampBeatDurationSeconds(requestedDurationSec);
+    const durationSec = clampBeatDurationSeconds(
+      requestedDurationSec,
+      DEFAULT_BEAT_AUDIO_SAMPLE_RATE,
+      maxSampleFrames,
+    );
     if (requestedDurationSec > maxDurationSec) {
       logger.warn(
         `[BeatMoneyLoop] chart-topper target ${requestedDurationSec}s exceeds the MaxCore ${maxDurationSec}s render budget; rendering ${durationSec}s at ${DEFAULT_BEAT_AUDIO_SAMPLE_RATE} Hz`,
@@ -1470,9 +1584,22 @@ class BeatMoneyLoopService {
               : head,
           )
           .trim();
-        const title = conceptClean
-          ? `${conceptClean.charAt(0).toUpperCase() + conceptClean.slice(1)} — ${titleAdj} ${titleGenre} Type Beat${keyStr}${bpmStr}`
-          : `${titleAdj} ${titleGenre} Type Beat${keyStr}${bpmStr} — ${stamp}`;
+        // Build the genre phrase from the values that actually exist. Mood
+        // and genre are both optional, and the old template always inserted
+        // both fields, so an unspecified beat was listed as
+        // "  Type Beat …" with a leading double space.
+        const genreWords = [titleAdj, titleGenre]
+          .map((value) => value.trim())
+          .filter(Boolean)
+          .join(" ");
+        const baseTitle = `${genreWords ? `${genreWords} ` : ""}Type Beat${keyStr}${bpmStr}`;
+        const title = (
+          conceptClean
+            ? `${conceptClean.charAt(0).toUpperCase() + conceptClean.slice(1)} — ${baseTitle}`
+            : `${baseTitle} — ${stamp}`
+        )
+          .replace(/\s{2,}/g, " ")
+          .trim();
 
         // Log audio quality metrics so near-silent or low-energy beats are
         // visible in the log and can be audited / gated later.
@@ -1522,12 +1649,22 @@ class BeatMoneyLoopService {
   /**
    * Median price of the 50 most-recent published beats in the same genre × 0.95.
    * Falls back to $29.99 if no comparable listings.
+   *
+   * The loop's own listings are excluded. Including them made every cycle
+   * undercut the previous cycle's price, so the catalog ratcheted toward the
+   * $9.99 floor with no market evidence behind the drop. The reference set is
+   * external inventory only.
    */
   private async _competitivePrice(genre: string): Promise<number> {
+    const loopListing = sql`NOT EXISTS (
+      SELECT 1 FROM listings loop_listing
+      WHERE loop_listing.metadata->>'beatId' = ${beats.id}
+        AND loop_listing.metadata->>'source' = 'beat-money-loop'
+    )`;
     const rows = await db
       .select({ price: beats.price })
       .from(beats)
-      .where(and(eq(beats.isPublished, true), eq(beats.genre, genre)))
+      .where(and(eq(beats.isPublished, true), eq(beats.genre, genre), loopListing))
       .orderBy(desc(beats.createdAt))
       .limit(50);
     if (rows.length === 0) return FALLBACK_PRICE;
@@ -1760,6 +1897,10 @@ class BeatMoneyLoopService {
       ]),
     ).filter(Boolean);
 
+    // Persist the real rendered length with the listing. The public listing
+    // mapper reads `metadata.duration`; without it every card reported 0:00.
+    const audioDurationSeconds = await readAudioDurationSeconds(args.audioAbsPath);
+
     // A beat is sellable only when all three records exist: the source beat,
     // the buyer-facing listing, and its royalty ownership. Keep those database
     // writes atomic; a failed split/listing must fail the cycle rather than
@@ -1825,6 +1966,11 @@ class BeatMoneyLoopService {
               moodSource: args.scan.mood === DEFAULT_MOOD_LABEL ? "unspecified" : "requested_or_render_controls",
               key: keyDisplay,
               tempo: args.scan.tempo,
+              duration:
+                audioDurationSeconds !== null &&
+                Number.isFinite(audioDurationSeconds)
+                  ? Math.round(audioDurationSeconds)
+                  : 0,
               licenseType: "basic",
               tags,
               // `beatId` is the payment flow's royalty lookup key; retain
@@ -1945,7 +2091,8 @@ class BeatMoneyLoopService {
     try {
       const adminId = await this._requireAdminId();
       const hashtags = normalizeHashtags([], args.scan.genre, "instagram");
-      const caption = await this._generateMaxCoreCaption(args, hashtags);
+      const captionResult = await this._generateMaxCoreCaption(args, hashtags);
+      const caption = captionResult.text;
 
       const [campaign] = await db
         .insert(adCampaigns)
@@ -1954,7 +2101,6 @@ class BeatMoneyLoopService {
           name: `[BML] ${args.title}`,
           platform: PLATFORMS_FOR_CAMPAIGN[0],
           objective: "beat_sales",
-          budget: 0,
           status: "draft",
           targetAudience: {
             genre: args.scan.genre,
@@ -1970,6 +2116,8 @@ class BeatMoneyLoopService {
             listingId: args.listingId,
             price: args.price,
             fanOutPlatforms: [...PLATFORMS_FOR_CAMPAIGN],
+            captionSource: captionResult.source,
+            promotionAttempts: 0,
           },
         })
         .returning({ id: adCampaigns.id });
@@ -2067,8 +2215,72 @@ class BeatMoneyLoopService {
     }
   }
 
-  /** Generate MaxCore-backed, listing-specific copy for the campaign. */
+  /**
+   * Campaign copy: prefer MaxCore's learned model, but never lose the only
+   * promotion because content inference is unavailable. The fallback below is
+   * assembled only from the real listing record (title, genre, mood, tempo,
+   * price, URL); it makes no quality claim and invents no metric.
+   */
   private async _generateMaxCoreCaption(
+    args: {
+      beatId: string;
+      listingId: string;
+      scan: { genre: string; mood: string; tempo: number; hooks: string[] };
+      price: number;
+      title: string;
+    },
+    hashtags: string[],
+  ): Promise<{ text: string; source: "maxcore" | "deterministic_fallback" }> {
+    try {
+      return {
+        text: await this._generateMaxCoreCaptionWithModel(args, hashtags),
+        source: "maxcore",
+      };
+    } catch (err) {
+      logger.warn(
+        `[BeatMoneyLoop] MaxCore caption unavailable (${(err as Error).message}); using the factual listing caption`,
+      );
+      return {
+        text: this._buildListingCaption(args, hashtags),
+        source: "deterministic_fallback",
+      };
+    }
+  }
+
+  /** Factual caption built only from the persisted listing fields. */
+  private _buildListingCaption(
+    args: {
+      listingId: string;
+      scan: { genre: string; mood: string; tempo: number; hooks: string[] };
+      price: number;
+      title: string;
+    },
+    hashtags: string[],
+  ): string {
+    const details = [
+      args.scan.genre,
+      args.scan.mood,
+      Number.isFinite(args.scan.tempo) ? `${Math.round(args.scan.tempo)} BPM` : "",
+    ].filter(Boolean).join(" • ");
+    const tags = normalizeHashtags(
+      hashtags,
+      args.scan.genre,
+      "instagram",
+    ).join(" ");
+    return [
+      `New beat: ${args.title}`,
+      details,
+      `License from $${args.price.toFixed(2)}.`,
+      getBeatLandingUrl(args.listingId),
+      tags,
+    ]
+      .filter(Boolean)
+      .join("\n")
+      .trim();
+  }
+
+  /** Generate MaxCore-backed, listing-specific copy for the campaign. */
+  private async _generateMaxCoreCaptionWithModel(
     args: {
       beatId: string;
       listingId: string;

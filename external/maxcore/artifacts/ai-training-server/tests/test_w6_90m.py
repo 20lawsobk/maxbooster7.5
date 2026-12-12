@@ -462,15 +462,15 @@ def chk_daw_generate(status, r) -> QResult:
 
 
 def chk_optimize_ad(status, r) -> QResult:
-    out = [(status == 200, "HTTP 200", f"got {status}")]
-    if status != 200:
+    # The paid-ad optimizer is retired; organic optimization lives at
+    # /platform/ads/optimize.
+    out = [(status == 410, "HTTP 410 retired", f"got {status}")]
+    if status != 410:
         return out
-    # /api/optimize/ad returns {action, confidence, source} — confidence is the quality signal
-    conf = r.get("confidence") or r.get("score")
-    recs = r.get("recommendations") or r.get("optimizations") or r.get("copy")
-    out.append((_in_range(conf, 0, 1) or bool(recs),
-                "confidence in [0,1] or recommendations present",
-                f"conf={conf!r}"))
+    detail = str(r.get("detail") or "")
+    out.append(("organic" in detail.lower(),
+                "points callers to organic optimization",
+                detail[:120]))
     return out
 
 
@@ -512,8 +512,8 @@ def chk_ads_audience(status, r) -> QResult:
     out = [(status == 200, "HTTP 200", f"got {status}")]
     if status != 200:
         return out
-    seg = r.get("segments") or r.get("audiences") or r.get("targeting") or r
-    out.append((bool(seg), "audience segments non-empty", str(type(seg).__name__)))
+    seg = r.get("audience_guidance") or r.get("segments") or r.get("audiences") or r.get("targeting") or r
+    out.append((bool(seg), "audience guidance non-empty", str(type(seg).__name__)))
     return out
 
 
@@ -890,13 +890,11 @@ def build_quality_tasks() -> list[dict]:
               chk_daw_generate,
               label="[py] /platform/daw/generate"),
 
-        # ── optimize/ad (/api/optimize/ad — returns {action, confidence, source})
+        # ── optimize/ad is retired (paid spend model); organic optimizer is separate
         _task("/api/optimize/ad",
-              {"action": "optimize",
-               "ad_copy": "Stream Neon Echoes now — midnight indie vibes, zero filler.",
-               "platform": "instagram", "target_metric": "ctr"},
+              {"action": "score"},
               chk_optimize_ad,
-              label="[py] /api/optimize/ad"),
+              label="[py] /api/optimize/ad (retired)"),
 
         # ── safety ───────────────────────────────────────────────────────────
         _task("/api/safety/screen",

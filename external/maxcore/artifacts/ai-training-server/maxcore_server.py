@@ -813,14 +813,6 @@ class AudioAnalyzeRequest(BaseModel):
     artist_id: Optional[str] = None
 
 
-class OptimizeAdRequest(BaseModel):
-    action: str  # "score"|"optimize_budget"|"predict_creative"|"forecast_roi"
-    campaign: Optional[Any] = None
-    campaigns: Optional[List[Any]] = None
-    totalBudget: Optional[float] = None
-    forecastPeriod: Optional[int] = None
-
-
 class PredictEngagementRequest(BaseModel):
     platform: str
     action: str  # "best_time"|"recommend_type"|"viral_potential"|"optimize_schedule"|"predict_engagement"
@@ -1090,36 +1082,17 @@ def analyze_audio(req: AudioAnalyzeRequest):
 # ── Advertising & Engagement endpoints ────────────────────────────────────────
 
 @app.post("/api/optimize/ad")
-def optimize_ad(req: OptimizeAdRequest):
-    """Campaign scoring, budget allocation, creative prediction, ROI forecasting."""
-    action = req.action
-    result: Dict[str, Any] = {"action": action, "confidence": 0.78}
+def optimize_ad():
+    """Retired paid-ad optimizer. Use the active server's organic route."""
+    from fastapi import HTTPException
 
-    if action == "score":
-        campaign = req.campaign or {}
-        name  = str(campaign.get("name", "campaign"))
-        score = round(_simple_score(name, campaign.get("platform", "instagram")), 1)
-        result["score"] = score
-
-    elif action == "optimize_budget":
-        campaigns = req.campaigns or []
-        total     = req.totalBudget or 1000.0
-        n         = max(1, len(campaigns))
-        base      = total / n
-        result["allocations"] = [
-            {"campaign": c.get("name", f"campaign_{i}"), "budget": round(base * (0.8 + 0.4 * (i / n)), 2)}
-            for i, c in enumerate(campaigns)
-        ]
-
-    elif action == "predict_creative":
-        result["predictedCTR"] = round(float(np.random.uniform(0.02, 0.12)), 4)
-
-    elif action == "forecast_roi":
-        period  = req.forecastPeriod or 30
-        result["expectedROI"]  = round(float(np.random.uniform(1.2, 4.5)), 3)
-        result["forecastDays"] = period
-
-    return result
+    raise HTTPException(
+        status_code=410,
+        detail=(
+            "The paid-ad optimizer is retired. Max Booster creates organic "
+            "promotion for connected social profiles."
+        ),
+    )
 
 
 @app.post("/api/predict/engagement")

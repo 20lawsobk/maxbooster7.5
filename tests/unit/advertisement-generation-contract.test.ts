@@ -55,7 +55,7 @@ describe("Advertisement generation wiring", () => {
       "MaxCore did not return the requested number of text creatives",
     );
     expect(routeSource).toContain('targetSubtypes: ["text"]');
-    expect(routeSource).toContain("replicatePeak: false");
+    expect(routeSource).toContain("connectedPlatforms: [parsed.data.platform]");
     expect(variantSource).toContain("numCreatives: bulkCount");
     expect(variantSource).toContain("creative.content_type !== \"text\"");
     expect(variantSource).not.toContain("78/100");
@@ -86,6 +86,16 @@ describe("Advertisement generation wiring", () => {
     );
   });
 
+  it("uses connected social profiles as conduits and keeps ad-spend fields out", () => {
+    expect(routeSource).toContain("socialOAuth.getConnectedPlatforms(userId)");
+    expect(routeSource).toContain("connected_platforms");
+    expect(routeSource).not.toContain("dailyBudget");
+    expect(routeSource).not.toContain("totalSpend");
+    expect(routeSource).not.toContain("adSpend");
+    expect(routeSource).not.toContain("getBiddingStrategies");
+    expect(routeSource).not.toContain("adEquivalentValue");
+  });
+
   it("keeps advertising generation options as copy context, not paid targeting", () => {
     expect(variantSource).toContain("platform: bulkPlatform");
     expect(variantSource).toContain("numCreatives: bulkCount");
@@ -96,6 +106,6 @@ describe("Advertisement generation wiring", () => {
       "Audience context for wording only, not targeting:",
     );
     expect(routeSource).toContain('targetSubtypes: ["text"]');
-    expect(routeSource).toContain("replicatePeak: false");
+    expect(routeSource).toContain("connectedPlatforms: [parsed.data.platform]");
   });
 });

@@ -15,6 +15,8 @@ vi.mock("../../server/config/index.js", () => ({
 }));
 vi.mock("../../server/services/maxcoreConnector.js", () => ({
   getMaxcoreOrigin: () => "https://maxcore.example.test",
+  getMaxcoreOriginOrDefault: () => "https://maxcore.example.test",
+  getMaxcoreGenerationKey: () => "test-generation-key",
   getMaxcoreGenerationHeaders: () => ({ Authorization: "Bearer test-generation-key" }),
 }));
 vi.mock("../../server/services/awarenessContext.js", () => {
@@ -172,6 +174,7 @@ describe("MaxCore client is transport, not another AI processing layer", () => {
     expect((MaxCoreAIClient as any)._modelReady).toBe(false);
     expect(fetchMock.mock.calls.map(([url]) => String(url).split(".test")[1])).toEqual([
       "/api/awareness/unified/context",
+      "/api/generation/capabilities",
       "/api/generate/content",
       "/api/ready",
     ]);

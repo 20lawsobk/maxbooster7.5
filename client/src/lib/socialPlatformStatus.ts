@@ -228,6 +228,10 @@ export function normalizeSocialPlatformStatuses(
           ...status,
           ...evidenceRecord,
           id: cardId,
+          // The aggregate provider is named "Meta (Facebook + Instagram)".
+          // Spreading that name made both cards render with the same aggregate
+          // label; each card must keep its own account name.
+          name: cardId === "facebook" ? "Facebook" : "Instagram",
           isConnected: true,
           metadata: evidenceRecord,
         });

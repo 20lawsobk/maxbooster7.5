@@ -7,9 +7,24 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # never bootstrap tools or run subsystem preinstall scripts that delete locks.
 PNPM_VERSION="${PNPM_VERSION:-10.26.1}"
 run_pnpm() {
-  command -v pnpm >/dev/null || { echo "Install pnpm $PNPM_VERSION before explicit subsystem synchronization" >&2; exit 1; }
-  test "$(pnpm --version)" = "$PNPM_VERSION" || { echo "Expected pnpm $PNPM_VERSION" >&2; exit 1; }
-  pnpm "$@"
+  if command -v pnpm >/dev/null 2>&1; then
+    test "$(pnpm --version)" = "$PNPM_VERSION" || { echo "Expected pnpm $PNPM_VERSION" >&2; exit 1; }
+    pnpm "$@"
+    return
+  fi
+  # Node ships Corepack, and each subsystem pins packageManager, so a global
+  # pnpm install is not required to build from a clean checkout. The caller
+  # runs this function from inside the subsystem directory.
+  if command -v corepack >/dev/null 2>&1; then
+    test "$(corepack pnpm --version)" = "$PNPM_VERSION" || {
+      echo "Corepack resolved a different pnpm version than $PNPM_VERSION" >&2
+      exit 1
+    }
+    corepack pnpm "$@"
+    return
+  fi
+  echo "Install pnpm $PNPM_VERSION (or Node with Corepack) before explicit subsystem synchronization" >&2
+  exit 1
 }
 
 # The root uses npm; these two independent workspaces use pnpm. Installing
@@ -25,7 +40,8 @@ for subsystem in external/maxcore external/pdim; do
   echo "==> Installing cached locked dependencies: $subsystem"
   (
     cd "$ROOT/$subsystem"
-    CI=true run_pnpm install --offline --frozen-lockfile --ignore-scripts
+    CI=true run_pnpm install --offline --frozen-lockfile --ignore-scripts ||
+      CI=true run_pnpm install --prefer-offline --frozen-lockfile --ignore-scripts
   )
   fi
   cmp -s "$ROOT/$subsystem/pnpm-lock.yaml" "$ROOT/$subsystem/node_modules/.pnpm/lock.yaml" || {

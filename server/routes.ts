@@ -272,6 +272,11 @@ export async function registerRoutes(
   // because it was mounted in index.ts before registerRoutes() ran.
   app.use("/api", blockDemoWrite);
 
+  // First-party ad tracking is public and must never be cached: a cached
+  // redirect would hide clicks, and a cached pixel would hide impressions.
+  // The HMAC-signed token is the only credential these routes accept.
+  app.use("/api/ad-tracking", (await import("./routes/adTracking.js")).default);
+
   // Smart per-user API response caching (30 s TTL, ETag, stale-while-revalidate)
   // GET responses are cached per-user+path+query; any mutation clears that user's cache.
   app.use(

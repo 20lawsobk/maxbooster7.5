@@ -33,16 +33,25 @@ Services live in `server/services/` and encapsulate business logic above the dat
 
 ### `advertisingDispatchService.ts`
 Orchestrates ad campaign delivery across social platforms.
-- `dispatchCampaign(campaign)` — dispatches creatives to platform APIs.
-- `getCampaignMetrics(campaignId)` — reads `organicMetrics` from DB; computes CTR/ROAS proxies.
-- `optimizeTargeting(campaignId)` — writes targeting adjustments to `aiOptimizations.history`.
+- `activateCampaign(campaignId, userId)` — gets a MaxCore delivery plan, posts one planned creative/profile slot at a time, retries once, and records idempotent delivery logs.
+- `getCampaignMetrics(campaignId)` — reads `organicMetrics` from DB; computes engagement and click rates.
+- `optimizeTargeting(campaignId)` — writes organic audience adjustments to `aiOptimizations.history`.
+- `collectCampaignEngagement(campaignId, userId)` — stores measured platform metrics and the MaxCore measurement decision.
+
+### `advertisingEngineService.ts`
+Typed MaxCore boundary for `/api/platform/ads/plan` and `/api/platform/ads/measure`. Invalid or missing engine output throws; there is no local planning fallback.
+
+### `advertisingAttributionService.ts`
+First-party attribution over `ad_touchpoints`. Supports first-click, last-click, linear, time-decay, and position-based credit from signed click, impression, and conversion events.
+
+### `advertisingExperimentService.ts`
+Creative experiment registry. Decisions use the app's two-proportion test and Wilson intervals; applying a winner reorders creatives and pauses the losers.
 - `optimizeCreative(campaignId)` — scores creative variants; persists best performer.
-- `optimizeBidding(campaignId)` — adjusts bid strategy based on ROAS.
 - All `optimize*` methods return `boolean` — only `true` when a real DB change was persisted (honest applied-count reporting).
 
 ### `autonomousService.ts`
 Runs the autonomous campaign intelligence loop.
-- `runCampaignOptimization(campaignId)` — loads campaign, skips if impressions = 0, runs all three optimizer methods, counts and notifies for actually-applied changes.
+- `runCampaignOptimization(campaignId)` — loads campaign, skips if impressions = 0, runs the organic targeting and creative optimizers, counts and notifies for actually-applied changes.
 - `runContentDispatch()` — posts scheduled social content and triggers campaign optimization for active campaigns.
 
 ### `contentGenerationService.ts`

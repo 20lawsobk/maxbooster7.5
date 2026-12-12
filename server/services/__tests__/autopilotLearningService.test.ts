@@ -241,14 +241,200 @@ describe("autopilot learning MaxCore integration", () => {
     expect(mocks.pushTrainingFeedback).not.toHaveBeenCalled();
   });
 
-  it("does not reinforce a measured low-engagement result as a winning example", async () => {
+  it("records a measured low-engagement result without ranking it as a winner", async () => {
     await autopilotLearningService.recordPerformance(
       "creator-1",
       { platform: "tiktok", contentType: "text" },
       { impressions: 100, likes: 1 },
     );
 
+    await vi.waitFor(() =>
+      expect(mocks.pushTrainingFeedback).toHaveBeenCalledTimes(1),
+    );
+    const payload = mocks.pushTrainingFeedback.mock.calls[0]![0];
+    expect(payload.engagement_rate).toBe(1);
+    expect(payload.media).toBeUndefined();
+  });
+
+  it("sends one standalone media outcome on the owner curriculum path", async () => {
+    const sent = await autopilotLearningService.recordMediaPerformance(
+      "admin-owner",
+      { modality: "image", assetId: "img-1", styleTags: ["cover"] },
+      { impressions: 100, likes: 5 },
+      { platform: "tiktok", curriculumHint: "reinforce_media_style" },
+    );
+
+    expect(sent).toBe(true);
+    expect(mocks.pushTrainingFeedback).toHaveBeenCalledWith({
+      user_id: "admin-owner",
+      source: "media_performance",
+      trigger: "measured_media_outcome",
+      engagement_rate: 5,
+      platform: "tiktok",
+      content_type: "image_asset",
+      hook_type: "unknown",
+      media_type: "image",
+      curriculum_hint: "reinforce_media_style",
+      dispatched_at: expect.any(String),
+      modality: "image",
+      primary: false,
+      media: [
+        {
+          modality: "image",
+          engagement_rate: 5,
+          asset_id: "img-1",
+          style_tags: ["cover"],
+        },
+      ],
+    });
+  });
+
+  it("records a low media outcome instead of leaving it out", async () => {
+    const sent = await autopilotLearningService.recordMediaPerformance(
+      "creator-1",
+      { modality: "audio" },
+      { impressions: 100, likes: 1 },
+    );
+
+    expect(sent).toBe(true);
+    expect(mocks.pushTrainingFeedback).toHaveBeenCalledWith(
+      expect.objectContaining({
+        engagement_rate: 1,
+        primary: false,
+        media: [{ modality: "audio", engagement_rate: 1 }],
+      }),
+    );
+  });
+
+  it("records an explicitly measured media rate even without counters", async () => {
+    const sent = await autopilotLearningService.recordMediaPerformance(
+      "creator-1",
+      { modality: "video", engagementRate: 9 },
+      { likes: 50 },
+    );
+
+    expect(sent).toBe(true);
+    expect(mocks.pushTrainingFeedback).toHaveBeenCalledWith(
+      expect.objectContaining({ engagement_rate: 9, modality: "video" }),
+    );
+  });
+
+  it("skips a media outcome with neither a rate nor measured exposure", async () => {
+    const sent = await autopilotLearningService.recordMediaPerformance(
+      "creator-1",
+      { modality: "video" },
+      {},
+    );
+
+    expect(sent).toBe(false);
     expect(mocks.pushTrainingFeedback).not.toHaveBeenCalled();
+  });
+
+  it("reports an unacknowledged media push as not sent instead of throwing", async () => {
+    mocks.pushTrainingFeedback.mockRejectedValue(
+      new Error("MaxCore did not acknowledge curriculum storage"),
+    );
+
+    const sent = await autopilotLearningService.recordMediaPerformance(
+      "creator-1",
+      { modality: "video" },
+      { impressions: 100, likes: 8 },
+    );
+
+    expect(sent).toBe(false);
+  });
+
+  it("sends every attached media row in batches of three", async () => {
+    await autopilotLearningService.recordPerformance(
+      "admin-owner",
+      {
+        platform: "instagram",
+        contentType: "post",
+        hookType: "story",
+        mediaType: "video",
+        media: [
+          { modality: "image", assetId: "img-1", engagementRate: 4.2 },
+          { modality: "audio", assetId: "aud-low", engagementRate: 0.5 },
+          { modality: "video", scriptId: "vid-1", engagementRate: 8 },
+          { modality: "image", assetId: "img-2", engagementRate: 5 },
+          { modality: "audio", assetId: "aud-2", engagementRate: 6 },
+        ],
+      },
+      { impressions: 100, likes: 6 },
+    );
+
+    await vi.waitFor(() =>
+      expect(mocks.pushTrainingFeedback).toHaveBeenCalledTimes(2),
+    );
+    const first = mocks.pushTrainingFeedback.mock.calls[0]![0];
+    expect(first.media).toEqual([
+      { modality: "image", engagement_rate: 4.2, asset_id: "img-1" },
+      { modality: "audio", engagement_rate: 0.5, asset_id: "aud-low" },
+      { modality: "video", engagement_rate: 8, script_id: "vid-1" },
+    ]);
+    expect(first.modality).toBe("image");
+    expect(first.content_type).toBe("post");
+    expect(first.primary).toBeUndefined();
+
+    const second = mocks.pushTrainingFeedback.mock.calls[1]![0];
+    expect(second.media).toEqual([
+      { modality: "image", engagement_rate: 5, asset_id: "img-2" },
+      { modality: "audio", engagement_rate: 6, asset_id: "aud-2" },
+    ]);
+    expect(second.primary).toBe(false);
+    expect(second.feedback_id).toBe("learning-record-1");
+  });
+
+  it("sends a low attached asset instead of leaving it out", async () => {
+    await autopilotLearningService.recordPerformance(
+      "admin-owner",
+      {
+        platform: "instagram",
+        contentType: "post",
+        media: [{ modality: "video", engagementRate: 1 }],
+      },
+      { impressions: 100, likes: 6 },
+    );
+
+    await vi.waitFor(() =>
+      expect(mocks.pushTrainingFeedback).toHaveBeenCalledTimes(1),
+    );
+    const payload = mocks.pushTrainingFeedback.mock.calls[0]![0];
+    expect(payload.media).toEqual([
+      { modality: "video", engagement_rate: 1 },
+    ]);
+    expect(payload.modality).toBe("video");
+    expect(payload.content_type).toBe("post");
+  });
+
+  it("keeps sending later batches when one batch fails", async () => {
+    mocks.pushTrainingFeedback
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error("storage unavailable"))
+      .mockResolvedValueOnce(undefined);
+
+    await autopilotLearningService.recordPerformance(
+      "admin-owner",
+      {
+        platform: "instagram",
+        contentType: "post",
+        media: Array.from({ length: 7 }, (_, index) => ({
+          modality: "image" as const,
+          assetId: `img-${index}`,
+          engagementRate: 4,
+        })),
+      },
+      { impressions: 100, likes: 6 },
+    );
+
+    await vi.waitFor(() =>
+      expect(mocks.pushTrainingFeedback).toHaveBeenCalledTimes(3),
+    );
+    expect(
+      mocks.pushTrainingFeedback.mock.calls.map(
+        ([payload]) => payload.media?.length,
+      ),
+    ).toEqual([3, 3, 1]);
   });
 
   it("does not invent a percentage when exposure counts are missing", () => {

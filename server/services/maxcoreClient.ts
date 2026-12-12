@@ -25,6 +25,7 @@ import { getMaxcoreOrigin } from "./maxcoreConnector.js";
 import { MaxCoreControlError } from "./maxcoreControlTransport.js";
 import { prepareGenerationAwareness, usesGenerationAwareness } from "./generationAwareness.js";
 import { prepareCognitiveGenerationRequest } from "./cognitiveGenerationContext.js";
+import { applyMaxcoreGenerationLimits } from "./maxcoreGenerationLimits.js";
 
 // Resolved through the shared connector — the single MaxCore contract boundary.
 const MC_AI_URL = getMaxcoreOrigin();
@@ -473,6 +474,9 @@ export class MaxCoreAIClient {
           if (usesGenerationAwareness(path)) {
             conditioned = await prepareCognitiveGenerationRequest(conditioned, owner);
           }
+          // Direct service callers bypass the HTTP proxy; clamp to the same
+          // live MaxCore text/image/video budgets before sending.
+          conditioned = await applyMaxcoreGenerationLimits(path, conditioned);
         } catch (error) {
           MaxCoreAIClient.cbAbortProbe();
           throw error;
@@ -614,6 +618,9 @@ export class MaxCoreAIClient {
           if (usesGenerationAwareness(path)) {
             conditioned = await prepareCognitiveGenerationRequest(conditioned, owner);
           }
+          // Direct service callers bypass the HTTP proxy; clamp to the same
+          // live MaxCore text/image/video budgets before sending.
+          conditioned = await applyMaxcoreGenerationLimits(path, conditioned);
         } catch (error) {
           MaxCoreAIClient.cbAbortProbe();
           throw error;

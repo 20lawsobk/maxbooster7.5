@@ -2071,7 +2071,7 @@ export default function SocialMedia() {
         <div className="max-w-7xl mx-auto space-y-8">
           {/* Header Section */}
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 border border-gray-200/60 dark:border-gray-700">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
                   Social Media Management
@@ -2079,7 +2079,7 @@ export default function SocialMedia() {
                 <p className="text-gray-600 dark:text-gray-300 mt-2 text-lg">
                   AI-Powered Content Creation &amp; Multi-Platform Publishing
                 </p>
-                <div className="flex items-center space-x-4 mt-4">
+                <div className="flex flex-wrap items-center gap-2 mt-4">
                   <Badge
                     variant="outline"
                     className="border-blue-200 text-blue-700 bg-blue-50"
@@ -2105,7 +2105,7 @@ export default function SocialMedia() {
               </div>
               <Button
                 onClick={() => setActiveTab("create")}
-                className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+                className="w-full shrink-0 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 sm:w-auto"
               >
                 <Wand2 className="w-4 h-4 mr-2" />
                 Create Content

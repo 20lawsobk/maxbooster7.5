@@ -38,6 +38,12 @@ function resolveFrom(consumerDir, dep) {
   return consumerRequire(dep);
 }
 
+/** Read the version of the copy a consumer actually resolves, not a fixed path. */
+function resolvedVersion(consumerDir, dep) {
+  const consumerRequire = createRequire(join(process.cwd(), consumerDir, "index.js"));
+  return JSON.parse(readFileSync(consumerRequire.resolve(`${dep}/package.json`), "utf8")).version;
+}
+
 const results = [];
 let failed = 0;
 
@@ -143,8 +149,8 @@ await check("tar: each actual desktop consumer creates and extracts archives", a
   for (const consumer of consumers) {
     const dir = `node_modules/${consumer}`;
     const tar = resolveFrom(dir, "tar");
-    const version = installedVersion("tar", join(dir, "node_modules"));
-    if (version !== "7.5.22") throw new Error(`${consumer}: expected tar 7.5.22, got ${version}`);
+    const version = resolvedVersion(dir, "tar");
+    if (version !== "8.1.4") throw new Error(`${consumer}: expected tar 8.1.4, got ${version}`);
     const source = mkdtempSync(join(work, "tar-source-"));
     const destination = mkdtempSync(join(work, "tar-destination-"));
     mkdirSync(join(source, "nested"));

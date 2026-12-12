@@ -821,6 +821,9 @@ All validated at startup by `server/config/env.ts` (Zod schema). Required variab
 | `AI_SERVER_URL` | For AI features | Base URL of the MaxCore Python server (no trailing slash) |
 | `AI_SERVER_KEY` | For AI features | Bearer token for MaxCore generation endpoints |
 | `MAXCORE_ADMIN_KEY` | For admin AI ops | Additional header for model/reload and training routes |
+| `AD_TRACKING_SECRET` | For first-party ad links | HMAC key (≥32 chars) for signed click, impression, and conversion tokens. Falls back to `SESSION_SECRET` or `JWT_SECRET`. |
+| `AD_CONVERSION_KEY` | For first-party ad conversions | ≥32-char shared key for the server-to-server conversion postback. Without it, `/api/ad-tracking/conversion` returns 503. |
+| `PUBLIC_APP_URL` | For tracked ad links | Public origin used in click links placed in posts. Without it, posts keep the owned landing link and measurement is marked unavailable. |
 | `REDIS_URL` | For PDIM | ioredis connection string |
 | `POCKET_DIMENSION_KEY` | For PDIM | Auth key for the Pocket Dimension storage VM |
 | `STRIPE_SECRET_KEY` | For billing | `sk_live_…` or `sk_test_…` |

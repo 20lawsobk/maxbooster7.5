@@ -23,8 +23,11 @@ export function duBytesOrNull(target: string): number | null {
 /** Conservatively count the entire shipped store, including unreferenced paths. */
 export function getNixClosureSize() {
   const store = "/nix/store";
-  if (!fs.existsSync(store)) return { roots: [] as string[], coveredRoots: [] as string[], totalBytes: 0 };
-  const roots = fs.readdirSync(store).map(name => path.join(store, name));
+  const roots = fs.existsSync(store)
+    ? fs.readdirSync(store).map(name => path.join(store, name))
+    : [];
+  // A missing or unreadable store must fail closed: a zero measurement would
+  // let the packer delete source it cannot account for.
   const totalBytes = duBytesOrNull(store);
   if (totalBytes === null) throw new Error("Cannot measure the publishing Nix store; image size is unknown");
   return { roots, coveredRoots: [...roots], totalBytes };

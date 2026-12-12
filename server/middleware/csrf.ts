@@ -8,6 +8,22 @@ export const CSRF_HEADER = "x-csrf-token";
 
 const isProduction = isProductionEnv();
 
+function csrfCookieOptions(req: Request) {
+  const forwarded = req.headers["x-forwarded-proto"];
+  const forwardedProto = Array.isArray(forwarded) ? forwarded[0] : forwarded;
+  const secure = isProduction || req.secure || forwardedProto === "https";
+  return {
+    httpOnly: false,
+    secure,
+    // The preview runs in a cross-site iframe. Strict cookies are not stored
+    // there, so the double-submit token would never reach the server. HTTPS
+    // contexts use None + Secure; plain local HTTP keeps Lax.
+    sameSite: secure ? ("none" as const) : ("lax" as const),
+    maxAge: 24 * 60 * 60 * 1000,
+    path: "/",
+  };
+}
+
 function setCsrfNoStoreHeaders(res: Response): void {
   res.set({
     "Cache-Control": "private, no-store, no-cache, max-age=0, must-revalidate",
@@ -95,13 +111,7 @@ export const generateCsrfToken: RequestHandler = (
   if (!req.cookies?.[CSRF_COOKIE]) {
     const token = randomBytes(32).toString("hex");
     setCsrfNoStoreHeaders(res);
-    res.cookie(CSRF_COOKIE, token, {
-      httpOnly: false,
-      secure: isProduction,
-      sameSite: "strict",
-      maxAge: 24 * 60 * 60 * 1000,
-      path: "/",
-    });
+    res.cookie(CSRF_COOKIE, token, csrfCookieOptions(req));
 
     (req as unknown as Record<string, unknown>).csrfToken = token;
   } else {
@@ -131,18 +141,12 @@ export const getCsrfToken: RequestHandler = (req: Request, res: Response) => {
 };
 
 export const refreshCsrfToken: RequestHandler = (
-  _req: Request,
+  req: Request,
   res: Response,
 ) => {
   const token = randomBytes(32).toString("hex");
   setCsrfNoStoreHeaders(res);
-  res.cookie(CSRF_COOKIE, token, {
-    httpOnly: false,
-    secure: isProduction,
-    sameSite: "strict",
-    maxAge: 24 * 60 * 60 * 1000,
-    path: "/",
-  });
+  res.cookie(CSRF_COOKIE, token, csrfCookieOptions(req));
 
   res.json({ csrfToken: token });
 };
@@ -168,6 +172,8 @@ const CSRF_EXEMPT_PATHS = [
   // Internal server-to-server paths — already protected by BOOSTERSTATE_SECRET bearer token
   "/api/ai-service/",
   "/api/training/internal/",
+  // S2S ad conversion postback — signature and AD_CONVERSION_KEY required
+  "/api/ad-tracking/conversion",
 ];
 
 // These exact POST consumers verify provider signatures before any writes.

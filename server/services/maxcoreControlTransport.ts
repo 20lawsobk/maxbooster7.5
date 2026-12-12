@@ -56,6 +56,29 @@ export function createMaxCoreControlTransport(
       }
 
       const method = options.method ?? "GET";
+      // Every generation call must carry the same validated live receipt, not
+      // only calls that happen to go through the HTTP proxy. Service code used
+      // to call this transport directly and skip the gate, which made the
+      // awareness requirement dependent on the transport a caller picked.
+      // The import is lazy because generationAwareness itself uses this
+      // transport for the awareness endpoint (that path is not a generation
+      // path, so there is no recursion).
+      let requestBody = options.body;
+      if (
+        method === "POST" &&
+        requestBody !== undefined &&
+        requestBody !== null &&
+        typeof requestBody === "object"
+      ) {
+        const { prepareGenerationAwareness, usesGenerationAwareness } =
+          await import("./generationAwareness.js");
+        if (usesGenerationAwareness(endpoint)) {
+          requestBody = await prepareGenerationAwareness(
+            endpoint,
+            requestBody as Record<string, unknown>,
+          );
+        }
+      }
       let response: Response;
       try {
         response = await fetchTransport(`${origin}${endpoint}`, {
@@ -68,8 +91,8 @@ export function createMaxCoreControlTransport(
               : {}),
           },
           body:
-            method === "POST" && options.body !== undefined
-              ? JSON.stringify(options.body)
+            method === "POST" && requestBody !== undefined
+              ? JSON.stringify(requestBody)
               : undefined,
           signal: AbortSignal.timeout(options.timeoutMs ?? 60_000),
           redirect: "manual",

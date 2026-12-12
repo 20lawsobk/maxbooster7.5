@@ -121,7 +121,7 @@ export function SkipLinks({
   return (
     <div
       className={`
-        fixed top-0 left-0 z-[9999] bg-background border-b shadow-lg p-4 
+        fixed top-0 left-0 z-[9999] bg-background border-b shadow-lg p-4
         transform transition-transform duration-200 ease-in-out
         ${focused ? "translate-y-0" : "-translate-y-full"}
         focus-within:translate-y-0
