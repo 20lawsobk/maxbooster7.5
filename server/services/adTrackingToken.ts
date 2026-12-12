@@ -28,7 +28,6 @@ function trackingSecret(): Buffer {
   const candidates = [
     process.env.AD_TRACKING_SECRET,
     process.env.SESSION_SECRET,
-    process.env.JWT_SECRET,
   ];
   for (const candidate of candidates) {
     if (typeof candidate === "string" && candidate.length >= MIN_SECRET_LENGTH) {
@@ -36,7 +35,7 @@ function trackingSecret(): Buffer {
     }
   }
   throw new Error(
-    "AD_TRACKING_SECRET (or SESSION_SECRET/JWT_SECRET of at least 32 characters) must be configured for first-party ad tracking",
+    "AD_TRACKING_SECRET (or SESSION_SECRET of at least 32 characters) must be configured for first-party ad tracking",
   );
 }
 
