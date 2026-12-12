@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-10-20T07:15:18.776Z",
-  "startedAt": "2026-10-20T07:14:33.987Z",
+  "generatedAt": "2026-12-12T22:43:28.139Z",
+  "startedAt": "2026-12-12T22:42:39.284Z",
   "decision": "PASS_WITH_UNTESTED_CATEGORIES",
   "command": "env -i PATH=\"$PATH\" HOME=/tmp node scripts/readiness-assembled-acceptance.mjs",
   "artifactLabel": "sealed non-ML source application acceptance; not full-stack or packed acceptance",
-  "sourceRevision": "5a17a90878a5c05b4d09a9793d1393090f86af53",
+  "sourceRevision": "3fe251ce87c3cef72f421369c976fc8045147818",
   "sourceFileDigestsSha256": {
-    "scripts/readiness-assembled-acceptance.mjs": "52eed37ef248924a52e956fdc3b23d7c55d2a9538701471bfbdfebee495ef49f",
-    "scripts/readiness-egress-guard.mjs": "68df9f32a2526a71fc6c62b4603b3a36c2cf14cb29ad812582a10378d1506693",
+    "scripts/readiness-assembled-acceptance.mjs": "f85e2b2ac8b32bf8fe44faf9932fc5dba81ae9b3dfef89867ec95f10056e32ac",
+    "scripts/readiness-egress-guard.mjs": "69e4bd4cf4dcc884936c61d4e902a8f23dfb1a4a524a51268b0a487a7e673b03",
     "scripts/lib/isolated-acceptance-readiness.mjs": "45ca9b377e3104635c665509c2f94e85f9792cc2db2ccdec0117cf1740f85f03",
-    "server/index.ts": "5ebab9c4d78f0b1eefd864b76337433841c8eabbeb27024e0ad6361feed031ff",
-    "server/routes.ts": "9360d559fffc27e02354bcd92ab68e22f97c360dba1b4fe12ad8f03a95c85706",
-    "server/middleware/csrf.ts": "cbd3e78834ba27cf086091017ba03411f998218ab0550b2d66a9d65df731393f",
-    "shared/schema.ts": "8226bfbcc940f6835b0f100a1709d5c178fc02d6e617fe9b35a2144b6da073a8"
+    "server/index.ts": "e277636d1435046f9e0d63c608790383013b9d85eadc4a1539281d3e99eebab5",
+    "server/routes.ts": "94ddeee40d421ee658a938e4a01023b7ee79c6de1e13c2b484a101261899a65b",
+    "server/middleware/csrf.ts": "997d886ed4722f37ac53e1700697da110c4fec640db97299acf8eb362bb75546",
+    "shared/schema.ts": "7a3fddf9ea2ce1839f985027d5e96143830c1e2c3ccacf830a9155945e879249"
   },
   "safety": {
     "inheritedSecretNamesRejected": true,
@@ -28,6 +28,10 @@
     "capacityAdmission": "not_run",
     "schemaGeneration": "pass",
     "postgres": "pass",
+    "schemaManagedMigrations": [
+      "0100_maxcore_cognitive_registry.sql",
+      "0101_collaboration_rooms.sql"
+    ],
     "appProcess": "pass",
     "health": {
       "status": 200,
@@ -49,7 +53,7 @@
         },
         "routes": {
           "status": "ok",
-          "detail": "all route sections registered"
+          "detail": "critical routes registered; route loading complete"
         },
         "audit": {
           "status": "unknown",
@@ -68,8 +72,8 @@
     "frontend": {
       "status": 200,
       "contentType": "text/html; charset=utf-8",
-      "bytes": 16213,
-      "sha256": "d0d7e3e3d036b61e4aa609532fe3ed802d2b4ac4024016c96e0945260e9acef6"
+      "bytes": 16374,
+      "sha256": "02a55d93332d751f24324237230e92a035623c52aa35fe9cc03d440759e79baa"
     },
     "authHttp": {
       "csrfCookieHeaderBinding": "pass",
@@ -93,6 +97,7 @@
     },
     "egressGuard": "pass (external net.connect, direct Socket.connect, UDP, and child processes denied in preflight)",
     "cleanup": "pass",
+    "acceptancePolicy": "registration enabled only in the isolated test database and process",
     "syntheticEntitlement": "paid entitlement provisioned only in disposable local database; no provider or payment bypass in application",
     "projectCrud": {
       "create": true,
@@ -132,7 +137,7 @@
           "finalPath": "/dashboard",
           "hydrated": true,
           "crashed": false,
-          "permissionOrEmptyState": true,
+          "permissionOrEmptyState": false,
           "pass": true
         },
         {
@@ -231,7 +236,7 @@
           "finalPath": "/simplified-dashboard",
           "hydrated": true,
           "crashed": false,
-          "permissionOrEmptyState": false,
+          "permissionOrEmptyState": true,
           "pass": true
         },
         {
@@ -285,7 +290,7 @@
           "finalPath": "/collaborations",
           "hydrated": true,
           "crashed": false,
-          "permissionOrEmptyState": true,
+          "permissionOrEmptyState": false,
           "pass": true
         },
         {
@@ -294,7 +299,7 @@
           "finalPath": "/career-coach",
           "hydrated": true,
           "crashed": false,
-          "permissionOrEmptyState": true,
+          "permissionOrEmptyState": false,
           "pass": true
         },
         {
@@ -321,7 +326,7 @@
           "finalPath": "/invoices",
           "hydrated": true,
           "crashed": false,
-          "permissionOrEmptyState": true,
+          "permissionOrEmptyState": false,
           "pass": true
         },
         {
@@ -375,7 +380,7 @@
           "finalPath": "/ar-intelligence",
           "hydrated": true,
           "crashed": false,
-          "permissionOrEmptyState": true,
+          "permissionOrEmptyState": false,
           "pass": true
         },
         {
@@ -384,7 +389,7 @@
           "finalPath": "/outreach",
           "hydrated": true,
           "crashed": false,
-          "permissionOrEmptyState": false,
+          "permissionOrEmptyState": true,
           "pass": true
         },
         {
@@ -420,7 +425,7 @@
           "finalPath": "/publishing",
           "hydrated": true,
           "crashed": false,
-          "permissionOrEmptyState": false,
+          "permissionOrEmptyState": true,
           "pass": true
         },
         {

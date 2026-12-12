@@ -8,9 +8,9 @@ Artifact label: **sealed non-ML source application acceptance; not full-stack or
 
 `env -i PATH="$PATH" HOME=/tmp node scripts/readiness-assembled-acceptance.mjs`
 
-Run started: 2026-10-20T07:14:33.987Z
+Run started: 2026-12-12T22:42:39.284Z
 
-Report generated: 2026-10-20T07:15:18.776Z
+Report generated: 2026-12-12T22:43:28.139Z
 
 ## Safety boundary
 
@@ -28,6 +28,10 @@ Report generated: 2026-10-20T07:15:18.776Z
   "capacityAdmission": "not_run",
   "schemaGeneration": "pass",
   "postgres": "pass",
+  "schemaManagedMigrations": [
+    "0100_maxcore_cognitive_registry.sql",
+    "0101_collaboration_rooms.sql"
+  ],
   "appProcess": "pass",
   "health": {
     "status": 200,
@@ -49,7 +53,7 @@ Report generated: 2026-10-20T07:15:18.776Z
       },
       "routes": {
         "status": "ok",
-        "detail": "all route sections registered"
+        "detail": "critical routes registered; route loading complete"
       },
       "audit": {
         "status": "unknown",
@@ -68,8 +72,8 @@ Report generated: 2026-10-20T07:15:18.776Z
   "frontend": {
     "status": 200,
     "contentType": "text/html; charset=utf-8",
-    "bytes": 16213,
-    "sha256": "d0d7e3e3d036b61e4aa609532fe3ed802d2b4ac4024016c96e0945260e9acef6"
+    "bytes": 16374,
+    "sha256": "02a55d93332d751f24324237230e92a035623c52aa35fe9cc03d440759e79baa"
   },
   "authHttp": {
     "csrfCookieHeaderBinding": "pass",
@@ -93,6 +97,7 @@ Report generated: 2026-10-20T07:15:18.776Z
   },
   "egressGuard": "pass (external net.connect, direct Socket.connect, UDP, and child processes denied in preflight)",
   "cleanup": "pass",
+  "acceptancePolicy": "registration enabled only in the isolated test database and process",
   "syntheticEntitlement": "paid entitlement provisioned only in disposable local database; no provider or payment bypass in application",
   "projectCrud": {
     "create": true,
@@ -132,7 +137,7 @@ Report generated: 2026-10-20T07:15:18.776Z
         "finalPath": "/dashboard",
         "hydrated": true,
         "crashed": false,
-        "permissionOrEmptyState": true,
+        "permissionOrEmptyState": false,
         "pass": true
       },
       {
@@ -231,7 +236,7 @@ Report generated: 2026-10-20T07:15:18.776Z
         "finalPath": "/simplified-dashboard",
         "hydrated": true,
         "crashed": false,
-        "permissionOrEmptyState": false,
+        "permissionOrEmptyState": true,
         "pass": true
       },
       {
@@ -285,7 +290,7 @@ Report generated: 2026-10-20T07:15:18.776Z
         "finalPath": "/collaborations",
         "hydrated": true,
         "crashed": false,
-        "permissionOrEmptyState": true,
+        "permissionOrEmptyState": false,
         "pass": true
       },
       {
@@ -294,7 +299,7 @@ Report generated: 2026-10-20T07:15:18.776Z
         "finalPath": "/career-coach",
         "hydrated": true,
         "crashed": false,
-        "permissionOrEmptyState": true,
+        "permissionOrEmptyState": false,
         "pass": true
       },
       {
@@ -321,7 +326,7 @@ Report generated: 2026-10-20T07:15:18.776Z
         "finalPath": "/invoices",
         "hydrated": true,
         "crashed": false,
-        "permissionOrEmptyState": true,
+        "permissionOrEmptyState": false,
         "pass": true
       },
       {
@@ -375,7 +380,7 @@ Report generated: 2026-10-20T07:15:18.776Z
         "finalPath": "/ar-intelligence",
         "hydrated": true,
         "crashed": false,
-        "permissionOrEmptyState": true,
+        "permissionOrEmptyState": false,
         "pass": true
       },
       {
@@ -384,7 +389,7 @@ Report generated: 2026-10-20T07:15:18.776Z
         "finalPath": "/outreach",
         "hydrated": true,
         "crashed": false,
-        "permissionOrEmptyState": false,
+        "permissionOrEmptyState": true,
         "pass": true
       },
       {
@@ -420,7 +425,7 @@ Report generated: 2026-10-20T07:15:18.776Z
         "finalPath": "/publishing",
         "hydrated": true,
         "crashed": false,
-        "permissionOrEmptyState": false,
+        "permissionOrEmptyState": true,
         "pass": true
       },
       {
