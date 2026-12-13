@@ -13,6 +13,10 @@ import {
   drizzleStub,
 } from "./helpers-inbound.mjs";
 
+// billing.ts resolves its key via getStripeSecretKey() (process.env); config/env.js stubs no longer supply it.
+process.env.STRIPE_TEST_SECRET ??= 'sk_test_contract_only';
+process.env.STRIPE_SECRET_KEY ??= 'sk_test_contract_only';
+
 function memoryCommercePool(orderWrites = []) {
   const operations = new Map();
   let lockTail = Promise.resolve();
