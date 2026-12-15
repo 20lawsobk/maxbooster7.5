@@ -130,4 +130,4 @@ MAXCORE_AWARENESS_PLATFORM_DISCOVERY = "1"
 MAXCORE_AWARENESS_PLATFORM_DISCOVERY_PROVIDER = "exa"
 
 [objectStorage]
-defaultBucketID = "replit-objstore-e250f306-5aeb-45a2-afe1-9a61314ba958"
+defaultBucketID = "replit-objstore-b05211a5-7f5e-4da1-8b22-81b2e6450ccd"

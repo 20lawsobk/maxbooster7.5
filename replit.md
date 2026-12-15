@@ -138,6 +138,7 @@ Skips the optional Rust `boosterstate` sidecar if not compiled, then starts `ser
 | `NEON_PRIMARY_URL` | PostgreSQL (Neon) — the app's primary database |
 | `NEON_DATABASE_URL` | PostgreSQL (Neon) — secondary compatibility target |
 | `SESSION_SECRET` | Set as a Replit Secret (min 32 chars) |
+| `Replit_storage_bucket_id` | Replit App Storage bucket ID for bucket-backed PDIM persistence |
 
 > ⚠️ `DATABASE_URL` (Replit-managed PostgreSQL) is separate from the Neon databases. The app uses `NEON_PRIMARY_URL` first, then `NEON_DATABASE_URL`; use `DATABASE_URL` only as a compatibility fallback.
 
@@ -194,6 +195,14 @@ its locked MaxCore/diffusion dependencies; then runs dependency gates and the
 build. These are five dependency roots, not one shared install. Verify installed
 binaries and dependency gates instead of manufacturing symlinks over an unknown
 installation. See `docs/npm-build-start.md`; the historical tar-stub advice is obsolete.
+
+If starting against a fresh Replit App Storage bucket where the isolated dev PDIM
+namespace has not been initialized yet, run the one-time offline migration before
+starting **Start application**:
+
+```bash
+npx tsx scripts/migrate-pdim-bucket.ts --namespace=maxbooster-workspace-dev-v2 --confirm-offline-migration
+```
 
 ---
 
