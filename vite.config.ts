@@ -85,13 +85,22 @@ export function createClientViteConfig(mode: string): UserConfig {
   server: {
     host: "0.0.0.0",
     port: 5000,
-    // Accept only this machine's preview hostname when one is supplied. A
+    // Accept only this machine's preview hostname(s) when supplied. A
     // wildcard would let any Host header reach the dev server (DNS rebinding).
-    allowedHosts: (process.env.__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS ?? "")
-      .split(",")
-      .map((host) => host.trim())
-      .filter(Boolean)
-      .concat(["localhost", "127.0.0.1"]),
+    allowedHosts: Array.from(
+      new Set(
+        [
+          process.env.__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS ?? "",
+          process.env.REPLIT_DEV_DOMAIN ?? "",
+          process.env.REPLIT_DOMAINS ?? "",
+        ]
+          .join(",")
+          .split(",")
+          .map((host) => host.trim())
+          .filter(Boolean)
+          .concat(["localhost", "127.0.0.1"]),
+      ),
+    ),
 
     fs: {
       strict: false,
