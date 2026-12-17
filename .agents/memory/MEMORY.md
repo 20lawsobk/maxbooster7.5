@@ -168,9 +168,7 @@
 - [Fsync-aware BullMQ lock tests](bullmq-fsync-lock-testing.md) — use realistic lease windows and assert actual renewal/reclaim behavior over real AOF-backed PDIM.
 - [Admin awareness flywheel](admin-awareness-flywheel.md) — use valid snapshots as optional context; keep generation live and retire external awareness only on authoritative corpus evidence.
 - [MaxCore URL guard and Replit hosts](maxcore-ssrf-reserved-dev-host.md) — Replit `.dev` and `.app` URLs may resolve to reserved IPs inside MaxCore; never weaken URL SSRF guards.
-- [Conflicting PDIM AOF sequences](local-pdim-aof-conflicting-sequences.md) — different mutations at one sequence are ambiguous; never dedupe or renumber without authoritative recovery evidence.
 - [Payment test isolation](payment-test-isolation.md) — test keys do not isolate webhook/database effects; confirmed cards can precede provider accounting readiness.
-- [App workflow database side effects](app-workflow-database-side-effects.md) — startup seeds/syncs and preview web-vitals can write to the shared app database; avoid workflow/preview checks in no-write tasks.
 - [Dependency consumer compatibility](dependency-consumer-compatibility.md) — audit-clean global overrides can break startup; validate each real consumer and use patched compatible branches.
 - [Electron downloader migration](electron-download-transport-migration.md) — Fetch ignores the packager's Got timeout/proxy options; verify the real download consumer, not only its version.
 - [Certificate crypto boundary](certificate-crypto-boundary.md) — certificate automation must use native cryptography, not an unpatched crypto dependency hidden under a protocol client.
@@ -196,3 +194,4 @@
 - [Local Act runner parity](local-act-runner-parity.md) — keep tests unprivileged and unchanged while supplying the missing sudo, media, browser, and nested-dependency environment.
 - [Linear build/start scripts](linear-build-start-scripts.md) — Publishing is two linear scripts; sourceable-main test idiom, main()-wrapped start.sh, and why the SIGTERM cause is still unproven.
 - [August vs current publish scripts](august-vs-current-deploy-scripts.md) — how to recover August files via GitHub API, stub-before-slow-exec fix, and the unported app_capsule/background-restore candidates.
+- [Mock Reserved VM harness](mock-reserved-vm-harness.md) — namespace-based local VM for deploy/ scripts; mount-order and stray-process traps, and a mock pass is not publish evidence.

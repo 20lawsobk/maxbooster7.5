@@ -218,3 +218,7 @@ services/
 services/**
 # .node_bin is the bootstrap executable: it must remain outside capsules
 # and be included in the deployment image.
+
+# Mock Reserved VM harness output (deploy/mock-vm.sh); several GB, never part of an image
+.mock-vm/
+generated-artifacts/

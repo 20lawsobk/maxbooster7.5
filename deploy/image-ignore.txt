@@ -1,0 +1,14 @@
+# Paths the mock leaves out of the image (prefix match from the repository root).
+# These are dev-only data, reports and archives, several GiB in total, that the
+# build and the app do not read. They stand in for Replit's own source
+# filtering, whose rules are not known. The existing .dockerignore is not used:
+# it also removes shared/, which the compile step needs.
+reports/
+hardware/
+archive-capsules/
+artifacts/
+docs/
+attached_assets/
+.agents/
+.local/
+.pdim-scratch-

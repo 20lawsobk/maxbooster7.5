@@ -1,0 +1,12 @@
+# Files that must exist (and be non-empty) after deploy/build.sh and before
+# deploy/start.sh. One path per line, relative to the repository root.
+# deploy/check-artifacts.sh is the only reader.
+dist/cluster.mjs
+dist/index.mjs
+dist/dns-api.mjs
+dist/dns-node.mjs
+dist/retained-pdim-recovery-worker.mjs
+dist/public/index.html
+external/maxcore/artifacts/api-server/dist/index.mjs
+python_runtime/bin/python3
+shared/social-platform-optimization.json
