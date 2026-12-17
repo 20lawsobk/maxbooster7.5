@@ -9,7 +9,7 @@ requiredFiles = [".replit", "replit.nix"]
 build = ["npm", "run", "deployment:build"]
 run = ["npm", "run", "deployment:start"]
 ignorePorts = false
-deploymentTarget = "gce"
+deploymentTarget = "vm"
 
 [env]
 NODE_ENV = "development"
