@@ -3,20 +3,21 @@ name: Publishing build authorization
 description: Runtime deployment indicators cannot authorize the publishing build.
 ---
 
-The user explicitly chose to activate the unmodified historical deployment
-script set for the current app while retaining the newer versions for switch-back.
-Do not automatically reintroduce the newer publishing architecture as a repair.
+The user selected `deploy/build.sh` and `deploy/start.sh` as the current
+Replit deployment entrypoints. The root `build.sh` and `start.sh` remain
+available as a legacy capsule flow but are no longer active in `.replit`.
+Changing deployment configuration does not itself publish the app.
 
-**Why:** The user requested testing the historical scripts against today's
-Max Booster and then explicitly requested making those scripts active, accepting
-that they could ask to switch back.
+**Why:** After developing and testing a simpler Reserved VM mock, the user asked
+to finish the new build and start scripts.
 
-**How to apply:** Preserve that baseline until the user requests changes. Never
-invoke its destructive build in the working checkout. Activation is not proof
-that the historical environment was reconstructed or that publishing succeeded.
+**How to apply:** Keep `.replit` pointed at the `deploy/` entrypoints unless the
+user asks to switch. Never treat a local mock or config change as proof of a
+successful publish; do not publish without separate authorization.
 
-The remaining guidance applies to the preserved newer build implementation:
-use explicit disposable-copy consent, not runtime platform variables.
+The remaining notes apply to the retained root capsule pipeline and its
+recovery/cleanup behavior, not to the new `deploy/` scripts unless explicitly
+relevant.
 
 **Why:** Publishing failed before npm because neither runtime deployment
 indicator was available. Changing just the CLI guard would leave cleanup and
@@ -60,7 +61,7 @@ failure despite passing helper tests.
 Verify each real entrypoint against its current role and preserve
 rejection-before-mutation tests.
 
-The user clarified that “original successful start and build scripts” means
+Historically, the user clarified that “original successful start and build scripts” means
 the shell scripts from the August 26, 2026 publishing checkpoint.
 After restoring that baseline, the user explicitly authorized connecting the
 newer deployment compression and added “Both,” including adaptive compression.
@@ -81,9 +82,9 @@ Preserve removal of successfully packed directories from the shipped image
 and restoration of required runtimes at startup; the user explicitly reiterated
 that this image-size reduction is part of the original design.
 
-Keep ordinary npm compile/start verification separate from publishing's
-destructive packing/restoration lifecycle. Reuse the existing production
-application handoff rather than omitting its sidecars.
+Keep ordinary npm compile/start verification separate from the legacy root
+pipeline's destructive packing/restoration lifecycle. Reuse the existing
+production application handoff rather than omitting its sidecars.
 **Why:** The ordinary compiler did not produce the publishing executive, while
 its dependency synchronization unnecessarily fetched tools on every build.
 **How to apply:** Validate unpacked installations locally; reserve pack/remove/

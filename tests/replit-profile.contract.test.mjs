@@ -31,7 +31,9 @@ test("Replit configuration and template contain no inline credentials", () => {
   const actual = parseProfile(file(".replit"));
   const expected = parseProfile(template);
   for (const key of ["entrypoint", "modules", "run", "gitHubImport"]) {
-    assert.deepEqual(actual[key], expected[key], `Runtime profile mismatch: ${key}`);
+    const actualValue = key === "modules" ? [...actual[key]].sort() : actual[key];
+    const expectedValue = key === "modules" ? [...expected[key]].sort() : expected[key];
+    assert.deepEqual(actualValue, expectedValue, `Runtime profile mismatch: ${key}`);
   }
   const { deploymentTarget: _deploymentTarget, ...actualDeployment } = actual.deployment;
   assert.deepEqual(actualDeployment, expected.deployment, "Deployment command contract mismatch");
@@ -79,7 +81,7 @@ test("Nix profile retains the lightweight required system dependencies", () => {
 test("Node 24 is used by the project and portable runtime", () => {
   assert.equal(file(".nvmrc").trim(), "24");
   assert.equal(file(".node-version").trim(), "24");
-  assert.deepEqual(parseProfile(file(".replit")).modules, ["web", "nodejs-24", "python-3.12"]);
+  assert.deepEqual(parseProfile(file(".replit")).modules.slice().sort(), ["nodejs-24", "python-3.12", "web"]);
   assert.equal(pkg.packageManager, "npm@11.19.1");
   assert.equal(pkg.engines.node, ">=24.0.0");
   assert.match(file("script/lib/portableNodePolicy.mjs"), /PORTABLE_NODE_VERSION = "24\.22\.1"/);

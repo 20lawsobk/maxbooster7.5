@@ -21,7 +21,8 @@ test('Replit configuration parses as TOML and preserves the production entrypoin
   const publicMappings = config.ports.filter(port => port.externalPort !== undefined);
   assert.deepEqual(publicMappings, [{ localPort: 5000, externalPort: 80 }]);
   for (const port of config.ports.filter(port => port.externalPort === undefined)) {
-    assert.equal(port.exposeLocalhost, false, `Internal port ${port.localPort} must remain private`);
+    // Replit forwards localhost only when exposeLocalhost is explicitly true.
+    assert.notEqual(port.exposeLocalhost, true, `Internal port ${port.localPort} must remain private`);
   }
   assert.ok(!config.ports.some(port => port.localPort === 53),
     'development must use the configured unprivileged DNS listener instead of port 53');

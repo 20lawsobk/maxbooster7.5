@@ -21,26 +21,22 @@ build and the explicit `npm run build:full` path, not repeated on every process
 restart. This report covers operational startup prerequisites; it is not a
 whole-product production certification.
 
-The existing production handoff preserves Python activation, the Rust sidecar,
-diffusion gateway, port validation and cluster startup, with
-`NODE_ENV=production`. It does not launch Vite, restore deployment capsules,
-or execute the deployment packer. Configured Replit Publishing remains the
-separate root `npm run deployment:build` / `npm run deployment:start` capsule
-flow;
-that path is not redirected through the unpacked `npm run prod` launcher.
+The `npm run prod` production handoff preserves Python activation, the Rust
+sidecar, diffusion gateway, port validation and cluster startup, with
+`NODE_ENV=production`. It does not launch Vite, restore deployment capsules, or
+execute the deployment packer. Replit Publishing instead uses the separate
+`bash deploy/build.sh` / `bash deploy/start.sh` scripts configured in `.replit`.
+The root `npm run deployment:build` / `npm run deployment:start` aliases still
+invoke the retained capsule flow, but are no longer the configured entrypoints.
 
 Run these commands from a checkout with installed dependencies and provisioned
 runtime services. They are not a standalone `dist`-only installation format.
 Python/MaxCore resources, the Rust sidecar, database, session configuration and
 provider credentials remain operational prerequisites.
 
-The configured Replit preview workflow uses `npm run dev`. Publishing runs
-The current `.replit` configuration uses `bash deploy/build.sh` and
-`bash deploy/start.sh`. The root `npm run deployment:build` and
-`npm run deployment:start` aliases retain
-the guarded compression, capsule packaging/restoration and deployment
-supervision flow. Replit executes publishing build and run as separate phases.
-Do not run the destructive packing flow in the working checkout.
+The configured Replit preview workflow uses `npm run dev`. Publishing runs the
+new build and start scripts as separate phases. Do not run the legacy
+destructive capsule-packing flow in the working checkout.
 
 ## Fresh workspace import sequence
 
