@@ -101,6 +101,8 @@ export function buildPlan() {
     buildTask("assets", ["dependencies"], 128),
 
     // Finish every source reader/preparation step before destructive packing.
+    // The capsule itself is built only when DEPLOY_APP_CAPSULE=1; otherwise the
+    // phase records an announced skip and this stays a preparation barrier.
     buildTask("app_capsule", [
       "dependencies",
       "strip",

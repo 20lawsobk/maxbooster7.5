@@ -26,11 +26,19 @@ FFmpeg resolver, compiled `.replit` cross-check, exec executive.
 consumed at app startup now (local supervised subsystems, required Python), so
 backgrounding races their consumers. See the PDIM restore readiness entry.
 
-**Open candidate (needs owner decision, changes what ships):** `app_capsule` has no
-runtime consumer (nothing reads `deploy-capsule/`), took about 220 s in the failed
-publish, reserves 8 GiB, and gates every packer. August ran it as an optional,
-non-fatal step. Making it optional or non-blocking was not done because the owner
-invested in its reuse design and the project rules forbid swallowing failures.
+**App capsule is opt-in (owner approved, to be tested by publishing):** `app_capsule`
+has no runtime consumer (nothing reads `deploy-capsule/`) and took about 220 s in a
+failed publish. August ran it as a non-fatal step; the project rules forbid swallowed
+failures, so the phase now builds only with `DEPLOY_APP_CAPSULE=1`, otherwise it
+prints an explicit skip and writes a `skipped` marker. Enabled-and-failing still fails;
+`prune` rejects a `skipped` marker when the capsule was requested; values other than
+0/1 are rejected (empty = unset). The plan graph is unchanged: the phase stays a
+preparation barrier. The owner said to revert if publishing does not improve.
+
+**Publishing runs phases sequentially** (`sequential-build.mjs`; docs/deployment-executive.md),
+not through the capacity-aware executive. Plan memory/io reservations and "overlap
+pack_python with the capsule" ideas therefore have no effect on Publishing; any phase
+removed from the path saves its full duration.
 
 **Why:** the owner asked what the last successful August publish did right that the
 current scripts do not. The cause of the build SIGTERM is still unproven; none of

@@ -17,8 +17,16 @@ and bounded commands remain in effect. A signal that terminates the Publishing
 process still terminates the build; the runner does not claim to resume a killed
 Publishing job.
 
+The `app_capsule` phase builds `deploy-capsule/` only when `DEPLOY_APP_CAPSULE=1`
+is set in the build environment. Nothing reads that output at runtime, so a
+normal Publishing build prints `App capsule SKIPPED` and records a `skipped`
+marker, which still keeps the phase as a preparation barrier. A requested
+capsule that fails fails the build, and `prune` rejects a `skipped` marker when
+the capsule was requested. Any value other than `0` or `1` is rejected; an empty
+value is treated as unset.
+
 The sequential order retains the required barriers: runtime/source preparation
-finishes before the app capsule is made; pruning follows that capsule; dependency
+finishes before the app capsule phase; pruning follows that phase; dependency
 and runtime capsules are packed before source removal; the app remainder is
 created after source packing; and finalization verifies every capsule, filenames,
 and deployment image size. All phases share a temporary state directory, removed

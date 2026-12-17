@@ -166,8 +166,33 @@ phase_python() {
   node script/lib/provisionPortablePython.mjs "$PWD"
 }
 
+# The deploy-capsule/ output has no runtime consumer: start.sh and the
+# application never read it, and the packers do not depend on its content, only
+# on this phase having finished reading the source tree. Publishing therefore
+# builds it only when DEPLOY_APP_CAPSULE=1. A skip is announced and recorded in
+# the phase marker; an enabled capsule that fails still fails the build.
+# Prints the marker content the app_capsule phase must leave behind.
+_app_capsule_expected_state() {
+  case "${DEPLOY_APP_CAPSULE:-0}" in
+    1) printf 'complete\n' ;;
+    0) printf 'skipped\n' ;;
+    *) fail "DEPLOY_APP_CAPSULE must be 0 or 1; received \"${DEPLOY_APP_CAPSULE}\"" ;;
+  esac
+}
+
 phase_app_capsule() {
   require_state_dir
+
+  local expected
+  expected=$(_app_capsule_expected_state)
+
+  if [[ $expected == skipped ]]; then
+    echo '==> App capsule SKIPPED: DEPLOY_APP_CAPSULE is not set to 1'
+    echo '    Nothing reads deploy-capsule/ at runtime; set DEPLOY_APP_CAPSULE=1 to build it.'
+    printf '%s\n' "$expected" > "$DEPLOY_STATE_DIR/app-capsule-ready"
+    return 0
+  fi
+
   require_file script/build-capsule.ts
 
   [[ -x node_modules/.bin/tsx ]] ||
@@ -176,7 +201,7 @@ phase_app_capsule() {
   local version="${REPLIT_DEPLOYMENT_ID:-$(date -u +%Y%m%d%H%M%S)}"
   node_modules/.bin/tsx script/build-capsule.ts "$version"
 
-  printf 'complete\n' > "$DEPLOY_STATE_DIR/app-capsule-ready"
+  printf '%s\n' "$expected" > "$DEPLOY_STATE_DIR/app-capsule-ready"
 }
 
 phase_packer() {
@@ -281,6 +306,12 @@ phase_prune() {
 
   # These markers belong to this execution, not a persistent cache.
   require_file "$DEPLOY_STATE_DIR/app-capsule-ready"
+  # A skipped marker must never satisfy a build that requested the capsule.
+  local capsule_expected capsule_actual
+  capsule_expected=$(_app_capsule_expected_state)
+  capsule_actual=$(<"$DEPLOY_STATE_DIR/app-capsule-ready")
+  [[ $capsule_actual == "$capsule_expected" ]] ||
+    fail "App capsule marker is \"$capsule_actual\"; expected \"$capsule_expected\""
   require_file "$DEPLOY_STATE_DIR/packer-ready"
   require_file dist/publish-capsules.mjs
 
