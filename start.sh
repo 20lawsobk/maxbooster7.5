@@ -90,7 +90,35 @@ fi
 export PATH="$(dirname "$_NODE_BIN"):$PATH"
 echo "[start.sh] node: $_NODE_BIN ($("$_NODE_BIN" --version))"
 
-# Resolve the Nix-managed media tools before launching the supervisor. This
+# ── 1a. Validate and export the runtime port contract ─────────────────────────
+# This must happen before the liveness stub or any sidecar starts. A duplicate
+# assignment is a configuration failure, never something to "work around" by
+# letting one process silently take another service's socket.
+source "$_SCRIPT_DIR/dist/deployment/port-contract.sh"
+
+# ── 1b. Boot-time liveness stub ───────────────────────────────────────────────
+# Binds the real port immediately (before node_modules even exists) so the
+# platform's health check against "/" gets a 200 from second one, instead of
+# "connection refused" / a crash-restart loop, while capsule restore + venv +
+# sidecars finish below. Pure Node core-module script — needs zero deps.
+_STUB_PID=""
+if [ -f "$_SCRIPT_DIR/dist/deployment/boot-stub-server.mjs" ]; then
+  PORT="${PORT:-5000}" "$_NODE_BIN" "$_SCRIPT_DIR/dist/deployment/boot-stub-server.mjs" &
+  _STUB_PID=$!
+  echo "[start.sh] boot-stub liveness server started (pid $_STUB_PID) on port ${PORT:-5000}"
+else
+  echo "[start.sh] WARNING: scripts/boot-stub-server.mjs not found — health check will 500 until real server binds"
+fi
+
+# Until the executive takes over (exec), a FATAL exit below must not leave the
+# stub holding the public port. exec replaces this shell, so the trap does not
+# fire on the handoff and the stub keeps providing liveness.
+trap '[ -n "$_STUB_PID" ] && kill -TERM "$_STUB_PID" 2>/dev/null || true' EXIT
+
+# Resolve the Nix-managed media tools before launching the supervisor, but only
+# after the liveness stub above holds the port: executing ffmpeg for the first
+# time lazily loads it from the Nix store (11 s measured in the dev container),
+# and that time must not be spent with the public port unbound. This
 # exports the exact FFmpeg path expected by ffmpeg-static and Python callers.
 if [ ! -f "$_SCRIPT_DIR/dist/deployment/ffmpeg-path.sh" ]; then
   echo "[start.sh] FATAL: packaged FFmpeg resolver is missing" >&2
@@ -102,12 +130,6 @@ if ! resolve_ffmpeg; then
   exit 1
 fi
 echo "[start.sh] media tools: ffmpeg=$FFMPEG_BIN ffprobe=$FFPROBE_PATH"
-
-# ── 1a. Validate and export the runtime port contract ─────────────────────────
-# This must happen before the liveness stub or any sidecar starts. A duplicate
-# assignment is a configuration failure, never something to "work around" by
-# letting one process silently take another service's socket.
-source "$_SCRIPT_DIR/dist/deployment/port-contract.sh"
 
 # ── 1a-2. Cross-check against .replit's own [[ports]] table ──────────────────
 # Runs once node_modules is confirmed present (tsx is a production dependency);
@@ -122,20 +144,6 @@ if [ -f "$_SCRIPT_DIR/dist/deployment/check-port-contract.mjs" ]; then
 else
   echo "[start.sh] FATAL: compiled port-contract check missing" >&2
   exit 1
-fi
-
-# ── 1b. Boot-time liveness stub ───────────────────────────────────────────────
-# Binds the real port immediately (before node_modules even exists) so the
-# platform's health check against "/" gets a 200 from second one, instead of
-# "connection refused" / a crash-restart loop, while capsule restore + venv +
-# sidecars finish below. Pure Node core-module script — needs zero deps.
-_STUB_PID=""
-if [ -f "$_SCRIPT_DIR/dist/deployment/boot-stub-server.mjs" ]; then
-  PORT="${PORT:-5000}" "$_NODE_BIN" "$_SCRIPT_DIR/dist/deployment/boot-stub-server.mjs" &
-  _STUB_PID=$!
-  echo "[start.sh] boot-stub liveness server started (pid $_STUB_PID) on port ${PORT:-5000}"
-else
-  echo "[start.sh] WARNING: scripts/boot-stub-server.mjs not found — health check will 500 until real server binds"
 fi
 
 export DEPLOY_NODE_BIN="$_NODE_BIN" DEPLOY_BOOT_STUB_PID="$_STUB_PID"

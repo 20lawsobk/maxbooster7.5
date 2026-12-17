@@ -194,3 +194,4 @@
 - [MaxCore Python test invocation](maxcore-python-test-invocation.md) — unittest with PYTHONPATH=.:tests; pytest/httpx2 absent; live-server files need running MaxCore
 - [Rebase after merged origin history](rebase-after-merged-origin.md) — flattened rebases can replay pre-merge reversions; compare final tree with ORIG_HEAD and preserve merged state.
 - [Local Act runner parity](local-act-runner-parity.md) — keep tests unprivileged and unchanged while supplying the missing sudo, media, browser, and nested-dependency environment.
+- [August vs current publish scripts](august-vs-current-deploy-scripts.md) — how to recover August files via GitHub API, stub-before-slow-exec fix, and the unported app_capsule/background-restore candidates.
