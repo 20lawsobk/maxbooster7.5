@@ -93,7 +93,7 @@ test("deployment defers npm cache removal until after both build paths",()=>{
   const build=fs.readFileSync(path.resolve("build.sh"),"utf8");
   assert.doesNotMatch(build,/rm -rf \.cache\//);
   assert.match(build,/rm -rf node_modules\/\.vite node_modules\/\.cache/);
-  const dependencies=build.slice(build.indexOf("phase_dependencies()"),build.indexOf("phase_rust()"));
+  const dependencies=build.slice(build.indexOf("step_dependencies()"),build.indexOf("step_rust()"));
   assert.doesNotMatch(dependencies,/rm -rf node_modules\/\.vite/);
-  assert.match(build,/phase_prune\(\)[\s\S]*?_pdim_prune_nm/);
+  assert.match(build,/step_prune\(\)[\s\S]*?pruneRuntimeNodeModules\.mjs/);
 });

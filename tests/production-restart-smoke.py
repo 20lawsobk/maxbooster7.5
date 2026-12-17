@@ -18,7 +18,7 @@ results = []
 root = Path(sys.argv[1]).resolve()
 pg = Path(sys.argv[2]).resolve()
 asset_phase = subprocess.run(
-    ["bash", "build.sh", "--executive-task", "assets"],
+    ["bash", "build.sh", "--step", "assets"],
     cwd=root, text=True, capture_output=True, timeout=120, check=False,
 )
 dns_database_url = (

@@ -135,7 +135,7 @@ export function deploymentWorkerBudget(
 }
 
 /**
- * The executive's per-task assignment is advisory to child tools. If the
+ * A caller's per-task assignment is advisory to child tools. If the
  * child observes a lower quota than its parent, reduce worker fan-out instead
  * of turning a valid scheduled task into an avoidable build failure.
  */

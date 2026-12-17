@@ -6,7 +6,7 @@ import ignore from 'ignore';
 test('production container context admits only prepared portable payload',()=>{
   const rules=ignore().add(fs.readFileSync('Dockerfile.prod.dockerignore','utf8'));
   for(const file of ['.env','server/index.ts','node_modules/pg/index.js','.local/state/models/checkpoint.pt','.prepared-release/manifest.json'])assert.equal(rules.ignores(file),true,file);
-  for(const file of ['.prepared-release/payload/.node_bin/node','.prepared-release/payload/python_runtime.pdim','.prepared-release/payload/dist/deployment/executive.mjs'])assert.equal(rules.ignores(file),false,file);
+  for(const file of ['.prepared-release/payload/.node_bin/node','.prepared-release/payload/python_runtime.pdim','.prepared-release/payload/dist/deployment/restore-one.mjs'])assert.equal(rules.ignores(file),false,file);
 });
 
 test('production image executes verified payload as a non-root user',()=>{

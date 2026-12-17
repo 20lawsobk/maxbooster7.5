@@ -79,7 +79,7 @@ try {
   fs.unlinkSync(path.join(temp,'node_modules'));
   evidence.checkoutDependencyFallback=false;
   // Keep the existing TCP/TLS/UDP transport guard. Unlike the source-only
-  // fixture, the cold executive must launch its real local child runtimes.
+  // fixture, the cold start must launch its real local child runtimes.
   const guard=fs.readFileSync(path.join(root,'scripts/readiness-egress-guard.mjs'),'utf8').split('for (const method of [')[0]+'\nsyncBuiltinESMExports();\n';
   fs.mkdirSync(path.join(temp,'lib'));
   fs.copyFileSync(path.join(root,'scripts/lib/isolated-codec-process.mjs'),path.join(temp,'lib/isolated-codec-process.mjs'));
@@ -115,7 +115,7 @@ try {
     return evidence.readinessGate.accepted;
   },180000);
   evidence.modelState.capability=evidence.modelReadiness.status===200?'pass':'not_ready';
-  evidence.restored=Object.fromEntries(['node_modules','python_runtime','external/maxcore','external/pdim','dist/index.mjs','dist/deployment/executive.mjs','bin/boosterstate',registry].map(file=>[file,fs.existsSync(path.join(cold,file))]));
+  evidence.restored=Object.fromEntries(['node_modules','python_runtime','external/maxcore','external/pdim','dist/index.mjs','dist/deployment/restore-one.mjs','bin/boosterstate',registry].map(file=>[file,fs.existsSync(path.join(cold,file))]));
   if(Object.values(evidence.restored).some(value=>!value)) throw Error('A required packed runtime artifact was not restored');
   if(evidence.protectedApi.status!==401) throw Error('Anonymous protected API did not reject access');
   evidence.startup='pass'; evidence.productionReady=evidence.readiness.status===200;

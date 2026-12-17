@@ -94,7 +94,7 @@ function fixture(t) {
     spawnSync(process.execPath, [path.join(root,RECOVERY_HELPER_PATH), ...args],
       {cwd:root, env:{...env,...extra},encoding:"utf8",timeout:60000});
   // This retained compatibility helper is independently runnable, but is not
-  // the current Replit bootstrap/executive pipeline. Exercise the real helper
+  // the current Replit build.sh pipeline. Exercise the real helper
   // directly instead of passing removed options to the current build shell.
   const runLegacyPublishing = (extra = {}) => run(extra);
   return {root,state,calls,authorization,write,run,runLegacyPublishing,outsideInterpreter};
@@ -127,9 +127,13 @@ test("Replit uses npm aliases for the capsule build and capsule-aware start", ()
     "Publishing must retain the complete shell packaging pipeline around compilation",
   );
   assert.equal(scripts.deploy, undefined);
-  assert.match(fs.readFileSync("build.sh", "utf8"), /exec bash script\/deployment\/bootstrap\.sh/);
-  assert.match(fs.readFileSync("script/deployment/bootstrap.sh", "utf8"), /sequential-build\.mjs/);
-  assert.match(fs.readFileSync("start.sh", "utf8"), /dist\/deployment\/executive\.mjs/);
+  const buildShell = fs.readFileSync("build.sh", "utf8");
+  assert.match(buildShell, /source script\/deployment\/toolchain\.sh/);
+  assert.match(buildShell, /^\s+run_steps$/m);
+  assert.doesNotMatch(buildShell, /sequential-build|bootstrap\.sh|executive/);
+  const startShell = fs.readFileSync("start.sh", "utf8");
+  assert.match(startShell, /dist\/deployment\/restore-one\.mjs/);
+  assert.doesNotMatch(startShell, /executive/);
   assert.ok(fs.readFileSync("docs/publishing-build-authorization.md","utf8").includes(publishing.join(" ")));
 });
 

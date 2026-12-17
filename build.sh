@@ -1,20 +1,46 @@
 #!/usr/bin/env bash
-# Run only in the disposable publishing copy.
-# Sourced project helpers retain their existing shell contract.
+# Publishing build: one linear pass, top to bottom. Run it only in the
+# disposable publishing copy; after packing it deletes source, data and
+# dependencies from the tree.
+#
+#   bash build.sh                 full build
+#   bash build.sh --check         resolve and verify the toolchain, build nothing
+#   bash build.sh --step NAME     run one step in place (tests and diagnosis)
+#
+# Steps run in the order listed in STEPS. Each step runs in its own process
+# group, so a SIGTERM/SIGINT/SIGHUP to this script stops the running step and
+# everything it started before the publishing lock is released.
 set -Ee -o pipefail
-
-_build_error() {
-  local status="$1" line="$2"
-  trap - ERR
-  printf 'ERROR: build.sh task=%s line=%s exit=%s\n' \
-    "${BUILD_TASK:-bootstrap}" "$line" "$status" >&2
-  exit "$status"
-}
-trap '_build_error "$?" "$LINENO"' ERR
 
 BUILD_ROOT=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 readonly BUILD_ROOT
 cd -- "$BUILD_ROOT"
+
+STEPS=(
+  node          # portable Node for the runtime
+  cleanup       # purge disposable agent state
+  diffusion     # copy Python diffusion services
+  dependencies  # npm ci, compile, FFmpeg capability check
+  rust          # boosterstate sidecar
+  python        # portable Python runtime
+  packer        # capsule tooling and restore helpers
+  assets        # strict public-asset contract
+  app_capsule   # optional deploy-capsule/ (DEPLOY_APP_CAPSULE=1)
+  prune         # prod-only dependencies, security audits, strip
+  pack_node
+  pack_python
+  pack_maxcore
+  pack_pdim
+  source        # pack and remove the source tree
+  remainder     # pack everything else
+  finalize      # verify capsules, filenames, image size
+)
+
+CURRENT_STEP=startup
+STEP_PID=''
+# Owned temporary directory outside the payload; removed on exit. Global
+# because the EXIT trap runs after build_all has returned.
+tools=''
 
 fail() {
   printf 'ERROR: %s\n' "$*" >&2
@@ -26,23 +52,31 @@ require_file() {
 }
 
 require_state_dir() {
-  [[ -n ${DEPLOY_STATE_DIR:-} &&
-     -d $DEPLOY_STATE_DIR &&
-     -w $DEPLOY_STATE_DIR ]] ||
-    fail 'DEPLOY_STATE_DIR must be an existing writable directory supplied by the executive'
+  [[ -n ${DEPLOY_STATE_DIR:-} && -d $DEPLOY_STATE_DIR && -w $DEPLOY_STATE_DIR ]] ||
+    fail 'DEPLOY_STATE_DIR must be an existing writable directory'
 }
 
-phase_cleanup() {
-  echo '==> Purging disposable agent state'
-  bash script/parallel-build-cleanup.sh "$PWD"
+on_error() {
+  local status="$1" line="$2"
+  trap - ERR
+  printf 'ERROR: build.sh step=%s line=%s exit=%s\n' "$CURRENT_STEP" "$line" "$status" >&2
+  exit "$status"
 }
+trap 'on_error "$?" "$LINENO"' ERR
 
-phase_node() {
+# ── Steps ────────────────────────────────────────────────────────────────────
+
+step_node() {
   bash script/deployment/provision-node.sh
   echo "==> Build environment: node $(node --version), npm $(npm --version)"
 }
 
-phase_diffusion() {
+step_cleanup() {
+  echo '==> Purging disposable agent state'
+  bash script/parallel-build-cleanup.sh "$PWD"
+}
+
+step_diffusion() {
   [[ -d server/services/diffusion ]] ||
     fail 'server/services/diffusion/ is required for production Python services'
 
@@ -50,37 +84,37 @@ phase_diffusion() {
     server/services/diffusion services/diffusion
 }
 
-phase_dependencies() {
+step_dependencies() {
   require_state_dir
 
   local frontend=dist/public/index.html
   local server=dist/index.mjs
   local cluster=dist/cluster.mjs
-  local artifact
+  local artifact fast_path
 
   source script/deployment/ffmpeg-path.sh
   if ! resolve_ffmpeg || ! verify_ffmpeg_capabilities; then
     fail 'Configured FFmpeg lacks required production capabilities'
   fi
 
-  # Both paths retain tools until capsule preparation finishes.
+  # Both paths keep dev tools until capsule preparation finishes.
   if [[ ! -d client &&
         ! -d server &&
         -s "$frontend" &&
         -s "$server" &&
         -s "$cluster" ]]; then
-    echo '==> Installing locked dependencies for artifact inputs'
+    echo '==> Installing locked dependencies for prebuilt artifacts'
     npm ci --include=dev --no-audit --no-fund
     bash script/sync-subsystem-dependencies.sh
-    FAST_PATH=1
+    fast_path=1
   else
     [[ -d client && -d server ]] ||
       fail 'Compilation requires both client/ and server/'
 
-    FAST_PATH=0
     echo '==> Installing locked dependencies and compiling current source'
     npm ci --include=dev --no-audit --no-fund
     PUBLISH_SHELL_PACKS_CAPSULES=1 npm run build
+    fast_path=0
   fi
 
   for artifact in "$frontend" "$server" "$cluster"; do
@@ -89,35 +123,103 @@ phase_dependencies() {
 
   mkdir -p dist/deployment
   cp script/deployment/ffmpeg-path.sh dist/deployment/ffmpeg-path.sh
-  printf '%s\n' "$FAST_PATH" > "$DEPLOY_STATE_DIR/build-path"
-
-  echo '==> Build tools retained until capsule preparation finishes'
+  printf '%s\n' "$fast_path" > "$DEPLOY_STATE_DIR/build-path"
 }
 
-phase_rust() {
+step_rust() {
   echo '==> Compiling Rust sidecar'
-  local assigned_cpu="${DEPLOY_TASK_CPU:-}"
+  local cpus
+  cpus=$(node --input-type=module -e \
+    'import {deploymentTaskWorkerBudget} from "./script/deployment/capacity.mjs"; console.log(deploymentTaskWorkerBudget(process.env.DEPLOY_TASK_CPU || undefined));')
 
-  if [[ -z "$assigned_cpu" ]]; then
-    assigned_cpu=$(node --input-type=module -e \
-      'import {deploymentTaskWorkerBudget} from "./script/deployment/capacity.mjs"; console.log(deploymentTaskWorkerBudget());')
-  else
-    assigned_cpu=$(DEPLOY_TASK_CPU="$assigned_cpu" node --input-type=module -e \
-      'import {deploymentTaskWorkerBudget} from "./script/deployment/capacity.mjs"; console.log(deploymentTaskWorkerBudget(process.env.DEPLOY_TASK_CPU));')
-  fi
-
-  CARGO_BUILD_JOBS="$assigned_cpu" \
-  GOMAXPROCS="$assigned_cpu" \
-    bash scripts/build-boosterstate.sh
+  CARGO_BUILD_JOBS="$cpus" GOMAXPROCS="$cpus" bash scripts/build-boosterstate.sh
   rm -rf boosterstate/target/
 }
 
-# Preserve the existing task name while deferring actual stripping.
-phase_strip() {
-  echo '==> Runtime stripping deferred until production finalization'
+step_python() {
+  node script/lib/provisionPortablePython.mjs "$PWD"
 }
 
-_strip_runtime_modules() {
+step_packer() {
+  command -v zstd >/dev/null || fail 'zstd is required for publishing'
+
+  echo '==> Preparing deployment capsule tooling'
+  node_modules/.bin/esbuild script/publish-capsules.ts \
+    --bundle \
+    --platform=node \
+    --target=node22 \
+    --format=esm \
+    --outfile=dist/publish-capsules.mjs
+
+  echo "   Capsule format: $(node dist/publish-capsules.mjs format)"
+
+  # Everything start.sh and the verify step need once source is packed away.
+  mkdir -p dist/deployment
+  cp script/deployment/capacity.mjs \
+     script/deployment/restore-one.mjs \
+     script/deployment/image-size-gate.sh \
+     scripts/deployment/ports.replit \
+     script/lib/verify-utf8-root.py \
+     scripts/port-contract.sh \
+     scripts/boot-stub-server.mjs \
+     dist/deployment/
+
+  if [[ -f runtime-data.manifest.json ]]; then
+    cp runtime-data.manifest.json dist/deployment/runtime-data-backup.json
+
+    node_modules/.bin/esbuild scripts/restore-runtime-data.mjs \
+      --bundle \
+      --packages=external \
+      --platform=node \
+      --target=node22 \
+      --format=esm \
+      --outfile=dist/deployment/restore-runtime-data.mjs
+
+    node dist/deployment/restore-runtime-data.mjs --verify-backup
+    printf 'required\n' > dist/deployment/runtime-data-required
+
+    # Remove only after authenticated backup verification.
+    rm -rf data uploads
+  fi
+
+  node_modules/.bin/esbuild scripts/check-port-contract.ts \
+    --bundle \
+    --platform=node \
+    --format=esm \
+    --outfile=dist/deployment/check-port-contract.mjs
+}
+
+step_assets() {
+  echo '==> Finalizing public assets under the strict build contract'
+  node script/deployment/finalize-public-assets.mjs
+}
+
+# deploy-capsule/ has no runtime consumer: start.sh and the application never
+# read it. Publishing builds it only when DEPLOY_APP_CAPSULE=1; otherwise the
+# skip is announced. A requested capsule that fails still fails the build.
+app_capsule_enabled() {
+  case "${DEPLOY_APP_CAPSULE:-0}" in
+    1) return 0 ;;
+    0) return 1 ;;
+    *) fail "DEPLOY_APP_CAPSULE must be 0 or 1; received \"${DEPLOY_APP_CAPSULE}\"" ;;
+  esac
+}
+
+step_app_capsule() {
+  if ! app_capsule_enabled; then
+    echo '==> App capsule SKIPPED: DEPLOY_APP_CAPSULE is not set to 1'
+    echo '    Nothing reads deploy-capsule/ at runtime; set DEPLOY_APP_CAPSULE=1 to build it.'
+    return 0
+  fi
+
+  require_file script/build-capsule.ts
+  [[ -x node_modules/.bin/tsx ]] || fail 'tsx is required for app capsule preparation'
+
+  node_modules/.bin/tsx script/build-capsule.ts \
+    "${REPLIT_DEPLOYMENT_ID:-$(date -u +%Y%m%d%H%M%S)}"
+}
+
+strip_runtime_modules() {
   echo '==> Stripping runtime dependencies'
 
   rm -rf \
@@ -142,8 +244,7 @@ _strip_runtime_modules() {
   fi
 
   local pkg
-  for pkg in \
-    tfjs-core tfjs-layers tfjs-converter tfjs-backend-cpu tfjs-data; do
+  for pkg in tfjs-core tfjs-layers tfjs-converter tfjs-backend-cpu tfjs-data; do
     if [[ -d "node_modules/@tensorflow/${pkg}/dist" ]]; then
       find "node_modules/@tensorflow/${pkg}/dist" -type f \
         \( -name '*.umd.js' -o -name '*.fesm.js' \
@@ -162,157 +263,8 @@ _strip_runtime_modules() {
     node_modules/@sentry-internal/feedback
 }
 
-phase_python() {
-  node script/lib/provisionPortablePython.mjs "$PWD"
-}
-
-# The deploy-capsule/ output has no runtime consumer: start.sh and the
-# application never read it, and the packers do not depend on its content, only
-# on this phase having finished reading the source tree. Publishing therefore
-# builds it only when DEPLOY_APP_CAPSULE=1. A skip is announced and recorded in
-# the phase marker; an enabled capsule that fails still fails the build.
-# Prints the marker content the app_capsule phase must leave behind.
-_app_capsule_expected_state() {
-  case "${DEPLOY_APP_CAPSULE:-0}" in
-    1) printf 'complete\n' ;;
-    0) printf 'skipped\n' ;;
-    *) fail "DEPLOY_APP_CAPSULE must be 0 or 1; received \"${DEPLOY_APP_CAPSULE}\"" ;;
-  esac
-}
-
-phase_app_capsule() {
+step_prune() {
   require_state_dir
-
-  local expected
-  expected=$(_app_capsule_expected_state)
-
-  if [[ $expected == skipped ]]; then
-    echo '==> App capsule SKIPPED: DEPLOY_APP_CAPSULE is not set to 1'
-    echo '    Nothing reads deploy-capsule/ at runtime; set DEPLOY_APP_CAPSULE=1 to build it.'
-    printf '%s\n' "$expected" > "$DEPLOY_STATE_DIR/app-capsule-ready"
-    return 0
-  fi
-
-  require_file script/build-capsule.ts
-
-  [[ -x node_modules/.bin/tsx ]] ||
-    fail 'tsx is required for app capsule preparation'
-
-  local version="${REPLIT_DEPLOYMENT_ID:-$(date -u +%Y%m%d%H%M%S)}"
-  node_modules/.bin/tsx script/build-capsule.ts "$version"
-
-  printf '%s\n' "$expected" > "$DEPLOY_STATE_DIR/app-capsule-ready"
-}
-
-phase_packer() {
-  require_state_dir
-
-  command -v zstd >/dev/null ||
-    fail 'zstd is required for publishing'
-
-  echo '==> Preparing deployment capsule tooling'
-
-  node_modules/.bin/esbuild script/publish-capsules.ts \
-    --bundle \
-    --platform=node \
-    --target=node22 \
-    --format=esm \
-    --outfile=dist/publish-capsules.mjs
-
-  local format
-  format=$(node dist/publish-capsules.mjs format)
-  echo "   Capsule format: $format"
-
-  mkdir -p dist/deployment
-  cp script/deployment/*.mjs dist/deployment/
-  cp script/deployment/image-size-gate.sh dist/deployment/
-  cp scripts/deployment/ports.replit dist/deployment/ports.replit
-  cp script/lib/verify-utf8-root.py dist/deployment/
-  cp scripts/port-contract.sh scripts/boot-stub-server.mjs dist/deployment/
-
-  if [[ -f runtime-data.manifest.json ]]; then
-    cp runtime-data.manifest.json \
-      dist/deployment/runtime-data-backup.json
-
-    node_modules/.bin/esbuild scripts/restore-runtime-data.mjs \
-      --bundle \
-      --packages=external \
-      --platform=node \
-      --target=node22 \
-      --format=esm \
-      --outfile=dist/deployment/restore-runtime-data.mjs
-
-    node dist/deployment/restore-runtime-data.mjs --verify-backup
-    printf 'required\n' > dist/deployment/runtime-data-required
-
-    # Remove only after authenticated backup verification.
-    rm -rf data uploads
-  fi
-
-  node_modules/.bin/esbuild scripts/check-port-contract.ts \
-    --bundle \
-    --platform=node \
-    --format=esm \
-    --outfile=dist/deployment/check-port-contract.mjs
-
-  printf 'complete\n' > "$DEPLOY_STATE_DIR/packer-ready"
-}
-
-_pdim_tar_create() {
-  local out="$1"
-  shift
-  node dist/publish-capsules.mjs paths "$out" "$@"
-}
-
-_pdim_prune_nm() {
-  rm -rf node_modules/.vite node_modules/.cache
-  node script/lib/pruneRuntimeNodeModules.mjs "$PWD"
-}
-
-_pdim_pack() {
-  local dir="$1" capsule="$2" label="$3"
-  echo "==> Packing $label"
-  node dist/publish-capsules.mjs directory "$capsule" "$dir"
-}
-
-_pack_directory_capsule() {
-  local dir="$1" capsule="$2" label="$3"
-  require_state_dir
-  [[ -d "$dir" ]] || fail "Required capsule input directory missing: $dir"
-
-  _pdim_pack "$dir" "$capsule" "$label"
-  require_file "$capsule"
-  require_file "${capsule%.pdim}.manifest.json"
-}
-
-phase_pack_node() {
-  _pack_directory_capsule node_modules node_modules.pdim "Node dependencies"
-}
-
-phase_pack_python() {
-  _pack_directory_capsule python_runtime python_runtime.pdim "Python runtime"
-}
-
-phase_pack_maxcore() {
-  _pack_directory_capsule external/maxcore external_maxcore.pdim "MaxCore"
-}
-
-phase_pack_pdim() {
-  _pack_directory_capsule external/pdim external_pdim.pdim "Pocket Dimension"
-}
-
-phase_prune() {
-  require_state_dir
-
-  # These markers belong to this execution, not a persistent cache.
-  require_file "$DEPLOY_STATE_DIR/app-capsule-ready"
-  # A skipped marker must never satisfy a build that requested the capsule.
-  local capsule_expected capsule_actual
-  capsule_expected=$(_app_capsule_expected_state)
-  capsule_actual=$(<"$DEPLOY_STATE_DIR/app-capsule-ready")
-  [[ $capsule_actual == "$capsule_expected" ]] ||
-    fail "App capsule marker is \"$capsule_actual\"; expected \"$capsule_expected\""
-  require_file "$DEPLOY_STATE_DIR/packer-ready"
   require_file dist/publish-capsules.mjs
 
   echo '==> Finalizing production dependencies'
@@ -320,20 +272,35 @@ phase_prune() {
   npm run security:audit
   npm run verify:dependency-security
 
-  # Remove only dependency-owned caches/package metadata, after compilation and
-  # security checks but before the Node dependency capsule is created.
-  _pdim_prune_nm
+  # Dependency-owned caches and metadata go after the audits and before the
+  # node_modules capsule is created.
+  rm -rf node_modules/.vite node_modules/.cache
+  node script/lib/pruneRuntimeNodeModules.mjs "$PWD"
+  strip_runtime_modules
 
-  # Preserve the original audit-before-stripping contract.
-  _strip_runtime_modules
-
-  if [ -f shared/social-platform-optimization.json ]; then
+  # The source step removes shared/; this file is restored afterwards.
+  if [[ -f shared/social-platform-optimization.json ]]; then
     cp shared/social-platform-optimization.json \
       "$DEPLOY_STATE_DIR/social-platform-optimization.json"
   fi
 }
 
-phase_source() {
+pack_directory_capsule() {
+  local dir="$1" capsule="$2" label="$3"
+  [[ -d "$dir" ]] || fail "Required capsule input directory missing: $dir"
+
+  echo "==> Packing $label"
+  node dist/publish-capsules.mjs directory "$capsule" "$dir"
+  require_file "$capsule"
+  require_file "${capsule%.pdim}.manifest.json"
+}
+
+step_pack_node()    { pack_directory_capsule node_modules node_modules.pdim "Node dependencies"; }
+step_pack_python()  { pack_directory_capsule python_runtime python_runtime.pdim "Python runtime"; }
+step_pack_maxcore() { pack_directory_capsule external/maxcore external_maxcore.pdim "MaxCore"; }
+step_pack_pdim()    { pack_directory_capsule external/pdim external_pdim.pdim "Pocket Dimension"; }
+
+step_source() {
   require_state_dir
 
   local -a source_paths=()
@@ -342,41 +309,27 @@ phase_source() {
   for path in \
     client server shared src script scripts electron \
     attached_assets docs migrations boosterstate; do
-    if [[ -d "$path" ]]; then
-      source_paths+=("$path")
-    fi
+    if [[ -d "$path" ]]; then source_paths+=("$path"); fi
   done
 
   for path in \
-    capacitor.config.ts \
-    vite.config.ts \
-    tailwind.config.ts \
-    postcss.config.js \
-    drizzle.config.ts \
-    tsconfig.json \
-    tsconfig.app.json \
-    tsconfig.node.json \
-    components.json \
-    electron-builder.yml \
-    design_guidelines.md; do
-    if [[ -f "$path" ]]; then
-      source_paths+=("$path")
-    fi
+    capacitor.config.ts vite.config.ts tailwind.config.ts postcss.config.js \
+    drizzle.config.ts tsconfig.json tsconfig.app.json tsconfig.node.json \
+    components.json electron-builder.yml design_guidelines.md; do
+    if [[ -f "$path" ]]; then source_paths+=("$path"); fi
   done
 
-  (( ${#source_paths[@]} > 0 )) ||
-    fail 'No source inputs found for source capsule'
+  (( ${#source_paths[@]} > 0 )) || fail 'No source inputs found for source capsule'
 
-  echo "==> Packing source tree: source.pdim"
-  _pdim_tar_create source.pdim "${source_paths[@]}" \
+  echo '==> Packing source tree: source.pdim'
+  node dist/publish-capsules.mjs paths source.pdim "${source_paths[@]}" \
     '--exclude=server/services/diffusion/**/advanced_memory' \
     '--exclude=server/services/diffusion/**/__pycache__' \
     '--exclude=server/services/diffusion/**/*.npz'
 
   require_file source.pdim
   require_file source.manifest.json
-  node script/lib/finalize-source-manifest.mjs \
-    source.pdim source.manifest.json
+  node script/lib/finalize-source-manifest.mjs source.pdim source.manifest.json
 
   # Source and user data are removed only after archive/manifest validation.
   rm -rf -- "${source_paths[@]}"
@@ -390,127 +343,21 @@ phase_source() {
   echo '   Verified source capsule; removed archived source inputs.'
 }
 
-phase_remainder() {
-  if [ ! -s shared/social-platform-optimization.json ]; then
+step_remainder() {
+  [[ -s shared/social-platform-optimization.json ]] ||
     fail 'Required runtime social-awareness registry missing before capsule pack'
-  fi
 
-  echo "==> Packing application remainder for verified startup restoration..."
+  echo '==> Packing application remainder for verified startup restoration'
   node dist/publish-capsules.mjs remainder app_remainder.pdim
 
-  for _capsule in \
-    app_remainder \
-    node_modules \
-    python_runtime \
-    external_maxcore \
-    external_pdim; do
-    if [ ! -s "${_capsule}.pdim" ] ||
-       [ ! -s "${_capsule}.manifest.json" ]; then
-      fail "Required startup capsule or manifest missing: ${_capsule}"
-    fi
+  local capsule
+  for capsule in app_remainder node_modules python_runtime external_maxcore external_pdim; do
+    [[ -s "${capsule}.pdim" && -s "${capsule}.manifest.json" ]] ||
+      fail "Required startup capsule or manifest missing: ${capsule}"
   done
 }
 
-phase_assets() {
-  echo "==> Finalizing public assets under the strict build contract..."
-
-  node --input-type=module <<'NODE'
-import fs from "node:fs";
-import path from "node:path";
-import {
-  finalizeBuildContractAfterPublicVariantRemoval,
-  validateBuild,
-} from "./scripts/start-production.mjs";
-
-const root = process.cwd();
-const contractPath = path.join(root, "dist/build-complete.json");
-const original = JSON.parse(fs.readFileSync(contractPath, "utf8"));
-
-if (
-  !original.inputs ||
-  typeof original.inputs !== "object" ||
-  Array.isArray(original.inputs)
-) {
-  throw new Error("Build contract is missing its source-input hashes");
-}
-
-// Verify the original artifacts before changing compressed variants.
-validateBuild(root);
-
-let removed = 0;
-let removedBytes = 0;
-let sourceAssetCount = 0;
-const removedPaths = [];
-
-function removeCompressedVariants(directory) {
-  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-    const file = path.join(directory, entry.name);
-
-    if (entry.isDirectory()) {
-      removeCompressedVariants(file);
-    } else if (entry.isFile() && /\.(?:br|gz)$/i.test(entry.name)) {
-      const relative = path.relative(root, file).split(path.sep).join("/");
-
-      if (!Object.hasOwn(original.files, relative)) {
-        throw new Error(
-          `Refusing to remove unmanifested compressed public asset: ${relative}`
-        );
-      }
-
-      removedBytes += fs.statSync(file).size;
-      fs.unlinkSync(file);
-      removedPaths.push(relative);
-      removed++;
-    } else if (!entry.isFile()) {
-      throw new Error(
-        `Unsupported public build asset: ${path.relative(root, file)}`
-      );
-    }
-  }
-}
-
-const publicRoot = path.join(root, "dist/public");
-removeCompressedVariants(publicRoot);
-
-function countFinalAssets(directory) {
-  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-    const file = path.join(directory, entry.name);
-
-    if (entry.isDirectory()) {
-      countFinalAssets(file);
-    } else if (entry.isFile()) {
-      sourceAssetCount++;
-    }
-  }
-}
-
-countFinalAssets(publicRoot);
-
-// Retain validated hashes for untouched artifacts.
-// Production startup still rehashes final artifacts.
-const finalContract = finalizeBuildContractAfterPublicVariantRemoval(
-  root,
-  original,
-  removedPaths
-);
-
-if (
-  Object.keys(finalContract.files).some(
-    file => file.startsWith("dist/public/") && /\.(?:br|gz)$/i.test(file)
-  )
-) {
-  throw new Error("Final asset contract still contains removed compressed variants");
-}
-
-console.log(
-  `   Verified ${sourceAssetCount} final public assets; removed ${removed} ` +
-  `precompressed variants (${removedBytes} bytes); reused validated hashes ` +
-  `for unchanged files.`
-);
-NODE
-}
-
-phase_finalize() {
+step_finalize() {
   require_state_dir
 
   # Remove duplicate caches and paths excluded from the deployment payload.
@@ -518,61 +365,155 @@ phase_finalize() {
   rm -rf maxbooster7.5 .pythonlibs hardware reports .pdim-scratch-*
 
   require_file dist/pdim-restore.mjs
-  echo '==> Verifying deployment capsule manifests and checksums without restoring...'
+  echo '==> Verifying deployment capsule manifests and checksums without restoring'
   node dist/pdim-restore.mjs --verify
 
-  echo "==> Verifying UTF-8-safe filenames without deleting workspace data..."
+  echo '==> Verifying UTF-8-safe filenames without deleting workspace data'
   python3 dist/deployment/verify-utf8-root.py "$PWD"
 
-  FAST_PATH=$(cat "$DEPLOY_STATE_DIR/build-path")
   bash dist/deployment/image-size-gate.sh .
 
-  echo ""
-  echo "==> Build image size gate passed; exact byte count is reported above."
-
-  if [ "$FAST_PATH" = "1" ]; then
-    echo "   Path: FAST (npm ci --omit=dev, no Vite/esbuild compile)"
+  echo
+  echo '==> Build image size gate passed; exact byte count is reported above.'
+  if [[ "$(cat "$DEPLOY_STATE_DIR/build-path")" == 1 ]]; then
+    echo '   Path: FAST (prebuilt artifacts, no Vite/esbuild compile)'
   else
-    echo "   Path: SLOW (full npm run build + npm prune)"
+    echo '   Path: SLOW (full npm run build + npm prune)'
   fi
-
-  echo ""
-  echo "==> Build complete. PDIM capsules restore on first startup via dist/pdim-restore.mjs"
+  echo '==> Build complete. Capsules restore on first startup via start.sh'
 }
 
-if [[ ${1:-} == --help || ${1:-} == -h ]]; then
-  printf 'Usage: bash build.sh [--executive-task PHASE]\n'
-  printf 'Runs the sequential Publishing build by default; phase dispatch is internal.\n'
-  exit 0
-fi
+# ── Runner ───────────────────────────────────────────────────────────────────
 
-if (( $# > 0 )) && [[ ${1:-} != --executive-task ]]; then
-  fail "Unknown argument: $1 (use --help)"
-fi
+stop_step() {
+  local pid="$STEP_PID" i
+  [[ -n "$pid" ]] || return 0
+  STEP_PID=''
 
-if [ "${1:-}" = "--executive-task" ]; then
-  (( $# == 2 )) ||
-    fail '--executive-task requires exactly one task name'
+  kill -TERM -- "-$pid" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+  for i in {1..50}; do
+    kill -0 -- "-$pid" 2>/dev/null || break
+    sleep 0.1
+  done
+  kill -KILL -- "-$pid" 2>/dev/null || true
+}
 
-  BUILD_TASK=$2
-  readonly BUILD_TASK
+on_signal() {
+  trap '' TERM INT HUP
+  printf '==> Received %s during step %s; stopping it\n' "$1" "$CURRENT_STEP" >&2
+  stop_step
+  exit "$2"
+}
 
-  case "$BUILD_TASK" in
-    cleanup|node|diffusion|dependencies|rust|strip|python|app_capsule|packer|prune|pack_node|pack_python|pack_maxcore|pack_pdim|source|remainder|assets|finalize)
-      printf '==> Starting task: %s\n' "$BUILD_TASK"
+run_step() {
+  local name="$1" index="$2" total="$3" started=$SECONDS status=0
+
+  declare -F "step_$name" >/dev/null || fail "Unknown build step: $name"
+  CURRENT_STEP=$name
+  printf '==> [%s/%s] %s\n' "$index" "$total" "$name"
+
+  # A subshell keeps errexit active inside the step and gives it its own
+  # process group (set -m) for on_signal to stop as a unit.
+  ( "step_$name" ) &
+  STEP_PID=$!
+  wait "$STEP_PID" || status=$?
+  STEP_PID=''
+
+  (( status == 0 )) || fail "Step $name failed with exit status $status"
+  printf '==> [%s/%s] %s finished in %ss\n' "$index" "$total" "$name" "$((SECONDS - started))"
+}
+
+# Installed once the publishing context exists. Global state and top-level
+# functions, because the EXIT trap runs after build_all has returned.
+cleanup() {
+  local status=$?
+  trap - EXIT
+  stop_step
+  if [[ -n $tools ]]; then
+    rm -rf -- "$tools" || echo '[build] Tool cleanup failed' >&2
+  fi
+  exit "$status"
+}
+
+install_runner_traps() {
+  trap cleanup EXIT
+  trap 'on_signal TERM 143' TERM
+  trap 'on_signal INT 130' INT
+  trap 'on_signal HUP 129' HUP
+  set -m
+}
+
+run_steps() {
+  local name index=0
+
+  for name in "${STEPS[@]}"; do
+    index=$((index + 1))
+    run_step "$name" "$index" "${#STEPS[@]}"
+  done
+  echo "==> All ${#STEPS[@]} steps finished in ${SECONDS}s"
+}
+
+build_all() {
+  local check_only="$1"
+
+  require_file script/deployment/publishing-context.sh
+  source script/deployment/publishing-context.sh
+  source script/deployment/toolchain.sh
+  prepare_publishing_context
+
+  tools=$(mktemp -d /tmp/deployment-tools.XXXXXX)
+  export DEPLOY_PROJECT_ROOT="$BUILD_ROOT" DEPLOY_BOOTSTRAP_DIR="$tools"
+  export DEPLOY_STATE_DIR="$tools/state"
+  mkdir -p "$DEPLOY_STATE_DIR"
+  install_runner_traps
+
+  isolate_publishing_caches
+  prepare_toolchain
+
+  bash -n "$BUILD_ROOT/build.sh"
+  if app_capsule_enabled; then
+    echo '==> App capsule requested (DEPLOY_APP_CAPSULE=1)'
+  else
+    echo '==> App capsule will be skipped (DEPLOY_APP_CAPSULE is not set to 1)'
+  fi
+
+  if [[ $check_only == 1 ]]; then
+    echo '[build] Toolchain verified; build not executed'
+    return 0
+  fi
+
+  run_steps
+}
+
+main() {
+  case "${1:-}" in
+    '')
+      build_all 0
+      ;;
+    --check)
+      (( $# == 1 )) || fail 'Usage: bash build.sh --check'
+      build_all 1
+      ;;
+    --step)
+      (( $# == 2 )) || fail 'Usage: bash build.sh --step NAME'
+      CURRENT_STEP=$2
+      declare -F "step_$2" >/dev/null || fail "Unknown build step: $2"
       SECONDS=0
-
-      # Do not put this call in if, !, &&, or ||:
-      # doing so disables errexit within the phase.
-      "phase_$BUILD_TASK"
-
-      printf '==> Finished task: %s (%ss)\n' "$BUILD_TASK" "$SECONDS"
+      # Not in if/!/&&/||, which would disable errexit inside the step.
+      "step_$2"
+      printf '==> Step %s finished in %ss\n' "$2" "$SECONDS"
+      ;;
+    --help|-h)
+      sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
       ;;
     *)
-      fail "Unknown build task: $BUILD_TASK"
+      fail "Unknown argument: $1 (use --help)"
       ;;
   esac
-else
-  require_file script/deployment/bootstrap.sh
-  exec bash script/deployment/bootstrap.sh
+}
+
+# Sourcing build.sh (tests) defines the functions without running anything.
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
+  main "$@"
 fi

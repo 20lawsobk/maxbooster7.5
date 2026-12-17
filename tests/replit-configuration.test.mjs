@@ -79,7 +79,7 @@ for (const corrupt of [false, true]) {
     const digest = corrupt ? '0'.repeat(64) : createHash('sha256').update(fs.readFileSync(archive)).digest('hex');
     fs.writeFileSync(path.join(root, 'SHASUMS256.txt'), `${digest}  ${archiveName}\n`);
     fs.writeFileSync(path.join(root, 'bin/curl'), '#!/bin/bash\nfor arg in "$@"; do case "$arg" in https://*) url="$arg";; esac; done\nwhile [ "$1" != "-o" ]; do shift; done\ncp "$FIXTURE_ROOT/${url##*/}" "$2"\n', { mode: 0o755 });
-    const result = spawnSync('bash', ['build.sh', '--executive-task', 'node'], { cwd: root, encoding: 'utf8', timeout: 10000, env: { ...process.env, PATH: `${root}/bin:${process.env.PATH}`, FIXTURE_ROOT: root } });
+    const result = spawnSync('bash', ['build.sh', '--step', 'node'], { cwd: root, encoding: 'utf8', timeout: 10000, env: { ...process.env, PATH: `${root}/bin:${process.env.PATH}`, FIXTURE_ROOT: root } });
     assert.equal(result.status, corrupt ? 1 : 0, result.stderr);
     if (corrupt) {
       assert.match(result.stderr, /checksum mismatch/);

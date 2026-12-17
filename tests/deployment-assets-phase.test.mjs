@@ -31,6 +31,7 @@ async function createFixture(t) {
     path.join(root, "scripts/start-production.mjs"),
   );
   for (const file of [
+    "script/deployment/finalize-public-assets.mjs",
     "scripts/testing/production-readiness.mjs",
     "scripts/wait-configured-ports.mjs",
   ]) {
@@ -64,7 +65,7 @@ async function createFixture(t) {
 }
 
 function runAssetsPhase(root) {
-  return spawnSync("bash", ["build.sh", "--executive-task", "assets"], {
+  return spawnSync("bash", ["build.sh", "--step", "assets"], {
     cwd: root,
     encoding: "utf8",
     timeout: 30_000,

@@ -37,19 +37,24 @@ test("cache isolation rejects unauthorized simulation and mismatched publishing 
   }), /authorization refused/);
 });
 
-test("historical publishing owns packing; ordinary compilation cannot launch a second packer", async () => {
-  const {buildPlan}=await import("../script/deployment/plans.mjs");
-  const plan=buildPlan();
-  const source=plan.find(task=>task.id==="source");
-  assert.deepEqual(new Set(source.deps),new Set([
-    "assets","rust","pack_node","pack_python","pack_maxcore","pack_pdim",
-  ]));
-  assert.deepEqual(plan.find(task=>task.id==="remainder").deps,["source"]);
-  assert.deepEqual(plan.find(task=>task.id==="finalize").deps,["remainder"]);
-  const bootstrap=fs.readFileSync("script/deployment/bootstrap.sh","utf8");
-  assert.ok(bootstrap.indexOf("isolate_publishing_caches") < bootstrap.indexOf('for candidate'));
-  assert.ok(bootstrap.indexOf("--recover") < bootstrap.indexOf('for manager in npm pnpm'));
-  assert.ok(bootstrap.indexOf("--recover") < bootstrap.lastIndexOf('"$tools/node" "$sequential_build"'));
-  assert.match(fs.readFileSync("script/deployment/publishing-context.sh","utf8"),/export PUBLISH_SHELL_PACKS_CAPSULES=1/);
-  assert.match(fs.readFileSync("build.sh","utf8"),/bash .*image-size-gate\.sh/);
+test("publishing owns packing; ordinary compilation cannot launch a second packer", () => {
+  const build = fs.readFileSync("build.sh", "utf8");
+  const steps = build.match(/^STEPS=\(([\s\S]*?)^\)/m)[1]
+    .split("\n").map(line => line.replace(/#.*/, "").trim()).filter(Boolean);
+  const before = steps.slice(0, steps.indexOf("source"));
+  for (const required of ["assets", "rust", "pack_node", "pack_python", "pack_maxcore", "pack_pdim"]) {
+    assert.ok(before.includes(required), `${required} must finish before the source tree is packed and removed`);
+  }
+  assert.equal(steps[steps.indexOf("source") + 1], "remainder");
+  assert.equal(steps[steps.indexOf("remainder") + 1], "finalize");
+
+  // Caches are isolated before anything resolves or installs, recovery runs
+  // before package managers are resolved, and steps run only after both.
+  const toolchain = fs.readFileSync("script/deployment/toolchain.sh", "utf8");
+  const run = build.slice(build.indexOf("build_all() {"));
+  assert.ok(run.indexOf("isolate_publishing_caches") < run.indexOf("prepare_toolchain"));
+  assert.ok(run.indexOf("prepare_toolchain") < run.indexOf("run_steps"));
+  assert.ok(toolchain.indexOf("--recover") < toolchain.indexOf("for manager in npm pnpm"));
+  assert.match(fs.readFileSync("script/deployment/publishing-context.sh", "utf8"), /export PUBLISH_SHELL_PACKS_CAPSULES=1/);
+  assert.match(build, /bash .*image-size-gate\.sh/);
 });

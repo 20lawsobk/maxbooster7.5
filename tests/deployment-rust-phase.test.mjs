@@ -16,7 +16,7 @@ test("actual publishing Rust phase fails closed even with a stale binary", t => 
   fs.copyFileSync("script/deployment/capacity.mjs", path.join(root, "script/deployment/capacity.mjs"));
   fs.copyFileSync("boosterstate/Cargo.toml", path.join(root, "boosterstate/Cargo.toml"));
   fs.writeFileSync(path.join(root, "bin/boosterstate"), "stale", { mode: 0o755 });
-  const result = spawnSync("bash", ["build.sh", "--executive-task", "rust"], {
+  const result = spawnSync("bash", ["build.sh", "--step", "rust"], {
     cwd: root, encoding: "utf8", timeout: 10000,
   });
   assert.equal(result.status, 1, result.stderr);
@@ -39,7 +39,7 @@ test("real Rust compilation survives concurrent workspace cleanup", {
     fs.copyFileSync(file, path.join(root, file));
   }
   fs.cpSync("boosterstate/src", path.join(root, "boosterstate/src"), { recursive: true });
-  const child = spawn("bash", ["build.sh", "--executive-task", "rust"], {
+  const child = spawn("bash", ["build.sh", "--step", "rust"], {
     cwd: root,
     env: {
       ...process.env,

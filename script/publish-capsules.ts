@@ -35,7 +35,7 @@ export async function publishCapsule(root: string, mode: string, capsule: string
     const members = computeRemainingAppMembers(root);
     if (!members.length) throw new Error("Application remainder is empty");
     // Remove only files included in the verified capsule; leave bootstrap and
-    // deployment-executive modules on disk for pre-restoration startup.
+    // start.sh helper modules on disk for pre-restoration startup.
     return packCapsuleMembers({ root, members, capsule, threads, preserveSource: false });
   }
   if (mode === "directory" || mode === "prepare") {

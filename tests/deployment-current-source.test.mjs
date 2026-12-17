@@ -6,8 +6,8 @@ import { execFileSync } from "node:child_process";
 test("publishing shell reuses verified artifacts only on its source-less fast path", () => {
   const shell = readFileSync("build.sh", "utf8");
   assert.match(shell, /if \[\[ ! -d client &&\s*! -d server &&\s*-s "\$frontend" &&\s*-s "\$server" &&\s*-s "\$cluster" \]\]/);
-  assert.match(shell, /FAST_PATH=1/);
-  assert.match(shell, /FAST_PATH=0/);
+  assert.match(shell, /fast_path=1/);
+  assert.match(shell, /fast_path=0/);
   assert.match(shell, /PUBLISH_SHELL_PACKS_CAPSULES=1 npm run build/);
   execFileSync("bash", ["-n", "build.sh"]);
   execFileSync("bash", ["-n", "start.sh"]);

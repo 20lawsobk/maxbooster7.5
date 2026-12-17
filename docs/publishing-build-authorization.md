@@ -10,11 +10,11 @@ build: npm run deployment:build
 run:   npm run deployment:start
 ```
 
-The build alias invokes the guarded bootstrap and sequential phase runner,
-prepares and verifies portable runtimes, packages capsules, and applies
-integrity and image-size gates. The runtime package script delegates to
-`bash start.sh`, which restores verified
-capsules before launching the application. Replit invokes build and run
+The build alias runs `build.sh`: it takes the publishing lock, isolates caches,
+resolves the toolchain, then runs its steps in order. It prepares and verifies
+portable runtimes, packages capsules, and applies integrity and image-size
+gates. The runtime package script delegates to `bash start.sh`, which restores
+verified capsules before launching the application. Replit invokes build and run
 separately and in order; they must not be joined with `&&` or replaced with the
 ordinary unpacked-production scripts.
 

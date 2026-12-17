@@ -1,57 +1,103 @@
-# Publishing build and startup execution
+# Publishing build and startup scripts
 
-## Publishing build
+This file keeps its original name because other documents link to it. The
+deployment executive, the build planner and the phase runner it described no
+longer exist. Publishing runs two linear shell scripts.
 
-The configured `npm run deployment:build` alias delegates to `bash build.sh`,
-which first runs `script/deployment/bootstrap.sh` to recover authorized build
-inputs, preserve a compatible Node/npm/pnpm toolchain, and isolate caches.
-Bootstrap validates the dependency graph, then runs the 18 build phases one at a
-time through `script/deployment/sequential-build.mjs`.
+## Publishing build: `bash build.sh`
 
-The phase order is derived from the dependencies in `script/deployment/plans.mjs`.
-Each phase must exit successfully before the next one starts. A failed phase
-stops the build and is reported with its phase name and exit status. This path
-does not use the deployment executive, scheduler admission, executor-wide or
-per-task deadlines, or automatic phase retries. Phase-local integrity checks
-and bounded commands remain in effect. A signal that terminates the Publishing
-process still terminates the build; the runner does not claim to resume a killed
-Publishing job.
+`npm run deployment:build` runs `bash build.sh`. The script runs top to bottom:
 
-The `app_capsule` phase builds `deploy-capsule/` only when `DEPLOY_APP_CAPSULE=1`
-is set in the build environment. Nothing reads that output at runtime, so a
-normal Publishing build prints `App capsule SKIPPED` and records a `skipped`
-marker, which still keeps the phase as a preparation barrier. A requested
-capsule that fails fails the build, and `prune` rejects a `skipped` marker when
-the capsule was requested. Any value other than `0` or `1` is rejected; an empty
-value is treated as unset.
+1. Take the publishing lock, authorize the build, and isolate every package
+   manager cache outside the payload (`script/deployment/publishing-context.sh`).
+2. Recover any interrupted pack, and resolve a compatible Node, npm and pnpm
+   (`script/deployment/toolchain.sh`).
+3. Run 17 steps one at a time, in this order. Each step prints its number and
+   its elapsed time. The first step that fails stops the build and is named in
+   the error.
 
-The sequential order retains the required barriers: runtime/source preparation
-finishes before the app capsule phase; pruning follows that phase; dependency
-and runtime capsules are packed before source removal; the app remainder is
-created after source packing; and finalization verifies every capsule, filenames,
-and deployment image size. All phases share a temporary state directory, removed
-after normal completion or a reported phase failure. A hard process termination
-may leave that temporary directory behind; the runner does not resume from it.
+| Step | What it does |
+| --- | --- |
+| `node` | Portable Node for the runtime |
+| `cleanup` | Purge disposable agent state |
+| `diffusion` | Copy the Python diffusion services |
+| `dependencies` | `npm ci`, compile, FFmpeg capability check |
+| `rust` | Build the `boosterstate` sidecar |
+| `python` | Portable Python runtime |
+| `packer` | Capsule tooling and the restore helpers in `dist/deployment/` |
+| `assets` | Strict public-asset contract |
+| `app_capsule` | Optional `deploy-capsule/`, only with `DEPLOY_APP_CAPSULE=1` |
+| `prune` | Production-only dependencies, security audits, strip |
+| `pack_node`, `pack_python`, `pack_maxcore`, `pack_pdim` | One capsule each |
+| `source` | Pack and remove the source tree |
+| `remainder` | Pack everything else |
+| `finalize` | Verify every capsule, filenames and image size |
 
-The previous capacity-aware executor remains in the repository for startup
-supervision and its isolated scheduler tests. It is not used for Publishing
-build phases. Build-plan resource reservations, deadlines, and retry metadata
-are therefore not active in this sequential Publishing path.
+The old `strip` phase is now part of `prune`. The state directory is shared by
+all steps and is removed on normal completion, on a failed step and on SIGTERM.
+A SIGTERM stops the running step's process tree, waits for it to exit, releases
+the lock and exits with status 143. A hard kill (SIGKILL) can leave the temporary
+directory behind; the build does not resume from it.
 
-## Startup
+Other modes:
 
-`bash start.sh` still uses `script/deployment/executive.mjs` and `startPlan`.
-The startup graph restores all required runtime capsules before launching the
-application. Liveness remains separate from readiness: a successful
-`/api/ready` response must contain `status: "ok"` and
-`unifiedAwareness.ready: true`. Once ready, the startup executive supervises the
-application process. SIGTERM/SIGINT terminate its owned process group.
+- `bash build.sh --check` resolves and verifies the toolchain and builds nothing.
+- `bash build.sh --step NAME` runs one step in place. It is for tests and
+  diagnosis. Several steps are destructive (`source`, `remainder`), so never run
+  them in the development checkout.
+
+The `app_capsule` step builds `deploy-capsule/` only when `DEPLOY_APP_CAPSULE=1`
+is set. Nothing reads that output at runtime. A normal build prints
+`App capsule SKIPPED`. A requested capsule that fails fails the build. Any value
+other than `0` or `1` is rejected; an empty value is treated as unset.
+
+Build order rules that tests assert: runtime and source preparation finish before
+the optional app capsule; pruning follows it; the dependency and runtime
+capsules are packed before the source is removed; the remainder is packed after
+the source; finalization verifies everything last. There are no state markers
+between steps. The runner enforces the order.
+
+## Startup: `bash start.sh`
+
+`npm run deployment:start` runs `bash start.sh`. All logic is in `main()`, so
+bash has parsed the whole script before the remainder capsule can rewrite the
+file during restore.
+
+1. Find Node by running it (a lazily loaded path can fail a file-exists check).
+2. Validate the port contract.
+3. Bind the liveness stub on `$PORT`.
+4. Restore the five capsules in parallel with `dist/deployment/restore-one.mjs`.
+   Each restore is a no-op when its sentinel exists. The first failure, or the
+   time limit, stops the rest.
+5. Start the Python and native sidecars, wait for the gateway, then release the
+   stub's port.
+6. Run the cluster until it exits or is stopped.
+
+Liveness is separate from readiness. The stub answers the platform health check
+until the cluster takes the port. It is not a readiness signal. Readiness is
+logged once `/api/ready` returns `status: "ok"` with `unifiedAwareness.ready: true`.
+SIGTERM and SIGINT stop every process group the script started; the cluster gets
+the 26 s graceful drain, the rest get 5 s.
+
+`bash start.sh --skip-restore` is for `npm run start`: dependencies are already
+unpacked, `DEPLOY_NODE_BIN` is required, and there is no stub and no restore.
 
 ## Verification boundaries
 
-The isolated sequential rehearsal completed all 18 phases, verified five
-capsules, passed the UTF-8 filename check, and passed the image-size gate. It
-is evidence for the phase sequence and package-integrity path, not proof of a
-successful Replit Publishing job or of immunity to platform-side interruption.
-Never run destructive packing in the development checkout. A completed local
-rehearsal does not count as a production publication.
+- `tests/build-linear-flow.test.mjs`, `tests/deployment-build-steps.test.mjs`,
+  `tests/start-linear-flow.test.mjs` and the existing deployment tests cover the
+  step order, failure stop, SIGTERM handling and each step's gates.
+- An isolated rehearsal is evidence for the step sequence and the package
+  integrity path. It is not proof of a successful Replit Publishing job or of
+  immunity to platform-side interruption. A completed local rehearsal does not
+  count as a production publication.
+- Never run destructive packing in the development checkout.
+- The earlier Publishing run ended with a SIGTERM during `pack_python`. The
+  cause is not established. Most build time is install, compile and compression,
+  not script overhead, so these scripts do not claim to fix it.
+- Toolchain resolution (pinned npm and pnpm discovery) was moved unchanged into
+  `script/deployment/toolchain.sh`. Replit's publish runner PATH cannot be
+  reproduced in development, so that logic is untested there.
+
+To go back to the previous scripts, restore `build.sh`, `start.sh`,
+`script/deployment/` and the matching tests from Git history before this change.

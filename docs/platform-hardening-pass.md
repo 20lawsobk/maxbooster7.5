@@ -24,7 +24,7 @@ no live remote-parity claim is made.
    verification → embedded MaxCore API build → Vite client → six root Node
    bundles → source/artifact hash contract.
 2. `npm run start` → Node production launcher → contract and port validation →
-   port contract → existing `start.sh --executive-application` → existing
+   port contract → existing `start.sh --skip-restore` → existing
    Python/native/gateway/cluster handoff.
 3. Production MaxCore runs compiled JavaScript, not its development TSX
    bootstrap. Its interpreter is explicitly rooted in the parent application,

@@ -222,7 +222,7 @@ def sentry_initialized(path):
         return False
 
 asset_phase = subprocess.run(
-    ["bash", "build.sh", "--executive-task", "assets"],
+    ["bash", "build.sh", "--step", "assets"],
     cwd=root, env={"PATH": os.environ["PATH"], "HOME": str(root)},
     capture_output=True, text=True, timeout=120, check=False,
 )

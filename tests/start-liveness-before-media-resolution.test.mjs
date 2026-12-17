@@ -55,7 +55,6 @@ test("start.sh binds the public port before the slow media-tool resolver and rel
   await copyFile(path.join(sourceRoot, "scripts/port-contract.sh"), path.join(root, "dist/deployment/port-contract.sh"));
   await copyFile(path.join(sourceRoot, "scripts/boot-stub-server.mjs"), path.join(root, "dist/deployment/boot-stub-server.mjs"));
   await writeFile(path.join(root, "dist/deployment/check-port-contract.mjs"), "process.exit(0);\n");
-  await writeFile(path.join(root, "dist/deployment/executive.mjs"), "process.exit(0);\n");
   // Stand-in for a cold Nix-store ffmpeg execution: slow, then unavailable.
   await writeFile(
     path.join(root, "dist/deployment/ffmpeg-path.sh"),

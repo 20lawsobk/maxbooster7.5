@@ -56,8 +56,6 @@ function pruneFixture(t, failOn = "") {
     path.join(root, "script/lib/pruneRuntimeNodeModules.mjs"),
   );
   fs.mkdirSync(path.join(root, "state"), { recursive: true });
-  fs.writeFileSync(path.join(root, "state/app-capsule-ready"), "skipped\n");
-  fs.writeFileSync(path.join(root, "state/packer-ready"), "complete\n");
   fs.mkdirSync(path.join(root, "dist"), { recursive: true });
   fs.writeFileSync(path.join(root, "dist/publish-capsules.mjs"), "fixture\n");
   fs.mkdirSync(path.join(root, "node_modules/example"), { recursive: true });
@@ -82,7 +80,7 @@ for (const pathType of ["fast", "slow"]) {
     const { root, calls } = fixture(t, pathType);
     const state = path.join(root, "state");
     fs.mkdirSync(state);
-    const result = spawnSync("bash", [path.join(root, "build.sh"), "--executive-task", "dependencies"], {
+    const result = spawnSync("bash", [path.join(root, "build.sh"), "--step", "dependencies"], {
       cwd: root,
       encoding: "utf8",
       timeout: 30_000,
@@ -112,7 +110,7 @@ for (const pathType of ["fast", "slow"]) {
 
 test("production pruning runs both security gates before stripping and source removal", t => {
   const { root, calls } = pruneFixture(t);
-  const result = spawnSync("bash", [path.join(root, "build.sh"), "--executive-task", "prune"], {
+  const result = spawnSync("bash", [path.join(root, "build.sh"), "--step", "prune"], {
     cwd: root,
     encoding: "utf8",
     timeout: 30_000,
@@ -141,7 +139,7 @@ test("production pruning runs both security gates before stripping and source re
 for (const gate of ["run security:audit", "run verify:dependency-security"]) {
   test(`production pruning fails closed when ${gate} fails`, t => {
     const { root, calls, failOn } = pruneFixture(t, gate);
-    const result = spawnSync("bash", [path.join(root, "build.sh"), "--executive-task", "prune"], {
+    const result = spawnSync("bash", [path.join(root, "build.sh"), "--step", "prune"], {
       cwd: root,
       encoding: "utf8",
       timeout: 30_000,
@@ -178,92 +176,67 @@ function capsuleFixture(t, { tsx = "exit 0", withScript = true } = {}) {
   const invoked = path.join(root, "tsx-invoked");
   fs.writeFileSync(path.join(root, "node_modules/.bin/tsx"),
     `#!/bin/sh\necho "$*" >> "${invoked}"\n${tsx}\n`, { mode: 0o755 });
-  return { root, invoked, marker: path.join(root, "state/app-capsule-ready") };
+  return { root, invoked };
 }
 
 function runPhase(root, phase, extraEnv) {
   const env = { ...process.env, DEPLOY_STATE_DIR: path.join(root, "state"), ...extraEnv };
   if (extraEnv.DEPLOY_APP_CAPSULE === undefined) delete env.DEPLOY_APP_CAPSULE;
-  return spawnSync("bash", [path.join(root, "build.sh"), "--executive-task", phase], {
+  return spawnSync("bash", [path.join(root, "build.sh"), "--step", phase], {
     cwd: root, encoding: "utf8", timeout: 30_000, env,
   });
 }
 
 test("app capsule is skipped with an announcement unless DEPLOY_APP_CAPSULE=1", t => {
   for (const value of [undefined, "0"]) {
-    const { root, invoked, marker } = capsuleFixture(t);
+    const { root, invoked } = capsuleFixture(t);
     const result = runPhase(root, "app_capsule", { DEPLOY_APP_CAPSULE: value });
     assert.equal(result.status, 0, result.stderr + result.stdout);
     assert.match(result.stdout, /App capsule SKIPPED: DEPLOY_APP_CAPSULE is not set to 1/);
     assert.equal(fs.existsSync(invoked), false, "the capsule builder must not run when skipped");
-    assert.equal(fs.readFileSync(marker, "utf8"), "skipped\n");
   }
 });
 
-test("enabled app capsule runs the builder and records completion", t => {
-  const { root, invoked, marker } = capsuleFixture(t);
+test("enabled app capsule runs the builder", t => {
+  const { root, invoked } = capsuleFixture(t);
   const result = runPhase(root, "app_capsule", { DEPLOY_APP_CAPSULE: "1", REPLIT_DEPLOYMENT_ID: "fixture-version" });
   assert.equal(result.status, 0, result.stderr + result.stdout);
   assert.doesNotMatch(result.stdout, /SKIPPED/);
   assert.equal(fs.readFileSync(invoked, "utf8").trim(), "script/build-capsule.ts fixture-version");
-  assert.equal(fs.readFileSync(marker, "utf8"), "complete\n");
 });
 
-test("enabled app capsule fails closed: builder failure, missing builder or tsx never leaves a marker", t => {
+test("enabled app capsule fails closed: builder failure, missing builder or tsx fails the step", t => {
   const failing = capsuleFixture(t, { tsx: "exit 7" });
   const failed = runPhase(failing.root, "app_capsule", { DEPLOY_APP_CAPSULE: "1" });
   assert.notEqual(failed.status, 0, failed.stdout);
-  assert.equal(fs.existsSync(failing.marker), false);
 
   const noScript = capsuleFixture(t, { withScript: false });
   const missingScript = runPhase(noScript.root, "app_capsule", { DEPLOY_APP_CAPSULE: "1" });
   assert.notEqual(missingScript.status, 0);
   assert.match(missingScript.stderr, /script\/build-capsule\.ts/);
-  assert.equal(fs.existsSync(noScript.marker), false);
 
   const noTsx = capsuleFixture(t);
   fs.rmSync(path.join(noTsx.root, "node_modules/.bin/tsx"));
   const missingTsx = runPhase(noTsx.root, "app_capsule", { DEPLOY_APP_CAPSULE: "1" });
   assert.notEqual(missingTsx.status, 0);
   assert.match(missingTsx.stderr, /tsx is required/);
-  assert.equal(fs.existsSync(noTsx.marker), false);
 });
 
 test("an unrecognised DEPLOY_APP_CAPSULE value fails instead of silently skipping", t => {
   // An empty value is treated like an unset variable; every other value must be 0 or 1.
   for (const value of ["true", "yes", "2", " 1"]) {
-    const { root, invoked, marker } = capsuleFixture(t);
+    const { root, invoked } = capsuleFixture(t);
     const result = runPhase(root, "app_capsule", { DEPLOY_APP_CAPSULE: value });
     assert.notEqual(result.status, 0, `value ${JSON.stringify(value)} must be rejected`);
     assert.match(result.stderr, /DEPLOY_APP_CAPSULE must be 0 or 1/);
     assert.equal(fs.existsSync(invoked), false);
-    assert.equal(fs.existsSync(marker), false);
   }
 });
 
-test("pruning rejects a missing marker, and a skipped marker cannot satisfy a requested capsule", t => {
-  const run = (setup, env) => {
-    const { root, calls } = pruneFixture(t);
-    setup(path.join(root, "state/app-capsule-ready"));
-    const result = spawnSync("bash", [path.join(root, "build.sh"), "--executive-task", "prune"], {
-      cwd: root, encoding: "utf8", timeout: 30_000,
-      env: { ...process.env, PATH: `${path.join(root, "bin")}:${process.env.PATH}`,
-        DEPLOY_STATE_DIR: path.join(root, "state"), NPM_CALLS: calls, ...env },
-    });
-    return { result, calls, root };
-  };
-
-  const missing = run(marker => fs.rmSync(marker), { DEPLOY_APP_CAPSULE: "0" });
-  assert.notEqual(missing.result.status, 0);
-  assert.match(missing.result.stderr, /app-capsule-ready/);
-  assert.equal(fs.existsSync(missing.calls), false, "prune must not start without the app capsule phase");
-
-  const mismatched = run(marker => fs.writeFileSync(marker, "skipped\n"), { DEPLOY_APP_CAPSULE: "1" });
-  assert.notEqual(mismatched.result.status, 0);
-  assert.match(mismatched.result.stderr, /App capsule marker is "skipped"; expected "complete"/);
-  assert.equal(fs.existsSync(mismatched.calls), false);
-  assert.ok(fs.existsSync(path.join(mismatched.root, "server/source-marker.ts")));
-
-  const completed = run(marker => fs.writeFileSync(marker, "complete\n"), { DEPLOY_APP_CAPSULE: "1" });
-  assert.equal(completed.result.status, 0, completed.result.stderr + completed.result.stdout);
+test("the app capsule step runs before pruning removes the dependencies it needs", () => {
+  const source = fs.readFileSync("build.sh", "utf8");
+  const steps = source.match(/^STEPS=\(([\s\S]*?)^\)/m)[1]
+    .split("\n").map(line => line.replace(/#.*/, "").trim()).filter(Boolean);
+  assert.ok(steps.indexOf("app_capsule") > steps.indexOf("dependencies"));
+  assert.ok(steps.indexOf("app_capsule") < steps.indexOf("prune"));
 });

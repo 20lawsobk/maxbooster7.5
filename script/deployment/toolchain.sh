@@ -1,50 +1,19 @@
 #!/usr/bin/env bash
-set -Eeuo pipefail
+# Sourced by build.sh. Finds a working Node and the npm/pnpm versions pinned in
+# package.json, then puts launchers for them in "$tools" (a directory outside
+# the payload that build.sh removes on exit). Later build steps use only these.
+#
+# Requires: DEPLOY_PROJECT_ROOT (the build root) and tools (an existing, owned
+# temporary directory). Exits the build with a message when no compatible
+# toolchain exists.
 
-bootstrap_dir=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
-source "$bootstrap_dir/publishing-context.sh"
-prepare_publishing_context
-cd -- "$PUBLISH_BUILD_ROOT"
-
-export DEPLOY_PROJECT_ROOT="$PWD"
-
-case "${1:-}" in
-  '') ;;
-  --check)
-    (( $# == 1 )) || {
-      echo 'Unexpected bootstrap arguments' >&2
-      exit 2
-    }
-    ;;
-  *)
-    echo 'Usage: bootstrap.sh [--check]' >&2
-    exit 2
-    ;;
-esac
-
-tools=$(mktemp -d /tmp/deployment-tools.XXXXXX)
-
-cleanup() {
-  local rc=$?
-  trap - EXIT
-  publishing_stop_runner
-  rm -rf -- "$tools" || echo '[bootstrap] Tool cleanup failed' >&2
-  exit "$rc"
-}
-
-trap cleanup EXIT
-trap 'rc=$?; echo "[bootstrap] FAILED at line $LINENO (exit $rc)" >&2' ERR
-trap 'publishing_handle_signal TERM 143' TERM
-trap 'publishing_handle_signal INT 130' INT
-trap 'publishing_handle_signal HUP 129' HUP
-
-isolate_publishing_caches
+prepare_toolchain() {
 cd -- "$DEPLOY_PROJECT_ROOT"
 
 node_bin=''
 for candidate in .node_bin/node "$(command -v node || true)"; do
   [[ -x "$candidate" ]] || continue
-  echo "[bootstrap] Probing Node: $candidate"
+  echo "[toolchain] Probing Node: $candidate"
 
   if timeout --kill-after=2s 10 "$candidate" --version >/dev/null 2>&1; then
     node_bin=$(timeout --kill-after=2s 10 "$candidate" -p 'process.execPath')
@@ -99,7 +68,7 @@ pinned_manager=${manager_pin%% *}
 pinned_version=${manager_pin#* }
 
 for manager in npm pnpm; do
-  echo "[bootstrap] Resolving compatible $manager"
+  echo "[toolchain] Resolving compatible $manager"
   expected=''
   if [[ "$manager" == "$pinned_manager" ]]; then
     expected=$pinned_version
@@ -240,23 +209,6 @@ LAUNCHER
     exit 1
   }
 
-  echo "[bootstrap] Preserved $manager $actual"
+  echo "[toolchain] Preserved $manager $actual"
 done
-
-sequential_build="$DEPLOY_PROJECT_ROOT/script/deployment/sequential-build.mjs"
-
-bash -n "$DEPLOY_PROJECT_ROOT/build.sh"
-
-[[ -s "$sequential_build" ]] || {
-  echo "Sequential build runner is missing: $sequential_build" >&2
-  exit 1
 }
-
-if [[ "${1:-}" == --check ]]; then
-  "$tools/node" "$sequential_build" --check
-  echo '[bootstrap] Toolchain and sequential build plan verified; build not executed'
-  exit 0
-fi
-
-echo '[bootstrap] Running dependency-ordered build phases sequentially'
-publishing_run_runner "$tools/node" "$sequential_build"

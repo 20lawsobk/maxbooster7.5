@@ -5,23 +5,19 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
-import { buildPlan, startPlan } from "../script/deployment/plans.mjs";
 
-test("publishing graph builds the application remainder before finalizing", () => {
-  const tasks = new Map(buildPlan().map(task => [task.id, task]));
-  assert.deepEqual(tasks.get("remainder")?.deps, ["source"]);
-  assert.deepEqual(tasks.get("finalize")?.deps, ["remainder"]);
-  assert.deepEqual(tasks.get("remainder")?.args, ["build.sh", "--executive-task", "remainder"]);
+test("the build packs the application remainder before finalizing", () => {
+  const steps = fs.readFileSync("build.sh", "utf8").match(/^STEPS=\(([\s\S]*?)^\)/m)[1]
+    .split("\n").map(line => line.replace(/#.*/, "").trim()).filter(Boolean);
+  assert.deepEqual(steps.slice(steps.indexOf("source")), ["source", "remainder", "finalize"]);
 
-  const restore = startPlan(process.execPath).find(task => task.id === "restore-app");
-  assert.deepEqual(restore?.args.slice(1), [
-    "app_remainder.pdim", "app_remainder.manifest.json", ".", ".pdim-restored-app",
-  ]);
+  // start.sh restores the remainder capsule into the application root.
+  const start = fs.readFileSync("start.sh", "utf8");
+  assert.match(start, /'app_remainder app_remainder \. \.pdim-restored-app'/);
 
   const shell = fs.readFileSync("build.sh", "utf8");
-  assert.match(shell, /phase_remainder\(\)\s*\{/);
+  assert.match(shell, /step_remainder\(\)\s*\{/);
   assert.match(shell, /node dist\/publish-capsules\.mjs remainder app_remainder\.pdim/);
-  assert.match(shell, /\|source\|remainder\|assets\|finalize\)/);
   assert.match(shell, /Required startup capsule or manifest missing/);
   assert.match(shell, /Required runtime social-awareness registry missing/);
   assert.match(shell, /cp shared\/social-platform-optimization\.json \\\s+"\$DEPLOY_STATE_DIR\/social-platform-optimization\.json"/);
@@ -35,8 +31,8 @@ test("remainder inventory retains pre-restore modules and selects runtime assets
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "maxbooster-remainder-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const files = [
-    "dist/deployment/executive.mjs",
-    "dist/deployment/owned-processes.mjs",
+    "dist/deployment/restore-one.mjs",
+    "dist/deployment/capacity.mjs",
     "dist/pdim-restore.mjs",
     "dist/index.mjs",
     "dist/public/index.html",
@@ -72,8 +68,8 @@ test("remainder inventory retains pre-restore modules and selects runtime assets
     "scripts/redis-supervisor.sh"]) {
     assert.ok(members.includes(required), `missing runtime member ${required}`);
   }
-  for (const bootstrap of ["dist/deployment/executive.mjs",
-    "dist/deployment/owned-processes.mjs", "dist/pdim-restore.mjs",
+  for (const bootstrap of ["dist/deployment/restore-one.mjs",
+    "dist/deployment/capacity.mjs", "dist/pdim-restore.mjs",
     "build.sh", ".node_bin/node", "node_modules.pdim",
     "node_modules.manifest.json", "scripts/port-contract.sh"]) {
     assert.ok(!members.includes(bootstrap), `bootstrap must remain outside capsule: ${bootstrap}`);

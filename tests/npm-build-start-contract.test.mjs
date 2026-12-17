@@ -62,6 +62,8 @@ test("production bootstrap packages the production port map, not the editor prof
     write("scripts/port-contract.sh", "#!/bin/sh\n");
     write("scripts/boot-stub-server.mjs", "export {};\n");
     write("script/deployment/image-size-gate.sh", "#!/bin/sh\n");
+    write("script/deployment/capacity.mjs", "export {};\n");
+    write("script/deployment/restore-one.mjs", "export {};\n");
     write("scripts/check-port-contract.ts", "export const fixture = true;\n");
 
     const entry = path.resolve("script/lib/serverBundles.ts");
@@ -106,7 +108,7 @@ test("ordinary production startup runs a bounded readiness report before launchi
   const start = fs.readFileSync("start.sh", "utf8");
   const build = fs.readFileSync("build.sh", "utf8");
   assert.match(start, /MAXBOOSTER_DEV_PORTS=0.*check-port-contract\.mjs/);
-  assert.match(build, /cp scripts\/deployment\/ports\.replit dist\/deployment\/ports\.replit/);
+  assert.match(build, /scripts\/deployment\/ports\.replit \\\n(?:\s+\S+ \\\n)*\s+dist\/deployment\//);
 });
 
 test("development startup watches the application process during configured listener readiness", () => {
@@ -465,11 +467,11 @@ test("startup sidecar reuse probes the configured health listener", async t => {
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   t.after(() => server.close());
   const source = fs.readFileSync("start.sh", "utf8");
-  const start = source.indexOf("_service_healthy() {");
+  const start = source.indexOf("service_healthy() {");
   const helper = source.slice(start, source.indexOf("\n}\n", start) + 3);
   const probe = () => new Promise((resolve, reject) => {
-    const child = spawn("bash", ["-c", helper + '\n_service_healthy "$CHECK_PORT"'], {
-      env: { PATH: process.env.PATH, _NODE_BIN: process.execPath, CHECK_PORT: String(server.address().port) },
+    const child = spawn("bash", ["-c", helper + '\nservice_healthy "$CHECK_PORT"'], {
+      env: { PATH: process.env.PATH, NODE_BIN: process.execPath, CHECK_PORT: String(server.address().port) },
       stdio: "ignore",
     });
     child.once("error", reject); child.once("exit", resolve);
@@ -484,11 +486,11 @@ test("startup detects an occupied sidecar port independently of its health resul
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const port = server.address().port;
   const source = fs.readFileSync("start.sh", "utf8");
-  const start = source.indexOf("_tcp_port_open() {");
+  const start = source.indexOf("tcp_port_open() {");
   const helper = source.slice(start, source.indexOf("\n}\n", start) + 3);
   const probe = () => new Promise((resolve, reject) => {
-    const child = spawn("bash", ["-c", helper + '\n_tcp_port_open "$CHECK_PORT"'], {
-      env: { PATH: process.env.PATH, _NODE_BIN: process.execPath, CHECK_PORT: String(port) },
+    const child = spawn("bash", ["-c", helper + '\ntcp_port_open "$CHECK_PORT"'], {
+      env: { PATH: process.env.PATH, NODE_BIN: process.execPath, CHECK_PORT: String(port) },
       stdio: "ignore",
     });
     child.once("error", reject); child.once("exit", resolve);
@@ -504,14 +506,14 @@ test("startup detects an occupied sidecar port independently of its health resul
 
 test("production Python sidecar ownership is determined by its configured listener", () => {
   const source = fs.readFileSync("start.sh", "utf8");
-  const start = source.indexOf("# ── 3b. Optional legacy Python AI Content Sidecar");
-  const end = source.indexOf("# ── 3c. Start MaxCore Diffusion Gateway", start);
+  const start = source.indexOf("start_legacy_ai_sidecar() {");
+  const end = source.indexOf("\n}\n", start);
   assert.ok(start >= 0 && end > start);
   const sidecarBlock = source.slice(start, end);
   assert.doesNotMatch(sidecarBlock, /pgrep/);
-  assert.match(sidecarBlock, /_service_healthy "\$PYTHON_AI_PORT"/);
-  assert.match(sidecarBlock, /_tcp_port_open "\$PYTHON_AI_PORT"/);
-  assert.match(sidecarBlock, /FATAL: configured Python AI port/);
+  assert.match(sidecarBlock, /service_healthy "\$PYTHON_AI_PORT"/);
+  assert.match(sidecarBlock, /tcp_port_open "\$PYTHON_AI_PORT"/);
+  assert.match(sidecarBlock, /configured Python AI port/);
 });
 
 test("startup session health probe uses the migrated millisecond-expiry table", () => {

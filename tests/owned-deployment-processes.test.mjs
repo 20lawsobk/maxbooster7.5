@@ -6,7 +6,6 @@ import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {setTimeout as delay} from 'node:timers/promises';
 import {createOwnedProcessTracker} from '../script/deployment/owned-processes.mjs';
-import {runExecutive} from '../script/deployment/executive.mjs';
 
 test('owned stop drains root, catches late detached grandchildren and leaves unrelated processes alone',async()=>{
   const directory=fs.mkdtempSync(path.join(os.tmpdir(),'owned-process-proof-'));
@@ -49,28 +48,4 @@ test('PID start-time change prevents signalling a recycled identity',async()=>{
     assert.deepEqual((await tracker.stop({graceMs:0,descendantGraceMs:0,pollMs:1})).remaining,[]);
     assert.deepEqual(signals,[]);
   } finally {fs.rmSync(root,{recursive:true,force:true});}
-});
-
-test('executive abort stops an observed detached sidecar after graceful application drain',async()=>{
-  const directory=fs.mkdtempSync(path.join(os.tmpdir(),'owned-executive-proof-'));
-  const script=path.join(directory,'application.mjs'),file=path.join(directory,'sidecar.pid');
-  fs.writeFileSync(script,`import fs from 'node:fs';import {spawn} from 'node:child_process';
-    const p=spawn(process.execPath,['-e',"process.on('SIGTERM',()=>{});setInterval(()=>{},1000)"],{detached:true,stdio:'ignore'});
-    fs.writeFileSync(process.argv[2],String(p.pid));process.on('SIGTERM',()=>setTimeout(()=>process.exit(0),80));setInterval(()=>{},1000);`);
-  const controller=new AbortController();let sidecar;
-  try {
-    const running=runExecutive([{id:'application',command:process.execPath,args:[script,file],deps:[],cpu:1,io:0,memoryMB:1,application:true}],{
-      signal:controller.signal,pollMs:10,budgetMs:5000,log:()=>{},capacity:()=>({cpus:1,memoryMB:4096,availableMB:4096,ioSlots:1}),
-    });
-    const deadline=Date.now()+3000;
-    while(!fs.existsSync(file)&&Date.now()<deadline)await delay(10);
-    assert.ok(fs.existsSync(file),'actual application sidecar must start');
-    sidecar=createOwnedProcessTracker(Number(fs.readFileSync(file,'utf8')));
-    await delay(100);controller.abort();
-    await assert.rejects(running,/Executive interrupted/);
-    assert.equal(sidecar.live().length,0);
-  } finally {
-    controller.abort();await sidecar?.stop({graceMs:0,descendantGraceMs:0,pollMs:1});
-    fs.rmSync(directory,{recursive:true,force:true});
-  }
 });

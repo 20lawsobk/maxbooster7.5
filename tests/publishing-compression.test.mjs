@@ -129,7 +129,7 @@ test("build.sh source phase reuses streamed hash and member-size metadata", t =>
   const payload=Buffer.from("source capsule payload\n");
   fs.mkdirSync(path.join(root,"server"),{recursive:true});
   fs.writeFileSync(path.join(root,"server/source.ts"),payload);
-  const result=spawnSync("bash",[path.join(root,"build.sh"),"--executive-task","source"],
+  const result=spawnSync("bash",[path.join(root,"build.sh"),"--step","source"],
     {cwd:root,encoding:"utf8",timeout:30000,
       env:{...process.env,DEPLOY_STATE_DIR:state}});
   assert.equal(result.status,0,result.stderr+result.stdout);
@@ -165,7 +165,7 @@ test("build.sh preserves source when the source manifest is missing or corrupt",
   `);
   fs.mkdirSync(path.join(root,"server"),{recursive:true});
   fs.writeFileSync(path.join(root,"server/source.ts"),"retained");
-  const result=spawnSync("bash",[path.join(root,"build.sh"),"--executive-task","source"],
+  const result=spawnSync("bash",[path.join(root,"build.sh"),"--step","source"],
     {cwd:root,encoding:"utf8",timeout:30000,
       env:{...process.env,DEPLOY_STATE_DIR:state}});
   assert.notEqual(result.status,0);

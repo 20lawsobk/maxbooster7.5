@@ -240,17 +240,17 @@ test("development startup declares the exact local tsx version it needs", () => 
   assert.match(launcher, /--import tsx server\/index\.ts/);
 });
 
-test("bootstrap discovers pinned pnpm when its package manifest is not exported", (t) => {
+test("toolchain discovers pinned pnpm when its package manifest is not exported", (t) => {
   const os = require("node:os");
   const path = require("node:path");
   const { spawnSync } = require("node:child_process");
-  const bootstrap = fs.readFileSync("script/deployment/bootstrap.sh", "utf8");
+  const bootstrap = fs.readFileSync("script/deployment/toolchain.sh", "utf8");
   const source = bootstrap.match(
     /(const fs = require\("node:fs"\);\nconst path = require\("node:path"\);[\s\S]*?)\nNODE/,
   )?.[1];
-  assert.ok(source, "bootstrap manager resolution program is present");
+  assert.ok(source, "toolchain manager resolution program is present");
 
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "bootstrap-pnpm-resolution-"));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "toolchain-pnpm-resolution-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const packageDir = path.join(root, "node_modules", "pnpm");
   const binDir = path.join(packageDir, "bin");
@@ -366,8 +366,8 @@ test("unknown capsule restore modes fail closed instead of restoring everything"
 
 test("deployment finalization invokes read-only capsule verification", () => {
   const build = fs.readFileSync("build.sh", "utf8");
-  const finalize = build.split("phase_finalize() {")[1]?.split("\n}")[0];
-  assert.ok(finalize, "phase_finalize must exist");
+  const finalize = build.slice(build.indexOf("step_finalize() {"), build.indexOf("# ── Runner"));
+  assert.ok(finalize.startsWith("step_finalize"), "step_finalize must exist");
   assert.match(finalize, /require_file dist\/pdim-restore\.mjs/);
   assert.match(finalize, /node dist\/pdim-restore\.mjs --verify/);
 });

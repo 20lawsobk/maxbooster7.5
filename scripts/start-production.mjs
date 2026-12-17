@@ -219,11 +219,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const port = process.env.PORT ?? "5000";
     if (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535) throw new Error("PORT must be an integer from 1 to 65535");
     // Reuse the production application handoff, including Python activation,
-    // Rust sidecar and diffusion gateway. Only the capsule executive is skipped:
+    // Rust sidecar and diffusion gateway. Only the capsule restore is skipped:
     // npm builds operate on already installed, unpacked dependencies.
-    const child = spawn("bash", ["-c", 'source scripts/port-contract.sh; exec bash start.sh --executive-application'], {
+    const child = spawn("bash", ["-c", 'source scripts/port-contract.sh; exec bash start.sh --skip-restore'], {
       cwd: root, stdio: "inherit", detached: true,
-      env: { ...process.env, NODE_ENV: "production", PORT: port, DEPLOY_NODE_BIN: process.execPath, DEPLOY_BOOT_STUB_PID: "" },
+      env: { ...process.env, NODE_ENV: "production", PORT: port, DEPLOY_NODE_BIN: process.execPath },
     });
     let readiness;
     const stop = signal => {

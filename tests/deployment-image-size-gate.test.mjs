@@ -85,13 +85,13 @@ test("the actual finalize phase runs after source removal and rejects an oversiz
   const options = { cwd: root, encoding: "utf8", timeout: 15000,
     env: { ...process.env, DEPLOY_STATE_DIR: path.join(root, ".local/state") } };
   assert.equal(fs.existsSync(path.join(root, "script")), false);
-  const success = spawnSync("bash", ["build.sh", "--executive-task", "finalize"], options);
+  const success = spawnSync("bash", ["build.sh", "--step", "finalize"], options);
   assert.equal(success.status, 0, success.stderr);
   assert.match(success.stdout, /Build complete/);
 
   const payload = fs.openSync(path.join(root, "oversized.pdim"), "w");
   try { fs.ftruncateSync(payload, 8_000_000_001); } finally { fs.closeSync(payload); }
-  const failure = spawnSync("bash", ["build.sh", "--executive-task", "finalize"], options);
+  const failure = spawnSync("bash", ["build.sh", "--step", "finalize"], options);
   assert.equal(failure.status, 1, failure.stderr);
   assert.match(failure.stderr, /BLOCKED/);
   assert.doesNotMatch(failure.stdout, /Build complete/);
@@ -103,11 +103,12 @@ test("the configured publishing build runs the image-size gate before reporting 
   const build = fs.readFileSync("build.sh", "utf8");
   assert.match(repl, /build\s*=\s*\[\s*"npm"\s*,\s*"run"\s*,\s*"deployment:build"\s*\]/);
   assert.match(repl, /run\s*=\s*\[\s*"npm"\s*,\s*"run"\s*,\s*"deployment:start"\s*\]/);
-  const finalize = build.slice(build.indexOf("phase_finalize()"));
-  assert.match(build, /cp script\/lib\/verify-utf8-root\.py dist\/deployment\//);
+  const finalize = build.slice(build.indexOf("step_finalize()"), build.indexOf("# ── Runner"));
+  const packer = build.slice(build.indexOf("step_packer()"), build.indexOf("step_assets()"));
+  assert.match(packer, /script\/lib\/verify-utf8-root\.py/);
   assert.match(finalize, /dist\/deployment\/verify-utf8-root\.py/);
   assert.doesNotMatch(finalize, /script\/lib\/verify-utf8-root\.py/);
-  assert.match(build, /cp script\/deployment\/image-size-gate\.sh dist\/deployment\//);
+  assert.match(packer, /script\/deployment\/image-size-gate\.sh/);
   assert.match(finalize, /dist\/deployment\/image-size-gate\.sh/);
   assert.match(finalize, /image-size-gate\.sh/);
   assert.ok(finalize.indexOf("image-size-gate.sh") < finalize.indexOf("Build complete"));

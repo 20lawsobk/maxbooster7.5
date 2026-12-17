@@ -168,9 +168,9 @@ The publishing build can pack the runtime instead:
 ```sh
 export DEPLOY_STATE_DIR="$(mktemp -d)"
 command -v zstd   # required by the packer
-bash build.sh --executive-task packer
-bash build.sh --executive-task python
-bash build.sh --executive-task pack_python
+bash build.sh --step packer
+bash build.sh --step python
+bash build.sh --step pack_python
 ls -lh python_runtime.pdim python_runtime.manifest.json
 ```
 

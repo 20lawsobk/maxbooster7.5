@@ -34,6 +34,8 @@ try:
         copy_file(name)
     copy_file("dist/build-complete.json")
     copy_file("build.sh")
+    # build.sh --step assets runs this helper.
+    copy_file("script/deployment/finalize-public-assets.mjs")
     for name in ("external/maxcore", "external/pdim", "python_runtime"):
         shutil.copytree(source / name, root / name, dirs_exist_ok=True,
                         ignore=excluded, symlinks=False)

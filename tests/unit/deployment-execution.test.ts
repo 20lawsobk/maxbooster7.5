@@ -66,9 +66,9 @@ describe("deployment execution", () => {
       fs.writeFileSync(path.join(root, ".replit"), "[[ports]]\nlocalPort = 5000\nexternalPort = 80\n");
       await buildServerBundles(root);
       expect(fs.readdirSync(path.join(root, "dist")).sort()).toEqual(["deployment", ...Object.keys(SERVER_ENTRIES).map(n => `${n}.mjs`)].sort());
-      expect(fs.existsSync(path.join(root, "dist/deployment/executive.mjs"))).toBe(true);
-      expect(fs.existsSync(path.join(root, "dist/deployment/sequential-build.mjs"))).toBe(false);
-      expect(fs.existsSync(path.join(root, "dist/deployment/restore-one.mjs"))).toBe(true);
+      // start.sh runs exactly these two modules before anything is restored.
+      expect(fs.readdirSync(path.join(root, "dist/deployment")).filter(name => name.endsWith(".mjs")).sort())
+        .toEqual(["capacity.mjs", "check-port-contract.mjs", "boot-stub-server.mjs", "restore-one.mjs"].sort());
       expect(execFileSync(process.execPath, [path.join(root, "dist/deployment/check-port-contract.mjs")], {
         cwd: root, encoding: "utf8", env: { PATH: process.env.PATH },
       })).toContain("all internal service ports are distinct");

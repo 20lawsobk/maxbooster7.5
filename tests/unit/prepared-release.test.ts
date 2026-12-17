@@ -197,8 +197,8 @@ it("does not invalidate or ship a prepared release for generated JUnit output", 
 
 it("rejects a self-consistent release that omits the pre-extraction bootstrap", async () => {
   const { root, manifest, write } = await fixture();
-  fs.rmSync(path.join(root, ".prepared-release/payload/dist/deployment/executive.mjs"));
+  fs.rmSync(path.join(root, ".prepared-release/payload/dist/deployment/restore-one.mjs"));
   manifest.payload = await inventory(path.join(root, ".prepared-release/payload"));
   write(".prepared-release/release.json", JSON.stringify(manifest));
-  await expect(verifyPreparedRelease(root)).rejects.toThrow(/Required prepared artifact missing: dist\/deployment\/executive/);
+  await expect(verifyPreparedRelease(root)).rejects.toThrow(/Required prepared artifact missing: dist\/deployment\/restore-one/);
 });

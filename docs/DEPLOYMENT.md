@@ -101,20 +101,20 @@ of the **16 vCPU / 64 GiB** ceiling used by startup execution,
 capsule/release helpers, and runtime worker sizing. The admin scaling metrics
 read cgroup CPU and memory usage against the same live capacity; host load
 average is labeled separately.
-The Publishing build runs one phase at a time without scheduler CPU/RAM
-reservations or an overall executor deadline. Phase-internal workers still
+The Publishing build runs one step at a time without scheduler CPU/RAM
+reservations or an overall deadline. Phase-internal workers still
 respect their live cgroup limits and the shared CPU ceiling where applicable.
 The optional prepared-release path uses the same detected CPU budget by default.
 Scaling recommendations do not resize Replit's machine.
 Machine-setting changes require a new publish. See
 [Replit machine configuration](https://docs.replit.com/features/publishing/machine-configuration).
 
-Publishing build phases run serially, so this path does not perform parallel
-admission or dynamically rebalance phase-level resource reservations. Cleanup,
+Publishing build steps run serially, so this path does not perform parallel
+admission or dynamically rebalance step-level resource reservations. Cleanup,
 dependency installation, Rust compilation, and compression use their own
 bounded worker sizing based on resources visible inside the running container.
-The startup executive continues to use live capacity admission for restore and
-application tasks.
+Startup restores the five capsules in parallel and divides the live capacity
+between them.
 
 `.prepared-release` is optional tooling, not a dependency of this configured
 Publish path. See [prepared-production-releases.md](prepared-production-releases.md).
