@@ -6,10 +6,11 @@ modules, PostgreSQL/Drizzle, BullMQ/Redis, PDIM and supervised MaxCore processes
 Social and advertising share posting infrastructure; the beat loop promotes
 marketplace listings through advertising dispatch and reconciles genuine sales.
 Music workflow templates have their own dispatch and execution-log layer.
-Publishing is configured as `npm run deployment:build` followed by
-`npm run deployment:start`. The build alias runs the complete guarded shell
-pipeline, whose compile stage uses `script/build.ts`; the start alias runs the
-capsule-aware `start.sh`. Server bundles externalize dependencies.
+Publishing is configured as `bash deploy/build.sh` followed by
+`bash deploy/start.sh`. The build installs locked dependencies, compiles runtime
+artifacts and verifies them; the start script validates prerequisites and
+execs the cluster. The root capsule-packaging scripts remain available but are
+not the configured deployment entrypoints.
 
 ## Ordered work and acceptance gates
 1. Workflow execution integrity: replace descriptive-only success with owned,

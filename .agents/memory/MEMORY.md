@@ -174,7 +174,7 @@
 - [Certificate crypto boundary](certificate-crypto-boundary.md) — certificate automation must use native cryptography, not an unpatched crypto dependency hidden under a protocol client.
 - [Retained gitlink updates](retained-gitlink-updates.md) — legacy files without submodule Git metadata need durable parent-tracked updates, not just successful local edits.
 - [Portable Python host contamination](portable-python-host-contamination.md) — a portable executable still inherits host Python paths without isolated mode; verify package origins before packing.
-- [Publishing script choice](publishing-build-authorization.md) — user chose the unmodified historical scripts as active; retain newer versions and never run destructive builds in the checkout.
+- [Publishing script choice](publishing-build-authorization.md) — the user selected deploy/ build/start as active; root capsule scripts remain legacy and mock success is not publish proof.
 - [Settlement authorization provenance](settlement-authorization-provenance.md) — pending creators are not payout beneficiaries; ambiguous legacy allocations need reconciliation.
 - [Session revocation lineage](session-revocation-lineage.md) — fence in-flight saves and refresh successors; unbound legacy bearer credentials require account-wide revocation.
 - [Snapshot string ceiling](pdim-snapshot-string-limit.md) — verify both read and write beyond V8's single-string limit; preserve checkpoint consistency.

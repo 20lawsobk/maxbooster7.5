@@ -98,11 +98,11 @@ test("the actual finalize phase runs after source removal and rejects an oversiz
   assert.equal(fs.statSync(path.join(root, "oversized.pdim")).size, 8_000_000_001);
 });
 
-test("the configured publishing build runs the image-size gate before reporting success", () => {
+test("the retained root publishing build runs its image-size gate before reporting success", () => {
   const repl = fs.readFileSync(".replit", "utf8");
   const build = fs.readFileSync("build.sh", "utf8");
-  assert.match(repl, /build\s*=\s*\[\s*"npm"\s*,\s*"run"\s*,\s*"deployment:build"\s*\]/);
-  assert.match(repl, /run\s*=\s*\[\s*"npm"\s*,\s*"run"\s*,\s*"deployment:start"\s*\]/);
+  assert.match(repl, /build\s*=\s*\[\s*"bash"\s*,\s*"deploy\/build\.sh"\s*\]/);
+  assert.match(repl, /run\s*=\s*\[\s*"bash"\s*,\s*"deploy\/start\.sh"\s*\]/);
   const finalize = build.slice(build.indexOf("step_finalize()"), build.indexOf("# ── Runner"));
   const packer = build.slice(build.indexOf("step_packer()"), build.indexOf("step_assets()"));
   assert.match(packer, /script\/lib\/verify-utf8-root\.py/);
@@ -112,4 +112,13 @@ test("the configured publishing build runs the image-size gate before reporting 
   assert.match(finalize, /dist\/deployment\/image-size-gate\.sh/);
   assert.match(finalize, /image-size-gate\.sh/);
   assert.ok(finalize.indexOf("image-size-gate.sh") < finalize.indexOf("Build complete"));
+});
+
+test("the configured deployment scripts compile and validate the new image", () => {
+  const build = fs.readFileSync("deploy/build.sh", "utf8");
+  const start = fs.readFileSync("deploy/start.sh", "utf8");
+  assert.match(build, /node deploy\/compile\.mjs/);
+  assert.match(build, /bash deploy\/check-artifacts\.sh/);
+  assert.match(start, /bash deploy\/check-artifacts\.sh/);
+  assert.match(start, /exec node dist\/cluster\.mjs/);
 });

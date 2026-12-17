@@ -100,21 +100,21 @@ function fixture(t) {
   return {root,state,calls,authorization,write,run,runLegacyPublishing,outsideInterpreter};
 }
 
-test("Replit uses npm aliases for the capsule build and capsule-aware start", () => {
+test("Replit deployment uses the new build and start scripts", () => {
   const repl = fs.readFileSync(path.join(repo, ".replit"), "utf8");
   assert.match(repl, /^run = "npm run dev"$/m);
   assert.match(repl, /^args = "npm run dev"$/m);
   const command = configuredBuildCommand();
-  assert.deepEqual(command, ["npm", "run", "deployment:build"]);
+  assert.deepEqual(command, ["bash", "deploy/build.sh"]);
   const section = fs.readFileSync(path.join(repo, ".replit"), "utf8")
     .match(/^\[deployment\]\s*\n([\s\S]*?)(?=^\[|(?![\s\S]))/m)?.[1];
   const publishing = JSON.parse(section.match(/^build\s*=\s*(\[[^\n]*\])\s*$/m)[1]);
   assert.deepEqual(publishing, command);
   const runtime = JSON.parse(section.match(/^run\s*=\s*(\[[^\n]*\])\s*$/m)[1]);
-  assert.deepEqual(runtime, ["npm", "run", "deployment:start"]);
+  assert.deepEqual(runtime, ["bash", "deploy/start.sh"]);
   const scripts = JSON.parse(fs.readFileSync("package.json", "utf8")).scripts;
-  assert.equal(scripts["deployment:build"], "bash build.sh");
-  assert.equal(scripts["deployment:start"], "bash start.sh");
+  assert.equal(scripts["deployment:build"], "bash build.sh", "legacy publishing alias remains available");
+  assert.equal(scripts["deployment:start"], "bash start.sh", "legacy publishing alias remains available");
   assert.equal(scripts.build, "node scripts/build-production.mjs");
   assert.match(
     fs.readFileSync("scripts/build-production.mjs", "utf8"),

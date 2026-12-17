@@ -9,8 +9,8 @@ requiredFiles = [".replit", "replit.nix"]
 
 [deployment]
 # Replit executes this in its disposable publishing copy, never the editor.
-build = ["npm", "run", "deployment:build"]
-run = ["npm", "run", "deployment:start"]
+build = ["bash", "deploy/build.sh"]
+run = ["bash", "deploy/start.sh"]
 ignorePorts = false
 
 [env]

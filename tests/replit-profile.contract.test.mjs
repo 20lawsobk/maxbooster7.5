@@ -60,9 +60,9 @@ test("public mapping is exactly app 5000 -> external 80", () => {
   assert.match(file("scripts/port-contract.sh"), /PORT="\$\{PORT:-5000\}"/);
 });
 
-test("deployment runs the capsule-aware build and production launcher", () => {
-  assert.match(template, /build\s*=\s*\["npm",\s*"run",\s*"deployment:build"\]/);
-  assert.match(template, /run\s*=\s*\["npm",\s*"run",\s*"deployment:start"\]/);
+test("deployment uses the new build and start scripts", () => {
+  assert.match(template, /build\s*=\s*\["bash",\s*"deploy\/build\.sh"\]/);
+  assert.match(template, /run\s*=\s*\["bash",\s*"deploy\/start\.sh"\]/);
   assert.equal(pkg.scripts.build, "node scripts/build-production.mjs");
   assert.equal(pkg.scripts.dev, "bash scripts/start-dev.sh");
   assert.match(file("start.sh"), /port-contract/);

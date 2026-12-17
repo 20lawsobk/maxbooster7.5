@@ -12,10 +12,9 @@ plus a local mock of that VM to rehearse them.
 | `mock-vm.sh` | The mock Reserved VM (see below). |
 | `image-ignore.txt` | Paths the mock leaves out of its image. |
 
-To use them for a real deployment, set `build = ["bash", "deploy/build.sh"]` and
-`run = ["bash", "deploy/start.sh"]` in the deployment section of `.replit`. This
-change has not been made, and a real publish has not been attempted with these
-scripts.
+The `.replit` deployment section now uses `bash deploy/build.sh` and
+`bash deploy/start.sh` for the next publish. No real publish has been attempted
+with these scripts.
 
 ## What the build does
 

@@ -79,16 +79,20 @@ Keep all dependency locks; there is no supported tar stub or lock-deletion repai
 
 ## Configured publishing
 
-The tracked `.replit` deployment invokes `npm run deployment:build` and
-`npm run deployment:start`. The build alias delegates to `bash build.sh`, which
-runs the guarded bootstrap and sequential dependency-ordered Publishing build;
-its compilation phase uses the current `npm run build` → `script/build.ts`
-pipeline. The start alias delegates to `bash start.sh`, which restores verified
-capsules before starting the application. Replit runs build and start as
-separate ordered phases; do not combine them into one shell command or run
-destructive packing in the development checkout. A GitHub push does not prove
-a successful publication. The owner-defined target is a Replit Reserved VM;
-historical scaled tests do not measure that production VM's capacity.
+The tracked `.replit` deployment invokes `bash deploy/build.sh` and
+`bash deploy/start.sh` on the next publish. The build installs locked
+dependencies, compiles MaxCore, the client and server entrypoints, provisions
+the isolated Python runtime, and verifies required artifacts. The start script
+checks required configuration and build output, assigns production defaults,
+and execs the cluster entrypoint. Replit runs build and start as separate
+ordered phases. The root `build.sh` and `start.sh` remain available as a legacy
+capsule-packaging flow; they are no longer the configured deployment entrypoints.
+A worker handoff check keeps the primary liveness listener open until every
+cluster worker has bound the public application port, rather than releasing it
+when worker processes merely start.
+A GitHub push or local mock run does not prove a successful publication. The
+owner-defined target is a Replit Reserved VM; historical scaled tests do not
+measure that production VM's capacity.
 
 The Publishing tool currently selects a dedicated **16 vCPU / 64 GiB RAM**
 machine. Machine sizing is selected in Publishing and is not encoded in

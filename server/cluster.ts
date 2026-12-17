@@ -26,6 +26,7 @@ import {
   initializePdimRecoveryAuthority,
 } from "./services/backup/pdimRecoveryBackupService.js";
 import { ensureDnsSyncSecret } from "./lib/dnsSyncAuth.js";
+import { releasePrimaryPortWhenWorkersListen } from "./clusterPortHandoff.js";
 
 // The cluster primary generates a single private credential before workers
 // fork so all workers and the local DNS child share the same sync identity.
@@ -417,24 +418,20 @@ if (!ENABLE_CLUSTER || DISABLE_CLUSTER) {
     }
   });
 
-  let workersOnline = 0;
-  let primaryPortReleased = false;
   cluster?.on("online", (worker) => {
     console.log(`[Cluster] Worker ${worker?.process?.pid} online`);
-    workersOnline++;
-    if (workersOnline >= workerCount && !primaryPortReleased) {
-      primaryPortReleased = true;
-      // All workers are listening — retire the primary's reusePort socket so it
-      // stops competing with workers for connections.  Without this, ~1/N of all
-      // requests (including API calls from the SPA) land on the primary and get
-      // 503 forever, breaking the app for users even after a clean boot.
-      primaryHealthServer?.close(() => {
-        console.log(
-          "[Cluster] Primary port released — all traffic now served by workers",
-        );
-      });
-    }
   });
+  releasePrimaryPortWhenWorkersListen(
+    cluster,
+    primaryHealthServer,
+    workerCount,
+    primaryPort,
+    () => {
+      console.log(
+        "[Cluster] Primary port released — all workers are listening on the application port",
+      );
+    },
+  );
 
   // Graceful shutdown for the cluster primary.
   // Autoscale sends SIGTERM to the process group when scaling down a replica.

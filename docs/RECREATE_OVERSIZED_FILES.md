@@ -304,7 +304,9 @@ is copied from `client/public/logo.png` by the Vite build.
 
 ### 4.5 Deployment build variant
 
-The publishing build runs the same compilation through `build.sh`:
+The retained root publishing build runs the same compilation through `build.sh`.
+It is not the currently configured Replit build, which uses
+`deploy/build.sh`:
 
 ```sh
 npm run deployment:build

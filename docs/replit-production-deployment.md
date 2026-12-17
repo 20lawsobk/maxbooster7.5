@@ -28,14 +28,13 @@ Nix channel selection rather than inventing an unverified channel pin.
 
 ## Editor and Publishing commands
 
-The editor **Run** action executes `npm run dev`. Publishing runs
-`npm run deployment:build` and `npm run deployment:start`. The build alias
-delegates to `bash build.sh`; its compile phase uses the adapted
-`script/build.ts`, then the outer pipeline packs runtime capsules and removes
-build inputs in Replit's disposable Publishing copy. The start alias delegates
-to `bash start.sh`.
-**Do not run `build.sh` in the editor checkout or a source workspace.** Normal
-source builds use `npm run build`.
+The editor **Run** action executes `npm run dev`. The current `.replit`
+deployment uses `bash deploy/build.sh` and `bash deploy/start.sh`. The build
+compiles into `dist/`, provisions portable Python, and checks required artifacts;
+the start script validates prerequisites and execs the cluster. The old root
+`build.sh`/`start.sh` capsule-packaging flow remains available but is not the
+configured deployment path. No real publish has been performed with the new
+scripts.
 
 The Node 24, Python 3.12, and .NET 10 modules supply editor/build tools. The portable
 deployed Node runtime is pinned to Node 24.22.1; root package installation uses

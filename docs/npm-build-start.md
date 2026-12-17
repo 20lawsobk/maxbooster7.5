@@ -25,7 +25,8 @@ The existing production handoff preserves Python activation, the Rust sidecar,
 diffusion gateway, port validation and cluster startup, with
 `NODE_ENV=production`. It does not launch Vite, restore deployment capsules,
 or execute the deployment packer. Configured Replit Publishing remains the
-separate `npm run deployment:build` / `npm run deployment:start` capsule flow;
+separate root `npm run deployment:build` / `npm run deployment:start` capsule
+flow;
 that path is not redirected through the unpacked `npm run prod` launcher.
 
 Run these commands from a checkout with installed dependencies and provisioned
@@ -34,7 +35,9 @@ Python/MaxCore resources, the Rust sidecar, database, session configuration and
 provider credentials remain operational prerequisites.
 
 The configured Replit preview workflow uses `npm run dev`. Publishing runs
-`npm run deployment:build` and `npm run deployment:start`. These aliases retain
+The current `.replit` configuration uses `bash deploy/build.sh` and
+`bash deploy/start.sh`. The root `npm run deployment:build` and
+`npm run deployment:start` aliases retain
 the guarded compression, capsule packaging/restoration and deployment
 supervision flow. Replit executes publishing build and run as separate phases.
 Do not run the destructive packing flow in the working checkout.

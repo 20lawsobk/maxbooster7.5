@@ -6,8 +6,8 @@ run = "npm run dev"
 requiredFiles = [".replit", "replit.nix"]
 
 [deployment]
-build = ["npm", "run", "deployment:build"]
-run = ["npm", "run", "deployment:start"]
+build = ["bash", "deploy/build.sh"]
+run = ["bash", "deploy/start.sh"]
 ignorePorts = false
 deploymentTarget = "vm"
 

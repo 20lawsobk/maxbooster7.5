@@ -34,7 +34,7 @@ test("Replit preview runs the documented development workflow while deployment s
   assert.doesNotMatch(repl, /name = "Project"/);
   assert.match(repl, /name = "Start application"[\s\S]*?args = "npm run dev"[\s\S]*?waitForPort = 5000/);
   assert.match(repl, /name = "Max Booster production build verification"[\s\S]*?npm ci --ignore-scripts[\s\S]*?npm ci --prefix dns-os --ignore-scripts --no-audit --no-fund[\s\S]*?npm ci --prefix tls-proxy --ignore-scripts --no-audit --no-fund[\s\S]*?pnpm install --frozen-lockfile --ignore-scripts[\s\S]*?bash script\/sync-subsystem-dependencies\.sh/);
-  assert.match(repl, /\[deployment\][\s\S]*?run = \["npm", "run", "deployment:start"\]/);
+  assert.match(repl, /\[deployment\][\s\S]*?run = \["bash", "deploy\/start\.sh"\]/);
   assert.match(deploymentDocs, /configured Node 24 runtime/);
 });
 

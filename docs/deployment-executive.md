@@ -1,8 +1,10 @@
-# Publishing build and startup scripts
+# Legacy root build and startup scripts
 
 This file keeps its original name because other documents link to it. The
 deployment executive, the build planner and the phase runner it described no
-longer exist. Publishing runs two linear shell scripts.
+longer exist. The current `.replit` deployment uses `deploy/build.sh` and
+`deploy/start.sh`; this document describes the retained root `build.sh` /
+`start.sh` capsule flow, which is not the configured Replit entrypoint.
 
 ## Publishing build: `bash build.sh`
 

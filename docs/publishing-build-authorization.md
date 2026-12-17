@@ -2,27 +2,32 @@
 
 ## Active Replit publishing configuration
 
-The tracked `.replit` file uses the package scripts as the single publishing
-entrypoint:
+The tracked `.replit` file now selects the new simple deployment scripts:
 
 ```
-build: npm run deployment:build
-run:   npm run deployment:start
+build: bash deploy/build.sh
+run:   bash deploy/start.sh
 ```
 
-The build alias runs `build.sh`: it takes the publishing lock, isolates caches,
-resolves the toolchain, then runs its steps in order. It prepares and verifies
-portable runtimes, packages capsules, and applies integrity and image-size
-gates. The runtime package script delegates to `bash start.sh`, which restores
-verified capsules before launching the application. Replit invokes build and run
-separately and in order; they must not be joined with `&&` or replaced with the
-ordinary unpacked-production scripts.
+The build installs locked dependencies, compiles MaxCore, the client and server
+entrypoints, provisions portable Python and checks required artifacts. The run
+script checks prerequisites and artifacts, sets production defaults and execs
+the cluster. Replit invokes build and run separately and in order. This
+configuration applies on the next publish; no publish with these scripts has
+been attempted.
 
-**Packing is destructive to the publishing copy. Never execute the complete
-publishing build in the working checkout.** The historical and comparison
+## Retained root capsule pipeline
+
+The root `build.sh` / `start.sh` and their `npm run deployment:*` aliases remain
+available as a legacy capsule-packaging flow, but `.replit` no longer selects
+them. The rest of this document describes their recovery and cleanup safeguards
+and the isolated fixtures that exercise those legacy entrypoints.
+
+**Packing is destructive to its publishing copy. Never execute the complete
+root capsule build in the working checkout.** The historical and comparison
 script versions are archived under `tests/fixtures/deployment-versions/`.
 
-## Legacy recovery helper (not the Replit publish command)
+### Legacy recovery helper (not the Replit publish command)
 
 An older direct shell invocation is not accepted by the current `build.sh` and
 must not be used as a publication command:
@@ -83,8 +88,8 @@ with a tiny build script instead of the full application. It is not evidence
 of a successful full application build or publication.
 
 The wiring regression reads both deployment commands from `.replit`, verifies
-the direct build script and runtime npm-script delegate, and checks the
-build-free installer command. Separate installer fixtures exercise verified
+they select the new scripts, and checks the legacy aliases still dispatch to
+the retained root scripts. Separate installer fixtures exercise verified
 payload replacement and rejection before mutation. Packing regressions derive
 the preparation command from its real implementation and execute it only inside
 disposable fixtures. They verify one npm build per preparation invocation, the canonical root context, absent

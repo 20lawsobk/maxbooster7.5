@@ -1,10 +1,10 @@
 # Optional prepared-release inspection tools
 
-The configured Replit publishing path in `.replit` is
-`npm run deployment:build`, then `npm run deployment:start`. These aliases
-delegate to the guarded `build.sh` and restore/start `start.sh` flow; it does
-not require or consume `.prepared-release`. See [DEPLOYMENT.md](DEPLOYMENT.md) and
-[publishing-build-authorization.md](publishing-build-authorization.md).
+The configured Replit publishing path in `.replit` is now
+`bash deploy/build.sh`, then `bash deploy/start.sh`. The optional prepared
+release flow is separate and does not control those scripts. The root
+`build.sh`/`start.sh` capsule flow is retained but is not currently configured
+for publishing. See [DEPLOYMENT.md](DEPLOYMENT.md).
 
 For an explicitly selected isolated preparation rehearsal:
 
@@ -35,8 +35,8 @@ helpers. Public `VITE_` settings are fingerprinted as digests. Retain the prepar
 directory only while using that explicit workflow; it is not required in the
 configured Publish snapshot and is not the final runtime payload.
 
-Configured publishing builds its own disposable payload through `build.sh`.
-Do not substitute the optional installation helper or run destructive packing
-inside the development checkout. Platform dependency provisioning and image
-promotion remain separate from a successful local build. Neither path's source
-code or documentation constitutes evidence that a deployment succeeded.
+The configured build produces artifacts directly and does not run the root
+capsule packer. The optional prepared-release tooling remains available for its
+separate workflow. Platform image construction and promotion remain distinct
+from a successful local build. Neither path's source code or documentation
+constitutes evidence that a deployment succeeded.
