@@ -13,6 +13,8 @@ documentation does not describe a build-process API, environment variable, or
 other supported signal metadata that lets the script distinguish that Cancel
 from another executive-level `SIGTERM`.
 
+Web research (Dec 2026) found no Replit page documenting build-time limits, build memory limits, or a SIGTERM cause for builds. Replit docs call a runtime `SIGTERM` a normal graceful stop; OOM kills are `SIGKILL` (exit 137), not SIGTERM. Usage-based-billing spend limits block usage-based services; a build suspended with reason `ubb` was marked suspended ~2.5 hours after a later build was SIGTERMed, so billing suspension did not coincide with that SIGTERM.
+
 **Why:** Ignoring supervisor termination would defeat cancellation, risk leaving
 partial work running, and falsely imply a build completed. The documented Cancel
 signal is indistinguishable to the current build handler; retained logs do not
