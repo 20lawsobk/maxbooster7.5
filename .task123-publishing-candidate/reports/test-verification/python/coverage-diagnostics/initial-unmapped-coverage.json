@@ -1,5 +1,0 @@
-{
-  "status": "failed",
-  "files": {},
-  "reason": "Coverage json failed; instrumentation gaps are not counted as passes"
-}

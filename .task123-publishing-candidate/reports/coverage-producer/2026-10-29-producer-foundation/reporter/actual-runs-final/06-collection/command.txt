@@ -1,1 +1,0 @@
-JUNIT report written to /tmp/c5-outcome-A39ubP/junit.xml

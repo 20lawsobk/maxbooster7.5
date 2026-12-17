@@ -1,4 +1,0 @@
-
-> max-booster@3.0.0 lint
-> eslint . --quiet
-

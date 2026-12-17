@@ -1,3 +1,0 @@
-copied-build-validation 1
-owned-production-build 0
-configured-linux-dir-build 0

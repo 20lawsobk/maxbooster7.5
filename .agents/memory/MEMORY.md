@@ -93,6 +93,7 @@
 - [PDIM Lua bridge HGETALL array shape](pdim-lua-hgetall-array-shape.md) — Lua-facing HGETALL must return a flat array not an object, or BullMQ jobs look nameless and repeatable jobs silently stop rescheduling after their first run
 - [PDIM Lua command compatibility](pdim-lua-command-compatibility.md) — exercise production scripts through the embedded RedisStore; Lua-compatible command support is a limited surface
 - [Deployment artifacts](deployment-artifact-index.md) — capsule exclusions, compression, image/Nix sizing, restore parallelism, liveness and build controls.
+- [Pack-phase bottlenecks](deployment-pack-phase-bottlenecks.md) — unmeasured static review of plan tasks 12-18; get real timings before changing order or verification.
 - [External subsystem reimport sources](external-reimport-sources.md) — GitHub origins for external/maxcore + external/pdim, private-repo blob-fetch recipe, and the 5 PDIM patches that must survive any reimport
 - [MaxCore content composer contract](maxcore-content-composer-contract.md) — topic short/unquoted, instruction = angle phrase, variants share one hook, coalescer key patched to full payload
 - [Drizzle sql undefined params](drizzle-sql-undefined-params.md) — ${undefined} in a sql template emits EMPTY SQL not NULL → syntax error; ?? null every optional

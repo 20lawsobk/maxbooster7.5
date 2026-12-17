@@ -22,3 +22,7 @@ h11>=0.16.0
 msgpack>=1.2.1,<2
 requests>=2.33.0,<3
 urllib3>=2.8.0,<3
+# Transitive packages with published advisories; the dependency scanner resolves
+# these with a lexicographic ordering bug for ranges, so pin patched releases exactly.
+pygments==2.21.0
+opentelemetry-api==1.46.1
