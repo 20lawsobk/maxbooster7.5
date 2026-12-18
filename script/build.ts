@@ -118,6 +118,7 @@ async function main() {
     for (const { dir, capsule } of capsuleTargets) {
       await publishCapsule(root, "directory", capsule, [dir]);
     }
+    console.log("==> Production builder returned after all runtime capsules were verified.");
   }
 
   // external/pdim is no longer deleted from the image — per user directive

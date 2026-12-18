@@ -12,10 +12,60 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 ROOT=$(pwd -P)
+CURRENT_PHASE="preflight"
+FAILURE_REPORTED=0
 
 step() { printf '\n==> %s\n' "$*"; }
 die() { echo "build: $*" >&2; exit 1; }
 
+report_unexpected_exit() {
+  local status=$?
+  if (( status != 0 && FAILURE_REPORTED == 0 )); then
+    printf 'build: exited during phase "%s" with status %s; no command-level failure was recorded\n' \
+      "$CURRENT_PHASE" "$status" >&2
+  fi
+}
+
+report_signal() {
+  local signal=$1
+  local status=$2
+  FAILURE_REPORTED=1
+  printf 'build: received %s during phase "%s"; signal origin is unavailable to this process\n' \
+    "$signal" "$CURRENT_PHASE" >&2
+  exit "$status"
+}
+
+run_step() {
+  local description=$1
+  shift
+  CURRENT_PHASE=$description
+  step "$description"
+  if "$@"; then
+    printf 'build: phase complete: %s\n' "$CURRENT_PHASE"
+  else
+    local status=$?
+    FAILURE_REPORTED=1
+    printf 'build: phase failed: %s (exit status %s)\n' "$CURRENT_PHASE" "$status" >&2
+    return "$status"
+  fi
+}
+
+install_subsystem() {
+  local subsystem=$1
+  (cd "$subsystem" && pnpm install --frozen-lockfile --prod=false --ignore-scripts)
+}
+
+remove_capsule_cache() {
+  if [[ -e .deployment-capsule-cache || -L .deployment-capsule-cache ]]; then
+    rm -rf -- .deployment-capsule-cache
+  fi
+}
+
+trap report_unexpected_exit EXIT
+trap 'report_signal SIGTERM 143' TERM
+trap 'report_signal SIGINT 130' INT
+
+CURRENT_PHASE="publishing authorization"
 [[ ${DEPLOY_PACK:-} == 1 &&
    ${PUBLISH_PAYLOAD_CLEANUP:-} == 1 &&
    ${PUBLISH_BUILD_ROOT:-} == "$ROOT" ]] ||
@@ -23,45 +73,41 @@ die() { echo "build: $*" >&2; exit 1; }
 [[ ${PUBLISH_SHELL_PACKS_CAPSULES:-0} != 1 ]] ||
   die "the legacy shell packer owns capsule creation in this build context"
 
+CURRENT_PHASE="required build tools"
 for tool in node npm pnpm curl tar zstd flock; do
-  command -v "$tool" >/dev/null 2>&1 || {
-    echo "build: required tool '$tool' is not on PATH" >&2
+  if ! command -v "$tool" >/dev/null 2>&1; then
+    echo "build: preflight failed: required tool '$tool' is not on PATH" >&2
     exit 1
-  }
+  fi
 done
 
+CURRENT_PHASE="required source directories"
 for source in client server shared src dns-node dns-os external/maxcore external/pdim; do
-  [[ -d $source ]] || {
-    echo "build: source directory '$source' is missing from the build context; the compile step needs it" >&2
+  if [[ ! -d $source ]]; then
+    echo "build: preflight failed: source directory '$source' is missing from the build context" >&2
     exit 1
-  }
+  fi
 done
 
 export CI=1
 
-step "Install root dependencies (npm ci)"
 # --include=dev: vite, esbuild and tsx compile the app, even if the platform
 # exports NODE_ENV=production during builds.
-npm ci --include=dev --ignore-scripts --no-audit --no-fund
+run_step "Install root dependencies" npm ci --include=dev --ignore-scripts --no-audit --no-fund
 
 for subsystem in external/maxcore external/pdim; do
-  step "Install $subsystem dependencies (pnpm, frozen lockfile)"
-  (cd "$subsystem" && pnpm install --frozen-lockfile --prod=false --ignore-scripts)
+  run_step "Install $subsystem dependencies" install_subsystem "$subsystem"
 done
 
-step "Compile assets and pack runtime with the production builder"
-node deploy/compile.mjs
+run_step "Compile assets and pack runtime" node deploy/compile.mjs
 
-step "Verify compressed build output"
-bash deploy/check-artifacts.sh image
+run_step "Verify compressed build output" bash deploy/check-artifacts.sh image
 
 # The cache keeps a second copy of each capsule for same-container retries.
 # Remove it only after the packaged artifacts pass their check, and only in the
 # root-scoped publishing copy authorized above.
-if [[ -e .deployment-capsule-cache || -L .deployment-capsule-cache ]]; then
-  rm -rf -- .deployment-capsule-cache
-fi
-bash deploy/check-artifacts.sh image
+run_step "Remove duplicate capsule cache" remove_capsule_cache
+run_step "Verify artifacts after cache cleanup" bash deploy/check-artifacts.sh image
 
 echo
 echo "build: complete"

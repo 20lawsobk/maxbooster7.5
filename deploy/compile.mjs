@@ -14,15 +14,23 @@ export function runProductionBuild(cwd = root, env = process.env) {
     throw new Error("Refusing deployment packing outside the root-scoped disposable publishing context");
   }
   const childEnv = { ...env, DEPLOY_PACK: "1" };
+  console.log("compile: starting canonical production build (npm run build)");
   const result = spawnSync("npm", ["run", "build"], {
     cwd,
     env: childEnv,
     stdio: "inherit",
   });
-  if (result.error) throw result.error;
-  if (result.status !== 0) {
-    throw new Error(`npm run build exited with status ${result.status} in ${cwd}`);
+  if (result.error) {
+    const code = result.error.code ? ` (${result.error.code})` : "";
+    throw new Error(`could not start npm run build${code}: ${result.error.message}`, { cause: result.error });
   }
+  if (result.signal) {
+    throw new Error(`npm run build was terminated by ${result.signal}; no exit status was returned`);
+  }
+  if (result.status !== 0) {
+    throw new Error(`npm run build exited with status ${result.status ?? "unknown"}`);
+  }
+  console.log("compile: canonical production build completed successfully (exit status 0)");
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
