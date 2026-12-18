@@ -79,6 +79,9 @@ export async function loadIsolatedClosed(entry, mocks = {}) {
           if (/(?:^|\/)lib\/stripeClient(?:\.js)?$/.test(args.path)) {
             return { path: path.resolve("server/lib/stripeClient.ts") };
           }
+          if (/(?:^|\/)shared\/stripeCredentials(?:\.js)?$/.test(args.path)) {
+            return { path: path.resolve("shared/stripeCredentials.ts") };
+          }
           return {
             path: args.path,
             namespace: "closed-inbound-mock",

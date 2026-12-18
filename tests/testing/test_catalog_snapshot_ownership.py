@@ -191,7 +191,7 @@ class CatalogSnapshotOwnership(unittest.TestCase):
         self.put(historical, NODE_TEST)
         self.put(snapshot, "def test_old():\n    assert False\n")
         self.put("reports/test-verification/master-results.json", '{"pages":80,"sections":2162,"assertions":53020}\n')
-        self.put("vitest.platform.config.ts", "export default { test: { coverage: { thresholds: { lines: 100 } } } };", indexed=False)
+        self.put("vitest.coverage.config.ts", "export default { test: { coverage: { thresholds: { lines: 100 } } } };", indexed=False)
         before = {str(p.relative_to(self.root)): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
         data = self.catalog.collect()
         again = self.catalog.collect()

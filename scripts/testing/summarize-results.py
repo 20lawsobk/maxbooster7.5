@@ -40,7 +40,7 @@ def write_markdown(report, coverage, cases, base, platform, remediation):
              'Use [the setup guide](README.md) for dependencies and toolchain selectors, '
              '[the catalog](catalog.md) for every source test and command, '
              '[the platform register](../../reports/test-verification/platform-register.md) for every feature check, '
-             '[the full platform plan](platform-completion-plan.md) for all 80 page and backend work ledgers, '
+             '[the full platform plan](platform-completion-plan.md) for all 81 current page and backend work ledgers, '
              'and [the generated fix checklist](../../reports/test-verification/remediation.md) for exact next actions.', '',
              '## Actual group outcomes', '', '| Group | Result | Measured scope |', '| --- | --- | --- |']
     for group in report['groups']:

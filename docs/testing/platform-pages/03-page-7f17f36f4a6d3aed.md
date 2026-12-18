@@ -2,7 +2,7 @@
 
 Generated; edit the generator or source business-section supplements and regenerate. Inventory inclusion is not test passage.
 
-Declaration `page-7f17f36f4a6d3aed`; source `client/src/pages/ForgotPassword.tsx:1`; registration `{"file":"client/src/App.tsx","line":207}`; status **UNVERIFIED**.
+Declaration `page-7f17f36f4a6d3aed`; source `client/src/pages/ForgotPassword.tsx:1`; registration `{"file":"client/src/App.tsx","line":209}`; status **UNVERIFIED**.
 
 ## Page acceptance
 
@@ -29,6 +29,7 @@ Implement each exact check, then map current passing case identities and source 
 | routeSpecificWork | Verify this exact registered path, direct navigation, reload, auth transition and unknown/malformed parameters; do not reuse another path’s result as automatic alias acceptance. |
 | coverageOfSource | {"additionalReachableAuditWork":["client/src/components/ui/Logo.tsx","client/src/components/ui/alert.tsx","client/src/components/ui/button.tsx","client/src/components/ui/card.tsx","client/src/components/ui/input.tsx","client/src/components/ui/label.tsx","client/src/components/ui/toast.tsx","client/src/hooks/use-toast.ts","client/src/lib/utils.ts"],"inspectedJsxSourceFiles":[{"file":"client/src/pages/ForgotPassword.tsx","lineCount":332,"sha256":"1cd2a205d7ce040fbdfa14571d63a37c17f68c5d2c9e6bba9b1e7f06c26941ce"}],"registeredReachableSourceFiles":["client/src/components/ui/Logo.tsx","client/src/components/ui/alert.tsx","client/src/components/ui/button.tsx","client/src/components/ui/card.tsx","client/src/components/ui/input.tsx","client/src/components/ui/label.tsx","client/src/components/ui/toast.tsx","client/src/hooks/use-toast.ts","client/src/lib/utils.ts","client/src/pages/ForgotPassword.tsx"],"scope":"Actual AST source sections and complete-control modules, transparent reexports and recursively rendered domain components. Shared UI/layout internals, hooks/services/libs, runtime conditional branches and unresolved dynamic bindings remain explicit register-wide audit work; this is a plan, not completed execution.","sourceControlsEnumerated":10,"sourceSectionsEnumerated":2} |
 | evidenceReferences | [{"path":"reports/test-verification/history/2026-10-26-integrated-before-rechecks/README.md","scope":"Historical integrated scopes and failures; does not close this section."},{"path":"reports/release-rehearsal/2026-10-27-final/summary.json","scope":"Prepared portable cold startup only; productionReady remains false."}] |
+| referenceResolution | {"meaning":"Supplement references are checked against the current registry; unresolved references remain visible blockers and are never treated as covered.","status":"INCOMPLETE","unresolvedReferences":[{"field":"backendRouteIds","kind":"unresolved-business-reference","pageId":"page-7f17f36f4a6d3aed","referenceId":"api-2e1ec62470369301","sectionId":"section-d97695de653a7e2d","sectionIndex":0,"targetCollection":"backendRoutes"},{"field":"backendRouteIds","kind":"unresolved-business-reference","pageId":"page-7f17f36f4a6d3aed","referenceId":"api-2e1ec62470369301","sectionId":"section-1369eefbee7ca147","sectionIndex":1,"targetCollection":"backendRoutes"},{"field":"backendRouteIds","kind":"unresolved-business-reference","pageId":"page-7f17f36f4a6d3aed","referenceId":"api-2e1ec62470369301","sectionId":"section-75e5afd8193a3615","sectionIndex":2,"targetCollection":"backendRoutes"}]} |
 | analysisSourceFreshness | {"checkedFiles":1,"meaning":"Source-analysis freshness only; not behavioral execution evidence.","staleSourceFiles":[],"status":"SOURCE_HASHES_MATCH","unavailableSourceFiles":[]} |
 
 ### ForgotPassword complete controls, state, rendered children and API bindings — ForgotPassword:1
@@ -113,7 +114,7 @@ For every control execute its control-behavior and control-failure acceptance fr
 
 | ID | Method/path | Source | Topology | Backend IDs | Behavior acceptance |
 | --- | --- | --- | --- | --- | --- |
-| call-4d4513bae9bbdb6c | POST /api/auth/forgot-password | client/src/pages/ForgotPassword.tsx:20 | matched | ["api-2e1ec62470369301"] | UNVERIFIED |
+| call-4d4513bae9bbdb6c | POST /api/auth/forgot-password | client/src/pages/ForgotPassword.tsx:20 | matched | ["api-da4abaacf73227ca"] | UNVERIFIED |
 
 Trace each request to its actual process/mount, assert exact response/error/permission behavior and prove persistence after reload or another worker.
 
@@ -121,7 +122,7 @@ Trace each request to its actual process/mount, assert exact response/error/perm
 
 | ID | Method/path | Source | Process/mount | Status | Required checks |
 | --- | --- | --- | --- | --- | --- |
-| api-2e1ec62470369301 | POST /api/auth/forgot-password | server/routes.ts:2032 | {"resolved":true,"scope":"main-app"} | UNVERIFIED | api-2e1ec62470369301/response-contract=UNVERIFIED; api-2e1ec62470369301/access-policy=UNVERIFIED; api-2e1ec62470369301/input-boundaries=UNVERIFIED; api-2e1ec62470369301/tenant-boundary=UNVERIFIED; api-2e1ec62470369301/dependency-failure=UNVERIFIED; api-2e1ec62470369301/mutation-durability=UNVERIFIED |
+| api-da4abaacf73227ca | POST /api/auth/forgot-password | server/routes.ts:2096 | {"resolved":true,"scope":"main-app"} | UNVERIFIED | api-da4abaacf73227ca/response-contract=UNVERIFIED; api-da4abaacf73227ca/access-policy=UNVERIFIED; api-da4abaacf73227ca/input-boundaries=UNVERIFIED; api-da4abaacf73227ca/tenant-boundary=UNVERIFIED; api-da4abaacf73227ca/dependency-failure=UNVERIFIED; api-da4abaacf73227ca/mutation-durability=UNVERIFIED |
 
 Exercise successful/adverse HTTP contracts, cross-owner denial, input boundaries, dependency failure, durable mutation/deletion and callback/artifact/readiness checks exactly as assigned. Standalone or unresolved processes need their own harness.
 

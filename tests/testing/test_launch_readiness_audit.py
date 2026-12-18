@@ -17,7 +17,7 @@ def fixture():
     register = {name: [] for name in ("pages", "interactions", "backendRoutes", "frontendContracts", "sourceCoverage", "unknownMappings")}
     register.update(sourceRevision="fixture-only", platformSourceDigest="fixture-digest", sourceInputsSha256={}, checkTemplates={"page-states": "Actual page states"})
     sections = []
-    for index in range(80):
+    for index in range(81):
         identity = f"page-{index}"
         # All share the component intentionally: aliases remain declarations.
         register["pages"].append({"id": identity, "component": "AliasComponent", "path": f"/alias-{index}",
@@ -25,7 +25,7 @@ def fixture():
         section = {"id": f"section-{index}", "name": "Exact source section", "sourceFiles": [{"file": "client/page.tsx", "line": 1}],
                    **{key: ["Perform actual assertions"] for key in ("frontendWork", "backendWork", "validationPermissionsSecurity", "durableProviderGenerationJourneys", "failureAccessibilityMobileI18nPerformance", "evidenceNeeded")}}
         sections.append({"id": identity, "path": f"/alias-{index}", "businessSections": [section]})
-    plan = AUDIT.load_plan_module().build_plan(register, [{"pages": sections}], expected_pages=80, require_page_work=True)
+    plan = AUDIT.load_plan_module().build_plan(register, [{"pages": sections}], expected_pages=81, require_page_work=True)
     return register, plan
 
 
@@ -55,14 +55,14 @@ def test_only_complete_conjunction_can_green():
     assert AUDIT.launch_decision({domain: "PASS" for domain in AUDIT.CRITERIA}, source_current=True, checks_passed=True) == "GREEN"
 
 
-def test_all_80_alias_declarations_and_every_section_dimension_retained():
+def test_all_81_alias_declarations_and_every_section_dimension_retained():
     register, plan = fixture()
     report = AUDIT.make_report(register, plan, {"status": "PASS"})
-    assert report["summary"]["pages"] == 80
-    assert len({page["route"] for page in report["pages"]}) == 80
-    assert report["summary"]["businessSections"] == 80
-    assert report["summary"]["businessDimensionSteps"] == 480
-    assert len(report["roadmap"]) == 80
+    assert report["summary"]["pages"] == 81
+    assert len({page["route"] for page in report["pages"]}) == 81
+    assert report["summary"]["businessSections"] == 81
+    assert report["summary"]["businessDimensionSteps"] == 486
+    assert len(report["roadmap"]) == 81
     assert all(len(row["level5ImplementationTasks"]) == 6 for row in report["roadmap"])
     original_steps = {step["id"] for item in plan["workItems"] for step in item.get("workSteps", [])}
     emitted_steps = {step["id"] for item in report["roadmap"] for step in item["level5ImplementationTasks"]}
@@ -126,7 +126,7 @@ def test_full_producer_can_green_only_with_every_retained_requirement_and_dimens
     proofs = all_proofs(register, plan)
     report = AUDIT.make_report(register, plan, {"status": "PASS"}, proofs)
     assert report["productionReady"]
-    assert report["summary"]["greenPages"] == 80
+    assert report["summary"]["greenPages"] == 81
     assert all(not page["blockers"] for page in report["pages"])
     assert not report["pendingGlobalWorkItemIds"]
     assert all(feature["sectionAcceptanceStatus"] == "PASS" and feature["verifiedDimensionSteps"] == 6 for feature in report["features"])
@@ -142,7 +142,7 @@ def test_unrouted_backend_and_consumer_work_cannot_disappear_from_green_conjunct
     register["backendRoutes"].append({"id": "api-unrouted", "requiredChecks": [{"id": "api-unrouted/page-states", "template": "page-states", "status": "UNVERIFIED"}]})
     register["frontendContracts"].append({"id": "call-unrouted", "behavioralAcceptance": "UNVERIFIED"})
     supplements = [{"pages": list(plan["businessPageWork"].values())}]
-    plan = AUDIT.load_plan_module().build_plan(register, supplements, expected_pages=80, require_page_work=True)
+    plan = AUDIT.load_plan_module().build_plan(register, supplements, expected_pages=81, require_page_work=True)
     proofs = all_proofs(register, plan)
     proofs.pop("call-unrouted/consumer-contract")
     report = AUDIT.make_report(register, plan, {"status": "PASS"}, proofs)

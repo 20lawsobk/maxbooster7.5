@@ -64,6 +64,51 @@ test("source and dirty-input identities change when a tracked input changes", as
   }
 });
 
+test("dirty-input identity ignores generated and documentation changes during verification", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "repository-verify-nonbehavior-drift-"));
+  try {
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    execFileSync("git", ["config", "user.email", "verification@example.invalid"], { cwd: root });
+    execFileSync("git", ["config", "user.name", "Verification Fixture"], { cwd: root });
+    for (const directory of ["server", "docs", "dist/assets"]) {
+      await fs.mkdir(path.join(root, directory), { recursive: true });
+    }
+    await fs.writeFile(path.join(root, "server/example.ts"), "export const value = 1;\n");
+    await fs.writeFile(path.join(root, "docs/guide.md"), "old guide\n");
+    await fs.writeFile(path.join(root, "dist/assets/app.js"), "old generated output\n");
+    execFileSync("git", ["add", "server/example.ts", "docs/guide.md", "dist/assets/app.js"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "fixture"], { cwd: root });
+
+    await fs.writeFile(path.join(root, "server/example.ts"), "export const value = 2;\n");
+    const beforeNonBehaviorChanges = await buildInventory(root);
+    await fs.writeFile(path.join(root, "docs/guide.md"), "updated documentation with a different size\n");
+    await fs.writeFile(path.join(root, "dist/assets/app.js"), "rebuilt generated output with a different size\n");
+    await fs.mkdir(path.join(root, "reports"), { recursive: true });
+    await fs.writeFile(path.join(root, "reports/run.json"), "{\"generated\":true}\n");
+    const afterNonBehaviorChanges = await buildInventory(root);
+
+    assert.equal(
+      afterNonBehaviorChanges.sourceIdentity.inputInventorySha256,
+      beforeNonBehaviorChanges.sourceIdentity.inputInventorySha256,
+    );
+    assert.equal(
+      afterNonBehaviorChanges.sourceIdentity.dirtyInputSha256,
+      beforeNonBehaviorChanges.sourceIdentity.dirtyInputSha256,
+    );
+    assert.notEqual(afterNonBehaviorChanges.sourceIdentity.inventorySha256,
+      beforeNonBehaviorChanges.sourceIdentity.inventorySha256);
+
+    await fs.writeFile(path.join(root, "server/example.ts"), "export const value = 3;\n");
+    const afterSourceChange = await buildInventory(root);
+    assert.notEqual(afterSourceChange.sourceIdentity.inputInventorySha256,
+      afterNonBehaviorChanges.sourceIdentity.inputInventorySha256);
+    assert.notEqual(afterSourceChange.sourceIdentity.dirtyInputSha256,
+      afterNonBehaviorChanges.sourceIdentity.dirtyInputSha256);
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
+
 test("missing generated outputs stay inventoried without masking missing behavior inputs", async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "repository-verify-generated-"));
   try {

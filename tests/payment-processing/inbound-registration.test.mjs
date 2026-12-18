@@ -52,6 +52,7 @@ async function loadRegistrationRoutes() {
         builder.onResolve({ filter: /.*/ }, args => {
           if (!args.importer) return null;
           if (["./lib/stripeClient", "./lib/stripeClient.js"].includes(args.path)) return { path: path.resolve("server/lib/stripeClient.ts") };
+          if (/(?:^|\/)shared\/stripeCredentials(?:\.js)?$/.test(args.path)) return { path: path.resolve("shared/stripeCredentials.ts") };
           return { path: args.path, namespace: "registration-mock" };
         });
         builder.onLoad({ filter: /.*/, namespace: "registration-mock" }, async args => {
@@ -71,11 +72,13 @@ async function loadRegistrationRoutes() {
             export default {hash:async x=>"hash:"+x};export async function hash(x){return "hash:"+x;}`;
           if (args.path === "./services/governancePolicyService.js") contents = `
             const testPolicy={maintenanceMode:false,userRegistrationEnabled:true,apiRateLimit:1000};
+            export class GovernancePolicyUnavailableError extends Error {constructor(msg="Governance policy unavailable"){super(msg);this.statusCode=503;}}
+            export class RegistrationDisabledError extends Error {constructor(msg="New registrations are disabled"){super(msg);this.statusCode=403;}}
             export function isAdminOnlyMode(){return false;}
             export async function readGovernancePolicy(){return {...testPolicy};}
             export async function assertRegistrationEnabled(){
               if(isAdminOnlyMode()||!(await readGovernancePolicy()).userRegistrationEnabled)
-                throw Object.assign(new Error("New registrations are disabled"),{statusCode:403});
+                throw new RegistrationDisabledError();
             }`;
           if (args.path === "./services/sessionAuthority.js") contents = `
             export async function sessionAuthority(){return {issue:async()=> "generation"};}`;

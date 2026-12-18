@@ -386,6 +386,10 @@ test("growth merchandise reservation prices from catalog, fences command replay,
 });
 
 test("billing create-checkout route executes canonical price catalog and rejects caller-supplied prices", async () => {
+  const previousNodeEnv = process.env.NODE_ENV;
+  const previousKey = process.env.STRIPE_SECRET_KEY;
+  process.env.NODE_ENV = "test";
+  process.env.STRIPE_SECRET_KEY = "sk_test_contract_only";
   const { routes } = routeHarness();
   const calls = { customer: [], checkout: [] };
   const db = {

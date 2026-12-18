@@ -268,12 +268,12 @@ class Guide:
         candidates = (self.base / 'coverage/coverage-final.json', self.base / 'coverage/coverage-final.platform.json')
         file = next((path for path in candidates if path.is_file()), None)
         if file is None:
-            self.add('missing_evidence', 'coverage', 'vitest.platform.config.ts', 'Platform code coverage report',
+            self.add('missing_evidence', 'coverage', 'vitest.coverage.config.ts', 'Platform code coverage report',
                      'No final Istanbul function/statement/branch report was found.', 'coverage/coverage-final.json')
             return
         report = self.load(str(file.relative_to(self.base)), {})
         if not report:
-            self.add('missing_evidence', 'coverage', 'vitest.platform.config.ts', 'Empty code coverage report',
+            self.add('missing_evidence', 'coverage', 'vitest.coverage.config.ts', 'Empty code coverage report',
                      'The coverage file contains no source entries; check the provider, include globs and actual instrumented run.', relative(file))
             return
         for absolute, row in report.items():

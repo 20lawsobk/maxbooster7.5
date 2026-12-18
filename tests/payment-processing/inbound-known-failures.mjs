@@ -13,6 +13,9 @@ import {
   drizzleStub,
 } from "./helpers-inbound.mjs";
 
+process.env.NODE_ENV = "test";
+process.env.STRIPE_SECRET_KEY = "sk_test_contract_only";
+
 function memoryCommercePool(orderWrites = []) {
   const operations = new Map();
   let lockTail = Promise.resolve();

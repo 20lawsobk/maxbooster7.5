@@ -226,7 +226,7 @@ SHARED_WORK = [
 ]
 
 
-def build_plan(registry, page_work=(), files=(), expected_pages=80, require_page_work=False, registry_file_sha256=None):
+def build_plan(registry, page_work=(), files=(), expected_pages=81, require_page_work=False, registry_file_sha256=None):
     import re
     for key in COLLECTIONS:
         if not isinstance(registry.get(key), list):
@@ -462,6 +462,15 @@ def render_docs(plan):
     docs["platform-completion-plan.md"] = "\n".join(common)
     for key in COLLECTIONS[1:]:
         rows = registry[key]
+        if key == "sourceCoverage" and not rows:
+            docs["platform-pages/_sourceCoverage.md"] = (
+                "# Current source coverage ledger\n\n"
+                "No current Istanbul coverage files were found in this source register. "
+                "Historical entries remain available in "
+                "[the preserved coverage ledger](_sourceCoverage-historical.md) and "
+                "are not current coverage evidence.\n"
+            )
+            continue
         docs[f"platform-pages/_{key}.md"] = f"# Complete {key} ledger\n\nEvery original entry and detail is preserved below, including unmounted/unrouted or unresolved declarations. Original statuses are not promoted by this plan.\n\n" + "\n\n".join(f"## {identity}\n\n```json\n{encoded(row).rstrip()}\n```" for identity, row in zip(plan["entityIds"][key], rows)) + "\n"
     docs["platform-pages/_repositoryFiles.md"] = "# Canonical source, configuration and asset work\n\nEvery listed file requires its own contract review and appropriate execution/format checks. This is not JS coverage.\n\n" + table(["ID", "Path", "Category", "SHA256", "Status", "Acceptance"], [[r[k] for k in ("id", "path", "category", "sha256", "status", "acceptance")] for r in plan["repositoryFiles"]])
     docs["platform-pages/_sharedSubsystems.md"] = "# Shared and cross-platform work\n\nExternal prerequisites remain unverified until actual execution evidence exists.\n\n" + "\n\n".join("## " + lane["title"] + "\n\n```json\n" + encoded(lane).rstrip() + "\n```" for lane in plan["sharedSubsystems"]) + "\n"
@@ -474,20 +483,58 @@ def render_docs(plan):
     return docs
 
 
+def preserve_historical_source_coverage(rendered_docs, docs_root):
+    path = docs_root / "platform-pages/_sourceCoverage-historical.md"
+    if path.exists():
+        rendered_docs["platform-pages/_sourceCoverage-historical.md"] = path.read_text()
+    return rendered_docs
+
+
+def is_unchanged_committed_history(path, root):
+    """Keep old generated page records without treating them as current output."""
+    try:
+        relative = path.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return False
+    committed = subprocess.run(
+        ["git", "cat-file", "-e", f"HEAD:{relative}"],
+        cwd=root,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=False,
+    )
+    if committed.returncode != 0:
+        return False
+    unchanged = subprocess.run(
+        ["git", "diff", "--quiet", "HEAD", "--", relative],
+        cwd=root,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=False,
+    )
+    return unchanged.returncode == 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=ROOT / "reports/test-verification/platform-register.json")
     parser.add_argument("--output", type=Path, default=ROOT / "reports/test-verification/completion-plan.json")
     parser.add_argument("--docs-root", type=Path, default=ROOT / "docs/testing")
     parser.add_argument("--page-work", type=Path, action="append")
-    parser.add_argument("--expected-pages", type=int, default=80)
+    parser.add_argument("--expected-pages", type=int, default=81)
     parser.add_argument("--require-page-work", action="store_true")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args(argv)
     try:
         registry_bytes = args.input.read_bytes()
         registry = json.loads(registry_bytes)
-        supplemental_paths = args.page_work if args.page_work is not None else [p for p in (args.docs_root / "platform-page-work-01-40.json", args.docs_root / "platform-page-work-41-80.json") if p.exists()]
+        supplemental_paths = args.page_work if args.page_work is not None else [
+            p for p in (
+                args.docs_root / "platform-page-work-01-40.json",
+                args.docs_root / "platform-page-work-41-80.json",
+                args.docs_root / "platform-page-work-81.json",
+            ) if p.exists()
+        ]
         supplements = [json.loads(p.read_text()) for p in supplemental_paths]
         plan = build_plan(registry, supplements, repository_files(ROOT), args.expected_pages, args.require_page_work,
                           hashlib.sha256(registry_bytes).hexdigest())
@@ -495,7 +542,8 @@ def main(argv=None):
         if len(machine_text.encode()) >= 95 * 1024 ** 2:
             # Preserve every value while remaining below GitHub's per-file cap.
             machine_text = canonical(plan) + "\n"
-        outputs = {args.output: machine_text, **{args.docs_root / path: value for path, value in render_docs(plan).items()}}
+        rendered_docs = preserve_historical_source_coverage(render_docs(plan), args.docs_root)
+        outputs = {args.output: machine_text, **{args.docs_root / path: value for path, value in rendered_docs.items()}}
         mismatches = []
         for path, text in outputs.items():
             if args.check:
@@ -518,7 +566,11 @@ def main(argv=None):
         if args.check:
             page_root = args.docs_root / "platform-pages"
             if page_root.exists():
-                mismatches.extend(str(p) for p in page_root.glob("*.md") if p not in outputs)
+                mismatches.extend(
+                    str(p)
+                    for p in page_root.glob("*.md")
+                    if p not in outputs and not is_unchanged_committed_history(p, ROOT)
+                )
         if mismatches:
             print("Completion plan is stale: " + ", ".join(mismatches), file=sys.stderr)
             return 1

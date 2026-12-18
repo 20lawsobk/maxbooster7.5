@@ -5,6 +5,9 @@ import { readFile } from "node:fs/promises";
 
 // Bundle only actual commerce subjects; every external boundary is intercepted.
 // Run with env -i to prevent accidental credential/provider access.
+process.env.NODE_ENV = "test";
+process.env.SESSION_SECRET = "isolated-commerce-test-session-secret-over-32-bytes";
+
 async function subject(entry, mocks) {
   mocks={"./beatMoneyLoopService.js":"export const beatMoneyLoopService={};",...mocks};
   const result = await build({
@@ -141,18 +144,20 @@ test("simulated beta: actual purchase producer -> registered webhook -> settleme
     stripe:"export default class Stripe { constructor(){return globalThis.__chainStripe;} }",
     "../storage":"export const storage=globalThis.__chainStorage;",
     "../db":"export const db=globalThis.__chainDb;",
+    "../db.js":"export const db=globalThis.__chainDb;",
     "./commerce/settlement":"export const {bookMarketplace,snapshotMarketplaceTerms}=globalThis.__chainSettlement;",
     "./commerce/marketplaceCheckout":"export const {createMarketplaceCheckout}=globalThis.__chainCheckout;",
     "./commerceOrderRepository":"export async function updateCommerceOrder(){throw new Error('Unexpected failed order');}",
-    "@shared/schema":"export const listingLicenseTiers={},listings={},notifications={},orders={},royaltySplits={},royaltyTransactions={},revenueEvents={};",
-    "drizzle-orm":"export const eq=()=>{},and=()=>{},sql=()=>{};",
+    "@shared/schema":"export const adTouchpoints={},listingLicenseTiers={},listings={},notifications={},orders={},royaltySplits={},royaltyTransactions={},revenueEvents={};",
+    "drizzle-orm":"export const eq=()=>{},and=()=>{},asc=()=>{},desc=()=>{},gte=()=>{},inArray=()=>{},sql=()=>{};",
     "./instantPayoutService":"export const instantPayoutService={};",
     "./notificationService.js":"export const notificationService={};",
-     "../logger.js":"export const logger={info(){},warn(){},error(){}};",
+     "../logger.js":"export const logger={info(){},warn(){},error(){}};export class DefaultLogger{};export class NoopLogger{};",
     "../config/defaults.js":"export const getBaseUrl=()=> 'https://app.invalid';",
   });
   const marketplace=service.marketplaceService;
-  marketplace.getListing=async()=>({id:"beat",userId:"seller",title:"Beta",licenses:[{type:"basic",price:10}]});
+  marketplace.getListing=async()=>({id:"beat",userId:"seller",title:"Beta",isPublished:true,
+    licenses:[{type:"basic",price:10}]});
   marketplace.generateLicense=async()=>{};
   marketplace._deliverSaleNotifications=async()=>{};
   globalThis.__chainMarketplace=marketplace;
@@ -227,6 +232,7 @@ test("actual StripeService rejects another buyer and invalid refund values befor
   const service = await subject("server/services/stripeService.ts", {
     stripe: "export default class Stripe {}",
     "../storage": "export const storage = {};",
+    "../db.js": "export const db = globalThis.__commerceTestDb;",
     "./stripeSetup.js": "export const getStripePriceIds = () => ({});",
     "../logger.js": "export const logger = { warn(){}, info(){}, error(){} };",
     "./externalServices.js": "export function executeStripeOperation(){ throw new Error('Unexpected provider call'); }",
@@ -308,11 +314,12 @@ test("actual marketplace service rejects a succeeded payment belonging to a diff
     "./commerce/settlement": "export async function snapshotMarketplaceTerms(){throw new Error('Unexpected checkout');} export async function bookMarketplace(){globalThis.__commerceUnexpectedEffects++;throw new Error('Unexpected settlement');}",
     "./commerce/marketplaceCheckout": "export async function createMarketplaceCheckout(){throw new Error('Unexpected checkout');}",
     "../db": "export const db = new Proxy({}, {get(){ globalThis.__commerceUnexpectedEffects++; throw new Error('Unexpected database effect'); }});",
-    "@shared/schema": "export const listingLicenseTiers={}, listings={}, notifications={}, orders={}, royaltySplits={}, royaltyTransactions={}, revenueEvents={};",
-    "drizzle-orm": "export const eq=()=>{}, and=()=>{}, sql=()=>{};",
+    "../db.js": "export const db = new Proxy({}, {get(){ globalThis.__commerceUnexpectedEffects++; throw new Error('Unexpected database effect'); }});",
+    "@shared/schema": "export const adTouchpoints={}, listingLicenseTiers={}, listings={}, notifications={}, orders={}, royaltySplits={}, royaltyTransactions={}, revenueEvents={};",
+    "drizzle-orm": "export const eq=()=>{}, and=()=>{}, asc=()=>{}, desc=()=>{}, gte=()=>{}, inArray=()=>{}, sql=()=>{};",
     "./instantPayoutService": "export const instantPayoutService = new Proxy({}, {get(){ globalThis.__commerceUnexpectedEffects++; throw new Error('Unexpected money movement'); }});",
     "./notificationService.js": "export const notificationService = {};",
-    "../logger.js": "export const logger = { warn(){}, info(){}, error(){} };",
+    "../logger.js": "export const logger = { warn(){}, info(){}, error(){} }; export class DefaultLogger{}; export class NoopLogger{};",
     "../config/defaults.js": "export const getBaseUrl = () => 'https://isolated.invalid';",
   });
   await assert.rejects(marketplaceService.processPayment("o", "pi_wrong"), /Failed to process payment/);

@@ -111,9 +111,10 @@ test("installed sharp decodes and transcodes genuine image bytes", async () => {
 });
 
 test("all installed tar parents resolve real patched code; archive roundtrip and traversal rejection work", async () => {
+  const expectedTarVersion = JSON.parse(fs.readFileSync("package.json", "utf8")).overrides.tar;
   for (const parent of ["@capacitor/cli", "app-builder-lib", "node-gyp"]) {
     const fromParent = createRequire(require.resolve(`${parent}/package.json`));
-    assert.equal(fromParent("tar/package.json").version, "7.5.22");
+    assert.equal(fromParent("tar/package.json").version, expectedTarVersion);
     const tar = fromParent("tar");
     assert.equal(typeof tar.Header, "function");
     const manifest = fromParent("tar/package.json");
@@ -161,9 +162,7 @@ test("all installed tar parents resolve real patched code; archive roundtrip and
   }
 });
 
-test("xcode UUID consumer remains compatible with patched UUID v11", () => {
-  const fromXcode = createRequire(require.resolve("xcode/package.json"));
-  assert.equal(fromXcode("uuid/package.json").version, "11.1.1");
+test("xcode UUID consumer remains compatible with its built-in generator", () => {
   const project = require("xcode").project("not-read-in-this-test.pbxproj");
   project.hash = { project: { objects: {} } };
   assert.match(project.generateUuid(), /^[A-F0-9]{24}$/);

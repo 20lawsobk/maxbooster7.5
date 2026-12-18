@@ -44,10 +44,15 @@ A passing file may contain skipped cases; skips are counted separately. Blocked 
 
 ## Recorded run
 
-- Source baseline: `390c8ad2230ad8c058b65b41cfd785e370153ea9`; individual `sourceSha256` fields bind test-file contents, including reviewed fixture updates.
-- Files: {"blocked": 19, "empty": 0, "failed": 74, "passed": 76, "skipped": 0, "timeout": 0}.
-- JUnit cases: 1447; failures: 186; errors: 43; skipped: 5.
+- Source baseline: `2a5ba24faea3e1bf425216c0be1669761ef11bde`; individual `sourceSha256` fields bind test-file contents, including reviewed fixture updates.
+- Files: {"blocked": 19, "empty": 0, "failed": 0, "passed": 156, "skipped": 2, "timeout": 1}.
+- JUnit cases: 2146; failures: 0; errors: 0; skipped: 18.
 - Original model quality, live provider delivery and a production deployment are not certified by these tests.
+
+The awareness-curriculum file that timed out in the full run was retried
+separately against the current source with a 240-second per-file bound. It
+passed 12 tests with zero failures, errors, skips or timeout. The aggregate
+full-run status remains one timeout; this retry does not rewrite that result.
 
 ## Every Python suite
 
@@ -79,13 +84,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 4}.
 
 Tests for the Conductor (audio_analysis). Run:
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/audio/test_audio_analysis.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 4, "skipped": 0, "tests": 6}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 6}.
 
 <details>
 <summary>What each case checks</summary>
@@ -103,13 +108,13 @@ JUnit: {"errors": 0, "failures": 4, "skipped": 0, "tests": 6}.
 
 test controls
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/audio/test_controls.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 4}.
 
 <details>
 <summary>What each case checks</summary>
@@ -125,13 +130,13 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 Real backend execution and decodes, not facade-call mocks.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/audio/test_media_facade.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 12}.
 
 <details>
 <summary>What each case checks</summary>
@@ -151,13 +156,13 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 Short soundtrack planning regression; does not run native synthesis.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/audio/test_short_duration.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 3}.
 
 <details>
 <summary>What each case checks</summary>
@@ -172,13 +177,13 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 test connected account context
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/awareness/test_connected_account_context.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 1, "skipped": 0, "tests": 11}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 11}.
 
 <details>
 <summary>What each case checks</summary>
@@ -201,13 +206,13 @@ JUnit: {"errors": 0, "failures": 1, "skipped": 0, "tests": 11}.
 
 Isolated fixtures only; never accesses production PDIM or live network.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/awareness/test_engine.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 28, "skipped": 0, "tests": 32}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 46}.
 
 <details>
 <summary>What each case checks</summary>
@@ -251,13 +256,13 @@ JUnit: {"errors": 0, "failures": 28, "skipped": 0, "tests": 32}.
 
 Real Lua/Redis atomicity tests in an isolated temporary Unix-socket Redis.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/awareness/test_lease.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 6, "skipped": 0, "tests": 6}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 6}.
 
 <details>
 <summary>What each case checks</summary>
@@ -303,13 +308,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 21}.
 
 Deterministic tests for the opt-in eight-platform awareness discovery layer.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/awareness/test_platform_discovery.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 9, "skipped": 0, "tests": 37}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 37}.
 
 <details>
 <summary>What each case checks</summary>
@@ -348,13 +353,13 @@ JUnit: {"errors": 0, "failures": 9, "skipped": 0, "tests": 37}.
 
 test profile quality
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/awareness/test_profile_quality.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 1, "skipped": 0, "tests": 14}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 14}.
 
 <details>
 <summary>What each case checks</summary>
@@ -434,13 +439,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 8}.
 
 test sources
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/awareness/test_sources.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 3, "skipped": 0, "tests": 37}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 37}.
 
 <details>
 <summary>What each case checks</summary>
@@ -512,13 +517,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 14}.
 
 Campaign generation must not substitute the retired template composer.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/generation/test_campaign.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 2, "skipped": 0, "tests": 2}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 2}.
 
 <details>
 <summary>What each case checks</summary>
@@ -532,13 +537,13 @@ JUnit: {"errors": 0, "failures": 2, "skipped": 0, "tests": 2}.
 
 Tests for the native SIMD kernel library.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/gpu/native/tests/test_native_kernels.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 15}.
 
 <details>
 <summary>What each case checks</summary>
@@ -565,13 +570,13 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 Tests for the DigitalGPUBackend bridge methods: alloc/free/run_kernel.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_digital_backend_bridge.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 8}.
 
 <details>
 <summary>What each case checks</summary>
@@ -591,13 +596,13 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 Comprehensive tests for the digital GPU system.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_digital_gpu_comprehensive.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 137}.
 
 <details>
 <summary>What each case checks</summary>
@@ -746,13 +751,13 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 Regression tests for the redesigned HyperSIMDCore kernels.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_kernels.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 5}.
 
 <details>
 <summary>What each case checks</summary>
@@ -769,13 +774,13 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 Real small-kernel/inference checks; no checkpoints or training involved.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_pocket_execution.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 1, "tests": 18}.
 
 <details>
 <summary>What each case checks</summary>
@@ -805,13 +810,13 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 Tests for the digital-silicon performance model and its wiring.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_silicon_model.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 8}.
 
 <details>
 <summary>What each case checks</summary>
@@ -831,13 +836,13 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 test controls
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/image/test_controls.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 12}.
 
 <details>
 <summary>What each case checks</summary>
@@ -853,13 +858,13 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 Lightweight regression checks: no model inference or GPU needed.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/image/test_image_contract.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 1, "skipped": 0, "tests": 4}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 4}.
 
 <details>
 <summary>What each case checks</summary>
@@ -1007,13 +1012,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 7}.
 
 Tests for the MaxCore / DigitalGPU stack.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/maxcore/tests/test_maxcore.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 4, "skipped": 0, "tests": 31}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 31}.
 
 <details>
 <summary>What each case checks</summary>
@@ -1149,13 +1154,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 18}.
 
 Small, checkpoint-free regressions for the live generation contracts.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/model/test_generation_regressions.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 13}.
 
 <details>
 <summary>What each case checks</summary>
@@ -1180,13 +1185,13 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 Focused request-local replay tests; tiny deterministic logits, no checkpoints.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/model/test_sampling_context.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 7}.
 
 <details>
 <summary>What each case checks</summary>
@@ -1251,13 +1256,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 5}.
 
 Tests for Phase 4 — brand identity centroid, embedding cache, seeded-render dedupe, and the generated-asset ingestor.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/retrieval/test_phase4.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 5, "skipped": 0, "tests": 10}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 10}.
 
 <details>
 <summary>What each case checks</summary>
@@ -1279,13 +1284,13 @@ JUnit: {"errors": 0, "failures": 5, "skipped": 0, "tests": 10}.
 
 Tests for the retrieval real-asset pipeline (image features + anchor/seed library + gap ingestion). Renders REAL images via the in-house ImageEngine, so it is a slower integration test than test_retrieval.py.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/retrieval/test_pipeline.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 7, "skipped": 0, "tests": 8}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 8}.
 
 <details>
 <summary>What each case checks</summary>
@@ -1358,13 +1363,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 13}.
 
 Regression tests for the RTA-1 fabric's strict correctness contracts.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/rta/test_render_contracts.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 2, "skipped": 0, "tests": 3}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 3}.
 
 <details>
 <summary>What each case checks</summary>
@@ -1379,13 +1384,13 @@ JUnit: {"errors": 0, "failures": 2, "skipped": 0, "tests": 3}.
 
 Mandatory-awareness compatibility tests; replaces obsolete retirement tests.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/test_quality_awareness.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 2, "skipped": 0, "tests": 12}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 12}.
 
 <details>
 <summary>What each case checks</summary>
@@ -1456,13 +1461,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 6}.
 
 test candidate
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/training/test_candidate.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 9}.
 
 <details>
 <summary>What each case checks</summary>
@@ -1483,13 +1488,13 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 Real bounded runtime evidence tests, NOT synthetic quality-approval fixtures.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/training/test_candidate_generic.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 2}.
 
 <details>
 <summary>What each case checks</summary>
@@ -1503,13 +1508,13 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 test candidate manual
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/training/test_candidate_manual.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 3}.
 
 <details>
 <summary>What each case checks</summary>
@@ -1524,13 +1529,13 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 Contract tests cover rolling live-source admission and candidate isolation.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/training/test_live_learning.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 25}.
 
 <details>
 <summary>What each case checks</summary>
@@ -1557,13 +1562,13 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 test public content model
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/training/test_public_content_model.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 4}.
 
 <details>
 <summary>What each case checks</summary>
@@ -1579,13 +1584,13 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 test controls
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/video/test_controls.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 18}.
 
 <details>
 <summary>What each case checks</summary>
@@ -1624,13 +1629,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 7}.
 
 Actual encoded-frame checks plus isolated continuity orchestration tests.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/video/test_frame_continuity.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 8}.
 
 <details>
 <summary>What each case checks</summary>
@@ -1647,13 +1652,13 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 test production
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/video/test_production.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 2, "skipped": 0, "tests": 13}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 13}.
 
 <details>
 <summary>What each case checks</summary>
@@ -1698,13 +1703,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 10}.
 
 test admin content loop
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_admin_content_loop.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 3, "skipped": 0, "tests": 3}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 3}.
 
 <details>
 <summary>What each case checks</summary>
@@ -1731,6 +1736,33 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 1}.
 <summary>What each case checks</summary>
 
 - `AdminTrainingIdentityTests.test_only_owner_admin_credential_grants_owner_training_identity`: only owner admin credential grants owner training identity
+
+</details>
+
+### `external/maxcore/artifacts/ai-training-server/tests/test_ads_first_party.py`
+
+Tests for the first-party organic ad engine (plan + measurement).
+
+Status: **passed**.
+
+```sh
+python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_ads_first_party.py --output /tmp/maxbooster-python-single
+```
+
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 9}.
+
+<details>
+<summary>What each case checks</summary>
+
+- `test_cold_start_plan_marks_exploration`: cold start plan marks exploration
+- `test_measured_creative_ranks_above_low_performer`: measured creative ranks above low performer
+- `test_daily_cap_blocks_platform`: daily cap blocks platform
+- `test_minimum_spacing_defers_platform`: minimum spacing defers platform
+- `test_measure_requires_reach_before_judging`: measure requires reach before judging
+- `test_measure_amplifies_peak_delivery`: measure amplifies peak delivery
+- `test_measure_refreshes_decayed_creative`: measure refreshes decayed creative
+- `test_fatigue_and_forecast_are_deterministic`: fatigue and forecast are deterministic
+- `test_wilson_bound_is_conservative`: wilson bound is conservative
 
 </details>
 
@@ -1847,13 +1879,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 5, "tests": 30}.
 
 test audio finishing
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_audio_finishing.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 1, "skipped": 0, "tests": 4}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 4}.
 
 <details>
 <summary>What each case checks</summary>
@@ -1920,13 +1952,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 8}.
 
 Selection policy; real signatures and artifact verification covered by integration.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_auto_selection.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 15}.
 
 <details>
 <summary>What each case checks</summary>
@@ -1947,13 +1979,13 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 Selector scheduling/cache checks; capability itself keeps real-agent guards.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_auto_selection_scaling.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 9}.
 
 <details>
 <summary>What each case checks</summary>
@@ -1974,20 +2006,32 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 test autopilot feedback ingestion
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_autopilot_feedback_ingestion.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 19}.
 
 <details>
 <summary>What each case checks</summary>
 
 - `test_autopilot_feedback_enters_owner_scoped_maxcore_curriculum`: autopilot feedback enters owner scoped maxcore curriculum
+- `test_media_feedback_enters_one_curriculum_path_per_modality`: media feedback enters one curriculum path per modality
+- `test_media_only_feedback_records_three_paths_without_a_text_row`: media only feedback records three paths without a text row
+- `test_media_only_feedback_requires_a_media_entry`: media only feedback requires a media entry
+- `test_ownerless_media_feedback_is_audited_but_not_trained`: ownerless media feedback is audited but not trained
 - `test_autopilot_feedback_fails_closed_when_curriculum_storage_is_unavailable`: autopilot feedback fails closed when curriculum storage is unavailable
 - `test_ownerless_legacy_feedback_is_audited_without_entering_user_curriculum`: ownerless legacy feedback is audited without entering user curriculum
+- `test_media_feedback_http_route_records_and_rejects_bad_payloads`: media feedback http route records and rejects bad payloads
+- `test_media_feedback_rejects_unmeasured_rates`: media feedback rejects unmeasured rates
+- `test_media_feedback_rejects_an_unknown_modality`: media feedback rejects an unknown modality
+- `test_media_feedback_requires_a_measured_rate`: media feedback requires a measured rate
+- `test_media_feedback_is_limited_to_three_entries_and_twelve_tags`: media feedback is limited to three entries and twelve tags
+- `test_media_feedback_normalizes_tags_and_keeps_asset_ids_out_of_them`: media feedback normalizes tags and keeps asset ids out of them
+- `test_media_feedback_caps_style_tags_at_twelve`: media feedback caps style tags at twelve
+- `test_media_feedback_fails_closed_when_curriculum_storage_is_unavailable`: media feedback fails closed when curriculum storage is unavailable
 - `test_curriculum_feedback_is_isolated_between_accounts`: curriculum feedback is isolated between accounts
 
 </details>
@@ -2052,13 +2096,13 @@ python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/a
 
 Tests for the expanded AwarenessConditioner vocab.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_awareness_conditioner.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 29}.
 
 <details>
 <summary>What each case checks</summary>
@@ -2095,6 +2139,34 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 </details>
 
+### `external/maxcore/artifacts/ai-training-server/tests/test_awareness_curriculum.py`
+
+test awareness curriculum
+
+Status: **timeout**.
+
+```sh
+python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_awareness_curriculum.py --output /tmp/maxbooster-python-single
+```
+
+<details>
+<summary>What each case checks</summary>
+
+- `AwarenessProfileTests.test_profile_keeps_numbers_and_drops_source_text`: profile keeps numbers and drops source text
+- `AwarenessProfileTests.test_profile_uses_last_known_good_when_the_engine_fails`: profile uses last known good when the engine fails
+- `AwarenessProfileTests.test_profile_falls_back_to_neutral_without_a_cache`: profile falls back to neutral without a cache
+- `CurriculumTests.test_holdout_is_stable_and_disjoint`: holdout is stable and disjoint
+- `CurriculumTests.test_budget_follows_awareness_weights`: budget follows awareness weights
+- `CurriculumTests.test_weights_use_coverage_not_cross_source_scores`: weights use coverage not cross source scores
+- `CurriculumTests.test_classification_matches_domain_content`: classification matches domain content
+- `CurriculumTests.test_promotion_requires_a_measured_win`: promotion requires a measured win
+- `ClosedLoopTests.test_training_run_reports_a_frozen_holdout_and_curriculum`: training run reports a frozen holdout and curriculum
+- `ClosedLoopTests.test_service_rejects_a_candidate_that_does_not_improve`: service rejects a candidate that does not improve
+- `ClosedLoopTests.test_service_adopts_a_new_baseline_when_the_evaluation_changes`: service adopts a new baseline when the evaluation changes
+- `ClosedLoopTests.test_service_promotes_a_measured_improvement`: service promotes a measured improvement
+
+</details>
+
 ### `external/maxcore/artifacts/ai-training-server/tests/test_batching_bootstrap_metadata.py`
 
 Batching metadata must not turn infrastructure startup into inference.
@@ -2119,13 +2191,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 2}.
 
 Beat-marketplace conditioning — regression guards.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_beat_context.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 5}.
 
 <details>
 <summary>What each case checks</summary>
@@ -2142,13 +2214,13 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 Real rollout assembly with a controlled inference boundary and public scan.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_campaign_rollout.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 28, "skipped": 0, "tests": 29}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 29}.
 
 <details>
 <summary>What each case checks</summary>
@@ -2170,13 +2242,13 @@ JUnit: {"errors": 0, "failures": 28, "skipped": 0, "tests": 29}.
 
 Encoding constraints are not language-quality claims or output repairs.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_candidate_utf8.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 5}.
 
 <details>
 <summary>What each case checks</summary>
@@ -2193,23 +2265,21 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 test checkpoint release
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_checkpoint_release.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 1, "skipped": 0, "tests": 8}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 6}.
 
 <details>
 <summary>What each case checks</summary>
 
-- `CheckpointReleaseTests.test_materializes_verified_source_once_even_with_concurrent_preparers`: materializes verified source once even with concurrent preparers
-- `CheckpointReleaseTests.test_reuses_lfs_cache_without_rewriting_tracked_pointer`: reuses lfs cache without rewriting tracked pointer
-- `CheckpointReleaseTests.test_pointer_only_checkout_is_actionable_and_never_creates_weights`: pointer only checkout is actionable and never creates weights
+- `CheckpointReleaseTests.test_verifies_materialized_checkpoint`: verifies materialized checkpoint
 - `CheckpointReleaseTests.test_bad_active_checkpoint_is_preserved_and_rejected`: bad active checkpoint is preserved and rejected
 - `CheckpointReleaseTests.test_supplied_artifact_requires_the_same_release_digest`: supplied artifact requires the same release digest
-- `CheckpointReleaseTests.test_manifest_must_bind_to_its_git_pointer`: manifest must bind to its git pointer
+- `CheckpointReleaseTests.test_rejects_the_removed_git_lfs_pointer_manifest`: rejects the removed git lfs pointer manifest
 - `CheckpointReleaseTests.test_missing_bytes_block_before_model_or_gpu_allocation`: missing bytes block before model or gpu allocation
 - `CheckpointReleaseTests.test_verified_archive_loads_complete_tensor_state_for_numerical_execution`: verified archive loads complete tensor state for numerical execution
 
@@ -2219,13 +2289,13 @@ JUnit: {"errors": 0, "failures": 1, "skipped": 0, "tests": 8}.
 
 Failure-boundary tests: invalid requests must stop before expensive work.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_content_breakpoints.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 53}.
 
 <details>
 <summary>What each case checks</summary>
@@ -2290,29 +2360,57 @@ python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/a
 
 </details>
 
+### `external/maxcore/artifacts/ai-training-server/tests/test_db_schema_isolation.py`
+
+test db schema isolation
+
+Status: **passed**.
+
+```sh
+python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_db_schema_isolation.py --output /tmp/maxbooster-python-single
+```
+
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 8}.
+
+<details>
+<summary>What each case checks</summary>
+
+- `MaxcoreDsnTests.test_plain_dsn_gets_a_search_path`: plain dsn gets a search path
+- `MaxcoreDsnTests.test_existing_search_path_is_preserved_without_duplication`: existing search path is preserved without duplication
+- `MaxcoreDsnTests.test_a_foreign_search_path_is_replaced`: a foreign search path is replaced
+- `MaxcoreDsnTests.test_pooler_host_is_made_direct_when_an_option_is_added`: pooler host is made direct when an option is added
+- `MaxcoreDsnTests.test_empty_or_non_postgres_dsn_is_returned_unchanged`: empty or non postgres dsn is returned unchanged
+- `InitDbTests.test_init_db_sets_the_schema_before_creating_tables`: init db sets the schema before creating tables
+- `InitDbTests.test_init_db_matches_a_legacy_varchar_key_table`: init db matches a legacy varchar key table
+- `InitDbTests.test_init_db_rolls_back_on_failure`: init db rolls back on failure
+
+</details>
+
 ### `external/maxcore/artifacts/ai-training-server/tests/test_dedicated_handler_routing.py`
 
 Handler/legacy body contracts, distinct from real media route admission.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_dedicated_handler_routing.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 29, "skipped": 0, "tests": 30}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 32}.
 
 <details>
 <summary>What each case checks</summary>
 
 - `test_ads_meta_uses_social_awareness_but_keeps_network_identity`: ads meta uses social awareness but keeps network identity
+- `test_ads_optimize_scores_organic_metrics_only`: ads optimize scores organic metrics only
+- `test_paid_ad_optimizer_is_retired`: paid ad optimizer is retired
 - `test_social_autopilot_conditions_base_model_on_requested_account_curriculum`: social autopilot conditions base model on requested account curriculum
 - `test_social_autopilot_does_not_hide_account_curriculum_storage_failure`: social autopilot does not hide account curriculum storage failure
 - `test_ads_generation_does_not_hide_account_curriculum_storage_failure`: ads generation does not hide account curriculum storage failure
 - `test_social_generation_does_not_silently_use_base_tone_when_curriculum_fails`: social generation does not silently use base tone when curriculum fails
 - `test_video_generation_does_not_silently_use_base_tone_when_curriculum_fails`: video generation does not silently use base tone when curriculum fails
 - `test_ads_autopilot_does_not_generate_from_cold_audience_after_curriculum_failure`: ads autopilot does not generate from cold audience after curriculum failure
-- `test_ads_audience_does_not_return_cold_segments_after_curriculum_failure`: ads audience does not return cold segments after curriculum failure
+- `test_ads_audience_does_not_return_fallback_guidance_after_curriculum_failure`: ads audience does not return fallback guidance after curriculum failure
 - `test_ad_script_uses_agent_run_and_exposes_source`: ad script uses agent run and exposes source
 - `test_ad_script_failure_is_not_disguised_as_template`: ad script failure is not disguised as template
 - `test_ad_awareness_fallback_is_not_claimed_as_generated`: ad awareness fallback is not claimed as generated
@@ -2341,13 +2439,13 @@ JUnit: {"errors": 0, "failures": 29, "skipped": 0, "tests": 30}.
 
 Real procedural artifacts through actual ASGI admission and private delivery.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_dedicated_media_http.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 16}.
 
 <details>
 <summary>What each case checks</summary>
@@ -2368,13 +2466,13 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 Checkpoint lifecycle tests, not evidence of learned visual quality.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_diffusion_checkpoints.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 13}.
 
 <details>
 <summary>What each case checks</summary>
@@ -2399,13 +2497,13 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 Regression guard: get_diffusion_frame must denoise at native resolution.
 
-Status: **failed**.
+Status: **skipped**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_diffusion_frame_resolution.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 5, "tests": 5}.
 
 <details>
 <summary>What each case checks</summary>
@@ -2420,13 +2518,13 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 Offline stack contracts: no server startup, storage, weights, or training.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_documented_stack_restore.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 4, "skipped": 0, "tests": 20}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 20}.
 
 <details>
 <summary>What each case checks</summary>
@@ -2448,17 +2546,43 @@ JUnit: {"errors": 0, "failures": 4, "skipped": 0, "tests": 20}.
 
 </details>
 
+### `external/maxcore/artifacts/ai-training-server/tests/test_fast_awareness_train.py`
+
+test fast awareness train
+
+Status: **passed**.
+
+```sh
+python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_fast_awareness_train.py --output /tmp/maxbooster-python-single
+```
+
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 8}.
+
+<details>
+<summary>What each case checks</summary>
+
+- `FastAwarenessTrainingTests.test_bounded_run_writes_loadable_checkpoint_and_report`: bounded run writes loadable checkpoint and report
+- `FastAwarenessTrainingTests.test_operational_adapter_requires_probable_serving_context`: operational adapter requires probable serving context
+- `FastAwarenessTrainingTests.test_operational_model_never_becomes_a_certified_release`: operational model never becomes a certified release
+- `FastAwarenessTrainingTests.test_service_reports_a_failed_run_without_claiming_a_model`: service reports a failed run without claiming a model
+- `FastAwarenessTrainingTests.test_continuous_service_trains_then_sleeps_and_stops`: continuous service trains then sleeps and stops
+- `FastAwarenessTrainingTests.test_continuous_loop_survives_a_failed_cycle`: continuous loop survives a failed cycle
+- `FastAwarenessTrainingTests.test_start_wakes_a_sleeping_continuous_loop`: start wakes a sleeping continuous loop
+- `FastAwarenessTrainingTests.test_start_while_a_cycle_runs_is_rejected_without_deadlock`: start while a cycle runs is rejected without deadlock
+
+</details>
+
 ### `external/maxcore/artifacts/ai-training-server/tests/test_generation_capability.py`
 
 Operational admission executes real agent guards without training fixtures.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_generation_capability.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 8, "skipped": 0, "tests": 10}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 10}.
 
 <details>
 <summary>What each case checks</summary>
@@ -2506,13 +2630,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 19}.
 
 Real WAV commit validation; synthetic awareness and renderer fixtures, no quality claim.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_generation_durable_delivery.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 2, "skipped": 0, "tests": 18}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 18}.
 
 <details>
 <summary>What each case checks</summary>
@@ -2563,13 +2687,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 12}.
 
 Startup selection tests, with no model initialization/training or server start.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_generation_release_selection.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 9}.
 
 <details>
 <summary>What each case checks</summary>
@@ -2616,13 +2740,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 11}.
 
 Exercise production gates without importing server's background daemons.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_generation_route_bindings.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 3, "skipped": 0, "tests": 17}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 17}.
 
 <details>
 <summary>What each case checks</summary>
@@ -2675,13 +2799,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 6}.
 
 Incremental v2 inference must preserve full causal computation, not its tape.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_incremental_candidate_inference.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 11}.
 
 <details>
 <summary>What each case checks</summary>
@@ -2719,13 +2843,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 2}.
 
 test internal training sources
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_internal_training_sources.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 5}.
 
 <details>
 <summary>What each case checks</summary>
@@ -2766,13 +2890,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 6}.
 
 Real ASGI planner requests without server startup, weights or provider calls.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_live_awareness_planner_http.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 21}.
 
 <details>
 <summary>What each case checks</summary>
@@ -2795,13 +2919,13 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 test live serving
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_live_serving.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 22, "skipped": 0, "tests": 22}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 22}.
 
 <details>
 <summary>What each case checks</summary>
@@ -2835,13 +2959,13 @@ JUnit: {"errors": 0, "failures": 22, "skipped": 0, "tests": 22}.
 
 Rights-safe live learning and reviewed-candidate integration contracts.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_live_serving_integration.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 3}.
 
 <details>
 <summary>What each case checks</summary>
@@ -2877,13 +3001,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 5}.
 
 Private local PDIM transport contracts; no real service or SQLite opened.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_local_canonical_storage.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 1, "skipped": 0, "tests": 8}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 8}.
 
 <details>
 <summary>What each case checks</summary>
@@ -2903,13 +3027,13 @@ JUnit: {"errors": 0, "failures": 1, "skipped": 0, "tests": 8}.
 
 Isolated tests: no server startup, model loading, network, or live data.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_media_delivery_contract.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 1, "skipped": 0, "tests": 21}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 21}.
 
 <details>
 <summary>What each case checks</summary>
@@ -2942,13 +3066,13 @@ JUnit: {"errors": 0, "failures": 1, "skipped": 0, "tests": 21}.
 
 test media learning
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_media_learning.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 24}.
 
 <details>
 <summary>What each case checks</summary>
@@ -2977,7 +3101,7 @@ Status: **passed**.
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_model_state_provenance.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 7}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 13}.
 
 <details>
 <summary>What each case checks</summary>
@@ -2985,6 +3109,8 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 7}.
 - `ModelStateProvenance.test_all_domains_report_unavailable_without_fabricated_provenance`: all domains report unavailable without fabricated provenance
 - `ModelStateProvenance.test_ready_model_reports_only_recorded_architecture_and_provenance`: ready model reports only recorded architecture and provenance
 - `ModelStateProvenance.test_ready_release_without_metadata_does_not_invent_missing_values`: ready release without metadata does not invent missing values
+- `ModelStateProvenance.test_route_serves_each_supported_domain`: route serves each supported domain
+- `ModelStateProvenance.test_route_rejects_unknown_domain_with_404`: route rejects unknown domain with 404
 
 </details>
 
@@ -3039,13 +3165,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 14}.
 
 Regression coverage for awareness at native MaxCore consumer seams.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_native_awareness_cascade.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 15}.
 
 <details>
 <summary>What each case checks</summary>
@@ -3106,6 +3232,55 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 9}.
 - `RunnerContractTests.test_hashes_match_unchanged_sources`: hashes match unchanged sources
 - `RunnerContractTests.test_counters_exclude_text_and_do_not_subtract_booleans`: counters exclude text and do not subtract booleans
 - `RunnerContractTests.test_subprocess_failure_and_timeout_are_recorded`: subprocess failure and timeout are recorded
+
+</details>
+
+### `external/maxcore/artifacts/ai-training-server/tests/test_parallel_script_endpoint.py`
+
+test parallel script endpoint
+
+Status: **passed**.
+
+```sh
+python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_parallel_script_endpoint.py --output /tmp/maxbooster-python-single
+```
+
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 3}.
+
+<details>
+<summary>What each case checks</summary>
+
+- `ParallelScriptEndpointTests.test_routes_are_registered`: routes are registered
+- `ParallelScriptEndpointTests.test_decorated_endpoint_pins_plan_and_snapshot`: decorated endpoint pins plan and snapshot
+- `ParallelScriptEndpointTests.test_handler_returns_linked_bundle`: handler returns linked bundle
+
+</details>
+
+### `external/maxcore/artifacts/ai-training-server/tests/test_parallel_script_engine.py`
+
+test parallel script engine
+
+Status: **passed**.
+
+```sh
+python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_parallel_script_engine.py --output /tmp/maxbooster-python-single
+```
+
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 10}.
+
+<details>
+<summary>What each case checks</summary>
+
+- `ParallelScriptEngineTests.test_bundle_generates_all_four_script_types`: bundle generates all four script types
+- `ParallelScriptEngineTests.test_media_stage_runs_in_parallel`: media stage runs in parallel
+- `ParallelScriptEngineTests.test_text_failure_does_not_block_media`: text failure does not block media
+- `ParallelScriptEngineTests.test_retry_then_success`: retry then success
+- `ParallelScriptEngineTests.test_cache_reuses_complete_bundle`: cache reuses complete bundle
+- `ParallelScriptEngineTests.test_export_contains_all_types_and_no_raw_awareness`: export contains all types and no raw awareness
+- `ParallelScriptEngineTests.test_trainer_loader_reads_exported_records`: trainer loader reads exported records
+- `ParallelScriptEngineTests.test_invalid_modality_is_rejected`: invalid modality is rejected
+- `ParallelScriptEngineTests.test_media_generation_without_text_model`: media generation without text model
+- `ParallelScriptEngineTests.test_batch_returns_one_bundle_per_request`: batch returns one bundle per request
 
 </details>
 
@@ -3184,13 +3359,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 5}.
 
 Rights-gated public observations and bounded owned-fixture training checks.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_public_peak_curriculum.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 19}.
 
 <details>
 <summary>What each case checks</summary>
@@ -3239,13 +3414,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 3}.
 
 Focused regression tests for runtime SAST remediations.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_sast_runtime_remediation.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 12}.
 
 <details>
 <summary>What each case checks</summary>
@@ -3284,13 +3459,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 3}.
 
 Token-unit boundary tests; no generated prose fixtures or fallback output.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_script_byte_budget.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 4}.
 
 <details>
 <summary>What each case checks</summary>
@@ -3299,6 +3474,27 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 - `ScriptByteBudgetTests.test_script_boundary_passes_declared_budget_unchanged`: script boundary passes declared budget unchanged
 - `ScriptByteBudgetTests.test_legacy_boundary_keeps_eighty_word_budget`: legacy boundary keeps eighty word budget
 - `ScriptByteBudgetTests.test_actual_v2_kernels_generate_beyond_smoke_limit`: actual v2 kernels generate beyond smoke limit
+
+</details>
+
+### `external/maxcore/artifacts/ai-training-server/tests/test_server_training_startup.py`
+
+test server training startup
+
+Status: **passed**.
+
+```sh
+python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_server_training_startup.py --output /tmp/maxbooster-python-single
+```
+
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 3}.
+
+<details>
+<summary>What each case checks</summary>
+
+- `FastModelStartupTests.test_start_sets_status_and_starts_a_continuous_service`: start sets status and starts a continuous service
+- `FastModelStartupTests.test_continuous_can_be_disabled_for_one_boot_run`: continuous can be disabled for one boot run
+- `FastModelStartupTests.test_stop_endpoint_calls_the_single_owner`: stop endpoint calls the single owner
 
 </details>
 
@@ -3344,13 +3540,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 10}.
 
 Social + advertising quality beacon — regression guards.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_social_ad_beacon.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 3}.
 
 <details>
 <summary>What each case checks</summary>
@@ -3365,13 +3561,13 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 test social generation controls
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_social_generation_controls.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 12}.
 
 <details>
 <summary>What each case checks</summary>
@@ -3392,13 +3588,13 @@ JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
 
 Operator receipts bind test-authored posts; no source permissions are inferred.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_text_training_rights.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 48}.
 
 <details>
 <summary>What each case checks</summary>
@@ -3451,13 +3647,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 5}.
 
 Contract guards for MaxCore capabilities that have no real model yet.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_unavailable_inference_contracts.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 1, "skipped": 0, "tests": 7}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 7}.
 
 <details>
 <summary>What each case checks</summary>
@@ -3476,13 +3672,13 @@ JUnit: {"errors": 0, "failures": 1, "skipped": 0, "tests": 7}.
 
 Unit tests for the URL-parser label-echo garble guard.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_url_label_garble_guard.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 4, "skipped": 0, "tests": 48}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 48}.
 
 <details>
 <summary>What each case checks</summary>
@@ -3594,13 +3790,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 13}.
 
 API-level regression tests: the voice-over flag must be strictly opt-in.
 
-Status: **failed**.
+Status: **skipped**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_voiceover_api.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 1, "failures": 0, "skipped": 0, "tests": 1}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 6, "tests": 6}.
 
 <details>
 <summary>What each case checks</summary>
@@ -3668,7 +3864,7 @@ python3 scripts/testing/run-python-suites.py --file tests/dns-production-smoke.p
 
 Real filesystem/template consumers, without network or app database access.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file tests/fsspec-advisories.py --output /tmp/maxbooster-python-single
@@ -3980,6 +4176,26 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 46}.
 
 </details>
 
+### `tests/testing/test_coverage_config_root.py`
+
+The single coverage config must resolve paths from the repository root.
+
+Status: **passed**.
+
+```sh
+python3 scripts/testing/run-python-suites.py --file tests/testing/test_coverage_config_root.py --output /tmp/maxbooster-python-single
+```
+
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 2}.
+
+<details>
+<summary>What each case checks</summary>
+
+- `CoverageConfigRootTests.test_unit_and_platform_profiles_are_rooted_at_repository_head`: unit and platform profiles are rooted at repository head
+- `CoverageConfigRootTests.test_runner_and_package_scripts_use_the_canonical_profiles`: runner and package scripts use the canonical profiles
+
+</details>
+
 ### `tests/testing/test_endpoint_mount_resolution.py`
 
 The actual registry consumer must retain source topology uncertainty.
@@ -4045,7 +4261,7 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 42}.
 - `test_any_nonpassing_domain_prevents_green`: any nonpassing domain prevents green
 - `test_full_page_domain_score_cannot_override_production_blocker`: full page domain score cannot override production blocker
 - `test_only_complete_conjunction_can_green`: only complete conjunction can green
-- `test_all_80_alias_declarations_and_every_section_dimension_retained`: all 80 alias declarations and every section dimension retained
+- `test_all_81_alias_declarations_and_every_section_dimension_retained`: all 81 alias declarations and every section dimension retained
 - `test_inventory_loss_or_corruption_is_rejected`: inventory loss or corruption is rejected
 - `test_empty_evidence_never_green_even_when_all_source_checks_pass`: empty evidence never green even when all source checks pass
 - `test_full_page_criteria_and_global_gap_proofs_do_not_close_missing_exact_section_work`: full page criteria and global gap proofs do not close missing exact section work
@@ -4156,7 +4372,7 @@ Status: **passed**.
 python3 scripts/testing/run-python-suites.py --file tests/testing/test_platform_plan.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 7}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 11}.
 
 <details>
 <summary>What each case checks</summary>
@@ -4165,7 +4381,11 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 7}.
 - `test_missing_reference_or_template_and_page_deduplication_fail_closed`: missing reference or template and page deduplication fail closed
 - `test_emitted_work_validator_detects_lost_details_and_missing_tasks`: emitted work validator detects lost details and missing tasks
 - `test_business_sections_bind_exact_pages_and_mark_invented_references_incomplete`: business sections bind exact pages and mark invented references incomplete
+- `test_orchestrated_completion_plan_includes_all_current_page_supplements`: orchestrated completion plan includes all current page supplements
 - `test_human_output_contains_all_aliases_controls_contracts_and_global_unknowns`: human output contains all aliases controls contracts and global unknowns
+- `test_empty_current_coverage_keeps_historical_ledger_separate`: empty current coverage keeps historical ledger separate
+- `test_plan_generation_preserves_the_historical_coverage_document`: plan generation preserves the historical coverage document
+- `test_unchanged_committed_page_records_are_history_but_new_or_edited_orphans_fail`: unchanged committed page records are history but new or edited orphans fail
 - `test_all_page_sections_and_exact_work_dimensions_become_distinct_actions`: all page sections and exact work dimensions become distinct actions
 - `test_both_supplement_source_inventory_schemas_detect_stale_analysis`: both supplement source inventory schemas detect stale analysis
 
@@ -4334,6 +4554,27 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 4}.
 
 </details>
 
+### `tests/testing/test_refresh_platform_page_work_ids.py`
+
+test refresh platform page work ids
+
+Status: **passed**.
+
+```sh
+python3 scripts/testing/run-python-suites.py --file tests/testing/test_refresh_platform_page_work_ids.py --output /tmp/maxbooster-python-single
+```
+
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 3}.
+
+<details>
+<summary>What each case checks</summary>
+
+- `PageWorkIdRefreshTests.test_unique_source_signatures_remap_only_within_current_page`: unique source signatures remap only within current page
+- `PageWorkIdRefreshTests.test_ambiguous_and_unknown_references_stay_open`: ambiguous and unknown references stay open
+- `PageWorkIdRefreshTests.test_page_refresh_preserves_status_and_counts_each_reference`: page refresh preserves status and counts each reference
+
+</details>
+
 ### `tests/testing/test_remediation.py`
 
 Pure-data contracts for the master verification's repair guide.
@@ -4405,13 +4646,13 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 2}.
 
 Behavior and malformed-evidence checks for the counted progress report.
 
-Status: **failed**.
+Status: **passed**.
 
 ```sh
 python3 scripts/testing/run-python-suites.py --file tests/testing/test_report_progress.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 1, "skipped": 0, "tests": 39}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 1, "tests": 39}.
 
 <details>
 <summary>What each case checks</summary>
@@ -4423,7 +4664,7 @@ JUnit: {"errors": 0, "failures": 1, "skipped": 0, "tests": 39}.
 - `CountedProgressTests.test_complete_green_cannot_override_missing_failed_or_stale_master`: complete green cannot override missing failed or stale master
 - `CountedProgressTests.test_summary_claim_cannot_override_partial_or_unapproved_launch`: summary claim cannot override partial or unapproved launch
 - `CountedProgressTests.test_raw_fraction_is_separate_from_istanbul_truncated_percent`: raw fraction is separate from istanbul truncated percent
-- `CountedProgressTests.test_missing_page_and_duplicate_page_cannot_reduce_eighty_page_target`: missing page and duplicate page cannot reduce eighty page target
+- `CountedProgressTests.test_missing_page_and_duplicate_page_cannot_reduce_eighty_one_page_target`: missing page and duplicate page cannot reduce eighty one page target
 - `CountedProgressTests.test_summary_counts_must_equal_actual_rows`: summary counts must equal actual rows
 - `CountedProgressTests.test_boolean_counts_are_rejected`: boolean counts are rejected
 - `CountedProgressTests.test_plan_and_readiness_statuses_must_agree`: plan and readiness statuses must agree

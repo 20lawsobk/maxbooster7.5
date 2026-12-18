@@ -6,15 +6,15 @@ This source register and the machine JSON distinguish declarations, static assoc
 
 | Surface | Count |
 | --- | ---: |
-| routedPageDeclarations | 80 |
-| uiInteractionDeclarations | 8431 |
-| backendRegistrations | 2994 |
-| frontendApiContracts | 934 |
-| scannedTypeScriptJavaScriptFiles | 3466 |
-| actualCoverageFiles | 2663 |
-| requiredChecks | 34180 |
-| unverifiedChecks | 34180 |
-| unknownMappings | 173 |
+| routedPageDeclarations | 81 |
+| uiInteractionDeclarations | 8439 |
+| backendRegistrations | 3053 |
+| frontendApiContracts | 940 |
+| scannedTypeScriptJavaScriptFiles | 3634 |
+| actualCoverageFiles | 0 |
+| requiredChecks | 34552 |
+| unverifiedChecks | 34552 |
+| unknownMappings | 181 |
 | invalidEvidenceLinks | 9 |
 
 ## Routed pages
@@ -23,44 +23,45 @@ Each row links to its source and names the next test to add. The JSON retains ev
 
 | Route | Component/source | Direct controls | API calls | Candidate tests | Acceptance | Next test |
 | --- | --- | ---: | ---: | ---: | --- | --- |
-| `/` | `Landing` — `client/src/pages/Landing.tsx:1` | 33 | 8 | 0 static candidates | UNVERIFIED | `tests/browser/landing-acceptance.test.mjs` |
-| `/login` | `Login` — `client/src/pages/Login.tsx:1` | 15 | 8 | 0 static candidates | UNVERIFIED | `tests/browser/login-acceptance.test.mjs` |
+| `/` | `Landing` — `client/src/pages/Landing.tsx:1` | 33 | 9 | 0 static candidates | UNVERIFIED | `tests/browser/landing-acceptance.test.mjs` |
+| `/login` | `Login` — `client/src/pages/Login.tsx:1` | 15 | 9 | 0 static candidates | UNVERIFIED | `tests/browser/login-acceptance.test.mjs` |
 | `/forgot-password` | `ForgotPassword` — `client/src/pages/ForgotPassword.tsx:1` | 11 | 1 | 0 static candidates | UNVERIFIED | `tests/browser/forgot-password-acceptance.test.mjs` |
 | `/reset-password` | `ResetPassword` — `client/src/pages/ResetPassword.tsx:1` | 19 | 1 | 0 static candidates | UNVERIFIED | `tests/browser/reset-password-acceptance.test.mjs` |
-| `/register` | `Register` — `client/src/pages/Register.tsx:1` | 19 | 8 | 1 static candidates | UNVERIFIED | `tests/browser/register-acceptance.test.mjs` |
+| `/register` | `Register` — `client/src/pages/Register.tsx:1` | 19 | 9 | 1 static candidates | UNVERIFIED | `tests/browser/register-acceptance.test.mjs` |
 | `/register/payment/:tier` | `RegisterPayment` — `client/src/pages/RegisterPayment.tsx:1` | 19 | 0 | 2 static candidates | UNVERIFIED | `tests/browser/register-payment-tier-acceptance.test.mjs` |
-| `/register/success` | `RegisterSuccess` — `client/src/pages/RegisterSuccess.tsx:1` | 19 | 8 | 0 static candidates | UNVERIFIED | `tests/browser/register-success-acceptance.test.mjs` |
-| `/dashboard` | `Dashboard` — `client/src/pages/Dashboard.tsx:1` | 148 | 34 | 5 static candidates | UNVERIFIED | `tests/browser/dashboard-acceptance.test.mjs` |
-| `/simplified-dashboard` | `SimplifiedDashboard` — `client/src/pages/SimplifiedDashboard.tsx:1` | 53 | 15 | 2 static candidates | UNVERIFIED | `tests/browser/simplified-dashboard-acceptance.test.mjs` |
+| `/register/success` | `RegisterSuccess` — `client/src/pages/RegisterSuccess.tsx:1` | 19 | 9 | 0 static candidates | UNVERIFIED | `tests/browser/register-success-acceptance.test.mjs` |
+| `/dashboard` | `Dashboard` — `client/src/pages/Dashboard.tsx:1` | 148 | 35 | 5 static candidates | UNVERIFIED | `tests/browser/dashboard-acceptance.test.mjs` |
+| `/simplified-dashboard` | `SimplifiedDashboard` — `client/src/pages/SimplifiedDashboard.tsx:1` | 53 | 16 | 2 static candidates | UNVERIFIED | `tests/browser/simplified-dashboard-acceptance.test.mjs` |
 | `/projects` | `Projects` — `client/src/pages/Projects.tsx:1` | 0 | 0 | 2 static candidates | UNVERIFIED | `tests/browser/projects-acceptance.test.mjs` |
 | `/desktop-app` | `DesktopApp` — `client/src/pages/DesktopApp.tsx:1` | 0 | 0 | 1 static candidates | UNVERIFIED | `tests/browser/desktop-app-acceptance.test.mjs` |
-| `/analytics/ai` | `AIDashboard` — `client/src/pages/analytics/AIDashboard.tsx:1` | 49 | 14 | 0 static candidates | UNVERIFIED | `tests/browser/analytics-ai-acceptance.test.mjs` |
-| `/analytics` | `Analytics` — `client/src/pages/Analytics.tsx:1` | 196 | 30 | 2 static candidates | UNVERIFIED | `tests/browser/analytics-acceptance.test.mjs` |
-| `/developer-api` | `DeveloperApi` — `client/src/pages/DeveloperApi.tsx:1` | 72 | 17 | 1 static candidates | UNVERIFIED | `tests/browser/developer-api-acceptance.test.mjs` |
-| `/social-media` | `SocialMedia` — `client/src/pages/SocialMedia.tsx:1` | 534 | 61 | 7 static candidates | UNVERIFIED | `tests/browser/social-media-acceptance.test.mjs` |
-| `/advertising` | `Advertisement` — `client/src/pages/Advertisement.tsx:1` | 296 | 39 | 2 static candidates | UNVERIFIED | `tests/browser/advertising-acceptance.test.mjs` |
-| `/marketplace` | `Marketplace` — `client/src/pages/Marketplace.tsx:1` | 595 | 46 | 2 static candidates | UNVERIFIED | `tests/browser/marketplace-acceptance.test.mjs` |
-| `/marketplace/beat/:beatId` | `Marketplace` — `client/src/pages/Marketplace.tsx:1` | 595 | 46 | 2 static candidates | UNVERIFIED | `tests/browser/marketplace-beat-beatid-acceptance.test.mjs` |
-| `/marketplace/producer/:producerId` | `ProducerProfilePage` — `client/src/pages/ProducerProfilePage.tsx:1` | 70 | 18 | 0 static candidates | UNVERIFIED | `tests/browser/marketplace-producer-producerid-acceptance.test.mjs` |
-| `/royalties` | `Royalties` — `client/src/pages/Royalties.tsx:1` | 130 | 40 | 2 static candidates | UNVERIFIED | `tests/browser/royalties-acceptance.test.mjs` |
-| `/studio/:projectId` | `Studio` — `client/src/pages/Studio.tsx:1` | 630 | 85 | 1 static candidates | UNVERIFIED | `tests/browser/studio-projectid-acceptance.test.mjs` |
-| `/studio` | `Studio` — `client/src/pages/Studio.tsx:1` | 630 | 85 | 1 static candidates | UNVERIFIED | `tests/browser/studio-acceptance.test.mjs` |
-| `/show` | `ShowPage` — `client/src/pages/ShowPage.tsx:1` | 102 | 16 | 0 static candidates | UNVERIFIED | `tests/browser/show-acceptance.test.mjs` |
-| `/distribution` | `Distribution` — `client/src/pages/Distribution.tsx:1` | 616 | 120 | 4 static candidates | UNVERIFIED | `tests/browser/distribution-acceptance.test.mjs` |
+| `/analytics/ai` | `AIDashboard` — `client/src/pages/analytics/AIDashboard.tsx:1` | 49 | 15 | 0 static candidates | UNVERIFIED | `tests/browser/analytics-ai-acceptance.test.mjs` |
+| `/analytics` | `Analytics` — `client/src/pages/Analytics.tsx:1` | 198 | 34 | 2 static candidates | UNVERIFIED | `tests/browser/analytics-acceptance.test.mjs` |
+| `/developer-api` | `DeveloperApi` — `client/src/pages/DeveloperApi.tsx:1` | 72 | 18 | 1 static candidates | UNVERIFIED | `tests/browser/developer-api-acceptance.test.mjs` |
+| `/social-media` | `SocialMedia` — `client/src/pages/SocialMedia.tsx:1` | 535 | 62 | 8 static candidates | UNVERIFIED | `tests/browser/social-media-acceptance.test.mjs` |
+| `/advertising` | `Advertisement` — `client/src/pages/Advertisement.tsx:1` | 296 | 44 | 2 static candidates | UNVERIFIED | `tests/browser/advertising-acceptance.test.mjs` |
+| `/video-generator` | `VideoGeneratorPage` — `client/src/pages/VideoGeneratorPage.tsx:1` | 95 | 4 | 0 static candidates | UNVERIFIED | `tests/browser/video-generator-acceptance.test.mjs` |
+| `/marketplace` | `Marketplace` — `client/src/pages/Marketplace.tsx:1` | 595 | 47 | 2 static candidates | UNVERIFIED | `tests/browser/marketplace-acceptance.test.mjs` |
+| `/marketplace/beat/:beatId` | `Marketplace` — `client/src/pages/Marketplace.tsx:1` | 595 | 47 | 2 static candidates | UNVERIFIED | `tests/browser/marketplace-beat-beatid-acceptance.test.mjs` |
+| `/marketplace/producer/:producerId` | `ProducerProfilePage` — `client/src/pages/ProducerProfilePage.tsx:1` | 70 | 19 | 0 static candidates | UNVERIFIED | `tests/browser/marketplace-producer-producerid-acceptance.test.mjs` |
+| `/royalties` | `Royalties` — `client/src/pages/Royalties.tsx:1` | 130 | 41 | 2 static candidates | UNVERIFIED | `tests/browser/royalties-acceptance.test.mjs` |
+| `/studio/:projectId` | `Studio` — `client/src/pages/Studio.tsx:1` | 630 | 86 | 1 static candidates | UNVERIFIED | `tests/browser/studio-projectid-acceptance.test.mjs` |
+| `/studio` | `Studio` — `client/src/pages/Studio.tsx:1` | 630 | 86 | 1 static candidates | UNVERIFIED | `tests/browser/studio-acceptance.test.mjs` |
+| `/show` | `ShowPage` — `client/src/pages/ShowPage.tsx:1` | 102 | 17 | 0 static candidates | UNVERIFIED | `tests/browser/show-acceptance.test.mjs` |
+| `/distribution` | `Distribution` — `client/src/pages/Distribution.tsx:1` | 619 | 112 | 4 static candidates | UNVERIFIED | `tests/browser/distribution-acceptance.test.mjs` |
 | `/pricing` | `Pricing` — `client/src/pages/Pricing.tsx:1` | 20 | 0 | 3 static candidates | UNVERIFIED | `tests/browser/pricing-acceptance.test.mjs` |
-| `/subscribe/:tier` | `Subscribe` — `client/src/pages/Subscribe.tsx:1` | 22 | 8 | 0 static candidates | UNVERIFIED | `tests/browser/subscribe-tier-acceptance.test.mjs` |
-| `/admin/security` | `SecurityDashboard` — `client/src/pages/admin/SecurityDashboard.tsx:1` | 53 | 18 | 0 static candidates | UNVERIFIED | `tests/browser/admin-security-acceptance.test.mjs` |
-| `/admin/audit-log` | `AuditLogPage` — `client/src/pages/admin/AuditLog.tsx:1` | 59 | 15 | 0 static candidates | UNVERIFIED | `tests/browser/admin-audit-log-acceptance.test.mjs` |
-| `/admin/support/tickets/:ticketId` | `SupportTicketDetail` — `client/src/pages/admin/SupportTicketDetail.tsx:1` | 63 | 17 | 0 static candidates | UNVERIFIED | `tests/browser/admin-support-tickets-ticketid-acceptance.test.mjs` |
-| `/admin/support` | `SupportDashboard` — `client/src/pages/admin/SupportDashboard.tsx:1` | 68 | 16 | 0 static candidates | UNVERIFIED | `tests/browser/admin-support-acceptance.test.mjs` |
-| `/support/tickets/:ticketId` | `CustomerSupportTicket` — `client/src/pages/SupportTicket.tsx:1` | 51 | 15 | 2 static candidates | UNVERIFIED | `tests/browser/support-tickets-ticketid-acceptance.test.mjs` |
-| `/admin/kyc` | `KYCReview` — `client/src/pages/admin/KYCReview.tsx:1` | 25 | 10 | 1 static candidates | UNVERIFIED | `tests/browser/admin-kyc-acceptance.test.mjs` |
-| `/admin/training` | `TrainingDashboard` — `client/src/pages/admin/TrainingDashboard.tsx:1` | 60 | 13 | 0 static candidates | UNVERIFIED | `tests/browser/admin-training-acceptance.test.mjs` |
-| `/admin/content-sampler` | `ContentSampler` — `client/src/pages/admin/ContentSampler.tsx:1` | 81 | 16 | 0 static candidates | UNVERIFIED | `tests/browser/admin-content-sampler-acceptance.test.mjs` |
-| `/admin/dashboard` | `AdminDashboard` — `client/src/pages/AdminDashboard.tsx:1` | 89 | 21 | 1 static candidates | UNVERIFIED | `tests/browser/admin-dashboard-acceptance.test.mjs` |
-| `/admin/beat-money-loop` | `AdminDashboard` — `client/src/pages/AdminDashboard.tsx:1` | 89 | 21 | 1 static candidates | UNVERIFIED | `tests/browser/admin-beat-money-loop-acceptance.test.mjs` |
-| `/admin` | `Admin` — `client/src/pages/Admin.tsx:1` | 98 | 29 | 0 static candidates | UNVERIFIED | `tests/browser/admin-acceptance.test.mjs` |
-| `/settings` | `Settings` — `client/src/pages/Settings.tsx:1` | 256 | 60 | 3 static candidates | UNVERIFIED | `tests/browser/settings-acceptance.test.mjs` |
+| `/subscribe/:tier` | `Subscribe` — `client/src/pages/Subscribe.tsx:1` | 22 | 9 | 0 static candidates | UNVERIFIED | `tests/browser/subscribe-tier-acceptance.test.mjs` |
+| `/admin/security` | `SecurityDashboard` — `client/src/pages/admin/SecurityDashboard.tsx:1` | 53 | 19 | 0 static candidates | UNVERIFIED | `tests/browser/admin-security-acceptance.test.mjs` |
+| `/admin/audit-log` | `AuditLogPage` — `client/src/pages/admin/AuditLog.tsx:1` | 59 | 16 | 0 static candidates | UNVERIFIED | `tests/browser/admin-audit-log-acceptance.test.mjs` |
+| `/admin/support/tickets/:ticketId` | `SupportTicketDetail` — `client/src/pages/admin/SupportTicketDetail.tsx:1` | 63 | 18 | 0 static candidates | UNVERIFIED | `tests/browser/admin-support-tickets-ticketid-acceptance.test.mjs` |
+| `/admin/support` | `SupportDashboard` — `client/src/pages/admin/SupportDashboard.tsx:1` | 68 | 17 | 0 static candidates | UNVERIFIED | `tests/browser/admin-support-acceptance.test.mjs` |
+| `/support/tickets/:ticketId` | `CustomerSupportTicket` — `client/src/pages/SupportTicket.tsx:1` | 51 | 16 | 2 static candidates | UNVERIFIED | `tests/browser/support-tickets-ticketid-acceptance.test.mjs` |
+| `/admin/kyc` | `KYCReview` — `client/src/pages/admin/KYCReview.tsx:1` | 25 | 11 | 1 static candidates | UNVERIFIED | `tests/browser/admin-kyc-acceptance.test.mjs` |
+| `/admin/training` | `TrainingDashboard` — `client/src/pages/admin/TrainingDashboard.tsx:1` | 63 | 14 | 0 static candidates | UNVERIFIED | `tests/browser/admin-training-acceptance.test.mjs` |
+| `/admin/content-sampler` | `ContentSampler` — `client/src/pages/admin/ContentSampler.tsx:1` | 81 | 17 | 0 static candidates | UNVERIFIED | `tests/browser/admin-content-sampler-acceptance.test.mjs` |
+| `/admin/dashboard` | `AdminDashboard` — `client/src/pages/AdminDashboard.tsx:1` | 92 | 25 | 2 static candidates | UNVERIFIED | `tests/browser/admin-dashboard-acceptance.test.mjs` |
+| `/admin/beat-money-loop` | `AdminDashboard` — `client/src/pages/AdminDashboard.tsx:1` | 92 | 25 | 2 static candidates | UNVERIFIED | `tests/browser/admin-beat-money-loop-acceptance.test.mjs` |
+| `/admin` | `Admin` — `client/src/pages/Admin.tsx:1` | 98 | 30 | 0 static candidates | UNVERIFIED | `tests/browser/admin-acceptance.test.mjs` |
+| `/settings` | `Settings` — `client/src/pages/Settings.tsx:1` | 259 | 61 | 3 static candidates | UNVERIFIED | `tests/browser/settings-acceptance.test.mjs` |
 | `/features` | `Features` — `client/src/pages/Features.tsx:1` | 9 | 0 | 0 static candidates | UNVERIFIED | `tests/browser/features-acceptance.test.mjs` |
 | `/api-docs` | `API` — `client/src/pages/API.tsx:1` | 9 | 0 | 0 static candidates | UNVERIFIED | `tests/browser/api-docs-acceptance.test.mjs` |
 | `/documentation` | `Documentation` — `client/src/pages/Documentation.tsx:1` | 9 | 0 | 0 static candidates | UNVERIFIED | `tests/browser/documentation-acceptance.test.mjs` |
@@ -72,35 +73,35 @@ Each row links to its source and names the next test to add. The JSON retains ev
 | `/dmca` | `DMCA` — `client/src/pages/DMCA.tsx:1` | 6 | 0 | 0 static candidates | UNVERIFIED | `tests/browser/dmca-acceptance.test.mjs` |
 | `/terms` | `Terms` — `client/src/pages/Terms.tsx:1` | 11 | 0 | 3 static candidates | UNVERIFIED | `tests/browser/terms-acceptance.test.mjs` |
 | `/privacy` | `Privacy` — `client/src/pages/Privacy.tsx:1` | 5 | 0 | 1 static candidates | UNVERIFIED | `tests/browser/privacy-acceptance.test.mjs` |
-| `/onboarding` | `Onboarding` — `client/src/pages/Onboarding.tsx:1` | 59 | 13 | 1 static candidates | UNVERIFIED | `tests/browser/onboarding-acceptance.test.mjs` |
+| `/onboarding` | `Onboarding` — `client/src/pages/Onboarding.tsx:1` | 59 | 14 | 1 static candidates | UNVERIFIED | `tests/browser/onboarding-acceptance.test.mjs` |
 | `/help` | `Help` — `client/src/pages/Help.tsx:1` | 7 | 0 | 2 static candidates | UNVERIFIED | `tests/browser/help-acceptance.test.mjs` |
-| `/storefront` | `Storefront` — `client/src/pages/Storefront.tsx:1` | 28 | 15 | 0 static candidates | UNVERIFIED | `tests/browser/storefront-acceptance.test.mjs` |
-| `/storefront/:slug` | `Storefront` — `client/src/pages/Storefront.tsx:1` | 28 | 15 | 0 static candidates | UNVERIFIED | `tests/browser/storefront-slug-acceptance.test.mjs` |
-| `/store/:slug` | `Storefront` — `client/src/pages/Storefront.tsx:1` | 28 | 15 | 0 static candidates | UNVERIFIED | `tests/browser/store-slug-acceptance.test.mjs` |
-| `/s/:label` | `StorefrontShortLink` — `client/src/App.tsx:266` | 5 | 1 | 0 static candidates | UNVERIFIED | `tests/browser/s-label-acceptance.test.mjs` |
-| `/admin/autonomy` | `AdminAutonomy` — `client/src/pages/AdminAutonomy.tsx:1` | 53 | 29 | 0 static candidates | UNVERIFIED | `tests/browser/admin-autonomy-acceptance.test.mjs` |
-| `/verification` | `Verification` — `client/src/pages/Verification.tsx:1` | 107 | 17 | 0 static candidates | UNVERIFIED | `tests/browser/verification-acceptance.test.mjs` |
-| `/contracts` | `Contracts` — `client/src/pages/Contracts.tsx:1` | 87 | 24 | 1 static candidates | UNVERIFIED | `tests/browser/contracts-acceptance.test.mjs` |
-| `/workspaces` | `Workspaces` — `client/src/pages/Workspaces.tsx:1` | 78 | 27 | 1 static candidates | UNVERIFIED | `tests/browser/workspaces-acceptance.test.mjs` |
-| `/collaborations` | `Collaborations` — `client/src/pages/Collaborations.tsx:1` | 69 | 14 | 1 static candidates | UNVERIFIED | `tests/browser/collaborations-acceptance.test.mjs` |
-| `/career-coach` | `CareerCoach` — `client/src/pages/CareerCoach.tsx:1` | 78 | 18 | 1 static candidates | UNVERIFIED | `tests/browser/career-coach-acceptance.test.mjs` |
-| `/assistant` | `Assistant` — `client/src/pages/Assistant.tsx:1` | 57 | 13 | 0 static candidates | UNVERIFIED | `tests/browser/assistant-acceptance.test.mjs` |
-| `/release-countdown` | `ReleaseCountdown` — `client/src/pages/ReleaseCountdown.tsx:1` | 63 | 13 | 0 static candidates | UNVERIFIED | `tests/browser/release-countdown-acceptance.test.mjs` |
-| `/invoices` | `Invoices` — `client/src/pages/Invoices.tsx:1` | 87 | 18 | 1 static candidates | UNVERIFIED | `tests/browser/invoices-acceptance.test.mjs` |
+| `/storefront` | `Storefront` — `client/src/pages/Storefront.tsx:1` | 28 | 16 | 0 static candidates | UNVERIFIED | `tests/browser/storefront-acceptance.test.mjs` |
+| `/storefront/:slug` | `Storefront` — `client/src/pages/Storefront.tsx:1` | 28 | 16 | 0 static candidates | UNVERIFIED | `tests/browser/storefront-slug-acceptance.test.mjs` |
+| `/store/:slug` | `Storefront` — `client/src/pages/Storefront.tsx:1` | 28 | 16 | 0 static candidates | UNVERIFIED | `tests/browser/store-slug-acceptance.test.mjs` |
+| `/s/:label` | `StorefrontShortLink` — `client/src/App.tsx:272` | 5 | 1 | 0 static candidates | UNVERIFIED | `tests/browser/s-label-acceptance.test.mjs` |
+| `/admin/autonomy` | `AdminAutonomy` — `client/src/pages/AdminAutonomy.tsx:1` | 53 | 30 | 0 static candidates | UNVERIFIED | `tests/browser/admin-autonomy-acceptance.test.mjs` |
+| `/verification` | `Verification` — `client/src/pages/Verification.tsx:1` | 107 | 18 | 0 static candidates | UNVERIFIED | `tests/browser/verification-acceptance.test.mjs` |
+| `/contracts` | `Contracts` — `client/src/pages/Contracts.tsx:1` | 87 | 25 | 1 static candidates | UNVERIFIED | `tests/browser/contracts-acceptance.test.mjs` |
+| `/workspaces` | `Workspaces` — `client/src/pages/Workspaces.tsx:1` | 78 | 28 | 1 static candidates | UNVERIFIED | `tests/browser/workspaces-acceptance.test.mjs` |
+| `/collaborations` | `Collaborations` — `client/src/pages/Collaborations.tsx:1` | 81 | 20 | 2 static candidates | UNVERIFIED | `tests/browser/collaborations-acceptance.test.mjs` |
+| `/career-coach` | `CareerCoach` — `client/src/pages/CareerCoach.tsx:1` | 78 | 19 | 1 static candidates | UNVERIFIED | `tests/browser/career-coach-acceptance.test.mjs` |
+| `/assistant` | `Assistant` — `client/src/pages/Assistant.tsx:1` | 57 | 14 | 0 static candidates | UNVERIFIED | `tests/browser/assistant-acceptance.test.mjs` |
+| `/release-countdown` | `ReleaseCountdown` — `client/src/pages/ReleaseCountdown.tsx:1` | 63 | 14 | 0 static candidates | UNVERIFIED | `tests/browser/release-countdown-acceptance.test.mjs` |
+| `/invoices` | `Invoices` — `client/src/pages/Invoices.tsx:1` | 87 | 19 | 1 static candidates | UNVERIFIED | `tests/browser/invoices-acceptance.test.mjs` |
 | `/handle-link` | `HandleLink` — `client/src/pages/HandleLink.tsx:1` | 1 | 0 | 0 static candidates | UNVERIFIED | `tests/browser/handle-link-acceptance.test.mjs` |
-| `/notifications/:id` | `NotificationDetail` — `client/src/pages/NotificationDetail.tsx:1` | 54 | 14 | 0 static candidates | UNVERIFIED | `tests/browser/notifications-id-acceptance.test.mjs` |
-| `/notifications` | `Notifications` — `client/src/pages/Notifications.tsx:1` | 55 | 13 | 0 static candidates | UNVERIFIED | `tests/browser/notifications-acceptance.test.mjs` |
-| `/workflow-automations` | `MusicWorkflowAutomations` — `client/src/pages/MusicWorkflowAutomations.tsx:1` | 92 | 28 | 0 static candidates | UNVERIFIED | `tests/browser/workflow-automations-acceptance.test.mjs` |
-| `/shows` | `Shows` — `client/src/pages/Shows.tsx:1` | 95 | 16 | 1 static candidates | UNVERIFIED | `tests/browser/shows-acceptance.test.mjs` |
-| `/fan-hub` | `FanHub` — `client/src/pages/FanHub.tsx:1` | 110 | 23 | 0 static candidates | UNVERIFIED | `tests/browser/fan-hub-acceptance.test.mjs` |
-| `/fan-memberships` | `FanMemberships` — `client/src/pages/FanMemberships.tsx:1` | 77 | 22 | 0 static candidates | UNVERIFIED | `tests/browser/fan-memberships-acceptance.test.mjs` |
-| `/ar-intelligence` | `ARIntelligence` — `client/src/pages/ARIntelligence.tsx:1` | 52 | 16 | 0 static candidates | UNVERIFIED | `tests/browser/ar-intelligence-acceptance.test.mjs` |
-| `/outreach` | `OutreachCRM` — `client/src/pages/OutreachCRM.tsx:1` | 81 | 20 | 0 static candidates | UNVERIFIED | `tests/browser/outreach-acceptance.test.mjs` |
-| `/merch` | `MerchStore` — `client/src/pages/MerchStore.tsx:1` | 103 | 20 | 1 static candidates | UNVERIFIED | `tests/browser/merch-acceptance.test.mjs` |
-| `/press-kit` | `PressKit` — `client/src/pages/PressKit.tsx:1` | 85 | 16 | 0 static candidates | UNVERIFIED | `tests/browser/press-kit-acceptance.test.mjs` |
-| `/playlist-pitching` | `PlaylistPitching` — `client/src/pages/PlaylistPitching.tsx:1` | 90 | 16 | 0 static candidates | UNVERIFIED | `tests/browser/playlist-pitching-acceptance.test.mjs` |
-| `/publishing` | `Publishing` — `client/src/pages/Publishing.tsx:1` | 89 | 18 | 0 static candidates | UNVERIFIED | `tests/browser/publishing-acceptance.test.mjs` |
-| `/sync-licensing` | `SyncLicensing` — `client/src/pages/SyncLicensing.tsx:1` | 79 | 15 | 1 static candidates | UNVERIFIED | `tests/browser/sync-licensing-acceptance.test.mjs` |
+| `/notifications/:id` | `NotificationDetail` — `client/src/pages/NotificationDetail.tsx:1` | 54 | 15 | 0 static candidates | UNVERIFIED | `tests/browser/notifications-id-acceptance.test.mjs` |
+| `/notifications` | `Notifications` — `client/src/pages/Notifications.tsx:1` | 55 | 14 | 0 static candidates | UNVERIFIED | `tests/browser/notifications-acceptance.test.mjs` |
+| `/workflow-automations` | `MusicWorkflowAutomations` — `client/src/pages/MusicWorkflowAutomations.tsx:1` | 92 | 29 | 0 static candidates | UNVERIFIED | `tests/browser/workflow-automations-acceptance.test.mjs` |
+| `/shows` | `Shows` — `client/src/pages/Shows.tsx:1` | 95 | 17 | 1 static candidates | UNVERIFIED | `tests/browser/shows-acceptance.test.mjs` |
+| `/fan-hub` | `FanHub` — `client/src/pages/FanHub.tsx:1` | 110 | 24 | 0 static candidates | UNVERIFIED | `tests/browser/fan-hub-acceptance.test.mjs` |
+| `/fan-memberships` | `FanMemberships` — `client/src/pages/FanMemberships.tsx:1` | 77 | 23 | 0 static candidates | UNVERIFIED | `tests/browser/fan-memberships-acceptance.test.mjs` |
+| `/ar-intelligence` | `ARIntelligence` — `client/src/pages/ARIntelligence.tsx:1` | 52 | 17 | 0 static candidates | UNVERIFIED | `tests/browser/ar-intelligence-acceptance.test.mjs` |
+| `/outreach` | `OutreachCRM` — `client/src/pages/OutreachCRM.tsx:1` | 81 | 21 | 0 static candidates | UNVERIFIED | `tests/browser/outreach-acceptance.test.mjs` |
+| `/merch` | `MerchStore` — `client/src/pages/MerchStore.tsx:1` | 103 | 21 | 1 static candidates | UNVERIFIED | `tests/browser/merch-acceptance.test.mjs` |
+| `/press-kit` | `PressKit` — `client/src/pages/PressKit.tsx:1` | 85 | 17 | 0 static candidates | UNVERIFIED | `tests/browser/press-kit-acceptance.test.mjs` |
+| `/playlist-pitching` | `PlaylistPitching` — `client/src/pages/PlaylistPitching.tsx:1` | 90 | 17 | 0 static candidates | UNVERIFIED | `tests/browser/playlist-pitching-acceptance.test.mjs` |
+| `/publishing` | `Publishing` — `client/src/pages/Publishing.tsx:1` | 89 | 19 | 0 static candidates | UNVERIFIED | `tests/browser/publishing-acceptance.test.mjs` |
+| `/sync-licensing` | `SyncLicensing` — `client/src/pages/SyncLicensing.tsx:1` | 79 | 16 | 1 static candidates | UNVERIFIED | `tests/browser/sync-licensing-acceptance.test.mjs` |
 | `/epk/:slug` | `PublicPressKit` — `client/src/pages/PublicPressKit.tsx:1` | 10 | 1 | 0 static candidates | UNVERIFIED | `tests/browser/epk-slug-acceptance.test.mjs` |
 | `*` | `NotFound` — `client/src/pages/not-found.tsx:1` | 9 | 0 | 0 static candidates | UNVERIFIED | `tests/browser/landing-acceptance.test.mjs` |
 
@@ -115,11 +116,11 @@ Every method/path registration, source location, mount uncertainty and acceptanc
 | `main-endpoint-audit/:id` | 3 | 1 | 18 |
 | `main-endpoint-audit/achievements` | 7 | 1 | 37 |
 | `main-endpoint-audit/adaptive-pricing` | 2 | 1 | 11 |
-| `main-endpoint-audit/admin` | 88 | 10 | 494 |
-| `main-endpoint-audit/advertising` | 68 | 2 | 368 |
-| `main-endpoint-audit/ai` | 30 | 2 | 172 |
+| `main-endpoint-audit/admin` | 92 | 11 | 517 |
+| `main-endpoint-audit/advertising` | 60 | 2 | 331 |
+| `main-endpoint-audit/ai` | 31 | 2 | 177 |
 | `main-endpoint-audit/analysis` | 2 | 1 | 11 |
-| `main-endpoint-audit/analytics` | 24 | 2 | 127 |
+| `main-endpoint-audit/analytics` | 27 | 2 | 144 |
 | `main-endpoint-audit/analytics-alerts` | 12 | 1 | 66 |
 | `main-endpoint-audit/analyze` | 7 | 2 | 44 |
 | `main-endpoint-audit/api-docs.json` | 1 | 1 | 5 |
@@ -137,7 +138,7 @@ Every method/path registration, source location, mount uncertainty and acceptanc
 | `main-endpoint-audit/auto` | 3 | 1 | 17 |
 | `main-endpoint-audit/auto-updates` | 13 | 1 | 72 |
 | `main-endpoint-audit/autopilot` | 74 | 6 | 413 |
-| `main-endpoint-audit/awareness` | 5 | 1 | 28 |
+| `main-endpoint-audit/awareness` | 7 | 1 | 40 |
 | `main-endpoint-audit/backup` | 5 | 1 | 27 |
 | `main-endpoint-audit/batch` | 29 | 1 | 172 |
 | `main-endpoint-audit/billing` | 24 | 1 | 132 |
@@ -148,11 +149,13 @@ Every method/path registration, source location, mount uncertainty and acceptanc
 | `main-endpoint-audit/career-coach` | 13 | 1 | 74 |
 | `main-endpoint-audit/certified-analytics` | 17 | 1 | 88 |
 | `main-endpoint-audit/clear-all` | 1 | 1 | 7 |
-| `main-endpoint-audit/collaboration` | 18 | 1 | 105 |
+| `main-endpoint-audit/click` | 1 | 1 | 5 |
+| `main-endpoint-audit/collaboration` | 23 | 2 | 133 |
 | `main-endpoint-audit/collaborations` | 14 | 1 | 78 |
 | `main-endpoint-audit/content` | 14 | 3 | 91 |
 | `main-endpoint-audit/content-analysis` | 8 | 1 | 50 |
 | `main-endpoint-audit/contracts` | 51 | 1 | 284 |
+| `main-endpoint-audit/conversion` | 1 | 1 | 6 |
 | `main-endpoint-audit/countdowns` | 10 | 1 | 57 |
 | `main-endpoint-audit/create-checkout-session` | 1 | 1 | 6 |
 | `main-endpoint-audit/create-subscription` | 1 | 1 | 6 |
@@ -178,7 +181,7 @@ Every method/path registration, source location, mount uncertainty and acceptanc
 | `main-endpoint-audit/fan-hub` | 16 | 1 | 91 |
 | `main-endpoint-audit/fan-memberships` | 9 | 1 | 50 |
 | `main-endpoint-audit/files` | 15 | 2 | 85 |
-| `main-endpoint-audit/generate` | 14 | 2 | 98 |
+| `main-endpoint-audit/generate` | 17 | 2 | 118 |
 | `main-endpoint-audit/generate-video` | 2 | 1 | 14 |
 | `main-endpoint-audit/generation` | 1 | 1 | 6 |
 | `main-endpoint-audit/gpu` | 1 | 1 | 5 |
@@ -222,7 +225,8 @@ Every method/path registration, source location, mount uncertainty and acceptanc
 | `main-endpoint-audit/payouts` | 32 | 1 | 174 |
 | `main-endpoint-audit/personalization` | 35 | 1 | 195 |
 | `main-endpoint-audit/ping` | 1 | 1 | 5 |
-| `main-endpoint-audit/platform` | 25 | 1 | 156 |
+| `main-endpoint-audit/pixel` | 1 | 1 | 5 |
+| `main-endpoint-audit/platform` | 30 | 1 | 185 |
 | `main-endpoint-audit/platform-sync` | 12 | 1 | 67 |
 | `main-endpoint-audit/playlist-pitching` | 8 | 1 | 45 |
 | `main-endpoint-audit/pocket` | 6 | 1 | 32 |
@@ -243,7 +247,7 @@ Every method/path registration, source location, mount uncertainty and acceptanc
 | `main-endpoint-audit/retention` | 5 | 1 | 29 |
 | `main-endpoint-audit/revenue-forecast` | 6 | 1 | 34 |
 | `main-endpoint-audit/robots.txt` | 1 | 1 | 5 |
-| `main-endpoint-audit/root` | 4 | 3 | 20 |
+| `main-endpoint-audit/root` | 5 | 4 | 25 |
 | `main-endpoint-audit/royalties` | 20 | 1 | 110 |
 | `main-endpoint-audit/s` | 1 | 1 | 5 |
 | `main-endpoint-audit/safety` | 2 | 1 | 12 |
@@ -255,7 +259,7 @@ Every method/path registration, source location, mount uncertainty and acceptanc
 | `main-endpoint-audit/simulation` | 17 | 1 | 94 |
 | `main-endpoint-audit/sitemap.xml` | 1 | 1 | 5 |
 | `main-endpoint-audit/sms` | 4 | 1 | 24 |
-| `main-endpoint-audit/social` | 139 | 5 | 789 |
+| `main-endpoint-audit/social` | 140 | 5 | 796 |
 | `main-endpoint-audit/songwriting` | 8 | 1 | 45 |
 | `main-endpoint-audit/startup` | 1 | 1 | 5 |
 | `main-endpoint-audit/status` | 20 | 4 | 107 |
@@ -275,7 +279,7 @@ Every method/path registration, source location, mount uncertainty and acceptanc
 | `main-endpoint-audit/tiktokShgx3KxJb3b1mCeV8AHEsINRNKf2pmH5.txt` | 1 | 1 | 5 |
 | `main-endpoint-audit/tiktokhnfUpA9zyoJspWMdAIdZWXJzIvyo9MBx.txt` | 1 | 1 | 5 |
 | `main-endpoint-audit/train` | 5 | 2 | 28 |
-| `main-endpoint-audit/training` | 33 | 2 | 187 |
+| `main-endpoint-audit/training` | 40 | 2 | 226 |
 | `main-endpoint-audit/undo` | 16 | 1 | 94 |
 | `main-endpoint-audit/unread-count` | 1 | 1 | 5 |
 | `main-endpoint-audit/uploads` | 4 | 2 | 24 |
@@ -304,7 +308,7 @@ Every method/path registration, source location, mount uncertainty and acceptanc
 | `python-decorator-ast/api-keys` | 4 | 1 | 24 |
 | `python-decorator-ast/audio` | 6 | 1 | 40 |
 | `python-decorator-ast/audio-job` | 3 | 2 | 20 |
-| `python-decorator-ast/awareness` | 7 | 1 | 39 |
+| `python-decorator-ast/awareness` | 10 | 2 | 57 |
 | `python-decorator-ast/boostsheets` | 1 | 1 | 5 |
 | `python-decorator-ast/campaigns` | 6 | 1 | 35 |
 | `python-decorator-ast/concurrency` | 1 | 1 | 5 |
@@ -316,7 +320,7 @@ Every method/path registration, source location, mount uncertainty and acceptanc
 | `python-decorator-ast/datasets` | 3 | 1 | 15 |
 | `python-decorator-ast/director` | 6 | 1 | 32 |
 | `python-decorator-ast/files` | 1 | 1 | 5 |
-| `python-decorator-ast/generate` | 16 | 3 | 112 |
+| `python-decorator-ast/generate` | 21 | 3 | 145 |
 | `python-decorator-ast/generate-video` | 2 | 2 | 14 |
 | `python-decorator-ast/generation` | 1 | 1 | 6 |
 | `python-decorator-ast/gpu` | 10 | 2 | 51 |
@@ -326,9 +330,9 @@ Every method/path registration, source location, mount uncertainty and acceptanc
 | `python-decorator-ast/maxcore` | 2 | 1 | 11 |
 | `python-decorator-ast/memory` | 1 | 1 | 5 |
 | `python-decorator-ast/model` | 1 | 1 | 5 |
-| `python-decorator-ast/models` | 12 | 2 | 61 |
+| `python-decorator-ast/models` | 9 | 2 | 46 |
 | `python-decorator-ast/optimize` | 2 | 2 | 12 |
-| `python-decorator-ast/platform` | 14 | 1 | 86 |
+| `python-decorator-ast/platform` | 17 | 1 | 103 |
 | `python-decorator-ast/predict` | 2 | 2 | 12 |
 | `python-decorator-ast/proxy` | 5 | 1 | 34 |
 | `python-decorator-ast/ready` | 3 | 2 | 18 |
@@ -341,7 +345,7 @@ Every method/path registration, source location, mount uncertainty and acceptanc
 | `python-decorator-ast/storage` | 15 | 1 | 83 |
 | `python-decorator-ast/sync` | 2 | 1 | 11 |
 | `python-decorator-ast/train` | 10 | 3 | 57 |
-| `python-decorator-ast/training` | 22 | 3 | 121 |
+| `python-decorator-ast/training` | 27 | 3 | 148 |
 | `python-decorator-ast/url-parser` | 2 | 1 | 10 |
 | `python-decorator-ast/video` | 2 | 1 | 14 |
 | `python-decorator-ast/video-job` | 6 | 1 | 38 |
@@ -349,7 +353,7 @@ Every method/path registration, source location, mount uncertainty and acceptanc
 | `python-decorator-ast/warm` | 2 | 1 | 11 |
 | `python-decorator-ast/watchdog` | 3 | 1 | 16 |
 | `typescript-router-ast/*path` | 1 | 1 | 5 |
-| `typescript-router-ast/<computed>` | 10 | 4 | 55 |
+| `typescript-router-ast/<computed>` | 11 | 5 | 60 |
 | `typescript-router-ast/activate` | 1 | 1 | 6 |
 | `typescript-router-ast/activity` | 1 | 1 | 5 |
 | `typescript-router-ast/ai-insights` | 1 | 1 | 5 |
@@ -365,7 +369,7 @@ Every method/path registration, source location, mount uncertainty and acceptanc
 | `typescript-router-ast/audio` | 6 | 1 | 40 |
 | `typescript-router-ast/audio-job` | 1 | 1 | 6 |
 | `typescript-router-ast/autopush` | 2 | 1 | 11 |
-| `typescript-router-ast/awareness` | 6 | 1 | 33 |
+| `typescript-router-ast/awareness` | 10 | 1 | 56 |
 | `typescript-router-ast/beat-analyze` | 1 | 1 | 6 |
 | `typescript-router-ast/benchmark` | 3 | 1 | 15 |
 | `typescript-router-ast/boostsheets` | 1 | 1 | 5 |
@@ -382,7 +386,7 @@ Every method/path registration, source location, mount uncertainty and acceptanc
 | `typescript-router-ast/download` | 1 | 1 | 5 |
 | `typescript-router-ast/fabric` | 14 | 1 | 76 |
 | `typescript-router-ast/files` | 1 | 1 | 5 |
-| `typescript-router-ast/generate` | 6 | 1 | 42 |
+| `typescript-router-ast/generate` | 9 | 1 | 62 |
 | `typescript-router-ast/generate-content` | 1 | 1 | 7 |
 | `typescript-router-ast/generate-from-url` | 1 | 1 | 7 |
 | `typescript-router-ast/generate-image` | 1 | 1 | 7 |
@@ -407,23 +411,25 @@ Every method/path registration, source location, mount uncertainty and acceptanc
 | `typescript-router-ast/music-video-capabilities` | 1 | 1 | 6 |
 | `typescript-router-ast/music-video-job` | 1 | 1 | 6 |
 | `typescript-router-ast/optimize` | 1 | 1 | 6 |
-| `typescript-router-ast/platform` | 14 | 1 | 86 |
+| `typescript-router-ast/platform` | 17 | 1 | 103 |
 | `typescript-router-ast/platform-status` | 1 | 1 | 5 |
 | `typescript-router-ast/pocket` | 4 | 1 | 22 |
 | `typescript-router-ast/posts` | 1 | 1 | 5 |
 | `typescript-router-ast/predict` | 1 | 1 | 6 |
+| `typescript-router-ast/ready` | 2 | 2 | 12 |
 | `typescript-router-ast/redis` | 8 | 1 | 46 |
 | `typescript-router-ast/root` | 1 | 1 | 5 |
 | `typescript-router-ast/rta` | 1 | 1 | 5 |
 | `typescript-router-ast/safety` | 1 | 1 | 6 |
 | `typescript-router-ast/schedule-post` | 1 | 1 | 6 |
 | `typescript-router-ast/scheduled` | 1 | 1 | 5 |
+| `typescript-router-ast/status` | 1 | 1 | 5 |
 | `typescript-router-ast/storage` | 15 | 1 | 83 |
 | `typescript-router-ast/sync-all` | 1 | 1 | 6 |
 | `typescript-router-ast/synthesize-voice` | 1 | 1 | 6 |
 | `typescript-router-ast/system` | 1 | 1 | 6 |
 | `typescript-router-ast/train` | 1 | 1 | 6 |
-| `typescript-router-ast/training` | 17 | 1 | 94 |
+| `typescript-router-ast/training` | 22 | 1 | 121 |
 | `typescript-router-ast/unified-calendar` | 4 | 1 | 20 |
 | `typescript-router-ast/upload` | 2 | 1 | 12 |
 | `typescript-router-ast/uploads` | 1 | 1 | 5 |
@@ -467,62 +473,7 @@ Every method/path registration, source location, mount uncertainty and acceptanc
 
 ## Actual source execution coverage
 
-Coverage comes from the supplied V8/Istanbul `coverage-final.json`. Uncovered functions and statement lines are available per file in the JSON. A covered line can still have untested roles, inputs, business states and dependency failures.
-
-| Source | Statements hit/total | Functions hit/total | Uncovered functions |
-| --- | ---: | ---: | ---: |
-| `client/src/pages/Marketplace.tsx` | 0/1561 | 0/572 | 572 |
-| `client/src/components/studio/StudioOneDAW.tsx` | 0/1517 | 0/454 | 454 |
-| `client/src/lib/studioStore.ts` | 5/551 | 1/356 | 355 |
-| `server/routes.ts` | 0/2852 | 0/346 | 346 |
-| `server/routes/distribution.ts` | 194/2627 | 2/323 | 321 |
-| `client/src/pages/Distribution.tsx` | 0/706 | 0/307 | 307 |
-| `client/src/pages/SocialMedia.tsx` | 0/875 | 0/252 | 252 |
-| `server/storage.ts` | 1/901 | 0/240 | 240 |
-| `server/services/artistProfileService.ts` | 0/1210 | 0/239 | 239 |
-| `server/routes/socialMedia.ts` | 0/1859 | 0/220 | 220 |
-| `client/src/components/studio/HighPerformanceDAW.tsx` | 0/508 | 0/203 | 203 |
-| `client/src/stores/studioStore.ts` | 44/292 | 18/214 | 196 |
-| `server/routes/studio.ts` | 0/1855 | 0/188 | 188 |
-| `server/lib/pdimClient.ts` | 549/965 | 96/278 | 182 |
-| `shared/ml/models/AdOptimizationEngine.ts` | 0/902 | 0/163 | 163 |
-| `client/src/components/marketplace/StorefrontBuilder.tsx` | 86/493 | 3/158 | 155 |
-| `external/pdim/artifacts/api-server/src/redis/store.ts` | 1374/3004 | 185/339 | 154 |
-| `client/src/pages/Advertisement.tsx` | 0/388 | 0/151 | 151 |
-| `client/src/components/marketplace/StorefrontDnsZoneManager.tsx` | 8/338 | 0/147 | 147 |
-| `server/services/hyperLearningEngine.ts` | 0/1004 | 0/145 | 145 |
-| `client/src/App.tsx` | 0/303 | 0/138 | 138 |
-| `client/src/components/distribution/AutoArtistSync.tsx` | 0/391 | 0/133 | 133 |
-| `server/security-system.ts` | 0/564 | 0/131 | 131 |
-| `client/src/pages/Admin.tsx` | 0/313 | 0/128 | 128 |
-| `server/services/distributionDataTransferService.ts` | 149/1168 | 21/146 | 125 |
-| `client/src/pages/Royalties.tsx` | 70/370 | 2/126 | 124 |
-| `client/src/lib/video/SceneGraph.ts` | 0/380 | 0/122 | 122 |
-| `external/maxcore/artifacts/api-server/src/routes/model-proxy.ts` | 408/733 | 40/161 | 121 |
-| `server/services/careerCoachService.ts` | 0/206 | 0/119 | 119 |
-| `shared/ml/models/AdvertisingAutopilotAI_v3.ts` | 0/615 | 0/112 | 112 |
-| `client/src/pages/ProjectsPageImpl.tsx` | 0/336 | 0/112 | 112 |
-| `external/pdim/artifacts/api-server/src/services/datasetDiscoveryService.ts` | 0/297 | 0/111 | 111 |
-| `server/routes/marketplace.ts` | 0/1039 | 0/110 | 110 |
-| `server/services/platformAutoFixer.ts` | 96/821 | 11/119 | 108 |
-| `server/services/labelgrid-service.ts` | 24/528 | 10/115 | 105 |
-| `client/src/lib/audioEngine.ts` | 0/1261 | 0/103 | 103 |
-| `server/testing-system.ts` | 0/389 | 0/103 | 103 |
-| `client/src/components/studio/VideoTrack.tsx` | 0/382 | 0/102 | 102 |
-| `server/index.ts` | 0/751 | 0/101 | 101 |
-| `server/autonomous-updates.ts` | 0/513 | 0/101 | 101 |
-| `shared/ml/models/SocialMediaAutopilotAI.ts` | 0/376 | 0/101 | 101 |
-| `client/src/components/studio/UltimateDAW.tsx` | 0/353 | 0/99 | 99 |
-| `server/services/aiMusicService.ts` | 0/602 | 0/96 | 96 |
-| `client/src/components/studio/LyricsPanel.tsx` | 0/263 | 0/94 | 94 |
-| `client/src/pages/ShowPage.tsx` | 0/232 | 0/94 | 94 |
-| `shared/ml/models/AdvertisingAutopilotAI.ts` | 0/348 | 0/93 | 93 |
-| `server/services/dnsProviderService.ts` | 0/485 | 0/92 | 92 |
-| `client/src/lib/daw/DAWCore.ts` | 0/283 | 0/91 | 91 |
-| `client/src/components/social/UnifiedCalendar.tsx` | 0/227 | 0/91 | 91 |
-| `external/pdim/artifacts/api-server/src/pocket-dimension/fabric/PocketStorageService.ts` | 12/460 | 3/93 | 90 |
-
-The table shows at most 50 files with the largest uncovered surfaces. All 2663 measured files, exact function names and uncovered statement lines remain in the machine register.
+No readable Istanbul final coverage artifact was supplied. Source execution coverage remains UNVERIFIED; run the platform coverage configuration before claiming line/function coverage.
 
 ## Limits
 

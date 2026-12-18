@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { provisionFixtureEntitlement } from "./helpers-http-fixture";
+import { provisionFixtureEntitlement, withFixtureDatabase } from "./helpers-http-fixture";
 import { seedSavedCareerRecommendation } from "./helpers-http-saved-data";
 
 const BASE = process.env.TEST_BASE_URL || "http://localhost:5000";
@@ -297,9 +297,24 @@ describe("Critical Path Tests - Production Readiness", () => {
     });
 
     it("should get social metrics", async () => {
-      const res = await api("GET", "/api/social/metrics");
-      expect(res.status).toBe(200);
-      expect(res.json.totalFollowers).toBeDefined();
+      const postId = await withFixtureDatabase(testUser.email, async client => {
+        const inserted = await client.query(
+          "INSERT INTO posts(user_id, platform, content, engagement) VALUES ($1, 'instagram', 'Post with no engagement payload', NULL) RETURNING id",
+          [testUserId],
+        );
+        return inserted.rows[0].id as string;
+      });
+      try {
+        const res = await api("GET", "/api/social/metrics");
+        expect(res.status).toBe(200);
+        expect(res.json.totalFollowers).toBeDefined();
+        expect(res.json.contentPerformance).toContainEqual(expect.objectContaining({
+          id: postId, likes: 0, comments: 0, shares: 0, views: 0,
+        }));
+      } finally {
+        await withFixtureDatabase(testUser.email, client =>
+          client.query("DELETE FROM posts WHERE id=$1 AND user_id=$2", [postId, testUserId]).then(() => undefined));
+      }
     });
 
     it.skipIf(noMaxCore)("should get hashtags from available MaxCore generation", async () => {

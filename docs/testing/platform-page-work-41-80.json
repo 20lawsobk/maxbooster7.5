@@ -4117,7 +4117,7 @@
           },
           "topologyStatus": "matched",
           "backendRouteIds": [
-            "api-529b9fc911be4252"
+            "api-0fd2d937948f7c88"
           ]
         },
         {
@@ -4177,7 +4177,7 @@
           "topologyStatus": "matched",
           "backendRouteIds": [
             "api-0d61e9f3cc08a7f2",
-            "api-4634d90f26b78a04",
+            "api-3fa1987653aa212a",
             "api-6dbe5bdf799266a0",
             "api-8760c18cd3e1f99e",
             "api-87e59b13022236a3",
@@ -4649,8 +4649,8 @@
           "api-1a2231268bd1fc57",
           "api-2839f90eff235c21",
           "api-2bc47d91358c2c72",
-          "api-4634d90f26b78a04",
-          "api-529b9fc911be4252",
+          "api-3fa1987653aa212a",
+          "api-0fd2d937948f7c88",
           "api-5e47bf891c0ba2a2",
           "api-6d7d46c4b4b4f7f9",
           "api-6dbe5bdf799266a0",
@@ -4988,7 +4988,7 @@
           },
           "topologyStatus": "matched",
           "backendRouteIds": [
-            "api-529b9fc911be4252"
+            "api-0fd2d937948f7c88"
           ]
         },
         {
@@ -5048,7 +5048,7 @@
           "topologyStatus": "matched",
           "backendRouteIds": [
             "api-0d61e9f3cc08a7f2",
-            "api-4634d90f26b78a04",
+            "api-3fa1987653aa212a",
             "api-6dbe5bdf799266a0",
             "api-8760c18cd3e1f99e",
             "api-87e59b13022236a3",
@@ -5520,8 +5520,8 @@
           "api-1a2231268bd1fc57",
           "api-2839f90eff235c21",
           "api-2bc47d91358c2c72",
-          "api-4634d90f26b78a04",
-          "api-529b9fc911be4252",
+          "api-3fa1987653aa212a",
+          "api-0fd2d937948f7c88",
           "api-5e47bf891c0ba2a2",
           "api-6d7d46c4b4b4f7f9",
           "api-6dbe5bdf799266a0",
@@ -5859,7 +5859,7 @@
           },
           "topologyStatus": "matched",
           "backendRouteIds": [
-            "api-529b9fc911be4252"
+            "api-0fd2d937948f7c88"
           ]
         },
         {
@@ -5919,7 +5919,7 @@
           "topologyStatus": "matched",
           "backendRouteIds": [
             "api-0d61e9f3cc08a7f2",
-            "api-4634d90f26b78a04",
+            "api-3fa1987653aa212a",
             "api-6dbe5bdf799266a0",
             "api-8760c18cd3e1f99e",
             "api-87e59b13022236a3",
@@ -6391,8 +6391,8 @@
           "api-1a2231268bd1fc57",
           "api-2839f90eff235c21",
           "api-2bc47d91358c2c72",
-          "api-4634d90f26b78a04",
-          "api-529b9fc911be4252",
+          "api-3fa1987653aa212a",
+          "api-0fd2d937948f7c88",
           "api-5e47bf891c0ba2a2",
           "api-6d7d46c4b4b4f7f9",
           "api-6dbe5bdf799266a0",
@@ -7103,7 +7103,7 @@
           },
           "topologyStatus": "matched",
           "backendRouteIds": [
-            "api-566d7c931b62b13a"
+            "api-c175699729c93eba"
           ]
         },
         {
@@ -7117,7 +7117,7 @@
           },
           "topologyStatus": "matched",
           "backendRouteIds": [
-            "api-ae01d4cea711679f"
+            "api-52e152a031c2a613"
           ]
         },
         {
@@ -7837,7 +7837,7 @@
           "api-2fcdf83c64884073",
           "api-48341072cd865fcf",
           "api-521c15f7af87199e",
-          "api-566d7c931b62b13a",
+          "api-c175699729c93eba",
           "api-72b76934a5d24d15",
           "api-748719b2ffc698f2",
           "api-79806241e7837847",
@@ -7850,7 +7850,7 @@
           "api-9901ca9416b5f43b",
           "api-a98bdf4156c16cc6",
           "api-ada499737fe455a9",
-          "api-ae01d4cea711679f",
+          "api-52e152a031c2a613",
           "api-b2317fad7d8662b8",
           "api-b5765bd71835678e",
           "api-c876a768f3a3d83c",
@@ -13016,18 +13016,18 @@
           "ui-10dfb2a681529776",
           "ui-3f836b6d8a1033ba",
           "ui-536c7b423e382b2f",
-          "ui-646a9191a748938c",
+          "ui-15d00a8e06e4df20",
           "ui-69aa6d23b19b4e68",
           "ui-6c4c2a8dabff1bd7",
           "ui-6f015c2148e83eb2",
-          "ui-71a51a38455a1812",
+          "ui-7e9b9186ae3a5e9d",
           "ui-80cf78c76599453b",
-          "ui-821f5e339d3b30dc",
-          "ui-89c725d799072829",
-          "ui-b668239cce779d91",
-          "ui-b9c8eb71027d1a0a",
+          "ui-697aa52a6ffab8b5",
+          "ui-0107b82a0849d4bc",
+          "ui-b81c612aca42424e",
+          "ui-5ce5a92a09b1e33a",
           "ui-d32cc54a0968cd00",
-          "ui-f656f3f93a49b517",
+          "ui-c1774dbd82f46abb",
           "ui-f7268cb07a142c28",
           "ui-fd7b7f026e82308d"
         ],
@@ -13059,7 +13059,7 @@
           "ui-60c9c0e6145c26fa",
           "ui-975edfade3e58d49",
           "ui-63e2d179d155f16b",
-          "ui-646a9191a748938c",
+          "ui-15d00a8e06e4df20",
           "ui-660d292c53a1a27b",
           "ui-67c713adf99573ce",
           "ui-69aa6d23b19b4e68",
@@ -13069,14 +13069,14 @@
           "ui-6f05ab0e825accb5",
           "ui-6fbecffd9578c892",
           "ui-3828cf72f867bcb1",
-          "ui-71a51a38455a1812",
+          "ui-7e9b9186ae3a5e9d",
           "ui-7519845872f222ab",
           "ui-78d565f7f7078b98",
           "ui-80cf78c76599453b",
-          "ui-821f5e339d3b30dc",
+          "ui-697aa52a6ffab8b5",
           "ui-84245433268496bc",
           "ui-87a4ca027697e750",
-          "ui-89c725d799072829",
+          "ui-0107b82a0849d4bc",
           "ui-97f927a9cc40024e",
           "ui-9ba6573d8f3d79ac",
           "ui-a051fac5c8352c75",
@@ -13085,8 +13085,8 @@
           "ui-aa788eb9d2142629",
           "ui-b067e9a48325de98",
           "ui-b43cc7e819219b5c",
-          "ui-b668239cce779d91",
-          "ui-b9c8eb71027d1a0a",
+          "ui-b81c612aca42424e",
+          "ui-5ce5a92a09b1e33a",
           "ui-c650988c8661dc69",
           "ui-27a8441a308cf701",
           "ui-cb25a5e4a4b46c79",
@@ -13096,7 +13096,7 @@
           "ui-0f63676b1efba992",
           "ui-e149798fdf5cac49",
           "ui-f202dbb108e7e48f",
-          "ui-f656f3f93a49b517",
+          "ui-c1774dbd82f46abb",
           "ui-f7268cb07a142c28",
           "ui-f9f1315309a3abbb",
           "ui-fd41b29f3d2b1fab",
@@ -13110,7 +13110,7 @@
           "call-29ff873da0a56983",
           "call-786f4741b5b20d32",
           "call-96046eae71eeec35",
-          "call-a458d03ff5a9a491",
+          "call-68b07b4ddc797db5",
           "call-c5c1e9f24259778b",
           "call-cb860b04fe41fe4d",
           "call-e50428bcbbb5a563",
@@ -30575,5 +30575,28 @@
     "businessSections": 162,
     "inspectedUniqueSourceFiles": 54,
     "allWorkStatus": "UNVERIFIED"
+  },
+  "idReferenceRemapping": {
+    "sourceRegisterSha256": "78c7e69a17e2ee2ed5afe7390993dd175ceaba2954108f41a458c99aed5fa5ca",
+    "targetRegisterSha256": "47d733a7eafbf1e0e5eee4672ee68be7277b72cd3a06a30ca8408e0548720bb8",
+    "method": "Preserved exact IDs or used a unique source/method/path signature restricted to the current page's registered IDs. Ambiguous, missing, and cross-page references were left unchanged and remain unresolved.",
+    "counts": {
+      "interactions": {
+        "exact": 2786,
+        "remapped": 14,
+        "unresolved": 104
+      },
+      "frontendContracts": {
+        "exact": 364,
+        "remapped": 1,
+        "unresolved": 105
+      },
+      "backendRoutes": {
+        "exact": 432,
+        "remapped": 16,
+        "unresolved": 327
+      }
+    },
+    "meaning": "ID reconciliation only; no implementation or behavioral acceptance status changed."
   }
 }

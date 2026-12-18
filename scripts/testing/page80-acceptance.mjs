@@ -1,4 +1,5 @@
 // Run ONLY via:
+// Legacy filename retained: this suite now exercises all 81 registered routes.
 // env -i PATH="$PATH" HOME=/tmp node scripts/testing/page80-acceptance.mjs
 // Explicit HTTP-load-only mode (the only mode that skips Chromium):
 // env -i PATH="$PATH" HOME=/tmp node scripts/testing/page80-acceptance.mjs --http-load
@@ -664,7 +665,9 @@ async function runBrowserJourney(email, password, expectedUserId, browserEnv) {
         const path = typeof test === "string" ? test : test.path;
         const canonicalRoute = typeof test === "string" ? test : test.route;
         const scenario = typeof test === "string" ? "route-render" : test.scenario;
-        const expectedFixture = scenario?.startsWith("seeded-public-storefront") ? "Page80 public storefront" : canonicalRoute === "/epk/:slug" ? artistName : canonicalRoute === "/studio/:projectId" ? "Page80 studio fixture" : canonicalRoute === "/notifications/:id" ? "Page80 owned notification" : canonicalRoute.includes("support/tickets/:ticketId") ? "Page80 owned support ticket" : null;
+        const expectedFixture = typeof test === "object" && test.expectedFixture
+          ? test.expectedFixture
+          : scenario?.startsWith("seeded-public-storefront") ? "Page80 public storefront" : canonicalRoute === "/epk/:slug" ? artistName : canonicalRoute === "/studio/:projectId" ? "Page80 studio fixture" : canonicalRoute === "/notifications/:id" ? "Page80 owned notification" : canonicalRoute.includes("support/tickets/:ticketId") ? "Page80 owned support ticket" : null;
         if(canonicalRoute==="/onboarding"){const setup=await browserApi("/api/auth/update-onboarding","POST",{hasCompletedOnboarding:false});if(setup.status!==200)throw new Error("Onboarding fixture setup failed");}
         inspectedRoute = path;
         const errorStart = browserErrors.length;
@@ -699,7 +702,7 @@ async function runBrowserJourney(email, password, expectedUserId, browserEnv) {
     }
     // Every declared canonical route is checked; data/error/role scenarios remain distinct.
     await client.query("UPDATE users SET onboarding_completed=true WHERE id=$1",[expectedUserId]);
-    const authenticatedPages = await sweepRoutes([{"route":"/dashboard","path":"/dashboard","scenario":"normal-route-render"},{"route":"/simplified-dashboard","path":"/simplified-dashboard","scenario":"normal-route-render"},{"route":"/projects","path":"/projects","scenario":"normal-route-render"},{"route":"/analytics/ai","path":"/analytics/ai","scenario":"normal-route-render"},{"route":"/analytics","path":"/analytics","scenario":"normal-route-render"},{"route":"/developer-api","path":"/developer-api","scenario":"normal-route-render"},{"route":"/social-media","path":"/social-media","scenario":"normal-route-render"},{"route":"/advertising","path":"/advertising","scenario":"normal-route-render"},{"route":"/marketplace","path":"/marketplace","scenario":"normal-route-render"},{"route":"/royalties","path":"/royalties","scenario":"normal-route-render"},{"route":"/studio/:projectId","path":`/studio/${page80ProjectId}`,"scenario":"owned-record-render"},{"route":"/studio","path":"/studio","scenario":"normal-route-render"},{"route":"/show","path":"/show","scenario":"normal-route-render"},{"route":"/distribution","path":"/distribution","scenario":"normal-route-render"},{"route":"/subscribe/:tier","path":"/subscribe/monthly","scenario":"provider-configuration-state"},{"route":"/support/tickets/:ticketId","path":`/support/tickets/${page80TicketId}`,"scenario":"owned-record-render"},{"route":"/settings","path":"/settings","scenario":"normal-route-render"},{"route":"/onboarding","path":"/onboarding","scenario":"normal-route-render"},{"route":"/storefront","path":"/storefront","scenario":"normal-route-render"},{"route":"/verification","path":"/verification","scenario":"normal-route-render"},{"route":"/contracts","path":"/contracts","scenario":"normal-route-render"},{"route":"/workspaces","path":"/workspaces","scenario":"normal-route-render"},{"route":"/collaborations","path":"/collaborations","scenario":"normal-route-render"},{"route":"/career-coach","path":"/career-coach","scenario":"normal-route-render"},{"route":"/assistant","path":"/assistant","scenario":"normal-route-render"},{"route":"/release-countdown","path":"/release-countdown","scenario":"normal-route-render"},{"route":"/invoices","path":"/invoices","scenario":"normal-route-render"},{"route":"/handle-link","path":"/handle-link","scenario":"normal-route-render"},{"route":"/notifications/:id","path":`/notifications/${page80NotificationId}`,"scenario":"owned-record-render"},{"route":"/notifications","path":"/notifications","scenario":"normal-route-render"},{"route":"/workflow-automations","path":"/workflow-automations","scenario":"normal-route-render"},{"route":"/shows","path":"/shows","scenario":"normal-route-render"},{"route":"/fan-hub","path":"/fan-hub","scenario":"normal-route-render"},{"route":"/fan-memberships","path":"/fan-memberships","scenario":"normal-route-render"},{"route":"/ar-intelligence","path":"/ar-intelligence","scenario":"normal-route-render"},{"route":"/outreach","path":"/outreach","scenario":"normal-route-render"},{"route":"/merch","path":"/merch","scenario":"normal-route-render"},{"route":"/press-kit","path":"/press-kit","scenario":"normal-route-render"},{"route":"/playlist-pitching","path":"/playlist-pitching","scenario":"normal-route-render"},{"route":"/publishing","path":"/publishing","scenario":"normal-route-render"},{"route":"/sync-licensing","path":"/sync-licensing","scenario":"normal-route-render"},{"route":"*","path":"/page80-unmatched","scenario":"catchall-not-found"}], true);
+    const authenticatedPages = await sweepRoutes([{"route":"/dashboard","path":"/dashboard","scenario":"normal-route-render"},{"route":"/simplified-dashboard","path":"/simplified-dashboard","scenario":"normal-route-render"},{"route":"/projects","path":"/projects","scenario":"normal-route-render"},{"route":"/analytics/ai","path":"/analytics/ai","scenario":"normal-route-render"},{"route":"/analytics","path":"/analytics","scenario":"normal-route-render"},{"route":"/developer-api","path":"/developer-api","scenario":"normal-route-render"},{"route":"/social-media","path":"/social-media","scenario":"normal-route-render"},{"route":"/advertising","path":"/advertising","scenario":"normal-route-render"},{"route":"/video-generator","path":"/video-generator","scenario":"owned-entitlement-route-render","expectedFixture":"AI Video Studio"},{"route":"/marketplace","path":"/marketplace","scenario":"normal-route-render"},{"route":"/royalties","path":"/royalties","scenario":"normal-route-render"},{"route":"/studio/:projectId","path":`/studio/${page80ProjectId}`,"scenario":"owned-record-render"},{"route":"/studio","path":"/studio","scenario":"normal-route-render"},{"route":"/show","path":"/show","scenario":"normal-route-render"},{"route":"/distribution","path":"/distribution","scenario":"normal-route-render"},{"route":"/subscribe/:tier","path":"/subscribe/monthly","scenario":"provider-configuration-state"},{"route":"/support/tickets/:ticketId","path":`/support/tickets/${page80TicketId}`,"scenario":"owned-record-render"},{"route":"/settings","path":"/settings","scenario":"normal-route-render"},{"route":"/onboarding","path":"/onboarding","scenario":"normal-route-render"},{"route":"/storefront","path":"/storefront","scenario":"normal-route-render"},{"route":"/verification","path":"/verification","scenario":"normal-route-render"},{"route":"/contracts","path":"/contracts","scenario":"normal-route-render"},{"route":"/workspaces","path":"/workspaces","scenario":"normal-route-render"},{"route":"/collaborations","path":"/collaborations","scenario":"normal-route-render"},{"route":"/career-coach","path":"/career-coach","scenario":"normal-route-render"},{"route":"/assistant","path":"/assistant","scenario":"normal-route-render"},{"route":"/release-countdown","path":"/release-countdown","scenario":"normal-route-render"},{"route":"/invoices","path":"/invoices","scenario":"normal-route-render"},{"route":"/handle-link","path":"/handle-link","scenario":"normal-route-render"},{"route":"/notifications/:id","path":`/notifications/${page80NotificationId}`,"scenario":"owned-record-render"},{"route":"/notifications","path":"/notifications","scenario":"normal-route-render"},{"route":"/workflow-automations","path":"/workflow-automations","scenario":"normal-route-render"},{"route":"/shows","path":"/shows","scenario":"normal-route-render"},{"route":"/fan-hub","path":"/fan-hub","scenario":"normal-route-render"},{"route":"/fan-memberships","path":"/fan-memberships","scenario":"normal-route-render"},{"route":"/ar-intelligence","path":"/ar-intelligence","scenario":"normal-route-render"},{"route":"/outreach","path":"/outreach","scenario":"normal-route-render"},{"route":"/merch","path":"/merch","scenario":"normal-route-render"},{"route":"/press-kit","path":"/press-kit","scenario":"normal-route-render"},{"route":"/playlist-pitching","path":"/playlist-pitching","scenario":"normal-route-render"},{"route":"/publishing","path":"/publishing","scenario":"normal-route-render"},{"route":"/sync-licensing","path":"/sync-licensing","scenario":"normal-route-render"},{"route":"*","path":"/page80-unmatched","scenario":"catchall-not-found"}], true);
     await client.query("UPDATE users SET onboarding_completed=true WHERE id=$1",[expectedUserId]);
     const page80Relogin = await browserApi("/api/auth/login","POST",{email,password});
     if(page80Relogin.status!==200)throw new Error("Page80 fresh admin login failed");
@@ -713,8 +716,71 @@ async function runBrowserJourney(email, password, expectedUserId, browserEnv) {
     if(roleRefresh.status!==200)throw new Error("Admin fixture cache refresh failed");
     const adminPages = await sweepRoutes([{"route":"/admin/security","path":"/admin/security","scenario":"normal-route-render"},{"route":"/admin/audit-log","path":"/admin/audit-log","scenario":"normal-route-render"},{"route":"/admin/support/tickets/:ticketId","path":`/admin/support/tickets/${page80TicketId}`,"scenario":"owned-record-render"},{"route":"/admin/support","path":"/admin/support","scenario":"normal-route-render"},{"route":"/admin/kyc","path":"/admin/kyc","scenario":"normal-route-render"},{"route":"/admin/training","path":"/admin/training","scenario":"normal-route-render"},{"route":"/admin/content-sampler","path":"/admin/content-sampler","scenario":"normal-route-render"},{"route":"/admin/dashboard","path":"/admin/dashboard","scenario":"normal-route-render"},{"route":"/admin/beat-money-loop","path":"/admin/beat-money-loop","scenario":"normal-route-render"},{"route":"/admin","path":"/admin","scenario":"normal-route-render"},{"route":"/admin/autonomy","path":"/admin/autonomy","scenario":"normal-route-render"}], true);
     await client.query("UPDATE users SET role='user' WHERE id=$1",[expectedUserId]);
+    const videoPrefillExpected = {
+      topic: "isolated video acceptance topic",
+      hook: "isolated video acceptance hook",
+      body: "isolated video acceptance body",
+      cta: "isolated video acceptance CTA",
+    };
+    const videoPrefillQuery = new URLSearchParams({
+      platform: "youtube",
+      topic: videoPrefillExpected.topic,
+      hook: videoPrefillExpected.hook,
+      body: videoPrefillExpected.body,
+      cta: videoPrefillExpected.cta,
+      template: "cinematic_promo",
+      bg_color: "112233",
+      accent_color: "445566",
+    });
+    await command("Page.navigate", {
+      url: `http://localhost:${appPort}/video-generator?${videoPrefillQuery}`,
+    });
+    let videoPrefillState;
+    const videoPrefillDeadline = Date.now() + 15_000;
+    while (Date.now() < videoPrefillDeadline) {
+      try {
+        videoPrefillState = await evaluate(`(() => {
+          const topic = document.querySelector("textarea")?.value ?? "";
+          const inputByPlaceholder = (text) => Array.from(document.querySelectorAll("input"))
+            .find((input) => input.placeholder === text)?.value ?? "";
+          return {
+            topic,
+            hook: inputByPlaceholder("Attention-grabbing first line…"),
+            body: inputByPlaceholder("Core message…"),
+            cta: inputByPlaceholder("Stream now, follow for more…"),
+            title: document.querySelector("h1")?.innerText ?? "",
+          };
+        })()`);
+        if (
+          videoPrefillState?.title === "AI Video Studio" &&
+          videoPrefillState.topic === videoPrefillExpected.topic &&
+          videoPrefillState.hook === videoPrefillExpected.hook &&
+          videoPrefillState.body === videoPrefillExpected.body &&
+          videoPrefillState.cta === videoPrefillExpected.cta
+        ) break;
+      } catch {}
+      await new Promise(resolveWait => setTimeout(resolveWait, 250));
+    }
+    const videoPrefillPassed =
+      videoPrefillState?.title === "AI Video Studio" &&
+      videoPrefillState.topic === videoPrefillExpected.topic &&
+      videoPrefillState.hook === videoPrefillExpected.hook &&
+      videoPrefillState.body === videoPrefillExpected.body &&
+      videoPrefillState.cta === videoPrefillExpected.cta;
+    evidence.videoGeneratorDeepLinkPrefill = {
+      status: videoPrefillPassed ? "pass" : "fail",
+      fields: {
+        topic: videoPrefillState?.topic === videoPrefillExpected.topic,
+        hook: videoPrefillState?.hook === videoPrefillExpected.hook,
+        body: videoPrefillState?.body === videoPrefillExpected.body,
+        cta: videoPrefillState?.cta === videoPrefillExpected.cta,
+      },
+      generationSubmitted: false,
+      scope: "disposable authenticated browser session; no provider generation",
+    };
+    if (!videoPrefillPassed) failures.push("video-generator deep-link prefill failed; see evidence");
     evidence.pageRoutes = { authenticated: authenticatedPages, administrator:adminPages };
-    if ([...authenticatedPages,...adminPages].some(page=>!page.pass)) failures.push("page80 authenticated/admin route acceptance failed; see evidence");
+    if ([...authenticatedPages,...adminPages].some(page=>!page.pass)) failures.push("page81 authenticated/admin route acceptance failed; see evidence");
     const logoutResult=await browserApi('/api/auth/logout','POST');
     if(logoutResult.status!==200)throw Error('Browser logout failed: '+logoutResult.status);
     const afterLogout=await browserApi('/api/auth/me?acceptance-logout='+Date.now());
@@ -722,6 +788,10 @@ async function runBrowserJourney(email, password, expectedUserId, browserEnv) {
 
     const publicPages = await sweepRoutes([{"route":"/","path":"/","scenario":"normal-route-render"},{"route":"/login","path":"/login","scenario":"normal-route-render"},{"route":"/forgot-password","path":"/forgot-password","scenario":"normal-route-render"},{"route":"/reset-password","path":"/reset-password","scenario":"normal-route-render"},{"route":"/register","path":"/register","scenario":"normal-route-render"},{"route":"/register/payment/:tier","path":"/register/payment/monthly","scenario":"provider-configuration-state"},{"route":"/register/success","path":"/register/success","scenario":"invalid-payment-session-error-state"},{"route":"/desktop-app","path":"/desktop-app","scenario":"normal-route-render"},{"route":"/marketplace/beat/:beatId","path":"/marketplace/beat/page80-missing","scenario":"missing-resource-error-state"},{"route":"/marketplace/producer/:producerId","path":"/marketplace/producer/page80-missing","scenario":"missing-resource-error-state"},{"route":"/pricing","path":"/pricing","scenario":"normal-route-render"},{"route":"/features","path":"/features","scenario":"normal-route-render"},{"route":"/api-docs","path":"/api-docs","scenario":"normal-route-render"},{"route":"/documentation","path":"/documentation","scenario":"normal-route-render"},{"route":"/about","path":"/about","scenario":"normal-route-render"},{"route":"/blog","path":"/blog","scenario":"normal-route-render"},{"route":"/blog/:slug","path":"/blog/welcome-to-max-booster","scenario":"published-record-render"},{"route":"/solo-founder-story","path":"/solo-founder-story","scenario":"normal-route-render"},{"route":"/security","path":"/security","scenario":"normal-route-render"},{"route":"/dmca","path":"/dmca","scenario":"normal-route-render"},{"route":"/terms","path":"/terms","scenario":"normal-route-render"},{"route":"/privacy","path":"/privacy","scenario":"normal-route-render"},{"route":"/help","path":"/help","scenario":"normal-route-render"},{"route":"/storefront/:slug","path":`/storefront/${page80StorefrontSlug}`,"scenario":"seeded-public-storefront-render"},{"route":"/store/:slug","path":`/store/${page80StorefrontSlug}`,"scenario":"seeded-public-storefront-alias-render"},{"route":"/s/:label","path":"/s/page80-missing","scenario":"missing-resource-error-state"},{"route":"/epk/:slug","path":`/epk/${slug}`,"scenario":"published-record-render"}], false);
     evidence.pageRoutes.public = publicPages;
+    const allPageRoutes = [...authenticatedPages, ...adminPages, ...publicPages];
+    if (allPageRoutes.length !== 81 || new Set(allPageRoutes.map(page => page.canonicalRoute)).size !== 81) {
+      failures.push(`page route acceptance set does not match all 81 unique declarations (${allPageRoutes.length} observations)`);
+    }
     if (publicPages.some(page => !page.pass)) failures.push("public browser route acceptance failed; see pageRoutes evidence");
     await command("Page.addScriptToEvaluateOnNewDocument", { source: "window.electronAPI = { isElectron: true };" });
     await command("Page.navigate", { url: `http://localhost:${appPort}/login` });

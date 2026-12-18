@@ -45,6 +45,8 @@ class RestartTests(unittest.TestCase):
             "_model_init_error": None, "_serving_release_status": {},
             "_script_agent": SimpleNamespace(run_live_awareness=lambda _request: None),
             "_live_learning_loop": None, "_live_serving_model": None,
+            "_fast_model_status": {"enabled": False, "training": "disabled"},
+            "_fast_model_service": None,
             "_generation_runtime_dependencies": lambda _modality: {},
         }
         exec(compile(ast.Module(body=nodes, type_ignores=[]), str(ROOT / "server.py"), "exec"),

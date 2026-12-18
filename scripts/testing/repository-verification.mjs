@@ -155,6 +155,7 @@ function parseStatus(buffer) {
   const records = splitNul(buffer);
   const worktreeChanged = new Set();
   const untrackedPaths = [];
+  const statusEntries = [];
   let consumedRenameSource = false;
   for (const record of records) {
     if (consumedRenameSource) {
@@ -163,11 +164,12 @@ function parseStatus(buffer) {
     }
     const status = record.slice(0, 2);
     const name = record.slice(3);
+    statusEntries.push({ status, path: name });
     if (status === "??") untrackedPaths.push(name);
     else if (status[1] !== " ") worktreeChanged.add(name);
     if (status.includes("R") || status.includes("C")) consumedRenameSource = true;
   }
-  return { raw: buffer.toString("utf8"), worktreeChanged, untrackedPaths };
+  return { raw: buffer.toString("utf8"), worktreeChanged, untrackedPaths, statusEntries };
 }
 
 async function hashFile(root, relativePath, deadline, includeContent = true) {
@@ -278,6 +280,8 @@ async function buildInventory(root = DEFAULT_ROOT) {
     untrackedInputs.push({ path: name, lifecycle: classification.lifecycle, ...stat });
   }
   const statuses = statusSnapshot.raw;
+  const sourceInputStatuses = statusSnapshot.statusEntries
+    .filter(({ path: name }) => classifyPath(name).sourceInput);
   const revision = sourceRevision(root);
   const inputRows = rows.filter(row => row.sourceInput).map(({ path: file, sha256: hash, lifecycle, gitMode, fileType, gitObjectId, hashStatus }) =>
     ({ path: file, sha256: hash, lifecycle, gitMode, fileType, gitObjectId, hashStatus }));
@@ -286,7 +290,7 @@ async function buildInventory(root = DEFAULT_ROOT) {
     untracked: untrackedInputs.map(({ path: file, sha256: hash, lifecycle }) => ({ path: file, sha256: hash, lifecycle })),
   }));
   const dirtyInputIdentity = sha256(canonical({
-    status: statuses,
+    status: sourceInputStatuses,
     untrackedInputs: untrackedInputs.map(({ path: file, sha256: hash }) => ({ path: file, sha256: hash })),
     inputIdentity,
   }));

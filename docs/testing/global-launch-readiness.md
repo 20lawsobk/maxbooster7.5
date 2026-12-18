@@ -1,5 +1,12 @@
 # Launch readiness and remaining evidence
 
+> **Historical 80-route snapshot — 2026-10-28.** This ledger must not be used
+> as current certification evidence. The
+> [2026-12-18 assessment](../PRODUCTION_READINESS_2026-12-18.md) inventories
+> 81 routes; all remain Red, with 34,552 checks unverified and 7,455 planning
+> issues. Its full test sweep is not source-stable because root-CI startup
+> rewrites `.replit`; the current release decision is **NO-GO**.
+
 Reconciled October 28, 2026, America/Detroit. **Global launch readiness is not
 established; no page is granted a complete Green designation.** The verified
 pushed review checkpoint is

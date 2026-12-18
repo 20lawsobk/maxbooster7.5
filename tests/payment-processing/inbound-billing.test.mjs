@@ -2,6 +2,9 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { loadBillingRoutes, responseHarness } from "./helpers-inbound.mjs";
 
+process.env.NODE_ENV = "test";
+process.env.STRIPE_SECRET_KEY = "sk_test_contract_only";
+
 test("billing transaction routes execute cancellation, payment setup, portal, invoice, retry, refund, 3DS, and dispute contracts", async () => {
   const records = {
     routes: new Map(),

@@ -2,6 +2,8 @@
 import copy
 import importlib.util
 from pathlib import Path
+import subprocess
+import sys
 
 import pytest
 
@@ -93,6 +95,23 @@ def test_business_sections_bind_exact_pages_and_mark_invented_references_incompl
     assert incomplete["businessPageWork"]["page-a"]["referenceResolution"]["status"] == "INCOMPLETE"
 
 
+def test_orchestrated_completion_plan_includes_all_current_page_supplements(tmp_path):
+    testing_scripts = ROOT / "scripts/testing"
+    sys.path.insert(0, str(testing_scripts))
+    run_all_spec = importlib.util.spec_from_file_location("run_all", testing_scripts / "run-all.py")
+    run_all = importlib.util.module_from_spec(run_all_spec)
+    run_all_spec.loader.exec_module(run_all)
+
+    command = run_all.completion_plan_command(sys.executable, tmp_path)
+    supplements = [command[index + 1] for index, value in enumerate(command) if value == "--page-work"]
+    assert supplements == [
+        "docs/testing/platform-page-work-01-40.json",
+        "docs/testing/platform-page-work-41-80.json",
+        "docs/testing/platform-page-work-81.json",
+    ]
+    assert "--require-page-work" in command
+
+
 def test_human_output_contains_all_aliases_controls_contracts_and_global_unknowns():
     plan = MODULE.build_plan(fixture(), expected_pages=2)
     docs = MODULE.render_docs(plan)
@@ -106,6 +125,49 @@ def test_human_output_contains_all_aliases_controls_contracts_and_global_unknown
     assert "call-unknown" in docs["platform-pages/_frontendContracts.md"]
     assert '"line": 8' in docs["platform-pages/_unknownMappings.md"]
     assert "Static scan is not execution proof" in plan["registry"]["limits"]
+
+
+def test_empty_current_coverage_keeps_historical_ledger_separate():
+    registry = fixture()
+    registry["sourceCoverage"] = []
+    docs = MODULE.render_docs(MODULE.build_plan(registry, expected_pages=2))
+    current = docs["platform-pages/_sourceCoverage.md"]
+    assert "No current Istanbul coverage files" in current
+    assert "_sourceCoverage-historical.md" in current
+    assert "not current coverage evidence" in current
+
+
+def test_plan_generation_preserves_the_historical_coverage_document(tmp_path):
+    historical = tmp_path / "platform-pages/_sourceCoverage-historical.md"
+    historical.parent.mkdir()
+    historical.write_text("retained historical evidence\n")
+    rendered = MODULE.preserve_historical_source_coverage(
+        {"platform-pages/_sourceCoverage.md": "current no-coverage note\n"},
+        tmp_path,
+    )
+    assert rendered["platform-pages/_sourceCoverage-historical.md"] == "retained historical evidence\n"
+
+
+def test_unchanged_committed_page_records_are_history_but_new_or_edited_orphans_fail(tmp_path):
+    root = tmp_path
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    subprocess.run(["git", "-C", str(root), "config", "user.name", "Readiness Test"], check=True)
+    subprocess.run(["git", "-C", str(root), "config", "user.email", "readiness@example.invalid"], check=True)
+    page_root = root / "docs/testing/platform-pages"
+    page_root.mkdir(parents=True)
+    historical = page_root / "17-page-old.md"
+    historical.write_text("Generated historical page record\n")
+    subprocess.run(["git", "-C", str(root), "add", str(historical)], check=True)
+    subprocess.run(["git", "-C", str(root), "commit", "-qm", "Add historical page record"], check=True)
+
+    assert MODULE.is_unchanged_committed_history(historical, root)
+
+    orphan = page_root / "18-page-orphan.md"
+    orphan.write_text("New orphan output\n")
+    assert not MODULE.is_unchanged_committed_history(orphan, root)
+
+    historical.write_text("Edited historical page record\n")
+    assert not MODULE.is_unchanged_committed_history(historical, root)
 
 
 def test_all_page_sections_and_exact_work_dimensions_become_distinct_actions():

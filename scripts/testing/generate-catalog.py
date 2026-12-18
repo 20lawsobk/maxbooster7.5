@@ -268,7 +268,7 @@ def classify(p: str, source: str, titles: list[str]) -> dict:
         return result
     if "from \"vitest\"" in source or "from 'vitest'" in source or "@jest/globals" in source:
         if p.startswith("tests/coverage/"):
-            result.update(group="root-unit", runner="vitest-platform", command='env -i PATH="$PATH" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" HOME=/tmp LANG=C CI=1 ' + f"npx vitest run --config vitest.platform.config.ts {q}",
+            result.update(group="root-unit", runner="vitest-platform", command='env -i PATH="$PATH" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" HOME=/tmp LANG=C CI=1 MAXBOOSTER_COVERAGE_PROFILE=platform ' + f"npx vitest run --config vitest.coverage.config.ts {q}",
                           prerequisites=["Node.js >=22.12", "npm ci", "PostgreSQL server tools on PATH; owned private fixture only", "Coverage target100% remains enforced; a focused file run does not establish global coverage"])
             return result
         if "@jest/globals" in source:

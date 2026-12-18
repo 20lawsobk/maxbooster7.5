@@ -43,8 +43,29 @@ from ai_model.maxcore.integration import (  # noqa: E402
     ref_text_mlp,
 )
 from ai_model.maxcore.observability import METRICS  # noqa: E402
+from ai_model import dedup_cache as _dedup_cache  # noqa: E402
+from ai_model.maxcore.pdim import pocket_multiply as _pocket_multiply  # noqa: E402
 
 TOL = 1e-3
+
+
+class _MemoryDedup:
+    """Deterministic test store; these unit tests do not own a local PDIM."""
+
+    def __init__(self):
+        self._values = {}
+
+    def key_for(self, namespace, request):
+        return _dedup_cache.key_for(namespace, request)
+
+    def get(self, key):
+        return self._values.get(key)
+
+    def put(self, key, value):
+        self._values[key] = value
+
+    def stats(self):
+        return {"stores": len(self._values)}
 
 
 # ── IR ────────────────────────────────────────────────────────────────────────
@@ -292,7 +313,7 @@ _RUN = _uuid.uuid4().hex[:8]
 
 
 def test_pdim_dedup_cache_hit():
-    orch = PDIMOrchestrator()
+    orch = PDIMOrchestrator(dedup=_MemoryDedup())
     calls = {"n": 0}
     ns = f"test_dedup_{_RUN}"
 
@@ -709,19 +730,24 @@ def test_pocket_bucket_copy_cost_never_zerodivides_breakeven():
 
 
 def test_digital_gpu_gemm_served_from_pocket_on_repeat():
-    dg = DigitalGPU()
-    rng = np.random.default_rng(33)
-    A = rng.standard_normal((128, 96)).astype(np.float32)
-    B = rng.standard_normal((96, 128)).astype(np.float32)
-    # Plain float32 GEMMs use the replica pool; its counter records the cache
-    # that actually served this request rather than the older direct-backend
-    # pocket accelerator, which is still used for other operand types.
-    h0 = dg._pool().stats()["total_hits"]
-    o1 = dg.gemm(A, B).numpy()
-    o2 = dg.gemm(A, B).numpy()                   # identical repeat
-    assert np.allclose(o1, A @ B, atol=TOL)
-    assert np.allclose(o2, o1, atol=0.0)         # bit-identical: pocket-served
-    assert dg._pool().stats()["total_hits"] >= h0 + 1
+    previous_orchestrator = _pocket_multiply._shared_orch
+    _pocket_multiply._shared_orch = PDIMOrchestrator(dedup=_MemoryDedup())
+    try:
+        dg = DigitalGPU()
+        rng = np.random.default_rng(33)
+        A = rng.standard_normal((128, 96)).astype(np.float32)
+        B = rng.standard_normal((96, 128)).astype(np.float32)
+        # Plain float32 GEMMs use the replica pool; its counter records the
+        # cache hit using an isolated in-memory store rather than requiring a
+        # live canonical local PDIM service.
+        h0 = dg._pool().stats()["total_hits"]
+        o1 = dg.gemm(A, B).numpy()
+        o2 = dg.gemm(A, B).numpy()               # identical repeat
+        assert np.allclose(o1, A @ B, atol=TOL)
+        assert np.allclose(o2, o1, atol=0.0)     # bit-identical cache result
+        assert dg._pool().stats()["total_hits"] >= h0 + 1
+    finally:
+        _pocket_multiply._shared_orch = previous_orchestrator
 
 
 # ── manual runner ─────────────────────────────────────────────────────────────

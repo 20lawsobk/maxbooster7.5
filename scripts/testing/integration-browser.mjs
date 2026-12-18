@@ -112,7 +112,11 @@ try {
   summary.ephemeralDatabase = 'pass';
   // The dedicated analytics contract is a real canonical MaxCore router, not
   // an inference/model stand-in. General generation remains unavailable.
-  const analyticsToken = randomBytes(32).toString('hex');
+    const sessionSecret = randomBytes(48).toString('hex');
+    const pdimChannelToken = randomBytes(32).toString('hex');
+    // The app uses its inherited private local-channel credential for MaxCore
+    // generation requests; the analytics fixture must verify that same contract.
+    const analyticsToken = pdimChannelToken;
   const analyticsOrigin = `http://127.0.0.1:${analyticsPort}`;
   const analyticsFd = fs.openSync(path.join(temporary, 'analytics.txt'), 'w');
   const pythonBootstrap = 'import runpy, site, sys; site.addsitedir(sys.argv[1]); sys.argv = sys.argv[2:]; runpy.run_path(sys.argv[0], run_name="__main__")';
@@ -151,12 +155,12 @@ try {
     sourceSha256: Object.fromEntries(['tests/contracts/helpers-account-analytics-server.py',
       'external/maxcore/artifacts/ai-training-server/ai_model/analytics.py'].map(file =>
         [file, createHash('sha256').update(fs.readFileSync(file)).digest('hex')])) };
-  const pdimChannelToken = randomBytes(32).toString('hex');
-  const common = { ...env, DATABASE_URL: databaseUrl, SESSION_SECRET: randomBytes(48).toString('hex'),
+  const common = { ...env, DATABASE_URL: databaseUrl, SESSION_SECRET: sessionSecret,
     MAXBOOSTER_PUBLIC_LAUNCH_ENABLED: privateAdmin ? 'false' : 'true',
     MAXBOOSTER_ADMIN_ONLY_MODE: privateAdmin ? 'true' : 'false',
     MAXBOOSTER_TEST_ACCESS_PROFILE: accessProfile,
-    READINESS_ISOLATED_PG: '1', READINESS_EGRESS_GUARD: '1', READINESS_LOCAL_CODECS: '1', MAXCORE_LOCAL: '0', TEST_EXPECT_MAXCORE_UNAVAILABLE: '1',
+    READINESS_ISOLATED_PG: '1', READINESS_EGRESS_GUARD: '1', READINESS_LOCAL_CODECS: '1',
+    MAXCORE_LOCAL: '1', MAXCORE_LOCAL_PORT: String(analyticsPort), MAXCORE_ANALYTICS_FIXTURE_ONLY: '1', TEST_EXPECT_MAXCORE_UNAVAILABLE: '1',
     STRIPE_WEBHOOK_SECRET: `whsec_${randomBytes(32).toString('hex')}`,
     MAXCORE_API_URL: 'http://127.0.0.1:9', MAXCORE_BASE_URL: 'http://127.0.0.1:9',
     MAXCORE_URL: analyticsOrigin, AI_SERVER_KEY: analyticsToken,

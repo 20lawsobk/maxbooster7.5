@@ -1023,7 +1023,11 @@ export class DatabaseStorage implements IStorage {
     const contentPerformance =
       recentPosts?.length > 0
         ? recentPosts?.slice(0, 5).map((p) => {
-            const eng = p?.engagement as Record<string, unknown>;
+            const rawEngagement = p?.engagement;
+            const eng =
+              rawEngagement && typeof rawEngagement === "object" && !Array.isArray(rawEngagement)
+                ? (rawEngagement as Record<string, unknown>)
+                : {};
             return {
               id: p.id,
               platform: p.platform,

@@ -504,6 +504,7 @@ import { createHmac, randomBytes } from "node:crypto";
 var p = process.env;
 var _maxcoreLocalEnabled = p.MAXCORE_LOCAL !== "0";
 var _maxcoreLocalPort = runtimePorts.maxcoreApi;
+var _maxcoreAnalyticsFixtureOnly = _maxcoreLocalEnabled && p.MAXCORE_ANALYTICS_FIXTURE_ONLY === "1" && p.READINESS_ISOLATED_PG === "1" && p.READINESS_EGRESS_GUARD === "1" && p.MAXBOOSTER_ANALYTICS_FIXTURE_ORIGIN === `http://127.0.0.1:${_maxcoreLocalPort}` && Boolean(p.MAXBOOSTER_ANALYTICS_FIXTURE_TOKEN);
 if (_maxcoreLocalEnabled && !p.PDIM_LOCAL_CHANNEL_TOKEN) {
   p.PDIM_LOCAL_CHANNEL_TOKEN = randomBytes(32).toString("hex");
 }
@@ -523,7 +524,8 @@ var config2 = {
   maxcoreLocal: {
     enabled: _maxcoreLocalEnabled,
     port: _maxcoreLocalPort,
-    modelApiPort: runtimePorts.maxcoreModelApi
+    modelApiPort: runtimePorts.maxcoreModelApi,
+    analyticsFixtureOnly: _maxcoreAnalyticsFixtureOnly
   },
   // Hot in-process calls stay on loopback. The public address follows APP_URL
   // and is served by the authenticated /internal/maxcore proxy.

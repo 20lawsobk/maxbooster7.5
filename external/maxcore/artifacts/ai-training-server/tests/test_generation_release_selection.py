@@ -170,6 +170,8 @@ class ReleaseSelectionTests(unittest.TestCase):
         node.decorator_list = []
         scope = {"time": time, "os": os, "_script_agent": None,
                  "_live_learning_loop": None, "_live_serving_model": None,
+                 "_fast_model_status": {"enabled": False, "training": "disabled"},
+                 "_fast_model_service": None,
                  "_serving_release_status": {"candidate_quality": "blocked"},
                  "_model_ready": False, "_trained_checkpoint_loaded": False,
                  "_start_time": time.time(), "_warm_status": {},

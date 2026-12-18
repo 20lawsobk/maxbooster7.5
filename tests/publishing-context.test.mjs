@@ -73,7 +73,7 @@ test("build.sh waits for its running step to stop before the root lock releases"
   const ready = path.join(options.cwd, "step.ready");
   const stopped = path.join(options.cwd, "step.stopped");
   const rootHash = createHash("sha256").update(fs.realpathSync(options.cwd)).digest("hex");
-  const lock = path.join(os.tmpdir(), `maxbooster-publishing-${rootHash}.lock`);
+  const lock = path.join("/tmp", `maxbooster-publishing-${rootHash}.lock`);
   t.after(() => fs.rmSync(lock, { force: true }));
 
   const script = `

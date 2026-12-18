@@ -10,7 +10,7 @@ Run each source file with the instructions in [commerce.md](commerce.md). The of
 python3 scripts/testing/run-commerce.py --only beat-loop-lifecycle-postgres.test
 ```
 
-Command: **failed**; exit 1.
+Command: **passed**; exit 0.
 
 - PASSED: concurrent initialization creates exactly one paused state row
 - PASSED: generates decoded audio, a shorter private preview, awareness artwork, atomic listing and royalty ownership
@@ -21,7 +21,7 @@ Command: **failed**; exit 1.
 - PASSED: listing failure rolls back beat and royalty rows and removes public/audio uploads
 - PASSED: silent audio is rejected before listing even without renderer quality metadata
 - PASSED: renderer failure lists nothing, releases the slot and records backoff
-- FAILED: real Python ASGI synthesizes and delivers beat audio and poster into the SQL listing without a checkpoint
+- PASSED: real Python ASGI synthesizes and delivers beat audio and poster into the SQL listing without a checkpoint
 
 ## `tests/payment-processing/business-integrity-postgres.test.mjs`
 
@@ -92,9 +92,9 @@ Command: **passed**; exit 0.
 python3 scripts/testing/run-commerce.py --only inbound-billing.test
 ```
 
-Command: **failed**; exit 1.
+Command: **passed**; exit 0.
 
-- FAILED: billing transaction routes execute cancellation, payment setup, portal, invoice, retry, refund, 3DS, and dispute contracts
+- PASSED: billing transaction routes execute cancellation, payment setup, portal, invoice, retry, refund, 3DS, and dispute contracts
 
 ## `tests/payment-processing/inbound-commerce.test.mjs`
 
@@ -102,13 +102,13 @@ Command: **failed**; exit 1.
 python3 scripts/testing/run-commerce.py --only inbound-commerce.test
 ```
 
-Command: **failed**; exit 1.
+Command: **passed**; exit 0.
 
 - PASSED: marketplace checkout freezes database pricing, metadata identity, and provider idempotency
 - PASSED: merchant checkout enforces buyer ownership, trusts reserved cents, and settles only paid matching sessions
 - PASSED: growth merchandise checkout validates shipping and immutable subtotal before provider create
 - PASSED: growth merchandise reservation prices from catalog, fences command replay, and applies verified payment events once
-- FAILED: billing create-checkout route executes canonical price catalog and rejects caller-supplied prices
+- PASSED: billing create-checkout route executes canonical price catalog and rejects caller-supplied prices
 
 ## `tests/payment-processing/inbound-known-failures.mjs`
 
@@ -116,13 +116,13 @@ Command: **failed**; exit 1.
 python3 scripts/testing/run-commerce.py --only inbound-known-failures
 ```
 
-Command: **failed**; exit 1.
+Command: **passed**; exit 0.
 
-- FAILED: billing checkout retries reuse the durable session for the same command
-- FAILED: storefront cart retries reuse one session and one set of pending orders
+- PASSED: billing checkout retries reuse the durable session for the same command
+- PASSED: storefront cart retries reuse one session and one set of pending orders
 - PASSED: beat purchase completion verifies the payment before recording a sale
 - PASSED: beat purchase completion grants a sale only with the verified charge amount
-- FAILED: Stripe beat-payment verification rejects unpaid, mispriced, and misattributed intents
+- PASSED: Stripe beat-payment verification rejects unpaid, mispriced, and misattributed intents
 
 ## `tests/payment-processing/inbound-legacy-services.test.mjs`
 
@@ -130,11 +130,11 @@ Command: **failed**; exit 1.
 python3 scripts/testing/run-commerce.py --only inbound-legacy-services.test
 ```
 
-Command: **failed**; exit 1.
+Command: **passed**; exit 0.
 
-- FAILED: actual storefront membership service prices tiers, subscribes, and cancels with customer ownership
-- FAILED: legacy marketplace service delegates frozen checkout and creates/reuses Connect onboarding accounts
-- FAILED: legacy StripeService and BeatService execute subscription/payment-intent purchase functions
+- PASSED: actual storefront membership service prices tiers, subscribes, and cancels with customer ownership
+- PASSED: legacy marketplace service delegates frozen checkout and creates/reuses Connect onboarding accounts
+- PASSED: legacy StripeService and BeatService execute subscription/payment-intent purchase functions
 
 ## `tests/payment-processing/inbound-registration.test.mjs`
 
@@ -142,9 +142,9 @@ Command: **failed**; exit 1.
 python3 scripts/testing/run-commerce.py --only inbound-registration.test
 ```
 
-Command: **failed**; exit 1.
+Command: **passed**; exit 0.
 
-- FAILED: registration checkout, verification, and account creation execute payment/plan gates before any account write
+- PASSED: registration checkout, verification, and account creation execute payment/plan gates before any account write
 
 ## `tests/payment-processing/inbound-storefront.test.mjs`
 
@@ -152,9 +152,9 @@ Command: **failed**; exit 1.
 python3 scripts/testing/run-commerce.py --only inbound-storefront.test
 ```
 
-Command: **failed**; exit 1.
+Command: **passed**; exit 0.
 
-- FAILED: storefront cart executes auth, ownership, catalog pricing, amount, metadata, and order creation contracts
+- PASSED: storefront cart executes auth, ownership, catalog pricing, amount, metadata, and order creation contracts
 
 ## `tests/payment-processing/maxcore-cognitive-registry-migration.test.mjs`
 
@@ -198,13 +198,13 @@ Command: **passed**; exit 0.
 python3 scripts/testing/run-commerce.py --only outbound-services-webhooks
 ```
 
-Command: **failed**; exit 1.
+Command: **passed**; exit 0.
 
 - PASSED: StripeService refunds enforce buyer scope and pass validated exact cents and stable key to commerce
 - PASSED: refund request orchestration persists one idempotent operation and leaves failed execution retryable
-- FAILED: Connect onboarding creates an Express account with requested capabilities and exact return URLs
+- PASSED: Connect onboarding creates an Express account with requested capabilities and exact return URLs
 - PASSED: charge refund/dispute reconciliation sums provider states, releases won holds, and writes operation identities
-- FAILED: actual webhook signature middleware preserves raw-byte signature boundary and rejects invalid, missing, or unconfigured signatures
+- PASSED: actual webhook signature middleware preserves raw-byte signature boundary and rejects invalid, missing, or unconfigured signatures
 - PASSED: webhook receipt transaction retries failed settlement and ignores a successfully replayed duplicate
 - PASSED: repository payout idempotency cannot silently move a reserved withdrawal to a different Connect account
 - PASSED: refund provider failure preserves the same operation key for retry
@@ -298,24 +298,24 @@ Command: **passed**; exit 0.
 python3 scripts/testing/run-commerce.py --only subscription-authority-postgres.test
 ```
 
-Command: **failed**; exit 1.
+Command: **passed**; exit 0.
 
-- FAILED: discovers existing monthly/yearly catalog prices using actual amount, currency and interval policy
-- FAILED: monthly catalog identity overrides stale event and contradictory provider metadata
-- FAILED: yearly catalog identity overrides stale event and contradictory provider metadata
-- FAILED: valid legacy inline monthly/yearly metadata remains supported
+- PASSED: discovers existing monthly/yearly catalog prices using actual amount, currency and interval policy
+- PASSED: monthly catalog identity overrides stale event and contradictory provider metadata
+- PASSED: yearly catalog identity overrides stale event and contradictory provider metadata
+- PASSED: valid legacy inline monthly/yearly metadata remains supported
 - PASSED: a delayed older event cannot supersede the current newer subscription
 - PASSED: a newer inactive subscription cannot replace an existing paid subscription
-- FAILED: a validated newer active subscription atomically advances only the observed pointer
+- PASSED: a validated newer active subscription atomically advances only the observed pointer
 - PASSED: lifetime entitlement is never downgraded by a recurring event
 - PASSED: unknown and ambiguously linked customers fail without changing SQL
 - PASSED: provider retrieval failure for sub_incoming preserves pointer and entitlement
 - PASSED: provider retrieval failure for sub_current preserves pointer and entitlement
-- FAILED: invalid newer recurring plan unsupported is rejected before pointer mutation
-- FAILED: invalid newer recurring plan lifetime is rejected before pointer mutation
+- PASSED: invalid newer recurring plan unsupported is rejected before pointer mutation
+- PASSED: invalid newer recurring plan lifetime is rejected before pointer mutation
 - PASSED: mismatched provider subscription or customer identity is rejected before SQL mutation
-- FAILED: concurrent newer pointer during provider refresh wins over a stale admission
-- FAILED: concurrent lifetime upgrade during provider refresh wins over a stale admission
+- PASSED: concurrent newer pointer during provider refresh wins over a stale admission
+- PASSED: concurrent lifetime upgrade during provider refresh wins over a stale admission
 
 ## `tests/unit/beat-sale-money-loop.test.ts`
 

@@ -2,49 +2,73 @@
 
 Every original entry and detail is preserved below, including unmounted/unrouted or unresolved declarations. Original statuses are not promoted by this plan.
 
-## mapping-5a11bbb203b5c878-1
+## mapping-f223a44fbc652459-1
 
 ```json
 {
   "kind": "dynamic-backend-path",
   "file": "external/maxcore/artifacts/api-server/src/app.ts",
-  "line": 37,
+  "line": 30,
   "receiver": "app",
-  "method": "GET"
+  "method": "POST"
 }
 ```
 
-## mapping-15689f48380f9689-1
+## mapping-169fd6e6feb65c26-1
 
 ```json
 {
   "kind": "dynamic-backend-path",
   "file": "external/maxcore/artifacts/api-server/src/app.ts",
-  "line": 40,
+  "line": 48,
   "receiver": "app",
   "method": "GET"
 }
 ```
 
-## mapping-26db9c347f9ea056-1
+## mapping-611bf0cf2ed6308f-1
+
+```json
+{
+  "kind": "dynamic-backend-path",
+  "file": "external/maxcore/artifacts/api-server/src/app.ts",
+  "line": 51,
+  "receiver": "app",
+  "method": "GET"
+}
+```
+
+## mapping-117e4e673e338e0a-1
 
 ```json
 {
   "kind": "dynamic-backend-path",
   "file": "external/maxcore/artifacts/api-server/src/routes/model-proxy.ts",
-  "line": 676,
+  "line": 678,
   "receiver": "router",
   "method": "POST"
 }
 ```
 
-## mapping-42d1690eef0ff2e6-1
+## mapping-60e055ae94501513-1
+
+```json
+{
+  "kind": "dynamic-backend-path",
+  "file": "server/index.ts",
+  "line": 216,
+  "receiver": "app",
+  "method": "GET"
+}
+```
+
+## mapping-aef4243ebeb1c400-1
 
 ```json
 {
   "kind": "dynamic-backend-path",
   "file": "server/routes/distribution.ts",
-  "line": 8332,
+  "line": 8912,
   "receiver": "router",
   "method": "POST"
 }
@@ -134,13 +158,25 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## mapping-2d1b0afc51a34211-1
+## mapping-01cdb29406920c59-1
 
 ```json
 {
   "kind": "dynamic-backend-path",
   "file": "server/routes/maxcoreProxy.ts",
-  "line": 523,
+  "line": 766,
+  "receiver": "router",
+  "method": "POST"
+}
+```
+
+## mapping-e59fa5813c90ed79-1
+
+```json
+{
+  "kind": "dynamic-backend-path",
+  "file": "server/routes/maxcoreProxy.ts",
+  "line": 768,
   "receiver": "router",
   "method": "POST"
 }
@@ -174,7 +210,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## mapping-8379b755671c27f1-1
+## mapping-9890ca29adfd65de-1
 
 ```json
 {
@@ -184,11 +220,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "toExport": "metricsMiddleware",
   "prefix": "",
   "file": "server/index.ts",
-  "line": 131
+  "line": 122
 }
 ```
 
-## mapping-e31f14732d881dfc-1
+## mapping-7462f81d4d7eb38b-1
 
 ```json
 {
@@ -198,11 +234,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "toExport": "cloudflareMiddleware",
   "prefix": "",
   "file": "server/index.ts",
-  "line": 187
+  "line": 190
 }
 ```
 
-## mapping-c003f8aa916fd11a-1
+## mapping-2835f4ce33196578-1
 
 ```json
 {
@@ -212,11 +248,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "toExport": "sanitizationMiddleware",
   "prefix": "",
   "file": "server/index.ts",
-  "line": 203
+  "line": 206
 }
 ```
 
-## mapping-2c4445130493d6ce-1
+## mapping-8486d8bf1422b854-1
 
 ```json
 {
@@ -226,67 +262,103 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "toExport": "globalErrorHandler",
   "prefix": "",
   "file": "server/index.ts",
-  "line": 1448
+  "line": 1499
 }
 ```
 
-## mapping-f308c5aec9488bfd-1
+## mapping-01e0ecc80cacc3de-1
 
 ```json
 {
   "kind": "unverified-route-mount",
-  "subjectId": "api-1869efa45fd99774",
+  "subjectId": "api-f5873cb4412f5796",
   "file": "server/infrastructure/autoScaling.ts",
-  "line": 317,
+  "line": 329,
   "declaredPath": "/metrics"
 }
 ```
 
-## mapping-8bc7073db69953fd-1
+## mapping-82b6f849fb14b0a8-1
 
 ```json
 {
   "kind": "unverified-route-mount",
-  "subjectId": "api-880691c4bb3cdae8",
+  "subjectId": "api-77ec4ddfb3996afd",
   "file": "server/infrastructure/autoScaling.ts",
-  "line": 338,
+  "line": 350,
   "declaredPath": "/metrics/kube"
 }
 ```
 
-## mapping-7e4c597a88034112-1
+## mapping-d7428593569231a5-1
 
 ```json
 {
   "kind": "unverified-route-mount",
-  "subjectId": "api-f6495072863529da",
+  "subjectId": "api-f971fdabd839265b",
   "file": "server/infrastructure/autoScaling.ts",
-  "line": 346,
+  "line": 358,
   "declaredPath": "/health/detailed"
 }
 ```
 
-## mapping-158c34b1aba5454b-1
+## mapping-d033815e7d60e5c6-1
 
 ```json
 {
   "kind": "unverified-route-mount",
-  "subjectId": "api-5a2b6fec46e57896",
+  "subjectId": "api-8d2fc76dac452ed4",
   "file": "server/infrastructure/autoScaling.ts",
-  "line": 381,
+  "line": 398,
   "declaredPath": "/ready"
 }
 ```
 
-## mapping-f29e4d1c3f604fce-1
+## mapping-21c8066df451a605-1
 
 ```json
 {
   "kind": "unverified-route-mount",
-  "subjectId": "api-a389d342b314bc55",
+  "subjectId": "api-a7fa5f5df46402c4",
   "file": "server/infrastructure/autoScaling.ts",
-  "line": 385,
+  "line": 402,
   "declaredPath": "/live"
+}
+```
+
+## mapping-2ba5b23e800c1f30-1
+
+```json
+{
+  "kind": "unverified-route-mount",
+  "subjectId": "api-3bd118bc7d693c04",
+  "file": "server/routes/adTracking.ts",
+  "line": 94,
+  "declaredPath": "/click/:token"
+}
+```
+
+## mapping-2fcebc10e76ed03a-1
+
+```json
+{
+  "kind": "unverified-route-mount",
+  "subjectId": "api-2910321324f8ac19",
+  "file": "server/routes/adTracking.ts",
+  "line": 136,
+  "declaredPath": "/pixel/:token.gif"
+}
+```
+
+## mapping-6df12fd5989b6a2b-1
+
+```json
+{
+  "kind": "unverified-route-mount",
+  "subjectId": "api-1089b2a9c96c81df",
+  "file": "server/routes/adTracking.ts",
+  "line": 173,
+  "declaredPath": "/conversion"
 }
 ```
 
@@ -1586,38 +1658,50 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## mapping-992f938364bfebaa-1
+## mapping-f0c6a36d4f448f8f-1
 
 ```json
 {
   "kind": "unverified-route-mount",
-  "subjectId": "api-b57ee9ebcc2e6f85",
+  "subjectId": "api-98163b21c14fa28d",
   "file": "external/maxcore/artifacts/api-server/src/app.ts",
-  "line": 37,
+  "line": 30,
   "declaredPath": null
 }
 ```
 
-## mapping-0a92ed86590a0c90-1
+## mapping-7327e6e9452d8e3f-1
 
 ```json
 {
   "kind": "unverified-route-mount",
-  "subjectId": "api-125fab4863c10451",
+  "subjectId": "api-51f7c8dbbdcb8273",
   "file": "external/maxcore/artifacts/api-server/src/app.ts",
-  "line": 40,
+  "line": 48,
   "declaredPath": null
 }
 ```
 
-## mapping-88696af2a61c0a4d-1
+## mapping-680f39cc1eb47330-1
 
 ```json
 {
   "kind": "unverified-route-mount",
-  "subjectId": "api-3aebde554a300f6b",
+  "subjectId": "api-cb9259b853fd0e3d",
+  "file": "external/maxcore/artifacts/api-server/src/app.ts",
+  "line": 51,
+  "declaredPath": null
+}
+```
+
+## mapping-f988dafeb7d8411d-1
+
+```json
+{
+  "kind": "unverified-route-mount",
+  "subjectId": "api-713db1ea6d8ce6f3",
   "file": "external/maxcore/artifacts/api-server/src/routes/model-proxy.ts",
-  "line": 676,
+  "line": 678,
   "declaredPath": null
 }
 ```
@@ -1754,14 +1838,26 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## mapping-37f4221b3d8447b2-1
+## mapping-275f75400cf78c57-1
 
 ```json
 {
   "kind": "unverified-route-mount",
-  "subjectId": "api-35da023c538a8293",
+  "subjectId": "api-aa601b37c3060fda",
+  "file": "server/index.ts",
+  "line": 216,
+  "declaredPath": null
+}
+```
+
+## mapping-b0d088dd5336a880-1
+
+```json
+{
+  "kind": "unverified-route-mount",
+  "subjectId": "api-483e9631a20c3950",
   "file": "server/routes/distribution.ts",
-  "line": 8332,
+  "line": 8912,
   "declaredPath": null
 }
 ```
@@ -1859,6 +1955,18 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "file": "external/maxcore/artifacts/ai-training-server/ai_model/analytics.py",
   "line": 266,
   "declaredPath": "/insights"
+}
+```
+
+## mapping-229f50bf73c70ee0-1
+
+```json
+{
+  "kind": "unverified-route-mount",
+  "subjectId": "api-541a1aa5d115db17",
+  "file": "external/maxcore/artifacts/ai-training-server/ai_model/awareness/source_review.py",
+  "line": 250,
+  "declaredPath": "/api/awareness/unified/admin/source-review"
 }
 ```
 
@@ -1994,62 +2102,86 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## mapping-abc1cdd367b25982-1
+## mapping-af5f75f76eb8ee51-1
 
 ```json
 {
   "kind": "unverified-route-mount",
-  "subjectId": "api-f0d401be967e7979",
+  "subjectId": "api-1f1207d64027cac1",
   "file": "external/maxcore/artifacts/ai-training-server/ai_model/training/live_learning.py",
-  "line": 535,
+  "line": 642,
   "declaredPath": "/api/training/candidates/live"
 }
 ```
 
-## mapping-23959e734a71973b-1
+## mapping-38f76aff74417bf1-1
 
 ```json
 {
   "kind": "unverified-route-mount",
-  "subjectId": "api-a2d5112e6f836b75",
+  "subjectId": "api-57aa274a07d4aa92",
   "file": "external/maxcore/artifacts/ai-training-server/ai_model/training/live_learning.py",
-  "line": 539,
+  "line": 647,
+  "declaredPath": "/api/training/candidates/internal"
+}
+```
+
+## mapping-1d27c380578b1564-1
+
+```json
+{
+  "kind": "unverified-route-mount",
+  "subjectId": "api-1783f6cb32ad0992",
+  "file": "external/maxcore/artifacts/ai-training-server/ai_model/training/live_learning.py",
+  "line": 652,
   "declaredPath": "/api/training/candidates/live/{run_id}"
 }
 ```
 
-## mapping-b41e10f16f62e2f1-1
+## mapping-0aac151e0c886a14-1
 
 ```json
 {
   "kind": "unverified-route-mount",
-  "subjectId": "api-63c25a5b3c0f3b69",
+  "subjectId": "api-57bcb625648473fb",
   "file": "external/maxcore/artifacts/ai-training-server/ai_model/training/live_learning.py",
-  "line": 546,
+  "line": 659,
+  "declaredPath": "/api/training/candidates/internal/{run_id}"
+}
+```
+
+## mapping-ba88b1c03d85b6d5-1
+
+```json
+{
+  "kind": "unverified-route-mount",
+  "subjectId": "api-bb81bb3f8664e326",
+  "file": "external/maxcore/artifacts/ai-training-server/ai_model/training/live_learning.py",
+  "line": 666,
   "declaredPath": "/api/training/candidates/live"
 }
 ```
 
-## mapping-c5e1fc2a5579fce5-1
+## mapping-535b5751caa041d9-1
 
 ```json
 {
   "kind": "unverified-route-mount",
-  "subjectId": "api-dc501135f7da694a",
+  "subjectId": "api-56b14832937277af",
   "file": "external/maxcore/artifacts/ai-training-server/ai_model/training/media_learning.py",
-  "line": 201,
+  "line": 207,
   "declaredPath": "/api/training/media/{modality}/preflight"
 }
 ```
 
-## mapping-65dd8f5feee0c71c-1
+## mapping-c6770edde8658dbe-1
 
 ```json
 {
   "kind": "unverified-route-mount",
-  "subjectId": "api-46c9778776fd3ea7",
+  "subjectId": "api-f948a53a25774e4e",
   "file": "external/maxcore/artifacts/ai-training-server/ai_model/training/media_learning.py",
-  "line": 205,
+  "line": 211,
   "declaredPath": "/api/training/media/{modality}/preflight"
 }
 ```

@@ -2,14 +2,14 @@
 
 Every original entry and detail is preserved below, including unmounted/unrouted or unresolved declarations. Original statuses are not promoted by this plan.
 
-## call-494d70e1d775c47c
+## call-bdc0ee0bec8d9d12
 
 ```json
 {
-  "id": "call-494d70e1d775c47c",
+  "id": "call-bdc0ee0bec8d9d12",
   "source": {
     "file": "client/src/App.tsx",
-    "line": 183
+    "line": 185
   },
   "method": "GET",
   "path": "/api/storefront-domains/resolve/:param",
@@ -36,7 +36,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "assumed",
   "backendRouteIds": [
-    "api-91187a2434ac765d"
+    "api-fc3cc5a201627d0b"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -56,7 +56,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "assumed",
   "backendRouteIds": [
-    "api-802168644e138509"
+    "api-a1372e331a37a46e"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -76,7 +76,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "assumed",
   "backendRouteIds": [
-    "api-3f4ed151f1207e1c"
+    "api-70a75201963f46c5"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -96,7 +96,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-5e831625563edb84"
+    "api-e30bc60733dc6de8"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -116,7 +116,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-680ef703b4775312"
+    "api-9d0cfa3879b23b08"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -136,7 +136,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "assumed",
   "backendRouteIds": [
-    "api-0bb7266b3bbf7bc3"
+    "api-0694aa640c4f302a"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -156,7 +156,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-895b83ec6d9015d9"
+    "api-b74bf1e552f6098b"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -176,7 +176,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "assumed",
   "backendRouteIds": [
-    "api-0c707c6ad3cdbfa9"
+    "api-93af28cebe5bf1a3"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -196,7 +196,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-e941319f149ee7c2"
+    "api-d02eb9badad23717"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -216,7 +216,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-0eba079d97b6588f"
+    "api-8ea0320a94cab730"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -322,6 +322,86 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
+## call-56dc889802c3afb0
+
+```json
+{
+  "id": "call-56dc889802c3afb0",
+  "source": {
+    "file": "client/src/components/admin/MaxCoreAwarenessStatus.tsx",
+    "line": 222
+  },
+  "method": "GET",
+  "path": "/api/awareness/unified/admin/source-status",
+  "topologyStatus": "matched",
+  "methodConfidence": "assumed",
+  "backendRouteIds": [
+    "api-1507a9f9e3f3bd6c"
+  ],
+  "behavioralAcceptance": "UNVERIFIED"
+}
+```
+
+## call-1f5d112b019475b8
+
+```json
+{
+  "id": "call-1f5d112b019475b8",
+  "source": {
+    "file": "client/src/components/admin/MaxCoreAwarenessStatus.tsx",
+    "line": 285
+  },
+  "method": "POST",
+  "path": "/api/awareness/unified/admin/source-review",
+  "topologyStatus": "matched",
+  "methodConfidence": "detected",
+  "backendRouteIds": [
+    "api-ad5e15bd64b01c33"
+  ],
+  "behavioralAcceptance": "UNVERIFIED"
+}
+```
+
+## call-5ae5ee1652536a14
+
+```json
+{
+  "id": "call-5ae5ee1652536a14",
+  "source": {
+    "file": "client/src/components/admin/MaxCoreAwarenessStatus.tsx",
+    "line": 316
+  },
+  "method": "POST",
+  "path": "/api/awareness/unified/admin/refresh",
+  "topologyStatus": "matched",
+  "methodConfidence": "detected",
+  "backendRouteIds": [
+    "api-95545223b7092384"
+  ],
+  "behavioralAcceptance": "UNVERIFIED"
+}
+```
+
+## call-b8a261e4fd90aaf8
+
+```json
+{
+  "id": "call-b8a261e4fd90aaf8",
+  "source": {
+    "file": "client/src/components/admin/MaxCoreAwarenessStatus.tsx",
+    "line": 348
+  },
+  "method": "POST",
+  "path": "/api/admin/maxcore/awareness/connected-social/refresh",
+  "topologyStatus": "matched",
+  "methodConfidence": "detected",
+  "backendRouteIds": [
+    "api-9168fda298c80f68"
+  ],
+  "behavioralAcceptance": "UNVERIFIED"
+}
+```
+
 ## call-6a8239c8df8ce701
 
 ```json
@@ -336,7 +416,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-b175132aaa3078a8"
+    "api-ae82554dc876afd5"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -356,7 +436,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-3859904227adcd5b"
+    "api-0b290134746a661a"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -376,7 +456,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-855199b6d023fc87"
+    "api-3c6be78491491dc1"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -396,7 +476,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-5b1838023e552a05"
+    "api-1baba14a9fd96bc9"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -416,7 +496,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-d1df184bc0875a0c"
+    "api-f362c6170b979dde"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -436,7 +516,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-7f3bd49c98801038"
+    "api-f68bca939b3f275f"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -456,7 +536,167 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-b457fcc696f7f108"
+    "api-a8981930ef0c5992"
+  ],
+  "behavioralAcceptance": "UNVERIFIED"
+}
+```
+
+## call-729be362d749eca4
+
+```json
+{
+  "id": "call-729be362d749eca4",
+  "source": {
+    "file": "client/src/components/advertising/FirstPartyMeasurement.tsx",
+    "line": 57
+  },
+  "method": "GET",
+  "path": "/api/advertising/attribution/summary?window=30&model=position-based",
+  "topologyStatus": "matched",
+  "methodConfidence": "detected",
+  "backendRouteIds": [
+    "api-186fb55ecd321581"
+  ],
+  "behavioralAcceptance": "UNVERIFIED"
+}
+```
+
+## call-53b180596200cca8
+
+```json
+{
+  "id": "call-53b180596200cca8",
+  "source": {
+    "file": "client/src/components/advertising/FirstPartyMeasurement.tsx",
+    "line": 61
+  },
+  "method": "GET",
+  "path": "/api/advertising/experiments",
+  "topologyStatus": "matched",
+  "methodConfidence": "detected",
+  "backendRouteIds": [
+    "api-afabc6421cdebf61"
+  ],
+  "behavioralAcceptance": "UNVERIFIED"
+}
+```
+
+## call-a39717f74a7ba15b
+
+```json
+{
+  "id": "call-a39717f74a7ba15b",
+  "source": {
+    "file": "client/src/components/advertising/FirstPartyMeasurement.tsx",
+    "line": 67
+  },
+  "method": "GET",
+  "path": "/api/advertising/campaigns",
+  "topologyStatus": "matched",
+  "methodConfidence": "detected",
+  "backendRouteIds": [
+    "api-38d58612a962e2a9"
+  ],
+  "behavioralAcceptance": "UNVERIFIED"
+}
+```
+
+## call-51e8f860a57190fb
+
+```json
+{
+  "id": "call-51e8f860a57190fb",
+  "source": {
+    "file": "client/src/components/advertising/FirstPartyMeasurement.tsx",
+    "line": 72
+  },
+  "method": "POST",
+  "path": "/api/advertising/experiments",
+  "topologyStatus": "matched",
+  "methodConfidence": "detected",
+  "backendRouteIds": [
+    "api-0f2b4bf058d9624d"
+  ],
+  "behavioralAcceptance": "UNVERIFIED"
+}
+```
+
+## call-d98db55aff66bd0e
+
+```json
+{
+  "id": "call-d98db55aff66bd0e",
+  "source": {
+    "file": "client/src/components/advertising/FirstPartyMeasurement.tsx",
+    "line": 97
+  },
+  "method": "POST",
+  "path": "/api/advertising/experiments/:param/decide",
+  "topologyStatus": "matched",
+  "methodConfidence": "detected",
+  "backendRouteIds": [
+    "api-69f5b971b1b1ecfc"
+  ],
+  "behavioralAcceptance": "UNVERIFIED"
+}
+```
+
+## call-436c5553956bd050
+
+```json
+{
+  "id": "call-436c5553956bd050",
+  "source": {
+    "file": "client/src/components/analytics/AnalyticsCollectionAgent.tsx",
+    "line": 53
+  },
+  "method": "GET",
+  "path": "/api/analytics/collection-agent",
+  "topologyStatus": "matched",
+  "methodConfidence": "detected",
+  "backendRouteIds": [
+    "api-5f45352182bf5e80"
+  ],
+  "behavioralAcceptance": "UNVERIFIED"
+}
+```
+
+## call-0f233885ace6016a
+
+```json
+{
+  "id": "call-0f233885ace6016a",
+  "source": {
+    "file": "client/src/components/analytics/AnalyticsCollectionAgent.tsx",
+    "line": 62
+  },
+  "method": "POST",
+  "path": "/api/analytics/collection-agent/consent",
+  "topologyStatus": "matched",
+  "methodConfidence": "detected",
+  "backendRouteIds": [
+    "api-7a4da4f80b38679f"
+  ],
+  "behavioralAcceptance": "UNVERIFIED"
+}
+```
+
+## call-757b6451ac3b1e5a
+
+```json
+{
+  "id": "call-757b6451ac3b1e5a",
+  "source": {
+    "file": "client/src/components/analytics/AnalyticsCollectionAgent.tsx",
+    "line": 91
+  },
+  "method": "POST",
+  "path": "/api/analytics/collection-agent/run",
+  "topologyStatus": "matched",
+  "methodConfidence": "detected",
+  "backendRouteIds": [
+    "api-4e1872c8709ce089"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -476,7 +716,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "assumed",
   "backendRouteIds": [
-    "api-b84dc6c01c24c502"
+    "api-851ce7ee527a731f"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -496,87 +736,107 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "assumed",
   "backendRouteIds": [
-    "api-eba2a2b70ee6cbd7"
+    "api-03b42366535ab8a6"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-29aea1f08af7e088
+## call-7d73adef555805e7
 
 ```json
 {
-  "id": "call-29aea1f08af7e088",
+  "id": "call-7d73adef555805e7",
   "source": {
     "file": "client/src/components/auth/AuthProvider.tsx",
-    "line": 68
+    "line": 44
+  },
+  "method": "GET",
+  "path": "/api/csrf-token",
+  "topologyStatus": "matched",
+  "methodConfidence": "assumed",
+  "backendRouteIds": [
+    "api-150b4bc35a5a574f"
+  ],
+  "behavioralAcceptance": "UNVERIFIED"
+}
+```
+
+## call-844ae0a21f8510a8
+
+```json
+{
+  "id": "call-844ae0a21f8510a8",
+  "source": {
+    "file": "client/src/components/auth/AuthProvider.tsx",
+    "line": 91
   },
   "method": "GET",
   "path": "/api/auth/preferences",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-d29e42a77351fe87"
+    "api-1954d398c4c3ecc8"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-1a25405e3a71d413
+## call-bd8779440217f327
 
 ```json
 {
-  "id": "call-1a25405e3a71d413",
+  "id": "call-bd8779440217f327",
   "source": {
     "file": "client/src/components/auth/AuthProvider.tsx",
-    "line": 132
+    "line": 157
   },
   "method": "POST",
   "path": "/api/auth/login",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-9901ca9416b5f43b"
+    "api-875ae24ce7d30e63"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-0f045f80943d4c48
+## call-0aebefeea0649756
 
 ```json
 {
-  "id": "call-0f045f80943d4c48",
+  "id": "call-0aebefeea0649756",
   "source": {
     "file": "client/src/components/auth/AuthProvider.tsx",
-    "line": 148
+    "line": 175
   },
   "method": "POST",
   "path": "/api/auth/register",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-1a2231268bd1fc57"
+    "api-5d4f476acb633e90"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-cb860b04fe41fe4d
+## call-e2b512478a60677a
 
 ```json
 {
-  "id": "call-cb860b04fe41fe4d",
+  "id": "call-e2b512478a60677a",
   "source": {
     "file": "client/src/components/auth/AuthProvider.tsx",
-    "line": 159
+    "line": 186
   },
   "method": "POST",
   "path": "/api/auth/logout",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-ada499737fe455a9"
+    "api-a033442a608ab8ad"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -698,7 +958,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-416352ad0375c4f2"
+    "api-a946eb96e1a3d344"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -818,7 +1078,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-9ddf0722b2c609bc"
+    "api-3bdabab2f02bdaca"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -967,41 +1227,41 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-a7f578d38a7a7e35
+## call-094236b6b3520860
 
 ```json
 {
-  "id": "call-a7f578d38a7a7e35",
+  "id": "call-094236b6b3520860",
   "source": {
     "file": "client/src/components/autonomous/autonomous-dashboard.tsx",
-    "line": 198
+    "line": 210
   },
   "method": "GET",
-  "path": "/api/advertising/status",
+  "path": "/api/generation/capabilities",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-4226ddd75a80cc59"
+    "api-2054811d87925a91"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-8c52bd5eedac8766
+## call-4bced1aac5f1fe66
 
 ```json
 {
-  "id": "call-8c52bd5eedac8766",
+  "id": "call-4bced1aac5f1fe66",
   "source": {
     "file": "client/src/components/autonomous/autonomous-dashboard.tsx",
-    "line": 255
+    "line": 270
   },
   "method": "POST",
   "path": "/api/advertising/configure",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-7c86a97a4bf3d54d"
+    "api-ce552f82742bbfe4"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -1141,7 +1401,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-93bd6deec01262c6"
+    "api-79e7b80fdcdad03b"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -1161,7 +1421,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-0b090bc84ec9894b"
+    "api-4d7281b7fc7a1d4b"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -1281,7 +1541,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-1e4f488353d75f94"
+    "api-71f8e3614e5af9d4"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -1301,7 +1561,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-f0809b5ceeab0ec8"
+    "api-5129725d4b48ce2f"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -1321,7 +1581,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-47cf490d044547d1"
+    "api-3e3f9f2931f4e282"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -1341,7 +1601,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-b2125d2356a4ccaf"
+    "api-80e5373a9e965e0e"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -1361,7 +1621,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-69a1229a2c572d8b"
+    "api-ca692c9f26cbff23"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -1381,7 +1641,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-a650b11e5dc3e257"
+    "api-1379ed4ac13118b7"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -1401,7 +1661,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-a9bf98af935c74a0"
+    "api-fc8af5223bf5192d"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -1667,26 +1927,6 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-9e606102b98e2a66
-
-```json
-{
-  "id": "call-9e606102b98e2a66",
-  "source": {
-    "file": "client/src/components/content/ContentAnalyzer.tsx",
-    "line": 124
-  },
-  "method": "GET",
-  "path": "/api/csrf-token",
-  "topologyStatus": "matched",
-  "methodConfidence": "assumed",
-  "backendRouteIds": [
-    "api-00b8697ba4d89701"
-  ],
-  "behavioralAcceptance": "UNVERIFIED"
-}
-```
-
 ## call-c197eb6d259d4495
 
 ```json
@@ -1701,93 +1941,93 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-19c13f404d8c4765",
-    "api-6328c2053d75283a",
-    "api-7ad3f43eb81860c9",
-    "api-920cfd1b48e7c236",
-    "api-f51bbbaeeaa66bbb",
-    "api-fcba38eaf6f98c5f",
-    "api-fddab683a20cd115"
+    "api-43e84db653e74423",
+    "api-615c771ea2cca7d2",
+    "api-72d41d0f95cf222c",
+    "api-9c299422f9c363c1",
+    "api-a242e851062dcb09",
+    "api-b11e3107c25f5920",
+    "api-fd21461a680803c8"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-b43df7ba8fed1959
+## call-c7f7c0261cb10666
 
 ```json
 {
-  "id": "call-b43df7ba8fed1959",
+  "id": "call-c7f7c0261cb10666",
   "source": {
     "file": "client/src/components/content/ServerVideoGenerator.tsx",
-    "line": 411
+    "line": 421
   },
   "method": "GET",
   "path": "/api/social/video-job/:param",
   "topologyStatus": "matched",
   "methodConfidence": "assumed",
   "backendRouteIds": [
-    "api-5551742f07861404"
+    "api-f10512e67fd11921"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-a9ea972c22092a9b
+## call-16c8c5e2afe06de1
 
 ```json
 {
-  "id": "call-a9ea972c22092a9b",
+  "id": "call-16c8c5e2afe06de1",
   "source": {
     "file": "client/src/components/content/ServerVideoGenerator.tsx",
-    "line": 824
+    "line": 841
   },
   "method": "POST",
   "path": "/api/social/analyze-image",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-2f750d665bac2565"
+    "api-a30a898171e5d09c"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-4053fa027771a56b
+## call-944b698c0244c385
 
 ```json
 {
-  "id": "call-4053fa027771a56b",
+  "id": "call-944b698c0244c385",
   "source": {
     "file": "client/src/components/content/ServerVideoGenerator.tsx",
-    "line": 899
+    "line": 916
   },
   "method": "POST",
   "path": "/api/social/beat-analyze",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-46a0742fa333ca06"
+    "api-5242224a0a617b5e"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-ef43c0d0d1574401
+## call-5797a232ed153d79
 
 ```json
 {
-  "id": "call-ef43c0d0d1574401",
+  "id": "call-5797a232ed153d79",
   "source": {
     "file": "client/src/components/content/ServerVideoGenerator.tsx",
-    "line": 949
+    "line": 966
   },
   "method": "POST",
   "path": "/api/social/generate-music-video",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-5c1613a73b140e3c"
+    "api-0ca424b2150ec417"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -1847,8 +2087,8 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-1279b72cbeaf739c",
-    "api-ef05357bba6ab833"
+    "api-49a83a9d41ab41bd",
+    "api-c15b58ea33e261db"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -2028,7 +2268,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-8c79ccbff93ca5f3"
+    "api-4ec0637d8f9e76f2"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -2048,7 +2288,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-cf9c387a611d91e5"
+    "api-251ca6de391f6a51"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -2068,7 +2308,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-402cb6f3b1c0faaa"
+    "api-1434ccf6da382bd8"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -2562,62 +2802,62 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-01caed4daeab3b99
+## call-23f1bea2c668f2d8
 
 ```json
 {
-  "id": "call-01caed4daeab3b99",
+  "id": "call-23f1bea2c668f2d8",
   "source": {
     "file": "client/src/components/distribution/AutomatedQC.tsx",
-    "line": 164
+    "line": 165
   },
   "method": "GET",
   "path": "/api/distribution/qc/:param",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-bfa2a4a5f2672f5f",
-    "api-dab0a2bd8bbfd69f"
+    "api-b7dcf9f6d73ab0d9",
+    "api-f743a6fc9fecccf9"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-cee1453bc3706416
+## call-73ff84e5c64dd109
 
 ```json
 {
-  "id": "call-cee1453bc3706416",
+  "id": "call-73ff84e5c64dd109",
   "source": {
     "file": "client/src/components/distribution/AutomatedQC.tsx",
-    "line": 187
+    "line": 188
   },
   "method": "POST",
   "path": "/api/distribution/qc/analyze",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-c2c804fd1a521198"
+    "api-ea82e5d046b533f3"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-6a25ad78a7e5e73a
+## call-15918a9ecd2399d2
 
 ```json
 {
-  "id": "call-6a25ad78a7e5e73a",
+  "id": "call-15918a9ecd2399d2",
   "source": {
     "file": "client/src/components/distribution/AutomatedQC.tsx",
-    "line": 230
+    "line": 231
   },
   "method": "POST",
   "path": "/api/distribution/qc/fix",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-d1b598c02e826b0f"
+    "api-434ed041b457a9ed"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -2637,107 +2877,87 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-c89f0b29afc719a5"
+    "api-5b5fff92284f8179"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-a141741fd4cb79d4
+## call-6e5e1d72330d415f
 
 ```json
 {
-  "id": "call-a141741fd4cb79d4",
+  "id": "call-6e5e1d72330d415f",
   "source": {
     "file": "client/src/components/distribution/ContentIDManager.tsx",
-    "line": 89
+    "line": 97
   },
   "method": "GET",
   "path": "/api/distribution/releases/:param/content-id",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-8b396a2d0b8737ae"
+    "api-7e752c8d7a622b2b"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-d64f0edf002f522b
+## call-48c3c3eecd0e905c
 
 ```json
 {
-  "id": "call-d64f0edf002f522b",
+  "id": "call-48c3c3eecd0e905c",
   "source": {
     "file": "client/src/components/distribution/ContentIDManager.tsx",
-    "line": 96
+    "line": 104
   },
   "method": "POST",
   "path": "/api/distribution/content-id/generate",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-c153a03d62f52976"
+    "api-5d9eb065198d437d"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-8400116bf336e548
+## call-1e125f16acfd31a8
 
 ```json
 {
-  "id": "call-8400116bf336e548",
+  "id": "call-1e125f16acfd31a8",
   "source": {
     "file": "client/src/components/distribution/ContentIDManager.tsx",
-    "line": 127
+    "line": 135
   },
   "method": "POST",
   "path": "/api/distribution/content-id/generate-all",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-715b2967729a81c5"
+    "api-0c639f78cff758ef"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-15950b5ed97470e4
+## call-8e16f84874935873
 
 ```json
 {
-  "id": "call-15950b5ed97470e4",
+  "id": "call-8e16f84874935873",
   "source": {
     "file": "client/src/components/distribution/ContentIDManager.tsx",
-    "line": 156
-  },
-  "method": "POST",
-  "path": "/api/distribution/content-id/register",
-  "topologyStatus": "matched",
-  "methodConfidence": "detected",
-  "backendRouteIds": [
-    "api-6f1cdce5a4dd9846"
-  ],
-  "behavioralAcceptance": "UNVERIFIED"
-}
-```
-
-## call-510cb9e1df00ac14
-
-```json
-{
-  "id": "call-510cb9e1df00ac14",
-  "source": {
-    "file": "client/src/components/distribution/ContentIDManager.tsx",
-    "line": 196
+    "line": 173
   },
   "method": "POST",
   "path": "/api/distribution/content-id/resolve",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-668d073d3f758a7f"
+    "api-04c3f7d434b196f7"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -2757,7 +2977,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-2c3e3e05de5391a1"
+    "api-607fa074b40e8032"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -2777,7 +2997,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-99ea095d71c4b99b"
+    "api-1fe8a6a422eb7e33"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -2797,7 +3017,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-747b971afb1994ac"
+    "api-8dacb07af719cd1d"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -2817,7 +3037,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-5f76ff26f0274cf5"
+    "api-cdb26ff2ece04eb0"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -2837,7 +3057,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-bffbd306a4b17901"
+    "api-251b03a25a289329"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -2857,7 +3077,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-3471a2e785cda421"
+    "api-1cef8ad1cd90c7fb"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -2877,7 +3097,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-9eb75c94acc98f4f"
+    "api-412607bec1f22821"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -2897,7 +3117,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-733b4f067fa626f9"
+    "api-64daa54ea8060337"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -2917,7 +3137,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-ee5d764d891717b1"
+    "api-5e6b965680d30f27"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -2937,7 +3157,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-58366c8f02051503"
+    "api-d2a3f03741378c00"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -2957,7 +3177,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-821c7c3aefcf170d"
+    "api-ab786c8e29b89ed8"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -2977,7 +3197,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-b76da07bd26405d9"
+    "api-c58731646a9a1e09"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -2997,7 +3217,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-4968622a24f94ac3"
+    "api-3933dfe701bcf2c4"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3017,7 +3237,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-836d9c883addd64e"
+    "api-5e12bcb3d88cf4fa"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3037,7 +3257,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-2e118796614286b0"
+    "api-a062819f336c05de"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3057,7 +3277,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-be076a2c1f34cb69"
+    "api-6e49d71b6558d574"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3077,7 +3297,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-c7ed8df415f6c113"
+    "api-acb46814b3bc4fe0"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3097,149 +3317,149 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-84ca6bfcac485296",
-    "api-88d83effdd89215c",
-    "api-dab0a2bd8bbfd69f"
+    "api-251e4909bb6d155d",
+    "api-7671044e8712a7d3",
+    "api-b7dcf9f6d73ab0d9"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-7309d985ab10a4f8
+## call-d277de1fd2f3b98f
 
 ```json
 {
-  "id": "call-7309d985ab10a4f8",
+  "id": "call-d277de1fd2f3b98f",
   "source": {
     "file": "client/src/components/distribution/ISRCManager.tsx",
-    "line": 103
+    "line": 111
   },
   "method": "GET",
   "path": "/api/distribution/codes/isrc",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-9fb5dd2da0e6dd97"
+    "api-d53c26a75ded8901"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-0b027bf300cc1b6b
+## call-026c0b21966f839f
 
 ```json
 {
-  "id": "call-0b027bf300cc1b6b",
+  "id": "call-026c0b21966f839f",
   "source": {
     "file": "client/src/components/distribution/ISRCManager.tsx",
-    "line": 108
+    "line": 116
   },
   "method": "GET",
   "path": "/api/distribution/codes/upc",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-cd32d8dac82b9e69"
+    "api-1c0330911788cc18"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-1af1b4050fc83c72
+## call-dd6fe3135faf24eb
 
 ```json
 {
-  "id": "call-1af1b4050fc83c72",
+  "id": "call-dd6fe3135faf24eb",
   "source": {
     "file": "client/src/components/distribution/ISRCManager.tsx",
-    "line": 119
+    "line": 123
   },
   "method": "GET",
   "path": "/api/distribution/codes/stats",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-0551b8c368284b04"
+    "api-8b7a430b553e62a6"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-71e45c5d150cb28d
+## call-298376475f72161f
 
 ```json
 {
-  "id": "call-71e45c5d150cb28d",
+  "id": "call-298376475f72161f",
   "source": {
     "file": "client/src/components/distribution/ISRCManager.tsx",
-    "line": 126
+    "line": 130
   },
   "method": "POST",
   "path": "/api/distribution/codes/generate",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-494dfc3f0db9b309"
+    "api-6e8afeb9f7b89cab"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-2bfa184c34222822
+## call-f4a10fcd0241b187
 
 ```json
 {
-  "id": "call-2bfa184c34222822",
+  "id": "call-f4a10fcd0241b187",
   "source": {
     "file": "client/src/components/distribution/ISRCManager.tsx",
-    "line": 169
+    "line": 177
   },
   "method": "POST",
   "path": "/api/distribution/codes/validate",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-84945739fd33577d"
+    "api-a9581b92f7ef26bd"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-9897b946d1790979
+## call-d211983b3a1a97f7
 
 ```json
 {
-  "id": "call-9897b946d1790979",
+  "id": "call-d211983b3a1a97f7",
   "source": {
     "file": "client/src/components/distribution/ISRCManager.tsx",
-    "line": 194
+    "line": 202
   },
   "method": "POST",
   "path": "/api/distribution/codes/:param/assign",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-d536f23ae36d2777"
+    "api-580a4d7c53b4bac7"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-92511163a358d86a
+## call-daaee9f71554f7cb
 
 ```json
 {
-  "id": "call-92511163a358d86a",
+  "id": "call-daaee9f71554f7cb",
   "source": {
     "file": "client/src/components/distribution/ISRCManager.tsx",
-    "line": 220
+    "line": 228
   },
   "method": "POST",
   "path": "/api/distribution/codes/:param/revoke",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-d648fd526be1677d"
+    "api-cc3a9f5b5b8ebf02"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3259,7 +3479,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-5a4ae332a5dc84d2"
+    "api-f9e5fc823484e205"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3279,7 +3499,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-08d55351cf54c641"
+    "api-2b90c62832528be7"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3299,7 +3519,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-9853cc7857a76c54"
+    "api-f22098b9ffea420e"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3319,7 +3539,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-35e1d82fa7333586"
+    "api-f049d81b82b4e73a"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3339,8 +3559,8 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-35c18bd66b2e4a43",
-    "api-dab0a2bd8bbfd69f"
+    "api-9cbb289e91abb921",
+    "api-b7dcf9f6d73ab0d9"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3360,7 +3580,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-25c06ce5691157ab"
+    "api-4f34f5f5eb8ab2d0"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3380,7 +3600,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-a90987448ac8aa0d"
+    "api-c7a82d27afd12cd4"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3400,7 +3620,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-6cb2efb28f305edf"
+    "api-7cb66413556f4313"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3420,7 +3640,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-f21ba45b6386557b"
+    "api-8be3b56afe3ac254"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3440,7 +3660,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-ff350ffb92c5e93d"
+    "api-67031f075d854ab5"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3460,7 +3680,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-21684c0348a7494d"
+    "api-ac492b47e06a0efb"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3480,7 +3700,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-70bdbd8a7bd7aeeb"
+    "api-1ab705b8489d364c"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3500,7 +3720,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-66d23213876404a7"
+    "api-78d45d260afcfe65"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3520,7 +3740,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-aeadd87691fe3632"
+    "api-019dc7f5989fda18"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3540,7 +3760,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-0aa3a79d195616c6"
+    "api-8ffe1362da54a4b0"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3560,7 +3780,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-33a70a55e45f81be"
+    "api-f712cceffaf2c485"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3580,7 +3800,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-35de9811a20dc922"
+    "api-10ebc1cea9a0fb8d"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3600,7 +3820,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-a5c066f7c80a8fea"
+    "api-b16c041f235fce4f"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3620,7 +3840,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-7c6c4eb2895edd5c"
+    "api-2e0b1dbecf2f8d0f"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3640,7 +3860,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-5819ffd863d5d390"
+    "api-5b84a3789d4313fc"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3660,7 +3880,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-294f4c5381d499c3"
+    "api-2c4d0f8a7600c5f6"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3680,7 +3900,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-51b9fa9f1b5a8ed0"
+    "api-7445895baa61ca7a"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3700,7 +3920,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-a1bf019778d4d3d5"
+    "api-24c5f6913f48505f"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3720,7 +3940,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-c727d065278f3a12"
+    "api-afd1ee913535c396"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -3981,7 +4201,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-328950fd580600fc"
+    "api-3a55aab0280a7e0a"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4025,7 +4245,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-4634d90f26b78a04",
+    "api-3fa1987653aa212a",
     "api-6dbe5bdf799266a0"
   ],
   "behavioralAcceptance": "UNVERIFIED"
@@ -4046,7 +4266,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-3bfe845bad94df4f"
+    "api-48767174b2c036a8"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4066,7 +4286,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-629184b1c0d9db23"
+    "api-20560a16924e19c6"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4086,8 +4306,8 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-67ee17b59b636076",
-    "api-e42f38b6a1d00246"
+    "api-066aa7c87b157e97",
+    "api-0a7adbe4192b30e2"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4107,8 +4327,8 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-e42f38b6a1d00246",
-    "api-fe14c381da633dc2"
+    "api-066aa7c87b157e97",
+    "api-e6175468671d7d0a"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4128,7 +4348,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-3433efa404604209"
+    "api-680f3ecf1ee13ef4"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4148,7 +4368,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-cd15abd3f8f88bb8"
+    "api-2d527cef972693a7"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4168,7 +4388,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-fad3b0832aafab6c"
+    "api-e5ff977d3d1ecff9"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4188,7 +4408,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-916c8c6c6c4ba078"
+    "api-baab19a4e634b90c"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4208,7 +4428,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-f8cf67366b16fa97"
+    "api-137056f493458176"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4228,7 +4448,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-c4ad944f4eb79536"
+    "api-bdcf70051e0729e4"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4248,7 +4468,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-e147fa2579d04912"
+    "api-ab13bc492d9af751"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4268,7 +4488,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-7feae70bad48de04"
+    "api-f4ffc7d03d972c8f"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4288,7 +4508,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-3a4aee396d243856"
+    "api-c0355a7751e3dcfe"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4408,7 +4628,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "assumed",
   "backendRouteIds": [
-    "api-3cd8ed183b515568"
+    "api-8c8b2de1d53a29bf"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4428,7 +4648,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "assumed",
   "backendRouteIds": [
-    "api-d5dc83d86fda43bd"
+    "api-f4154a34c68cc20a"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4448,7 +4668,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "assumed",
   "backendRouteIds": [
-    "api-d418781e6a090056"
+    "api-6eec7a452d04d1a9"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4468,7 +4688,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-2bb5656051ddf6fe"
+    "api-463c0f1af68ae4d9"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4488,7 +4708,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-609e8d3e3c5e4716"
+    "api-653c3fef932d3c86"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4674,7 +4894,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-02d42fbef2c99e71"
+    "api-9ff32f945c51bcc0"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4714,7 +4934,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-47cb2ae2256b1f18"
+    "api-c77103a0a9f4f56f"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4734,7 +4954,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-6395e71edbb4ab2f"
+    "api-580a27800b1542cf"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4895,7 +5115,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-1c1e6f62b55d1d41"
+    "api-7cf935a32373cc21"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4915,7 +5135,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-a98bdf4156c16cc6"
+    "api-bb80706ff2ce7087"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4935,7 +5155,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-748719b2ffc698f2"
+    "api-5da8b9273252d4d2"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4955,7 +5175,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-90e8fe0c684b7fc3"
+    "api-ee10c72d310f4fd3"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4975,10 +5195,10 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-2fcdf83c64884073",
-    "api-79806241e7837847",
-    "api-7f36d87c329f443f",
-    "api-b5765bd71835678e"
+    "api-790abbf29d33b555",
+    "api-9c864096491835a9",
+    "api-b1d728cbc3f752a1",
+    "api-cc7457316870a668"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -4998,8 +5218,8 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-79806241e7837847",
-    "api-b5765bd71835678e"
+    "api-b1d728cbc3f752a1",
+    "api-cc7457316870a668"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -5019,7 +5239,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-174a8b94c01ffd71"
+    "api-6c77d10b31b643ed"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -5039,7 +5259,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-84602b729b4d0a8c"
+    "api-4400653d198c019b"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -5059,7 +5279,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-38e6303a9054585e"
+    "api-af15360f7ef806ce"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -5079,7 +5299,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-d19169d7f983bd4f"
+    "api-2fc123b0b6880820"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -5139,7 +5359,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-6410627a861e7306"
+    "api-064e8a745b18ece8"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -5159,7 +5379,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-d6d9a9571fd18721"
+    "api-bb9fd1d4f15eae42"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -5259,7 +5479,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-f4b4dfdaa74eeadd"
+    "api-811ecec01814131d"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -5299,7 +5519,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-833a0efaa383a185"
+    "api-30fa061e0f98a888"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -5319,7 +5539,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-c5843e01128919e4"
+    "api-a299ed3db542ba3f"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -5605,41 +5825,41 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-c104d2f3879d5604
+## call-a1180f6d50995ef2
 
 ```json
 {
-  "id": "call-c104d2f3879d5604",
+  "id": "call-a1180f6d50995ef2",
   "source": {
     "file": "client/src/components/personalization/PersonalizedDashboard.tsx",
-    "line": 133
+    "line": 139
   },
   "method": "GET",
   "path": "/api/analytics/dashboard",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-b84dc6c01c24c502"
+    "api-851ce7ee527a731f"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-b8a3d18d2f7d9bfe
+## call-988a2fef91c4692e
 
 ```json
 {
-  "id": "call-b8a3d18d2f7d9bfe",
+  "id": "call-988a2fef91c4692e",
   "source": {
     "file": "client/src/components/personalization/PersonalizedDashboard.tsx",
-    "line": 267
+    "line": 278
   },
   "method": "GET",
   "path": "/api/ai/insights",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-eba2a2b70ee6cbd7"
+    "api-03b42366535ab8a6"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -6439,7 +6659,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "assumed",
   "backendRouteIds": [
-    "api-94e55e9db03c6f84"
+    "api-95843c23249cfaa9"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -6659,7 +6879,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-72d9d84a05967c96"
+    "api-aa45e1d67d52a3d8"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -6859,7 +7079,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-68a944c74dfbdccb"
+    "api-eb060660a9f4c420"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -6879,7 +7099,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-d79c21e6d1d472e3"
+    "api-70393971cb3bf290"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -6899,7 +7119,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-b173e2bc516667f6"
+    "api-a48b594427928417"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -6919,7 +7139,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-06219b0b6a352244"
+    "api-520d40114a0ccb56"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -6939,7 +7159,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-43dadab71c747a23"
+    "api-6d89f4e322ea4b88"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -6959,7 +7179,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-a616345bd63cd700"
+    "api-2d7cd44a88fadcc1"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -6979,7 +7199,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-905063b35ea7b272"
+    "api-8e92c147eb610494"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -6999,7 +7219,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "assumed",
   "backendRouteIds": [
-    "api-b07856eeaf936f13"
+    "api-1389d5be83276bc9"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7339,7 +7559,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-dd8c2312366876f0"
+    "api-69c3c7d213aa8c9a"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7359,7 +7579,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-9b03e50bff909795"
+    "api-f4735d1253dc1933"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7379,7 +7599,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-9a67cb06cdcf4b5c"
+    "api-0115e62bdd02035e"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7399,7 +7619,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-764350833137160d"
+    "api-d9b9d7dfdae54aa6"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7419,7 +7639,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-2eb8ffdb40ffae3d"
+    "api-f03169f8ca11428a"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7439,7 +7659,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-4275efeb3b978ad8"
+    "api-c461c86609965498"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7459,7 +7679,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-bf0e15eeabdb76b8"
+    "api-e8f793e515d1fa33"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7479,7 +7699,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-d6b7e6362a75ede9"
+    "api-d5d0d8910b040f30"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7499,7 +7719,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-4ee513eafe1df248"
+    "api-a32c6e2578375e6f"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7519,7 +7739,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-a827230394c952c3"
+    "api-faa88dccb3ea2cef"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7539,7 +7759,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-78a61ca4439f68f7"
+    "api-313eb6b636efbd7b"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7559,7 +7779,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-fe7106ded6f7e4cb"
+    "api-5f37332187e1bd68"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7579,7 +7799,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-82e3c58904eefb1d"
+    "api-ea1ad0710faf3b94"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7619,7 +7839,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-5315b9dde2abf8da"
+    "api-aa36e56692fbd52e"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7639,7 +7859,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-7de4f56c7cb38c07"
+    "api-d29193ebc6dd3e61"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7659,7 +7879,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-11d5990fbbd93e2c"
+    "api-7f2087e451099819"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7679,87 +7899,87 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-60900abef0afa9e3"
+    "api-c9041150be654f7a"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-c0fadc9d65b0ca34
+## call-deca4f44d7cdc7e8
 
 ```json
 {
-  "id": "call-c0fadc9d65b0ca34",
+  "id": "call-deca4f44d7cdc7e8",
   "source": {
     "file": "client/src/components/social/UnifiedCalendar.tsx",
-    "line": 194
+    "line": 186
   },
   "method": "GET",
   "path": "/api/social/unified-calendar/posts",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-80f0625f5b7075d3"
+    "api-4e4f5bd178718724"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-65697c4802547082
+## call-f12ecb9cb93eb93f
 
 ```json
 {
-  "id": "call-65697c4802547082",
+  "id": "call-f12ecb9cb93eb93f",
   "source": {
     "file": "client/src/components/social/UnifiedCalendar.tsx",
-    "line": 203
+    "line": 195
   },
   "method": "GET",
   "path": "/api/social/unified-calendar/campaigns",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-3eff829f32fd6a23"
+    "api-4e015f0c56f44ace"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-a1a6474e28031630
+## call-91b8ac56214ff8e8
 
 ```json
 {
-  "id": "call-a1a6474e28031630",
+  "id": "call-91b8ac56214ff8e8",
   "source": {
     "file": "client/src/components/social/UnifiedCalendar.tsx",
-    "line": 207
+    "line": 199
   },
   "method": "GET",
   "path": "/api/social/unified-calendar/holidays",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-7d2da60032fd6599"
+    "api-7d1626feaa02d022"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-da695a8a16d6546d
+## call-2d6b3ccb00d1008e
 
 ```json
 {
-  "id": "call-da695a8a16d6546d",
+  "id": "call-2d6b3ccb00d1008e",
   "source": {
     "file": "client/src/components/social/UnifiedCalendar.tsx",
-    "line": 216
+    "line": 208
   },
   "method": "GET",
   "path": "/api/social/unified-calendar/queue",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-a7c259663351a4a2"
+    "api-6843c44f3be4f7c3"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7779,7 +7999,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-b57eb7010c058b9a"
+    "api-00a7182a5a7775cc"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7799,7 +8019,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-85d56c7e345716ef"
+    "api-6dedc139a6afd190"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7819,7 +8039,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-8c90de870a9cb4e4"
+    "api-f44ace77c5a9d9bf"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7839,7 +8059,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-92e0eed2308e99a3"
+    "api-426f7111222ace29"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7859,7 +8079,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-f83d81c810307780"
+    "api-9af948332d155e78"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7879,7 +8099,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-9ca63f9d37c4e547"
+    "api-b0a24148b0f126c1"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7899,8 +8119,8 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-4c3b1a32e3042003",
-    "api-6b952668c5742c06"
+    "api-11fed384b99d65eb",
+    "api-45fb4676b914c893"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7920,7 +8140,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-7fee7a9483d8ed2c"
+    "api-5f5efc13571d9503"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7940,7 +8160,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-d1868cef30aa7d14"
+    "api-836f02542fdd4871"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -7960,7 +8180,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-41d922fbb0cc97ae"
+    "api-9ecce6fb8f3270ec"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -8106,41 +8326,41 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-4562a19ac01f797d
+## call-0cceb743c73eb382
 
 ```json
 {
-  "id": "call-4562a19ac01f797d",
+  "id": "call-0cceb743c73eb382",
   "source": {
     "file": "client/src/components/studio/AIMusicGenerator.tsx",
-    "line": 271
+    "line": 283
   },
   "method": "POST",
   "path": "/api/studio/generation/text",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-7c24f86ff93a2fa4"
+    "api-fb1f0fad062ac9b5"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-c12c1f207671bc05
+## call-a7036ce31464a5ea
 
 ```json
 {
-  "id": "call-c12c1f207671bc05",
+  "id": "call-a7036ce31464a5ea",
   "source": {
     "file": "client/src/components/studio/AIMusicGenerator.tsx",
-    "line": 415
+    "line": 432
   },
   "method": "POST",
   "path": "/api/studio/generation/pattern/arrangement",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-f4199080e0b37fb3"
+    "api-9ac0cac356a7bff2"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -8160,7 +8380,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-3b6647ffb1641719"
+    "api-26c28fc078832521"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -8220,7 +8440,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "assumed",
   "backendRouteIds": [
-    "api-455be21b43b2b6d3"
+    "api-1649f409ec8af059"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -8240,7 +8460,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "assumed",
   "backendRouteIds": [
-    "api-455be21b43b2b6d3"
+    "api-1649f409ec8af059"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -8360,8 +8580,8 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-d98e364a598b539f",
-    "api-dab0a2bd8bbfd69f"
+    "api-a54b33874aca839a",
+    "api-b7dcf9f6d73ab0d9"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -8381,7 +8601,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-bc8c0f00aa91c12a"
+    "api-2f6f652acf333300"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -8401,7 +8621,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-172a2173f885c20b"
+    "api-dd93a9741f07d506"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -8421,7 +8641,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-b89c8b4eedc1b8ce"
+    "api-7170266bec46994c"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -8441,7 +8661,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-dd0d7fa7f4eaeee3"
+    "api-2cc91ad379d661de"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -8461,7 +8681,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-3cfac219460a2edf"
+    "api-8837fc8cf50cf80b"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -8481,7 +8701,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "assumed",
   "backendRouteIds": [
-    "api-a82103b4d83b9e71"
+    "api-32973f945d321873"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -8527,6 +8747,106 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
+## call-d8e2619f7aad96be
+
+```json
+{
+  "id": "call-d8e2619f7aad96be",
+  "source": {
+    "file": "client/src/components/studio/FlowStateCollaboration.tsx",
+    "line": 85
+  },
+  "method": "GET",
+  "path": "/api/collaboration/rooms/:param",
+  "topologyStatus": "matched",
+  "methodConfidence": "assumed",
+  "backendRouteIds": [
+    "api-5047be9820e72a4b"
+  ],
+  "behavioralAcceptance": "UNVERIFIED"
+}
+```
+
+## call-de231cf92410789c
+
+```json
+{
+  "id": "call-de231cf92410789c",
+  "source": {
+    "file": "client/src/components/studio/FlowStateCollaboration.tsx",
+    "line": 91
+  },
+  "method": "POST",
+  "path": "/api/collaboration/rooms/:param/open",
+  "topologyStatus": "matched",
+  "methodConfidence": "detected",
+  "backendRouteIds": [
+    "api-582f1c2bd8229257"
+  ],
+  "behavioralAcceptance": "UNVERIFIED"
+}
+```
+
+## call-48719d7b0099de22
+
+```json
+{
+  "id": "call-48719d7b0099de22",
+  "source": {
+    "file": "client/src/components/studio/FlowStateCollaboration.tsx",
+    "line": 212
+  },
+  "method": "GET",
+  "path": "/api/collaboration/rooms/:param/messages?limit=100",
+  "topologyStatus": "matched",
+  "methodConfidence": "assumed",
+  "backendRouteIds": [
+    "api-5b38db463bad553d"
+  ],
+  "behavioralAcceptance": "UNVERIFIED"
+}
+```
+
+## call-77bf18b647275cf1
+
+```json
+{
+  "id": "call-77bf18b647275cf1",
+  "source": {
+    "file": "client/src/components/studio/FlowStateCollaboration.tsx",
+    "line": 253
+  },
+  "method": "POST",
+  "path": "/api/collaboration/rooms/:param/messages",
+  "topologyStatus": "matched",
+  "methodConfidence": "detected",
+  "backendRouteIds": [
+    "api-87ebc74aaf5ed21c"
+  ],
+  "behavioralAcceptance": "UNVERIFIED"
+}
+```
+
+## call-5e94eb901a47661b
+
+```json
+{
+  "id": "call-5e94eb901a47661b",
+  "source": {
+    "file": "client/src/components/studio/FlowStateCollaboration.tsx",
+    "line": 292
+  },
+  "method": "POST",
+  "path": "/api/collaboration/rooms/:param/close",
+  "topologyStatus": "matched",
+  "methodConfidence": "detected",
+  "backendRouteIds": [
+    "api-cf34bc88e83a5de4"
+  ],
+  "behavioralAcceptance": "UNVERIFIED"
+}
+```
+
 ## call-4a44b28d6625c47e
 
 ```json
@@ -8561,7 +8881,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-b7ceedf268aba920"
+    "api-92916bee6fa8bfb5"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -8581,7 +8901,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-9b9b3892b5d2fda3"
+    "api-83b7f019bcf0ba6e"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -8741,7 +9061,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-4a8e2dddbcab6f56"
+    "api-c9c1a475dd7c9828"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -8927,14 +9247,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-e30627f2bdbac2be
+## call-e052792f1db68320
 
 ```json
 {
-  "id": "call-e30627f2bdbac2be",
+  "id": "call-e052792f1db68320",
   "source": {
     "file": "client/src/components/studio/StudioOneDAW.tsx",
-    "line": 1240
+    "line": 1243
   },
   "method": "PATCH",
   "path": "/api/studio/tracks/:param",
@@ -8947,14 +9267,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-e7027783b38c02d3
+## call-fc473f8521291a26
 
 ```json
 {
-  "id": "call-e7027783b38c02d3",
+  "id": "call-fc473f8521291a26",
   "source": {
     "file": "client/src/components/studio/StudioOneDAW.tsx",
-    "line": 1270
+    "line": 1273
   },
   "method": "DELETE",
   "path": "/api/studio/tracks/:param",
@@ -8967,14 +9287,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-ee53b6191fd3c86b
+## call-53efc5b3db45d2dd
 
 ```json
 {
-  "id": "call-ee53b6191fd3c86b",
+  "id": "call-53efc5b3db45d2dd",
   "source": {
     "file": "client/src/components/studio/StudioOneDAW.tsx",
-    "line": 1345
+    "line": 1348
   },
   "method": "POST",
   "path": "/api/studio/ai-mix/:param",
@@ -8987,14 +9307,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-4b36cbc60913dab9
+## call-7316bfcc6d500a8c
 
 ```json
 {
-  "id": "call-4b36cbc60913dab9",
+  "id": "call-7316bfcc6d500a8c",
   "source": {
     "file": "client/src/components/studio/StudioOneDAW.tsx",
-    "line": 1370
+    "line": 1373
   },
   "method": "POST",
   "path": "/api/studio/ai-master/:param",
@@ -9007,14 +9327,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-ae883b1952652e86
+## call-4d4d379a342f2caa
 
 ```json
 {
-  "id": "call-ae883b1952652e86",
+  "id": "call-4d4d379a342f2caa",
   "source": {
     "file": "client/src/components/studio/StudioOneDAW.tsx",
-    "line": 1579
+    "line": 1594
   },
   "method": "POST",
   "path": "/api/studio/clips/:param/analyze",
@@ -9027,34 +9347,34 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-ef280307f88e5c52
+## call-8bcc6cabfc19830c
 
 ```json
 {
-  "id": "call-ef280307f88e5c52",
+  "id": "call-8bcc6cabfc19830c",
   "source": {
     "file": "client/src/components/studio/StudioOneDAW.tsx",
-    "line": 1669
+    "line": 1684
   },
   "method": "POST",
   "path": "/api/studio/generation/pattern/chords",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-1d55d20da767d738"
+    "api-aa844156587cea02"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-92fc3b7fd9208cc2
+## call-eeee12d630c29654
 
 ```json
 {
-  "id": "call-92fc3b7fd9208cc2",
+  "id": "call-eeee12d630c29654",
   "source": {
     "file": "client/src/components/studio/StudioOneDAW.tsx",
-    "line": 5467
+    "line": 5482
   },
   "method": "GET",
   "path": "/api/studio/projects/:param/mix-snapshots",
@@ -9067,14 +9387,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-376cceecf2e39c4f
+## call-0c4b21fbbbb5b470
 
 ```json
 {
-  "id": "call-376cceecf2e39c4f",
+  "id": "call-0c4b21fbbbb5b470",
   "source": {
     "file": "client/src/components/studio/StudioOneDAW.tsx",
-    "line": 5480
+    "line": 5495
   },
   "method": "POST",
   "path": "/api/studio/projects/:param/mix-snapshots",
@@ -9087,14 +9407,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-c3edd208f859801f
+## call-bdcc5d9c670108bc
 
 ```json
 {
-  "id": "call-c3edd208f859801f",
+  "id": "call-bdcc5d9c670108bc",
   "source": {
     "file": "client/src/components/studio/StudioOneDAW.tsx",
-    "line": 5496
+    "line": 5511
   },
   "method": "POST",
   "path": "/api/studio/projects/:param/mix-snapshots/:param/recall",
@@ -9107,14 +9427,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-ed0e1fa33dce60d8
+## call-e1d46d8e4a28f967
 
 ```json
 {
-  "id": "call-ed0e1fa33dce60d8",
+  "id": "call-e1d46d8e4a28f967",
   "source": {
     "file": "client/src/components/studio/StudioOneDAW.tsx",
-    "line": 5510
+    "line": 5525
   },
   "method": "DELETE",
   "path": "/api/studio/projects/:param/mix-snapshots/:param",
@@ -9141,7 +9461,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-581851d3caeb0a1d"
+    "api-0ea2c775e5c347d1"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -9161,7 +9481,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-7c1fcbbc71434864"
+    "api-e82af50de58310dc"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -9261,7 +9581,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-21b7c952de5e2462"
+    "api-855f2ebaf3c061c8"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -9281,7 +9601,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-313e298a8e401d7c"
+    "api-58838f404115b313"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -9301,20 +9621,20 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-23b22e2821d92fa4"
+    "api-286875c928d91a20"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-e6be91cb21f1c2b3
+## call-361e07ea9a12e166
 
 ```json
 {
-  "id": "call-e6be91cb21f1c2b3",
+  "id": "call-361e07ea9a12e166",
   "source": {
     "file": "client/src/components/studio/UltimateDAW.tsx",
-    "line": 531
+    "line": 547
   },
   "method": "POST",
   "path": "/api/studio/record/upload",
@@ -9487,121 +9807,101 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-72640041a1d6e7ff
+## call-c5289f26a3e18212
 
 ```json
 {
-  "id": "call-72640041a1d6e7ff",
+  "id": "call-c5289f26a3e18212",
   "source": {
     "file": "client/src/hooks/use-advertisement.ts",
-    "line": 67
-  },
-  "method": "GET",
-  "path": "/api/advertising/campaigns",
-  "topologyStatus": "matched",
-  "methodConfidence": "detected",
-  "backendRouteIds": [
-    "api-8cd3de9d6c5686c6"
-  ],
-  "behavioralAcceptance": "UNVERIFIED"
-}
-```
-
-## call-f4290ce90e99b37b
-
-```json
-{
-  "id": "call-f4290ce90e99b37b",
-  "source": {
-    "file": "client/src/hooks/use-advertisement.ts",
-    "line": 76
+    "line": 72
   },
   "method": "GET",
   "path": "/api/advertising/ai-insights",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-c6e0d8d430f08185"
+    "api-9333a691a8a55688"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-cec673f82518f894
+## call-7824a5a7e5c71553
 
 ```json
 {
-  "id": "call-cec673f82518f894",
+  "id": "call-7824a5a7e5c71553",
   "source": {
     "file": "client/src/hooks/use-advertisement.ts",
-    "line": 86
+    "line": 82
   },
   "method": "POST",
   "path": "/api/advertising/campaigns",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-fb57219874e576b1"
+    "api-95caea5ee28d4c80"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-47115f6a8e4941bb
+## call-e476c519c2434c51
 
 ```json
 {
-  "id": "call-47115f6a8e4941bb",
+  "id": "call-e476c519c2434c51",
   "source": {
     "file": "client/src/hooks/use-advertisement.ts",
-    "line": 121
+    "line": 117
   },
   "method": "PATCH",
   "path": "/api/advertising/campaigns/:param",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-999ce93dd4f9d0e9"
+    "api-ba34db7b7d5d0289"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-573ecc87b5f226e0
+## call-d88c174058cabf6c
 
 ```json
 {
-  "id": "call-573ecc87b5f226e0",
+  "id": "call-d88c174058cabf6c",
   "source": {
     "file": "client/src/hooks/use-advertisement.ts",
-    "line": 149
+    "line": 145
   },
   "method": "DELETE",
   "path": "/api/advertising/campaigns/:param",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-fe9ae28250f8bc32"
+    "api-15f83b48c6abacff"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-969809fe1e4a4c19
+## call-99ae432943ee5669
 
 ```json
 {
-  "id": "call-969809fe1e4a4c19",
+  "id": "call-99ae432943ee5669",
   "source": {
     "file": "client/src/hooks/use-advertisement.ts",
-    "line": 216
+    "line": 206
   },
   "method": "POST",
   "path": "/api/advertising/optimize-campaign",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-02f77fab9158d574"
+    "api-a12bfe5737e947a4"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -9701,7 +10001,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "assumed",
   "backendRouteIds": [
-    "api-52939c8806f4f512"
+    "api-77c5538a7fc2f92b"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -9781,7 +10081,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "assumed",
   "backendRouteIds": [
-    "api-7f174c69ff83279c"
+    "api-97f7380db4388340"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -9881,7 +10181,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-4effef9dd73c30ad"
+    "api-3cf7df39c4a33df7"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -9901,7 +10201,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-7cfd8ae647854784"
+    "api-c177d364251a7e77"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -9921,8 +10221,8 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-2fcdf83c64884073",
-    "api-b5765bd71835678e"
+    "api-9c864096491835a9",
+    "api-b1d728cbc3f752a1"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -9942,7 +10242,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-de80b1b08e4c4deb"
+    "api-38159a5da3ad34c0"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -10362,20 +10662,20 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-86e7b60426904482"
+    "api-93a78a3f224d8d45"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-99e51e722e830cc0
+## call-dd31688a99ba377d
 
 ```json
 {
-  "id": "call-99e51e722e830cc0",
+  "id": "call-dd31688a99ba377d",
   "source": {
     "file": "client/src/lib/prefetch.ts",
-    "line": 213
+    "line": 207
   },
   "method": "GET",
   "path": "/api/bootstrap?account-check=:param",
@@ -11248,74 +11548,74 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-21102686bda39f31
+## call-2f6fc8d5353b831b
 
 ```json
 {
-  "id": "call-21102686bda39f31",
+  "id": "call-2f6fc8d5353b831b",
   "source": {
     "file": "client/src/pages/Admin.tsx",
-    "line": 276
+    "line": 286
   },
   "method": "GET",
   "path": "/api/dns/resolver/status",
   "topologyStatus": "matched",
   "methodConfidence": "assumed",
   "backendRouteIds": [
-    "api-13f796bf45b5d9a3"
+    "api-015ddf08d52dea66"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-fb7293b9a7efc1e9
+## call-20ce212ad6bfcc1a
 
 ```json
 {
-  "id": "call-fb7293b9a7efc1e9",
+  "id": "call-20ce212ad6bfcc1a",
   "source": {
     "file": "client/src/pages/Admin.tsx",
-    "line": 292
+    "line": 302
   },
   "method": "GET",
   "path": "/api/admin/moderation/reports",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-974dbef6f30fd619"
+    "api-2aeb3686860eff6c"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-a302baf96a01ab14
+## call-acddbcac0edf270d
 
 ```json
 {
-  "id": "call-a302baf96a01ab14",
+  "id": "call-acddbcac0edf270d",
   "source": {
     "file": "client/src/pages/Admin.tsx",
-    "line": 297
+    "line": 307
   },
   "method": "GET",
   "path": "/api/admin/settings",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-e89c5a7b0cb9c463"
+    "api-16f88e33d4edf096"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-9b652970c78586c7
+## call-a721fd8f3fd2b276
 
 ```json
 {
-  "id": "call-9b652970c78586c7",
+  "id": "call-a721fd8f3fd2b276",
   "source": {
     "file": "client/src/pages/Admin.tsx",
-    "line": 325
+    "line": 335
   },
   "method": "GET",
   "path": "/api/admin/payment-bypass/status",
@@ -11328,114 +11628,114 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-b9fed3f527766f37
+## call-51cebd72eed89bb8
 
 ```json
 {
-  "id": "call-b9fed3f527766f37",
+  "id": "call-51cebd72eed89bb8",
   "source": {
     "file": "client/src/pages/Admin.tsx",
-    "line": 342
+    "line": 352
   },
   "method": "PUT",
   "path": "/api/admin/users/:param",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-62c22993a5ed09ea"
+    "api-5f806358809c90f1"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-37908c4a4e0f65ec
+## call-4a511ba47dcfe183
 
 ```json
 {
-  "id": "call-37908c4a4e0f65ec",
+  "id": "call-4a511ba47dcfe183",
   "source": {
     "file": "client/src/pages/Admin.tsx",
-    "line": 377
+    "line": 387
   },
   "method": "POST",
   "path": "/api/admin/users/:param/suspend",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-ed42a601024709a5"
+    "api-2cf2a5ef413a4b4a"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-abbda5f5cbeda33b
+## call-9ff216387487ab94
 
 ```json
 {
-  "id": "call-abbda5f5cbeda33b",
+  "id": "call-9ff216387487ab94",
   "source": {
     "file": "client/src/pages/Admin.tsx",
-    "line": 395
+    "line": 405
   },
   "method": "POST",
   "path": "/api/admin/users/:param/reactivate",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-17ff562e0d0a68cf"
+    "api-42506dbdbdb8235c"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-cb27a909bd0db2fb
+## call-5a3a14a6222dbbf5
 
 ```json
 {
-  "id": "call-cb27a909bd0db2fb",
+  "id": "call-5a3a14a6222dbbf5",
   "source": {
     "file": "client/src/pages/Admin.tsx",
-    "line": 410
+    "line": 420
   },
   "method": "DELETE",
   "path": "/api/admin/users/:param",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-d8c47bfe477893b1"
+    "api-ee352b65a940916e"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-4282924f29a3e53b
+## call-422d70ca97a8edbd
 
 ```json
 {
-  "id": "call-4282924f29a3e53b",
+  "id": "call-422d70ca97a8edbd",
   "source": {
     "file": "client/src/pages/Admin.tsx",
-    "line": 436
+    "line": 446
   },
   "method": "POST",
   "path": "/api/admin/moderation/reports/:param/review",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-48a9639e4800e95f"
+    "api-21ced6a846e261ea"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-3f3c80d284743e4d
+## call-2498a41dec914c1a
 
 ```json
 {
-  "id": "call-3f3c80d284743e4d",
+  "id": "call-2498a41dec914c1a",
   "source": {
     "file": "client/src/pages/Admin.tsx",
-    "line": 458
+    "line": 468
   },
   "method": "POST",
   "path": "/api/kill-switch/kill-all",
@@ -11448,14 +11748,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-9a6e5248eeb5b35a
+## call-1ceae8b9bfe338ea
 
 ```json
 {
-  "id": "call-9a6e5248eeb5b35a",
+  "id": "call-1ceae8b9bfe338ea",
   "source": {
     "file": "client/src/pages/Admin.tsx",
-    "line": 477
+    "line": 487
   },
   "method": "POST",
   "path": "/api/kill-switch/resume-all",
@@ -11468,14 +11768,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-bf48bd2c583b7da5
+## call-110985a24b42203b
 
 ```json
 {
-  "id": "call-bf48bd2c583b7da5",
+  "id": "call-110985a24b42203b",
   "source": {
     "file": "client/src/pages/Admin.tsx",
-    "line": 501
+    "line": 511
   },
   "method": "POST",
   "path": "/api/admin/payment-bypass/activate",
@@ -11488,14 +11788,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-a9aefdc6b46ef6eb
+## call-e11f4da258061ffb
 
 ```json
 {
-  "id": "call-a9aefdc6b46ef6eb",
+  "id": "call-e11f4da258061ffb",
   "source": {
     "file": "client/src/pages/Admin.tsx",
-    "line": 530
+    "line": 540
   },
   "method": "POST",
   "path": "/api/admin/payment-bypass/deactivate",
@@ -11508,14 +11808,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-b1ba1558ada72a6f
+## call-0750aeb238dddde8
 
 ```json
 {
-  "id": "call-b1ba1558ada72a6f",
+  "id": "call-0750aeb238dddde8",
   "source": {
     "file": "client/src/pages/Admin.tsx",
-    "line": 558
+    "line": 568
   },
   "method": "POST",
   "path": "/api/admin/payment-bypass/extend",
@@ -11528,162 +11828,163 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-41952d427fbae87c
+## call-fb72773661e8819d
 
 ```json
 {
-  "id": "call-41952d427fbae87c",
+  "id": "call-fb72773661e8819d",
   "source": {
     "file": "client/src/pages/Admin.tsx",
-    "line": 584
+    "line": 594
   },
   "method": "GET",
   "path": "/api/admin/users/export",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-239485f3824cf97d",
-    "api-ebe415f61e698d14"
+    "api-252638d0cc3a3092",
+    "api-d3af72f1b92d1bda"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-f76177aa96e6d43a
+## call-3bcd23c28eccd2f1
 
 ```json
 {
-  "id": "call-f76177aa96e6d43a",
+  "id": "call-3bcd23c28eccd2f1",
   "source": {
     "file": "client/src/pages/Admin.tsx",
-    "line": 608
+    "line": 618
   },
   "method": "PUT",
   "path": "/api/admin/settings",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
+    "api-6b88cb2e1f8cf011",
     "api-a82be891cc5457ce"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-b44341792e045737
+## call-1020a0464359b745
 
 ```json
 {
-  "id": "call-b44341792e045737",
+  "id": "call-1020a0464359b745",
   "source": {
     "file": "client/src/pages/Admin.tsx",
-    "line": 2238
+    "line": 2304
   },
   "method": "GET",
   "path": "/api/admin/financial-config/royalty-rates",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-d3fd3416cc4351dd"
+    "api-121a26761f33ad91"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-715e4b1d3698dc52
+## call-4705016dac978463
 
 ```json
 {
-  "id": "call-715e4b1d3698dc52",
+  "id": "call-4705016dac978463",
   "source": {
     "file": "client/src/pages/Admin.tsx",
-    "line": 2243
+    "line": 2309
   },
   "method": "GET",
   "path": "/api/admin/financial-config/tax-treaties",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-ffd22ec1adb9a8cd"
+    "api-d5345fb0d5408298"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-de4f42885e614347
+## call-f2c679b7fd165178
 
 ```json
 {
-  "id": "call-de4f42885e614347",
+  "id": "call-f2c679b7fd165178",
   "source": {
     "file": "client/src/pages/Admin.tsx",
-    "line": 2248
+    "line": 2314
   },
   "method": "GET",
   "path": "/api/admin/financial-config/label-settings",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-a0c18cc75c255f0d"
+    "api-d277b447e61f9432"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-542d62c844a2a230
+## call-2f85692aebe5cb0e
 
 ```json
 {
-  "id": "call-542d62c844a2a230",
+  "id": "call-2f85692aebe5cb0e",
   "source": {
     "file": "client/src/pages/Admin.tsx",
-    "line": 2263
+    "line": 2329
   },
   "method": "PATCH",
   "path": "/api/admin/financial-config/royalty-rates/:param",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-ced968fe5ce9ce51"
+    "api-2b4407e7136acab5"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-21e35a503a51fe4a
+## call-4cd7f2ee7c49e130
 
 ```json
 {
-  "id": "call-21e35a503a51fe4a",
+  "id": "call-4cd7f2ee7c49e130",
   "source": {
     "file": "client/src/pages/Admin.tsx",
-    "line": 2288
+    "line": 2354
   },
   "method": "PATCH",
   "path": "/api/admin/financial-config/tax-treaties/:param",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-691fc6f3d7851666"
+    "api-e3fed3601959067d"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-fbfd7c93ad0d1036
+## call-4ac0ca4104df69ba
 
 ```json
 {
-  "id": "call-fbfd7c93ad0d1036",
+  "id": "call-4ac0ca4104df69ba",
   "source": {
     "file": "client/src/pages/Admin.tsx",
-    "line": 2305
+    "line": 2371
   },
   "method": "PATCH",
   "path": "/api/admin/financial-config/label-settings/:param",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-515d6fff0b4720e1"
+    "api-2ce7235238d364e3"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -11823,7 +12124,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-566d7c931b62b13a"
+    "api-c175699729c93eba"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -11843,7 +12144,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-ae01d4cea711679f"
+    "api-52e152a031c2a613"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -11903,7 +12204,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-521c15f7af87199e"
+    "api-1b9c9c709ae206cf"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -11923,7 +12224,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-d41896973778120c"
+    "api-18725cb2a6b827e9"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -12009,74 +12310,74 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-563449c57b109b1c
+## call-e8eddc4e8367ffb3
 
 ```json
 {
-  "id": "call-563449c57b109b1c",
+  "id": "call-e8eddc4e8367ffb3",
   "source": {
     "file": "client/src/pages/AdminDashboard.tsx",
-    "line": 255
+    "line": 270
   },
   "method": "GET",
   "path": "/api/admin/users?:param",
   "topologyStatus": "matched",
   "methodConfidence": "assumed",
   "backendRouteIds": [
-    "api-913f06bf6357373a"
+    "api-ed69565269f3d42f"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-dda8038789792bca
+## call-36d7e0e7122baa49
 
 ```json
 {
-  "id": "call-dda8038789792bca",
+  "id": "call-36d7e0e7122baa49",
   "source": {
     "file": "client/src/pages/AdminDashboard.tsx",
-    "line": 1665
+    "line": 1691
   },
   "method": "POST",
   "path": "/api/admin/tokens",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-115a08925b8c9f99"
+    "api-0d260361c01ab36e"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-0d9ecd0578227698
+## call-57d390d0c4a4b473
 
 ```json
 {
-  "id": "call-0d9ecd0578227698",
+  "id": "call-57d390d0c4a4b473",
   "source": {
     "file": "client/src/pages/AdminDashboard.tsx",
-    "line": 1706
+    "line": 1732
   },
   "method": "POST",
   "path": "/api/admin/tokens/revoke",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-b9b75284160baba4"
+    "api-77b11c0c43acc38d"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-9da3ee939b7c6b32
+## call-cfc9d8a58f25a857
 
 ```json
 {
-  "id": "call-9da3ee939b7c6b32",
+  "id": "call-cfc9d8a58f25a857",
   "source": {
     "file": "client/src/pages/AdminDashboard.tsx",
-    "line": 1808
+    "line": 1834
   },
   "method": "GET",
   "path": "/api/admin/webhooks/dead-letter",
@@ -12089,14 +12390,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-a36d071ec2b554c4
+## call-0942a788a7f4d038
 
 ```json
 {
-  "id": "call-a36d071ec2b554c4",
+  "id": "call-0942a788a7f4d038",
   "source": {
     "file": "client/src/pages/AdminDashboard.tsx",
-    "line": 1814
+    "line": 1840
   },
   "method": "POST",
   "path": "/api/admin/webhooks/:param/retry",
@@ -12109,14 +12410,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-85246a2fdf449c63
+## call-27becfb8d80a9d37
 
 ```json
 {
-  "id": "call-85246a2fdf449c63",
+  "id": "call-27becfb8d80a9d37",
   "source": {
     "file": "client/src/pages/AdminDashboard.tsx",
-    "line": 1950
+    "line": 1976
   },
   "method": "GET",
   "path": "/api/logs/query",
@@ -12129,14 +12430,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-337e42f870c8fe31
+## call-fc4da0633f7ee82f
 
 ```json
 {
-  "id": "call-337e42f870c8fe31",
+  "id": "call-fc4da0633f7ee82f",
   "source": {
     "file": "client/src/pages/AdminDashboard.tsx",
-    "line": 2124
+    "line": 2150
   },
   "method": "POST",
   "path": "/api/admin/beat-money-loop/:param",
@@ -12151,154 +12452,154 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-606db48d81718afe
+## call-2fe5fc119bd90bb3
 
 ```json
 {
-  "id": "call-606db48d81718afe",
+  "id": "call-2fe5fc119bd90bb3",
   "source": {
     "file": "client/src/pages/Advertisement.tsx",
-    "line": 242
+    "line": 240
   },
   "method": "GET",
   "path": "/api/social/promotable-content?type=:param",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-7f26e07d40824258"
+    "api-aab0c3ecf6600a14"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-e9f272be94cd9d1e
+## call-147ea34993c8f8b8
 
 ```json
 {
-  "id": "call-e9f272be94cd9d1e",
+  "id": "call-147ea34993c8f8b8",
   "source": {
     "file": "client/src/pages/Advertisement.tsx",
-    "line": 250
+    "line": 248
   },
   "method": "POST",
   "path": "/api/advertising/generate-campaign",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-e119ae03bfe62c61"
+    "api-324eab2a65b3fc48"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-c50bfdda627a1d1f
+## call-756e23717d231a0d
 
 ```json
 {
-  "id": "call-c50bfdda627a1d1f",
+  "id": "call-756e23717d231a0d",
   "source": {
     "file": "client/src/pages/Advertisement.tsx",
-    "line": 496
+    "line": 494
   },
   "method": "GET",
   "path": "/api/advertising/audience-segments",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-534f9dfe23186c02"
+    "api-c6ad4f822cec493b"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-b3544e1c84922597
+## call-8f6ff3fe81024dde
 
 ```json
 {
-  "id": "call-b3544e1c84922597",
+  "id": "call-8f6ff3fe81024dde",
   "source": {
     "file": "client/src/pages/Advertisement.tsx",
-    "line": 502
+    "line": 500
   },
   "method": "GET",
   "path": "/api/advertising/creative-fatigue",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-1c16db58eca2b663"
+    "api-0eefe6871ab1ee88"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-1db95b6aa31dac0a
+## call-b91ecbf93cc40cfe
 
 ```json
 {
-  "id": "call-1db95b6aa31dac0a",
+  "id": "call-b91ecbf93cc40cfe",
   "source": {
     "file": "client/src/pages/Advertisement.tsx",
-    "line": 508
+    "line": 506
   },
   "method": "GET",
   "path": "/api/advertising/lookalike-audiences",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-6090d88ef1cf42cc"
+    "api-af51abc5be3e7b14"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-7c2a2795bf3936aa
+## call-302da1f03edddee2
 
 ```json
 {
-  "id": "call-7c2a2795bf3936aa",
+  "id": "call-302da1f03edddee2",
   "source": {
     "file": "client/src/pages/Advertisement.tsx",
-    "line": 512
+    "line": 510
   },
   "method": "GET",
   "path": "/api/advertising/forecasts",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-f7d73a6a81df03e3"
+    "api-e9369f0e6bf59045"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-c882f10a15b42151
+## call-792f5b9c9788abb1
 
 ```json
 {
-  "id": "call-c882f10a15b42151",
+  "id": "call-792f5b9c9788abb1",
   "source": {
     "file": "client/src/pages/Advertisement.tsx",
-    "line": 518
+    "line": 516
   },
   "method": "GET",
   "path": "/api/advertising/competitor-insights",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-b0f9ec1bc807b92b"
+    "api-c7e326bb194f87e0"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-6b7ce6bdbb921859
+## call-d15b39a72f9b69e8
 
 ```json
 {
-  "id": "call-6b7ce6bdbb921859",
+  "id": "call-d15b39a72f9b69e8",
   "source": {
     "file": "client/src/pages/Advertisement.tsx",
-    "line": 530
+    "line": 528
   },
   "method": "GET",
   "path": "/api/organic/metrics",
@@ -12311,14 +12612,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-941262a3abd69e21
+## call-771379bad4175cc5
 
 ```json
 {
-  "id": "call-941262a3abd69e21",
+  "id": "call-771379bad4175cc5",
   "source": {
     "file": "client/src/pages/Advertisement.tsx",
-    "line": 542
+    "line": 540
   },
   "method": "GET",
   "path": "/api/organic/recommendations",
@@ -12331,214 +12632,214 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-b8417415f6215bdb
+## call-cd72ec6064cab17d
 
 ```json
 {
-  "id": "call-b8417415f6215bdb",
+  "id": "call-cd72ec6064cab17d",
   "source": {
     "file": "client/src/pages/Advertisement.tsx",
-    "line": 662
+    "line": 658
   },
   "method": "GET",
   "path": "/api/social/platform-status",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-93bca32fd9556bfa"
+    "api-5ff6dafd5b4fc54c"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-42809c8bf1907b70
+## call-8cf451915327af6b
 
 ```json
 {
-  "id": "call-42809c8bf1907b70",
+  "id": "call-8cf451915327af6b",
   "source": {
     "file": "client/src/pages/Advertisement.tsx",
-    "line": 673
+    "line": 669
   },
   "method": "POST",
   "path": "/api/advertising/upload-image",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-4e3408d19f53d184"
+    "api-7e92327ab978fa3a"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-5bcd6c8172c668f7
+## call-e64397ba6b969e02
 
 ```json
 {
-  "id": "call-5bcd6c8172c668f7",
+  "id": "call-e64397ba6b969e02",
   "source": {
     "file": "client/src/pages/Advertisement.tsx",
-    "line": 720
+    "line": 716
   },
   "method": "POST",
   "path": "/api/advertising/lookalike-audiences",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-7c39965c875a4391"
+    "api-cb2f663275e8a017"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-64592923a32703c1
+## call-d72274c6c656db4b
 
 ```json
 {
-  "id": "call-64592923a32703c1",
+  "id": "call-d72274c6c656db4b",
   "source": {
     "file": "client/src/pages/Advertisement.tsx",
-    "line": 757
+    "line": 753
   },
   "method": "PATCH",
   "path": "/api/advertising/lookalike-audiences/:param",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-dbbfd0eb728684ac"
+    "api-79e192a052597166"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-ff436027c45084ff
+## call-8d54a57571f3a90b
 
 ```json
 {
-  "id": "call-ff436027c45084ff",
+  "id": "call-8d54a57571f3a90b",
   "source": {
     "file": "client/src/pages/Advertisement.tsx",
-    "line": 791
+    "line": 787
   },
   "method": "PATCH",
   "path": "/api/advertising/creatives/:param",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-28af1c8cd7f60541"
+    "api-2dd71cbc1c722c0d"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-86f50e609fe24e93
+## call-7adcea7030ade744
 
 ```json
 {
-  "id": "call-86f50e609fe24e93",
+  "id": "call-7adcea7030ade744",
   "source": {
     "file": "client/src/pages/Advertisement.tsx",
-    "line": 865
+    "line": 861
   },
   "method": "POST",
   "path": "/api/advertising/campaigns/:param/activate",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-34a07713411b4651"
+    "api-ccbf11025a31b2b3"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-ac9b51b6ea3c1154
+## call-1734a2b9efaaa1d5
 
 ```json
 {
-  "id": "call-ac9b51b6ea3c1154",
+  "id": "call-1734a2b9efaaa1d5",
   "source": {
     "file": "client/src/pages/Advertisement.tsx",
-    "line": 1033
+    "line": 1022
   },
   "method": "POST",
   "path": "/api/advertising/creatives",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-bd63c1be3559ab48"
+    "api-83a3697739a3db26"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-e703c1eec8b4c2c2
+## call-87f1a24d3b860d52
 
 ```json
 {
-  "id": "call-e703c1eec8b4c2c2",
+  "id": "call-87f1a24d3b860d52",
   "source": {
     "file": "client/src/pages/Analytics.tsx",
-    "line": 1609
+    "line": 1610
   },
   "method": "GET",
   "path": "/api/analytics/dashboard/:param",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-b84dc6c01c24c502"
+    "api-851ce7ee527a731f"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-5d851afe55982793
+## call-d9e602128894d94a
 
 ```json
 {
-  "id": "call-5d851afe55982793",
+  "id": "call-d9e602128894d94a",
   "source": {
     "file": "client/src/pages/Analytics.tsx",
-    "line": 1704
+    "line": 1705
   },
   "method": "GET",
   "path": "/api/analytics/anomalies?:param",
   "topologyStatus": "matched",
   "methodConfidence": "assumed",
   "backendRouteIds": [
-    "api-acc36cbd8c69f0ba"
+    "api-3d0ddbfae5779a60"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-5dabaf20614964e0
+## call-e68ce38825171491
 
 ```json
 {
-  "id": "call-5dabaf20614964e0",
+  "id": "call-e68ce38825171491",
   "source": {
     "file": "client/src/pages/Analytics.tsx",
-    "line": 1720
+    "line": 1721
   },
   "method": "POST",
   "path": "/api/analytics/anomalies/:param/acknowledge",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-61312143d6acec65"
+    "api-a8e0147c0f65ddda"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-9c94795a704199b0
+## call-ed502426f603a52d
 
 ```json
 {
-  "id": "call-9c94795a704199b0",
+  "id": "call-ed502426f603a52d",
   "source": {
     "file": "client/src/pages/Analytics.tsx",
-    "line": 1754
+    "line": 1755
   },
   "method": "GET",
   "path": "/api/analytics-alerts/trigger-cities",
@@ -12551,14 +12852,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-e176954358ad215c
+## call-96a75bc65f836fcd
 
 ```json
 {
-  "id": "call-e176954358ad215c",
+  "id": "call-96a75bc65f836fcd",
   "source": {
     "file": "client/src/pages/Analytics.tsx",
-    "line": 1764
+    "line": 1765
   },
   "method": "GET",
   "path": "/api/analytics-alerts/alerts",
@@ -12571,14 +12872,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-d2222295a73de017
+## call-f6c3348b3dd812b2
 
 ```json
 {
-  "id": "call-d2222295a73de017",
+  "id": "call-f6c3348b3dd812b2",
   "source": {
     "file": "client/src/pages/Analytics.tsx",
-    "line": 1770
+    "line": 1771
   },
   "method": "GET",
   "path": "/api/analytics-alerts/alerts/summary",
@@ -12591,14 +12892,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-f2699df4ec5f9d6a
+## call-725fdf102a80fc7d
 
 ```json
 {
-  "id": "call-f2699df4ec5f9d6a",
+  "id": "call-725fdf102a80fc7d",
   "source": {
     "file": "client/src/pages/Analytics.tsx",
-    "line": 1779
+    "line": 1780
   },
   "method": "POST",
   "path": "/api/analytics-alerts/alerts/:param/dismiss",
@@ -12611,14 +12912,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-a6b5974b0a5c0647
+## call-0ede365036963474
 
 ```json
 {
-  "id": "call-a6b5974b0a5c0647",
+  "id": "call-0ede365036963474",
   "source": {
     "file": "client/src/pages/Analytics.tsx",
-    "line": 1797
+    "line": 1798
   },
   "method": "POST",
   "path": "/api/analytics-alerts/playlist-changes/track",
@@ -12631,21 +12932,21 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-cdc35e444a70e220
+## call-6e708ec1b0fc1868
 
 ```json
 {
-  "id": "call-cdc35e444a70e220",
+  "id": "call-6e708ec1b0fc1868",
   "source": {
     "file": "client/src/pages/Analytics.tsx",
-    "line": 1822
+    "line": 1823
   },
   "method": "POST",
   "path": "/api/analytics/export",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-380cc679f8b1e403"
+    "api-edfab9b52c8b79e3"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -12751,14 +13052,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-a458d03ff5a9a491
+## call-68b07b4ddc797db5
 
 ```json
 {
-  "id": "call-a458d03ff5a9a491",
+  "id": "call-68b07b4ddc797db5",
   "source": {
     "file": "client/src/pages/Collaborations.tsx",
-    "line": 205
+    "line": 208
   },
   "method": "GET",
   "path": "/api/collaborations/suggestions",
@@ -13008,41 +13309,41 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-007d6a5638a2072e
+## call-951c6c636b2eae5e
 
 ```json
 {
-  "id": "call-007d6a5638a2072e",
+  "id": "call-951c6c636b2eae5e",
   "source": {
     "file": "client/src/pages/Dashboard.tsx",
-    "line": 338
+    "line": 339
   },
   "method": "GET",
   "path": "/api/social/posts",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-eb95477a188149c6"
+    "api-fcdd687587ce4b7a"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-ab8530d5f33740ad
+## call-1d5072ed9f6cac2d
 
 ```json
 {
-  "id": "call-ab8530d5f33740ad",
+  "id": "call-1d5072ed9f6cac2d",
   "source": {
     "file": "client/src/pages/Dashboard.tsx",
-    "line": 360
+    "line": 361
   },
   "method": "POST",
   "path": "/api/ai/optimize-content",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-86aac75ea32df962"
+    "api-dba67f94cd31227c"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -13082,7 +13383,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-fb5ec1ec0f05c393"
+    "api-f5c825bcb82b19a6"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -13102,7 +13403,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-cf99a1e2c88f1aef"
+    "api-c2686b42d1fdca5c"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -13142,7 +13443,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-7c49245b13acd716"
+    "api-caecf2c0c71c5711"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -13392,544 +13693,382 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-3fa0a27574c8c299
+## call-cc833ee3c9449123
 
 ```json
 {
-  "id": "call-3fa0a27574c8c299",
+  "id": "call-cc833ee3c9449123",
   "source": {
     "file": "client/src/pages/Distribution.tsx",
-    "line": 1580
+    "line": 1592
   },
   "method": "GET",
   "path": "/api/distribution/hyperfollow",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-45511547250d8df8"
+    "api-ac6ecf0a2624cc41"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-9736b79b5dbe18ce
+## call-a2eedd9297b478c2
 
 ```json
 {
-  "id": "call-9736b79b5dbe18ce",
+  "id": "call-a2eedd9297b478c2",
   "source": {
     "file": "client/src/pages/Distribution.tsx",
-    "line": 1584
+    "line": 1596
   },
   "method": "GET",
   "path": "/api/distribution/analytics/growth",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-af2946ef355f3c88"
+    "api-7c579b3bd0964979"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-8ee93e97c3aff50d
+## call-b4962a36de690cf2
 
 ```json
 {
-  "id": "call-8ee93e97c3aff50d",
+  "id": "call-b4962a36de690cf2",
   "source": {
     "file": "client/src/pages/Distribution.tsx",
-    "line": 1589
+    "line": 1601
   },
   "method": "GET",
   "path": "/api/distribution/streaming-trends",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-4849a86040286430"
+    "api-bd41782904bd077a"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-25a1f596da44eccb
+## call-af8b6460154705c4
 
 ```json
 {
-  "id": "call-25a1f596da44eccb",
+  "id": "call-af8b6460154705c4",
   "source": {
     "file": "client/src/pages/Distribution.tsx",
-    "line": 1594
+    "line": 1606
   },
   "method": "GET",
   "path": "/api/distribution/geographic",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-aadf777d2cd4f346"
+    "api-72d405f3afd57c78"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-f4527fd63cab9d97
+## call-b3f0254504d6ca80
 
 ```json
 {
-  "id": "call-f4527fd63cab9d97",
+  "id": "call-b3f0254504d6ca80",
   "source": {
     "file": "client/src/pages/Distribution.tsx",
-    "line": 1599
+    "line": 1611
   },
   "method": "GET",
   "path": "/api/distribution/earnings/breakdown",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-fb812e9ca7dd28c3"
+    "api-754d228e8c6c6aa1"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-5083bfa2a54f40bb
+## call-e9adb054d28ab326
 
 ```json
 {
-  "id": "call-5083bfa2a54f40bb",
+  "id": "call-e9adb054d28ab326",
   "source": {
     "file": "client/src/pages/Distribution.tsx",
-    "line": 1604
+    "line": 1616
   },
   "method": "GET",
   "path": "/api/distribution/platform-earnings",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-2f050be62c8fed18"
+    "api-e322d63ebe56f007"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-4967129ed4322ffb
+## call-f0c44cb056b5f58d
 
 ```json
 {
-  "id": "call-4967129ed4322ffb",
+  "id": "call-f0c44cb056b5f58d",
   "source": {
     "file": "client/src/pages/Distribution.tsx",
-    "line": 1609
+    "line": 1621
   },
   "method": "GET",
   "path": "/api/distribution/payout-history",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-ce746ffc56545773"
+    "api-0407ccc9752ab51b"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-246934296e9b5220
+## call-e087700e5d714bbd
 
 ```json
 {
-  "id": "call-246934296e9b5220",
+  "id": "call-e087700e5d714bbd",
   "source": {
     "file": "client/src/pages/Distribution.tsx",
-    "line": 1628
+    "line": 1640
   },
   "method": "GET",
   "path": "/api/distribution/hyperfollow/analytics",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-84ca6bfcac485296",
-    "api-88d83effdd89215c"
+    "api-251e4909bb6d155d",
+    "api-7671044e8712a7d3"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-b2c5cb1acc189a3a
+## call-815abcab44e4cbcd
 
 ```json
 {
-  "id": "call-b2c5cb1acc189a3a",
+  "id": "call-815abcab44e4cbcd",
   "source": {
     "file": "client/src/pages/Distribution.tsx",
-    "line": 1652
+    "line": 1664
   },
   "method": "GET",
   "path": "/api/distribution/toolost/status",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-006795ca18a6cc70"
+    "api-606c4ea9d099bb25"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-c6745141333a078e
+## call-643c81d802c9329d
 
 ```json
 {
-  "id": "call-c6745141333a078e",
+  "id": "call-643c81d802c9329d",
   "source": {
     "file": "client/src/pages/Distribution.tsx",
-    "line": 1735
+    "line": 1747
   },
   "method": "POST",
   "path": "/api/distribution/upload",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-e46f67d75c6eaa56"
+    "api-68c435d013faca4d"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-b6568cec4783e63f
+## call-3bd430441c884462
 
 ```json
 {
-  "id": "call-b6568cec4783e63f",
+  "id": "call-3bd430441c884462",
   "source": {
     "file": "client/src/pages/Distribution.tsx",
-    "line": 1796
+    "line": 1808
   },
   "method": "PATCH",
   "path": "/api/distribution/releases/:param",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-2ff295cebc96c100"
+    "api-5b17950b711c2b29"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-a57229842750d34e
+## call-73b95d11bfdb498b
 
 ```json
 {
-  "id": "call-a57229842750d34e",
+  "id": "call-73b95d11bfdb498b",
   "source": {
     "file": "client/src/pages/Distribution.tsx",
-    "line": 1863
+    "line": 1875
   },
   "method": "POST",
   "path": "/api/distribution/codes/isrc",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-25149ef21b02498a"
+    "api-d7c9c74ec3bce2c7"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-cf5f0cb026c7df14
+## call-1181db3e11a74fa9
 
 ```json
 {
-  "id": "call-cf5f0cb026c7df14",
+  "id": "call-1181db3e11a74fa9",
   "source": {
     "file": "client/src/pages/Distribution.tsx",
-    "line": 1889
+    "line": 1901
   },
   "method": "POST",
   "path": "/api/distribution/codes/upc",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-b86c0012e79ad207"
+    "api-101513aa7491c7f3"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-05fd99c4ce3fe5e2
+## call-954df7315991b6d1
 
 ```json
 {
-  "id": "call-05fd99c4ce3fe5e2",
+  "id": "call-954df7315991b6d1",
   "source": {
     "file": "client/src/pages/Distribution.tsx",
-    "line": 1914
+    "line": 1926
   },
   "method": "POST",
   "path": "/api/distribution/platform/spotify",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-59cd2a157a8ee443"
+    "api-953f7d885a9bc9d4"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-f27836a0b99c09af
+## call-71d4d8e66baecf3f
 
 ```json
 {
-  "id": "call-f27836a0b99c09af",
+  "id": "call-71d4d8e66baecf3f",
   "source": {
     "file": "client/src/pages/Distribution.tsx",
-    "line": 1944
+    "line": 1956
   },
   "method": "POST",
   "path": "/api/distribution/platform/apple",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-38b9f8a88c2e207c"
+    "api-be972f4590d41ad4"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-0f50f1a57fb8dc92
+## call-a04d698468e4b210
 
 ```json
 {
-  "id": "call-0f50f1a57fb8dc92",
+  "id": "call-a04d698468e4b210",
   "source": {
     "file": "client/src/pages/Distribution.tsx",
-    "line": 1974
+    "line": 1986
   },
   "method": "POST",
   "path": "/api/distribution/platform/youtube",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-6843be35fe68bc4e"
+    "api-c2ea8f0c4cbac0d4"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-17e8fbbb05146ae3
+## call-7f6ef57e157096f4
 
 ```json
 {
-  "id": "call-17e8fbbb05146ae3",
+  "id": "call-7f6ef57e157096f4",
   "source": {
     "file": "client/src/pages/Distribution.tsx",
-    "line": 2081
+    "line": 2093
   },
   "method": "POST",
   "path": "/api/distribution/export-report",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-2b390bcd74ae9ffa"
+    "api-15cc14beeb169bbb"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-5603715718db089f
+## call-716e7c4df075b839
 
 ```json
 {
-  "id": "call-5603715718db089f",
+  "id": "call-716e7c4df075b839",
   "source": {
     "file": "client/src/pages/Distribution.tsx",
-    "line": 5653
-  },
-  "method": "GET",
-  "path": "/api/label-submissions",
-  "topologyStatus": "matched",
-  "methodConfidence": "detected",
-  "backendRouteIds": [
-    "api-d7ebde8db59ec831"
-  ],
-  "behavioralAcceptance": "UNVERIFIED"
-}
-```
-
-## call-2fc66bbc5ff95d55
-
-```json
-{
-  "id": "call-2fc66bbc5ff95d55",
-  "source": {
-    "file": "client/src/pages/Distribution.tsx",
-    "line": 5662
-  },
-  "method": "GET",
-  "path": "/api/label-submissions/stats",
-  "topologyStatus": "matched",
-  "methodConfidence": "detected",
-  "backendRouteIds": [
-    "api-064e95d65eb59bca",
-    "api-748f1ca33b7ddc4e"
-  ],
-  "behavioralAcceptance": "UNVERIFIED"
-}
-```
-
-## call-a2a9a87371c75d65
-
-```json
-{
-  "id": "call-a2a9a87371c75d65",
-  "source": {
-    "file": "client/src/pages/Distribution.tsx",
-    "line": 5667
+    "line": 2142
   },
   "method": "POST",
-  "path": "/api/label-submissions",
+  "path": "/api/distribution/releases/:param/ddex/preview",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-55b4915c29dc0bfc"
+    "api-78a87307b6b40d52"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-a15865dd63480adb
+## call-9e43798b1a0a646e
 
 ```json
 {
-  "id": "call-a15865dd63480adb",
+  "id": "call-9e43798b1a0a646e",
   "source": {
     "file": "client/src/pages/Distribution.tsx",
-    "line": 5693
-  },
-  "method": "PUT",
-  "path": "/api/label-submissions/:param",
-  "topologyStatus": "matched",
-  "methodConfidence": "detected",
-  "backendRouteIds": [
-    "api-120a99647807cd24"
-  ],
-  "behavioralAcceptance": "UNVERIFIED"
-}
-```
-
-## call-19d51479e281dd26
-
-```json
-{
-  "id": "call-19d51479e281dd26",
-  "source": {
-    "file": "client/src/pages/Distribution.tsx",
-    "line": 6101
+    "line": 2169
   },
   "method": "GET",
-  "path": "/api/sample-clearances",
+  "path": "/api/distribution/releases/:param/ddex/download",
   "topologyStatus": "matched",
-  "methodConfidence": "detected",
+  "methodConfidence": "assumed",
   "backendRouteIds": [
-    "api-6fdf522aa277cdc8"
-  ],
-  "behavioralAcceptance": "UNVERIFIED"
-}
-```
-
-## call-a083821fbf808a94
-
-```json
-{
-  "id": "call-a083821fbf808a94",
-  "source": {
-    "file": "client/src/pages/Distribution.tsx",
-    "line": 6110
-  },
-  "method": "GET",
-  "path": "/api/sample-clearances/stats",
-  "topologyStatus": "matched",
-  "methodConfidence": "detected",
-  "backendRouteIds": [
-    "api-46a46671f7fa742c",
-    "api-f8beb595add1d7c2"
-  ],
-  "behavioralAcceptance": "UNVERIFIED"
-}
-```
-
-## call-33d5868078526ee3
-
-```json
-{
-  "id": "call-33d5868078526ee3",
-  "source": {
-    "file": "client/src/pages/Distribution.tsx",
-    "line": 6115
-  },
-  "method": "POST",
-  "path": "/api/sample-clearances",
-  "topologyStatus": "matched",
-  "methodConfidence": "detected",
-  "backendRouteIds": [
-    "api-5dcebc904a529d93"
-  ],
-  "behavioralAcceptance": "UNVERIFIED"
-}
-```
-
-## call-be300d5b37bb6d90
-
-```json
-{
-  "id": "call-be300d5b37bb6d90",
-  "source": {
-    "file": "client/src/pages/Distribution.tsx",
-    "line": 6130
-  },
-  "method": "PUT",
-  "path": "/api/sample-clearances/:param",
-  "topologyStatus": "matched",
-  "methodConfidence": "detected",
-  "backendRouteIds": [
-    "api-6ae9746985ddf53a"
-  ],
-  "behavioralAcceptance": "UNVERIFIED"
-}
-```
-
-## call-69a69b6eb9f5a154
-
-```json
-{
-  "id": "call-69a69b6eb9f5a154",
-  "source": {
-    "file": "client/src/pages/Distribution.tsx",
-    "line": 6587
-  },
-  "method": "GET",
-  "path": "/api/social/voice-profiles",
-  "topologyStatus": "matched",
-  "methodConfidence": "detected",
-  "backendRouteIds": [
-    "api-e0cdbdfddaa8ce04"
-  ],
-  "behavioralAcceptance": "UNVERIFIED"
-}
-```
-
-## call-6fc237a5d21d567c
-
-```json
-{
-  "id": "call-6fc237a5d21d567c",
-  "source": {
-    "file": "client/src/pages/Distribution.tsx",
-    "line": 6590
-  },
-  "method": "GET",
-  "path": "/api/music-videos",
-  "topologyStatus": "matched",
-  "methodConfidence": "detected",
-  "backendRouteIds": [
-    "api-3882ab927e488de3"
+    "api-2bfe1283400408df"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -14329,7 +14468,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-2e1ec62470369301"
+    "api-da4abaacf73227ca"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -14450,7 +14589,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-8ac908ce173aaa68"
+    "api-a412fc14cade29a3"
+  ],
+  "behavioralAcceptance": "UNVERIFIED"
+}
+```
+
+## call-19f02f52c6ac90d8
+
+```json
+{
+  "id": "call-19f02f52c6ac90d8",
+  "source": {
+    "file": "client/src/pages/Login.tsx",
+    "line": 176
+  },
+  "method": "GET",
+  "path": "/api/auth/public-policy",
+  "topologyStatus": "matched",
+  "methodConfidence": "assumed",
+  "backendRouteIds": [
+    "api-eb3102965983b6f3"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -14510,7 +14669,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-d7079f6f384cb6b7"
+    "api-22bd52b421d7a9a4"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -14550,7 +14709,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-5298e42ea369fda7"
+    "api-54b480312f7847ac"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -14570,7 +14729,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "assumed",
   "backendRouteIds": [
-    "api-229a4890154faa18"
+    "api-d537ad0b6c529d8b"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -14812,10 +14971,10 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-4effef9dd73c30ad",
-    "api-53b94982271aea51",
-    "api-81fa9c3d1de7a515",
-    "api-a98bdf4156c16cc6"
+    "api-1210c2bf002749cc",
+    "api-3cf7df39c4a33df7",
+    "api-bb80706ff2ce7087",
+    "api-c26dcf1518bf1bd2"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -15096,7 +15255,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-f5f42708c2a7a7cf"
+    "api-70e2fde85c59abc0"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -15116,7 +15275,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-f4b6299b777c2fe6"
+    "api-34ddefc8208f59cf"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -15136,7 +15295,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-3631fdb0aaea3003"
+    "api-df4a2fb4bc3e7d7b"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -15156,7 +15315,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-97cae9d10a62cda5"
+    "api-0356a45c7ab7cc67"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -15176,20 +15335,20 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-55b976c3bbc2f0c3"
+    "api-2ffaf9e745c197e3"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-ee3d79973e980a98
+## call-56f06f71d0e0a2ad
 
 ```json
 {
-  "id": "call-ee3d79973e980a98",
+  "id": "call-56f06f71d0e0a2ad",
   "source": {
     "file": "client/src/pages/ProjectsPageImpl.tsx",
-    "line": 909
+    "line": 934
   },
   "method": "GET",
   "path": "/api/songwriting",
@@ -15202,14 +15361,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-cb6be4d1de2e8c3c
+## call-f05f6560b8a13b22
 
 ```json
 {
-  "id": "call-cb6be4d1de2e8c3c",
+  "id": "call-f05f6560b8a13b22",
   "source": {
     "file": "client/src/pages/ProjectsPageImpl.tsx",
-    "line": 917
+    "line": 942
   },
   "method": "POST",
   "path": "/api/songwriting",
@@ -15222,14 +15381,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-bc3a66458b3118b2
+## call-fb42434da20d0188
 
 ```json
 {
-  "id": "call-bc3a66458b3118b2",
+  "id": "call-fb42434da20d0188",
   "source": {
     "file": "client/src/pages/ProjectsPageImpl.tsx",
-    "line": 952
+    "line": 977
   },
   "method": "PUT",
   "path": "/api/songwriting/:param",
@@ -15242,14 +15401,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-8a3324d77cb076ee
+## call-973a89b98b5fc9d7
 
 ```json
 {
-  "id": "call-8a3324d77cb076ee",
+  "id": "call-973a89b98b5fc9d7",
   "source": {
     "file": "client/src/pages/ProjectsPageImpl.tsx",
-    "line": 974
+    "line": 999
   },
   "method": "DELETE",
   "path": "/api/songwriting/:param",
@@ -15262,14 +15421,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-5b61b2c0d1a610e2
+## call-a3f363bc8ee0ff3f
 
 ```json
 {
-  "id": "call-5b61b2c0d1a610e2",
+  "id": "call-a3f363bc8ee0ff3f",
   "source": {
     "file": "client/src/pages/ProjectsPageImpl.tsx",
-    "line": 998
+    "line": 1023
   },
   "method": "POST",
   "path": "/api/songwriting/ai-assist",
@@ -15417,27 +15576,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-f7e2c38dbb5be71a"
+    "api-d28cc55aaa46800a"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-8d81c276a2514802
+## call-14bbfe505896335f
 
 ```json
 {
-  "id": "call-8d81c276a2514802",
+  "id": "call-14bbfe505896335f",
   "source": {
     "file": "client/src/pages/RegisterSuccess.tsx",
-    "line": 70
+    "line": 69
   },
   "method": "POST",
   "path": "/api/verify-checkout-session",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-7c4766f773d0e3b0"
+    "api-28003c0f735773bb"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -15457,7 +15616,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-cf55ba9ad7818c70"
+    "api-3ae4dad1539b6961"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -15477,7 +15636,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-6aa3120ca6a29911"
+    "api-2e014aac671ad832"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -15497,7 +15656,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-8a1963d921fa988a"
+    "api-0b9f662d96d84b43"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -15517,7 +15676,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-92d87225a2675f5c"
+    "api-6a314beddea39366"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -15537,7 +15696,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-ca3b5c203d1297a0"
+    "api-01e1b7b09d1d23ef"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -15557,7 +15716,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-3de071a149f3dcc7"
+    "api-cded319fc8844121"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -15577,7 +15736,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-9e929a3ddaf2d8cd"
+    "api-138698423af3df46"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -15657,7 +15816,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-3b00e6ed13a7cf84"
+    "api-948f75c88a234f88"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -15677,7 +15836,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-402fcd9af342aa90"
+    "api-428fec37075f1e2c"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -15697,7 +15856,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-6eb341f9a54ea63e"
+    "api-5f0551bb31946f31"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -15717,7 +15876,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-5c53c25c9d58e039"
+    "api-d8a7f9fcb97a1756"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -15737,7 +15896,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-492c9eb7a422ab5e"
+    "api-a1cbb69aeb7641f3"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -15757,7 +15916,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-41522797ef712c94"
+    "api-790568d53de8a60e"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -15777,7 +15936,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-0b2abe178a64ef4e"
+    "api-07aa0ede23db8122"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -15797,7 +15956,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-f99cd26a8d3929bf"
+    "api-819019db1d54ec13"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -15817,7 +15976,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-b7fcddfa1bad1511"
+    "api-ee557a78768ed095"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -15957,7 +16116,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-351250643adfdf31"
+    "api-f6fa08d2447f462b"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -15997,7 +16156,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-4df77631887970e0"
+    "api-8e976dc850061481"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -16017,7 +16176,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-26c1fd5e9be30666"
+    "api-54e66d26f7dcfdbc"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -16037,7 +16196,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-3c97aa8763e3083c"
+    "api-52ee4990bd5d5105"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -16063,14 +16222,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-b24e99abd6620c36
+## call-c0a12aa1acf7cea1
 
 ```json
 {
-  "id": "call-b24e99abd6620c36",
+  "id": "call-c0a12aa1acf7cea1",
   "source": {
     "file": "client/src/pages/Settings.tsx",
-    "line": 278
+    "line": 283
   },
   "method": "GET",
   "path": "/api/billing/payment-method",
@@ -16083,201 +16242,201 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-d19048a14efe3a19
+## call-a7b07dc7a942f9f7
 
 ```json
 {
-  "id": "call-d19048a14efe3a19",
+  "id": "call-a7b07dc7a942f9f7",
   "source": {
     "file": "client/src/pages/Settings.tsx",
-    "line": 285
+    "line": 295
   },
   "method": "GET",
   "path": "/api/billing/history",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-713bfca77135aedc"
+    "api-c7675b276d64b1d9"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-79d422abf4052b4a
+## call-8a0af68344fbd647
 
 ```json
 {
-  "id": "call-79d422abf4052b4a",
+  "id": "call-8a0af68344fbd647",
   "source": {
     "file": "client/src/pages/Settings.tsx",
-    "line": 292
+    "line": 307
   },
   "method": "GET",
   "path": "/api/billing/refunds",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-3ce0bb03b8e629eb"
+    "api-3b0e208ef0133dad"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-1a1ec63e7109c3db
+## call-2bfda87239f16cc7
 
 ```json
 {
-  "id": "call-1a1ec63e7109c3db",
+  "id": "call-2bfda87239f16cc7",
   "source": {
     "file": "client/src/pages/Settings.tsx",
-    "line": 374
+    "line": 389
   },
   "method": "PUT",
   "path": "/api/auth/profile",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-db9c0cec0dcf9bf5"
+    "api-4c3537f0a12f0d4b"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-65baf274eeb167a9
+## call-aac3066914b6329e
 
 ```json
 {
-  "id": "call-65baf274eeb167a9",
+  "id": "call-aac3066914b6329e",
   "source": {
     "file": "client/src/pages/Settings.tsx",
-    "line": 417
+    "line": 432
   },
   "method": "PUT",
   "path": "/api/auth/notifications",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-4a784a063f53cf18"
+    "api-a292e9055bc3a9d4"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-cc57e8d1a63285be
+## call-067063cf833e10f2
 
 ```json
 {
-  "id": "call-cc57e8d1a63285be",
+  "id": "call-067063cf833e10f2",
   "source": {
     "file": "client/src/pages/Settings.tsx",
-    "line": 495
+    "line": 510
   },
   "method": "POST",
   "path": "/api/auth/avatar",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-41ea94d13092ba32"
+    "api-1f48c106c2c9cdfd"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-58c603aada3c3057
+## call-b82c33ffc4756b01
 
 ```json
 {
-  "id": "call-58c603aada3c3057",
+  "id": "call-b82c33ffc4756b01",
   "source": {
     "file": "client/src/pages/Settings.tsx",
-    "line": 536
+    "line": 551
   },
   "method": "DELETE",
   "path": "/api/auth/avatar",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-bcfe45714c5025a0"
+    "api-1a36113bee9c7634"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-79ac65cd16adb796
+## call-566b9dc94d845c25
 
 ```json
 {
-  "id": "call-79ac65cd16adb796",
+  "id": "call-566b9dc94d845c25",
   "source": {
     "file": "client/src/pages/Settings.tsx",
-    "line": 567
+    "line": 582
   },
   "method": "DELETE",
   "path": "/api/auth/google-connection",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-efe4106e89348da9"
+    "api-e23cc5aa224784d5"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-bfab8f49ba4f1be0
+## call-ed8e2e89bced6268
 
 ```json
 {
-  "id": "call-bfab8f49ba4f1be0",
+  "id": "call-ed8e2e89bced6268",
   "source": {
     "file": "client/src/pages/Settings.tsx",
-    "line": 585
+    "line": 600
   },
   "method": "POST",
   "path": "/api/billing/cancel-subscription",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-9545f3658996e7a6"
+    "api-fe367f1fb05a9960"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-ffa47cebd18737c0
+## call-806c5ed96cbc5fec
 
 ```json
 {
-  "id": "call-ffa47cebd18737c0",
+  "id": "call-806c5ed96cbc5fec",
   "source": {
     "file": "client/src/pages/Settings.tsx",
-    "line": 628
+    "line": 643
   },
   "method": "POST",
   "path": "/api/billing/reactivate-subscription",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-ecc2f8280a84a046"
+    "api-28297cdcc2afd013"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-eab07763cd35580a
+## call-ac3a621d0621dadf
 
 ```json
 {
-  "id": "call-eab07763cd35580a",
+  "id": "call-ac3a621d0621dadf",
   "source": {
     "file": "client/src/pages/Settings.tsx",
-    "line": 735
+    "line": 750
   },
   "method": "GET",
   "path": "/api/billing/invoices/:param/download",
   "topologyStatus": "matched",
   "methodConfidence": "assumed",
   "backendRouteIds": [
-    "api-148bfdf23481809f"
+    "api-ff12528e182776fb"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -16404,21 +16563,21 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## call-510bfdc2f30f3a59
+## call-72659a129f04a514
 
 ```json
 {
-  "id": "call-510bfdc2f30f3a59",
+  "id": "call-72659a129f04a514",
   "source": {
     "file": "client/src/pages/SimplifiedDashboard.tsx",
-    "line": 31
+    "line": 36
   },
   "method": "GET",
   "path": "/api/auth/onboarding-status",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-a54c9817ea044f10"
+    "api-02d109fe81e01199"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -16438,7 +16597,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-e6344c85f1282fd4"
+    "api-c90a7ffff297cfb2"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -16458,7 +16617,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-209635c1576f2aef"
+    "api-48e1ef54cd5297a4"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -16478,7 +16637,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-e79690543ce34bcd"
+    "api-c065e287b284bfb3"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -16498,7 +16657,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-4009388ef118ec1f"
+    "api-121419a1343a289c"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -16518,7 +16677,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-62354e20a63a2bc9"
+    "api-1f98040959c3a612"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -16538,7 +16697,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-a15e90d7b658d991"
+    "api-0e4b4338de78d5f5"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -16558,211 +16717,231 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-a6f6e4e1c133b980"
+    "api-ca22b3782f8b1b7e"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-b63005881a31dabf
+## call-8c54c24c37c9716d
 
 ```json
 {
-  "id": "call-b63005881a31dabf",
+  "id": "call-8c54c24c37c9716d",
   "source": {
     "file": "client/src/pages/SocialMedia.tsx",
-    "line": 1018
+    "line": 1033
+  },
+  "method": "POST",
+  "path": "/api/social/generate-enhanced-content",
+  "topologyStatus": "matched",
+  "methodConfidence": "detected",
+  "backendRouteIds": [
+    "api-8afb5b32fb967857"
+  ],
+  "behavioralAcceptance": "UNVERIFIED"
+}
+```
+
+## call-6e5cca16fb2d7cff
+
+```json
+{
+  "id": "call-6e5cca16fb2d7cff",
+  "source": {
+    "file": "client/src/pages/SocialMedia.tsx",
+    "line": 1082
   },
   "method": "POST",
   "path": "/api/social/schedule-post",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-fc41897acd1683fc"
+    "api-c99ea719b06ed7d5"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-3c57e2695044208d
+## call-e8b2a7203e8dfbdc
 
 ```json
 {
-  "id": "call-3c57e2695044208d",
+  "id": "call-e8b2a7203e8dfbdc",
   "source": {
     "file": "client/src/pages/SocialMedia.tsx",
-    "line": 1072
+    "line": 1136
   },
   "method": "POST",
   "path": "/api/social/generate-from-url",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-d48eaa8a881cb469"
+    "api-0f61b3ef22ad097c"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-dc51eb18881ccb3b
+## call-fe55760a2698835d
 
 ```json
 {
-  "id": "call-dc51eb18881ccb3b",
+  "id": "call-fe55760a2698835d",
   "source": {
     "file": "client/src/pages/SocialMedia.tsx",
-    "line": 1274
+    "line": 1338
   },
   "method": "DELETE",
   "path": "/api/social/posts/:param",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-14b8c18ef9e8ea43"
+    "api-4b83fcff4b5af617"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-22b99e371accce32
+## call-c7727842efbf0fed
 
 ```json
 {
-  "id": "call-22b99e371accce32",
+  "id": "call-c7727842efbf0fed",
   "source": {
     "file": "client/src/pages/SocialMedia.tsx",
-    "line": 1332
+    "line": 1396
   },
   "method": "POST",
   "path": "/api/social/calendar",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-e1a94348e507238d"
+    "api-aa14ab1de2d490de"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-4ea9077f4514aed2
+## call-c18b7a619ad77f21
 
 ```json
 {
-  "id": "call-4ea9077f4514aed2",
+  "id": "call-c18b7a619ad77f21",
   "source": {
     "file": "client/src/pages/SocialMedia.tsx",
-    "line": 1390
+    "line": 1454
   },
   "method": "PUT",
   "path": "/api/social/calendar/:param",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-6910e8bbbcc5a88f"
+    "api-821f07256ccaa8fa"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-df20fbb7942242df
+## call-b21822050209c9df
 
 ```json
 {
-  "id": "call-df20fbb7942242df",
+  "id": "call-b21822050209c9df",
   "source": {
     "file": "client/src/pages/SocialMedia.tsx",
-    "line": 1433
+    "line": 1497
   },
   "method": "DELETE",
   "path": "/api/social/calendar/:param",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-6e0daff510a6038d",
-    "api-f754a7d494e4c283"
+    "api-3a5c1c1853dcd2eb",
+    "api-75049270bd7dd96e"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-19f92bc7381fb44e
+## call-3c06c86642e24607
 
 ```json
 {
-  "id": "call-19f92bc7381fb44e",
+  "id": "call-3c06c86642e24607",
   "source": {
     "file": "client/src/pages/SocialMedia.tsx",
-    "line": 1461
+    "line": 1525
   },
   "method": "POST",
   "path": "/api/social/calendar/:param/publish",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-a1325ddb34007527",
-    "api-b5ed8bf1e61810f2"
+    "api-2ecf1b457a4a3019",
+    "api-c8309963f43d9346"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-91b3537736ac46fa
+## call-76544ab23fe43906
 
 ```json
 {
-  "id": "call-91b3537736ac46fa",
+  "id": "call-76544ab23fe43906",
   "source": {
     "file": "client/src/pages/SocialMedia.tsx",
-    "line": 1495
+    "line": 1559
   },
   "method": "PATCH",
   "path": "/api/social/calendar/batch",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-35e449762d8397a4"
+    "api-469cbbe6a669ced5"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-80b6e6826161153b
+## call-2914869ec714c67a
 
 ```json
 {
-  "id": "call-80b6e6826161153b",
+  "id": "call-2914869ec714c67a",
   "source": {
     "file": "client/src/pages/SocialMedia.tsx",
-    "line": 1526
+    "line": 1590
   },
   "method": "DELETE",
   "path": "/api/social/calendar/batch",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-6e0daff510a6038d",
-    "api-f754a7d494e4c283"
+    "api-3a5c1c1853dcd2eb",
+    "api-75049270bd7dd96e"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-1a4aa47dd319ddff
+## call-1a7aad1129e5cb15
 
 ```json
 {
-  "id": "call-1a4aa47dd319ddff",
+  "id": "call-1a7aad1129e5cb15",
   "source": {
     "file": "client/src/pages/SocialMedia.tsx",
-    "line": 1556
+    "line": 1620
   },
   "method": "POST",
   "path": "/api/social/calendar/batch/publish",
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-a1325ddb34007527",
-    "api-b5ed8bf1e61810f2"
+    "api-2ecf1b457a4a3019",
+    "api-c8309963f43d9346"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -16826,7 +17005,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-529b9fc911be4252"
+    "api-0fd2d937948f7c88"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -16910,7 +17089,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "methodConfidence": "detected",
   "backendRouteIds": [
     "api-0d61e9f3cc08a7f2",
-    "api-4634d90f26b78a04",
+    "api-3fa1987653aa212a",
     "api-6dbe5bdf799266a0",
     "api-8760c18cd3e1f99e",
     "api-87e59b13022236a3",
@@ -16957,7 +17136,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-ab61d0c7d4656ebe"
+    "api-5ddebe7167fd98e8"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -17819,7 +17998,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "detected",
   "backendRouteIds": [
-    "api-c78a8e66ec4e4573"
+    "api-5d6802ce94a4dd61"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -17840,26 +18019,6 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "methodConfidence": "detected",
   "backendRouteIds": [
     "api-f692a46a0f60b7b5"
-  ],
-  "behavioralAcceptance": "UNVERIFIED"
-}
-```
-
-## call-5ec7b90e0ef44d65
-
-```json
-{
-  "id": "call-5ec7b90e0ef44d65",
-  "source": {
-    "file": "client/src/pages/analytics/CrossPlatformComparison.tsx",
-    "line": 243
-  },
-  "method": "GET",
-  "path": "/api/analytics-alerts/cross-platform-comparison",
-  "topologyStatus": "matched",
-  "methodConfidence": "assumed",
-  "backendRouteIds": [
-    "api-21c07165d96173ad"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -17999,47 +18158,47 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "assumed",
   "backendRouteIds": [
-    "api-b84dc6c01c24c502"
+    "api-851ce7ee527a731f"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-35cb9c2fad5514b7
+## call-6b66c896ff4ee160
 
 ```json
 {
-  "id": "call-35cb9c2fad5514b7",
+  "id": "call-6b66c896ff4ee160",
   "source": {
     "file": "client/src/components/autonomous/autonomous-dashboard.tsx",
-    "line": 228
+    "line": 243
   },
   "method": "POST",
   "path": "/api/advertising/start",
   "topologyStatus": "matched",
   "methodConfidence": "source-traced",
   "backendRouteIds": [
-    "api-5676d5b7db6a011a"
+    "api-b13f9b8c33d5bac2"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
 ```
 
-## call-863a2e542de74cd7
+## call-c127a228398f0e16
 
 ```json
 {
-  "id": "call-863a2e542de74cd7",
+  "id": "call-c127a228398f0e16",
   "source": {
     "file": "client/src/components/autonomous/autonomous-dashboard.tsx",
-    "line": 228
+    "line": 243
   },
   "method": "POST",
   "path": "/api/advertising/stop",
   "topologyStatus": "matched",
   "methodConfidence": "source-traced",
   "backendRouteIds": [
-    "api-310db1421c934ab1"
+    "api-18366ad424e82e9d"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -18099,7 +18258,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "source-traced",
   "backendRouteIds": [
-    "api-54a51e3ffc2688ed"
+    "api-2cac9cb6db2acec3"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -18119,7 +18278,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "source-traced",
   "backendRouteIds": [
-    "api-bbc09bef89ea0976"
+    "api-724b5a74e24fb2cf"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -18179,8 +18338,8 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "source-traced",
   "backendRouteIds": [
-    "api-4c3b1a32e3042003",
-    "api-6b952668c5742c06"
+    "api-11fed384b99d65eb",
+    "api-45fb4676b914c893"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -18200,8 +18359,8 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "source-traced",
   "backendRouteIds": [
-    "api-08f5092fc1ab1275",
-    "api-46acd640a83192a8"
+    "api-31bc24b0ba271869",
+    "api-84bac1b03798e30d"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -18221,7 +18380,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "source-traced",
   "backendRouteIds": [
-    "api-69bfa644afd039ae"
+    "api-09d641cf9059db07"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }
@@ -18241,7 +18400,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "topologyStatus": "matched",
   "methodConfidence": "source-traced",
   "backendRouteIds": [
-    "api-7e3e19d57613689f"
+    "api-ec7caf6a72a6c965"
   ],
   "behavioralAcceptance": "UNVERIFIED"
 }

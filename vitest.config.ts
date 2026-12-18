@@ -76,26 +76,6 @@ export default defineConfig({
     // Vitest 4 exposes fork execution arguments directly on the test config.
     execArgv: ["--max-old-space-size=4096"],
     reporters: ["verbose"],
-    coverage: {
-      provider: "v8",
-      include: [
-        // V8 instruments JavaScript/TypeScript. These directories also contain
-        // Python services and operator Markdown, which Rollup cannot parse.
-        "server/services/**/*.{ts,tsx,js,mjs,cjs}",
-        "server/middleware/**/*.{ts,tsx,js,mjs,cjs}",
-        "server/safety/**/*.{ts,tsx,js,mjs,cjs}",
-        "server/lib/**/*.{ts,tsx,js,mjs,cjs}",
-      ],
-      exclude: ["server/services/diffusion/**", "**/__tests__/**", "**/*.d.ts", "**/*.test.*", "**/*.spec.*"],
-      reporter: ["text", "lcov"],
-      thresholds: {
-        // Match the CI contract; branch coverage remains visible in reports
-        // without an undocumented hard gate.
-        statements: 20,
-        functions: 20,
-        lines: 20,
-      },
-    },
   },
   resolve: {
     alias: {

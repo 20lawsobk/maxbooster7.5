@@ -25,7 +25,9 @@ REPORT = ROOT / "reports/maxcore-acceptance"
 FUNCTIONS = {
     "_job_path", "_job_write", "_job_read", "_job_update", "_persist_generation_job",
     "_journal_job_id", "_journal_records", "recover_dedicated_delivery",
-    "_live_awareness_capability", "_generation_readiness", "generation_readiness",
+    "_live_awareness_capability", "_generation_readiness",
+    "_generation_runtime_dependencies", "_generation_endpoint_catalog",
+    "generation_readiness",
 }
 
 
@@ -50,7 +52,10 @@ def child(root, port):
         "_request_job_owner": ContextVar("acceptance_owner", default=None),
         "_api_jobs_lock": threading.Lock(), "_render_manager": object(),
         "_model_ready": False,
+        "_trained_checkpoint_loaded": False,
         "_model_init_error": "No certified release selected in isolated fixture",
+        "_fast_model_status": {"ready": False},
+        "_fast_model_service": None,
         "_script_agent": None,
         "_live_learning_loop": None,
         "_live_serving_model": None,

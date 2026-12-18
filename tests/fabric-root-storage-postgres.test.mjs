@@ -128,16 +128,16 @@ test("active root fabric preserves shared bytes and recovers failed SQL publicat
         console.log('ROOT_FABRIC_VERIFIED');
       }finally{await pool.end()}})().catch(error=>{console.error(error);process.exitCode=1});
     `;
-    const fixture = path.join(scratch,"fixture.cjs");
+    const fixture = path.join(scratch,"fixture.mjs");
     await build({stdin:{contents,resolveDir:root,sourcefile:"root-fabric-fixture.ts",loader:"ts"},outfile:fixture,
-      bundle:true,packages:"external",platform:"node",format:"cjs",logLevel:"silent",
+      bundle:true,packages:"external",platform:"node",format:"esm",logLevel:"silent",
       alias:{"@shared":path.join(root,"shared")} });
     const options = database.pool.options;
     const url = new URL(`postgresql://${encodeURIComponent(options.user)}@localhost/${options.database}`);
     url.searchParams.set("host",options.host);url.searchParams.set("port",String(options.port));
     const child = spawnSync(process.execPath,[fixture],{cwd:scratch,encoding:"utf8",timeout:50_000,
       env:{PATH:process.env.PATH,HOME:scratch,NODE_ENV:"test",DATABASE_URL:url.toString(),
-        SESSION_SECRET:process.env.SESSION_SECRET,
+        SESSION_SECRET:"isolated-fabric-session-secret-32-bytes-minimum",
         READINESS_ISOLATED_PG:"1",READINESS_EGRESS_GUARD:"1",READINESS_LOCAL_CODECS:"1",
         NODE_OPTIONS:`--import=${path.join(root,"scripts/readiness-egress-guard.mjs")}`,
         ...(process.env.LD_LIBRARY_PATH?{LD_LIBRARY_PATH:process.env.LD_LIBRARY_PATH}:{})} });

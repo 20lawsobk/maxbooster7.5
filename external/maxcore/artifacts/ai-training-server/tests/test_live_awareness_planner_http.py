@@ -92,6 +92,8 @@ def planner_app(model, learning_loop=None, script_agent=None):
               "_script_agent": script_agent, "_distribution_agent": None,
              "_live_serving_model": model,
              "_live_learning_loop": learning_loop,
+              "_fast_model_status": {"enabled": False, "training": "disabled"},
+              "_fast_model_service": None,
               "_model_init_error": None,
              "_serving_release_status": {"checkpoint_sha256": "unrelated-checkpoint"},
               "_GENERATION_CONTRACT": "documented-stack-v3",
@@ -173,6 +175,7 @@ class LiveAwarenessPlannerHTTP(unittest.IsolatedAsyncioTestCase):
             current_snapshot=Mock(return_value=self.snapshot),
             status=Mock(return_value={"ready": True, "phase": "idle"}),
             readiness_status=Mock(return_value={"ready": True, "snapshot_ready": True}),
+            connected_account_context=Mock(return_value=None),
         )
         self.patches = [
             patch("ai_model.awareness.engine.get_engine", return_value=self.engine),

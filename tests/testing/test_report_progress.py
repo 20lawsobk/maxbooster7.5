@@ -19,11 +19,11 @@ spec.loader.exec_module(progress)
 
 
 def fixture():
-    pages = [{'id': f'page-{i}', 'productionReadinessStatus': 'RED'} for i in range(80)]
+    pages = [{'id': f'page-{i}', 'productionReadinessStatus': 'RED'} for i in range(81)]
     check = {'id': 'page-0/access', 'status': 'PASS'}
     readiness = {
         'pages': pages, 'sourceFreshness': {'status': 'PASS'},
-        'summary': {'pages': 80, 'greenPages': 0, 'colors': {'RED': 80}, 'retainedExistingWorkItems': 2},
+        'summary': {'pages': 81, 'greenPages': 0, 'colors': {'RED': 81}, 'retainedExistingWorkItems': 2},
         'workItemAcceptanceStatus': {'page-0/access': 'PASS', 'other/work': 'UNVERIFIED'},
         'productionReady': False,
     }
@@ -56,10 +56,10 @@ def complete_green_fixture():
                     requiredRegisteredChecks=1, verifiedRegisteredChecks=1,
                     blockers=[], globalBlockerIds=[], pendingExactPageWorkItemIds=[])
     work = checks + [{'id': 'other/work', 'status': 'PASS'}]
-    register['summary'].update(requiredChecks=80, unverifiedChecks=0)
+    register['summary'].update(requiredChecks=81, unverifiedChecks=0)
     plan.update(workItems=work, summary={'workItems': len(work)})
     readiness['workItemAcceptanceStatus'] = {row['id']: row['status'] for row in work}
-    readiness['summary'].update(greenPages=80, colors={'GREEN': 80}, retainedExistingWorkItems=len(work))
+    readiness['summary'].update(greenPages=81, colors={'GREEN': 81}, retainedExistingWorkItems=len(work))
     readiness['productionReady'] = True
     readiness['sourceFreshness']['masterLaunchGatePassed'] = True
     for row in coverage['total'].values():
@@ -77,7 +77,7 @@ class CountedProgressTests(unittest.TestCase):
     def test_independent_denominators_and_no_invented_implementation_or_test_total(self):
         report = self.measure()
         self.assertIsNone(report['implementationCompletionPercent'])
-        self.assertEqual(report['currentVerified']['greenPages'], {'completed': 0, 'total': 80, 'percent': 0})
+        self.assertEqual(report['currentVerified']['greenPages'], {'completed': 0, 'total': 81, 'percent': 0})
         self.assertEqual(report['currentVerified']['requiredCheckAcceptance']['percent'], 100)
         self.assertEqual(report['currentVerified']['planWorkAcceptance']['percent'], 50)
         self.assertEqual(len(report['testGroupObservations']), 3)
@@ -90,7 +90,7 @@ class CountedProgressTests(unittest.TestCase):
         page.update({'productionReadinessStatus': 'GREEN', 'gates': {domain: 'PASS' for domain in
                      ('frontend', 'backend', 'integration', 'database', 'ai', 'qa', 'accessibility', 'deployment')},
                      'requiredRegisteredChecks': 1, 'verifiedRegisteredChecks': 1})
-        docs[0]['summary'].update({'greenPages': 1, 'colors': {'GREEN': 1, 'RED': 79}})
+        docs[0]['summary'].update({'greenPages': 1, 'colors': {'GREEN': 1, 'RED': 80}})
         self.assertEqual(self.measure(docs)['currentVerified']['greenPages']['completed'], 1)
         for label in ('gates', 'checks', 'blockers', 'source'):
             bad = copy.deepcopy(docs)
@@ -111,7 +111,7 @@ class CountedProgressTests(unittest.TestCase):
         docs = complete_green_fixture()
         self.assertFalse(docs[4]['productionReady'], 'The test summary intentionally grants no launch approval')
         measured = self.measure(docs, master_gate_passed=True)
-        self.assertEqual(measured['currentVerified']['greenPages']['completed'], 80)
+        self.assertEqual(measured['currentVerified']['greenPages']['completed'], 81)
         self.assertTrue(measured['masterLaunchGatePassed'])
         self.assertTrue(measured['productionReady'])
 
@@ -148,7 +148,7 @@ class CountedProgressTests(unittest.TestCase):
         self.assertAlmostEqual(value['percent'], 100 / 3)
         self.assertEqual(value['canonicalPercent'], 33.33)
 
-    def test_missing_page_and_duplicate_page_cannot_reduce_eighty_page_target(self):
+    def test_missing_page_and_duplicate_page_cannot_reduce_eighty_one_page_target(self):
         for change in ('remove', 'duplicate'):
             docs = fixture()
             if change == 'remove': docs[0]['pages'].pop()
@@ -207,6 +207,10 @@ class CountedProgressTests(unittest.TestCase):
             master = json.loads((repo / 'reports/test-verification/orchestration/results.json').read_text())
             self.assertFalse(master.get('finishedAt'), 'A completed inconsistent report must fail this check')
             self.assertNotIn(master.get('status'), {'failed', 'executed_groups_passed'})
+        except RuntimeError as exc:
+            if 'Private App Storage report read failed' in str(exc):
+                self.skipTest('Private App Storage is unavailable in the sanitized test runner')
+            raise
         else:
             self.assertIn(measured['measurementStatus'], {'CURRENT', 'STALE'})
         self.assertEqual(snapshot(), before)

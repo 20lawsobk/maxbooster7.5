@@ -147,12 +147,12 @@ def test_native_request_models_preserve_structured_and_direction_context():
         description="Continue after the reveal",
         instruction="Hold the blue palette",
     )
-    optimize = server.ApiOptimizeAdRequest.model_validate({
-        "action": "score",
-        "campaign": {"ctr": 0.02},
+    optimize = server.ApiOptimizeScriptRequest.model_validate({
+        "idea": "Organic release discovery",
+        "platform": "instagram",
         "intent": "improve-retention-distinctive",
         "direction": {"preserve": "headline-distinctive"},
-        "context": {"campaignId": "campaign-distinctive"},
+        "context": {"campaignId": "organic-campaign-distinctive"},
     })
 
     assert json.loads(ad.awareness) == {"contextString": "[HIGH] real caller signal"}
@@ -166,7 +166,7 @@ def test_native_request_models_preserve_structured_and_direction_context():
     assert extension.instruction == "Hold the blue palette"
     assert optimize.intent == "improve-retention-distinctive"
     assert optimize.direction == {"preserve": "headline-distinctive"}
-    assert optimize.context == {"campaignId": "campaign-distinctive"}
+    assert optimize.context == {"campaignId": "organic-campaign-distinctive"}
 
 
 def test_social_route_delivers_structured_envelope_to_agents(monkeypatch):

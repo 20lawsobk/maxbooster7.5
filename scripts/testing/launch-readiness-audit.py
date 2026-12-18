@@ -87,7 +87,7 @@ GLOBAL_GAPS = [
     ("source-evidence", "P0", "Evidence provenance", "Canonical register and focused cohorts are snapshots; later code/config/test changes invalidate blanket current-source claims.", "Freeze inputs, preserve failures, refresh discovery and exact candidate digests, then run canonical suites with unchanged inputs.", [], [REGISTER, "reports/test-verification/orchestration/source-inputs.json"], "Every required artifact and linked case matches the final admitted source; stale evidence remains historical."),
     ("assertion-oracles", "P0", "QA integrity", "Five canonical Python helpers previously recorded false conditions without raising under pytest; corrections and negative regression receipts exist and require final integration.", "Keep all real raises and upload isolation; run the canonical positive suites and exact expected-negative oracle regressions from frozen source.", ["source-evidence"], ["docs/testing/test-oracle-review.md", "reports/python-oracle-acceptance/2026-10-27/README.md"], "A false condition causes the expected AssertionError/exit 1; real positive suites and upload-integrity cleanup pass."),
     ("release-isolation", "P0", "Packaging and startup", "The concurrent release preparation observed generated API-bundle/runtime-upload drift and rejected its source guard; new narrow runtime-upload exclusion and isolated test fixtures require a new serialized rehearsal.", "After master completion, prepare with unchanged admitted inputs, codec/policy intact, full before/after inventories, then verify/cold-start/verify.", ["source-evidence", "assertion-oracles"], ["reports/release-rehearsal/2026-10-27-analytics-dependencies-final/", "reports/release-rehearsal/2026-10-27-runtime-upload-isolation/README.md"], "Actual preparation, both verifications and cold startup pass with unchanged admitted inputs; no fixture bypass or manifest rewriting."),
-    ("exact-feature-evidence", "P0", "All page/backend journeys", "Thousands of inventoried checks have no exact passing current case; source presence, line coverage and 80 renders do not establish full behavior.", "Execute every retained section and registered check, reproduce/repair defects and link exact successful/adverse case bundles without deleting IDs.", ["source-evidence"], [REGISTER, PLAN, "docs/testing/acceptance-link-review.md"], "All exact required checks and every section dimension pass, with zero invalid links or unresolved mappings."),
+    ("exact-feature-evidence", "P0", "All page/backend journeys", "Thousands of inventoried checks have no exact passing current case; source presence, line coverage and 81 renders do not establish full behavior.", "Execute every retained section and registered check, reproduce/repair defects and link exact successful/adverse case bundles without deleting IDs.", ["source-evidence"], [REGISTER, PLAN, "docs/testing/acceptance-link-review.md"], "All exact required checks and every section dimension pass, with zero invalid links or unresolved mappings."),
     ("coverage", "P0", "Cross-language QA", "Measured JavaScript/TypeScript coverage remains far below the required 100% in all four metrics; native/Python and incompatible Node maps do not fill that denominator.", "Add meaningful successful/adverse behavior tests by the existing C0-C7 dependency order; merge only compatible measured original-source counters.", ["assertion-oracles", "source-evidence"], ["reports/test-verification/coverage/coverage-summary.json", "docs/testing/node-coverage-producer.md"], "All requested actual coverage counters reach 100% with verified provenance; no exclusions or threshold relaxation."),
     ("accessibility", "P0", "All page/section accessibility", "A complete current-source WCAG 2.2 AA automated and manual state-by-state conformance record is absent.", "Run automated checks plus keyboard/focus, screen-reader, contrast/reflow/target-size/motion/media review for every actual section/state and supported layout; repair each reproduced defect.", ["exact-feature-evidence"], ["docs/testing/platform-completion-plan.md"], "All four accessibility criteria pass per page/section with current evidence; no unreviewed manual item becomes green."),
     ("replit-origin", "P0", "Deployed identity", "Only the supplied Replit editor project URL is established; the actual published HTTPS origin serving this release has not been verified.", "Obtain the existing published application origin through authorized deployment metadata, verify release identity and real HTTPS journeys/callbacks.", ["release-isolation"], [".replit", "replit.nix"], "Target origin, release identity, cookies/headers and required public/provider paths are verified on the actual deployment."),
@@ -123,7 +123,7 @@ def load_plan_module():
     return module
 
 
-def validate_inventory(register, plan, expected_pages=80):
+def validate_inventory(register, plan, expected_pages=81):
     plan_module = load_plan_module()
     plan_module.validate_plan(register, plan)
     if plan.get("registryDigest") != plan_module.digest(register):
@@ -384,7 +384,7 @@ def make_report(register, plan, freshness, proofs=None, invalid=None):
             dimensions = [("frontendWork", "frontend"), ("backendWork", "backend"),
                           ("validationPermissionsSecurity", "security"), ("durableProviderGenerationJourneys", "durability"),
                           ("failureAccessibilityMobileI18nPerformance", "failure-accessibility-localization-performance"), ("evidenceNeeded", "evidence")]
-            roadmap.append({"level1Milestone": "M4-All-80-pages-and-shared-systems",
+            roadmap.append({"level1Milestone": "M4-All-81-pages-and-shared-systems",
                 "level2Deliverable": {"id": page["id"], "name": page.get("component"), "route": page.get("path")},
                 "level3Feature": {"id": section["id"], "name": section["name"]},
                 "level4Components": section.get("sourceFiles", []),
@@ -431,7 +431,7 @@ def make_report(register, plan, freshness, proofs=None, invalid=None):
             "existingPageLedger": f"docs/testing/platform-pages/{ordinal:02d}-{page['id']}.md",
             "dependencyMeaning": "Static reachable files/contracts are candidates, not verified section/service/database/AI bindings."}
         pages.append(page_row)
-    return {"schemaVersion": 1, "scope": "All 80 registered page declarations, every retained business section/dimension, every existing global work item and shared/native/deployment lane",
+    return {"schemaVersion": 1, "scope": "All 81 registered page declarations, every retained business section/dimension, every existing global work item and shared/native/deployment lane",
             "productionReady": all(page["productionReadinessStatus"] == "GREEN" for page in pages),
             "sourceRevision": register.get("sourceRevision"), "sourceFreshness": freshness,
             "globalRequirements": global_requirements,
@@ -484,13 +484,13 @@ def write_outputs(report, register, plan, output, root=ROOT, register_input=None
     report["artifacts"] = {"features": "features.json", "roadmap": "roadmap.json", "gaps": "gaps.json", "dependencies": "dependencies.json"}
     write_json(output / "status.json", report)
     write_json(output / "features.json", {"status": "SOURCE_PRESENT_UNVERIFIED", "items": features})
-    write_json(output / "roadmap.json", {"levels": 7, "allPages": 80, "allSectionCount": len(roadmap), "items": roadmap,
+    write_json(output / "roadmap.json", {"levels": 7, "allPages": 81, "allSectionCount": len(roadmap), "items": roadmap,
                "retainedGlobalWorkItemIds": [item["id"] for item in plan.get("workItems", [])],
                "sharedSubsystems": plan.get("sharedSubsystems", []), "globalUnroutedEntityIds": plan.get("globalUnroutedEntityIds", {})})
     gaps_path = output / "gaps.json"
     write_json(gaps_path, {"items": gap_records(register, plan, report), "unknownMappings": register.get("unknownMappings", [])})
     write_json(output / "dependencies.json", dependencies(register, root))
-    lines = ["# Launch status matrix — all 80 page declarations", "", "Generated by `scripts/testing/launch-readiness-audit.py`. No page is Green unless every independent launch domain and exact registered check passes against current source.", "",
+    lines = ["# Launch status matrix — all 81 page declarations", "", "Generated by `scripts/testing/launch-readiness-audit.py`. No page is Green unless every independent launch domain and exact registered check passes against current source.", "",
         f"Implementation completion is **unknown** where not fully verified. The percentage below is verified exact acceptance coverage, not an estimate of implementation or a page-render pass rate. The launch score is the fraction of {len(CRITERIA)} complete independently verified launch domains.", "",
         f"Source evidence: **{report['sourceFreshness']['status']}**. Pages: {report['summary']['pages']}; Green: {report['summary']['greenPages']}; sections: {report['summary']['businessSections']}; dimension steps: {report['summary']['businessDimensionSteps']}; existing work items retained: {report['summary']['retainedExistingWorkItems']}.", "",
         "| # | Page / exact path | Implementation % | Verified acceptance % | Frontend | Backend | API | Database | AI | Testing | Accessibility | Launch | Score |", "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]

@@ -83,7 +83,7 @@
     },
     {
       "file": "dns-os/services/dns-authoritative/go.mod",
-      "sha256": "8bdbe62ebdf685cefbf6f8f25267dbfe1faff1aad704d9306849120f8cb30a4c",
+      "sha256": "399839ae8403ee1821e6670d9e396534586b7685115468dd6a00a09ed08263f3",
       "scope": "declared-dependency-inventory-not-installation-proof",
       "consumerScope": "exact declaring directory; trace actual consumers before assigning a page",
       "declarations": [
@@ -100,12 +100,12 @@
         "\tgithub.com/jackc/pgpassfile v1.0.0 // indirect",
         "\tgithub.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect",
         "\tgithub.com/jackc/puddle/v2 v2.2.2 // indirect",
-        "\tgolang.org/x/mod v0.40.0 // indirect",
-        "\tgolang.org/x/net v0.58.0 // indirect",
-        "\tgolang.org/x/sync v0.22.0 // indirect",
-        "\tgolang.org/x/sys v0.47.0 // indirect",
-        "\tgolang.org/x/text v0.41.0 // indirect",
-        "\tgolang.org/x/tools v0.49.0 // indirect",
+        "\tgolang.org/x/mod v0.42.0 // indirect",
+        "\tgolang.org/x/net v0.64.0 // indirect",
+        "\tgolang.org/x/sync v0.25.0 // indirect",
+        "\tgolang.org/x/sys v0.50.0 // indirect",
+        "\tgolang.org/x/text v0.44.0 // indirect",
+        "\tgolang.org/x/tools v0.52.0 // indirect",
         ")"
       ]
     },
@@ -203,7 +203,7 @@
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/pyproject.toml",
-      "sha256": "9884dcb83d11ed79f06f72ca6c4b3f04f352e9e19ba15ae7649eaa6eebb46c8c",
+      "sha256": "26886a52a33bc7bf53c0cc0dc4e58d9c0fbbfbf4a1029c18fe7de7f01850736d",
       "scope": "declared-dependency-inventory-not-installation-proof",
       "consumerScope": "imported local MaxCore",
       "declarations": [
@@ -213,10 +213,12 @@
         "description = \"Add your description here\"",
         "requires-python = \">=3.11\"",
         "dependencies = [",
+        "    \"certifi>=2026.10.18\",",
         "    \"fastapi>=0.129.0\",",
+        "    \"h11>=0.16.0\",",
         "    \"librosa>=0.11.0\",",
         "    \"numpy>=2.4.2\",",
-        "    \"pillow>=12.3.0\",",
+        "    \"pillow>=13.0.0\",",
         "    \"psycopg2-binary>=2.9.0\",",
         "    \"pydantic>=2.12.5\",",
         "    \"scikit-learn>=1.8.0\",",
@@ -232,12 +234,12 @@
         "url = \"https://download.pytorch.org/whl/cpu\"",
         "",
         "[tool.uv]",
-        "constraint-dependencies = [\"click>=8.3.3,<9\", \"setuptools>=83.0.0\", \"fsspec>=2026.6.0\"]",
+        "constraint-dependencies = [\"click>=8.3.3,<9\", \"setuptools>=84.1.0\", \"filelock>=4.2.12\", \"fsspec>=2026.6.0\"]",
         "override-dependencies = [",
         "    \"anyio>=4.14.2,<5\",",
         "    \"cryptography>=48.0.1\",",
         "    \"idna>=3.15\",",
-        "    \"msgpack>=1.2.1\",",
+        "    \"msgpack>=1.2.4\",",
         "    \"protobuf>=5.29.6\",",
         "    \"requests>=2.33.0\",",
         "    \"starlette>=1.3.1\",",
@@ -1545,7 +1547,7 @@
     },
     {
       "file": "external/maxcore/package.json",
-      "sha256": "a55de8becf776bd2f06279c49f1f6780d77324558c1ccd69c8934af3de202822",
+      "sha256": "1551392305a2ab7abfb88ba2eca5e6663253991dc45e638193a8f33ce115efcd",
       "scope": "declared-dependency-inventory-not-installation-proof",
       "consumerScope": "imported local MaxCore",
       "declarations": {
@@ -1561,7 +1563,7 @@
     },
     {
       "file": "external/maxcore/pyproject.toml",
-      "sha256": "315a4b7c43979b6ce583101d85a7a32f8c9c1812bc72e1290fd162ef46835dd8",
+      "sha256": "e31c62107ffc0d49db17d86af3361f084e95cd7191ccf3c6219c55a0093cd69e",
       "scope": "declared-dependency-inventory-not-installation-proof",
       "consumerScope": "imported local MaxCore",
       "declarations": [
@@ -1571,10 +1573,12 @@
         "description = \"Add your description here\"",
         "requires-python = \">=3.11\"",
         "dependencies = [",
+        "    \"certifi>=2026.10.18\",",
         "    \"fastapi>=0.135.1\",",
+        "    \"h11>=0.16.0\",",
         "    \"librosa>=0.11.0\",",
         "    \"numpy>=2.4.3\",",
-        "    \"pillow>=12.2.0\",",
+        "    \"pillow>=13.0.0\",",
         "    \"psycopg2-binary>=2.9.11\",",
         "    \"pydantic>=2.12.5\",",
         "    \"pytest>=9.1.1\",",
@@ -1591,12 +1595,12 @@
         "url = \"https://download.pytorch.org/whl/cpu\"",
         "",
         "[tool.uv]",
-        "constraint-dependencies = [\"click>=8.3.3,<9\", \"setuptools>=83.0.0\", \"fsspec>=2026.6.0\"]",
+        "constraint-dependencies = [\"click>=8.3.3,<9\", \"setuptools>=84.1.0\", \"filelock>=4.2.12\", \"fsspec>=2026.6.0\"]",
         "override-dependencies = [",
         "    \"anyio>=4.14.2,<5\",",
         "    \"cryptography>=48.0.1\",",
         "    \"idna>=3.15\",",
-        "    \"msgpack>=1.2.1\",",
+        "    \"msgpack>=1.2.4\",",
         "    \"protobuf>=5.29.6\",",
         "    \"requests>=2.33.0\",",
         "    \"starlette>=1.3.1\",",
@@ -2996,7 +3000,7 @@
     },
     {
       "file": "external/pdim/package.json",
-      "sha256": "5e9da7b874ed349e71d05662d690542076e1a4141959d91587c6d701843ed31e",
+      "sha256": "9e99d874b34f24a804affd4bed3d9166f441bc4b52925d67d509a5b15de9e532",
       "scope": "declared-dependency-inventory-not-installation-proof",
       "consumerScope": "imported local PDIM",
       "declarations": {
@@ -3031,12 +3035,13 @@
     },
     {
       "file": "package.json",
-      "sha256": "410446cea7e63d427f1335891cdea3843fa63068de1174da84419f477620514e",
+      "sha256": "043eb979a6cb3216dc1d7cfe39e5745b7db03142ed218f2cb5005717ca4ceb43",
       "scope": "declared-dependency-inventory-not-installation-proof",
       "consumerScope": "shared frontend/backend/build/native root graph",
       "declarations": {
         "dependencies": {
           "@akashsarker/dsp-icons": "^1.0.2",
+          "@anthropic-ai/sdk": "^1.12.0",
           "@aws-sdk/client-s3": "^3.1152.0",
           "@aws-sdk/s3-request-presigner": "^3.1152.0",
           "@capacitor/app": "^8.1.2",
@@ -3093,16 +3098,16 @@
           "@radix-ui/react-toggle-group": "^1.1.11",
           "@radix-ui/react-tooltip": "^1.2.8",
           "@replit/object-storage": "^1.0.0",
-          "@replit/vite-plugin-cartographer": "^0.4.6",
+          "@replit/vite-plugin-cartographer": "^0.6.1",
           "@replit/vite-plugin-dev-banner": "^0.1.1",
-          "@replit/vite-plugin-runtime-error-modal": "^0.0.4",
+          "@replit/vite-plugin-runtime-error-modal": "^0.0.6",
           "@sentry/node": "^10.76.2",
           "@sentry/profiling-node": "^10.76.2",
           "@sentry/react": "^10.76.2",
           "@stripe/react-stripe-js": "^5.6.0",
           "@stripe/stripe-js": "^8.7.0",
           "@tailwindcss/typography": "^0.5.19",
-          "@tailwindcss/vite": "^4.1.18",
+          "@tailwindcss/vite": "^4.3.5",
           "@tanstack/query-async-storage-persister": "^5.104.3",
           "@tanstack/query-sync-storage-persister": "^5.104.3",
           "@tanstack/react-query": "^5.104.3",
@@ -3116,13 +3121,14 @@
           "@uppy/core": "^5.2.0",
           "@uppy/dashboard": "^5.1.1",
           "@uppy/react": "^5.2.0",
-          "@vitejs/plugin-react": "^5.1.4",
+          "@vitejs/plugin-react": "^6.3.1",
           "archiver": "^7.0.1",
           "axios": "^1.20.0",
           "bcrypt": "^6.0.0",
           "bullmq": "^5.70.1",
           "canvas-confetti": "^1.9.4",
           "class-variance-authority": "^0.7.1",
+          "cli": "^1.0.1",
           "clsx": "^2.1.1",
           "cmdk": "^1.1.1",
           "compression": "^1.8.2",
@@ -3130,6 +3136,7 @@
           "connect-redis": "^9.0.0",
           "cookie": "^1.1.1",
           "cookie-parser": "^1.4.7",
+          "cookie-signature": "^1.2.2",
           "cors": "^2.8.6",
           "csv-parse": "^7.0.2",
           "date-fns": "^4.1.0",
@@ -3146,16 +3153,19 @@
           "express-session": "^1.19.0",
           "express-validator": "^7.3.2",
           "fast-xml-parser": "^5.11.0",
+          "fastify": "^5.12.8",
           "ffmpeg-static": "^5.3.0",
+          "ffprobe-static": "^3.1.0",
           "fft.js": "^4.0.4",
           "fluent-ffmpeg": "^2.1.3",
           "framer-motion": "^12.34.0",
           "google-auth-library": "^10.5.0",
           "googleapis": "^171.4.0",
+          "graphql": "^17.1.0",
           "helmet": "^8.1.0",
           "howler": "^2.2.4",
           "https-proxy-agent": "^7.0.6",
-          "i18next": "^25.8.8",
+          "i18next": "^27.2.10",
           "i18next-browser-languagedetector": "^8.2.1",
           "idb": "^8.0.3",
           "ignore": "^7.0.8",
@@ -3166,15 +3176,19 @@
           "jsonwebtoken": "^9.0.3",
           "jspdf": "^4.2.0",
           "jspdf-autotable": "^5.0.7",
+          "koffi": "^3.3.8",
           "libphonenumber-js": "^1.12.42",
           "lucide-react": "^0.564.0",
           "maxmind": "^5.0.6",
+          "mediasoup": "^3.32.2",
+          "mediasoup-client": "^3.26.0",
           "memoizee": "^0.4.17",
           "memorystore": "^1.6.7",
           "msgpackr": "^2.0.5",
           "multer": "^2.5.0",
           "music-metadata": "^11.16.0",
           "nanoid": "^5.1.6",
+          "node-addon-api": "^8.9.2",
           "node-cron": "^4.2.1",
           "node-wav": "^0.0.2",
           "openid-client": "^6.8.2",
@@ -3186,6 +3200,7 @@
           "pino-pretty": "^13.1.3",
           "pixi.js": "^8.16.0",
           "prom-client": "^15.1.3",
+          "proper-lockfile": "^4.1.2",
           "qrcode": "^1.5.4",
           "react": "^19.2.4",
           "react-day-picker": "^9.13.2",
@@ -3202,18 +3217,19 @@
           "swagger-jsdoc": "^6.3.0",
           "swagger-ui-express": "^5.0.1",
           "tailwind-merge": "^3.4.1",
-          "tailwindcss": "^4.1.18",
+          "tailwindcss": "^4.3.5",
           "tailwindcss-animate": "^1.0.7",
           "teeny-request": "^10.1.2",
           "tone": "^15.1.22",
-          "tsx": "^4.21.0",
+          "tsx": "4.23.15",
           "tw-animate-css": "^1.4.0",
           "tweetnacl": "^1.0.3",
           "twilio": "^6.0.0",
           "twitter-api-v2": "^1.29.0",
+          "undici": "^7.30.1",
           "uuid": "^14.0.0",
           "vaul": "^1.1.2",
-          "vite": "^7.3.7",
+          "vite": "^8.4.1",
           "wasmoon": "^1.16.0",
           "wavefile": "^11.0.0",
           "web-push": "^3.6.7",
@@ -3258,14 +3274,16 @@
           "@typescript/native-preview": "^7.0.0-dev.20260601.1",
           "@vitest/coverage-v8": "4.1.12",
           "autoprefixer": "^10.4.24",
+          "axios-cookiejar-support": "^7.0.0",
           "drizzle-kit": "^0.31.9",
           "electron": "^43.8.1",
-          "electron-builder": "26.15.3",
+          "electron-builder": "^26.18.0",
           "electron-updater": "^6.8.3",
           "eslint": "^10.12.0",
           "eslint-plugin-react-hooks": "^7.1.1",
           "postcss": "^8.5.23",
           "rimraf": "^6.1.3",
+          "tough-cookie": "^6.1.1",
           "typescript": "^5.9.3",
           "vitest": "^4.1.12"
         },
@@ -3275,7 +3293,7 @@
         },
         "peerDependencies": {},
         "engines": {
-          "node": ">=22.12.0"
+          "node": ">=24.0.0"
         }
       }
     },
@@ -3294,7 +3312,7 @@
     },
     {
       "file": "pyproject.toml",
-      "sha256": "053cc35ac10058c02934d51715c341197c8c5cd116eb2256fc0a7245f148ae6e",
+      "sha256": "aa6c8dcbe954b532235bf23e6b4c6a82de0b98e8b38783050d89cb0f83bcaaa2",
       "scope": "declared-dependency-inventory-not-installation-proof",
       "consumerScope": "exact declaring directory; trace actual consumers before assigning a page",
       "declarations": [
@@ -3303,48 +3321,57 @@
         "version = \"0.1.0\"",
         "description = \"Add your description here\"",
         "requires-python = \">=3.12\"",
-        "# Dependencies intentionally empty — all Python packages needed by the port",
-        "# 8008 diffusion server (numpy, fastapi, uvicorn, pydantic, pillow, scipy)",
-        "# are installed by build.sh into python_runtime/ using the portable CPython",
-        "# binary downloaded from python-build-standalone.",
-        "# Keeping this list empty ensures `uv sync` is a true no-op and never tries",
-        "# to write to the read-only Nix store during the deployment build phase.",
+        "# Shared root Python support dependencies for local API, HTTP/security, and test",
+        "# tooling. Packaged services use their own runtime manifests; deployment does",
+        "# not derive the portable Python runtime from this root dependency list.",
         "dependencies = [",
         "    \"anyio>=4.14.2,<5\",",
+        "    \"certifi>=2026.10.18\",",
         "    \"fastapi>=0.100.0\",",
         "    \"fsspec>=2026.6.0\",",
         "    # Test-only transport required by Starlette TestClient.",
-        "    \"httpx2>=2.0.0,<3\",",
+        "    \"httpx2==2.14.0\",",
+        "    \"h11>=0.16.0\",",
         "    \"numpy>=1.24.0\",",
-        "    \"pillow>=12.3.0\",",
+        "    \"pillow>=13.0.0\",",
         "    \"pydantic>=2.0.0\",",
         "    \"scipy>=1.11.0\",",
         "    \"starlette>=1.3.1\",",
         "    \"urllib3>=2.8.0,<3\",",
         "    \"uvicorn[standard]>=0.23.0\",",
         "    \"volare>=0.20.6\",",
+        "    \"pytest==9.1.1\",",
+        "    \"coverage>=7.13,<8\",",
+        "    \"py>=1.11,<2\",",
+        "    \"anthropic==2.12.0\",",
         "]",
         "",
         "[tool.uv]",
-        "# Do not treat this project as an installable package.",
-        "# Makes `uv sync` a true no-op (nothing to install, nothing to build).",
+        "# Do not build or install this workspace as a package. `uv sync` still",
+        "# resolves and installs the declared dependencies.",
         "package = false"
       ]
     },
     {
       "file": "server/services/diffusion/requirements.txt",
-      "sha256": "f398e1f91ee09b72718c1681fed075d902e04e65028d13d5e08436e1905f49c7",
+      "sha256": "8cf29b3208d4bcb306474c711c528574c56ad65502feff57ccda777a1c374ac3",
       "scope": "declared-dependency-inventory-not-installation-proof",
       "consumerScope": "exact declaring directory; trace actual consumers before assigning a page",
       "declarations": [
         "fastapi>=0.100.0",
-        "anyio>=4.14.2,<5",
+        "# Pin to the safe resolver-verified version; this manifest is also consumed by",
+        "# the dependency scanner, which otherwise misattributes the unconstrained range.",
+        "anyio==4.16.0",
+        "certifi>=2026.10.18",
         "click>=8.3.3,<9",
         "uvicorn[standard]>=0.23.0",
+        "h11>=0.16.0",
         "numpy>=1.24.0",
-        "pillow>=12.3.0",
+        "pillow>=13.0.0",
         "pydantic>=2.0.0",
-        "scipy>=1.11.0"
+        "scipy>=1.11.0",
+        "# Transitive via httpx/anyio; pin a patched release exactly (the dependency scanner misattributes ranges).",
+        "idna==3.22"
       ]
     },
     {
@@ -3372,35 +3399,35 @@
   "lockfiles": [
     {
       "file": "boosterstate/Cargo.lock",
-      "sha256": "d165ed16a1b4675b401c5f5286ca156368b3cacfafd9c684e1a75a48abb8e078"
+      "sha256": "39f6f4d28a6bda3cf719bc9a795643096a0dc604108661a65d0a44df767bd1d7"
     },
     {
       "file": "dns-os/package-lock.json",
-      "sha256": "c57d6bd51fd17188bcf019d0e8286c84e1ed2bccf72e534cb7199836df10ffce"
+      "sha256": "40fe0c6a27d9513d81be3ad12ea573af4087edea4ea30dfaa22aa79945acfc9f"
     },
     {
       "file": "dns-os/services/dns-authoritative/go.sum",
-      "sha256": "67df15a88091486aaa223ba25ea4b97e4fdcbc67670f0712baf3747b5ac61349"
+      "sha256": "767b0568530a907d36e9f34e9a27ad350b9ca1a1d5459957572a12d038b7077f"
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/uv.lock",
-      "sha256": "5a4925b26e94dc06ce61aa24c0d39449ea9b21285be1dc7633a72eb0075328fe"
+      "sha256": "558a06ab12fad47bd748286159bcea44c09fc6195c09f466b654f38197321736"
     },
     {
       "file": "external/maxcore/pnpm-lock.yaml",
-      "sha256": "6dfd669204bf96c65263669b945eab377984a165eb588492667b892d5569249c"
+      "sha256": "e647882279000d875902345e21f55ad99a193a3344804a1d07a9b9b73f209aad"
     },
     {
       "file": "external/maxcore/uv.lock",
-      "sha256": "211d189078c733539a098a66e2e0075a894a4ccb4287236241dece7855140b84"
+      "sha256": "0ab1ddf5bcfe6dd7e94bdd5c9d351c9137344af4f6bbc91d4e90b53da8f9c47c"
     },
     {
       "file": "external/pdim/pnpm-lock.yaml",
-      "sha256": "f7af3577ab6de0159f5cab9f0b61b5da3a6330ecb06d2c0829afa846ea7d3188"
+      "sha256": "492fd337b540e906b5e730753b879bdbb9a8312b5ffd2870039552ff14dad749"
     },
     {
       "file": "package-lock.json",
-      "sha256": "5b3367c2823a5ecb18ea8b74d3b2486e24ec180c6287e34c9586e4870787ffad"
+      "sha256": "5a7a5aa1c6a63af5dda32bc239e2e42de48cb453124fa89c8d770372b307bf9c"
     },
     {
       "file": "tls-proxy/package-lock.json",
@@ -3408,7 +3435,7 @@
     },
     {
       "file": "uv.lock",
-      "sha256": "61ac7aa4564003bb95976d6029c09c03fe2eac5165a41a2febda9233491e3e52"
+      "sha256": "bca62f642bb680a296fbf99d6be632b54c677c1c3e86d1665de4278ad6b74a80"
     }
   ],
   "runtime": [

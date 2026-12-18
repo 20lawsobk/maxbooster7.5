@@ -1,5 +1,5 @@
 entrypoint = "server/index.ts"
-modules = ["web", "python-3.12", "nodejs-24"]
+modules = ["web", "python-3.12", "nodejs-24", "rust-stable"]
 run = "npm run dev"
 
 [gitHubImport]
@@ -35,6 +35,7 @@ STRIPE_ALLOW_CATALOG_PROVISIONING = "0"
 [[ports]]
 localPort = 1053
 
+exposeLocalhost = false
 [[ports]]
 localPort = 5000
 externalPort = 80
@@ -42,32 +43,42 @@ externalPort = 80
 [[ports]]
 localPort = 5353
 
+exposeLocalhost = false
 [[ports]]
 localPort = 5380
 
+exposeLocalhost = false
 [[ports]]
 localPort = 5556
 
+exposeLocalhost = false
 [[ports]]
 localPort = 8008
 
+exposeLocalhost = false
 [[ports]]
 localPort = 8080
 
+exposeLocalhost = false
 [[ports]]
 localPort = 8090
 
+exposeLocalhost = false
 [[ports]]
 localPort = 9877
 
+exposeLocalhost = false
 [[ports]]
 localPort = 9878
 
+exposeLocalhost = false
 [[ports]]
 localPort = 9879
 
+exposeLocalhost = false
 [[ports]]
 localPort = 9880
+exposeLocalhost = false
 [nix]
 channel = "stable-25_05"
 packages = ["cacert", "freetype", "lcms2", "libimagequant", "libjpeg", "libtiff", "libwebp", "libxcrypt", "openjpeg", "pkg-config", "tcl", "tk", "xsimd", "zlib"]

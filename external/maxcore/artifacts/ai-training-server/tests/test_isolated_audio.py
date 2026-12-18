@@ -122,7 +122,11 @@ class IsolationTests(unittest.TestCase):
             pid = int(pid_file.read_text())
             for _ in range(20):
                 status = Path(f"/proc/{pid}/status")
-                if not status.exists() or "\nState:\tZ" in status.read_text():
+                try:
+                    status_text = status.read_text()
+                except FileNotFoundError:
+                    break
+                if "\nState:\tZ" in status_text:
                     break
                 time.sleep(.025)
             else:

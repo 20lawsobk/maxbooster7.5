@@ -1017,17 +1017,9 @@ def _dedupe_profile_observations(candidates):
 
 
 def configured_sources():
-    # Always-available baseline: official, unauthenticated public chart and
-    # trend APIs. They are not platform scraping and need no per-account
-    # authorization. Without at least one collectable source the engine cannot
-    # build a snapshot, and every generation endpoint fails closed with 503.
-    sources = {
-        "apple_charts": ("music", legacy.APPLE_SONGS_URL, apple),
-        "deezer_charts": (
-            "music", legacy.DEEZER_CHART_URL.format(id=0), deezer),
-        "mastodon_public_trends": (
-            "social", legacy.MASTODON_TRENDS_STATUSES, social),
-    }
+    # Register only owner-approved platform-specific sources. Unrelated public
+    # charts and trend feeds are not valid substitutes for those platforms.
+    sources = {}
     # Platform feeds remain policy-gated. They are registered so the admin
     # source review can show their state, but only an approved authorization
     # record makes them collectable.

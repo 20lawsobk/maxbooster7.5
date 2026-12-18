@@ -9,6 +9,23 @@ the actual JavaScript, source maps and V8 counters from an existing `node:test`
 suite. Its output is **unmerged evidence**, not the platform's coverage result
 and not production approval. Keep the 100% global thresholds unchanged.
 
+## Canonical root coverage configuration
+
+`vitest.config.ts` is the shared non-coverage base. Both coverage profiles use
+the single root-level `vitest.coverage.config.ts`, which resolves the repository
+root from its own module URL rather than the caller's working directory.
+`MAXBOOSTER_COVERAGE_PROFILE=unit` selects the ordinary unit profile;
+`MAXBOOSTER_COVERAGE_PROFILE=platform` selects platform tests, their broader
+source set and the raw sidecar reporter. The package scripts and master runner
+use that same config; the former `vitest.platform.config.ts` was removed.
+
+The current root/profile regression passes 2/2 and the post-fix TypeScript
+check passes. Ordinary run thresholds remain 20% for lines, statements and
+functions; the separate certification criterion remains 100% across all four
+metrics. The 2026-12-18 platform run failed below threshold and recorded 241
+parser exclusions. Do not use the narrower profile or its threshold to claim
+platform-wide coverage.
+
 ## Commands
 
 Use the installed Node 22 runtime and the root lockfile's dependencies. Run

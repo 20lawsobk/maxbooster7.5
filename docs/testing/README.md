@@ -9,55 +9,48 @@ coverage percentage or evidence of a passing test.
 [Measured completion](measured-progress.md) documents `npm run test:progress`.
 It derives percentages from exact accepted work and coverage counters, retains
 historical results after source changes, and never estimates implementation
-completion from source presence. The October 29 evidence-binding/reporting
-batch is in progress; the completed `10d19267` receipts below describe their
-own tested source until the next frozen master is complete.
+completion from source presence.
 
-The verified pushed review checkpoint is
-`70e2e68f46652ac9a82fb203b1d8d6cb9ceb3c60` on
-`sophia/platform-production-hardening-2026-10-27`. The remote ref was verified
-after the normal push. It includes source commits `bca5f4e1`, `e5124419` and
-`10d192675beefcf1b7beef3ce47c271db0cc17cf`, their tests and retained evidence. Main remains
-unchanged and has no launch approval.
+## Current assessment — 2026-12-18
 
-The latest full master completed on October 28, 2026, 09:30:12–09:53:54
-America/Detroit (`13:30:12Z`–`13:53:54Z`), about 23m42s, from `10d192675beefcf1b7beef3ce47c271db0cc17cf`.
-Its complete common source/config/test digest stayed unchanged:
-`cbf794e080119fa4f64ec6ebce2b29b3d78641d606a3059c0c207b2420324418`.
-Build, 2,728 unit cases, 18 additional cases, all 124 Node files, Python,
-commerce, native subsystems, focused Chromium, HTTP, 80-page render observations,
-bounded load, operations, types, lint and production audit pass their stated
-scopes. Node records 690 passing TAP cases and two skips, including parents in
-692 total; Python records 112 passing files, one skipped file and 19 blocked
-files, with zero failed files. Counts across groups overlap and are not summed.
-All 2,771 instrumented assertions pass, but the unchanged 100% coverage thresholds
-fail at 13.11% lines, 13.01% statements, 8.68% functions and 8.78% branches across
-2,653 files, with zero parse exclusions. Strict platform/remediation gates also
-fail. The [source-bound history](../../reports/test-verification/history/2026-10-28-10d19267-master/README.md)
-and [master results](results.md) retain the actual outcome.
+The current report is [PRODUCTION_READINESS_2026-12-18](../PRODUCTION_READINESS_2026-12-18.md).
+The final clean repository preflight inventoried 26,447 tracked paths on
+`248d9b1`; its behavior-input SHA-256 is
+`eb18b6bec95b24afa1ccec8fb8223dc4a9147b0457b8f847168b63cdd8cb23be`. The broad
+full sweep ran 2026-12-18 but is **not a source-stable pass**: the Replit
+workspace rewrote `.replit` during root-CI startup, adding `53 → 3001` and
+removing private-port flags. Repeated attempts reproduced the rewrite, including
+inside a network namespace. The final development config was restored and its
+focused tests pass; all full-sweep group results remain diagnostic.
 
-The new evidence gate admits six narrowly reviewed access-policy checks through
-eight actual current HTTP cases, with zero invalid links. It does not turn the
-other 33,543 requirements, 170 unresolved mappings or any whole page Green.
-The [current-source cold rehearsal](../../reports/release-rehearsal/2026-10-28-10d19267-final/README.md)
-passes all four commands and 37 independent checks from the same unchanged 10d
-source. All 4,527 admitted entries match, the37-entry payload totals 719,501,006 bytes
-and all 36 tracked descendants were cleaned. Its accepted scope retains
-`productionReady: false`; it does not certify full generation or launch. The earlier
-[cb cold rehearsal](../../reports/release-rehearsal/2026-10-28-cb783f1f-final/README.md)
-passed all four commands and 37 independent checks only for its original source
-and credential-free startup scope, retaining `productionReady: false`.
+The current-source register has 81 routes, 8,439 interactions, 3,053 backend
+registrations, 940 frontend API contracts and 34,552 required checks. Every
+check remains unverified; the launch audit reports 81 Red pages, zero Green,
+7,455 plan issues, 7,436 unresolved business references, 19 stale page analyses
+and 9 invalid evidence links. The full sweep measured 15.42% lines, 15.26%
+statements, 10.62% functions and 11.23% branches, with 241 parser exclusions;
+the 100% release target remains unmet.
 
-The [a160 master](../../reports/test-verification/history/2026-10-28-a1603b13-master/README.md),
-[earlier 8cad master](../../reports/test-verification/history/2026-10-27-before-awareness-release-isolation/README.md),
-[cb Node recheck](../../reports/test-rechecks/2026-10-28-node-final/README.md) and
-[deliberately interrupted e512 attempt](../../reports/test-verification/history/2026-10-28-e5124419-preflight-aborted/README.md)
-retain their original outcomes. The e512 attempt exited 143 after explicit
-cancellation to finish the duplicate-producer guard; it is not an assertion
-failure or a completed full run. The final 10d run includes the corrected
-Chromium fixture and source-evidence guards without rewriting prior receipts.
-The [launch gates](global-launch-readiness.md) distinguish these scopes from
-remaining deployed/native/global acceptance.
+After fixes, `npm run check` and `npm run lint` pass. The new single root
+`vitest.coverage.config.ts` is covered by two root/profile regressions; focused
+Replit configuration tests pass 9/9. The Python awareness-curriculum file that
+timed out in the full run passed a separate 12/12 retry. A current isolated
+PostgreSQL+PDIM recovery receipt is retained. Fresh dependency and SAST scans
+report zero findings; HoundDog reports one synthetic-test CRITICAL and 13 LOW
+observations. The configured production-build workflow has not run.
+The active `deploy/build.sh` did pass in a disposable worktree on `248d9b1`,
+with all nine required artifacts present; this does not establish a successful
+published build or application runtime.
+
+Read-only deployment metadata reports an active public VM but
+`hasSuccessfulBuild=false`; the application workflow is failed. **Production
+readiness remains NO-GO.** Do not treat the October 28 master, a route render,
+isolated recovery, or any passing subset as current release approval.
+
+The [current validation summary](results.md) and
+[launch gates](global-launch-readiness.md) distinguish verified local scopes
+from source-drift, provider, device, production and acceptance blockers. Earlier
+source-bound results remain available in the historical reports linked below.
 
 The single entry point is `npm run test:master` (`test:all` is the same command).
 It discovers the current tests, runs all supported isolated groups, measures
@@ -445,10 +438,23 @@ source-bound measurements have been attached, so the current overall result is
 product-training permission, and passing a local subset never means Max
 Booster is production-ready.
 
+## Current source snapshot — 2026-12-18
+
+The [current production-readiness assessment](../PRODUCTION_READINESS_2026-12-18.md)
+supersedes the dated evidence summarized below. The final clean preflight on
+`248d9b1` binds behavior inputs to SHA-256
+`eb18b6bec95b24afa1ccec8fb8223dc4a9147b0457b8f847168b63cdd8cb23be`. The
+current register has 81 route declarations, and the regenerated completion plan
+keeps every route and work dimension open where evidence is missing: 34,552
+required checks are unverified; all 81 pages are RED. The 2026-12-18 full
+verification attempt is not source-stable because root-CI startup rewrote
+`.replit`; its group results are diagnostic only. The October 28 counts and
+receipts in this file remain historical; they are not current-source acceptance.
+
 The [seven-level critical path](launch-critical-path.md) extends that plan;
 the [launch audit](launch-readiness-audit.md) supplies the complete status,
 feature/gap/dependency registers, explicit domain pass/fail criteria and
-machine roadmap. Its current inventory retains all 80 declarations, 2,162
+machine roadmap. The October 28 snapshot retained 80 declarations, 2,162
 sections, 12,972 dimension steps and 53,020 work items. Its refreshed
 matrix remains 80 Red/zero Green, with unknown implementation completion left
 unknown. The completed 10d master has matching unchanged current inputs and
@@ -465,9 +471,11 @@ evidence to the feature contract. [Platform coverage](platform-coverage.md)
 explains those boundaries.
 
 The requested JavaScript/TypeScript target is 100% of lines, statements,
-functions and branches. Both coverage entrypoints enforce it through the shared
-Vitest configuration. This is an acceptance target, not the current measured
-result. The [coverage batches](completion-execution-plan.md) order meaningful
+functions and branches. The single root coverage config uses 20% minimums for
+routine line, statement and function runs; the separate 100% certification
+target remains unmet and is not enforced by those routine thresholds. The
+current measured platform run is in the readiness report. The
+[coverage batches](completion-execution-plan.md) order meaningful
 business, failure and recovery checks; do not lower the target or remove
 uncovered source to obtain a passing report. Python/native execution and actual
 provider/deployment journeys remain separately measured requirements.
@@ -491,7 +499,7 @@ Each identifies actual implementations, fixture boundaries, case purposes,
 commands and the remaining deployed acceptance scope.
 Additional instructions cover [Python assertion oracles](test-oracle-review.md),
 [actual Electron ASAR/native-loader checks](electron-asar-module-acceptance.md)
-and the [all-80 accessibility requirements](accessibility-launch-audit.md).
+and the [historical 80-route accessibility requirements](accessibility-launch-audit.md).
 The shared-navigation regression's nine actual Chromium leaf passes apply to
 its declared controls and fixture. The two added startup diagnostics verify
 fixture failures, not additional product accessibility. The
@@ -615,11 +623,19 @@ python3 scripts/testing/generate-platform-plan.py --require-page-work
 python3 scripts/testing/generate-platform-plan.py --require-page-work --check
 ```
 
-Both page-work supplements are required for all 80 declarations. The producer
+Three page-work supplements now cover the 81 current declarations. The October
+supplements retain older source analysis; a conservative exact/unique-ID
+crosswalk leaves ambiguous and missing references unresolved. The producer
 checks IDs, references, every business section and named instruction dimension,
-and inspected source hashes. Its successful exit validates plan completeness,
-not feature completion. After a relevant source change, refresh the affected
-source analysis rather than changing recorded hashes to silence a mismatch.
+and inspected source hashes. A generated `inventory_incomplete` plan is not a
+successful completeness claim or feature acceptance. After a relevant source
+change, refresh the affected source analysis rather than changing recorded
+hashes to silence a mismatch.
+
+The generated page documents for superseded route IDs remain in Git as
+historical records. The `--check` command validates every current generated
+document and still fails on changed or untracked orphan page documents; it does
+not rewrite or delete unchanged committed history.
 
 After the full master has finished writing its canonical register and plan,
 regenerate the launch matrix and check the actual launch conjunction:
@@ -630,7 +646,7 @@ python3 scripts/testing/launch-readiness-audit.py --require-green
 ```
 
 The first command returns zero when valid artifacts are generated; it grants
-no launch approval. The second remains nonzero until all 80 page declarations
+no launch approval. The second remains nonzero until all 81 page declarations
 and required global/source/deployed/client gates have current passing proof.
 Use a new `--output` directory for a versioned receipt. The initial independent
 review found one stale register/plan input binding after preflight regeneration;

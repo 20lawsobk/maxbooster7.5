@@ -36,6 +36,13 @@ const p = process.env;
 // it for isolated checks, but must never restore a remote URL.
 const _maxcoreLocalEnabled = p.MAXCORE_LOCAL !== "0";
 const _maxcoreLocalPort = runtimePorts.maxcoreApi;
+const _maxcoreAnalyticsFixtureOnly =
+  _maxcoreLocalEnabled &&
+  p.MAXCORE_ANALYTICS_FIXTURE_ONLY === "1" &&
+  p.READINESS_ISOLATED_PG === "1" &&
+  p.READINESS_EGRESS_GUARD === "1" &&
+  p.MAXBOOSTER_ANALYTICS_FIXTURE_ORIGIN === `http://127.0.0.1:${_maxcoreLocalPort}` &&
+  Boolean(p.MAXBOOSTER_ANALYTICS_FIXTURE_TOKEN);
 // Local process credentials are separate from user-configured external keys.
 import { createHmac, randomBytes } from "node:crypto";
 // Generated before child/worker forks; all local transports inherit one owner
@@ -66,6 +73,7 @@ export const config = {
     enabled: _maxcoreLocalEnabled,
     port: _maxcoreLocalPort,
     modelApiPort: runtimePorts.maxcoreModelApi,
+    analyticsFixtureOnly: _maxcoreAnalyticsFixtureOnly,
   },
   // Hot in-process calls stay on loopback. The public address follows APP_URL
   // and is served by the authenticated /internal/maxcore proxy.

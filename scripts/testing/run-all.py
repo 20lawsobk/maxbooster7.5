@@ -15,6 +15,26 @@ import uuid
 import xml.etree.ElementTree as ElementTree
 from common import ROOT, coverage_parse_exclusions, run_command, source_inputs, source_revision, write_json
 
+PAGE_WORK_SUPPLEMENTS = (
+    'docs/testing/platform-page-work-01-40.json',
+    'docs/testing/platform-page-work-41-80.json',
+    'docs/testing/platform-page-work-81.json',
+)
+
+
+def completion_plan_command(python, output):
+    command = [
+        python, 'scripts/testing/generate-platform-plan.py',
+        '--input', str(output / 'platform-register.json'),
+        '--output', str(output / 'completion-plan.json'),
+        '--docs-root', str(output / 'completion-docs'),
+    ]
+    for supplement in PAGE_WORK_SUPPLEMENTS:
+        command.extend(['--page-work', supplement])
+    command.append('--require-page-work')
+    return command
+
+
 def _artifact_signature(path):
     """Observe an old artifact without following symlink ancestors."""
     path = Path(path).absolute()
@@ -248,7 +268,7 @@ def main():
         ('checks', 'build', ['npm', 'run', 'build'], 900),
         ('root', 'ci', ['npm', 'run', 'test:ci'], 1200),
         ('root', 'additional', ['node', 'node_modules/vitest/vitest.mjs', 'run', '--config', 'vitest.additional.config.ts', '--reporter=verbose', '--reporter=junit', '--outputFile=' + str(output / 'root/additional.junit.xml')], 180),
-        ('coverage', 'coverage', ['node', 'node_modules/vitest/vitest.mjs', 'run', '--config', 'vitest.platform.config.ts', '--reporter=junit', '--reporter=' + str(ROOT / 'scripts/testing/coverage-outcome-reporter.mjs'), '--outputFile=' + str(output / 'root/coverage-unit.junit.xml')], 1200),
+        ('coverage', 'coverage', ['node', 'node_modules/vitest/vitest.mjs', 'run', '--config', 'vitest.coverage.config.ts', '--reporter=junit', '--reporter=' + str(ROOT / 'scripts/testing/coverage-outcome-reporter.mjs'), '--outputFile=' + str(output / 'root/coverage-unit.junit.xml')], 1200),
         ('node', 'desktop-transport-setup', ['node', 'scripts/patch-electron-builder-transport.mjs'], 60),
         ('node', 'node', [args.python, 'scripts/testing/run-node-suites.py', '--output', str(output / 'node')], 2400),
         ('python', 'python', [args.python, 'scripts/testing/run-python-suites.py', '--python', args.python, '--coverage', '--output', str(output / 'python'), '--docs', str(output / 'python/suites.md')], 2400),
@@ -293,7 +313,9 @@ def main():
     for group, name, command, timeout in jobs:
         env = {}
         unit_before = (ROOT / 'test-results.xml').stat().st_mtime_ns if (ROOT / 'test-results.xml').is_file() else None
-        if group == 'coverage': env['MAXBOOSTER_TEST_COVERAGE_DIR'] = str(output / 'coverage')
+        if group == 'coverage':
+            env['MAXBOOSTER_TEST_COVERAGE_DIR'] = str(output / 'coverage')
+            env['MAXBOOSTER_COVERAGE_PROFILE'] = 'platform'
         if group in ('http', 'pages', 'load'):
             env['MAXBOOSTER_TEST_REPORT_DIR'] = str(output / 'integration-browser' / {'http': 'http', 'pages': 'page80', 'load': 'http-load'}[group])
             # The disposable app and its media helpers must use the packaged
@@ -357,7 +379,7 @@ def main():
         ('summary', [args.python, 'scripts/testing/summarize-results.py', '--input', str(output)]),
         ('platform', [args.python, 'scripts/testing/platform-register.py', '--input', str(output), '--output', str(output)]),
         ('remediation', [args.python, 'scripts/testing/remediation.py', '--input', str(output), '--output', str(output)]),
-        ('completion-plan', [args.python, 'scripts/testing/generate-platform-plan.py', '--input', str(output / 'platform-register.json'), '--output', str(output / 'completion-plan.json'), '--docs-root', str(output / 'completion-docs'), '--page-work', 'docs/testing/platform-page-work-01-40.json', '--page-work', 'docs/testing/platform-page-work-41-80.json', '--require-page-work']),
+        ('completion-plan', completion_plan_command(args.python, output)),
         ('final-summary', [args.python, 'scripts/testing/summarize-results.py', '--input', str(output)]),
     ]
     for name, command in post:

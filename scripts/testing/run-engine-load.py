@@ -20,6 +20,7 @@ from common import ROOT, run_command, source_revision, write_json
 
 SERVER = ROOT / 'external/maxcore/artifacts/ai-training-server'
 BENCHMARK = SERVER / 'ai_model/maxcore/tests/load_test.py'
+ISOLATED_RUNNER = ROOT / 'scripts/testing/engine_load_isolated.py'
 PROFILE = {'LOAD_TARGET': '90000000', 'LOAD_UNIQUE': '40', 'LOAD_THREADS': '8',
            'LOAD_CONC': '500', 'LOAD_SAMPLE': '400', 'LOAD_MT': '160',
            # The unchanged benchmark's engine-audit semantics target this
@@ -112,7 +113,7 @@ def main():
         return 0
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
-    inputs = [Path(__file__), BENCHMARK, SERVER / 'ai_model/maxcore/api.py',
+    inputs = [Path(__file__), ISOLATED_RUNNER, BENCHMARK, SERVER / 'ai_model/maxcore/api.py',
               SERVER / 'ai_model/maxcore/backend/cpu_backend.py', SERVER / 'ai_model/maxcore/runtime/engine.py',
               SERVER / 'ai_model/maxcore/pdim/orchestrator.py', SERVER / 'ai_model/dedup_cache.py', SERVER / 'storage_client.py']
     hashes = {str(file.relative_to(ROOT)): hashlib.sha256(file.read_bytes()).hexdigest() for file in inputs}
@@ -121,7 +122,7 @@ def main():
               'file': str(BENCHMARK.relative_to(ROOT)), 'operationalProfile': 'bounded-legacy-digital-gpu-numeric-dedup-v1',
               'profileEnvironment': PROFILE, 'scope': __doc__,
               'network': 'All Python socket connections and UDP sends denied; no application/private provider credentials inherited',
-              'storage': 'Disposable local SQLite/cache fallback; no live canonical PDIM, external storage or application database',
+               'storage': 'Disposable in-memory dedup fixture; no canonical PDIM, disk fallback, external storage or application database',
               'projection': {'targetRequests': 90_000_000, 'executedAtTargetScale': False,
                              'simultaneousNetworkClients': 0, 'workerThreads': 8,
                              'maximumConcurrentOrchestratorCalls': 8},
@@ -141,7 +142,7 @@ def main():
                        PYTHONDONTWRITEBYTECODE='1', MAXCORE_PRIVATE_STATE_DIR=str(state / 'state'),
                        PDIM_RESULTS_DIR=str(state / 'results'), HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1',
                        OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1', MKL_NUM_THREADS='1')
-            row = run_command([args.python, 'ai_model/maxcore/tests/load_test.py'], output / f'run-{index + 1:02}.txt',
+            row = run_command([args.python, str(ISOLATED_RUNNER), str(BENCHMARK)], output / f'run-{index + 1:02}.txt',
                               args.timeout, cwd=SERVER, extra_env=env)
         # Cleanup has completed before producing the receipt.
         log = (output / f'run-{index + 1:02}.txt').read_text()

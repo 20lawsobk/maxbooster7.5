@@ -1,4 +1,12 @@
-# Exhaustive launch audit and 80-page status matrix
+# Historical launch audit and 80-page status matrix
+
+> **Historical launch audit.** The `current/` artifacts linked below retain an
+> older 80-route snapshot and are not current-source acceptance. The
+> [2026-12-18 readiness report](../PRODUCTION_READINESS_2026-12-18.md) records
+> the refreshed 81-route register and audit: all pages Red, zero Green, 34,552
+> checks unverified, 7,455 planning issues and stale evidence. The full sweep
+> could not establish stable source inputs because `.replit` changed during
+> root-CI startup.
 
 This extends the existing platform plan and its exact identities. It does not
 restart or replace any page, section, backend, source-coverage or shared lane.

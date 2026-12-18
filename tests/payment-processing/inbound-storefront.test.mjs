@@ -10,6 +10,9 @@ import {
   drizzleStub,
 } from "./helpers-inbound.mjs";
 
+process.env.NODE_ENV = "test";
+process.env.STRIPE_SECRET_KEY = "sk_test_contract_only";
+
 test("storefront cart executes auth, ownership, catalog pricing, amount, metadata, and order creation contracts", async () => {
   const harness = routeHarness();
   const storefront = { id: "store-1", userId: "seller-1", slug: "artist-shop" };

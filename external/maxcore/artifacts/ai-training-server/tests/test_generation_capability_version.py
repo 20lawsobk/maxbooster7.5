@@ -58,6 +58,7 @@ class GenerationCapabilityVersion(unittest.IsolatedAsyncioTestCase):
         })
         self.live_serving_model = SimpleNamespace(
             available=False,
+            certified_available=False,
             status=lambda: {"candidate_quality": "awaiting_operational_public_live_candidate"},
         )
         scope = {
@@ -69,6 +70,8 @@ class GenerationCapabilityVersion(unittest.IsolatedAsyncioTestCase):
             "_model_init_error": None,
             "_script_agent": self.script_agent, "_live_learning_loop": self.learning_loop,
             "_live_serving_model": self.live_serving_model,
+            "_fast_model_status": {"enabled": False, "training": "disabled"},
+            "_fast_model_service": None,
             "_generation_runtime_dependencies": lambda _modality: {
                 "runtime_fixture": True},
             "_warm_status": {"state": "warm"},

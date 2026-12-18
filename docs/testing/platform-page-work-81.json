@@ -1,0 +1,160 @@
+{
+  "schemaVersion": 1,
+  "scope": "Current-source work plan for the /video-generator declaration. Its authenticated route render and query-prefill were exercised in a disposable browser; generation, ownership, persistence, failure, accessibility and provider behavior remain unverified.",
+  "sourceRegisterSha256": "bbe4c91c56948cfddf3bd650da2b51446c45acd69fa56011527b344b3a28176a",
+  "sourceRegisterDigest": "1aeee1ea7dbdf0e01cfeae236f989bcdb45534c614e684e3f3488a02872387a8",
+  "sourceRegisterPlatformDigest": "1aeee1ea7dbdf0e01cfeae236f989bcdb45534c614e684e3f3488a02872387a8",
+  "recordedAt": "2026-12-17T17:09:44.579Z",
+  "limits": [
+    "The current register's exact 95 interactions, 4 frontend contracts and 4 backend registrations are retained below; source association is not behavioral coverage.",
+    "The isolated browser verified the route shell and topic/hook/body/CTA query prefills without submitting generation. It did not load MaxCore or contact a provider.",
+    "No page behavior, saved-job ownership, media delivery, accessibility conformance or production readiness is claimed."
+  ],
+  "pages": [
+    {
+      "ordinal": 17,
+      "id": "page-9f8c4914332b449e",
+      "path": "/video-generator",
+      "component": "VideoGeneratorPage",
+      "source": {
+        "file": "client/src/pages/VideoGeneratorPage.tsx",
+        "line": 1
+      },
+      "status": "UNVERIFIED",
+      "businessSections": [
+        {
+          "id": "page-9f8c4914332b449e/business-section-1",
+          "name": "Video generation and saved jobs",
+          "status": "UNVERIFIED",
+          "sourceFiles": [
+            "client/src/pages/VideoGeneratorPage.tsx",
+            "client/src/components/content/ServerVideoGenerator.tsx",
+            "client/src/components/content/ProductionWorkbench.tsx",
+            "client/src/lib/musicVideoJobs.ts",
+            "client/src/lib/videoJobPolling.ts",
+            "server/routes/socialMedia.ts"
+          ],
+          "sourceSectionCandidates": [],
+          "frontendWork": [
+            "Exercise every mode, prompt, hook, body, CTA, style, aspect-ratio, duration, artist and media input; verify valid and invalid state, query-prefill, keyboard access, duplicate-submit prevention and safe cancellation.",
+            "Trace image analysis, beat analysis, music-video creation and video-job polling through their exact frontend contracts to rendered outputs and an independent authenticated read.",
+            "Verify loading, empty, timeout, retry, job expiry, malformed response, unavailable MaxCore and media-delivery states without presenting a submitted or generated result that did not occur."
+          ],
+          "backendWork": [
+            "Verify POST /api/social/analyze-image, POST /api/social/beat-analyze, POST /api/social/generate-music-video and GET /api/social/video-job/:jobId against their exact mounted handlers and response contracts.",
+            "Prove authenticated owner access, foreign-owner and anonymous denial, validation before work admission, durable job ownership, retry idempotency, cancellation and independent job-result retrieval.",
+            "Keep all generation behind the real local MaxCore capability; do not add an app-side model fallback or report synthetic media as generated."
+          ],
+          "validationPermissionsSecurity": [
+            "Use only disposable users, files and job state; assert ownership on each analysis and polling path and ensure no query parameter grants access to another user's job.",
+            "Do not call a live provider or start generation without an isolated real MaxCore fixture that produces and verifies actual output."
+          ],
+          "durableProviderGenerationJourneys": [
+            "Exercise image/beat analysis and music-video generation with real isolated media, then verify job status and output bytes through the authenticated owner path.",
+            "Test restart and polling recovery for admitted jobs, exact output metadata, expiry and cleanup; production model readiness and delivered media require separate deployed evidence."
+          ],
+          "failureAccessibilityMobileI18nPerformance": [
+            "Test rejected MIME/size, corrupt media, unsupported mode, missing prompt, provider/model outage, timeout, cancellation, repeated requests and stale job IDs.",
+            "Verify accessible labels, keyboard focus, announcements, responsive layout, reduced motion, translated long values and bounded request/media memory."
+          ],
+          "evidenceNeeded": [
+            "Current-source browser and HTTP leaf cases for successful, invalid, anonymous, owner, foreign-owner, retry, restart and unavailable-capability outcomes, with exact persisted job and media readback.",
+            "Real decoded media and job receipts from an isolated MaxCore runtime; source render and query-prefill observations alone cannot close generation or delivery work.",
+            "Source-mapped control, backend and frontend-contract evidence, plus applicable mobile/accessibility, capacity, deployed-provider and recovery evidence."
+          ],
+          "interactionIds": [
+            "ui-01dbcab66e090ba3", "ui-01e12a5d5d577e19", "ui-0820cee44c870032", "ui-0cbbbce5b588c146", "ui-0f929e65fd45915e",
+            "ui-11f99c67f144498c", "ui-1218558eb6589cdd", "ui-135aa6900d176f17", "ui-1af772e0bd1fc14f", "ui-1d73e17d93c5d35d",
+            "ui-21488da68a39939d", "ui-240ef5dead3e9cd2", "ui-247084e3198a68ce", "ui-252ff811f1f5282a", "ui-2d1d369c6ad4876c",
+            "ui-2fe1a0406a3adc92", "ui-30ddb4f96e059ed3", "ui-3328553e55bbae0c", "ui-33a6316d0a16bc24", "ui-3659247fbcca83f7",
+            "ui-3745eb6c73d2b720", "ui-38ff66770d4c73d0", "ui-3e56079f1fa49a06", "ui-3fcc5839e55dd213", "ui-427701fd50d2f4bb",
+            "ui-455fb582cad1f9c7", "ui-4dd2da0a53463cb0", "ui-4eea52b646a3067a", "ui-5063e5c0973ed238", "ui-52715a19a50cb594",
+            "ui-56a5f3f548f3eb69", "ui-58d26658fd81ab0e", "ui-59762984bd3259b4", "ui-5c8e01613b27b9fa", "ui-5d9e41070d27c20a",
+            "ui-5f4265e74bf35f41", "ui-650739e104b8ded7", "ui-678b3f3fbad1e3cd", "ui-6925a4a247153618", "ui-6a2726f01665a2f6",
+            "ui-6bdc47a975e5f2d5", "ui-6dd8d94e0cb86ee1", "ui-715130d250a417ec", "ui-7519845872f222ab", "ui-77bf2b778c743ed3",
+            "ui-7a368c6d0ff46c08", "ui-7c36640646384114", "ui-7d12fb52d1dcabb8", "ui-7dfe5dbd44cbf453", "ui-88bae9a56ce30668",
+            "ui-8a51e7ec96cd6643", "ui-8d48307305d4848c", "ui-8ee6e487c682c099", "ui-8f4b282269f62dab", "ui-9197ffb1f738b472",
+            "ui-91e3619d3bc5616f", "ui-9287bb7fb6e2d4bc", "ui-985aa82fa3e09ed9", "ui-9a474f2a1b2da16a", "ui-9b5228a63e0c1ed5",
+            "ui-9d46e96c503eff0e", "ui-a9eaa7ccc08a0aa6", "ui-b04b2e6a2f094e31", "ui-b2909a5f0441eefd", "ui-b2c62d54f06a2e23",
+            "ui-b4d605dbc3883e3d", "ui-b4fc5457d6ff9a38", "ui-b69a159b35cbfea8", "ui-b8ec973b08d83285", "ui-b96e76d61130ef23",
+            "ui-b9d9c792bb79c414", "ui-bac4f7245cdb95ce", "ui-c18a7952de480d58", "ui-c25421e5b9768477", "ui-c98ee8a882549ac3",
+            "ui-cb25a5e4a4b46c79", "ui-ced88479ba7d06d5", "ui-cf3e1c8f100ad866", "ui-d22a3f3728088d54", "ui-d26d0b34552683c9",
+            "ui-d40f78065dbb4ae8", "ui-dff588ba46f0bffc", "ui-e00df01193b42965", "ui-e32eb78db66470b1", "ui-e4f8d0217b2c9689",
+            "ui-e6095cbb566c5114", "ui-e8db0e4fbc0950f4", "ui-eab645b21411b7d2", "ui-eb2366dce5fcdcc5", "ui-ec1accaffa568063",
+            "ui-ec5ed281baacad10", "ui-ec89c92489169a8d", "ui-f1ab40a98c677d58", "ui-f20a8ff4211cab03", "ui-f3005c935edfe282"
+          ],
+          "frontendContractIds": [
+            "call-16c8c5e2afe06de1",
+            "call-5797a232ed153d79",
+            "call-944b698c0244c385",
+            "call-c7f7c0261cb10666"
+          ],
+          "backendRouteIds": [
+            "api-0ca424b2150ec417",
+            "api-5242224a0a617b5e",
+            "api-a30a898171e5d09c",
+            "api-f10512e67fd11921"
+          ],
+          "mappingStatus": "UNVERIFIED: page-level IDs are assigned to this section for planning only; exact control and handler behavior still requires execution."
+        }
+      ],
+      "aliasSpecificWork": [],
+      "knownFrontendContracts": [
+        "call-16c8c5e2afe06de1",
+        "call-5797a232ed153d79",
+        "call-944b698c0244c385",
+        "call-c7f7c0261cb10666"
+      ],
+      "knownBackendRoutes": [
+        "api-0ca424b2150ec417",
+        "api-5242224a0a617b5e",
+        "api-a30a898171e5d09c",
+        "api-f10512e67fd11921"
+      ],
+      "coverageOfSource": {
+        "meaning": "Current register reachability and IDs only. No complete business-section source analysis or behavioral acceptance is claimed.",
+        "registeredPageInteractionIds": [
+          "ui-01dbcab66e090ba3", "ui-01e12a5d5d577e19", "ui-0820cee44c870032", "ui-0cbbbce5b588c146", "ui-0f929e65fd45915e",
+          "ui-11f99c67f144498c", "ui-1218558eb6589cdd", "ui-135aa6900d176f17", "ui-1af772e0bd1fc14f", "ui-1d73e17d93c5d35d",
+          "ui-21488da68a39939d", "ui-240ef5dead3e9cd2", "ui-247084e3198a68ce", "ui-252ff811f1f5282a", "ui-2d1d369c6ad4876c",
+          "ui-2fe1a0406a3adc92", "ui-30ddb4f96e059ed3", "ui-3328553e55bbae0c", "ui-33a6316d0a16bc24", "ui-3659247fbcca83f7",
+          "ui-3745eb6c73d2b720", "ui-38ff66770d4c73d0", "ui-3e56079f1fa49a06", "ui-3fcc5839e55dd213", "ui-427701fd50d2f4bb",
+          "ui-455fb582cad1f9c7", "ui-4dd2da0a53463cb0", "ui-4eea52b646a3067a", "ui-5063e5c0973ed238", "ui-52715a19a50cb594",
+          "ui-56a5f3f548f3eb69", "ui-58d26658fd81ab0e", "ui-59762984bd3259b4", "ui-5c8e01613b27b9fa", "ui-5d9e41070d27c20a",
+          "ui-5f4265e74bf35f41", "ui-650739e104b8ded7", "ui-678b3f3fbad1e3cd", "ui-6925a4a247153618", "ui-6a2726f01665a2f6",
+          "ui-6bdc47a975e5f2d5", "ui-6dd8d94e0cb86ee1", "ui-715130d250a417ec", "ui-7519845872f222ab", "ui-77bf2b778c743ed3",
+          "ui-7a368c6d0ff46c08", "ui-7c36640646384114", "ui-7d12fb52d1dcabb8", "ui-7dfe5dbd44cbf453", "ui-88bae9a56ce30668",
+          "ui-8a51e7ec96cd6643", "ui-8d48307305d4848c", "ui-8ee6e487c682c099", "ui-8f4b282269f62dab", "ui-9197ffb1f738b472",
+          "ui-91e3619d3bc5616f", "ui-9287bb7fb6e2d4bc", "ui-985aa82fa3e09ed9", "ui-9a474f2a1b2da16a", "ui-9b5228a63e0c1ed5",
+          "ui-9d46e96c503eff0e", "ui-a9eaa7ccc08a0aa6", "ui-b04b2e6a2f094e31", "ui-b2909a5f0441eefd", "ui-b2c62d54f06a2e23",
+          "ui-b4d605dbc3883e3d", "ui-b4fc5457d6ff9a38", "ui-b69a159b35cbfea8", "ui-b8ec973b08d83285", "ui-b96e76d61130ef23",
+          "ui-b9d9c792bb79c414", "ui-bac4f7245cdb95ce", "ui-c18a7952de480d58", "ui-c25421e5b9768477", "ui-c98ee8a882549ac3",
+          "ui-cb25a5e4a4b46c79", "ui-ced88479ba7d06d5", "ui-cf3e1c8f100ad866", "ui-d22a3f3728088d54", "ui-d26d0b34552683c9",
+          "ui-d40f78065dbb4ae8", "ui-dff588ba46f0bffc", "ui-e00df01193b42965", "ui-e32eb78db66470b1", "ui-e4f8d0217b2c9689",
+          "ui-e6095cbb566c5114", "ui-e8db0e4fbc0950f4", "ui-eab645b21411b7d2", "ui-eb2366dce5fcdcc5", "ui-ec1accaffa568063",
+          "ui-ec5ed281baacad10", "ui-ec89c92489169a8d", "ui-f1ab40a98c677d58", "ui-f20a8ff4211cab03", "ui-f3005c935edfe282"
+        ],
+        "registeredPageFrontendContractIds": [
+          "call-16c8c5e2afe06de1",
+          "call-5797a232ed153d79",
+          "call-944b698c0244c385",
+          "call-c7f7c0261cb10666"
+        ],
+        "registeredPageBackendRouteIds": [
+          "api-0ca424b2150ec417",
+          "api-5242224a0a617b5e",
+          "api-a30a898171e5d09c",
+          "api-f10512e67fd11921"
+        ]
+      }
+    }
+  ],
+  "summary": {
+    "pageDeclarations": 1,
+    "businessSections": 1,
+    "controls": 95,
+    "frontendContracts": 4,
+    "backendRegistrations": 4,
+    "behaviorallyVerified": 0
+  }
+}

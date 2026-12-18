@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-dev-runtime-BwZqEjvi.js";var t=e(),n=`/home/runner/workspace/client/src/components/ui/label.tsx`;function r({children:e,className:r=``,...i}){return(0,t.jsxDEV)(`label`,{className:`block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1 ${r}`,...i,children:e},void 0,!1,{fileName:n,lineNumber:9,columnNumber:5},this)}export{r as t};

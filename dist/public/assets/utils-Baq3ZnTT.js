@@ -1,1 +1,0 @@
-import{cs as e,ls as t}from"./vendor-ui-D4_YQetD.js";function n(...n){return e(t(n))}export{n as t};

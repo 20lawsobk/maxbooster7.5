@@ -47,7 +47,14 @@ beforeAll(async () => {
   ], { stdio: "ignore" });
   redisProcess = child;
   exited = new Promise(resolve => child.once("close", resolve));
-  const client = new Redis({ host, port, password, retryStrategy: times => times < 50 ? 20 : null });
+  const client = new Redis({
+    host,
+    port,
+    password,
+    connectTimeout: 2000,
+    maxRetriesPerRequest: null,
+    retryStrategy: times => times < 250 ? 20 : null,
+  });
   authority.client = client;
   client.on("error", () => {});
   await Promise.race([

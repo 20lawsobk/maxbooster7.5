@@ -42,7 +42,7 @@ test("Replit configuration and template contain no inline credentials", () => {
   }
   assert.deepEqual(actual.ports.filter(port => port.externalPort !== undefined), expected.ports);
   for (const port of actual.ports.filter(port => port.externalPort === undefined)) {
-    assert.notEqual(port.exposeLocalhost, true);
+    assert.equal(port.exposeLocalhost, false);
   }
   assert.deepEqual(Object.keys(actual.userenv ?? {}).sort(), ["development", "production"]);
   assert.deepEqual(actual.userenv.production, {
@@ -81,7 +81,7 @@ test("Nix profile retains the lightweight required system dependencies", () => {
 test("Node 24 is used by the project and portable runtime", () => {
   assert.equal(file(".nvmrc").trim(), "24");
   assert.equal(file(".node-version").trim(), "24");
-  assert.deepEqual(parseProfile(file(".replit")).modules.slice().sort(), ["nodejs-24", "python-3.12", "web"]);
+  assert.deepEqual(parseProfile(file(".replit")).modules.slice().sort(), ["nodejs-24", "python-3.12", "rust-stable", "web"]);
   assert.equal(pkg.packageManager, "npm@11.19.1");
   assert.equal(pkg.engines.node, ">=24.0.0");
   assert.match(file("script/lib/portableNodePolicy.mjs"), /PORTABLE_NODE_VERSION = "24\.22\.1"/);

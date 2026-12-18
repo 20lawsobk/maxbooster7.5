@@ -58,8 +58,8 @@ def measure(readiness, register, plan, coverage, summary, *, current, reasons, m
     """Pure counter reconciliation. Stale observations never receive current credit."""
     pages = unique_rows(readiness['pages'], 'readiness pages')
     registered_pages = unique_rows(register['pages'], 'registered pages')
-    if len(pages) != 80 or pages.keys() != registered_pages.keys():
-        raise InvalidEvidence('Exactly the same 80 pages must be retained')
+    if len(pages) != 81 or pages.keys() != registered_pages.keys():
+        raise InvalidEvidence('Exactly the same 81 pages must be retained')
     colors = dict(Counter(row['productionReadinessStatus'] for row in pages.values()))
     if readiness['summary']['colors'] != colors:
         raise InvalidEvidence('Page color summary/count mismatch')
@@ -68,7 +68,7 @@ def measure(readiness, register, plan, coverage, summary, *, current, reasons, m
         raise InvalidEvidence('Unknown page readiness status')
     integer(readiness['summary']['pages'], 'readiness page count')
     integer(readiness['summary']['greenPages'], 'readiness green count')
-    if readiness['summary']['pages'] != 80 or readiness['summary']['greenPages'] != green:
+    if readiness['summary']['pages'] != 81 or readiness['summary']['greenPages'] != green:
         raise InvalidEvidence('Page summary/count mismatch')
     checks = unique_rows([check for collection in ('pages', 'backendRoutes', 'interactions')
                           for row in register[collection] for check in row['requiredChecks']], 'required checks')
@@ -138,7 +138,7 @@ def measure(readiness, register, plan, coverage, summary, *, current, reasons, m
         'workStatusCounts': dict(sorted(Counter(work_status.values()).items())),
         'masterLaunchGatePassed': (current and master_gate_passed is True
                                   and readiness.get('sourceFreshness', {}).get('masterLaunchGatePassed') is True),
-        'productionReady': (current and green == 80 and readiness.get('productionReady') is True
+        'productionReady': (current and green == 81 and readiness.get('productionReady') is True
                             and master_gate_passed is True
                             and readiness.get('sourceFreshness', {}).get('masterLaunchGatePassed') is True),
         'masterStatus': summary['status'],

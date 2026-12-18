@@ -251,7 +251,11 @@ class NativeProfileObservatoryTests(unittest.TestCase):
         self.assertIsNone(result["external_search_provider"])
         self.assertTrue(result["preview"])
         self.assertEqual(result["benchmark_reference"]["provider"], "Google DeepMind")
-        self.assertTrue(result["benchmark_reference"]["metadata_verified"])
+        self.assertFalse(result["benchmark_reference"]["metadata_verified"])
+        self.assertEqual(
+            result["benchmark_reference"]["verification_basis"],
+            "built-in reference; not independently verified",
+        )
         self.assertEqual(result["indexed_observation_count"], 1)
         self.assertEqual(result["matched_observation_count"], 1)
         self.assertEqual(result["quality_cohort"]["scored_observations"], 0)

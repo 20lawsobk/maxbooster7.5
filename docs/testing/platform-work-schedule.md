@@ -8,7 +8,10 @@ deliverable, feature, component, implementation task, validation and production
 acceptance levels to every existing work-item ID. The
 [reproducible launch audit](launch-readiness-audit.md) records evidence freshness
 and every page domain; its scores are verified acceptance, not an invented
-implementation-completion estimate. All 80 rows below remain mandatory.
+implementation-completion estimate. This historical table contains 80 rows;
+the current source register and generated completion plan contain 81 route
+declarations. Use the current plan for the present route set; no declaration is
+removed from the release criteria.
 
 ## Dependency order and execution discipline
 
@@ -18,7 +21,7 @@ implementation-completion estimate. All 80 rows below remain mandatory.
 4. Work every global ledger in parallel where dependencies permit: unrouted controls, standalone/unmounted backend declarations, unresolved mappings, remaining measured code and every canonical repository file. Resolve reachability before removing or retiring source; document supported behavior and execute its contract.
 5. Run the separate language/configuration/client lanes: JavaScript/TypeScript 100% all four metrics, Python branches, Go/Rust profiles, available native/C++ source, SQL constraints/migrations, shell/Nix/build configuration, assets/translations, desktop/mobile/PWA and native/browser audio plugin paths. Missing source/device/provider prerequisites stay open.
 6. Run deployment, signed provider delivery, coordinated SQL/blob recovery, monitoring, restart/rollback and representative capacity tests in the actual intended topology. Preserve bounded measurements separately from projections.
-7. Link exact source-bound passing evidence to every required check and section step; recheck all remaining zero-hit counters and unresolved mappings, rerun the stable-source master and then verify the release package again serially. Revalidate actual deployment/provider/client/recovery/capacity evidence. Promote to main only under the authorized readiness condition: all 80 declarations Green and every required platform gate passed.
+7. Link exact source-bound passing evidence to every required check and section step; recheck all remaining zero-hit counters and unresolved mappings, rerun the stable-source master and then verify the release package again serially. Revalidate actual deployment/provider/client/recovery/capacity evidence. Promote to main only under the authorized readiness condition: all current route declarations Green and every required platform gate passed.
 
 An execution batch closes only when all of its named work items have actual evidence, its affected regressions pass, source maps and input hashes match, and failures have honest user-visible behavior. A complete inventory, import, mock transport or threshold setting is not that evidence. Unavailable external gates do not block unrelated reversible implementation and isolated tests.
 
@@ -117,7 +120,7 @@ integration gate.
 | 6 — platform clients and public information | 49 / `page-bc81104f0950b549` | `/privacy` | Privacy | 4 | 5 / 0 / 0 | [All sections and steps](platform-pages/49-page-bc81104f0950b549.md) |
 | 6 — platform clients and public information | 80 / `page-226db30da46a5ec6` | `*` | NotFound | 3 | 9 / 0 / 0 | [All sections and steps](platform-pages/80-page-226db30da46a5ec6.md) |
 
-There are exactly 80 rows above, one for each registered declaration. Shared controls and aliases are intentionally not summed as independent feature coverage. Page business analysis is source planning and remains UNVERIFIED until execution; the machine ledger retains source hashes and limitations.
+There are exactly 80 rows above in this historical schedule snapshot. Shared controls and aliases are intentionally not summed as independent feature coverage. Page business analysis is source planning and remains UNVERIFIED until execution; the current machine ledger retains the 81-route source inventory, hashes and limitations.
 
 ## All remaining platform work
 

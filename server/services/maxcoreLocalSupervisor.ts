@@ -632,6 +632,10 @@ export async function startMaxcoreLocal(): Promise<void> {
     logger.info("[MaxCoreLocal] Local mode disabled (MAXCORE_LOCAL=0) — MaxCore features are unavailable.");
     return;
   }
+  if (config.maxcoreLocal.analyticsFixtureOnly) {
+    logger.info("[MaxCoreLocal] Isolated analytics fixture owns the loopback API port; full MaxCore supervision is disabled.");
+    return;
+  }
   if (isClusterWorker) {
     installAuthorityListener();
     // Trigger an initial authority snapshot without allowing a worker to own

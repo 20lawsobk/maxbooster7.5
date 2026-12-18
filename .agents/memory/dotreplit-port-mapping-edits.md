@@ -61,3 +61,32 @@ test/process run that may bind internal ports. Restore private mappings only
 after the last such process has started. Do not infer that
 `exposeLocalhost=false` is still present, and do not weaken the internal-port
 security gate to make checks pass.
+
+A Git sync or workspace port-table refresh can leave private port blocks
+without explicit `exposeLocalhost=false`, even when Git `HEAD` still contains
+the flags and the public app mapping is correct.
+
+**Why:** final verification found all 11 flags in Git `HEAD` but absent from
+the working `.replit` file.
+
+**How to apply:** after each rebase, merge, or port-discovery event, inspect
+every actual working port block and rerun the configuration and port-contract
+tests before accepting current readiness evidence. Reapply the flags after the
+last test that binds internal ports. Edit `.replit` only through the verified
+replacement callback described above.
+
+A full root-CI run can also trigger the rewrite when its child processes run in
+an unprivileged network namespace; that namespace isolates sockets but not
+Replit's workspace port discovery.
+
+**Why:** On 2026-12-18, root CI again added `53 → 3001` and removed all 11
+private-port flags during a network-isolated full run. Host socket inspection
+showed no listeners. Post-run restoration cannot prove that the configuration
+stayed stable while tests executed.
+
+**How to apply:** Do not treat a network namespace as protection from Replit's
+workspace updater. Use a separate workspace or a supported port-discovery
+control for full source-bound sweeps. If unavailable, stop and report the
+full-sweep gate as blocked; restore through the verified callback, then rerun
+focused port tests. Never claim a stable full run based only on post-run
+restoration.

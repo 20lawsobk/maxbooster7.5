@@ -1,40 +1,52 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "reports/test-verification/platform-register.json": "0f4fbf280425e2b0b37f9961dba7b81d58a785bedf3f2f84609ff1b4df027d97",
-    "reports/test-verification/completion-plan.json": "f652ec1e01d185f316fbe010ec1241791d0b12c5ae7f18231d6bbab2b2c01478"
+    "reports/test-verification/platform-register.json": "7943e74fa928f368d56266a28ae3181e79bbf86a03f6ba88bd24afe150b8f2f6",
+    "reports/test-verification/completion-plan.json": "3190fe62deb6b4f8f42df6d748ab24636c15294cd81c90629203f7ccaecdf3c0"
   },
   "artifacts": [
     {
       "path": "dependencies.json",
-      "sha256": "9b04df7abbfc82dc5126f9ce8d8909425b4f929d6db4254ec2c7319fa034a51b",
-      "bytes": 260643
+      "sha256": "c98f4c610b6f4a26609f0448000e26e98b107c2ff632d498f62d4a5acdc39fa8",
+      "bytes": 261688
     },
     {
       "path": "features.json",
-      "sha256": "dad755e1b2fef9bac8dfb8f215793b8f43a0f3948168444e77264a84a93ed6d7",
-      "bytes": 4310474
+      "sha256": "a69049a427ac38b8c3083f633fde4ab3b0e8f7e8f43d28594c6c55b4c2f227b4",
+      "bytes": 4315008
     },
     {
       "path": "gaps.json",
-      "sha256": "7778110bb9f50d31dd8fdaffe1e63d94f44f6ab0854d6970553d4e3624a67964",
-      "bytes": 73536145
+      "sha256": "ff6cfcbbfd35d4c9f97331975a20de3e6c4b5b8e577c015c20f2ec1a4e083ced",
+      "bytes": 60947689
     },
     {
       "path": "matrix.md",
-      "sha256": "66d839976a6670571412cd9db0ffb4476096513397cbc60867e9423be8c5ad8f",
-      "bytes": 79784
+      "sha256": "5e2e10550123bbd4e8b5ffb9730e22026fd69e379d172b91eaf1d9bf682d05e5",
+      "bytes": 83308
     },
     {
       "path": "roadmap.json",
-      "sha256": "d887f595f797f11b42b9a1e2dc3f320a7f3d8be50f126cf0e41c691aad0b1478",
-      "bytes": 27341578
+      "sha256": "8c50294662f9ee1cbd46c36b49e287e48c9b5796449fd171feda581205b3f386",
+      "bytes": 26996140
     },
     {
       "path": "status.json",
-      "sha256": "c3c81398fd66babf7c09718a94876f35afd2b6557b7cf09b1ee4b9d164ac6458",
-      "bytes": 9843182
+      "sha256": "97743001c38a117c50be6466d92237f397d2eb699a5a8ad19a9a2f7337eb1d70",
+      "bytes": 9071805
     }
   ],
-  "productionReady": false
+  "productionReady": false,
+  "artifactStorage": {
+    "gaps.json": {
+      "schemaVersion": 1,
+      "provider": "replit-app-storage",
+      "sourcePath": "reports/launch-readiness/current/gaps.json",
+      "objectKey": "maxbooster/report-artifacts/v1/launch-readiness-gaps/ff6cfcbbfd35d4c9f97331975a20de3e6c4b5b8e577c015c20f2ec1a4e083ced.json",
+      "generation": "1797531579542052",
+      "sizeBytes": 60947689,
+      "sha256": "ff6cfcbbfd35d4c9f97331975a20de3e6c4b5b8e577c015c20f2ec1a4e083ced",
+      "contentType": "application/json"
+    }
+  }
 }
