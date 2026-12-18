@@ -101,7 +101,15 @@ test("the actual finalize phase runs after source removal and rejects an oversiz
 test("the retained root publishing build runs its image-size gate before reporting success", () => {
   const repl = fs.readFileSync(".replit", "utf8");
   const build = fs.readFileSync("build.sh", "utf8");
-  assert.match(repl, /build\s*=\s*\[\s*"bash"\s*,\s*"deploy\/build\.sh"\s*\]/);
+  const configResult = spawnSync("python3", [
+    "-c", "import json,tomllib; print(json.dumps(tomllib.load(open('.replit','rb'))))",
+  ], { encoding: "utf8" });
+  assert.equal(configResult.status, 0, configResult.stderr);
+  const config = JSON.parse(configResult.stdout);
+  assert.deepEqual(config.deployment.build, [
+    "bash", "-c",
+    'DEPLOY_PACK=1 PUBLISH_PAYLOAD_CLEANUP=1 PUBLISH_BUILD_ROOT="$(pwd -P)" bash deploy/build.sh',
+  ]);
   assert.match(repl, /run\s*=\s*\[\s*"bash"\s*,\s*"deploy\/start\.sh"\s*\]/);
   const finalize = build.slice(build.indexOf("step_finalize()"), build.indexOf("# ── Runner"));
   const packer = build.slice(build.indexOf("step_packer()"), build.indexOf("step_assets()"));
@@ -118,7 +126,11 @@ test("the configured deployment scripts compile and validate the new image", () 
   const build = fs.readFileSync("deploy/build.sh", "utf8");
   const start = fs.readFileSync("deploy/start.sh", "utf8");
   assert.match(build, /node deploy\/compile\.mjs/);
-  assert.match(build, /bash deploy\/check-artifacts\.sh/);
+  assert.match(build, /bash deploy\/check-artifacts\.sh image/);
+  assert.match(build, /DEPLOY_PACK/);
+  assert.match(build, /PUBLISH_BUILD_ROOT/);
   assert.match(start, /bash deploy\/check-artifacts\.sh/);
+  assert.match(start, /bash deploy\/restore-runtime\.sh/);
+  assert.match(start, /bash deploy\/check-artifacts\.sh restored/);
   assert.match(start, /exec node dist\/cluster\.mjs/);
 });

@@ -60,6 +60,47 @@ test("GNU tar also restores zstd capsules when bsdtar is unavailable", t => {
   assert.deepEqual(fs.readFileSync(path.join(root,"fixture/data.txt")),bytes);
 });
 
+test("deployment startup restores and verifies all four compressed runtime trees", t => {
+  const {root,run}=setup(t);
+  const specs=[
+    ["node_modules","node_modules.pdim",".pdim-restored","package.txt"],
+    ["python_runtime","python_runtime.pdim",".pdim-restored-py","python.txt"],
+    ["external/maxcore","external_maxcore.pdim",".pdim-restored-maxcore","maxcore.txt"],
+    ["external/pdim","external_pdim.pdim",".pdim-restored-pdim","pdim.txt"],
+  ];
+  for(const [directory,capsule,,filename] of specs){
+    fs.mkdirSync(path.join(root,directory),{recursive:true});
+    fs.writeFileSync(path.join(root,directory,filename),`restored ${directory}\n`);
+    if(directory==="node_modules"){
+      for(let index=0;index<500;index++){
+        const packageDir=path.join(root,directory,`fixture-${index}`);
+        fs.mkdirSync(packageDir);
+        fs.writeFileSync(path.join(packageDir,"index.js"),"export {};\n");
+      }
+    }
+    const packed=run("directory",capsule,directory);
+    assert.equal(packed.status,0,packed.stderr);
+  }
+  fs.mkdirSync(path.join(root,"dist/deployment"),{recursive:true});
+  fs.copyFileSync("dist/deployment/restore-one.mjs",path.join(root,"dist/deployment/restore-one.mjs"));
+  fs.cpSync("deploy",path.join(root,"deploy"),{recursive:true});
+
+  const restored=spawnSync("bash",["deploy/restore-runtime.sh"],{cwd:root,encoding:"utf8"});
+  assert.equal(restored.status,0,restored.stderr+restored.stdout);
+  assert.match(restored.stdout,/all runtime capsules restored/);
+  const checked=spawnSync("bash",["deploy/check-artifacts.sh","restored"],{cwd:root,encoding:"utf8"});
+  assert.equal(checked.status,0,checked.stderr);
+  for(const [directory,,sentinel,filename] of specs){
+    assert.ok(fs.existsSync(path.join(root,directory,sentinel)),`${directory} restore marker`);
+    assert.equal(fs.readFileSync(path.join(root,directory,filename),"utf8"),`restored ${directory}\n`);
+  }
+
+  fs.appendFileSync(path.join(root,"external_pdim.pdim"),"corrupt");
+  const rejected=spawnSync("bash",["deploy/restore-runtime.sh"],{cwd:root,encoding:"utf8"});
+  assert.notEqual(rejected.status,0);
+  assert.doesNotMatch(rejected.stdout,/all runtime capsules restored/);
+});
+
 test("source-tree packing preserves files until the shell performs cleanup", t => {
   const {root,run}=setup(t);
   const result=run("paths","source.pdim","fixture");

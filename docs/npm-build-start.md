@@ -25,7 +25,11 @@ The `npm run prod` production handoff preserves Python activation, the Rust
 sidecar, diffusion gateway, port validation and cluster startup, with
 `NODE_ENV=production`. It does not launch Vite, restore deployment capsules, or
 execute the deployment packer. Replit Publishing instead uses the separate
-`bash deploy/build.sh` / `bash deploy/start.sh` scripts configured in `.replit`.
+`deploy/build.sh` / `deploy/start.sh` scripts configured in `.replit`. The
+deployment build invokes the canonical builder with root-scoped publishing
+authorization, precompresses static assets, and packs the four runtime trees
+using the existing verified zstd capsule format. Its start script restores all
+four capsules before starting the cluster.
 The root `npm run deployment:build` / `npm run deployment:start` aliases still
 invoke the retained capsule flow, but are no longer the configured entrypoints.
 
@@ -35,8 +39,9 @@ Python/MaxCore resources, the Rust sidecar, database, session configuration and
 provider credentials remain operational prerequisites.
 
 The configured Replit preview workflow uses `npm run dev`. Publishing runs the
-new build and start scripts as separate phases. Do not run the legacy
-destructive capsule-packing flow in the working checkout.
+new build and start scripts as separate phases. Do not run destructive capsule
+packing in the working checkout; the deployment build refuses to proceed unless
+its declared root matches the disposable publishing copy.
 
 ## Fresh workspace import sequence
 

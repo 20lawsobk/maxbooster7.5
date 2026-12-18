@@ -6,11 +6,13 @@ modules, PostgreSQL/Drizzle, BullMQ/Redis, PDIM and supervised MaxCore processes
 Social and advertising share posting infrastructure; the beat loop promotes
 marketplace listings through advertising dispatch and reconciles genuine sales.
 Music workflow templates have their own dispatch and execution-log layer.
-Publishing is configured as `bash deploy/build.sh` followed by
-`bash deploy/start.sh`. The build installs locked dependencies, compiles runtime
-artifacts and verifies them; the start script validates prerequisites and
-execs the cluster. The root capsule-packaging scripts remain available but are
-not the configured deployment entrypoints.
+Publishing is configured as the guarded `deploy/build.sh` followed by
+`deploy/start.sh`. The build installs locked dependencies, uses the canonical
+production builder to precompress assets and create four verified zstd runtime
+capsules, then checks the compressed image artifacts. Startup holds the
+liveness port during restore and fails closed before cluster launch if any
+runtime capsule is invalid. The root capsule-packaging scripts remain available
+but are not the configured deployment entrypoints.
 
 ## Ordered work and acceptance gates
 1. Workflow execution integrity: replace descriptive-only success with owned,

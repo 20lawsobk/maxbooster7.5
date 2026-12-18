@@ -79,14 +79,17 @@ Keep all dependency locks; there is no supported tar stub or lock-deletion repai
 
 ## Configured publishing
 
-The tracked `.replit` deployment invokes `bash deploy/build.sh` and
-`bash deploy/start.sh` on the next publish. The build installs locked
-dependencies, compiles MaxCore, the client and server entrypoints, provisions
-the isolated Python runtime, and verifies required artifacts. The start script
-checks required configuration and build output, assigns production defaults,
-and execs the cluster entrypoint. Replit runs build and start as separate
-ordered phases. The root `build.sh` and `start.sh` remain available as a legacy
-capsule-packaging flow; they are no longer the configured deployment entrypoints.
+The tracked `.replit` deployment invokes `deploy/build.sh` with explicit
+root-scoped disposable-build authorization, then runs `deploy/start.sh`. The
+build installs locked dependencies and delegates compilation, public-asset
+precompression, portable Python provisioning and verified zstd runtime capsule
+packing to the canonical production builder. It removes unpacked runtime trees
+only in the publishing copy, then checks the image artifacts. Startup keeps a
+liveness listener open while all four runtime capsules are verified and
+restored; any restore failure blocks cluster startup. Replit runs build and
+start as separate ordered phases. The root `build.sh` and `start.sh` remain
+available as the fuller legacy capsule-packaging flow; they are not the
+configured deployment entrypoints.
 A worker handoff check keeps the primary liveness listener open until every
 cluster worker has bound the public application port, rather than releasing it
 when worker processes merely start.

@@ -86,6 +86,10 @@ enter() {
   if [[ $MOCK_VM_MODE == run ]]; then
     extra+=(REPLIT_DEPLOYMENT=1)
     [[ -z ${MOCK_VM_PORT:-} ]] || extra+=("PORT=$MOCK_VM_PORT")
+  elif [[ $MOCK_VM_MODE == build ]]; then
+    # The image is a disposable copy, so it may run the guarded destructive
+    # capsule step without touching the editor checkout.
+    extra+=(DEPLOY_PACK=1 PUBLISH_PAYLOAD_CLEANUP=1 "PUBLISH_BUILD_ROOT=$VM_WORKDIR")
   fi
   cd "$VM_WORKDIR"
   exec unshare --user --map-user=1000 --map-group=1000 -- \

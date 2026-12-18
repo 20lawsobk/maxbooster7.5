@@ -1,12 +1,24 @@
-# Files that must exist (and be non-empty) after deploy/build.sh and before
-# deploy/start.sh. One path per line, relative to the repository root.
-# deploy/check-artifacts.sh is the only reader.
+# Files that must exist in the compressed deployment image.
+# One path per line, relative to the repository root.
 dist/cluster.mjs
 dist/index.mjs
 dist/dns-api.mjs
 dist/dns-node.mjs
 dist/retained-pdim-recovery-worker.mjs
+dist/gateway.mjs
+dist/compute-sizing.mjs
+dist/build-complete.json
+dist/pdim-restore.mjs
+dist/deployment/restore-one.mjs
 dist/public/index.html
-external/maxcore/artifacts/api-server/dist/index.mjs
-python_runtime/bin/python3
+scripts/boot-stub-server.mjs
+deploy/restore-runtime.sh
 shared/social-platform-optimization.json
+node_modules.pdim
+node_modules.manifest.json
+python_runtime.pdim
+python_runtime.manifest.json
+external_maxcore.pdim
+external_maxcore.manifest.json
+external_pdim.pdim
+external_pdim.manifest.json

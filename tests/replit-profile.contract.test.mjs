@@ -63,8 +63,12 @@ test("public mapping is exactly app 5000 -> external 80", () => {
 });
 
 test("deployment uses the new build and start scripts", () => {
-  assert.match(template, /build\s*=\s*\["bash",\s*"deploy\/build\.sh"\]/);
-  assert.match(template, /run\s*=\s*\["bash",\s*"deploy\/start\.sh"\]/);
+  const deployment = parseProfile(template).deployment;
+  assert.deepEqual(deployment.build, [
+    "bash", "-c",
+    'DEPLOY_PACK=1 PUBLISH_PAYLOAD_CLEANUP=1 PUBLISH_BUILD_ROOT="$(pwd -P)" bash deploy/build.sh',
+  ]);
+  assert.deepEqual(deployment.run, ["bash", "deploy/start.sh"]);
   assert.equal(pkg.scripts.build, "node scripts/build-production.mjs");
   assert.equal(pkg.scripts.dev, "bash scripts/start-dev.sh");
   assert.match(file("start.sh"), /port-contract/);

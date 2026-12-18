@@ -6,7 +6,7 @@ run = "npm run dev"
 requiredFiles = [".replit", "replit.nix"]
 
 [deployment]
-build = ["bash", "deploy/build.sh"]
+build = ["bash", "-c", "DEPLOY_PACK=1 PUBLISH_PAYLOAD_CLEANUP=1 PUBLISH_BUILD_ROOT=\"$(pwd -P)\" bash deploy/build.sh"]
 run = ["bash", "deploy/start.sh"]
 ignorePorts = false
 deploymentTarget = "vm"
@@ -34,6 +34,7 @@ STRIPE_ALLOW_CATALOG_PROVISIONING = "0"
 
 [[ports]]
 localPort = 1053
+exposeLocalhost = false
 
 [[ports]]
 localPort = 5000
@@ -41,33 +42,43 @@ externalPort = 80
 
 [[ports]]
 localPort = 5353
+exposeLocalhost = false
 
 [[ports]]
 localPort = 5380
+exposeLocalhost = false
 
 [[ports]]
 localPort = 5556
+exposeLocalhost = false
 
 [[ports]]
 localPort = 8008
+exposeLocalhost = false
 
 [[ports]]
 localPort = 8080
+exposeLocalhost = false
 
 [[ports]]
 localPort = 8090
+exposeLocalhost = false
 
 [[ports]]
 localPort = 9877
+exposeLocalhost = false
 
 [[ports]]
 localPort = 9878
+exposeLocalhost = false
 
 [[ports]]
 localPort = 9879
+exposeLocalhost = false
 
 [[ports]]
 localPort = 9880
+exposeLocalhost = false
 [nix]
 channel = "stable-25_05"
 packages = ["cacert", "freetype", "lcms2", "libimagequant", "libjpeg", "libtiff", "libwebp", "libxcrypt", "openjpeg", "pkg-config", "tcl", "tk", "xsimd", "zlib"]
@@ -101,8 +112,8 @@ bash -lc 'set -euo pipefail
 npm ci --ignore-scripts --no-audit --no-fund
 npm ci --prefix dns-os --ignore-scripts --no-audit --no-fund
 npm ci --prefix tls-proxy --ignore-scripts --no-audit --no-fund
-test "$(cd external/maxcore && pnpm --version)" = "10.26.1"
-test "$(cd external/pdim && pnpm --version)" = "10.26.1"
+test \"$(cd external/maxcore && pnpm --version)\" = \"10.26.1\"
+test \"$(cd external/pdim && pnpm --version)\" = \"10.26.1\"
 (cd external/maxcore && pnpm install --frozen-lockfile --ignore-scripts)
 (cd external/pdim && pnpm install --frozen-lockfile --ignore-scripts)
 bash script/sync-subsystem-dependencies.sh

@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # Start Max Booster on a Reserved VM.
 #
-# Checks that the build output and required secrets exist, fills in every
-# internal port and mode the app expects (nothing depends on the workspace
-# .replit [env] section), then replaces itself with the cluster entry point so
-# the platform's SIGTERM reaches node directly.
+# Checks the compressed image and required secrets, holds the liveness port
+# while runtime capsules restore, sets every port and mode, then replaces itself
+# with the cluster entry point so the platform's SIGTERM reaches node directly.
 #
 # Deployment settings:  run = ["bash", "deploy/start.sh"]
 set -euo pipefail
@@ -14,7 +13,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 die() { echo "start: $*" >&2; exit 1; }
 
 command -v node >/dev/null 2>&1 || die "node is not on PATH"
-bash deploy/check-artifacts.sh || die "build output is incomplete; run deploy/build.sh first"
+bash deploy/check-artifacts.sh image || die "compressed build output is incomplete; run deploy/build.sh first"
 
 [[ -n ${SESSION_SECRET:-} ]] || die "SESSION_SECRET is not set"
 [[ -n ${NEON_PRIMARY_URL:-}${NEON_DATABASE_URL:-}${DATABASE_URL:-} ]] ||
@@ -46,5 +45,132 @@ for pair in "${defaults[@]}"; do
   name=${pair%%=*}
   [[ -n ${!name:-} ]] || export "$name=${pair#*=}"
 done
+
+declare -a CHILD_PIDS=()
+STUB_PID=""
+STUB_LOG=""
+
+signal_pid() {
+  local signal="$1" pid="$2"
+  if kill -"$signal" -- "-$pid" 2>/dev/null; then
+    return 0
+  fi
+  if kill -0 -- "-$pid" 2>/dev/null; then
+    echo "start: could not send $signal to process group $pid" >&2
+    return 1
+  fi
+  if kill -"$signal" "$pid" 2>/dev/null; then
+    return 0
+  fi
+  if kill -0 "$pid" 2>/dev/null; then
+    echo "start: could not send $signal to process $pid" >&2
+    return 1
+  fi
+  return 0
+}
+
+stop_pids() {
+  local grace="$1" pid deadline alive
+  shift
+  (( $# > 0 )) || return 0
+  for pid in "$@"; do
+    signal_pid TERM "$pid"
+  done
+  deadline=$((SECONDS + grace))
+  while (( SECONDS < deadline )); do
+    alive=0
+    for pid in "$@"; do
+      if kill -0 -- "-$pid" 2>/dev/null || kill -0 "$pid" 2>/dev/null; then
+        alive=1
+      fi
+    done
+    (( alive )) || return 0
+    sleep 0.2
+  done
+  for pid in "$@"; do
+    signal_pid KILL "$pid"
+  done
+}
+
+cleanup() {
+  local status=$?
+  trap - EXIT
+  if (( ${#CHILD_PIDS[@]} > 0 )); then
+    if ! stop_pids 5 "${CHILD_PIDS[@]}"; then
+      echo "start: failed to stop every restore child during cleanup" >&2
+      (( status != 0 )) || status=1
+    fi
+  fi
+  if [[ -n $STUB_PID ]]; then
+    if ! stop_pids 5 "$STUB_PID"; then
+      echo "start: failed to stop the liveness stub during cleanup" >&2
+      (( status != 0 )) || status=1
+    fi
+  fi
+  if [[ -n $STUB_LOG ]]; then
+    rm -f -- "$STUB_LOG"
+  fi
+  exit "$status"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+set -m
+
+start_stub() {
+  STUB_LOG=$(mktemp)
+  node scripts/boot-stub-server.mjs >"$STUB_LOG" 2>&1 &
+  STUB_PID=$!
+  for _ in {1..50}; do
+    if grep -Fq "[boot-stub] listening on 0.0.0.0:$PORT " "$STUB_LOG"; then
+      cat "$STUB_LOG"
+      return 0
+    fi
+    if ! kill -0 "$STUB_PID" 2>/dev/null; then
+      cat "$STUB_LOG" >&2
+      die "boot-stub liveness server exited before binding port $PORT"
+    fi
+    sleep 0.1
+  done
+  cat "$STUB_LOG" >&2
+  die "boot-stub liveness server did not bind port $PORT within 5 seconds"
+}
+
+stop_stub() {
+  [[ -n $STUB_PID ]] || return 0
+  stop_pids 5 "$STUB_PID"
+  local status=0
+  if wait "$STUB_PID"; then
+    status=0
+  else
+    status=$?
+  fi
+  STUB_PID=""
+  (( status == 0 )) || die "boot-stub exited with status $status"
+  echo "start: liveness stub stopped; handing port $PORT to the cluster"
+}
+
+start_stub
+bash deploy/restore-runtime.sh &
+RESTORE_PID=$!
+CHILD_PIDS+=("$RESTORE_PID")
+if wait "$RESTORE_PID"; then
+  RESTORE_PID=""
+else
+  status=$?
+  CHILD_PIDS=()
+  RESTORE_PID=""
+  die "runtime restore failed with status $status"
+fi
+CHILD_PIDS=()
+if ! bash deploy/check-artifacts.sh restored; then
+  die "runtime restore did not produce all required sentinels"
+fi
+stop_stub
+trap - EXIT INT TERM
+if [[ -n $STUB_LOG ]]; then
+  rm -f -- "$STUB_LOG"
+  STUB_LOG=""
+fi
 
 exec node dist/cluster.mjs

@@ -105,7 +105,10 @@ test("Replit deployment uses the new build and start scripts", () => {
   assert.match(repl, /^run = "npm run dev"$/m);
   assert.match(repl, /^args = "npm run dev"$/m);
   const command = configuredBuildCommand();
-  assert.deepEqual(command, ["bash", "deploy/build.sh"]);
+  assert.deepEqual(command, [
+    "bash", "-c",
+    'DEPLOY_PACK=1 PUBLISH_PAYLOAD_CLEANUP=1 PUBLISH_BUILD_ROOT="$(pwd -P)" bash deploy/build.sh',
+  ]);
   const section = fs.readFileSync(path.join(repo, ".replit"), "utf8")
     .match(/^\[deployment\]\s*\n([\s\S]*?)(?=^\[|(?![\s\S]))/m)?.[1];
   const publishing = JSON.parse(section.match(/^build\s*=\s*(\[[^\n]*\])\s*$/m)[1]);

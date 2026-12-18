@@ -6,14 +6,17 @@ The repository now commits a credential-free `.replit` and matching
 commands, environment values and deployment checks are documented in
 [Replit production deployment](replit-production-deployment.md).
 
-The configured Reserved VM uses `bash deploy/build.sh` and
-`bash deploy/start.sh`; the scripts build a plain runtime image and do not use
-the root capsule packer. The old root `build.sh` and `start.sh` remain available
-as a separate legacy flow. Use `npm run build` for ordinary source builds.
-Preserve existing Secrets and production settings when synchronizing an
-established Replit project; commit source changes without resetting live data or
-private configuration. Only port 5000 maps publicly to port 80; sidecars stay
-private.
+The configured Reserved VM uses `deploy/build.sh` and `deploy/start.sh`. The
+build delegates to the canonical production builder, which precompresses public
+assets and packs four runtime trees with the existing verified zstd capsule
+format. The build script requires explicit root-scoped publishing authorization
+before that destructive packaging step. Startup restores and verifies each
+capsule before launching the cluster. The old root `build.sh` and `start.sh`
+remain available as a separate legacy flow. Use `npm run build` for ordinary
+source builds. Preserve existing Secrets and production settings when
+synchronizing an established Replit project; commit source changes without
+resetting live data or private configuration. Only port 5000 maps publicly to
+port 80; sidecars stay private.
 
 `replit.nix` retains PostgreSQL 17 tools, Redis, compression/archive utilities,
 FFmpeg, fonts and narration tools. Node 24 and Python are provided by the app

@@ -1,0 +1,5 @@
+# Restore markers written only after each capsule has been verified and unpacked.
+node_modules/.pdim-restored
+python_runtime/.pdim-restored-py
+external/maxcore/.pdim-restored-maxcore
+external/pdim/.pdim-restored-pdim

@@ -1,12 +1,12 @@
-// Contract tests for the simple deployment scripts in deploy/. No network, no
-// install, no real app: start.sh runs against a throwaway tree with a fake node.
+// Contract tests for deploy scripts. The start fixture uses a fake node and
+// never binds ports, contacts databases, or invokes provider integrations.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const deployDir = path.join(repo, "deploy");
@@ -23,14 +23,47 @@ function fakeImage({ withArtifacts = true } = {}) {
   if (withArtifacts) {
     for (const artifact of requiredArtifacts()) {
       const target = path.join(root, artifact);
+      if (fs.existsSync(target)) continue;
       fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.writeFileSync(target, "x\n");
+    }
+    for (const suffix of ["br", "gz"]) {
+      const target = path.join(root, `dist/public/assets/test.js.${suffix}`);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, "compressed fixture\n");
     }
   }
   const bin = path.join(root, "fake-bin");
   fs.mkdirSync(bin);
-  fs.writeFileSync(path.join(bin, "node"),
-    "#!/bin/sh\necho \"ARGS=$*\"\nenv | sort\n", { mode: 0o755 });
+  fs.writeFileSync(path.join(bin, "node"), `#!/usr/bin/env bash
+set -eu
+case "\${1:-}" in
+  scripts/boot-stub-server.mjs)
+    echo "[boot-stub] listening on 0.0.0.0:\${PORT:-5000} (test fixture)"
+    trap 'exit 0' TERM INT
+    while :; do sleep 1 & wait "$!"; done
+    ;;
+  dist/deployment/restore-one.mjs)
+    target=$4
+    sentinel=$5
+    echo "RESTORE=$target"
+    if [[ \${FAIL_RESTORE_TARGET:-} == "$target" ]]; then exit 23; fi
+    if [[ \${SLOW_RESTORE_TARGET:-} == "$target" ]]; then
+      sleep 2
+      printf 'finished:%s\\n' "$target" >> "\${FAKE_RESTORE_TRACE:?}"
+    fi
+    mkdir -p "$target"
+    printf 'verified\\n' > "$target/$sentinel"
+    ;;
+  dist/cluster.mjs)
+    echo "ARGS=$*"
+    env | sort
+    ;;
+  *)
+    echo "ARGS=$*"
+    ;;
+esac
+`, { mode: 0o755 });
   return { root, bin };
 }
 
@@ -44,16 +77,21 @@ function runStart({ root, bin }, env = {}) {
 const goodEnv = { SESSION_SECRET: "s".repeat(32), NEON_DATABASE_URL: "postgres://example" };
 
 test("every deploy script parses", () => {
-  for (const name of ["build.sh", "start.sh", "check-artifacts.sh", "mock-vm.sh"]) {
+  for (const name of ["build.sh", "compile.mjs", "start.sh", "restore-runtime.sh", "check-artifacts.sh", "mock-vm.sh"]) {
+    if (name.endsWith(".mjs")) {
+      const result = spawnSync(process.execPath, ["--check", path.join(deployDir, name)], { encoding: "utf8" });
+      assert.equal(result.status, 0, `${name}: ${result.stderr}`);
+      continue;
+    }
     const result = spawnSync("bash", ["-n", path.join(deployDir, name)], { encoding: "utf8" });
     assert.equal(result.status, 0, `${name}: ${result.stderr}`);
   }
 });
 
-test("no deploy script hides failures with '|| true'", () => {
-  for (const name of ["build.sh", "start.sh", "check-artifacts.sh", "mock-vm.sh"]) {
+test("no deploy shell script hides failures with an unconditional success clause", () => {
+  for (const name of ["build.sh", "start.sh", "restore-runtime.sh", "check-artifacts.sh", "mock-vm.sh"]) {
     const text = fs.readFileSync(path.join(deployDir, name), "utf8");
-    assert.doesNotMatch(text, /\|\|\s*true\b/, name);
+    assert.doesNotMatch(text, /\|\|\s*(?:true|:)\b/, name);
   }
 });
 
@@ -62,6 +100,10 @@ test("start.sh runs production mode with every port and mode defaulted", () => {
   const result = runStart(image, goodEnv);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /^ARGS=dist\/cluster\.mjs$/m);
+  for (const target of ["node_modules", "python_runtime", "external/maxcore", "external/pdim"]) {
+    assert.match(result.stdout, new RegExp(`^RESTORE=${target.replaceAll("/", "\\/")}$`, "m"), target);
+  }
+  assert.match(result.stdout, /liveness stub stopped; handing port 5000 to the cluster/);
   const expected = {
     NODE_ENV: "production", PORT: "5000", MAXCORE_LOCAL: "1", PDIM_FORCE_REMOTE: "0",
     MAXCORE_LOCAL_PORT: "8090", MODEL_API_PORT: "9878", MODEL_API_HEALTH_PORT: "9879",
@@ -131,24 +173,47 @@ test("start.sh fails clearly when node is missing", () => {
   assert.match(result.stderr, /node is not on PATH/);
 });
 
-test("every compile entry and artifact the build lists is consistent", async () => {
-  const { ENTRIES } = await import(path.join(deployDir, "compile.mjs"));
+test("deployment compilation delegates to the canonical production builder", async () => {
+  const { runProductionBuild } = await import(pathToFileURL(path.join(deployDir, "compile.mjs")));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "deploy-compile-"));
+  const bin = path.join(root, "bin");
+  const trace = path.join(root, "build-trace.txt");
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, "npm"),
+    "#!/bin/sh\nprintf 'ARGS=%s\\nDEPLOY_PACK=%s\\n' \"$*\" \"$DEPLOY_PACK\" > \"$BUILD_TRACE\"\n",
+    { mode: 0o755 });
+  const env = {
+    ...process.env,
+    PATH: `${bin}:${process.env.PATH}`,
+    BUILD_TRACE: trace,
+    DEPLOY_PACK: "1",
+    PUBLISH_PAYLOAD_CLEANUP: "1",
+    PUBLISH_BUILD_ROOT: root,
+  };
+  runProductionBuild(root, env);
+  assert.equal(fs.readFileSync(trace, "utf8"), "ARGS=run build\nDEPLOY_PACK=1\n");
+  assert.throws(() => runProductionBuild(root, { DEPLOY_PACK: "1" }), /root-scoped disposable publishing context/);
+  fs.rmSync(root, { recursive: true, force: true });
+
+  const compile = fs.readFileSync(path.join(deployDir, "compile.mjs"), "utf8");
+  assert.doesNotMatch(compile, /rmSync|rm -rf/);
+  const build = fs.readFileSync(path.join(repo, "script/build.ts"), "utf8");
+  assert.match(build, /precompressPublicAssets/);
+  assert.match(build, /provisionPortablePython/);
+  assert.match(build, /await publishCapsule/);
   const artifacts = requiredArtifacts();
-  for (const name of Object.keys(ENTRIES)) {
-    assert.ok(artifacts.includes(`dist/${name}.mjs`), `dist/${name}.mjs is built but not required`);
-  }
-  for (const source of Object.values(ENTRIES)) {
-    assert.ok(fs.existsSync(path.join(repo, source)), `${source} does not exist`);
-  }
-  for (const artifact of artifacts.filter((a) => /^dist\/[^/]+\.mjs$/.test(a))) {
-    const name = path.basename(artifact, ".mjs");
-    assert.ok(name in ENTRIES, `${artifact} is required but nothing builds it`);
+  for (const name of [
+    "dist/cluster.mjs", "dist/index.mjs", "dist/dns-api.mjs", "dist/dns-node.mjs",
+    "dist/retained-pdim-recovery-worker.mjs", "dist/gateway.mjs", "dist/compute-sizing.mjs",
+    "dist/deployment/restore-one.mjs", "dist/pdim-restore.mjs",
+  ]) {
+    assert.ok(artifacts.includes(name), `${name} must be required from the canonical builder`);
   }
 });
 
-test("build.sh runs install, compile, Python and verification in order", () => {
+test("build.sh requires publishing authorization and runs install, pack, and verification in order", () => {
   const text = fs.readFileSync(path.join(deployDir, "build.sh"), "utf8");
-  const order = ["npm ci", "pnpm install", "deploy/compile.mjs", "provisionPortablePython.mjs", "check-artifacts.sh"];
+  const order = ["PUBLISH_BUILD_ROOT", "npm ci", "pnpm install", "deploy/compile.mjs", "check-artifacts.sh image", "rm -rf -- .deployment-capsule-cache"];
   let last = -1;
   for (const marker of order) {
     const at = text.indexOf(marker);
@@ -157,13 +222,70 @@ test("build.sh runs install, compile, Python and verification in order", () => {
   }
   assert.match(text, /--frozen-lockfile/);
   assert.match(text, /npm ci --include=dev/);
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "deploy-build-guard-"));
+  fs.mkdirSync(path.join(root, "deploy"));
+  fs.copyFileSync(path.join(deployDir, "build.sh"), path.join(root, "deploy/build.sh"));
+  const refused = spawnSync("bash", ["deploy/build.sh"], { cwd: root, encoding: "utf8" });
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.stderr, /root-scoped disposable publishing authorization/);
+  fs.rmSync(root, { recursive: true, force: true });
 });
 
 test("check-artifacts.sh reports every missing path, not just the first", () => {
   const image = fakeImage({ withArtifacts: false });
-  const result = spawnSync("bash", [path.join(image.root, "deploy/check-artifacts.sh")], { encoding: "utf8" });
+  const result = spawnSync("bash", [path.join(image.root, "deploy/check-artifacts.sh"), "image"], { encoding: "utf8" });
   assert.notEqual(result.status, 0);
-  for (const artifact of requiredArtifacts()) assert.ok(result.stderr.includes(artifact), artifact);
+  for (const artifact of requiredArtifacts()) {
+    if (!fs.existsSync(path.join(image.root, artifact))) {
+      assert.ok(result.stderr.includes(artifact), artifact);
+    }
+  }
+});
+
+test("start.sh blocks the cluster when any runtime restore fails", () => {
+  const result = runStart(fakeImage(), { ...goodEnv, FAIL_RESTORE_TARGET: "external/pdim" });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /runtime restore failed/);
+  assert.doesNotMatch(result.stdout, /^ARGS=dist\/cluster\.mjs$/m);
+});
+
+test("restore failure stops slower capsule jobs as soon as it is detected", () => {
+  const image = fakeImage();
+  const trace = path.join(image.root, "restore-trace");
+  const result = runStart(image, {
+    ...goodEnv,
+    FAIL_RESTORE_TARGET: "external/pdim",
+    SLOW_RESTORE_TARGET: "node_modules",
+    FAKE_RESTORE_TRACE: trace,
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /runtime restore failed/);
+  assert.doesNotMatch(result.stdout, /^ARGS=dist\/cluster\.mjs$/m);
+  assert.equal(fs.existsSync(trace), false, "the slower restore should be stopped before it completes");
+});
+
+test("restore timeout stops every still-running capsule job", () => {
+  const image = fakeImage();
+  const trace = path.join(image.root, "restore-trace");
+  const result = runStart(image, {
+    ...goodEnv,
+    DEPLOY_RESTORE_TIMEOUT_SECONDS: "1",
+    SLOW_RESTORE_TARGET: "node_modules",
+    FAKE_RESTORE_TRACE: trace,
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /exceeded 1s/);
+  assert.doesNotMatch(result.stdout, /^ARGS=dist\/cluster\.mjs$/m);
+  assert.equal(fs.existsSync(trace), false, "timed-out restores should be terminated");
+});
+
+test("post-restore artifact checks require every capsule marker", () => {
+  const image = fakeImage();
+  const list = fs.readFileSync(path.join(deployDir, "required-restored-artifacts.txt"), "utf8")
+    .split("\n").filter((line) => line && !line.startsWith("#"));
+  const result = spawnSync("bash", [path.join(image.root, "deploy/check-artifacts.sh"), "restored"], { encoding: "utf8" });
+  assert.notEqual(result.status, 0);
+  for (const artifact of list) assert.ok(result.stderr.includes(artifact), artifact);
 });
 
 test("the image size gate passes at the limit and stops above it", () => {

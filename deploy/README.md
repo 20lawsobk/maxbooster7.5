@@ -1,43 +1,55 @@
 # Max Booster deployment scripts
 
-Two short scripts that build and start Max Booster on a Replit Reserved VM,
-plus a local mock of that VM to rehearse them.
+Build and start Max Booster on a Replit Reserved VM, plus a local mock of that
+VM to rehearse the image path without publishing.
 
 | File | Purpose |
 |---|---|
-| `build.sh` | Install, compile, provision Python, verify. Stops at the first failure. |
-| `start.sh` | Check prerequisites, set every port and mode, `exec node dist/cluster.mjs`. |
-| `compile.mjs` | Builds the MaxCore API, the Vite client and the five `dist/*.mjs` bundles. |
-| `required-artifacts.txt`, `check-artifacts.sh` | The files `build.sh` must produce and `start.sh` requires. |
+| `build.sh` | Install dependencies, run the canonical production builder, verify compressed artifacts. |
+| `start.sh` | Validate config, hold liveness during restore, verify restored trees, start the cluster. |
+| `compile.mjs` | Safely invoke `npm run build` with the deployment-pack flag. |
+| `restore-runtime.sh` | Restore all four runtime capsules in parallel, cancel on first failure and enforce a timeout. |
+| `required-artifacts.txt`, `required-restored-artifacts.txt`, `check-artifacts.sh` | Enforce the image and post-restore artifact contracts. |
 | `mock-vm.sh` | The mock Reserved VM (see below). |
 | `image-ignore.txt` | Paths the mock leaves out of its image. |
 
-The `.replit` deployment section now uses `bash deploy/build.sh` and
-`bash deploy/start.sh` for the next publish. No real publish has been attempted
-with these scripts.
+The `.replit` deployment section marks the build as a disposable publishing
+copy. `build.sh` refuses to pack or remove runtime directories without the
+matching root-scoped authorization. No real publish has been attempted with
+these scripts.
 
 ## What the build does
 
 1. `npm ci --include=dev --ignore-scripts` at the root.
 2. `pnpm install --frozen-lockfile --prod=false --ignore-scripts` in
    `external/maxcore` and `external/pdim`.
-3. `deploy/compile.mjs`: deletes `dist/`, builds MaxCore's API server, runs
-   `vite build`, then bundles `server/cluster.ts`, `src/index.ts`, the two DNS
-   services and the PDIM recovery worker with esbuild.
-4. `script/lib/provisionPortablePython.mjs`: downloads the pinned portable
-   Python 3.12 and installs the hash-locked requirements into `python_runtime/`.
-5. `check-artifacts.sh`: every path in `required-artifacts.txt` must exist.
+3. `deploy/compile.mjs` invokes the canonical `npm run build`, which compiles
+   the app, precompresses public assets, provisions portable Python and builds
+   the restore/bootstrap helpers.
+4. With `DEPLOY_PACK=1`, that builder uses the existing verified zstd capsule
+   packer for `node_modules`, `python_runtime`, `external/maxcore` and
+   `external/pdim`. It checks the archive and manifest before removing each
+   unpacked source tree. The duplicate capsule cache is removed only after the
+   final image artifact check passes.
+5. `check-artifacts.sh image` requires all four capsules, manifests and compiled
+   entrypoints. The mock gates the resulting workspace-file image at 8 GiB.
 
-Nothing is packed, compressed or deleted, and there are no phases or state files.
+Do not run this destructive packaging path in the editor checkout. The
+authorization check requires the explicit publishing flags and an exact match
+between the declared build root and the real working directory.
 
 ## What the start does
 
-`start.sh` needs `node`, the build output, `SESSION_SECRET` and one of
+`start.sh` checks the compressed image, `SESSION_SECRET` and one of
 `NEON_PRIMARY_URL`, `NEON_DATABASE_URL` or `DATABASE_URL`. It sets
 `NODE_ENV=production`, defaults the public `PORT` to 5000 and gives each
-internal service a distinct unprivileged loopback port (a value already in the
-environment wins), then replaces itself with `node dist/cluster.mjs` so the
-platform's SIGTERM reaches node directly.
+internal service a distinct unprivileged loopback port. A small liveness server
+holds the public port while all four capsules are checksum-verified and
+restored. Startup fails if any restore or marker check fails. The script then
+stops the stub and replaces itself with `node dist/cluster.mjs`.
+Restore jobs are polled together so a failed capsule stops the other jobs
+promptly. `DEPLOY_RESTORE_TIMEOUT_SECONDS` sets the overall restore limit
+(default: 900 seconds).
 
 ## The mock Reserved VM
 
@@ -69,7 +81,9 @@ workspace PATH entries are removed from the environment.
 
 Stop the dev workflow and any leftover app processes before `run`: the mock
 shares the sandbox's network, so a process already holding one of the ports
-fails the first check.
+fails the first check. `run` exercises the live app against configured database
+and provider credentials; it is not part of the safe image-only compression
+experiment and must not be used as a deployment test.
 
 ### What the mock is not
 

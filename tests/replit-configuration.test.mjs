@@ -15,7 +15,10 @@ test('Replit configuration parses as TOML and preserves the production entrypoin
   assert.equal(config.workflows.runButton, 'Start application');
   assert.ok(!config.workflows.workflow.some(workflow => workflow.name === 'Project'),
     'the app Run button must not start dependency installation/build concurrently');
-  assert.deepEqual(config.deployment.build, ['bash', 'deploy/build.sh']);
+  assert.deepEqual(config.deployment.build, [
+    'bash', '-c',
+    'DEPLOY_PACK=1 PUBLISH_PAYLOAD_CLEANUP=1 PUBLISH_BUILD_ROOT="$(pwd -P)" bash deploy/build.sh',
+  ]);
   assert.deepEqual(config.deployment.run, ['bash', 'deploy/start.sh']);
   assert.equal(config.deployment.ignorePorts, false);
   const publicMappings = config.ports.filter(port => port.externalPort !== undefined);

@@ -2,19 +2,22 @@
 
 ## Active Replit publishing configuration
 
-The tracked `.replit` file now selects the new simple deployment scripts:
+The tracked `.replit` file selects the compressed deployment build and startup:
 
 ```
-build: bash deploy/build.sh
+build: bash -c DEPLOY_PACK=1 PUBLISH_PAYLOAD_CLEANUP=1 PUBLISH_BUILD_ROOT="$(pwd -P)" bash deploy/build.sh
 run:   bash deploy/start.sh
 ```
 
-The build installs locked dependencies, compiles MaxCore, the client and server
-entrypoints, provisions portable Python and checks required artifacts. The run
-script checks prerequisites and artifacts, sets production defaults and execs
-the cluster. Replit invokes build and run separately and in order. This
-configuration applies on the next publish; no publish with these scripts has
-been attempted.
+The build command explicitly authorizes packing only in Replit's disposable,
+root-scoped publishing copy. It installs locked dependencies and invokes the
+canonical production builder, which compiles the app, precompresses public
+assets, provisions portable Python, and creates four verified zstd runtime
+capsules. It checks the image before removing the duplicate capsule cache.
+Startup keeps a liveness listener active while it restores and validates every
+runtime capsule; it launches the cluster only after those checks pass. Replit
+invokes build and run separately and in order. The isolated image build is not a
+real publish, and no publish with these scripts has been attempted.
 
 ## Retained root capsule pipeline
 

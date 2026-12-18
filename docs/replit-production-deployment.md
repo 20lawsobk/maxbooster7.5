@@ -29,12 +29,14 @@ Nix channel selection rather than inventing an unverified channel pin.
 ## Editor and Publishing commands
 
 The editor **Run** action executes `npm run dev`. The current `.replit`
-deployment uses `bash deploy/build.sh` and `bash deploy/start.sh`. The build
-compiles into `dist/`, provisions portable Python, and checks required artifacts;
-the start script validates prerequisites and execs the cluster. The old root
-`build.sh`/`start.sh` capsule-packaging flow remains available but is not the
-configured deployment path. No real publish has been performed with the new
-scripts.
+deployment invokes `deploy/build.sh` with explicit root-scoped disposable-build
+authorization and then runs `deploy/start.sh`. The canonical production builder
+compiles into `dist/`, precompresses public assets, provisions portable Python,
+and packs the four runtime trees into checksum-verified zstd capsules. Startup
+holds a liveness listener while it restores all four trees and refuses to start
+the cluster if any restore or artifact check fails. The old root
+`build.sh`/`start.sh` capsule flow remains available but is not the configured
+deployment path. The isolated image test is not a real publish.
 
 The Node 24, Python 3.12, and .NET 10 modules supply editor/build tools. The portable
 deployed Node runtime is pinned to Node 24.22.1; root package installation uses

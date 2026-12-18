@@ -9,7 +9,7 @@ requiredFiles = [".replit", "replit.nix"]
 
 [deployment]
 # Replit executes this in its disposable publishing copy, never the editor.
-build = ["bash", "deploy/build.sh"]
+build = ["bash", "-c", "DEPLOY_PACK=1 PUBLISH_PAYLOAD_CLEANUP=1 PUBLISH_BUILD_ROOT=\"$(pwd -P)\" bash deploy/build.sh"]
 run = ["bash", "deploy/start.sh"]
 ignorePorts = false
 
