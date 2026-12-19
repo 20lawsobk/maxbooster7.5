@@ -6,8 +6,9 @@
  * (tests/unit/capsule-pack-restore-roundtrip.test.ts) so both exercise the
  * exact same real tar+codec pipeline — no mocks on either side.
  *
- * Codec: zstd. Production uses the historical level 19 and long match window,
+ * Codec: zstd. Production uses the configured level and long match window,
  * with the current scheduler's bounded concurrency and verification intact.
+ * The real-directory measurements below are historical level-19 results.
  * Reproduce the level comparison with script/benchmark-capsule-packing.ts.
  * zstd was chosen from a real benchmark against this project's actual
  * capsule directories, all measured through the real pack/restore code
@@ -31,8 +32,8 @@
  * decompression speed matters more than the other three capsules (which
  * restore in the background, off the boot-blocking path). One codec/level
  * is used for all four capsules rather than picking differently per
- * capsule: zstd -19 --long=27 wins across every one of them, so there is no
- * tradeoff that would justify a different codec for any single capsule.
+ * capsule. The active level is set below and should be selected against
+ * current build-time and image-size requirements.
  * `--long=27` (256 MiB match window) is what gets zstd's ratio meaningfully
  * ahead of gzip's on this content; without it zstd's advantage shrinks.
  * (external/maxcore's ratio gain is far more modest than the other three —
@@ -45,7 +46,7 @@ import fs from "fs";
 import path from "path";
 import { DEPLOYMENT_CONTROL_FILES } from "./deploymentControlFiles.js";
 
-export const CAPSULE_COMPRESSION_LEVEL = 19;
+export const CAPSULE_COMPRESSION_LEVEL = 6;
 export const CAPSULE_COMPRESSION_ID = `zstd-${CAPSULE_COMPRESSION_LEVEL}`;
 
 export const MAXCORE_CAPSULE_EXCLUDE_PATHS = [
