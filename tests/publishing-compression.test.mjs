@@ -171,6 +171,19 @@ test("historical source capsule is checksum-finalized, non-startup, and excludes
     fs.writeFileSync(target,"runtime dependency\n");
   }
   fs.writeFileSync(path.join(root,"server/services/ordinary-source.ts"),"manual recovery only\n");
+  for(const [file,contents] of [
+    ["server/services/diffusion/.env","DIFFUSION_SECRET=secret\n"],
+    ["server/services/diffusion/credentials-prod.json","{\"private_key\":\"secret\"}\n"],
+    ["server/services/diffusion/private.pem","private key material\n"],
+    ["server/services/diffusion/memory.json","generated state\n"],
+    ["server/services/diffusion/training_state.json","generated state\n"],
+    ["server/services/diffusion/advanced_memory/shard.bin","generated shard\n"],
+    ["server/services/diffusion/model.npz","generated weights\n"],
+  ]){
+    const target=path.join(root,file);
+    fs.mkdirSync(path.dirname(target),{recursive:true});
+    fs.writeFileSync(target,contents);
+  }
 
   const result=run("source","source.pdim","fixture","scripts","server","client","shared","drizzle.config.ts");
   assert.equal(result.status,0,result.stderr);
@@ -205,6 +218,17 @@ test("historical source capsule is checksum-finalized, non-startup, and excludes
   }
   for(const secret of ["fixture/.env","fixture/identity.pem","fixture/service-account-prod.json","fixture/.netrc","fixture/id_rsa"]){
     assert.ok(!appMembers.includes(secret),`credential must not ship in app remainder: ${secret}`);
+  }
+  for(const excluded of [
+    "server/services/diffusion/.env",
+    "server/services/diffusion/credentials-prod.json",
+    "server/services/diffusion/private.pem",
+    "server/services/diffusion/memory.json",
+    "server/services/diffusion/training_state.json",
+    "server/services/diffusion/advanced_memory/shard.bin",
+    "server/services/diffusion/model.npz",
+  ]){
+    assert.ok(!appMembers.includes(excluded),`local secret/state must not ship in app remainder: ${excluded}`);
   }
 });
 

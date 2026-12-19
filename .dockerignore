@@ -269,6 +269,23 @@ server/services/diffusion/**/__pycache__
 server/services/diffusion/**/*.npz
 server/services/diffusion/**/memory.json
 server/services/diffusion/**/training_state.json
+server/services/diffusion/**/.env
+server/services/diffusion/**/.env.*
+server/services/diffusion/**/*.pem
+server/services/diffusion/**/*.key
+server/services/diffusion/**/*.crt
+server/services/diffusion/**/*.p12
+server/services/diffusion/**/*.pfx
+server/services/diffusion/**/*.keystore
+server/services/diffusion/**/id_rsa*
+server/services/diffusion/**/id_ed25519*
+server/services/diffusion/**/*.gpg
+server/services/diffusion/**/service-account*.json
+server/services/diffusion/**/credentials*.json
+server/services/diffusion/**/secrets*.json
+server/services/diffusion/**/.netrc
+server/services/diffusion/**/.git-credentials
+server/services/diffusion/**/.ssh
 # .node_bin is the bootstrap executable: it must remain outside capsules
 # and be included in the deployment image.
 
