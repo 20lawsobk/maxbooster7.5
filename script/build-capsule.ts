@@ -50,7 +50,11 @@ import {
   DEFAULT_EXCLUDE,
   PlatformCapsuleLoader,
 } from "../external/pdim/artifacts/api-server/src/pocket-dimension/platform-capsule.js";
-import { SOURCE_CAPSULE_ROOT_EXCLUDES } from "./lib/sourceCapsuleExclusions.js";
+import {
+  SOURCE_CAPSULE_ROOT_EXCLUDES,
+  SOURCE_CAPSULE_SECRET_DENYLIST,
+  isSourceCapsuleSecretLikePath,
+} from "./lib/sourceCapsuleExclusions.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, "..");
@@ -92,52 +96,6 @@ const APP_EXCLUDE_PATTERNS = [
   "source.pdim",
 ];
 
-// Hardcoded, fail-closed secret/credential denylist. Independent of
-// .gitignore accuracy — even if .gitignore is ever edited to stop excluding
-// one of these, the capsule builder must still refuse to package it.
-// Kept in sync with PlatformCapsuleBuilder's own DEFAULT_EXCLUDE.
-const SECRET_DENYLIST_PATTERNS = [
-  ".env",
-  ".env.*",
-  "*.pem",
-  "*.key",
-  "*.crt",
-  "*.p12",
-  "*.pfx",
-  "*.keystore",
-  "id_rsa*",
-  "id_ed25519*",
-  "*.gpg",
-  "service-account*.json",
-  "credentials*.json",
-  "secrets*.json",
-  ".netrc",
-  ".git-credentials",
-  ".npmrc", // may embed a registry auth token
-  ".ssh",
-];
-
-function globToRegExp(pattern: string): RegExp {
-  const source =
-    "(^|/)" +
-    pattern
-      .split(/([*?])/g)
-      .map((part) => {
-        if (part === "*") return "[^/]*";
-        if (part === "?") return "[^/]";
-        return part.replace(/[.+^${}()|[\]\\]/g, "\\$&");
-      })
-      .join("") +
-    "(/|$)";
-  return new RegExp(source);
-}
-
-const secretMatchers = SECRET_DENYLIST_PATTERNS.map(globToRegExp);
-
-function isSecretLikePath(relativePath: string): boolean {
-  return secretMatchers.some((re) => re.test(relativePath));
-}
-
 /** Turn this app's own .gitignore into extra exclude patterns for the
  * capsule builder. Best-effort and deliberately conservative: negation
  * (`!`), comment/blank lines, and — critically — any pattern that contains a
@@ -178,7 +136,7 @@ async function main() {
   const excludePatterns = [
     ...DEFAULT_EXCLUDE,
     ...APP_EXCLUDE_PATTERNS,
-    ...SECRET_DENYLIST_PATTERNS,
+    ...SOURCE_CAPSULE_SECRET_DENYLIST,
     ...gitignoreExcludes,
   ];
 
@@ -245,7 +203,7 @@ async function main() {
   }
   const leaked = (manifest?.files ?? [])
     .map((f) => f.path)
-    .filter(isSecretLikePath);
+    .filter(isSourceCapsuleSecretLikePath);
   if (leaked.length > 0) {
     throw new Error(
       `[build-capsule] SECURITY: capsule ${metadata.id} contains ${leaked.length} ` +

@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { buildSync } from "esbuild";
 import { inspectArtifacts } from "../scripts/verify-runtime-artifacts.mjs";
+import { computeRemainingAppMembers } from "../script/lib/dockerignoreScan.ts";
 
 function setup(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "publish-zstd-"));
@@ -60,7 +61,7 @@ test("GNU tar also restores zstd capsules when bsdtar is unavailable", t => {
   assert.deepEqual(fs.readFileSync(path.join(root,"fixture/data.txt")),bytes);
 });
 
-test("deployment startup restores and verifies all four compressed runtime trees", t => {
+test("deployment startup restores four runtime trees and the source-bearing app remainder", t => {
   const {root,run}=setup(t);
   const specs=[
     ["node_modules","node_modules.pdim",".pdim-restored","package.txt"],
@@ -81,13 +82,28 @@ test("deployment startup restores and verifies all four compressed runtime trees
     const packed=run("directory",capsule,directory);
     assert.equal(packed.status,0,packed.stderr);
   }
+  const restoredFiles=fs.readFileSync("deploy/required-restored-artifacts.txt","utf8")
+    .split(/\r?\n/)
+    .map(line=>line.trim())
+    .filter(line=>line&&!line.startsWith("#")&&!line.includes(".pdim-restored"));
+  for(const file of restoredFiles){
+    fs.mkdirSync(path.dirname(path.join(root,file)),{recursive:true});
+    fs.writeFileSync(path.join(root,file),`restored ${file}\n`);
+  }
+  fs.mkdirSync(path.join(root,"dist/public/assets"),{recursive:true});
+  fs.writeFileSync(path.join(root,"dist/public/assets/app.css.br"),"br fixture");
+  fs.writeFileSync(path.join(root,"dist/public/assets/app.css.gz"),"gzip fixture");
+  const remainder=run("paths","app_remainder.pdim",...restoredFiles,
+    "dist/public/assets/app.css.br","dist/public/assets/app.css.gz");
+  assert.equal(remainder.status,0,remainder.stderr);
+
   fs.mkdirSync(path.join(root,"dist/deployment"),{recursive:true});
   fs.copyFileSync("dist/deployment/restore-one.mjs",path.join(root,"dist/deployment/restore-one.mjs"));
   fs.cpSync("deploy",path.join(root,"deploy"),{recursive:true});
 
   const restored=spawnSync("bash",["deploy/restore-runtime.sh"],{cwd:root,encoding:"utf8"});
   assert.equal(restored.status,0,restored.stderr+restored.stdout);
-  assert.match(restored.stdout,/all runtime capsules restored/);
+  assert.match(restored.stdout,/all five capsules restored/);
   const checked=spawnSync("bash",["deploy/check-artifacts.sh","restored"],{cwd:root,encoding:"utf8"});
   assert.equal(checked.status,0,checked.stderr);
   for(const [directory,,sentinel,filename] of specs){
@@ -98,7 +114,7 @@ test("deployment startup restores and verifies all four compressed runtime trees
   fs.appendFileSync(path.join(root,"external_pdim.pdim"),"corrupt");
   const rejected=spawnSync("bash",["deploy/restore-runtime.sh"],{cwd:root,encoding:"utf8"});
   assert.notEqual(rejected.status,0);
-  assert.doesNotMatch(rejected.stdout,/all runtime capsules restored/);
+  assert.doesNotMatch(rejected.stdout,/all five capsules restored/);
 });
 
 test("source-tree packing preserves files until the shell performs cleanup", t => {
@@ -125,14 +141,52 @@ test("historical source capsule is checksum-finalized, non-startup, and excludes
   const {root,run}=setup(t);
   fs.writeFileSync(path.join(root,"fixture/source.ts"),"export const source = true;\n");
   fs.writeFileSync(path.join(root,"fixture/.env"),"DO_NOT_ARCHIVE=secret\n");
+  fs.writeFileSync(path.join(root,"fixture/identity.pem"),"private key material\n");
+  fs.writeFileSync(path.join(root,"fixture/service-account-prod.json"),"{\"private_key\":\"secret\"}\n");
+  fs.writeFileSync(path.join(root,"fixture/.netrc"),"machine example password secret\n");
+  fs.writeFileSync(path.join(root,"fixture/id_rsa"),"private key material\n");
   fs.mkdirSync(path.join(root,"scripts"),{recursive:true});
   fs.writeFileSync(path.join(root,"scripts/boot-stub-server.mjs"),"export {};\n");
+  fs.writeFileSync(path.join(root,"scripts/startup-health.mjs"),"export {};\n");
+  fs.writeFileSync(path.join(root,"scripts/redis-supervisor.sh"),"#!/bin/sh\nexit 0\n");
+  const runtimeFiles=[
+    "scripts/download-geodb.sh",
+    "drizzle.config.ts",
+    "client/index.html",
+    "client/src/components/CookieConsent.tsx",
+    "client/src/pages/Privacy.tsx",
+    "server/services/audioAnalyzer.py",
+    "server/services/imageAnalyzer.py",
+    "server/services/audioSeparator.py",
+    "server/services/frameGenerator.py",
+    "server/services/diffusion/synthesizer.py",
+    "server/services/autofix/DIRECTIVE.md",
+    "server/auth.ts",
+    "server/middleware/auth.ts",
+    "server/security-system.ts",
+  ];
+  for(const file of runtimeFiles){
+    const target=path.join(root,file);
+    fs.mkdirSync(path.dirname(target),{recursive:true});
+    fs.writeFileSync(target,"runtime dependency\n");
+  }
+  fs.writeFileSync(path.join(root,"server/services/ordinary-source.ts"),"manual recovery only\n");
 
-  const result=run("source","source.pdim","fixture","scripts");
+  const result=run("source","source.pdim","fixture","scripts","server","client","shared","drizzle.config.ts");
   assert.equal(result.status,0,result.stderr);
   assert.equal(fs.existsSync(path.join(root,"fixture/source.ts")),false);
   assert.equal(fs.existsSync(path.join(root,"fixture/.env")),true);
+  assert.equal(fs.existsSync(path.join(root,"fixture/identity.pem")),true);
+  assert.equal(fs.existsSync(path.join(root,"fixture/service-account-prod.json")),true);
+  assert.equal(fs.existsSync(path.join(root,"fixture/.netrc")),true);
+  assert.equal(fs.existsSync(path.join(root,"fixture/id_rsa")),true);
+  assert.equal(fs.existsSync(path.join(root,"server/services/ordinary-source.ts")),false);
   assert.equal(fs.existsSync(path.join(root,"scripts/boot-stub-server.mjs")),true);
+  assert.equal(fs.existsSync(path.join(root,"scripts/startup-health.mjs")),true);
+  assert.equal(fs.existsSync(path.join(root,"scripts/redis-supervisor.sh")),true);
+  for(const file of runtimeFiles){
+    assert.equal(fs.existsSync(path.join(root,file)),true,`runtime dependency must survive: ${file}`);
+  }
 
   const manifest=JSON.parse(fs.readFileSync(path.join(root,"source.manifest.json")));
   assert.equal(manifest.capsule,"source.pdim");
@@ -142,7 +196,16 @@ test("historical source capsule is checksum-finalized, non-startup, and excludes
   const listing=spawnSync("tar",["--zstd","-tf","source.pdim"],{cwd:root,encoding:"utf8"});
   assert.equal(listing.status,0,listing.stderr);
   assert.match(listing.stdout,/fixture\/source\.ts/);
-  assert.doesNotMatch(listing.stdout,/fixture\/\.env|boot-stub-server/);
+  assert.doesNotMatch(listing.stdout,/fixture\/\.env|identity\.pem|service-account|\.netrc|id_rsa|boot-stub-server|startup-health|redis-supervisor|diffusion\/synthesizer/);
+
+  fs.copyFileSync(".dockerignore",path.join(root,".dockerignore"));
+  const appMembers=computeRemainingAppMembers(root);
+  for(const file of runtimeFiles){
+    assert.ok(appMembers.includes(file),`runtime dependency must remain in app remainder: ${file}`);
+  }
+  for(const secret of ["fixture/.env","fixture/identity.pem","fixture/service-account-prod.json","fixture/.netrc","fixture/id_rsa"]){
+    assert.ok(!appMembers.includes(secret),`credential must not ship in app remainder: ${secret}`);
+  }
 });
 
 test("source capsule excludes generated diffusion shards before archiving and records the exclusions", t => {
@@ -258,7 +321,8 @@ test("both publishing paths use shared deployment packing while retaining adapti
   assert.match(shell,/node dist\/publish-capsules\.mjs directory/);
   assert.match(shell,/PUBLISH_SHELL_PACKS_CAPSULES=1 npm run build/);
   assert.match(build,/await publishCapsule/);
-  assert.match(build,/PUBLISH_SHELL_PACKS_CAPSULES !== "1"/);
+  assert.match(build,/const legacyShellPackerOwnsCapsules = process\.env\.PUBLISH_SHELL_PACKS_CAPSULES === "1"/);
+  assert.match(build,/!legacyShellPackerOwnsCapsules &&\s+isPublishingEnvironment/);
   assert.doesNotMatch(build,/gzip -1/);
   const source = fs.readFileSync("script/build-capsule.ts","utf8");
   assert.match(source,/compressionCodec: adaptiveCapsuleCodec/);

@@ -13,6 +13,10 @@ import {
   DEPLOYMENT_CONTROL_FILES,
   DEPLOYMENT_CONTROL_DIRECTORIES,
 } from "./lib/deploymentControlFiles.js";
+import {
+  SOURCE_CAPSULE_SECRET_DENYLIST,
+  isSourceCapsuleSecretLikePath,
+} from "./lib/sourceCapsuleExclusions.js";
 
 export const SOURCE_CAPSULE_INPUTS = [
   "client", "server", "shared", "script", "scripts", "electron",
@@ -25,9 +29,6 @@ export const SOURCE_CAPSULE_INPUTS = [
 
 export const SOURCE_CAPSULE_EXCLUDE_PATHS = [
   "**/node_modules",
-  "**/.env",
-  "**/.env.*",
-  "**/.npmrc",
   "**/.cloudflared",
   "**/cookies.txt",
   "**/*.log",
@@ -37,6 +38,55 @@ export const SOURCE_CAPSULE_EXCLUDE_PATHS = [
   "server/services/diffusion/**/advanced_memory",
   "server/services/diffusion/**/__pycache__",
   "server/services/diffusion/**/*.npz",
+  ...SOURCE_CAPSULE_SECRET_DENYLIST.map((pattern) => `**/${pattern}`),
+];
+
+// These source-tree files are executable runtime inputs checked in the
+// prepared app-remainder capsule, so keep them for the startup payload.
+const SOURCE_CAPSULE_RUNTIME_FILES = new Set([
+  "scripts/startup-health.mjs",
+  "scripts/redis-supervisor.sh",
+  "scripts/download-geodb.sh",
+  "drizzle.config.ts",
+  "client/index.html",
+  "client/src/components/CookieConsent.tsx",
+  "client/src/components/CookieBanner.tsx",
+  "client/src/components/legal/CookieConsent.tsx",
+  "client/src/pages/Privacy.tsx",
+  "client/src/pages/PrivacyPolicy.tsx",
+  "client/src/pages/DataDisclosure.tsx",
+  "server/compliance/policies/data-retention.md",
+  "server/compliance/policies/privacy-policy.md",
+  "server/compliance/policies/data-processing-agreement.md",
+  "server/services/auditLoggerService.ts",
+  "server/safety/auditLogger.ts",
+  "server/middleware/auditLogger.ts",
+  "server/auth.ts",
+  "server/middleware/auth.ts",
+  "server/security-system.ts",
+  "server/services/autofix/DIRECTIVE.md",
+  "server/services/audioAnalyzer.py",
+  "server/services/imageAnalyzer.py",
+  "server/services/audioSeparator.py",
+  "server/services/frameGenerator.py",
+  "server/services/videoNeuralNet.py",
+  "server/services/nn_weights/music_style_net.json",
+  "server/services/aiMusicService.ts",
+  "server/services/studioService.ts",
+  "server/services/distributionService.ts",
+  "server/services/aiContentService.ts",
+  "server/autonomous-autopilot.ts",
+  "server/routes/advertising.ts",
+  "server/services/marketplaceService.ts",
+  "server/services/aiAnalyticsService.ts",
+  "server/services/aiInsightsEngine.ts",
+  "server/services/paymentService.ts",
+  "server/audit-system.ts",
+]);
+const SOURCE_CAPSULE_RUNTIME_DIRECTORIES = [
+  // The application still launches the local diffusion API/trainer through
+  // this tree; generated shards and state files are excluded by .dockerignore.
+  "server/services/diffusion",
 ];
 
 function normalizeExcludes(patterns: string[]) {
@@ -90,7 +140,14 @@ export function collectSourceCapsuleMembers(
 
   function collect(relative: string) {
     const normalized = relative.replace(/\\/g, "/");
-    if (matchesExcludes(normalized, exclusions)) return;
+    if (/[\r\n]/.test(normalized)) {
+      throw new Error(`Source capsule path contains a newline: ${JSON.stringify(normalized)}`);
+    }
+    if (matchesExcludes(normalized, exclusions) || isSourceCapsuleSecretLikePath(normalized)) return;
+    if (SOURCE_CAPSULE_RUNTIME_FILES.has(normalized)) return;
+    if (SOURCE_CAPSULE_RUNTIME_DIRECTORIES.some((directory) =>
+      normalized === directory || normalized.startsWith(`${directory}/`),
+    )) return;
     if (protectedPaths.some((protectedPath) =>
       normalized === protectedPath || normalized.startsWith(`${protectedPath}/`),
     )) return;
@@ -139,7 +196,7 @@ export async function publishCapsule(
   const excludeArgs = inputs.filter(input => input.startsWith("--exclude="));
   const sourceInputs = inputs.filter(input => !input.startsWith("--exclude="));
   if (excludeArgs.length && mode !== "paths") {
-    throw new Error("Path exclusions are supported only for source capsules");
+    throw new Error("Path exclusions are supported only in path mode");
   }
   const excludePaths = excludeArgs.map(argument => argument.slice("--exclude=".length));
   for (const input of [capsule, ...sourceInputs, ...excludePaths]) {
@@ -155,7 +212,7 @@ export async function publishCapsule(
     if (capsule !== "app_remainder.pdim" || inputs.length) {
       throw new Error("Remainder operation requires only app_remainder.pdim");
     }
-    const members = selectedRemainderMembers ?? computeRemainingAppMembers(root);
+    const members = selectedMembers ?? computeRemainingAppMembers(root);
     if (!members.length) throw new Error("Application remainder is empty");
     // Remove only files included in the verified capsule; leave bootstrap and
     // start.sh helper modules on disk for pre-restoration startup.

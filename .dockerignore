@@ -11,6 +11,23 @@
 **/.npmrc
 **/.env
 **/.env.*
+**/*.pem
+**/*.key
+**/*.crt
+**/*.p12
+**/*.pfx
+**/*.keystore
+**/id_rsa*
+**/id_ed25519*
+**/*.gpg
+**/service-account*.json
+**/credentials*.json
+**/secrets*.json
+**/.netrc
+**/.git-credentials
+**/.ssh/
+**/cookies.txt
+**/.cloudflared/
 .cloudflared/
 dns-node/keys/
 
@@ -129,6 +146,7 @@ scripts/*
 !scripts/boot-stub-server.mjs
 !scripts/startup-health.mjs
 !scripts/check-port-contract.ts
+!scripts/download-geodb.sh
 # Build-time sources for the required standalone retained-PDIM worker and the
 # server-bundled private-storage helper. Production executes only dist/*.mjs,
 # but both deployment build paths must be able to regenerate those artifacts.
@@ -154,6 +172,8 @@ training/
 server/services/diffusion/**/advanced_memory
 server/services/diffusion/**/__pycache__
 server/services/diffusion/**/*.npz
+server/services/diffusion/**/memory.json
+server/services/diffusion/**/training_state.json
 
 # Data and storage (runtime-created, not deployment artifacts)
 boostersheets_db/
@@ -221,6 +241,34 @@ python_runtime/
 python_runtime/**
 services/
 services/**
+# Preserve only source-tree files that production reads or executes at runtime;
+# the rest of server/services remains excluded from the image.
+!server/services/
+!server/services/audioAnalyzer.py
+!server/services/imageAnalyzer.py
+!server/services/audioSeparator.py
+!server/services/frameGenerator.py
+!server/services/videoNeuralNet.py
+!server/services/aiMusicService.ts
+!server/services/studioService.ts
+!server/services/distributionService.ts
+!server/services/aiContentService.ts
+!server/services/marketplaceService.ts
+!server/services/aiAnalyticsService.ts
+!server/services/aiInsightsEngine.ts
+!server/services/paymentService.ts
+!server/services/autofix/
+!server/services/autofix/DIRECTIVE.md
+!server/services/nn_weights/
+!server/services/nn_weights/music_style_net.json
+!server/services/diffusion/
+!server/services/diffusion/**
+# Reapply generated local-model-state exclusions after re-including its code.
+server/services/diffusion/**/advanced_memory
+server/services/diffusion/**/__pycache__
+server/services/diffusion/**/*.npz
+server/services/diffusion/**/memory.json
+server/services/diffusion/**/training_state.json
 # .node_bin is the bootstrap executable: it must remain outside capsules
 # and be included in the deployment image.
 

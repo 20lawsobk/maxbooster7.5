@@ -47,7 +47,8 @@ test("active deployment packs, verifies, and restores the application remainder"
   assert.match(build, /beginDeploymentPack\(root\)/);
   assert.match(build, /transaction\.preserveMembers\(sourceMembers\)/);
   assert.match(build, /transaction\.preserveMembers\(remainderMembers\)/);
-  assert.match(build, /runtime registry is restored here/);
+  assert.match(build, /const runtimeRegistryPath = path\.join\(root, "shared\/social-platform-optimization\.json"\)/);
+  assert.match(build, /fs\.writeFileSync\(runtimeRegistryPath, runtimeRegistry\)/);
   assert.match(deployBuild, /node script\/lib\/deploymentPackRecovery\.mjs --recover "\$ROOT"/);
   assert.ok(
     deployBuild.indexOf("deploymentPackRecovery.mjs --recover") <
