@@ -20,7 +20,10 @@
 import fs from "fs";
 import path from "path";
 import ignore from "ignore";
-import { DEPLOYMENT_CONTROL_FILES } from "./deploymentControlFiles.js";
+import {
+  DEPLOYMENT_CONTROL_FILES,
+  DEPLOYMENT_CONTROL_DIRECTORIES,
+} from "./deploymentControlFiles.js";
 import { PRODUCTION_SCRATCH_DIRECTORY_PREFIXES } from "../../scripts/lib/production-simulation-copy.mjs";
 
 /**
@@ -35,16 +38,7 @@ import { PRODUCTION_SCRATCH_DIRECTORY_PREFIXES } from "../../scripts/lib/product
  */
 export const BOOTSTRAP_AND_CAPSULE_OWN_PATHS = [
   ...DEPLOYMENT_CONTROL_FILES.map((file) => `/${file}`),
-  "start.sh",
-  ".node_bin",
-  "scripts/boot-stub-server.mjs",
-  "scripts/port-contract.sh",
-  "scripts/check-port-contract.ts",
-  "dist/pdim-restore.mjs",
-  // start.sh runs these helpers before the application capsule is restored.
-  "dist/deployment/",
-  "dist/.db-indexes-ok",
-  ".replit",
+  ...DEPLOYMENT_CONTROL_DIRECTORIES.map((directory) => `/${directory}/`),
   ".git",
   // Existing capsules' own artifacts + the directories they pack (already
   // gone from disk by the time this scan runs in script/build.ts, since
@@ -62,6 +56,23 @@ export const BOOTSTRAP_AND_CAPSULE_OWN_PATHS = [
   "external_maxcore.manifest.json",
   "external_pdim.pdim",
   "external_pdim.manifest.json",
+  // Duplicate archives are removed after the final image check and must not
+  // be folded into app_remainder before that cleanup runs.
+  ".app_remainder_pdim.filelist",
+  "app_remainder.pdim.partial",
+  "app_remainder.manifest.json.partial",
+  ".node_modules_pdim.filelist",
+  "node_modules.pdim.partial",
+  "node_modules.manifest.json.partial",
+  ".python_runtime_pdim.filelist",
+  "python_runtime.pdim.partial",
+  "python_runtime.manifest.json.partial",
+  ".external_maxcore_pdim.filelist",
+  "external_maxcore.pdim.partial",
+  "external_maxcore.manifest.json.partial",
+  ".external_pdim_pdim.filelist",
+  "external_pdim.pdim.partial",
+  "external_pdim.manifest.json.partial",
 ];
 
 /** This new capsule's own output — never allowed to include itself. */

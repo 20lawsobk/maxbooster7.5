@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Restore the four compressed runtime trees with independently killable jobs.
+# Restore the four runtime trees and the application remainder with
+# independently killable jobs.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -83,8 +84,9 @@ restore_one node_modules.pdim node_modules.manifest.json node_modules .pdim-rest
 restore_one python_runtime.pdim python_runtime.manifest.json python_runtime .pdim-restored-py
 restore_one external_maxcore.pdim external_maxcore.manifest.json external/maxcore .pdim-restored-maxcore
 restore_one external_pdim.pdim external_pdim.manifest.json external/pdim .pdim-restored-pdim
+restore_one app_remainder.pdim app_remainder.manifest.json . .pdim-restored-app-remainder
 
-echo "restore: started ${#RESTORE_PIDS[@]} verified runtime capsule restores in parallel"
+echo "restore: started ${#RESTORE_PIDS[@]} verified capsule restores in parallel"
 pending=("${RESTORE_PIDS[@]}")
 failed=0
 timed_out=0
@@ -119,10 +121,10 @@ if (( failed != 0 || timed_out != 0 )); then
   fi
   RESTORE_PIDS=()
   if (( timed_out != 0 )); then
-    die "runtime capsule restore exceeded ${RESTORE_TIMEOUT}s"
+  die "capsule restore exceeded ${RESTORE_TIMEOUT}s"
   fi
-  die "runtime capsule restore failed with status $failed"
+  die "capsule restore failed with status $failed"
 fi
 
 RESTORE_PIDS=()
-echo "restore: all runtime capsules restored in $((SECONDS - RESTORE_STARTED))s"
+echo "restore: all five capsules restored in $((SECONDS - RESTORE_STARTED))s"

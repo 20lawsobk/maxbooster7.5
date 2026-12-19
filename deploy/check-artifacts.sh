@@ -19,7 +19,7 @@ while IFS= read -r artifact; do
   fi
 done < "$list"
 
-if [[ ${1:-image} == image ]]; then
+if [[ ${1:-image} == restored ]]; then
   if [[ ! -d dist/public/assets ]]; then
     echo "missing or empty precompressed public asset directory: dist/public/assets" >&2
     missing=1

@@ -8,31 +8,36 @@ VM to rehearse the image path without publishing.
 | `build.sh` | Install dependencies, run the canonical production builder, verify compressed artifacts. |
 | `start.sh` | Validate config, hold liveness during restore, verify restored trees, start the cluster. |
 | `compile.mjs` | Safely invoke `npm run build` with the deployment-pack flag. |
-| `restore-runtime.sh` | Restore all four runtime capsules in parallel, cancel on first failure and enforce a timeout. |
+| `restore-runtime.sh` | Restore four runtime capsules plus the application remainder in parallel, cancel on first failure and enforce a timeout. |
 | `required-artifacts.txt`, `required-restored-artifacts.txt`, `check-artifacts.sh` | Enforce the image and post-restore artifact contracts. |
 | `mock-vm.sh` | The mock Reserved VM (see below). |
 | `image-ignore.txt` | Paths the mock leaves out of its image. |
 
 The `.replit` deployment section marks the build as a disposable publishing
 copy. `build.sh` refuses to pack or remove runtime directories without the
-matching root-scoped authorization. No real publish has been attempted with
-these scripts.
+matching root-scoped authorization. A prior zstd-6 publish reached image
+layering but exceeded Replit's 8 GiB limit; the new application-remainder
+integration has not yet been tested by another real publish.
 
 ## What the build does
 
 1. `npm ci --include=dev --ignore-scripts` at the root.
 2. `pnpm install --frozen-lockfile --prod=false --ignore-scripts` in
    `external/maxcore` and `external/pdim`.
-3. `deploy/compile.mjs` invokes the canonical `npm run build`, which compiles
-   the app, precompresses public assets, provisions portable Python and builds
-   the restore/bootstrap helpers.
+3. Before installing, `build.sh` recovers any interrupted same-container pack
+   from its private build-only journal. `deploy/compile.mjs` then invokes the
+   canonical `npm run build`, which compiles the app, precompresses public
+   assets, provisions portable Python and builds the restore/bootstrap helpers.
 4. With `DEPLOY_PACK=1`, that builder uses the existing verified zstd capsule
    packer for `node_modules`, `python_runtime`, `external/maxcore` and
-   `external/pdim`. It checks the archive and manifest before removing each
-   unpacked source tree. The duplicate capsule cache is removed only after the
-   final image artifact check passes.
-5. `check-artifacts.sh image` requires all four capsules, manifests and compiled
-   entrypoints. The mock gates the resulting workspace-file image at 8 GiB.
+   `external/pdim`, then packs the remaining Docker-visible application files
+   into `app_remainder.pdim`. It preserves an out-of-image recovery copy before
+   removing each source set and verifies all five archive checksums before
+   marking the build complete. The duplicate capsule cache is removed only
+   after the final image artifact check passes.
+5. `check-artifacts.sh image` requires all five capsules, manifests and
+   pre-restore helpers. The mock gates the resulting workspace-file image at
+   8 GiB.
 
 Do not run this destructive packaging path in the editor checkout. The
 authorization check requires the explicit publishing flags and an exact match
@@ -44,7 +49,7 @@ between the declared build root and the real working directory.
 `NEON_PRIMARY_URL`, `NEON_DATABASE_URL` or `DATABASE_URL`. It sets
 `NODE_ENV=production`, defaults the public `PORT` to 5000 and gives each
 internal service a distinct unprivileged loopback port. A small liveness server
-holds the public port while all four capsules are checksum-verified and
+holds the public port while all five capsules are checksum-verified and
 restored. Startup fails if any restore or marker check fails. The script then
 stops the stub and replaces itself with `node dist/cluster.mjs`.
 Restore jobs are polled together so a failed capsule stops the other jobs

@@ -3,3 +3,14 @@ node_modules/.pdim-restored
 python_runtime/.pdim-restored-py
 external/maxcore/.pdim-restored-maxcore
 external/pdim/.pdim-restored-pdim
+.pdim-restored-app-remainder
+dist/cluster.mjs
+dist/index.mjs
+dist/dns-api.mjs
+dist/dns-node.mjs
+dist/retained-pdim-recovery-worker.mjs
+dist/gateway.mjs
+dist/compute-sizing.mjs
+dist/build-complete.json
+dist/public/index.html
+shared/social-platform-optimization.json

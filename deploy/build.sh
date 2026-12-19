@@ -81,6 +81,10 @@ for tool in node npm pnpm curl tar zstd flock; do
   fi
 done
 
+# If a prior attempt packed files and then failed, restore the build inputs
+# before npm ci or any application module is loaded.
+run_step "Recover prior deployment pack" node script/lib/deploymentPackRecovery.mjs --recover "$ROOT"
+
 CURRENT_PHASE="required source directories"
 for source in client server shared src dns-node dns-os external/maxcore external/pdim; do
   if [[ ! -d $source ]]; then

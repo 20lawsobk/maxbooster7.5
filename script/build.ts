@@ -6,6 +6,8 @@ import { fileURLToPath } from "url";
 import { publishCapsule } from "./publish-capsules.js";
 import { precompressPublicAssets } from "./lib/precompress-public-assets.mjs";
 import { provisionPortablePython } from "./lib/provisionPortablePython.mjs";
+import { beginDeploymentPack, isPublishingEnvironment } from "./lib/deploymentPackRecovery.mjs";
+import { computeRemainingAppMembers } from "./lib/dockerignoreScan.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
@@ -34,6 +36,15 @@ export function getNixClosureSize() {
 }
 
 async function main() {
+  const legacyShellPackerOwnsCapsules = process.env.PUBLISH_SHELL_PACKS_CAPSULES === "1";
+  const isDeployBuild = !legacyShellPackerOwnsCapsules &&
+    isPublishingEnvironment(process.env, root);
+  if (process.env.DEPLOY_PACK === "1" && !legacyShellPackerOwnsCapsules && !isDeployBuild) {
+    throw new Error(
+      "Publishing capsule packing requires the root-scoped disposable publishing context",
+    );
+  }
+
   fs.rmSync(path.join(root, "dist/build-complete.json"), { force: true });
   const { writeBuildContract, readBuildInputs } = await import("../scripts/start-production.mjs");
   const inputs = readBuildInputs(root);
@@ -79,10 +90,6 @@ async function main() {
   // command. (REPLIT_DEPLOYMENT_ID is only set at RUNTIME, not in the build
   // container — gating on it silently skipped packing; proven by the
   // 2026-08-14 04:08 build log which had no "Packing" lines.)
-  const isDeployBuild =
-    process.env.PUBLISH_SHELL_PACKS_CAPSULES !== "1" &&
-    (process.env.DEPLOY_PACK === "1" || !!process.env.REPLIT_DEPLOYMENT_ID);
-
   // ─── Portable Python runtime (video/audio analysis + AI sidecar deps) ─────
   // Ported from the old build.sh (2026-08-14). The run container is a
   // Debian-based VM; Nix-store Python paths from the build container don't
@@ -105,6 +112,9 @@ async function main() {
   }
 
   if (isDeployBuild) {
+    // Keep an out-of-image undo journal before any packed source is removed.
+    // deploy/build.sh restores it before npm ci on a same-container retry.
+    const transaction = beginDeploymentPack(root);
     const capsuleTargets: Array<{ dir: string; capsule: string }> = [
       { dir: "python_runtime", capsule: "python_runtime.pdim" },
       { dir: "node_modules", capsule: "node_modules.pdim" },
@@ -118,12 +128,34 @@ async function main() {
     for (const { dir, capsule } of capsuleTargets) {
       await publishCapsule(root, "directory", capsule, [dir]);
     }
-    console.log("==> Production builder returned after all runtime capsules were verified.");
+
+    const remainderMembers = computeRemainingAppMembers(root);
+    if (!remainderMembers.length) throw new Error("Application remainder is empty");
+    const requiredRemainderFiles = fs.readFileSync(
+      path.join(root, "deploy/required-restored-artifacts.txt"),
+      "utf8",
+    ).split(/\r?\n/)
+      .map((entry) => entry.trim())
+      .filter((entry) => entry && !entry.startsWith("#") && !entry.includes(".pdim-restored"));
+    const missingRemainderFiles = requiredRemainderFiles.filter(
+      (required) => !remainderMembers.includes(required),
+    );
+    if (missingRemainderFiles.length) {
+      throw new Error(
+        `Application remainder is missing required runtime files: ${missingRemainderFiles.join(", ")}`,
+      );
+    }
+    transaction.preserveMembers(remainderMembers);
+    await publishCapsule(root, "remainder", "app_remainder.pdim", [], remainderMembers);
+
+    const { verifyBuildCapsules } = await import("../dist/pdim-restore.mjs");
+    await verifyBuildCapsules({ root });
+    transaction.complete();
+    console.log("==> Production builder returned after all five capsules were verified.");
   }
 
-  // external/pdim is no longer deleted from the image — per user directive
-  // (2026-08-14) the entire project ships; it is capsule-packed above and
-  // restored at first boot alongside node_modules and external/maxcore.
+  // The app remainder joins the four runtime trees in the compressed image.
+  // deploy/start.sh restores all five before handing the public port to Node.
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch((err) => {

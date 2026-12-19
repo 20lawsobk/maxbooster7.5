@@ -2,7 +2,7 @@
 # Start Max Booster on a Reserved VM.
 #
 # Checks the compressed image and required secrets, holds the liveness port
-# while runtime capsules restore, sets every port and mode, then replaces itself
+# while capsules restore, sets every port and mode, then replaces itself
 # with the cluster entry point so the platform's SIGTERM reaches node directly.
 #
 # Deployment settings:  run = ["bash", "deploy/start.sh"]
@@ -164,7 +164,7 @@ else
 fi
 CHILD_PIDS=()
 if ! bash deploy/check-artifacts.sh restored; then
-  die "runtime restore did not produce all required sentinels"
+  die "capsule restore did not produce all required artifacts and sentinels"
 fi
 stop_stub
 trap - EXIT INT TERM

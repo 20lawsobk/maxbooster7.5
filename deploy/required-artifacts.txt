@@ -1,19 +1,21 @@
 # Files that must exist in the compressed deployment image.
 # One path per line, relative to the repository root.
-dist/cluster.mjs
-dist/index.mjs
-dist/dns-api.mjs
-dist/dns-node.mjs
-dist/retained-pdim-recovery-worker.mjs
-dist/gateway.mjs
-dist/compute-sizing.mjs
-dist/build-complete.json
 dist/pdim-restore.mjs
 dist/deployment/restore-one.mjs
-dist/public/index.html
+dist/deployment/capacity.mjs
+dist/deployment/port-contract.sh
+dist/deployment/check-port-contract.mjs
+dist/deployment/boot-stub-server.mjs
+dist/deployment/ports.replit
 scripts/boot-stub-server.mjs
+script/lib/deploymentPackRecovery.mjs
+deploy/build.sh
+deploy/compile.mjs
+deploy/start.sh
 deploy/restore-runtime.sh
-shared/social-platform-optimization.json
+deploy/check-artifacts.sh
+deploy/required-artifacts.txt
+deploy/required-restored-artifacts.txt
 node_modules.pdim
 node_modules.manifest.json
 python_runtime.pdim
@@ -22,3 +24,5 @@ external_maxcore.pdim
 external_maxcore.manifest.json
 external_pdim.pdim
 external_pdim.manifest.json
+app_remainder.pdim
+app_remainder.manifest.json

@@ -44,7 +44,11 @@ import { spawn } from "child_process";
 import { createHash } from "crypto";
 import fs from "fs";
 import path from "path";
-import { DEPLOYMENT_CONTROL_FILES } from "./deploymentControlFiles.js";
+import {
+  DEPLOYMENT_CONTROL_FILES,
+  DEPLOYMENT_CONTROL_DIRECTORIES,
+} from "./deploymentControlFiles.js";
+import { computeRemainingAppMembers } from "./dockerignoreScan.js";
 
 export const CAPSULE_COMPRESSION_LEVEL = 6;
 export const CAPSULE_COMPRESSION_ID = `zstd-${CAPSULE_COMPRESSION_LEVEL}`;
@@ -400,16 +404,29 @@ export function packCapsuleMembers({
     const normalizedExcludePaths = normalizeExcludePaths(excludePaths);
     // Enforce this at the destructive packing boundary too: a caller supplying
     // its own member list must not bypass the scanner's bootstrap exclusions.
-    const protectedPaths = new Set(
-      DEPLOYMENT_CONTROL_FILES.map((file) => path.resolve(root, file)),
-    );
-    const protectedMember = members.find((file) =>
-      protectedPaths.has(path.resolve(root, file)),
-    );
+    const protectedPaths = [
+      ...DEPLOYMENT_CONTROL_FILES,
+      ...DEPLOYMENT_CONTROL_DIRECTORIES,
+    ].map((file) => path.resolve(root, file));
+    const protectedMember = members.find((file) => {
+      const absolute = path.resolve(root, file);
+      return protectedPaths.some((protectedPath) =>
+        absolute === protectedPath || absolute.startsWith(`${protectedPath}${path.sep}`),
+      );
+    });
     if (protectedMember) {
       return rejectOne(new Error(
-        `Refusing to capsule deployment control file: ${protectedMember}`,
+        `Refusing to capsule deployment control path: ${protectedMember}`,
       ));
+    }
+    if (capsule === "app_remainder.pdim") {
+      const allowedMembers = new Set(computeRemainingAppMembers(root));
+      const unapprovedMember = members.find((member) => !allowedMembers.has(member));
+      if (unapprovedMember) {
+        return rejectOne(new Error(
+          `Refusing to capsule member outside the app-remainder inventory: ${unapprovedMember}`,
+        ));
+      }
     }
     const existingMembers: string[] = [];
     let rawBytes = 0;

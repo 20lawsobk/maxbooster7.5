@@ -1,11 +1,26 @@
 /**
- * Publishing still needs dependency metadata after capsule packing. These
- * small files stay in the image unchanged, rather than being removed and
- * made available only after runtime restoration.
+ * Build, recovery, and startup controls must remain available outside the
+ * application remainder. A later publishing build needs the recovery entry
+ * before npm can load dependencies; startup needs its shell and Node helpers
+ * before the application capsule is restored.
  */
 export const DEPLOYMENT_CONTROL_FILES = [
-  // Publishing can invoke its entrypoint again after a completed pack.
   "build.sh",
+  "start.sh",
+  "deploy/build.sh",
+  "deploy/compile.mjs",
+  "deploy/start.sh",
+  "deploy/restore-runtime.sh",
+  "deploy/check-artifacts.sh",
+  "deploy/required-artifacts.txt",
+  "deploy/required-restored-artifacts.txt",
+  "script/lib/deploymentPackRecovery.mjs",
+  "scripts/boot-stub-server.mjs",
+  "scripts/port-contract.sh",
+  "scripts/check-port-contract.ts",
+  "dist/pdim-restore.mjs",
+  "dist/.db-indexes-ok",
+  ".replit",
   "package.json",
   "package-lock.json",
   "npm-shrinkwrap.json",
@@ -18,6 +33,12 @@ export const DEPLOYMENT_CONTROL_FILES = [
   "uv.lock",
   "poetry.lock",
   "requirements.txt",
+];
+/** Directories that app-remainder packing must never consume. */
+export const DEPLOYMENT_CONTROL_DIRECTORIES = [
+  ".node_bin",
+  "dist/deployment",
+  ".deployment-capsule-cache",
 ];
 /** Files needed before any runtime/application capsule can be extracted. */
 export const DEPLOYMENT_BOOTSTRAP_FILES = [

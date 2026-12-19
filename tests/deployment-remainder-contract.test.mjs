@@ -27,6 +27,36 @@ test("the build packs the application remainder before finalizing", () => {
   assert.match(packer, /preserveSource: false/);
 });
 
+test("active deployment packs, verifies, and restores the application remainder", () => {
+  const build = fs.readFileSync("script/build.ts", "utf8");
+  const deployBuild = fs.readFileSync("deploy/build.sh", "utf8");
+  const restore = fs.readFileSync("deploy/restore-runtime.sh", "utf8");
+  const imageArtifacts = fs.readFileSync("deploy/required-artifacts.txt", "utf8");
+  const restoredArtifacts = fs.readFileSync("deploy/required-restored-artifacts.txt", "utf8");
+
+  const runtimePack = build.indexOf('await publishCapsule(root, "directory"');
+  const remainderPack = build.indexOf('await publishCapsule(root, "remainder", "app_remainder.pdim"');
+  const verify = build.indexOf("await verifyBuildCapsules({ root })");
+  const complete = build.indexOf("transaction.complete()");
+  assert.ok(runtimePack >= 0 && runtimePack < remainderPack, "runtime capsules must be packed before the remainder");
+  assert.ok(remainderPack < verify && verify < complete, "the recovery journal commits only after all capsules verify");
+  assert.match(build, /beginDeploymentPack\(root\)/);
+  assert.match(build, /transaction\.preserveMembers\(remainderMembers\)/);
+  assert.match(deployBuild, /node script\/lib\/deploymentPackRecovery\.mjs --recover "\$ROOT"/);
+  assert.ok(
+    deployBuild.indexOf("deploymentPackRecovery.mjs --recover") <
+      deployBuild.indexOf('run_step "Install root dependencies" npm ci'),
+    "recovery must run before dependency installation",
+  );
+  assert.match(restore, /restore_one app_remainder\.pdim app_remainder\.manifest\.json \. \.pdim-restored-app-remainder/);
+  assert.match(imageArtifacts, /^app_remainder\.pdim$/m);
+  assert.match(imageArtifacts, /^app_remainder\.manifest\.json$/m);
+  assert.doesNotMatch(imageArtifacts, /^dist\/cluster\.mjs$/m);
+  assert.match(restoredArtifacts, /^\.pdim-restored-app-remainder$/m);
+  assert.match(restoredArtifacts, /^dist\/cluster\.mjs$/m);
+  assert.match(restoredArtifacts, /^dist\/public\/index\.html$/m);
+});
+
 test("remainder inventory retains pre-restore modules and selects runtime assets", async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "maxbooster-remainder-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -45,6 +75,13 @@ test("remainder inventory retains pre-restore modules and selects runtime assets
     "node_modules.manifest.json",
     "scripts/port-contract.sh",
     "scripts/redis-supervisor.sh",
+    "deploy/start.sh",
+    "deploy/restore-runtime.sh",
+    "deploy/required-artifacts.txt",
+    "script/lib/deploymentPackRecovery.mjs",
+    ".deployment-capsule-cache/node_modules.pdim",
+    ".app_remainder_pdim.filelist",
+    "app_remainder.pdim.partial",
     ".pdim-scratch-external_maxcore-123/external/maxcore/.agents/memory/MEMORY.md",
     ".pdim-cluster-test-123/cluster-fixture.mjs",
   ];
@@ -71,7 +108,11 @@ test("remainder inventory retains pre-restore modules and selects runtime assets
   for (const bootstrap of ["dist/deployment/restore-one.mjs",
     "dist/deployment/capacity.mjs", "dist/pdim-restore.mjs",
     "build.sh", ".node_bin/node", "node_modules.pdim",
-    "node_modules.manifest.json", "scripts/port-contract.sh"]) {
+    "node_modules.manifest.json", "scripts/port-contract.sh",
+    "deploy/start.sh", "deploy/restore-runtime.sh",
+    "deploy/required-artifacts.txt", "script/lib/deploymentPackRecovery.mjs",
+    ".deployment-capsule-cache/node_modules.pdim",
+    ".app_remainder_pdim.filelist", "app_remainder.pdim.partial"]) {
     assert.ok(!members.includes(bootstrap), `bootstrap must remain outside capsule: ${bootstrap}`);
   }
   for (const scratch of files.filter(file => file.startsWith(".pdim-"))) {

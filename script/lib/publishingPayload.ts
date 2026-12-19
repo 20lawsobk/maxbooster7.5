@@ -1,7 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import ignore from "ignore";
-import { DEPLOYMENT_CONTROL_FILES } from "./deploymentControlFiles.js";
+import {
+  DEPLOYMENT_CONTROL_FILES,
+  DEPLOYMENT_CONTROL_DIRECTORIES,
+} from "./deploymentControlFiles.js";
 import {
   isPublishingEnvironment,
   RECOVERY_HELPER_PATH,
@@ -24,6 +27,7 @@ export function assertPublishingCleanupExpectation(env: NodeJS.ProcessEnv, root 
 
 export const PROTECTED_PUBLISHING_PATHS = [
   ...DEPLOYMENT_CONTROL_FILES,
+  ...DEPLOYMENT_CONTROL_DIRECTORIES,
   "start.sh",
   ".node_bin",
   "scripts/boot-stub-server.mjs",

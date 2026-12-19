@@ -11,8 +11,17 @@ import { computeRemainingAppMembers } from "./lib/dockerignoreScan.js";
 
 // Bundle into dist before node_modules is packed. The resulting CLI uses only
 // Node built-ins and the installed zstd executable, not the removed source tree.
-export async function publishCapsule(root: string, mode: string, capsule: string, inputs: string[]) {
+export async function publishCapsule(
+  root: string,
+  mode: string,
+  capsule: string,
+  inputs: string[],
+  selectedRemainderMembers?: string[],
+) {
   if (!capsule?.endsWith(".pdim")) throw new Error("Capsule output must end in .pdim");
+  if (selectedRemainderMembers && mode !== "remainder") {
+    throw new Error("Preselected members are supported only for the application remainder");
+  }
   const excludeArgs = inputs.filter(input => input.startsWith("--exclude="));
   const sourceInputs = inputs.filter(input => !input.startsWith("--exclude="));
   if (excludeArgs.length && mode !== "paths") {
@@ -32,7 +41,7 @@ export async function publishCapsule(root: string, mode: string, capsule: string
     if (capsule !== "app_remainder.pdim" || inputs.length) {
       throw new Error("Remainder operation requires only app_remainder.pdim");
     }
-    const members = computeRemainingAppMembers(root);
+    const members = selectedRemainderMembers ?? computeRemainingAppMembers(root);
     if (!members.length) throw new Error("Application remainder is empty");
     // Remove only files included in the verified capsule; leave bootstrap and
     // start.sh helper modules on disk for pre-restoration startup.
