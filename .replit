@@ -9,6 +9,14 @@ requiredFiles = [".replit", "replit.nix"]
 build = ["bash", "-c", "DEPLOY_PACK=1 PUBLISH_PAYLOAD_CLEANUP=1 PUBLISH_BUILD_ROOT=\"$(pwd -P)\" bash deploy/build.sh"]
 run = ["bash", "deploy/start.sh"]
 ignorePorts = false
+# Keep development reports and unrelated workspace snapshots out of the published image.
+ignore = [
+  '/reports/**',
+  '/hardware/**',
+  '/docs/**',
+  '/.pdim-scratch-*/**',
+]
+
 deploymentTarget = "vm"
 
 [env]
