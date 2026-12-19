@@ -22,7 +22,8 @@ import {
   readdirSync,
   createReadStream,
   lstatSync,
-  cpSync,
+  linkSync,
+  symlinkSync,
   mkdtempSync,
   readlinkSync,
 } from "fs";
@@ -42,7 +43,14 @@ export function tarFlagsForCompression(compression) {
 
 // Scattered source/application members must merge into the destination: a
 // directory replacement would delete unrelated siblings such as existing tests.
-export async function restoreAppRemainderCapsule(capsuleName, manifestName, sentinel) {
+// Build reentry may opt to preserve later edits and skip a runtime sentinel;
+// the checksum-verified capsule itself remains the recovery authority.
+export async function restoreAppRemainderCapsule(
+  capsuleName,
+  manifestName,
+  sentinel,
+  options = {},
+) {
   const inside = name => {
     const absolute = resolve(ROOT, name);
     if (!absolute.startsWith(ROOT + "/")) throw new Error("Remainder path escapes application root");
@@ -51,16 +59,21 @@ export async function restoreAppRemainderCapsule(capsuleName, manifestName, sent
   let stage;
   try {
     const archive = inside(capsuleName);
-    const marker = inside(sentinel);
+    const marker = options.skipSentinel ? null : inside(sentinel);
     const manifest = JSON.parse(readFileSync(inside(manifestName), "utf8"));
     if (!/^[a-f0-9]{64}$/.test(manifest.sha256) ||
         !/^(gzip(-[1-9])?|xz(-[0-9]e?)?|zstd-(6|19))$/.test(manifest.compression)) {
       throw new Error("Invalid remainder manifest");
     }
+    if ((options.expectedSha256 && manifest.sha256 !== options.expectedSha256) ||
+        (options.expectedCompression && manifest.compression !== options.expectedCompression)) {
+      throw new Error("Remainder manifest does not match the recovery journal");
+    }
     const hash = createHash("sha256");
     for await (const chunk of createReadStream(archive)) hash.update(chunk);
     if (hash.digest("hex") !== manifest.sha256) throw new Error("Remainder checksum mismatch");
-    if (existsSync(marker) && readFileSync(marker, "utf8").trim() === manifest.sha256) return true;
+    if (marker && existsSync(marker) &&
+        readFileSync(marker, "utf8").trim() === manifest.sha256) return true;
     stage = mkdtempSync(resolve(ROOT, ".remainder-stage-"));
     await new Promise((accept, reject) => {
       const child = spawn("tar", [...tarFlagsForCompression(manifest.compression), archive, "-C", stage],
@@ -97,6 +110,7 @@ export async function restoreAppRemainderCapsule(capsuleName, manifestName, sent
         if (!stat.isDirectory()) {
           if (stat.isSymbolicLink() ? !dest.isSymbolicLink() || readlinkSync(source) !== readlinkSync(target) :
               !dest.isFile() || await digest(source) !== await digest(target)) {
+            if (options.preserveExistingChanges) return;
             throw new Error("Existing remainder content differs; refusing overwrite");
           }
           return;
@@ -111,11 +125,19 @@ export async function restoreAppRemainderCapsule(capsuleName, manifestName, sent
       else {
         mkdirSync(dirname(target), { recursive: true });
         if (lstatSync(source).isSymbolicLink() && lstatSync(target, { throwIfNoEntry: false })?.isSymbolicLink()) rmSync(target);
-        cpSync(source, target, { dereference: false, verbatimSymlinks: true });
+        if (lstatSync(source).isSymbolicLink()) {
+          symlinkSync(readlinkSync(source), target);
+        } else {
+          // Stage and destination are on the same application filesystem.
+          // Linking avoids a second expanded copy while recovery merges files.
+          linkSync(source, target);
+        }
       }
     }
-    mkdirSync(dirname(marker), { recursive: true });
-    writeFileSync(marker, manifest.sha256);
+    if (marker) {
+      mkdirSync(dirname(marker), { recursive: true });
+      writeFileSync(marker, manifest.sha256);
+    }
     return true;
   } catch (error) {
     console.error(`[pdim-restore] Remainder restore failed: ${error.message}`);
@@ -205,7 +227,56 @@ function readManifest(manifestPath) {
   return null;
 }
 
-export async function restoreCapsule(capsuleName, manifestName, targetDir, sentinel) {
+function mergeRestoredTree(source, destination, root) {
+  const sourceStat = lstatSync(source);
+  const destinationStat = lstatSync(destination, { throwIfNoEntry: false });
+  if (destinationStat) {
+    if (destinationStat.isSymbolicLink() || sourceStat.isSymbolicLink()) {
+      if (!destinationStat.isSymbolicLink() || !sourceStat.isSymbolicLink()) {
+        throw new Error(`Recovery destination has an incompatible path type: ${destination}`);
+      }
+      for (const link of [readlinkSync(source), readlinkSync(destination)]) {
+        if (link.startsWith("/") || !resolve(dirname(destination), link).startsWith(root + "/")) {
+          throw new Error(`Recovery symlink escapes application root: ${destination}`);
+        }
+      }
+      // Matching links are already restored; differing safe links may be
+      // later edits, so keep the destination unchanged.
+      return;
+    }
+    if (sourceStat.isDirectory() !== destinationStat.isDirectory()) {
+      throw new Error(`Recovery destination has an incompatible path type: ${destination}`);
+    }
+    if (sourceStat.isDirectory()) {
+      for (const name of readdirSync(source)) {
+        mergeRestoredTree(resolve(source, name), resolve(destination, name), root);
+      }
+    }
+    // Existing files and links may contain later edits. Keep them unchanged.
+    return;
+  }
+  if (sourceStat.isSymbolicLink()) {
+    const link = readlinkSync(source);
+    if (link.startsWith("/") || !resolve(dirname(destination), link).startsWith(root + "/")) {
+      throw new Error(`Recovery symlink escapes application root: ${source}`);
+    }
+    mkdirSync(dirname(destination), { recursive: true });
+    symlinkSync(link, destination);
+  } else if (sourceStat.isDirectory()) {
+    mkdirSync(destination, { recursive: true, mode: sourceStat.mode & 0o7777 });
+    for (const name of readdirSync(source)) {
+      mergeRestoredTree(resolve(source, name), resolve(destination, name), root);
+    }
+  } else if (sourceStat.isFile()) {
+    mkdirSync(dirname(destination), { recursive: true });
+    // Both paths are under ROOT, so this does not duplicate expanded bytes.
+    linkSync(source, destination);
+  } else {
+    throw new Error(`Unsupported recovery entry: ${source}`);
+  }
+}
+
+export async function restoreCapsule(capsuleName, manifestName, targetDir, sentinel, options = {}) {
   const capsulePath = resolve(ROOT, capsuleName);
   const manifestPath = resolve(ROOT, manifestName);
   const sentinelPath = resolve(ROOT, targetDir, sentinel || ".pdim-restored");
@@ -219,6 +290,11 @@ export async function restoreCapsule(capsuleName, manifestName, targetDir, senti
   if (!/^[a-f0-9]{64}$/i.test(manifest?.sha256 || "") ||
       !/^(gzip(-[1-9])?|xz(-[0-9]e?)?|zstd-(6|19))$/.test(manifest?.compression || "")) {
     console.error(`[pdim-restore] Invalid manifest for ${capsuleName}`);
+    return false;
+  }
+  if ((options.expectedSha256 && manifest.sha256 !== options.expectedSha256) ||
+      (options.expectedCompression && manifest.compression !== options.expectedCompression)) {
+    console.error(`[pdim-restore] Recovery manifest does not match the journal for ${capsuleName}`);
     return false;
   }
   const generation = manifest.sha256.toLowerCase();
@@ -468,9 +544,17 @@ export async function restoreCapsule(capsuleName, manifestName, targetDir, senti
       }
 
       try {
-        rmSync(finalTargetPath, { recursive: true, force: true });
-        mkdirSync(dirname(finalTargetPath), { recursive: true });
-        renameSync(extractedPath, finalTargetPath);
+        const existing = lstatSync(finalTargetPath, { throwIfNoEntry: false });
+        if (options.preserveExisting && existing) {
+          if (!existing.isDirectory() || existing.isSymbolicLink()) {
+            throw new Error(`Unsafe recovery destination: ${finalTargetPath}`);
+          }
+          mergeRestoredTree(extractedPath, finalTargetPath, ROOT);
+        } else {
+          rmSync(finalTargetPath, { recursive: true, force: true });
+          mkdirSync(dirname(finalTargetPath), { recursive: true });
+          renameSync(extractedPath, finalTargetPath);
+        }
       } catch (e) {
         return fail(`failed to swap ${extractedPath} into ${finalTargetPath}: ${e.message}`);
       } finally {

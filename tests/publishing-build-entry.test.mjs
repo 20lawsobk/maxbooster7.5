@@ -41,7 +41,9 @@ function fixture(t) {
   const loader = pathToFileURL(path.join(repo,"node_modules/tsx/dist/loader.mjs")).href;
   write("package.json", JSON.stringify({type:"module", scripts:{build:`node --import ${loader} fixture-build.mjs`}}));
   write("node_modules/input", Buffer.from([0,1,127,255]));
+  for (let index=0; index<500; index++) write(`node_modules/fixture-${index}.js`, `export const value${index}=${index};\n`);
   write("server/source.ts", "original source");
+  write("dist/pdim-restore.mjs", fs.readFileSync(path.join(repo,"dist/pdim-restore.mjs")));
   write("start.sh", "preserved bootstrap");
   write(".local/ignored/evidence", "disposable evidence");
   write("venv/pyvenv.cfg", "workspace-only Python environment");
@@ -74,13 +76,15 @@ function fixture(t) {
     const policy=fs.readFileSync(".dockerignore","utf8");
     if (!fs.existsSync("node_modules/input")) throw Error("pre-npm recovery missing");
     const tx=beginDeploymentPack(root);
-    await packCapsule({root,dir:"node_modules",capsule:"node_modules.pdim",threads:1});
+    await packCapsule({root,dir:"node_modules",capsule:"node_modules.pdim",threads:1,
+      onCapsuleReady:r=>tx.recordCapsule({capsule:"node_modules.pdim",sha256:r.sha256,compression:r.compression})});
     if(process.env.FIXTURE_INTERRUPT==="1") process.kill(process.pid,"SIGKILL");
     const members=computeRemainingAppMembers(root).filter(p => p!=="${RECOVERY_HELPER_PATH}");
     if(members.some(p=>p.includes("journal.json"))) throw Error("shipped recovery");
     if(members.some(p=>p==="venv" || p.startsWith("venv/"))) throw Error("shipped workspace Python environment");
-    tx.preserveMembers(members);
-    await packCapsuleMembers({root,members,capsule:"app_remainder.pdim",threads:1});
+    tx.preserveMembers(members,"app_remainder.pdim");
+    await packCapsuleMembers({root,members,capsule:"app_remainder.pdim",threads:1,
+      onCapsuleReady:r=>tx.recordCapsule({capsule:"app_remainder.pdim",sha256:r.sha256,compression:r.compression})});
     cleanPublishingPayload({root,env:process.env,dockerignore:policy,requiredPaths:["start.sh","package.json","${RECOVERY_HELPER_PATH}"]});
     const measured=measurePublishingPayload(root,policy);
     console.log("REAL_FIXTURE_BUILD_COMPLETE", measured.totalBytes, deploymentPackStateDirectory(root));

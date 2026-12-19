@@ -116,9 +116,15 @@ async function main() {
   }
 
   if (isDeployBuild) {
-    // Keep an out-of-image undo journal before any packed source is removed.
-    // deploy/build.sh restores it before npm ci on a same-container retry.
+    // Keep only out-of-image recovery metadata. Each committed capsule is
+    // checksum-recorded before its source is removed, avoiding full-tree copies.
     const transaction = beginDeploymentPack(root);
+    const recordCapsule = (record: {
+      capsule: string;
+      sha256: string;
+      compression: string;
+      inputIdentity?: string;
+    }) => transaction.recordCapsule(record);
     const capsuleTargets: Array<{ dir: string; capsule: string }> = [
       { dir: "python_runtime", capsule: "python_runtime.pdim" },
       { dir: "node_modules", capsule: "node_modules.pdim" },
@@ -130,7 +136,7 @@ async function main() {
     ];
     // Same packer as the historical shell path; one bounded job at a time.
     for (const { dir, capsule } of capsuleTargets) {
-      await publishCapsule(root, "directory", capsule, [dir]);
+      await publishCapsule(root, "directory", capsule, [dir], undefined, recordCapsule);
     }
 
     const sourceMembers = collectSourceCapsuleMembers(root);
@@ -142,8 +148,10 @@ async function main() {
     const runtimeRegistry = fs.existsSync(runtimeRegistryPath)
       ? fs.readFileSync(runtimeRegistryPath)
       : null;
-    transaction.preserveMembers(sourceMembers);
-    await publishCapsule(root, "source", "source.pdim", SOURCE_CAPSULE_INPUTS, sourceMembers);
+    transaction.preserveMembers(sourceMembers, "source.pdim");
+    await publishCapsule(
+      root, "source", "source.pdim", SOURCE_CAPSULE_INPUTS, sourceMembers, recordCapsule,
+    );
     if (runtimeRegistry) {
       fs.mkdirSync(path.dirname(runtimeRegistryPath), { recursive: true });
       fs.writeFileSync(runtimeRegistryPath, runtimeRegistry);
@@ -165,8 +173,10 @@ async function main() {
         `Application remainder is missing required runtime files: ${missingRemainderFiles.join(", ")}`,
       );
     }
-    transaction.preserveMembers(remainderMembers);
-    await publishCapsule(root, "remainder", "app_remainder.pdim", [], remainderMembers);
+    transaction.preserveMembers(remainderMembers, "app_remainder.pdim");
+    await publishCapsule(
+      root, "remainder", "app_remainder.pdim", [], remainderMembers, recordCapsule,
+    );
 
     const { verifyBuildCapsules } = await import("../dist/pdim-restore.mjs");
     await verifyBuildCapsules({ root });

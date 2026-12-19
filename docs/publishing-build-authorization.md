@@ -65,19 +65,30 @@ enable packing, relocate recovery, or authorize cleanup. `DEPLOY_PACK=1` alone
 remains a packing simulation with in-tree recovery and no publishing cleanup.
 It is still destructive packing, so simulations must run in disposable copies.
 
-Publishing recovery lives in `/tmp/maxbooster-build-recovery-<sha256(root)>`,
+Publishing recovery metadata lives in `/tmp/maxbooster-build-recovery-<sha256(root)>`,
 independent of runtime IDs. It survives same-container command reentry but not
-container replacement. The bootstrap helper and dependency control files remain
-outside capsules, so Node can recover build sources before npm/tsx loads.
-Recovery merges missing files without overwriting later edits; normal model and
-dependency gates still run. Concurrent owners, conflicting local/external
-journals, unsafe destinations and missing backups fail closed. Local simulation
-cannot ignore an outstanding publishing journal for the same root.
+container replacement. The journal contains only paths and checksums, not
+copies of the uncompressed dependency trees. After each capsule archive and
+manifest commit, the build records their checksum before deleting the source.
+Recovery verifies that recorded artifact and merges only missing entries,
+preserving later edits. Source and app-remainder capsules recover scattered
+files; the runtime capsules recover their directories. The app-remainder
+capsule restores `source.pdim` first when that manual-recovery archive was
+already packed into it.
 
-Backups stay outside both the physical upload tree and app-remainder capsule.
-Cleanup still enforces protected runtime files and symlink checks. Payload and
-Nix accounting, the 7.5 GiB safety budget, model validation and dependency
-security gates are unchanged.
+The bootstrap helper and dependency control files remain outside capsules, so
+Node can recover build sources before npm/tsx loads. Concurrent owners,
+conflicting local/external journals, unsafe destinations, absent capsule
+records, and corrupt or missing recovery artifacts fail closed. Schema-1
+journals from builds interrupted during the old snapshot step remain readable;
+new builds do not create full-tree snapshots. Local simulation cannot ignore
+an outstanding publishing journal for the same root.
+
+Recovery bytes remain in the already-required capsule outputs, not a second
+uncompressed copy in `/tmp` or the uploaded workspace. Cleanup still enforces
+protected runtime files and symlink checks. Payload and Nix accounting, the
+7.5 GiB safety budget, model validation and dependency security gates are
+unchanged.
 
 Tests:
 

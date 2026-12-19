@@ -41,6 +41,15 @@ export const SOURCE_CAPSULE_EXCLUDE_PATHS = [
   ...SOURCE_CAPSULE_SECRET_DENYLIST.map((pattern) => `**/${pattern}`),
 ];
 
+export interface PublishedCapsuleRecord {
+  capsule: string;
+  sha256: string;
+  compression: string;
+  inputIdentity?: string;
+}
+
+type CapsuleReadyCallback = (record: PublishedCapsuleRecord) => void;
+
 // These source-tree files are executable runtime inputs checked in the
 // prepared app-remainder capsule, so keep them for the startup payload.
 const SOURCE_CAPSULE_RUNTIME_FILES = new Set([
@@ -188,6 +197,7 @@ export async function publishCapsule(
   capsule: string,
   inputs: string[],
   selectedMembers?: string[],
+  onCapsuleReady?: CapsuleReadyCallback,
 ) {
   if (!capsule?.endsWith(".pdim")) throw new Error("Capsule output must end in .pdim");
   if (selectedMembers && mode !== "remainder" && mode !== "source") {
@@ -216,7 +226,12 @@ export async function publishCapsule(
     if (!members.length) throw new Error("Application remainder is empty");
     // Remove only files included in the verified capsule; leave bootstrap and
     // start.sh helper modules on disk for pre-restoration startup.
-    return packCapsuleMembers({ root, members, capsule, threads, preserveSource: false });
+    return packCapsuleMembers({
+      root, members, capsule, threads, preserveSource: false,
+      onCapsuleReady: (result) => onCapsuleReady?.({
+        capsule, sha256: result.sha256, compression: result.compression,
+      }),
+    });
   }
   if (mode === "source") {
     if (capsule !== "source.pdim" || excludeArgs.length) {
@@ -239,6 +254,9 @@ export async function publishCapsule(
     });
     if (!packed) throw new Error("Source capsule produced no archive");
     await finalizeSourceManifest(packed.capsulePath, packed.manifestPath);
+    onCapsuleReady?.({
+      capsule, sha256: packed.sha256, compression: packed.compression,
+    });
     // Delete only after the streamed archive hash and finalized manifest agree.
     for (const member of members) {
       fs.rmSync(path.resolve(root, member), { force: true });
@@ -254,7 +272,10 @@ export async function publishCapsule(
     return packCachedDeploymentCapsule({
       root, dir: sourceInputs[0], capsule, threads, excludePaths: directoryExcludes,
       preserveSource: mode === "prepare",
-    });
+    }, (result) => onCapsuleReady?.({
+      capsule, sha256: result.sha256, compression: result.compression,
+      inputIdentity: result.inputIdentity,
+    }));
   }
   if (mode !== "paths") throw new Error("Unknown capsule operation");
   const normalizedExcludes = normalizeExcludes(excludePaths);

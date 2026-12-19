@@ -35,8 +35,8 @@ test("active deployment packs, verifies, and restores the application remainder"
   const restoredArtifacts = fs.readFileSync("deploy/required-restored-artifacts.txt", "utf8");
 
   const runtimePack = build.indexOf('await publishCapsule(root, "directory"');
-  const sourcePack = build.indexOf('await publishCapsule(root, "source", "source.pdim"');
-  const remainderPack = build.indexOf('await publishCapsule(root, "remainder", "app_remainder.pdim"');
+  const sourcePack = build.indexOf('root, "source", "source.pdim"');
+  const remainderPack = build.indexOf('root, "remainder", "app_remainder.pdim"');
   const verify = build.indexOf("await verifyBuildCapsules({ root })");
   const complete = build.indexOf("transaction.complete()");
   assert.ok(
@@ -45,8 +45,9 @@ test("active deployment packs, verifies, and restores the application remainder"
   );
   assert.ok(remainderPack < verify && verify < complete, "the recovery journal commits only after all capsules verify");
   assert.match(build, /beginDeploymentPack\(root\)/);
-  assert.match(build, /transaction\.preserveMembers\(sourceMembers\)/);
-  assert.match(build, /transaction\.preserveMembers\(remainderMembers\)/);
+  assert.match(build, /transaction\.preserveMembers\(sourceMembers, "source\.pdim"\)/);
+  assert.match(build, /transaction\.preserveMembers\(remainderMembers, "app_remainder\.pdim"\)/);
+  assert.match(build, /transaction\.recordCapsule\(record\)/);
   assert.match(build, /const runtimeRegistryPath = path\.join\(root, "shared\/social-platform-optimization\.json"\)/);
   assert.match(build, /fs\.writeFileSync\(runtimeRegistryPath, runtimeRegistry\)/);
   assert.match(deployBuild, /node script\/lib\/deploymentPackRecovery\.mjs --recover "\$ROOT"/);

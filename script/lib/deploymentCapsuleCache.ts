@@ -54,7 +54,17 @@ export async function capsuleInputIdentity(options: PackCapsuleOptions) {
   return hash.digest("hex");
 }
 
-export async function packCachedDeploymentCapsule(options: PackCapsuleOptions) {
+export async function packCachedDeploymentCapsule(
+  options: PackCapsuleOptions,
+  onCapsuleReady?: (result: {
+    capsulePath: string;
+    manifestPath: string;
+    sizeBytes: number;
+    sha256: string;
+    compression: string;
+    inputIdentity: string;
+  }) => void,
+) {
   const cache = path.join(options.root, ".deployment-capsule-cache");
   if (fs.existsSync(cache) && !fs.lstatSync(cache).isDirectory()) throw new Error("Invalid capsule cache root");
   fs.mkdirSync(cache, { recursive: true });
@@ -93,6 +103,19 @@ export async function packCachedDeploymentCapsule(options: PackCapsuleOptions) {
     try { fs.copyFileSync(path.join(entry, source), temporary); fs.renameSync(temporary, target); }
     finally { fs.rmSync(temporary, { force: true }); }
   }
+  const outputManifest = JSON.parse(fs.readFileSync(destination.replace(/\.pdim$/, ".manifest.json"), "utf8"));
+  if (outputManifest.sha256 !== manifest.sha256 ||
+      await hashFile(destination) !== manifest.sha256) {
+    throw new Error("Published capsule output failed checksum verification; source retained");
+  }
+  onCapsuleReady?.({
+    capsulePath: destination,
+    manifestPath: destination.replace(/\.pdim$/, ".manifest.json"),
+    sizeBytes: fs.statSync(destination).size,
+    sha256: manifest.sha256,
+    compression: manifest.compression,
+    inputIdentity: key,
+  });
   if (!options.preserveSource) fs.rmSync(path.join(options.root, options.dir), { recursive: true });
   console.log(`[capsule-cache] Verified ${name}; ${manifest.compression}; source ${options.preserveSource ? "retained" : "removed"}`);
   return manifest;

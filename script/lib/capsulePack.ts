@@ -123,6 +123,8 @@ function zstdCompressArgs(threads: number, level: number): string[] {
 export interface PackCapsuleOptions {
   /** Non-destructive release preparation keeps source trees in place. */
   preserveSource?: boolean;
+  /** Persist recovery metadata after the manifest commits but before cleanup. */
+  onCapsuleReady?: (result: PackCapsuleResult) => void;
   /** Separate output root; archive member names remain relative to root. */
   outputRoot?: string;
   /** Absolute path to the root both `dir` and `capsule` are relative to. */
@@ -205,6 +207,7 @@ export function packCapsule({
   requiredMembers = [],
   excludePaths = [],
   preserveSource = false,
+  onCapsuleReady,
   outputRoot = root,
 }: PackCapsuleOptions): Promise<PackCapsuleResult | null> {
   const compression = `zstd-${compressionLevel}`;
@@ -317,20 +320,21 @@ export function packCapsule({
       fs.renameSync(capsulePath + ".partial", capsulePath);
       fs.renameSync(manifestPath + ".partial", manifestPath);
       console.log(`[capsule] ${capsule}: manifest committed; source ${preserveSource ? "retained" : "cleanup starting"}`);
+      const result = {
+        capsulePath,
+        manifestPath,
+        sizeBytes: fs.statSync(capsulePath).size,
+        sha256,
+        compression,
+      };
+      onCapsuleReady?.(result);
       if (!preserveSource) fs.rmSync(abs, { recursive: true, force: true });
-      const sizeBytes = fs.statSync(capsulePath).size;
       console.log(
-        `   ✅ ${dir}/ packed (${(sizeBytes / 1048576).toFixed(0)}MB); source ${preserveSource ? "preserved" : "removed"}`,
+        `   ✅ ${dir}/ packed (${(result.sizeBytes / 1048576).toFixed(0)}MB); source ${preserveSource ? "preserved" : "removed"}`,
       );
       settled = true;
       clearInterval(progress);
-      resolveOne({
-        capsulePath,
-        manifestPath,
-        sizeBytes,
-        sha256,
-        compression,
-      });
+      resolveOne(result);
       } catch (error) {
         fail(error as Error);
       }
@@ -351,6 +355,8 @@ export function packCapsule({
 export interface PackCapsuleMembersOptions {
   preserveSource?: boolean;
   outputRoot?: string;
+  /** Persist recovery metadata after the manifest commits but before cleanup. */
+  onCapsuleReady?: (result: PackCapsuleResult) => void;
   /** Source paths intentionally omitted from an explicit source capsule. */
   excludePaths?: string[];
   /** Absolute path to the root every path below is relative to. */
@@ -397,6 +403,7 @@ export function packCapsuleMembers({
   compressionLevel = CAPSULE_COMPRESSION_LEVEL,
   preserveSource = false,
   outputRoot = root,
+  onCapsuleReady,
 }: PackCapsuleMembersOptions): Promise<PackCapsuleResult | null> {
   const compression = `zstd-${compressionLevel}`;
   const compressArgs = zstdCompressArgs(threads, compressionLevel);
@@ -525,21 +532,22 @@ export function packCapsuleMembers({
       );
       fs.renameSync(capsulePath + ".partial", capsulePath);
       fs.renameSync(manifestPath + ".partial", manifestPath);
+      const result = {
+        capsulePath,
+        manifestPath,
+        sizeBytes: fs.statSync(capsulePath).size,
+        sha256,
+        compression,
+      };
+      onCapsuleReady?.(result);
       for (const member of preserveSource ? [] : existingMembers) {
         fs.rmSync(path.resolve(root, member), { force: true });
       }
-      const sizeBytes = fs.statSync(capsulePath).size;
       console.log(
-        `   ✅ ${existingMembers.length} files packed (${(sizeBytes / 1048576).toFixed(0)}MB); sources ${preserveSource ? "preserved" : "removed"}`,
+        `   ✅ ${existingMembers.length} files packed (${(result.sizeBytes / 1048576).toFixed(0)}MB); sources ${preserveSource ? "preserved" : "removed"}`,
       );
       settled = true;
-      resolveOne({
-        capsulePath,
-        manifestPath,
-        sizeBytes,
-        sha256,
-        compression,
-      });
+      resolveOne(result);
       } catch (error) {
         fail(error as Error);
       }

@@ -33,7 +33,7 @@ test("publishing CLI refuses recovery mutations without root authorization", t =
   assert.equal(fs.existsSync(path.join(root,".deployment-pack-state/transaction/journal.json")),true);
 });
 
-test("publishing snapshots survive removal of ignored build-copy state and recover in fresh Node", t => {
+test("publishing capsule recovery survives workspace-state removal and runs in fresh Node", t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "publish-recovery-fixture-"));
   const env = {...process.env, DEPLOY_PACK:"1", PUBLISH_PAYLOAD_CLEANUP:"1", PUBLISH_BUILD_ROOT:root};
   delete env.REPLIT_DEPLOYMENT;
@@ -44,20 +44,29 @@ test("publishing snapshots survive removal of ignored build-copy state and recov
     fs.rmSync(recovery,{recursive:true,force:true});
   });
   assert.ok(!recovery.startsWith(root + "/"));
-  fs.mkdirSync(path.join(root,"node_modules"));
-  fs.writeFileSync(path.join(root,"node_modules/input"),"original");
+  fs.mkdirSync(path.join(root,"external/pdim"),{recursive:true});
+  fs.writeFileSync(path.join(root,"external/pdim/input"),"original");
+  fs.mkdirSync(path.join(root,"dist"),{recursive:true});
+  fs.copyFileSync("dist/pdim-restore.mjs",path.join(root,"dist/pdim-restore.mjs"));
   const helper = new URL("../script/lib/deploymentPackRecovery.mjs", import.meta.url).href;
-  execFileSync(process.execPath,["--input-type=module","-e",`
+  const packer = new URL("../script/lib/capsulePack.ts", import.meta.url).href;
+  execFileSync(process.execPath,["--import","tsx","--input-type=module","-e",`
     import {beginDeploymentPack} from ${JSON.stringify(helper)};
-    beginDeploymentPack(${JSON.stringify(root)}).complete();
+    import {packCapsule} from ${JSON.stringify(packer)};
+    const root=${JSON.stringify(root)};
+    const tx=beginDeploymentPack(root);
+    await packCapsule({root,dir:"external/pdim",capsule:"external_pdim.pdim",threads:1,
+      onCapsuleReady:r=>tx.recordCapsule({capsule:"external_pdim.pdim",sha256:r.sha256,compression:r.compression})});
+    tx.complete();
   `],{env});
-  fs.rmSync(path.join(root,"node_modules"),{recursive:true});
+  assert.equal(fs.existsSync(path.join(recovery,"sources")),false,"recovery metadata must not duplicate source bytes");
+  fs.rmSync(path.join(root,"external/pdim"),{recursive:true,force:true});
   fs.rmSync(path.join(root,".deployment-pack-state"),{recursive:true,force:true});
   execFileSync(process.execPath,["--input-type=module","-e",`
     import {recoverDeploymentPack} from ${JSON.stringify(helper)};
     if(!recoverDeploymentPack(${JSON.stringify(root)})) throw Error("No recovery");
   `],{env});
-  assert.equal(fs.readFileSync(path.join(root,"node_modules/input"),"utf8"),"original");
+  assert.equal(fs.readFileSync(path.join(root,"external/pdim/input"),"utf8"),"original");
   assert.equal(fs.existsSync(recovery),false);
 });
 
@@ -72,8 +81,10 @@ test("real pack, publishing cleanup and fresh-process recovery preserve build in
     fs.rmSync(root,{recursive:true,force:true});
     fs.rmSync(recovery,{recursive:true,force:true});
   });
-  fs.mkdirSync(path.join(root,"node_modules"));
-  fs.writeFileSync(path.join(root,"node_modules/input"),"original build input");
+  fs.mkdirSync(path.join(root,"external/pdim"),{recursive:true});
+  fs.writeFileSync(path.join(root,"external/pdim/input"),"original build input");
+  fs.mkdirSync(path.join(root,"dist"),{recursive:true});
+  fs.copyFileSync("dist/pdim-restore.mjs",path.join(root,"dist/pdim-restore.mjs"));
   fs.mkdirSync(path.join(root,".local/archive"),{recursive:true});
   fs.symlinkSync("/tmp/absent-audio-session-for-test",path.join(root,".local/archive/audio"));
   const helper = new URL("../script/lib/deploymentPackRecovery.mjs", import.meta.url).href;
@@ -85,17 +96,18 @@ test("real pack, publishing cleanup and fresh-process recovery preserve build in
     import {cleanPublishingPayload} from ${JSON.stringify(cleanup)};
     const root=${JSON.stringify(root)};
     const transaction=beginDeploymentPack(root);
-    await packCapsule({root,dir:"node_modules",capsule:"node_modules.pdim",threads:1});
+    await packCapsule({root,dir:"external/pdim",capsule:"external_pdim.pdim",threads:1,
+      onCapsuleReady:r=>transaction.recordCapsule({capsule:"external_pdim.pdim",sha256:r.sha256,compression:r.compression})});
     cleanPublishingPayload({root,env:process.env,dockerignore:".local/\\n.deployment-pack-state/\\n",
-      requiredPaths:["node_modules.pdim","node_modules.manifest.json"]});
+      requiredPaths:["external_pdim.pdim","external_pdim.manifest.json","dist/pdim-restore.mjs"]});
     transaction.complete();
   `],{env});
   assert.equal(fs.existsSync(path.join(root,".local")),false);
-  assert.equal(fs.existsSync(path.join(root,"node_modules")),false);
+  assert.equal(fs.existsSync(path.join(root,"external/pdim")),false);
   assert.equal(fs.existsSync(path.join(recovery,"journal.json")),true);
   execFileSync(process.execPath,["--input-type=module","-e",`
     import {recoverDeploymentPack} from ${JSON.stringify(helper)};
     if(!recoverDeploymentPack(${JSON.stringify(root)})) throw Error("No recovery");
   `],{env});
-  assert.equal(fs.readFileSync(path.join(root,"node_modules/input"),"utf8"),"original build input");
+  assert.equal(fs.readFileSync(path.join(root,"external/pdim/input"),"utf8"),"original build input");
 });

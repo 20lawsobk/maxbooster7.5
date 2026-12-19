@@ -1,15 +1,15 @@
 /**
- * Build-only undo journal for the destructive capsulePack API.
+ * Build-only recovery journal for the destructive capsulePack API.
  * Only Node builtins are used: invoke this BEFORE npm/tsx on build reentry.
- * Publishing backups live outside the uploaded workspace, in build-container
- * /tmp. Local simulations retain their workspace-local recovery directory.
- * These support reentry in the same build container, not container replacement.
- * They are not runtime payload and must never enter the app-remainder capsule.
+ * Publishing recovery metadata lives in build-container /tmp; completed,
+ * checksum-verified capsules are the recovery source. Local simulations retain
+ * their workspace-local journal. These support same-container reentry, not
+ * container replacement, and never copy full runtime trees into /tmp.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
 
 export const RECOVERY_HELPER_PATH = "script/lib/deploymentPackRecovery.mjs";
@@ -31,6 +31,14 @@ export function removeBuildPaths(paths) {
 }
 const TRANSACTION_PATH = ".deployment-pack-state/transaction";
 const DIRECTORIES = ["python_runtime", "node_modules", "external/maxcore", "external/pdim"];
+const DIRECTORY_CAPSULES = {
+  "python_runtime": ["python_runtime.pdim", ".pdim-restored-py"],
+  "node_modules": ["node_modules.pdim", ".pdim-restored"],
+  "external/maxcore": ["external_maxcore.pdim", ".pdim-restored-maxcore"],
+  "external/pdim": ["external_pdim.pdim", ".pdim-restored-pdim"],
+};
+const MEMBER_CAPSULES = new Set(["source.pdim", "app_remainder.pdim"]);
+const VALID_COMPRESSIONS = /^(gzip(-[1-9])?|xz(-[0-9]e?)?|zstd-(6|19))$/;
 
 function safeRelative(value) {
   if (
@@ -172,6 +180,104 @@ function copyFile(source, destination) {
   fs.utimesSync(destination, stat.atime, stat.mtime);
 }
 
+function hashFileSync(file) {
+  const hash = createHash("sha256");
+  const fd = fs.openSync(file, "r");
+  const buffer = Buffer.allocUnsafe(1024 * 1024);
+  try {
+    let bytesRead;
+    while ((bytesRead = fs.readSync(fd, buffer, 0, buffer.length, null)) > 0) {
+      hash.update(buffer.subarray(0, bytesRead));
+    }
+  } finally {
+    fs.closeSync(fd);
+  }
+  return hash.digest("hex");
+}
+
+function readCommittedManifest(root, capsule, record) {
+  if (!record || !/^[a-f0-9]{64}$/.test(record.sha256 || "") ||
+      !VALID_COMPRESSIONS.test(record.compression || "")) {
+    throw new Error(`Missing or invalid committed-capsule record: ${capsule}`);
+  }
+  const manifestName = capsule.replace(/\.pdim$/, ".manifest.json");
+  const capsulePath = path.join(root, capsule);
+  const manifestPath = path.join(root, manifestName);
+  const capsuleStat = fs.lstatSync(capsulePath, { throwIfNoEntry: false });
+  const manifestStat = fs.lstatSync(manifestPath, { throwIfNoEntry: false });
+  if (!capsuleStat?.isFile() || capsuleStat.isSymbolicLink() ||
+      !manifestStat?.isFile() || manifestStat.isSymbolicLink()) {
+    throw new Error(`Verified recovery capsule is missing or unsafe: ${capsule}`);
+  }
+  let manifest;
+  try {
+    manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  } catch (error) {
+    throw new Error(`Invalid recovery manifest for ${capsule}: ${error.message}`);
+  }
+  if (manifest.sha256 !== record.sha256) {
+    throw new Error(
+      `Recovery manifest checksum mismatch for ${capsule}: journal expects ${record.sha256}, manifest reports ${manifest.sha256}`,
+    );
+  }
+  if (manifest.compression !== record.compression) {
+    throw new Error(
+      `Recovery manifest codec mismatch for ${capsule}: journal expects ${record.compression}, manifest reports ${manifest.compression}`,
+    );
+  }
+  return { capsulePath, manifestPath, manifest };
+}
+
+function verifyRecordedCapsule(root, capsule, record) {
+  const committed = readCommittedManifest(root, capsule, record);
+  const { capsulePath } = committed;
+  const actual = hashFileSync(capsulePath);
+  if (actual !== record.sha256) {
+    throw new Error(
+      `Recovery archive checksum mismatch for ${capsule}: expected ${record.sha256}, actual ${actual}`,
+    );
+  }
+  return committed;
+}
+
+function restoreCapsuleFromVerifiedArtifact(root, capsule, targetDir, sentinel, record) {
+  const helper = path.join(root, "dist/pdim-restore.mjs");
+  if (!fs.lstatSync(helper, { throwIfNoEntry: false })?.isFile()) {
+    throw new Error(`Recovery helper is missing: dist/pdim-restore.mjs`);
+  }
+  const marker = path.join(root, targetDir, sentinel);
+  fs.rmSync(marker, { force: true });
+  const moduleUrl = pathToFileURL(helper).href;
+  const manifest = capsule.replace(/\.pdim$/, ".manifest.json");
+  const script = [
+    `import { restoreCapsule } from ${JSON.stringify(moduleUrl)};`,
+    `const ok = await restoreCapsule(${JSON.stringify(capsule)}, ${JSON.stringify(manifest)}, ${JSON.stringify(targetDir)}, ${JSON.stringify(sentinel)}, { preserveExisting: true, expectedSha256: ${JSON.stringify(record.sha256)}, expectedCompression: ${JSON.stringify(record.compression)} });`,
+    `if (!ok) process.exitCode = 1;`,
+  ].join("\n");
+  execFileSync(process.execPath, ["--input-type=module", "-e", script], {
+    cwd: root,
+    stdio: "inherit",
+  });
+  fs.rmSync(marker, { force: true });
+}
+
+function restoreMembersFromVerifiedArtifact(root, capsule, record) {
+  const helper = path.join(root, "dist/pdim-restore.mjs");
+  if (!fs.lstatSync(helper, { throwIfNoEntry: false })?.isFile()) {
+    throw new Error("Recovery helper is missing: dist/pdim-restore.mjs");
+  }
+  const manifest = capsule.replace(/\.pdim$/, ".manifest.json");
+  const script = [
+    `import { restoreAppRemainderCapsule } from ${JSON.stringify(pathToFileURL(helper).href)};`,
+    `const ok = await restoreAppRemainderCapsule(${JSON.stringify(capsule)}, ${JSON.stringify(manifest)}, undefined, { preserveExistingChanges: true, skipSentinel: true, expectedSha256: ${JSON.stringify(record.sha256)}, expectedCompression: ${JSON.stringify(record.compression)} });`,
+    `if (!ok) process.exitCode = 1;`,
+  ].join("\n");
+  execFileSync(process.execPath, ["--input-type=module", "-e", script], {
+    cwd: root,
+    stdio: "inherit",
+  });
+}
+
 function processIdentity(pid) {
   try {
     const stat = fs.readFileSync(`/proc/${pid}/stat`, "utf8");
@@ -207,9 +313,9 @@ export function recoverDeploymentPack(root) {
   }
   const journal = JSON.parse(fs.readFileSync(journalPath, "utf8"));
   if (
-    journal.schemaVersion !== 1 || journal.root !== root ||
+    ![1, 2].includes(journal.schemaVersion) || journal.root !== root ||
     !["preparing", "active", "packed"].includes(journal.phase) ||
-    !Array.isArray(journal.directories) || !Array.isArray(journal.members)
+    !Array.isArray(journal.directories)
   ) {
     throw new Error("Invalid deployment pack recovery journal; refusing destructive cleanup");
   }
@@ -219,9 +325,19 @@ export function recoverDeploymentPack(root) {
   for (const dir of journal.directories) {
     if (!DIRECTORIES.includes(dir)) throw new Error(`Invalid recovery directory: ${dir}`);
   }
-  for (const member of journal.members) safeRelative(member);
-  if (journal.phase !== "preparing") {
-    // Validate EVERY backup before mutating the destination.
+  if (journal.phase === "preparing") {
+    // No destructive operation begins until the active journal is committed.
+    fs.rmSync(directory, { recursive: true });
+    return true;
+  }
+
+  if (journal.schemaVersion === 1) {
+    // Read old full-copy journals so a build already interrupted before this
+    // change can still recover. New transactions never create these copies.
+    if (!Array.isArray(journal.members)) {
+      throw new Error("Invalid legacy deployment pack journal");
+    }
+    for (const member of journal.members) safeRelative(member);
     for (const relative of [...journal.directories, ...journal.members]) {
       const backup = path.join(directory, "sources", relative);
       assertRealParents(path.join(directory, "sources"), relative);
@@ -236,7 +352,7 @@ export function recoverDeploymentPack(root) {
         }
       }
     }
-    console.log("==> Recovering build inputs from interrupted/completed capsule packing...");
+    console.log("==> Recovering build inputs from the legacy copy journal...");
     for (const dir of journal.directories) {
       const destination = path.join(root, dir);
       const stat = fs.lstatSync(destination, { throwIfNoEntry: false });
@@ -247,15 +363,103 @@ export function recoverDeploymentPack(root) {
       copy(root, `${path.join(directory, "sources", dir)}/.`, destination, true);
     }
     for (const member of journal.members) {
-      // Never replace an edit/new install made after packing; validation runs
-      // again in build.ts and must reject changed checkpoints/dependencies.
       if (!fs.lstatSync(path.join(root, member), { throwIfNoEntry: false })) {
         copyFile(path.join(directory, "sources", member), path.join(root, member));
       }
     }
+    fs.rmSync(directory, { recursive: true });
+    return true;
   }
-  // Preparing means no pack was allowed to start. Active/packed is removed
-  // only after all copies succeeded; a crash in recovery is safe to retry.
+
+  if (!Array.isArray(journal.memberSets) ||
+      !journal.capsules || typeof journal.capsules !== "object" ||
+      Array.isArray(journal.capsules)) {
+    throw new Error("Invalid capsule-backed deployment recovery journal");
+  }
+  const memberSets = journal.memberSets.map((set) => {
+    if (!set || !MEMBER_CAPSULES.has(set.capsule) || !Array.isArray(set.members)) {
+      throw new Error("Invalid capsule-backed recovery member set");
+    }
+    const members = [...new Set(set.members.map(safeRelative))];
+    for (const member of members) assertRealParents(root, member);
+    return { capsule: set.capsule, members };
+  });
+  for (const capsule of Object.keys(journal.capsules)) {
+    if (!MEMBER_CAPSULES.has(capsule) &&
+        !Object.values(DIRECTORY_CAPSULES).some(([name]) => name === capsule)) {
+      throw new Error(`Unexpected recovery capsule record: ${capsule}`);
+    }
+  }
+
+  const missingMembers = (set) => set.members.filter((member) =>
+    !fs.lstatSync(path.join(root, member), { throwIfNoEntry: false }),
+  );
+  const remainderSet = memberSets.find((set) => set.capsule === "app_remainder.pdim");
+  const sourceSet = memberSets.find((set) => set.capsule === "source.pdim");
+  const needsRemainder = remainderSet && missingMembers(remainderSet).length > 0;
+  const needsSource = sourceSet && missingMembers(sourceSet).length > 0;
+  const sourceCapsulePath = path.join(root, "source.pdim");
+  const sourceCapsuleMissing = !fs.lstatSync(sourceCapsulePath, { throwIfNoEntry: false });
+
+  // Validate all recovery inputs before touching any destination. The source
+  // archive may itself be packed inside app_remainder, so it is checked after
+  // that verified archive restores it.
+  const verifiedDirectories = [];
+  for (const dir of journal.directories) {
+    const [capsule] = DIRECTORY_CAPSULES[dir];
+    const record = journal.capsules[capsule];
+    const present = fs.lstatSync(path.join(root, dir), { throwIfNoEntry: false });
+    if (!record) {
+      if (!present) throw new Error(`Recovery source missing for ${dir}: no completed capsule was recorded`);
+      continue;
+    }
+    assertRealParents(root, dir);
+    if (present && (!present.isDirectory() || present.isSymbolicLink())) {
+      throw new Error(`Unsafe recovery directory destination: ${dir}`);
+    }
+    verifyRecordedCapsule(root, capsule, record);
+    verifiedDirectories.push({ dir, capsule, record });
+  }
+
+  if (needsRemainder) {
+    const record = journal.capsules["app_remainder.pdim"];
+    if (!record) throw new Error("App-remainder recovery was requested but no completed capsule was recorded");
+    verifyRecordedCapsule(root, "app_remainder.pdim", record);
+  }
+  if (needsSource) {
+    const record = journal.capsules["source.pdim"];
+    if (!record) throw new Error("Source recovery was requested but no completed capsule was recorded");
+    if (sourceCapsuleMissing) {
+      if (!needsRemainder ||
+          !remainderSet?.members.includes("source.pdim") ||
+          !remainderSet.members.includes("source.manifest.json") ||
+          !journal.capsules["app_remainder.pdim"]) {
+        throw new Error("Source capsule is absent and no verified app-remainder recovery path is available");
+      }
+    } else {
+      verifyRecordedCapsule(root, "source.pdim", record);
+    }
+  }
+
+  console.log("==> Recovering build inputs from checksum-verified capsules...");
+  if (needsRemainder) {
+    restoreMembersFromVerifiedArtifact(
+      root, "app_remainder.pdim", journal.capsules["app_remainder.pdim"],
+    );
+  }
+  if (needsSource) {
+    verifyRecordedCapsule(root, "source.pdim", journal.capsules["source.pdim"]);
+    restoreMembersFromVerifiedArtifact(root, "source.pdim", journal.capsules["source.pdim"]);
+  }
+  for (const { dir, capsule, record } of verifiedDirectories) {
+    // Restore even when the path exists: packing may have been interrupted
+    // midway through recursive deletion. The helper merges only missing
+    // entries, preserving later edits.
+    const [, sentinel] = DIRECTORY_CAPSULES[dir];
+    restoreCapsuleFromVerifiedArtifact(root, capsule, dir, sentinel, record);
+  }
+
+  // The capsule-backed journal is tiny; remove it only after all restores pass.
   fs.rmSync(directory, { recursive: true });
   return true;
 }
@@ -270,34 +474,45 @@ export function beginDeploymentPack(root) {
   // Atomic claim: two build processes must not share/overwrite an undo log.
   fs.mkdirSync(directory, { mode: 0o700 });
   const journal = {
-    schemaVersion: 1, root, ownerPid: process.pid,
+    schemaVersion: 2, root, ownerPid: process.pid,
     ownerIdentity: processIdentity(process.pid), phase: "preparing",
     directories: DIRECTORIES.filter((dir) => fs.existsSync(path.join(root, dir))),
-    members: [],
+    memberSets: [],
+    capsules: {},
   };
   writeJournal(directory, journal);
-  for (const dir of journal.directories) {
-    assertRealParents(root, dir);
-    copy(root, path.join(root, dir), path.join(directory, "sources", dir));
-  }
   journal.phase = "active";
   writeJournal(directory, journal);
   return {
-    preserveMembers(members) {
+    preserveMembers(members, capsule) {
+      if (!MEMBER_CAPSULES.has(capsule)) {
+        throw new Error(`Invalid recovery capsule for selected members: ${capsule}`);
+      }
+      if (journal.memberSets.some((set) => set.capsule === capsule)) {
+        throw new Error(`Recovery member set already recorded: ${capsule}`);
+      }
       const selected = [...new Set(members.map(safeRelative))];
-      const alreadyPreserved = new Set(journal.members);
       for (const member of selected) {
-        // Multiple capsule phases may remove different member sets. Keep every
-        // earlier snapshot so a later phase cannot erase its recovery coverage.
-        if (alreadyPreserved.has(member)) continue;
         assertRealParents(root, member);
-        if (!fs.lstatSync(path.join(root, member)).isFile()) {
+        const stat = fs.lstatSync(path.join(root, member), { throwIfNoEntry: false });
+        if (!stat?.isFile() || stat.isSymbolicLink()) {
           throw new Error(`App recovery member is not a regular file: ${member}`);
         }
-        copyFile(path.join(root, member), path.join(directory, "sources", member));
-        alreadyPreserved.add(member);
       }
-      journal.members = [...alreadyPreserved];
+      journal.memberSets.push({ capsule, members: selected });
+      writeJournal(directory, journal);
+    },
+    recordCapsule(record) {
+      if (!record || typeof record.capsule !== "string" ||
+          (!MEMBER_CAPSULES.has(record.capsule) &&
+           !Object.values(DIRECTORY_CAPSULES).some(([name]) => name === record.capsule))) {
+        throw new Error("Unexpected completed recovery capsule");
+      }
+      const committed = readCommittedManifest(root, record.capsule, record);
+      journal.capsules[record.capsule] = {
+        sha256: committed.manifest.sha256,
+        compression: committed.manifest.compression,
+      };
       writeJournal(directory, journal);
     },
     complete() {
