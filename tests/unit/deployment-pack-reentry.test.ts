@@ -79,7 +79,8 @@ function runPacking(root: string, scenario: string) {
         excludePaths: dir === "external/maxcore" ? MAXCORE_CAPSULE_EXCLUDE_PATHS : [] });
       if (${JSON.stringify(scenario)} === "one") process.kill(process.pid, "SIGKILL");
     }
-    const members = ["server/index.ts", "client/index.html", "script/build.ts", "dist/index.mjs"];
+    transaction.preserveMembers(["server/index.ts", "client/index.html"]);
+    const members = ["script/build.ts", "dist/index.mjs"];
     transaction.preserveMembers(members);
     const remainder = packCapsuleMembers({ root, members, capsule: "app_remainder.pdim", threads: 1 });
     if (${JSON.stringify(scenario)} === "remainder-start") process.kill(process.pid, "SIGKILL");

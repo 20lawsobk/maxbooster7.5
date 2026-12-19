@@ -3,7 +3,11 @@ import { buildServerBundles } from "./lib/serverBundles.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { publishCapsule } from "./publish-capsules.js";
+import {
+  collectSourceCapsuleMembers,
+  publishCapsule,
+  SOURCE_CAPSULE_INPUTS,
+} from "./publish-capsules.js";
 import { precompressPublicAssets } from "./lib/precompress-public-assets.mjs";
 import { provisionPortablePython } from "./lib/provisionPortablePython.mjs";
 import { beginDeploymentPack, isPublishingEnvironment } from "./lib/deploymentPackRecovery.mjs";
@@ -129,6 +133,22 @@ async function main() {
       await publishCapsule(root, "directory", capsule, [dir]);
     }
 
+    const sourceMembers = collectSourceCapsuleMembers(root);
+    if (!sourceMembers.length) throw new Error("Application source capsule is empty");
+    // The source archive is for manual recovery, not startup extraction. Keep
+    // the runtime registry in both archives: source.pdim preserves it, then it
+    // is restored here so app_remainder carries the live copy into the image.
+    const runtimeRegistryPath = path.join(root, "shared/social-platform-optimization.json");
+    const runtimeRegistry = fs.existsSync(runtimeRegistryPath)
+      ? fs.readFileSync(runtimeRegistryPath)
+      : null;
+    transaction.preserveMembers(sourceMembers);
+    await publishCapsule(root, "source", "source.pdim", SOURCE_CAPSULE_INPUTS, sourceMembers);
+    if (runtimeRegistry) {
+      fs.mkdirSync(path.dirname(runtimeRegistryPath), { recursive: true });
+      fs.writeFileSync(runtimeRegistryPath, runtimeRegistry);
+    }
+
     const remainderMembers = computeRemainingAppMembers(root);
     if (!remainderMembers.length) throw new Error("Application remainder is empty");
     const requiredRemainderFiles = fs.readFileSync(
@@ -151,11 +171,12 @@ async function main() {
     const { verifyBuildCapsules } = await import("../dist/pdim-restore.mjs");
     await verifyBuildCapsules({ root });
     transaction.complete();
-    console.log("==> Production builder returned after all five capsules were verified.");
+    console.log("==> Production builder returned after all five startup capsules were verified.");
   }
 
-  // The app remainder joins the four runtime trees in the compressed image.
-  // deploy/start.sh restores all five before handing the public port to Node.
+  // source.pdim remains a manual-recovery archive nested in app_remainder.
+  // The app remainder joins the four runtime trees; deploy/start.sh restores
+  // those five startup capsules before handing the public port to Node.
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch((err) => {

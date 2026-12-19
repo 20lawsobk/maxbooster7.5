@@ -14,3 +14,5 @@ dist/compute-sizing.mjs
 dist/build-complete.json
 dist/public/index.html
 shared/social-platform-optimization.json
+source.pdim
+source.manifest.json

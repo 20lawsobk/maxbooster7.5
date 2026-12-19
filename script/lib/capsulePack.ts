@@ -451,7 +451,7 @@ export function packCapsuleMembers({
     fs.writeFileSync(fileListPath, existingMembers.join("\n") + "\n");
 
     console.log(
-      `==> Packing ${existingMembers.length} remaining app files → ${capsule} (${compression}, -T${threads}, Extract & Boot)...`,
+      `==> Packing ${existingMembers.length} files → ${capsule} (${compression}, -T${threads}, Extract & Boot)...`,
     );
 
     const cleanupFileList = () => {
@@ -498,7 +498,7 @@ export function packCapsuleMembers({
       if (settled || !childExited || !outFinished) return;
       if (childExitCode !== 0) {
         return fail(
-          new Error(`packing app remainder exited with code ${childExitCode}`),
+          new Error(`packing ${capsule} exited with code ${childExitCode}`),
         );
       }
       try {

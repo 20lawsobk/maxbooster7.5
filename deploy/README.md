@@ -30,11 +30,16 @@ integration has not yet been tested by another real publish.
    assets, provisions portable Python and builds the restore/bootstrap helpers.
 4. With `DEPLOY_PACK=1`, that builder uses the existing verified zstd capsule
    packer for `node_modules`, `python_runtime`, `external/maxcore` and
-   `external/pdim`, then packs the remaining Docker-visible application files
-   into `app_remainder.pdim`. It preserves an out-of-image recovery copy before
-   removing each source set and verifies all five archive checksums before
-   marking the build complete. The duplicate capsule cache is removed only
-   after the final image artifact check passes.
+   `external/pdim`. It then creates `source.pdim` from application source and
+   build configuration for manual recovery; its manifest records that it is not
+   extracted as a startup directory. Archived source files are removed only
+   after the streamed checksum and finalized manifest agree. The runtime
+   social-awareness registry is restored for startup. Finally, the remaining
+   Docker-visible files—including `source.pdim` and its manifest—are packed
+   into `app_remainder.pdim`. The out-of-image recovery journal retains every
+   removed input, and the build verifies all five startup capsule checksums
+   before marking the build complete. The duplicate capsule cache is removed
+   only after the final image artifact check passes.
 5. `check-artifacts.sh image` requires all five capsules, manifests and
    pre-restore helpers. The mock gates the resulting workspace-file image at
    8 GiB.
@@ -49,9 +54,12 @@ between the declared build root and the real working directory.
 `NEON_PRIMARY_URL`, `NEON_DATABASE_URL` or `DATABASE_URL`. It sets
 `NODE_ENV=production`, defaults the public `PORT` to 5000 and gives each
 internal service a distinct unprivileged loopback port. A small liveness server
-holds the public port while all five capsules are checksum-verified and
-restored. Startup fails if any restore or marker check fails. The script then
-stops the stub and replaces itself with `node dist/cluster.mjs`.
+holds the public port while the four runtime capsules and `app_remainder.pdim`
+are checksum-verified and restored. The restored application remainder contains
+`source.pdim` and its manifest, which remain compressed for manual source
+recovery rather than being extracted at boot. Startup fails if any restore or
+marker check fails. The script then stops the stub and replaces itself with
+`node dist/cluster.mjs`.
 Restore jobs are polled together so a failed capsule stops the other jobs
 promptly. `DEPLOY_RESTORE_TIMEOUT_SECONDS` sets the overall restore limit
 (default: 900 seconds).

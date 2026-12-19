@@ -149,6 +149,11 @@ install_watchdog.ps1
 # AI model training data (managed by MaxCore, not deployed here)
 ai_model/
 training/
+# Generated local diffusion memory is not runtime source. The historical
+# source capsule intentionally omitted it; keep it out of the app remainder too.
+server/services/diffusion/**/advanced_memory
+server/services/diffusion/**/__pycache__
+server/services/diffusion/**/*.npz
 
 # Data and storage (runtime-created, not deployment artifacts)
 boostersheets_db/

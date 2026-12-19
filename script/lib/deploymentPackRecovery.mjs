@@ -285,14 +285,19 @@ export function beginDeploymentPack(root) {
   return {
     preserveMembers(members) {
       const selected = [...new Set(members.map(safeRelative))];
+      const alreadyPreserved = new Set(journal.members);
       for (const member of selected) {
+        // Multiple capsule phases may remove different member sets. Keep every
+        // earlier snapshot so a later phase cannot erase its recovery coverage.
+        if (alreadyPreserved.has(member)) continue;
         assertRealParents(root, member);
         if (!fs.lstatSync(path.join(root, member)).isFile()) {
           throw new Error(`App recovery member is not a regular file: ${member}`);
         }
         copyFile(path.join(root, member), path.join(directory, "sources", member));
+        alreadyPreserved.add(member);
       }
-      journal.members = selected;
+      journal.members = [...alreadyPreserved];
       writeJournal(directory, journal);
     },
     complete() {

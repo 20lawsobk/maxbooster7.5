@@ -8,6 +8,120 @@ import {
 } from "./deployment/capacity.mjs";
 import { packCachedDeploymentCapsule } from "./lib/deploymentCapsuleCache.js";
 import { computeRemainingAppMembers } from "./lib/dockerignoreScan.js";
+import { finalizeSourceManifest } from "./lib/finalize-source-manifest.mjs";
+import {
+  DEPLOYMENT_CONTROL_FILES,
+  DEPLOYMENT_CONTROL_DIRECTORIES,
+} from "./lib/deploymentControlFiles.js";
+
+export const SOURCE_CAPSULE_INPUTS = [
+  "client", "server", "shared", "script", "scripts", "electron",
+  "attached_assets", "docs", "migrations", "boosterstate",
+  "capacitor.config.ts", "vite.config.ts", "tailwind.config.ts",
+  "postcss.config.js", "drizzle.config.ts", "tsconfig.json",
+  "tsconfig.app.json", "tsconfig.node.json", "components.json",
+  "electron-builder.yml", "design_guidelines.md",
+];
+
+export const SOURCE_CAPSULE_EXCLUDE_PATHS = [
+  "**/node_modules",
+  "**/.env",
+  "**/.env.*",
+  "**/.npmrc",
+  "**/.cloudflared",
+  "**/cookies.txt",
+  "**/*.log",
+  "**/.cache",
+  "**/__pycache__",
+  "**/*.pyc",
+  "server/services/diffusion/**/advanced_memory",
+  "server/services/diffusion/**/__pycache__",
+  "server/services/diffusion/**/*.npz",
+];
+
+function normalizeExcludes(patterns: string[]) {
+  return [...new Set(patterns.map((pattern) => {
+    const normalized = pattern.replace(/\\/g, "/");
+    if (
+      !normalized || normalized.startsWith("/") ||
+      normalized.split("/").some((part) => part === "." || part === "..")
+    ) {
+      throw new Error(`Invalid source capsule exclusion: ${pattern}`);
+    }
+    return normalized;
+  }))];
+}
+
+function matchesExcludes(relative: string, patterns: string[]) {
+  return patterns.some((pattern) => {
+    let expression = "";
+    for (let index = 0; index < pattern.length; index++) {
+      const character = pattern[index];
+      if (character === "*" && pattern[index + 1] === "*") {
+        if (pattern[index + 2] === "/") {
+          expression += "(?:.*/)?";
+          index += 2;
+        } else {
+          expression += ".*";
+          index++;
+        }
+      } else if (character === "*") {
+        expression += "[^/]*";
+      } else {
+        expression += character.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
+      }
+    }
+    return new RegExp(`^${expression}$`).test(relative) ||
+      (!pattern.includes("*") && relative.startsWith(`${pattern}/`));
+  });
+}
+
+/** Select source files for the manual-recovery capsule, never following links. */
+export function collectSourceCapsuleMembers(
+  root: string,
+  inputs: string[] = SOURCE_CAPSULE_INPUTS,
+) {
+  const exclusions = normalizeExcludes(SOURCE_CAPSULE_EXCLUDE_PATHS);
+  const protectedPaths = [
+    ...DEPLOYMENT_CONTROL_FILES,
+    ...DEPLOYMENT_CONTROL_DIRECTORIES,
+  ];
+  const members = new Set<string>();
+
+  function collect(relative: string) {
+    const normalized = relative.replace(/\\/g, "/");
+    if (matchesExcludes(normalized, exclusions)) return;
+    if (protectedPaths.some((protectedPath) =>
+      normalized === protectedPath || normalized.startsWith(`${protectedPath}/`),
+    )) return;
+
+    const absolute = path.join(root, relative);
+    const stat = fs.lstatSync(absolute, { throwIfNoEntry: false });
+    if (!stat) return;
+    if (stat.isSymbolicLink()) {
+      throw new Error(`Source capsule does not accept symbolic links: ${normalized}`);
+    }
+    if (stat.isDirectory()) {
+      for (const entry of fs.readdirSync(absolute, { withFileTypes: true })) {
+        collect(path.join(relative, entry.name));
+      }
+    } else if (stat.isFile()) {
+      members.add(normalized);
+    }
+  }
+
+  for (const input of inputs) {
+    if (
+      !input || path.isAbsolute(input) ||
+      input.split(/[\\/]/).includes("..") ||
+      input.split(/[\\/]/).includes(".")
+    ) {
+      throw new Error(`Invalid source capsule input: ${input}`);
+    }
+    collect(input);
+  }
+  return [...members].sort();
+}
 
 // Bundle into dist before node_modules is packed. The resulting CLI uses only
 // Node built-ins and the installed zstd executable, not the removed source tree.
@@ -16,11 +130,11 @@ export async function publishCapsule(
   mode: string,
   capsule: string,
   inputs: string[],
-  selectedRemainderMembers?: string[],
+  selectedMembers?: string[],
 ) {
   if (!capsule?.endsWith(".pdim")) throw new Error("Capsule output must end in .pdim");
-  if (selectedRemainderMembers && mode !== "remainder") {
-    throw new Error("Preselected members are supported only for the application remainder");
+  if (selectedMembers && mode !== "remainder" && mode !== "source") {
+    throw new Error("Preselected members are supported only for application capsules");
   }
   const excludeArgs = inputs.filter(input => input.startsWith("--exclude="));
   const sourceInputs = inputs.filter(input => !input.startsWith("--exclude="));
@@ -47,6 +161,33 @@ export async function publishCapsule(
     // start.sh helper modules on disk for pre-restoration startup.
     return packCapsuleMembers({ root, members, capsule, threads, preserveSource: false });
   }
+  if (mode === "source") {
+    if (capsule !== "source.pdim" || excludeArgs.length) {
+      throw new Error("Source operation requires source.pdim and uses its built-in safety exclusions");
+    }
+    const selectedInputs = sourceInputs.length ? sourceInputs : SOURCE_CAPSULE_INPUTS;
+    const inventory = collectSourceCapsuleMembers(root, selectedInputs);
+    const members = selectedMembers ?? inventory;
+    if (members.some((member) => !inventory.includes(member))) {
+      throw new Error("Selected source members do not match the safe source inventory");
+    }
+    if (!members.length) throw new Error("Source capsule is empty");
+    const packed = await packCapsuleMembers({
+      root,
+      members,
+      capsule,
+      threads,
+      preserveSource: true,
+      excludePaths: SOURCE_CAPSULE_EXCLUDE_PATHS,
+    });
+    if (!packed) throw new Error("Source capsule produced no archive");
+    await finalizeSourceManifest(packed.capsulePath, packed.manifestPath);
+    // Delete only after the streamed archive hash and finalized manifest agree.
+    for (const member of members) {
+      fs.rmSync(path.resolve(root, member), { force: true });
+    }
+    return packed;
+  }
   if (mode === "directory" || mode === "prepare") {
     if (sourceInputs.length !== 1 || !fs.statSync(path.join(root, sourceInputs[0])).isDirectory()) {
       throw new Error("Required capsule directory is missing");
@@ -59,39 +200,11 @@ export async function publishCapsule(
     });
   }
   if (mode !== "paths") throw new Error("Unknown capsule operation");
-  const normalizedExcludes = [...new Set(excludePaths.map(pattern => {
-    const normalized = pattern.replace(/\\/g, "/");
-    if (!normalized || normalized.startsWith("/") ||
-        normalized.split("/").some(part => part === "." || part === "..")) {
-      throw new Error(`Invalid source capsule exclusion: ${pattern}`);
-    }
-    return normalized;
-  }))];
-  const isExcluded = (relative: string) => normalizedExcludes.some(pattern => {
-    let expression = "";
-    for (let index = 0; index < pattern.length; index++) {
-      const character = pattern[index];
-      if (character === "*" && pattern[index + 1] === "*") {
-        if (pattern[index + 2] === "/") {
-          expression += "(?:.*/)?";
-          index += 2;
-        } else {
-          expression += ".*";
-          index++;
-        }
-      } else if (character === "*") {
-        expression += "[^/]*";
-      } else {
-        expression += character.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
-      }
-    }
-    return new RegExp(`^${expression}$`).test(relative) ||
-      (!pattern.includes("*") && relative.startsWith(`${pattern}/`));
-  });
+  const normalizedExcludes = normalizeExcludes(excludePaths);
   const members: string[] = [];
   function collect(relative: string, isDirectory?: boolean) {
     if (/[\r\n]/.test(relative)) throw new Error("Archive member contains a newline");
-    if (isExcluded(relative.replace(/\\/g, "/"))) return;
+    if (matchesExcludes(relative.replace(/\\/g, "/"), normalizedExcludes)) return;
     const absolute = path.join(root, relative);
     const directory = isDirectory ?? fs.lstatSync(absolute).isDirectory();
     if (directory) {

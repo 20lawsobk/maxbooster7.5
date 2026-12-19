@@ -85,6 +85,8 @@ test("app remainder restores with the production helper and merges existing file
   write("dist/cluster.mjs", "export const ready = true;\n");
   write("dist/public/index.html", "<main>restored</main>\n");
   write("shared/social-platform-optimization.json", "{\"version\":1}\n");
+  write("source.pdim", "compressed source archive\n");
+  write("source.manifest.json", "{\"autoRestore\":false}\n");
   write("tests/preserved.txt", "existing file stays in place\n");
   write("dist/pdim-restore.mjs", fs.readFileSync("dist/pdim-restore.mjs", "utf8"));
   write("dist/deployment/restore-one.mjs", fs.readFileSync("script/deployment/restore-one.mjs", "utf8"));
@@ -98,7 +100,13 @@ test("app remainder restores with the production helper and merges existing file
   await packCapsuleMembers({
     root, members, capsule: "app_remainder.pdim", threads: 1,
   });
-  for (const file of ["dist/cluster.mjs", "dist/public/index.html", "shared/social-platform-optimization.json"]) {
+  for (const file of [
+    "dist/cluster.mjs",
+    "dist/public/index.html",
+    "shared/social-platform-optimization.json",
+    "source.pdim",
+    "source.manifest.json",
+  ]) {
     assert.equal(fs.existsSync(path.join(root, file)), false, `${file} should live in the capsule until startup`);
   }
 
@@ -113,6 +121,8 @@ test("app remainder restores with the production helper and merges existing file
   assert.equal(fs.readFileSync(path.join(root, "dist/cluster.mjs"), "utf8"), "export const ready = true;\n");
   assert.equal(fs.readFileSync(path.join(root, "dist/public/index.html"), "utf8"), "<main>restored</main>\n");
   assert.equal(fs.readFileSync(path.join(root, "shared/social-platform-optimization.json"), "utf8"), "{\"version\":1}\n");
+  assert.equal(fs.readFileSync(path.join(root, "source.pdim"), "utf8"), "compressed source archive\n");
+  assert.equal(fs.readFileSync(path.join(root, "source.manifest.json"), "utf8"), "{\"autoRestore\":false}\n");
   assert.equal(fs.readFileSync(path.join(root, "tests/preserved.txt"), "utf8"), "existing file stays in place\n");
   assert.equal(fs.existsSync(path.join(root, ".pdim-restored-app-remainder")), true);
 });

@@ -115,8 +115,12 @@ Surviving external, broken, cyclic and excluded-target links still cause
 failure before deletion.
 
 Production continues to use the separately built and verified portable Python
-capsule. Capsules, manifests and bootstrap helpers remain outside app_remainder
-and retain their existing protected-path and runtime-validation requirements.
+capsule. The four runtime capsules, their manifests and bootstrap helpers remain
+outside `app_remainder` and retain their existing protected-path and
+runtime-validation requirements. `source.pdim` is deliberately included inside
+`app_remainder` as a manual-recovery archive; it is verified after the
+application remainder is restored but is never extracted as a source tree
+during startup.
 
 Focused fixture regressions:
 

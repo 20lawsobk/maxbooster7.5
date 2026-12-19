@@ -35,13 +35,19 @@ test("active deployment packs, verifies, and restores the application remainder"
   const restoredArtifacts = fs.readFileSync("deploy/required-restored-artifacts.txt", "utf8");
 
   const runtimePack = build.indexOf('await publishCapsule(root, "directory"');
+  const sourcePack = build.indexOf('await publishCapsule(root, "source", "source.pdim"');
   const remainderPack = build.indexOf('await publishCapsule(root, "remainder", "app_remainder.pdim"');
   const verify = build.indexOf("await verifyBuildCapsules({ root })");
   const complete = build.indexOf("transaction.complete()");
-  assert.ok(runtimePack >= 0 && runtimePack < remainderPack, "runtime capsules must be packed before the remainder");
+  assert.ok(
+    runtimePack >= 0 && runtimePack < sourcePack && sourcePack < remainderPack,
+    "runtime capsules and manual source archive must be packed before the startup remainder",
+  );
   assert.ok(remainderPack < verify && verify < complete, "the recovery journal commits only after all capsules verify");
   assert.match(build, /beginDeploymentPack\(root\)/);
+  assert.match(build, /transaction\.preserveMembers\(sourceMembers\)/);
   assert.match(build, /transaction\.preserveMembers\(remainderMembers\)/);
+  assert.match(build, /runtime registry is restored here/);
   assert.match(deployBuild, /node script\/lib\/deploymentPackRecovery\.mjs --recover "\$ROOT"/);
   assert.ok(
     deployBuild.indexOf("deploymentPackRecovery.mjs --recover") <
@@ -51,6 +57,8 @@ test("active deployment packs, verifies, and restores the application remainder"
   assert.match(restore, /restore_one app_remainder\.pdim app_remainder\.manifest\.json \. \.pdim-restored-app-remainder/);
   assert.match(imageArtifacts, /^app_remainder\.pdim$/m);
   assert.match(imageArtifacts, /^app_remainder\.manifest\.json$/m);
+  assert.match(restoredArtifacts, /^source\.pdim$/m);
+  assert.match(restoredArtifacts, /^source\.manifest\.json$/m);
   assert.doesNotMatch(imageArtifacts, /^dist\/cluster\.mjs$/m);
   assert.match(restoredArtifacts, /^\.pdim-restored-app-remainder$/m);
   assert.match(restoredArtifacts, /^dist\/cluster\.mjs$/m);

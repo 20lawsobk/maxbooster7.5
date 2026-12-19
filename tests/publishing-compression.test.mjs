@@ -121,6 +121,30 @@ test("source-tree packing preserves files until the shell performs cleanup", t =
   assert.equal(summary.autoRestore,false);
 });
 
+test("historical source capsule is checksum-finalized, non-startup, and excludes controls and secrets", t => {
+  const {root,run}=setup(t);
+  fs.writeFileSync(path.join(root,"fixture/source.ts"),"export const source = true;\n");
+  fs.writeFileSync(path.join(root,"fixture/.env"),"DO_NOT_ARCHIVE=secret\n");
+  fs.mkdirSync(path.join(root,"scripts"),{recursive:true});
+  fs.writeFileSync(path.join(root,"scripts/boot-stub-server.mjs"),"export {};\n");
+
+  const result=run("source","source.pdim","fixture","scripts");
+  assert.equal(result.status,0,result.stderr);
+  assert.equal(fs.existsSync(path.join(root,"fixture/source.ts")),false);
+  assert.equal(fs.existsSync(path.join(root,"fixture/.env")),true);
+  assert.equal(fs.existsSync(path.join(root,"scripts/boot-stub-server.mjs")),true);
+
+  const manifest=JSON.parse(fs.readFileSync(path.join(root,"source.manifest.json")));
+  assert.equal(manifest.capsule,"source.pdim");
+  assert.equal(manifest.autoRestore,false);
+  assert.equal(manifest.compression,"zstd-6");
+  assert.equal(manifest.sha256,createHash("sha256").update(fs.readFileSync(path.join(root,"source.pdim"))).digest("hex"));
+  const listing=spawnSync("tar",["--zstd","-tf","source.pdim"],{cwd:root,encoding:"utf8"});
+  assert.equal(listing.status,0,listing.stderr);
+  assert.match(listing.stdout,/fixture\/source\.ts/);
+  assert.doesNotMatch(listing.stdout,/fixture\/\.env|boot-stub-server/);
+});
+
 test("source capsule excludes generated diffusion shards before archiving and records the exclusions", t => {
   const {root,run}=setup(t);
   fs.mkdirSync(path.join(root,"fixture/advanced_memory/nested"),{recursive:true});
