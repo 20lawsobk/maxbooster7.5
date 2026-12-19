@@ -1,7 +1,7 @@
 # Public configuration template; keep credentials in Replit Secrets.
 # Development and deployment share the repository entrypoints.
 entrypoint = "server/index.ts"
-modules = ["web", "python-3.12", "nodejs-24", "rust-stable"]
+modules = ["web", "python-3.12", "nodejs-24"]
 run = "npm run dev"
 
 [gitHubImport]
@@ -12,6 +12,19 @@ requiredFiles = [".replit", "replit.nix"]
 build = ["bash", "-c", "DEPLOY_PACK=1 PUBLISH_PAYLOAD_CLEANUP=1 PUBLISH_BUILD_ROOT=\"$(pwd -P)\" bash deploy/build.sh"]
 run = ["bash", "deploy/start.sh"]
 ignorePorts = false
+ignore = [
+  '/reports/**',
+  '/hardware/**',
+  '/docs/**',
+  '/.pdim-scratch-*/**',
+  '/.local/**',
+  '/.cache/**',
+  '/.git/**',
+  '/archive-capsules/**',
+  '/boosterstate/target/**',
+  '/.pdim-recovery-simulation-*/**',
+  '/.pdim-cluster-test-*/**',
+]
 
 [env]
 NODE_ENV = "development"

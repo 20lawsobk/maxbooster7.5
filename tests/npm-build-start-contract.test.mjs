@@ -29,7 +29,7 @@ test("Replit preview runs the documented development workflow while deployment s
     ?.split(",")
     .map((entry) => entry.trim().replace(/^"|"$/g, ""))
     .sort();
-  assert.deepEqual(declaredModules, ["nodejs-24", "python-3.12", "rust-stable", "web"]);
+  assert.deepEqual(declaredModules, ["nodejs-24", "python-3.12", "web"]);
   assert.match(repl, /^runButton = "Start application"$/m);
   assert.doesNotMatch(repl, /name = "Project"/);
   assert.match(repl, /name = "Start application"[\s\S]*?args = "npm run dev"[\s\S]*?waitForPort = 5000/);

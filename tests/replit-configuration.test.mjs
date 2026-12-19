@@ -27,6 +27,13 @@ test('Replit configuration parses as TOML and preserves the production entrypoin
     '/hardware/**',
     '/docs/**',
     '/.pdim-scratch-*/**',
+    '/.local/**',
+    '/.cache/**',
+    '/.git/**',
+    '/archive-capsules/**',
+    '/boosterstate/target/**',
+    '/.pdim-recovery-simulation-*/**',
+    '/.pdim-cluster-test-*/**',
   ]);
   const publicMappings = config.ports.filter(port => port.externalPort !== undefined);
   assert.deepEqual(publicMappings, [{ localPort: 5000, externalPort: 80 }]);

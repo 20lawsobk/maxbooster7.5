@@ -1,6 +1,7 @@
 entrypoint = "server/index.ts"
-modules = ["web", "python-3.12", "nodejs-24", "rust-stable"]
+modules = ["web", "python-3.12", "nodejs-24"]
 run = "npm run dev"
+runButton = "Start application"
 
 [gitHubImport]
 requiredFiles = [".replit", "replit.nix"]
@@ -15,6 +16,13 @@ ignore = [
   '/hardware/**',
   '/docs/**',
   '/.pdim-scratch-*/**',
+  '/.local/**',
+  '/.cache/**',
+  '/.git/**',
+  '/archive-capsules/**',
+  '/boosterstate/target/**',
+  '/.pdim-recovery-simulation-*/**',
+  '/.pdim-cluster-test-*/**',
 ]
 
 deploymentTarget = "vm"
