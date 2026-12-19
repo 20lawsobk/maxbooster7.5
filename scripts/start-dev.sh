@@ -10,6 +10,26 @@ fi
 _SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${_SCRIPT_DIR}/lib/dev-pdim-config.sh"
 configure_dev_pdim "$(cd "${_SCRIPT_DIR}/.." && pwd)"
+# The dev workflow must not inherit the primary Neon URL. The owner confirmed
+# NEON_DATABASE_URL is the backup/test instance; fail closed if it is absent,
+# and make it the highest-priority app target for this development process only.
+if [[ -z "${NEON_DATABASE_URL:-}" ]]; then
+  echo "[start-dev] FATAL: NEON_DATABASE_URL test database is required for development" >&2
+  exit 1
+fi
+NEON_PRIMARY_URL="$NEON_DATABASE_URL"
+export NEON_PRIMARY_URL
+if [[ "${MAXBOOSTER_RECOVERY_TEST_MODE:-}" == "1" ]]; then
+  if [[ "${NODE_ENV:-development}" == "production" ]]; then
+    echo "[start-dev] FATAL: recovery test mode is development-only" >&2
+    exit 1
+  fi
+  export AUTONOMOUS_MODE=false
+  export ENABLE_SELF_EVOLUTION=false
+  export MAXCORE_FAST_MODEL=0
+  export MB_WARM_START=0
+  echo "[start-dev] Recovery test mode: scheduled automation and legacy sidecars are disabled"
+fi
 source "${_SCRIPT_DIR}/process-ownership.sh"
 dev_acquire_instance_lock "$(cd "${_SCRIPT_DIR}/.." && pwd)"
 export MAXBOOSTER_DEV_PORTS=1
@@ -66,7 +86,8 @@ cleanup() {
   _stop_owned "$_BOOSTER_PID"
   redis_supervisor_cleanup
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 0' INT TERM
 
 _http_responds() {
   # Sidecar liveness only: the MaxCore proxy can return 503 until the main app
@@ -137,6 +158,9 @@ fi
 # happens to exist. Without this fallback chain, dev environments that only
 # ever ran build.sh (no `cargo build`) would silently skip BoosterState even
 # though a working binary is sitting right there.
+if [[ "${MAXBOOSTER_RECOVERY_TEST_MODE:-}" == "1" ]]; then
+  echo "[start-dev] Recovery test mode: skipping BoosterState sidecar"
+else
 _BOOSTER_BIN=""
 if [ -x "./bin/boosterstate" ]; then
   _BOOSTER_BIN="./bin/boosterstate"
@@ -191,9 +215,13 @@ if [ -n "$_BOOSTER_BIN" ]; then
 else
   echo "[start-dev] boosterstate binary not found (bin/boosterstate or boosterstate/target/{release,debug}) — skipping sidecar"
 fi
+fi
 
 # Mirror production: these internal services are real MaxCore proxies, not
 # placeholder listeners. They bind loopback and are never the public web port.
+if [[ "${MAXBOOSTER_RECOVERY_TEST_MODE:-}" == "1" ]]; then
+  echo "[start-dev] Recovery test mode: skipping diffusion and legacy AI sidecars"
+else
 if ! _http_responds "$VIDEO_DIFFUSION_PORT"; then
   VIDEO_DIFFUSION_PORT="$VIDEO_DIFFUSION_PORT" NODE_ENV=development \
     node --import tsx server/diffusion-gateway/index.ts \
@@ -225,6 +253,7 @@ if ! _http_responds "$PYTHON_AI_PORT"; then
   echo "[start-dev] MaxCore proxy sidecar starting on ${PYTHON_AI_PORT}"
   _wait_http "MaxCore proxy sidecar" "$PYTHON_AI_PORT" "$_AI_SIDECAR_PID"
 fi
+fi
 
 set +e
 # Same heap ceiling and override as the production launcher (start.sh); passed as a
@@ -234,7 +263,11 @@ _APP_PID=$!
 set -e
 
 set +e
-node scripts/wait-configured-ports.mjs --timeout-ms=300000 --watch-pid="$_APP_PID"
+_PORT_TIMEOUT_MS=300000
+if [[ "${MAXBOOSTER_RECOVERY_TEST_MODE:-}" == "1" ]]; then
+  _PORT_TIMEOUT_MS=900000
+fi
+node scripts/wait-configured-ports.mjs --timeout-ms="$_PORT_TIMEOUT_MS" --watch-pid="$_APP_PID"
 _READINESS_STATUS=$?
 set -e
 
@@ -262,11 +295,19 @@ if [[ "$_READINESS_STATUS" != "0" ]]; then
   exit 1
 fi
 
-echo "[start-dev] Configured listeners are responding; starting repository completion analysis"
-node scripts/testing/repository-verification.mjs dev &
-_VERIFICATION_PID=$!
-
 _APP_STATUS=0
+if [[ "${MAXBOOSTER_RECOVERY_TEST_MODE:-}" == "1" ]]; then
+  echo "[start-dev] Recovery test mode: application routes and local MaxCore are ready; completion analysis is skipped"
+  set +e
+  wait "$_APP_PID"
+  _APP_STATUS=$?
+  set -e
+  _APP_PID=""
+else
+  echo "[start-dev] Configured listeners are responding; starting repository completion analysis"
+  node scripts/testing/repository-verification.mjs dev &
+  _VERIFICATION_PID=$!
+
 while [[ -n "$_APP_PID" || -n "$_VERIFICATION_PID" ]]; do
   _WAIT_PIDS=()
   [[ -n "$_APP_PID" ]] && _WAIT_PIDS+=("$_APP_PID")
@@ -297,6 +338,7 @@ while [[ -n "$_APP_PID" || -n "$_VERIFICATION_PID" ]]; do
   echo "[start-dev] FATAL: could not identify a completed child process" >&2
   exit 1
 done
+fi
 
 if [[ "$_APP_STATUS" != "0" ]]; then
   _APP_EXIT_DETAIL="exit status ${_APP_STATUS}"

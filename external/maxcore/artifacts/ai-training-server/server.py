@@ -998,8 +998,11 @@ def _init_live_awareness_model():
         worker_timeout=int(os.environ.get("MAXCORE_LEARNING_WORKER_TIMEOUT_SECONDS", "120")),
     )
     changed(False, model.status())
-    _live_learning_loop.start()
-    _start_fast_model_service()
+    if os.environ.get("MAXBOOSTER_RECOVERY_TEST_MODE") == "1":
+        print("[RecoveryTest] Live-learning and fast-training loops suppressed", flush=True)
+    else:
+        _live_learning_loop.start()
+        _start_fast_model_service()
 
 
 def _install_fast_model(report, adapter):
@@ -2216,8 +2219,12 @@ async def on_startup():
     # The unified engine owns live-awareness refresh. The admin loop generates
     # only under that validated snapshot and feeds its outputs into the existing
     # PDIM flywheel; it never mutates serving checkpoints.
-    from workers.admin_content_loop import start as start_admin_content_loop
-    start_admin_content_loop(lambda: _script_agent, lambda: _distribution_agent)
+    if os.environ.get("MAXBOOSTER_RECOVERY_TEST_MODE") == "1":
+        os.environ["MB_WARM_START"] = "0"
+        print("[RecoveryTest] Admin generation and warm-start loops suppressed", flush=True)
+    else:
+        from workers.admin_content_loop import start as start_admin_content_loop
+        start_admin_content_loop(lambda: _script_agent, lambda: _distribution_agent)
     subsys_thread = threading.Thread(target=_warm_start_subsystems, daemon=True)
     subsys_thread.start()
 
@@ -2236,6 +2243,11 @@ _warm_status: dict[str, Any] = {"state": "pending", "steps": {}}
 
 def _warm_start_subsystems() -> None:
     import time as _wt
+
+    if os.environ.get("MAXBOOSTER_RECOVERY_TEST_MODE") == "1":
+        _warm_status["state"] = "disabled"
+        print("[RecoveryTest] Model subsystem warm-start suppressed", flush=True)
+        return
 
     if os.environ.get("MB_WARM_START", "1") == "0":
         _warm_status["state"] = "disabled"
@@ -2587,6 +2599,10 @@ def _init_storage():
     else:
         _storage_mode = "local_fallback" if storage.disk_store_available else "offline"
         print(f"[Storage] Storage server offline after 4 attempts — using in-process fallback (mode={_storage_mode})")
+
+    if os.environ.get("MAXBOOSTER_RECOVERY_TEST_MODE") == "1":
+        print("[RecoveryTest] Data pulling, training, watchdog, and ingestion workers suppressed", flush=True)
+        return
 
     # ── Audio manifest reconciliation (runs on every boot, cheap when healthy)
     _reconcile_audio_manifest(storage)
@@ -8743,6 +8759,9 @@ def _create_durable_render_manager(manager_class):
 @app.on_event("startup")
 async def recover_dedicated_delivery():
     global _render_manager
+    if os.environ.get("MAXBOOSTER_RECOVERY_TEST_MODE") == "1":
+        print("[RecoveryTest] Existing generation-job recovery suppressed", flush=True)
+        return
     # Durable delivery recovery does not depend on a trained inference model.
     if _render_manager is None:
         from ai_model.render_manager import RenderManager

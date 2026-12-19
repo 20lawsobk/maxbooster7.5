@@ -92,8 +92,12 @@ class AutopilotPublisher {
   private static readonly ATTEMPT_TTL_MS = 8 * 24 * 60 * 60 * 1000;
 
   constructor() {
-    this.startScheduler();
-    this.startAttemptMapCleanup();
+    if (process.env.MAXBOOSTER_RECOVERY_TEST_MODE === "1") {
+      logger.info("[RecoveryTest] Autopilot publishing scheduler suppressed");
+    } else {
+      this.startScheduler();
+      this.startAttemptMapCleanup();
+    }
   }
 
   private startAttemptMapCleanup(): void {

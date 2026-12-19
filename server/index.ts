@@ -11,7 +11,7 @@ import "./lib/pdimEnvFix.js";
 import "./lib/pythonTrustStore.js";
 // The internal PDIM subsystem (:5556) starts as soon as the web health socket
 // is bound. Route and worker initialization waits for the resulting promise.
-import { startLocalPdimServer } from "./lib/localPdimServer.js";
+import { startLocalPdimServer, stopLocalPdimServer } from "./lib/localPdimServer.js";
 // Import console error filter FIRST to suppress non-critical localhost Redis errors
 import "./lib/consoleErrorFilter.js";
 // Mandatory observability — must load before anything else can throw
@@ -19,6 +19,18 @@ import "./instrument.js";
 // Typed env — validates critical vars at startup, throws if DATABASE_URL/SESSION_SECRET missing
 import { env } from "./config/env.js";
 import { runtimePorts } from "./config/ports.js";
+const recoveryTestMode = process.env.MAXBOOSTER_RECOVERY_TEST_MODE === "1";
+if (
+  recoveryTestMode &&
+  (process.env.NODE_ENV === "production" ||
+    !process.env.NEON_DATABASE_URL ||
+    process.env.NEON_PRIMARY_URL !== process.env.NEON_DATABASE_URL)
+) {
+  throw new Error("Recovery test mode requires development and the confirmed test database");
+}
+if (recoveryTestMode) {
+  console.warn("[RecoveryTest] Scheduled automation is suppressed for this test-only startup");
+}
 
 import express, { type Request, Response, NextFunction } from "express";
 import cookieParser from "cookie-parser";
@@ -711,7 +723,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
     logger.warn("[boot] Optional module load error (non-blocking)", e.message),
   );
 
-  try {
+  if (!recoveryTestMode) try {
     const { systemIntelligence } = await import(
       "./services/systemIntelligence.js"
     );
@@ -722,7 +734,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
     );
   }
 
-  try {
+  if (!recoveryTestMode) try {
     const { chainErrorAutoFixer } = await import(
       "./services/chainErrorAutoFixer.js"
     );
@@ -735,11 +747,13 @@ app.use((req: Request, res: Response, next: NextFunction) => {
     const { platformAutoFixer, platformFixerMiddleware } = await import(
       "./services/platformAutoFixer.js"
     );
-    if (isBgWorker) {
+    if (isBgWorker && !recoveryTestMode) {
       platformAutoFixer?.start();
     } else {
       logger.info(
-        `[PlatformAutoFixer] Worker ${clusterId} — middleware active, probe loop handled by worker 0`,
+        recoveryTestMode
+          ? "[RecoveryTest] Platform auto-fixer loop suppressed"
+          : `[PlatformAutoFixer] Worker ${clusterId} — middleware active, probe loop handled by worker 0`,
       );
     }
     app.use(
@@ -749,7 +763,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
     logger.warn(`[PlatformAutoFixer] Failed to start: ${(e as Error)?.message}`);
   }
 
-  if (isBgWorker) {
+  if (isBgWorker && !recoveryTestMode) {
     try {
       const { directiveExecutor } = await import(
         "./services/directiveExecutor.js"
@@ -762,7 +776,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 
   // LabelGrid is historical data only. Never load its SDK or start its sync.
 
-  if (isBgWorker) {
+  if (isBgWorker && !recoveryTestMode) {
     try {
       const { postDeploySelfTest } = await import("./post-deploy-selftest.js");
       postDeploySelfTest.runAllTests().catch((e: unknown) => {
@@ -841,7 +855,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 
   // Initialize monitoring services
   try {
-    if ((metricsCollector as any)?.start) {
+    if (!recoveryTestMode && (metricsCollector as any)?.start) {
       (metricsCollector as any)?.start();
       logger.info("Metrics collector started");
     }
@@ -850,7 +864,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   }
 
   try {
-    if ((alertingService as any)?.start) {
+    if (!recoveryTestMode && (alertingService as any)?.start) {
       (alertingService as any)?.start();
       logger.info("Alerting service started");
     }
@@ -859,7 +873,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   }
 
   try {
-    if ((capacityMonitor as any)?.start) {
+    if (!recoveryTestMode && (capacityMonitor as any)?.start) {
       (capacityMonitor as any)?.start();
       logger.info("Capacity monitor started");
     }
@@ -888,9 +902,11 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   // not clustered) handles all background jobs; the others serve HTTP only.
   // isBgWorker / clusterId are already defined above (DatabaseLogTransport section).
   try {
-    if (isBgWorker && typeof initializeWorkers === "function") {
+    if (!recoveryTestMode && isBgWorker && typeof initializeWorkers === "function") {
       await (initializeWorkers as () => void | Promise<void>)();
       logger.info("Background workers initialized");
+    } else if (recoveryTestMode) {
+      logger.info("[RecoveryTest] BullMQ workers suppressed");
     } else if (!isBgWorker) {
       logger.info(
         `[Cluster] Worker ${clusterId} — HTTP only, background jobs handled by worker 0`,
@@ -902,32 +918,40 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 
   // Domain verification worker — polls storefront_domains for pending custom domains
   // and checks TXT propagation. Runs on every process (lightweight interval, not BullMQ).
-  try {
-    const { startDomainVerificationWorker } = await import(
-      "./workers/domainVerificationWorker.js"
-    );
-    startDomainVerificationWorker();
-    logger.info("Domain verification worker started");
-  } catch (e) {
-    logger.warn(`Domain verification worker unavailable: ${(e as any)?.message}`);
+  if (recoveryTestMode) {
+    logger.info("[RecoveryTest] Domain verification worker suppressed");
+  } else {
+    try {
+      const { startDomainVerificationWorker } = await import(
+        "./workers/domainVerificationWorker.js"
+      );
+      startDomainVerificationWorker();
+      logger.info("Domain verification worker started");
+    } catch (e) {
+      logger.warn(`Domain verification worker unavailable: ${(e as any)?.message}`);
+    }
   }
 
   // Domain lifecycle job — manages expiry states, auto-renewal, and grace periods.
   // Runs every 6 hours; first run is deferred 2 minutes post-startup.
-  try {
-    const { startDomainLifecycleJob } = await import(
-      "./services/domainLifecycleJob.js"
-    );
-    startDomainLifecycleJob();
-    logger.info("[domainVerify] Domain lifecycle job started");
-  } catch (e) {
-    logger.warn(`Domain lifecycle job unavailable: ${(e as any)?.message}`);
+  if (recoveryTestMode) {
+    logger.info("[RecoveryTest] Domain lifecycle job suppressed");
+  } else {
+    try {
+      const { startDomainLifecycleJob } = await import(
+        "./services/domainLifecycleJob.js"
+      );
+      startDomainLifecycleJob();
+      logger.info("[domainVerify] Domain lifecycle job started");
+    } catch (e) {
+      logger.warn(`Domain lifecycle job unavailable: ${(e as any)?.message}`);
+    }
   }
 
   // ── Backfill: mark existing Max Booster-registered domain zones as verified ──
   // Domains registered through Max Booster are pre-authorized by subscription payment;
   // they should never require a TXT ownership verification step.
-  try {
+  if (!recoveryTestMode) try {
     const { pool: bPool } = await import("./db.js");
     const queryResult = await bPool?.query(`
       UPDATE dns_zones z
@@ -1132,34 +1156,38 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   );
   app.use((await import("./lib/maxcoreOwnerContext.js")).maxcoreOwnerContext);
   await registerRoutes(httpServer, app);
-  // Resume persisted scheduled posts after every process start. Route-triggered
-  // lazy initialization alone leaves already-queued work idle after a restart.
-  const { autoPostingServiceV2 } = await import(
-    "./services/autoPostingServiceV2.js"
-  );
-  readinessWorkerStops.push(() => autoPostingServiceV2.shutdown());
-  await autoPostingServiceV2.initialize();
-  if (backupsEnabled) {
-    const { databaseBackupService } = await import("./services/backup/databaseBackupService.js");
-    await databaseBackupService.initialize();
-    readinessWorkerStops.push(() => databaseBackupService.stop());
-  }
-  const { runCatalogDiscoveryJobs } = await import("./services/catalogDiscoveryJobs.js");
-  readinessWorkerStops.push(scheduleDrainingWork(runCatalogDiscoveryJobs, 30_000,
-    error => logger.error({ err: error }, "Catalog discovery worker failed")));
-  const { runNotificationDigestBatch } = await import("./services/notificationDigestService.js");
-  // One bounded batch at a time; stop hook prevents new work and drains in-flight work.
-  readinessWorkerStops.push(scheduleDrainingWork(runNotificationDigestBatch, 60_000,
-    error => logger.error({ err: error }, "Notification digest worker failed")));
-  if (fanMailEnabled) {
-    const { drainPendingFanDeliveries } = await import("./services/fanDeliveryService.js");
-    readinessWorkerStops.push(scheduleDrainingWork(() => drainPendingFanDeliveries(10), 60_000,
-      error => logger.error({ err: error }, "Fan delivery worker failed")));
+  if (recoveryTestMode) {
+    logger.info("[RecoveryTest] Scheduled post recovery, backups, and batch jobs suppressed");
   } else {
-    logger.info("Fan delivery scheduler disabled; enable only after consent schema and mail configuration approval");
+    // Resume persisted scheduled posts after every process start. Route-triggered
+    // lazy initialization alone leaves already-queued work idle after a restart.
+    const { autoPostingServiceV2 } = await import(
+      "./services/autoPostingServiceV2.js"
+    );
+    readinessWorkerStops.push(() => autoPostingServiceV2.shutdown());
+    await autoPostingServiceV2.initialize();
+    if (backupsEnabled) {
+      const { databaseBackupService } = await import("./services/backup/databaseBackupService.js");
+      await databaseBackupService.initialize();
+      readinessWorkerStops.push(() => databaseBackupService.stop());
+    }
+    const { runCatalogDiscoveryJobs } = await import("./services/catalogDiscoveryJobs.js");
+    readinessWorkerStops.push(scheduleDrainingWork(runCatalogDiscoveryJobs, 30_000,
+      error => logger.error({ err: error }, "Catalog discovery worker failed")));
+    const { runNotificationDigestBatch } = await import("./services/notificationDigestService.js");
+    // One bounded batch at a time; stop hook prevents new work and drains in-flight work.
+    readinessWorkerStops.push(scheduleDrainingWork(runNotificationDigestBatch, 60_000,
+      error => logger.error({ err: error }, "Notification digest worker failed")));
+    if (fanMailEnabled) {
+      const { drainPendingFanDeliveries } = await import("./services/fanDeliveryService.js");
+      readinessWorkerStops.push(scheduleDrainingWork(() => drainPendingFanDeliveries(10), 60_000,
+        error => logger.error({ err: error }, "Fan delivery worker failed")));
+    } else {
+      logger.info("Fan delivery scheduler disabled; enable only after consent schema and mail configuration approval");
+    }
   }
   _routesReady = true;
-  if (isBgWorker) {
+  if (isBgWorker && !recoveryTestMode) {
     void import("./services/dnsNodeLocalSupervisor.js")
       .then(({ startDnsNodeLocal }) => startDnsNodeLocal())
       .catch((err) => logger.error({ err }, "[DnsNodeLocal] failed to start supervisor"));
@@ -1221,13 +1249,16 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 
   // Watch for Sentry going silent (DSN revoked, egress blocked, Sentry-side
   // outage) — pages operators via AlertingService independent of Sentry.
-  try {
+  if (!recoveryTestMode) try {
     const { startSentryHeartbeatMonitor } = await import("./instrument.js");
     startSentryHeartbeatMonitor();
   } catch (err) {
     logger.warn({ err }, "[Observability] Failed to start Sentry heartbeat monitor");
   }
 
+  if (recoveryTestMode) {
+    logger.info("[RecoveryTest] Retention, delivery, and dunning workers suppressed");
+  } else {
   // Start retention background services
   try {
     const { reEngagementService } = await import(
@@ -1324,6 +1355,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
         ? `${retentionErr?.message}\n${retentionErr?.stack}`
         : String(retentionErr);
     logger.warn("[Retention] Background services failed to start:\n" + errMsg);
+  }
   }
 
   // JSON 404 handler for unmatched API routes (must be after all API routes)
@@ -1514,6 +1546,9 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 
   // Server is already listening (early listen above). Kick off deferred init now.
   log(`all middleware and routes registered — kicking off autonomous systems`);
+  if (recoveryTestMode) {
+    logger.info("[RecoveryTest] Deferred automation and external services suppressed");
+  } else {
   setImmediate(async () => {
     logger.info("");
     logger.info(
@@ -1959,6 +1994,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
       "🤖 ═══════════════════════════════════════════════════════════",
     );
   });
+  }
 })().catch((error) => {
   console.error("FATAL: Server startup failed:", error);
   logger.warn({ err: error }, "FATAL: Server startup failed");
@@ -2084,6 +2120,20 @@ async function gracefulShutdown(signal: string, exitCode = 0): Promise<void> {
     logger.info("[Shutdown] PlatformAutoFixer stopped");
   } catch {
     /* non-critical */
+  }
+
+  try {
+    // All PDIM consumers are drained now. Close its listener and release the
+    // bucket lease before the process exits, so the next owner need not wait
+    // for lease expiry.
+    await stopLocalPdimServer();
+    logger.info("[Shutdown] Local PDIM owner stopped");
+  } catch (err) {
+    logger.error(
+      { errorType: err instanceof Error ? err.name : "unknown" },
+      "[Shutdown] Local PDIM owner release failed",
+    );
+    exitCode = 1;
   }
 
   try {

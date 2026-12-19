@@ -3,14 +3,14 @@
   "command": "node scripts/local-pdim-recovery-drill.mjs",
   "implementation": "server/lib/localPdimServer.ts loaded in real disposable child processes",
   "evidence": {
-    "disposablePort": 40563,
+    "disposablePort": 33423,
     "productionDataTouched": false,
     "beforeShutdownTtlMs": 119985,
-    "exportSha256": "0b49c17222002b49c92ad3cb89f56b343ec7d12b8e9e2abeea4b56fab69567b9",
+    "exportSha256": "380f931ab1906bd709702706e4b425be287d70b81e6d4794d4cc635f0582d083",
     "exportLocationWasSeparate": true,
-    "afterNewProcessTtlMs": 119714,
+    "afterNewProcessTtlMs": 119464,
     "originalBackingDirectoryDeleted": true,
-    "afterRestoreTtlMs": 119311,
+    "afterRestoreTtlMs": 118984,
     "corruptShapesRejected": [
       "malformedJson",
       "nonObjectRoot",

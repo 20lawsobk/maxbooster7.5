@@ -16,7 +16,7 @@ export function configuredPortSpecs(env = process.env) {
   // production's stricter readiness contract unchanged.
   const useDevelopmentLiveness =
     env.NODE_ENV !== "production" && env.MAXBOOSTER_DEV_PORTS === "1";
-  return [
+  const ports = [
     { name: "authoritative DNS", port: portFromEnv(env, "DNS_AUTHORITY_PORT", 53), udp: true },
     {
       name: "web application",
@@ -62,6 +62,17 @@ export function configuredPortSpecs(env = process.env) {
       httpPath: "/health",
     },
   ];
+  if (env.MAXBOOSTER_RECOVERY_TEST_MODE === "1") {
+    const requiredForRecoveryTest = new Set([
+      "web application",
+      "PDIM",
+      "MaxCore API",
+      "MaxCore model API",
+      "MaxCore model health",
+    ]);
+    return ports.filter((port) => requiredForRecoveryTest.has(port.name));
+  }
+  return ports;
 }
 
 export function pidIsRunning(pid) {
@@ -149,6 +160,26 @@ export async function waitForConfiguredPorts(ports, {
     missing = checks.filter(Boolean);
     if (processProbe && !(await processProbe())) {
       return { ready: false, missing, processExited: true };
+    }
+    if (
+      missing.length === 0 &&
+      process.env.MAXBOOSTER_RECOVERY_TEST_MODE === "1"
+    ) {
+      const appPort = ports.find((entry) => entry.name === "web application")?.port;
+      if (appPort) {
+        try {
+          const response = await fetch(`http://127.0.0.1:${appPort}/api/boot-status`, {
+            signal: AbortSignal.timeout(500),
+            cache: "no-store",
+          });
+          const body = await response.json();
+          if (!response.ok || body?.ready !== true) {
+            missing = ["application routes"];
+          }
+        } catch {
+          missing = ["application routes"];
+        }
+      }
     }
     if (missing.length === 0) return { ready: true, missing: [] };
     const now = Date.now();

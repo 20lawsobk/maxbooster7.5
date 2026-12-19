@@ -55,7 +55,11 @@ class AutoPostingService {
   private paused: boolean = false;
 
   constructor() {
-    this.startQueueProcessor();
+    if (process.env.MAXBOOSTER_RECOVERY_TEST_MODE === "1") {
+      logger.info("[RecoveryTest] Auto-posting queue processor suppressed");
+    } else {
+      this.startQueueProcessor();
+    }
   }
 
   pause(): void {

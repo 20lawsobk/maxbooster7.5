@@ -201,11 +201,12 @@ async function runDrill() {
     evidence.corruptFileFailedExplicitly =
       rejectedShapes.length === Object.keys(corruptShapes).length;
 
-    // Make ./data a file so the final save cannot create its backing directory.
-    // The clean-shutdown handler must surface that durability failure via exit 1.
-    await writeFile(join(failedSaveRoot, "data"), "synthetic obstruction", { mode: 0o600 });
+    // Start with a valid persistence directory, then obstruct only the final
+    // snapshot rename. Keep the sibling AOF lock directory intact so this
+    // exercises the shutdown durability boundary, not startup or ownership.
     const failedSave = startChild(failedSaveRoot, port);
     await failedSave.ready;
+    await mkdir(join(failedSaveRoot, "data", "local-pdim-store.json"), { recursive: true });
     failedSave.child.kill("SIGTERM");
     const failedSaveOutcome = await failedSave.closed;
     const failedSaveOutput = failedSave.output();

@@ -10,6 +10,7 @@ import http from "node:http";
 import { spawn, spawnSync } from "node:child_process";
 import { transformSync } from "esbuild";
 import { validateBuild, writeBuildContract, readBuildInputs } from "../scripts/start-production.mjs";
+import { configuredPortSpecs } from "../scripts/wait-configured-ports.mjs";
 
 test("production build aliases do not invoke missing fixers or prune the workspace", () => {
   const { scripts } = JSON.parse(fs.readFileSync("package.json", "utf8"));
@@ -90,6 +91,13 @@ test("development startup launches the app before repository completion analysis
   assert.equal(scripts["completion:loop"], "node scripts/testing/completion-loop.mjs");
   const devLauncher = fs.readFileSync("scripts/start-dev.sh", "utf8");
   assert.match(devLauncher, /dev_acquire_instance_lock/);
+  assert.match(devLauncher, /NEON_DATABASE_URL test database is required for development/);
+  assert.match(devLauncher, /NEON_PRIMARY_URL="\$NEON_DATABASE_URL"/);
+  assert.match(devLauncher, /Recovery test mode: scheduled automation and legacy sidecars are disabled/);
+  assert.match(devLauncher, /_PORT_TIMEOUT_MS=900000/);
+  assert.match(devLauncher, /trap cleanup EXIT/);
+  assert.match(devLauncher, /trap 'exit 0' INT TERM/);
+  assert.doesNotMatch(devLauncher, /trap cleanup EXIT INT TERM/);
   assert.ok(devLauncher.indexOf('if [[ "$_READINESS_STATUS" != "0" ]]') <
     devLauncher.indexOf("node scripts/testing/repository-verification.mjs dev &"));
   assert.match(devLauncher, /wait -n -p _EXITED_PID/);
@@ -113,13 +121,48 @@ test("ordinary production startup runs a bounded readiness report before launchi
 
 test("development startup watches the application process during configured listener readiness", () => {
   const source = fs.readFileSync("scripts/start-dev.sh", "utf8");
-  assert.match(source, /node scripts\/wait-configured-ports\.mjs --timeout-ms=300000 --watch-pid="\$_APP_PID"/);
+  assert.match(source, /node scripts\/wait-configured-ports\.mjs --timeout-ms="\$_PORT_TIMEOUT_MS" --watch-pid="\$_APP_PID"/);
   assert.match(source, /main application process \(PID \$\{_FAILED_APP_PID\}\) exited before configured listeners were ready/);
   assert.match(source, /node --max-old-space-size="\$\{NODE_MAX_OLD_SPACE_SIZE:-4096\}" --import tsx server\/index\.ts &/);
   assert.match(source, /node --import tsx server\/diffusion-gateway\/index\.ts/);
   assert.match(source, /_wait_http "MaxCore diffusion gateway" "\$VIDEO_DIFFUSION_PORT" "\$_DIFFUSION_PID"/);
   assert.match(source, /_wait_http "MaxCore proxy sidecar" "\$PYTHON_AI_PORT" "\$_AI_SIDECAR_PID"/);
   assert.match(source, /Sidecar liveness only:[\s\S]*?proxy can return 503 until the main app/);
+});
+
+test("recovery test mode waits only for the application, durable PDIM, and local MaxCore", () => {
+  const ports = configuredPortSpecs({
+    NODE_ENV: "development",
+    MAXBOOSTER_DEV_PORTS: "1",
+    MAXBOOSTER_RECOVERY_TEST_MODE: "1",
+  });
+  assert.deepEqual(ports.map(({ name }) => name), [
+    "web application",
+    "PDIM",
+    "MaxCore API",
+    "MaxCore model API",
+    "MaxCore model health",
+  ]);
+});
+
+test("recovery test mode suppresses autonomous startup while preserving development-only DB fencing", () => {
+  const server = fs.readFileSync("server/index.ts", "utf8");
+  const python = fs.readFileSync("external/maxcore/artifacts/ai-training-server/server.py", "utf8");
+  const autoPosting = fs.readFileSync("server/services/autoPostingService.ts", "utf8");
+  const publisher = fs.readFileSync("server/services/autopilotPublisher.ts", "utf8");
+  const launcher = fs.readFileSync("scripts/start-dev.sh", "utf8");
+  const portWaiter = fs.readFileSync("scripts/wait-configured-ports.mjs", "utf8");
+  assert.match(server, /NEON_PRIMARY_URL !== process\.env\.NEON_DATABASE_URL/);
+  assert.match(server, /MAXBOOSTER_RECOVERY_TEST_MODE/);
+  assert.match(server, /Scheduled post recovery, backups, and batch jobs suppressed/);
+  assert.match(server, /Deferred automation and external services suppressed/);
+  assert.match(python, /Data pulling, training, watchdog, and ingestion workers suppressed/);
+  assert.match(python, /Existing generation-job recovery suppressed/);
+  assert.match(autoPosting, /Auto-posting queue processor suppressed/);
+  assert.match(publisher, /Autopilot publishing scheduler suppressed/);
+  assert.match(portWaiter, /api\/boot-status/);
+  assert.match(launcher, /completion analysis is skipped/);
+  assert.match(launcher, /skipping diffusion and legacy AI sidecars/);
 });
 
 test("development proxy liveness accepts HTTP 503 before its upstream starts", async t => {

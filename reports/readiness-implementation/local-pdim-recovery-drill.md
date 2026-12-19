@@ -6,10 +6,10 @@
 ## Evidence
 
 - Actual implementation: server/lib/localPdimServer.ts loaded in real disposable child processes.
-- Disposable loopback port: 40563.
+- Disposable loopback port: 33423.
 - Representative string, hash, set, list, sorted set, stream, and expiring string were verified before shutdown, after graceful shutdown/new process, and after backing-directory deletion/export restore.
-- TTL observations (ms): before shutdown 119985; new process 119714; restored copy 119311.
-- Export SHA-256: 0b49c17222002b49c92ad3cb89f56b343ec7d12b8e9e2abeea4b56fab69567b9. Export used a separately located temporary directory: true.
+- TTL observations (ms): before shutdown 119985; new process 119464; restored copy 118984.
+- Export SHA-256: 380f931ab1906bd709702706e4b425be287d70b81e6d4794d4cc635f0582d083. Export used a separately located temporary directory: true.
 - Original disposable backing directory deleted before restore: true.
 - Corrupt snapshots failed explicitly rather than starting empty: true. Rejected shapes: malformedJson, nonObjectRoot, unknownType, missingValue, unexpectedEntryField, invalidString, invalidHash, invalidSet, invalidList, invalidZsetMember, nullZsetScore, nonFiniteZsetScore, unexpectedZsetField, invalidStreamId, invalidStreamFields, unexpectedStreamField, invalidExpiry, nonFiniteExpiry.
 - Failed final shutdown save surfaced as a nonzero exit: true (exit 1).

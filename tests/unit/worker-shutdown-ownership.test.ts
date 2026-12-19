@@ -3,6 +3,25 @@ import fs from "node:fs";
 import ts from "typescript";
 
 describe("embedded worker shutdown ownership", () => {
+  it("the app releases local PDIM after draining consumers and before closing the database", () => {
+    const source = fs.readFileSync("server/index.ts", "utf8");
+    const ast = ts.createSourceFile("server/index.ts", source, ts.ScriptTarget.Latest, true);
+    const shutdown = ast.statements.find(node =>
+      ts.isFunctionDeclaration(node) && node.name?.text === "gracefulShutdown");
+    expect(shutdown).toBeDefined();
+    const body = shutdown!.getText(ast);
+    const workers = body.indexOf("shutdownWorkers()");
+    const maxcore = body.indexOf("stopMaxcoreLocal()");
+    const pdim = body.indexOf("await stopLocalPdimServer()");
+    const database = body.indexOf("await pool.end()");
+    expect(source).toContain("startLocalPdimServer, stopLocalPdimServer");
+    expect(workers).toBeGreaterThanOrEqual(0);
+    expect(maxcore).toBeGreaterThan(workers);
+    expect(pdim).toBeGreaterThan(maxcore);
+    expect(database).toBeGreaterThan(pdim);
+    expect(body).toContain("exitCode = 1");
+  });
+
   it("the imported drain cannot terminate the application", () => {
     const source = fs.readFileSync("server/workers/index.ts", "utf8");
     const ast = ts.createSourceFile("index.ts", source, ts.ScriptTarget.Latest, true);
