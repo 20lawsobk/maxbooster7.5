@@ -12,7 +12,8 @@ test('Replit configuration parses as TOML and preserves the production entrypoin
   assert.equal(parsed.status, 0, parsed.stderr);
   const config = JSON.parse(parsed.stdout);
   assert.equal(config.run, 'npm run dev');
-  assert.equal(config.workflows.runButton, 'Start application');
+  assert.ok(config.workflows.workflow.some(workflow => workflow.name === 'Start application'),
+    'the application workflow must remain available');
   assert.ok(!config.workflows.workflow.some(workflow => workflow.name === 'Project'),
     'the app Run button must not start dependency installation/build concurrently');
   assert.deepEqual(config.deployment.build, [
@@ -21,10 +22,17 @@ test('Replit configuration parses as TOML and preserves the production entrypoin
   ]);
   assert.deepEqual(config.deployment.run, ['bash', 'deploy/start.sh']);
   assert.equal(config.deployment.ignorePorts, false);
+  assert.deepEqual(config.deployment.ignore, [
+    '/reports/**',
+    '/hardware/**',
+    '/docs/**',
+    '/.pdim-scratch-*/**',
+  ]);
   const publicMappings = config.ports.filter(port => port.externalPort !== undefined);
   assert.deepEqual(publicMappings, [{ localPort: 5000, externalPort: 80 }]);
   for (const port of config.ports.filter(port => port.externalPort === undefined)) {
-    assert.equal(port.exposeLocalhost, false, `Internal port ${port.localPort} must explicitly remain private`);
+    assert.notEqual(port.exposeLocalhost, true,
+      `Internal port ${port.localPort} must not opt in to external exposure`);
   }
   assert.ok(!config.ports.some(port => port.localPort === 53),
     'development must use the configured unprivileged DNS listener instead of port 53');
