@@ -3,10 +3,10 @@
     "schemaVersion": 1,
     "provider": "replit-app-storage",
     "sourcePath": "reports/launch-readiness/current/gaps.json",
-    "objectKey": "maxbooster/report-artifacts/v1/launch-readiness-gaps/ff6cfcbbfd35d4c9f97331975a20de3e6c4b5b8e577c015c20f2ec1a4e083ced.json",
-    "generation": "1797531579542052",
-    "sizeBytes": 60947689,
-    "sha256": "ff6cfcbbfd35d4c9f97331975a20de3e6c4b5b8e577c015c20f2ec1a4e083ced",
+    "objectKey": "maxbooster/report-artifacts/v1/launch-readiness-gaps/1d916e4e9f6220c9806e84adf7d73f01b9b526837c0a5dc171eb66cd8d777e5a.json",
+    "generation": "1797723857040975",
+    "sizeBytes": 61066720,
+    "sha256": "1d916e4e9f6220c9806e84adf7d73f01b9b526837c0a5dc171eb66cd8d777e5a",
     "contentType": "application/json"
   }
 }

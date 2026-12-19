@@ -361521,6 +361521,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "spreadAttributeLines": [],
   "testCandidates": [
     {
+      "path": "tests/publishing-compression.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
       "path": "tests/unit/pricing-policy-page-render.test.ts",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
@@ -361567,6 +361572,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "eventBindings": [],
   "spreadAttributeLines": [],
   "testCandidates": [
+    {
+      "path": "tests/publishing-compression.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
     {
       "path": "tests/unit/pricing-policy-page-render.test.ts",
       "association": "static-import-or-literal-source-reference",
@@ -361615,6 +361625,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "spreadAttributeLines": [],
   "testCandidates": [
     {
+      "path": "tests/publishing-compression.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
       "path": "tests/unit/pricing-policy-page-render.test.ts",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
@@ -361662,6 +361677,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "spreadAttributeLines": [],
   "testCandidates": [
     {
+      "path": "tests/publishing-compression.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
       "path": "tests/unit/pricing-policy-page-render.test.ts",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
@@ -361708,6 +361728,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "eventBindings": [],
   "spreadAttributeLines": [],
   "testCandidates": [
+    {
+      "path": "tests/publishing-compression.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
     {
       "path": "tests/unit/pricing-policy-page-render.test.ts",
       "association": "static-import-or-literal-source-reference",

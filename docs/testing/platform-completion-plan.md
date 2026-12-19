@@ -115,13 +115,13 @@ Generated from the complete source register and page business-section analyses. 
   "summary": {
     "pageDeclarations": 81,
     "controls": 8439,
-    "backendRegistrations": 3053,
+    "backendRegistrations": 3068,
     "frontendContracts": 940,
     "sourceCoverageFiles": 0,
     "unknownMappings": 181,
-    "repositoryFiles": 5976,
+    "repositoryFiles": 5981,
     "sharedSubsystems": 20,
-    "workItems": 43875,
+    "workItems": 43961,
     "businessSectionPages": 81,
     "businessSectionTasks": 2163,
     "businessDimensionSteps": 12978,
@@ -150,8 +150,8 @@ Generated from the complete source register and page business-section analyses. 
         "setEquality": true
       },
       "backendRoutes": {
-        "expected": 3053,
-        "planned": 3053,
+        "expected": 3068,
+        "planned": 3068,
         "missingIds": [],
         "extraIds": [],
         "setEquality": true
@@ -178,7 +178,7 @@ Generated from the complete source register and page business-section analyses. 
         "setEquality": true
       }
     },
-    "requiredCheckCount": 34552,
+    "requiredCheckCount": 34633,
     "missingReferences": [
       {
         "kind": "unresolved-business-reference",

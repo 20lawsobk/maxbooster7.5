@@ -1094,6 +1094,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
       "executionStatus": "not_run"
     },
     {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
       "path": "tests/production-container-contract.test.mjs",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
@@ -1135,6 +1140,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
     },
     {
       "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
     }
@@ -1234,6 +1244,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
       "executionStatus": "not_run"
     },
     {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
       "path": "tests/production-container-contract.test.mjs",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
@@ -1275,6 +1290,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
     },
     {
       "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
     }
@@ -1374,6 +1394,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
       "executionStatus": "not_run"
     },
     {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
       "path": "tests/production-container-contract.test.mjs",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
@@ -1415,6 +1440,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
     },
     {
       "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
     }
@@ -1514,6 +1544,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
       "executionStatus": "not_run"
     },
     {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
       "path": "tests/production-container-contract.test.mjs",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
@@ -1555,6 +1590,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
     },
     {
       "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
     }
@@ -1654,6 +1694,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
       "executionStatus": "not_run"
     },
     {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
       "path": "tests/production-container-contract.test.mjs",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
@@ -1695,6 +1740,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
     },
     {
       "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
     }
@@ -1794,6 +1844,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
       "executionStatus": "not_run"
     },
     {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
       "path": "tests/production-container-contract.test.mjs",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
@@ -1835,6 +1890,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
     },
     {
       "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
     }
@@ -1939,6 +1999,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
       "executionStatus": "not_run"
     },
     {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
       "path": "tests/production-container-contract.test.mjs",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
@@ -1980,6 +2045,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
     },
     {
       "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
     },
@@ -2084,6 +2154,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
       "executionStatus": "not_run"
     },
     {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
       "path": "tests/production-container-contract.test.mjs",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
@@ -2125,6 +2200,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
     },
     {
       "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
     }
@@ -2224,6 +2304,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
       "executionStatus": "not_run"
     },
     {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
       "path": "tests/production-container-contract.test.mjs",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
@@ -2265,6 +2350,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
     },
     {
       "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
     },
@@ -2544,6 +2634,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
       "executionStatus": "not_run"
     },
     {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
       "path": "tests/production-container-contract.test.mjs",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
@@ -2585,6 +2680,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
     },
     {
       "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
     }
@@ -2689,6 +2789,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
       "executionStatus": "not_run"
     },
     {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
       "path": "tests/production-container-contract.test.mjs",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
@@ -2730,6 +2835,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
     },
     {
       "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
     },
@@ -2924,6 +3034,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
       "executionStatus": "not_run"
     },
     {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
       "path": "tests/production-container-contract.test.mjs",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
@@ -2965,6 +3080,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
     },
     {
       "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
     },
@@ -3074,6 +3194,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
       "executionStatus": "not_run"
     },
     {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
       "path": "tests/production-container-contract.test.mjs",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
@@ -3115,6 +3240,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
     },
     {
       "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
     }
@@ -3219,6 +3349,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
       "executionStatus": "not_run"
     },
     {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
       "path": "tests/production-container-contract.test.mjs",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
@@ -3260,6 +3395,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
     },
     {
       "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
     }
@@ -3359,6 +3499,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
       "executionStatus": "not_run"
     },
     {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
       "path": "tests/production-container-contract.test.mjs",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
@@ -3400,6 +3545,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
     },
     {
       "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
     }
@@ -196017,16 +196167,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-dba67f94cd31227c
+## api-6da0cd8459f13914
 
 ```json
 {
-  "id": "api-dba67f94cd31227c",
+  "id": "api-6da0cd8459f13914",
   "method": "POST",
   "path": "/api/ai/optimize-content",
   "source": {
     "file": "server/routes.ts",
-    "line": 7148
+    "line": 7153
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -196036,32 +196186,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/ai",
   "requiredChecks": [
     {
-      "id": "api-dba67f94cd31227c/response-contract",
+      "id": "api-6da0cd8459f13914/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-dba67f94cd31227c/access-policy",
+      "id": "api-6da0cd8459f13914/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-dba67f94cd31227c/input-boundaries",
+      "id": "api-6da0cd8459f13914/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-dba67f94cd31227c/tenant-boundary",
+      "id": "api-6da0cd8459f13914/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-dba67f94cd31227c/dependency-failure",
+      "id": "api-6da0cd8459f13914/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-dba67f94cd31227c/mutation-durability",
+      "id": "api-6da0cd8459f13914/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -196192,16 +196342,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-7f4a6e9dd457df1c
+## api-9900e760c8c4ab94
 
 ```json
 {
-  "id": "api-7f4a6e9dd457df1c",
+  "id": "api-9900e760c8c4ab94",
   "method": "GET",
   "path": "/auth/meta/callback",
   "source": {
     "file": "server/routes.ts",
-    "line": 8075
+    "line": 8080
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -196211,32 +196361,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/auth",
   "requiredChecks": [
     {
-      "id": "api-7f4a6e9dd457df1c/response-contract",
+      "id": "api-9900e760c8c4ab94/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-7f4a6e9dd457df1c/access-policy",
+      "id": "api-9900e760c8c4ab94/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-7f4a6e9dd457df1c/input-boundaries",
+      "id": "api-9900e760c8c4ab94/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-7f4a6e9dd457df1c/tenant-boundary",
+      "id": "api-9900e760c8c4ab94/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-7f4a6e9dd457df1c/dependency-failure",
+      "id": "api-9900e760c8c4ab94/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-7f4a6e9dd457df1c/callback-integrity",
+      "id": "api-9900e760c8c4ab94/callback-integrity",
       "template": "callback-integrity",
       "status": "UNVERIFIED"
     }
@@ -196362,16 +196512,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-c2720de08adbfd1f
+## api-74eb56c785d0fa63
 
 ```json
 {
-  "id": "api-c2720de08adbfd1f",
+  "id": "api-74eb56c785d0fa63",
   "method": "GET",
   "path": "/auth/facebook/callback",
   "source": {
     "file": "server/routes.ts",
-    "line": 8075
+    "line": 8080
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -196381,32 +196531,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/auth",
   "requiredChecks": [
     {
-      "id": "api-c2720de08adbfd1f/response-contract",
+      "id": "api-74eb56c785d0fa63/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c2720de08adbfd1f/access-policy",
+      "id": "api-74eb56c785d0fa63/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c2720de08adbfd1f/input-boundaries",
+      "id": "api-74eb56c785d0fa63/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c2720de08adbfd1f/tenant-boundary",
+      "id": "api-74eb56c785d0fa63/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c2720de08adbfd1f/dependency-failure",
+      "id": "api-74eb56c785d0fa63/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c2720de08adbfd1f/callback-integrity",
+      "id": "api-74eb56c785d0fa63/callback-integrity",
       "template": "callback-integrity",
       "status": "UNVERIFIED"
     }
@@ -196532,16 +196682,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-922677a9cc24b68b
+## api-81164a21d8c7cdfa
 
 ```json
 {
-  "id": "api-922677a9cc24b68b",
+  "id": "api-81164a21d8c7cdfa",
   "method": "GET",
   "path": "/auth/instagram/callback",
   "source": {
     "file": "server/routes.ts",
-    "line": 8075
+    "line": 8080
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -196551,32 +196701,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/auth",
   "requiredChecks": [
     {
-      "id": "api-922677a9cc24b68b/response-contract",
+      "id": "api-81164a21d8c7cdfa/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-922677a9cc24b68b/access-policy",
+      "id": "api-81164a21d8c7cdfa/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-922677a9cc24b68b/input-boundaries",
+      "id": "api-81164a21d8c7cdfa/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-922677a9cc24b68b/tenant-boundary",
+      "id": "api-81164a21d8c7cdfa/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-922677a9cc24b68b/dependency-failure",
+      "id": "api-81164a21d8c7cdfa/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-922677a9cc24b68b/callback-integrity",
+      "id": "api-81164a21d8c7cdfa/callback-integrity",
       "template": "callback-integrity",
       "status": "UNVERIFIED"
     }
@@ -196702,16 +196852,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-085f4512a6b4dfcf
+## api-d4b9fa56ad2588a9
 
 ```json
 {
-  "id": "api-085f4512a6b4dfcf",
+  "id": "api-d4b9fa56ad2588a9",
   "method": "GET",
   "path": "/auth/threads/callback",
   "source": {
     "file": "server/routes.ts",
-    "line": 8075
+    "line": 8080
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -196721,32 +196871,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/auth",
   "requiredChecks": [
     {
-      "id": "api-085f4512a6b4dfcf/response-contract",
+      "id": "api-d4b9fa56ad2588a9/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-085f4512a6b4dfcf/access-policy",
+      "id": "api-d4b9fa56ad2588a9/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-085f4512a6b4dfcf/input-boundaries",
+      "id": "api-d4b9fa56ad2588a9/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-085f4512a6b4dfcf/tenant-boundary",
+      "id": "api-d4b9fa56ad2588a9/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-085f4512a6b4dfcf/dependency-failure",
+      "id": "api-d4b9fa56ad2588a9/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-085f4512a6b4dfcf/callback-integrity",
+      "id": "api-d4b9fa56ad2588a9/callback-integrity",
       "template": "callback-integrity",
       "status": "UNVERIFIED"
     }
@@ -196872,16 +197022,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-b3dc3a72712c7dee
+## api-991b5595c14d67d0
 
 ```json
 {
-  "id": "api-b3dc3a72712c7dee",
+  "id": "api-991b5595c14d67d0",
   "method": "GET",
   "path": "/auth/tiktok/callback",
   "source": {
     "file": "server/routes.ts",
-    "line": 8075
+    "line": 8080
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -196891,32 +197041,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/auth",
   "requiredChecks": [
     {
-      "id": "api-b3dc3a72712c7dee/response-contract",
+      "id": "api-991b5595c14d67d0/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b3dc3a72712c7dee/access-policy",
+      "id": "api-991b5595c14d67d0/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b3dc3a72712c7dee/input-boundaries",
+      "id": "api-991b5595c14d67d0/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b3dc3a72712c7dee/tenant-boundary",
+      "id": "api-991b5595c14d67d0/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b3dc3a72712c7dee/dependency-failure",
+      "id": "api-991b5595c14d67d0/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b3dc3a72712c7dee/callback-integrity",
+      "id": "api-991b5595c14d67d0/callback-integrity",
       "template": "callback-integrity",
       "status": "UNVERIFIED"
     }
@@ -197042,16 +197192,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-fd0ff84f20bf6a7f
+## api-37c4d8551e1f9d67
 
 ```json
 {
-  "id": "api-fd0ff84f20bf6a7f",
+  "id": "api-37c4d8551e1f9d67",
   "method": "GET",
   "path": "/tiktok/sandbox/callback",
   "source": {
     "file": "server/routes.ts",
-    "line": 8075
+    "line": 8080
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -197061,32 +197211,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/tiktok",
   "requiredChecks": [
     {
-      "id": "api-fd0ff84f20bf6a7f/response-contract",
+      "id": "api-37c4d8551e1f9d67/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fd0ff84f20bf6a7f/access-policy",
+      "id": "api-37c4d8551e1f9d67/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fd0ff84f20bf6a7f/input-boundaries",
+      "id": "api-37c4d8551e1f9d67/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fd0ff84f20bf6a7f/tenant-boundary",
+      "id": "api-37c4d8551e1f9d67/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fd0ff84f20bf6a7f/dependency-failure",
+      "id": "api-37c4d8551e1f9d67/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fd0ff84f20bf6a7f/callback-integrity",
+      "id": "api-37c4d8551e1f9d67/callback-integrity",
       "template": "callback-integrity",
       "status": "UNVERIFIED"
     }
@@ -197212,16 +197362,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-927c94b3c1066d14
+## api-22735741fffdab22
 
 ```json
 {
-  "id": "api-927c94b3c1066d14",
+  "id": "api-22735741fffdab22",
   "method": "GET",
   "path": "/tiktok/callback",
   "source": {
     "file": "server/routes.ts",
-    "line": 8075
+    "line": 8080
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -197231,32 +197381,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/tiktok",
   "requiredChecks": [
     {
-      "id": "api-927c94b3c1066d14/response-contract",
+      "id": "api-22735741fffdab22/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-927c94b3c1066d14/access-policy",
+      "id": "api-22735741fffdab22/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-927c94b3c1066d14/input-boundaries",
+      "id": "api-22735741fffdab22/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-927c94b3c1066d14/tenant-boundary",
+      "id": "api-22735741fffdab22/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-927c94b3c1066d14/dependency-failure",
+      "id": "api-22735741fffdab22/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-927c94b3c1066d14/callback-integrity",
+      "id": "api-22735741fffdab22/callback-integrity",
       "template": "callback-integrity",
       "status": "UNVERIFIED"
     }
@@ -197382,16 +197532,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-4a54de29c5d164a0
+## api-9b0b1da7de632426
 
 ```json
 {
-  "id": "api-4a54de29c5d164a0",
+  "id": "api-9b0b1da7de632426",
   "method": "GET",
   "path": "/auth/google/callback",
   "source": {
     "file": "server/routes.ts",
-    "line": 8075
+    "line": 8080
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -197401,32 +197551,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/auth",
   "requiredChecks": [
     {
-      "id": "api-4a54de29c5d164a0/response-contract",
+      "id": "api-9b0b1da7de632426/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-4a54de29c5d164a0/access-policy",
+      "id": "api-9b0b1da7de632426/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-4a54de29c5d164a0/input-boundaries",
+      "id": "api-9b0b1da7de632426/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-4a54de29c5d164a0/tenant-boundary",
+      "id": "api-9b0b1da7de632426/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-4a54de29c5d164a0/dependency-failure",
+      "id": "api-9b0b1da7de632426/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-4a54de29c5d164a0/callback-integrity",
+      "id": "api-9b0b1da7de632426/callback-integrity",
       "template": "callback-integrity",
       "status": "UNVERIFIED"
     }
@@ -197552,16 +197702,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-8e888246ebdcab0b
+## api-01de5bea815e7a58
 
 ```json
 {
-  "id": "api-8e888246ebdcab0b",
+  "id": "api-01de5bea815e7a58",
   "method": "GET",
   "path": "/auth/youtube/callback",
   "source": {
     "file": "server/routes.ts",
-    "line": 8075
+    "line": 8080
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -197571,32 +197721,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/auth",
   "requiredChecks": [
     {
-      "id": "api-8e888246ebdcab0b/response-contract",
+      "id": "api-01de5bea815e7a58/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-8e888246ebdcab0b/access-policy",
+      "id": "api-01de5bea815e7a58/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-8e888246ebdcab0b/input-boundaries",
+      "id": "api-01de5bea815e7a58/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-8e888246ebdcab0b/tenant-boundary",
+      "id": "api-01de5bea815e7a58/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-8e888246ebdcab0b/dependency-failure",
+      "id": "api-01de5bea815e7a58/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-8e888246ebdcab0b/callback-integrity",
+      "id": "api-01de5bea815e7a58/callback-integrity",
       "template": "callback-integrity",
       "status": "UNVERIFIED"
     }
@@ -197722,16 +197872,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-77f85ec4fda2f13f
+## api-329605b8931618b8
 
 ```json
 {
-  "id": "api-77f85ec4fda2f13f",
+  "id": "api-329605b8931618b8",
   "method": "GET",
   "path": "/auth/google-business/callback",
   "source": {
     "file": "server/routes.ts",
-    "line": 8075
+    "line": 8080
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -197741,32 +197891,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/auth",
   "requiredChecks": [
     {
-      "id": "api-77f85ec4fda2f13f/response-contract",
+      "id": "api-329605b8931618b8/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-77f85ec4fda2f13f/access-policy",
+      "id": "api-329605b8931618b8/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-77f85ec4fda2f13f/input-boundaries",
+      "id": "api-329605b8931618b8/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-77f85ec4fda2f13f/tenant-boundary",
+      "id": "api-329605b8931618b8/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-77f85ec4fda2f13f/dependency-failure",
+      "id": "api-329605b8931618b8/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-77f85ec4fda2f13f/callback-integrity",
+      "id": "api-329605b8931618b8/callback-integrity",
       "template": "callback-integrity",
       "status": "UNVERIFIED"
     }
@@ -197892,16 +198042,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-1b41179c047c48de
+## api-49b8d0985e6dd7ce
 
 ```json
 {
-  "id": "api-1b41179c047c48de",
+  "id": "api-49b8d0985e6dd7ce",
   "method": "GET",
   "path": "/auth/linkedin/callback",
   "source": {
     "file": "server/routes.ts",
-    "line": 8075
+    "line": 8080
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -197911,32 +198061,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/auth",
   "requiredChecks": [
     {
-      "id": "api-1b41179c047c48de/response-contract",
+      "id": "api-49b8d0985e6dd7ce/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1b41179c047c48de/access-policy",
+      "id": "api-49b8d0985e6dd7ce/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1b41179c047c48de/input-boundaries",
+      "id": "api-49b8d0985e6dd7ce/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1b41179c047c48de/tenant-boundary",
+      "id": "api-49b8d0985e6dd7ce/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1b41179c047c48de/dependency-failure",
+      "id": "api-49b8d0985e6dd7ce/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1b41179c047c48de/callback-integrity",
+      "id": "api-49b8d0985e6dd7ce/callback-integrity",
       "template": "callback-integrity",
       "status": "UNVERIFIED"
     }
@@ -198062,16 +198212,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-a57d9111da2ac22a
+## api-d5f27949f915302c
 
 ```json
 {
-  "id": "api-a57d9111da2ac22a",
+  "id": "api-d5f27949f915302c",
   "method": "GET",
   "path": "/auth/twitter/callback",
   "source": {
     "file": "server/routes.ts",
-    "line": 8075
+    "line": 8080
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -198081,32 +198231,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/auth",
   "requiredChecks": [
     {
-      "id": "api-a57d9111da2ac22a/response-contract",
+      "id": "api-d5f27949f915302c/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a57d9111da2ac22a/access-policy",
+      "id": "api-d5f27949f915302c/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a57d9111da2ac22a/input-boundaries",
+      "id": "api-d5f27949f915302c/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a57d9111da2ac22a/tenant-boundary",
+      "id": "api-d5f27949f915302c/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a57d9111da2ac22a/dependency-failure",
+      "id": "api-d5f27949f915302c/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a57d9111da2ac22a/callback-integrity",
+      "id": "api-d5f27949f915302c/callback-integrity",
       "template": "callback-integrity",
       "status": "UNVERIFIED"
     }
@@ -198232,16 +198382,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-951e0db30399e517
+## api-e0267a36b71b2d22
 
 ```json
 {
-  "id": "api-951e0db30399e517",
+  "id": "api-e0267a36b71b2d22",
   "method": "GET",
   "path": "/auth/twitter/oauth1/callback",
   "source": {
     "file": "server/routes.ts",
-    "line": 8075
+    "line": 8080
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -198251,32 +198401,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/auth",
   "requiredChecks": [
     {
-      "id": "api-951e0db30399e517/response-contract",
+      "id": "api-e0267a36b71b2d22/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-951e0db30399e517/access-policy",
+      "id": "api-e0267a36b71b2d22/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-951e0db30399e517/input-boundaries",
+      "id": "api-e0267a36b71b2d22/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-951e0db30399e517/tenant-boundary",
+      "id": "api-e0267a36b71b2d22/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-951e0db30399e517/dependency-failure",
+      "id": "api-e0267a36b71b2d22/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-951e0db30399e517/callback-integrity",
+      "id": "api-e0267a36b71b2d22/callback-integrity",
       "template": "callback-integrity",
       "status": "UNVERIFIED"
     }
@@ -198402,16 +198552,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-f05d6a9ca07f5971
+## api-5d412326ff90ba43
 
 ```json
 {
-  "id": "api-f05d6a9ca07f5971",
+  "id": "api-5d412326ff90ba43",
   "method": "GET",
   "path": "/auth/spotify/callback",
   "source": {
     "file": "server/routes.ts",
-    "line": 8075
+    "line": 8080
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -198421,32 +198571,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/auth",
   "requiredChecks": [
     {
-      "id": "api-f05d6a9ca07f5971/response-contract",
+      "id": "api-5d412326ff90ba43/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-f05d6a9ca07f5971/access-policy",
+      "id": "api-5d412326ff90ba43/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-f05d6a9ca07f5971/input-boundaries",
+      "id": "api-5d412326ff90ba43/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-f05d6a9ca07f5971/tenant-boundary",
+      "id": "api-5d412326ff90ba43/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-f05d6a9ca07f5971/dependency-failure",
+      "id": "api-5d412326ff90ba43/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-f05d6a9ca07f5971/callback-integrity",
+      "id": "api-5d412326ff90ba43/callback-integrity",
       "template": "callback-integrity",
       "status": "UNVERIFIED"
     }
@@ -198572,16 +198722,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-ea39bcaa3745ac94
+## api-e6db58d0f9f8db68
 
 ```json
 {
-  "id": "api-ea39bcaa3745ac94",
+  "id": "api-e6db58d0f9f8db68",
   "method": "POST",
   "path": "/api/errors",
   "source": {
     "file": "server/routes.ts",
-    "line": 8087
+    "line": 8092
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -198591,32 +198741,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/errors",
   "requiredChecks": [
     {
-      "id": "api-ea39bcaa3745ac94/response-contract",
+      "id": "api-e6db58d0f9f8db68/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ea39bcaa3745ac94/access-policy",
+      "id": "api-e6db58d0f9f8db68/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ea39bcaa3745ac94/input-boundaries",
+      "id": "api-e6db58d0f9f8db68/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ea39bcaa3745ac94/tenant-boundary",
+      "id": "api-e6db58d0f9f8db68/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ea39bcaa3745ac94/dependency-failure",
+      "id": "api-e6db58d0f9f8db68/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ea39bcaa3745ac94/mutation-durability",
+      "id": "api-e6db58d0f9f8db68/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -198742,16 +198892,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-97f7380db4388340
+## api-f01070172c5c5a09
 
 ```json
 {
-  "id": "api-97f7380db4388340",
+  "id": "api-f01070172c5c5a09",
   "method": "GET",
   "path": "/api/health",
   "source": {
     "file": "server/routes.ts",
-    "line": 8124
+    "line": 8129
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -198761,32 +198911,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/health",
   "requiredChecks": [
     {
-      "id": "api-97f7380db4388340/response-contract",
+      "id": "api-f01070172c5c5a09/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-97f7380db4388340/access-policy",
+      "id": "api-f01070172c5c5a09/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-97f7380db4388340/input-boundaries",
+      "id": "api-f01070172c5c5a09/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-97f7380db4388340/tenant-boundary",
+      "id": "api-f01070172c5c5a09/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-97f7380db4388340/dependency-failure",
+      "id": "api-f01070172c5c5a09/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-97f7380db4388340/readiness-truth",
+      "id": "api-f01070172c5c5a09/readiness-truth",
       "template": "readiness-truth",
       "status": "UNVERIFIED"
     }
@@ -199052,16 +199202,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-27fc30a2b6a2697b
+## api-3320aa76e6f220ee
 
 ```json
 {
-  "id": "api-27fc30a2b6a2697b",
+  "id": "api-3320aa76e6f220ee",
   "method": "GET",
   "path": "/api/health/live",
   "source": {
     "file": "server/routes.ts",
-    "line": 8125
+    "line": 8130
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -199071,32 +199221,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/health",
   "requiredChecks": [
     {
-      "id": "api-27fc30a2b6a2697b/response-contract",
+      "id": "api-3320aa76e6f220ee/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-27fc30a2b6a2697b/access-policy",
+      "id": "api-3320aa76e6f220ee/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-27fc30a2b6a2697b/input-boundaries",
+      "id": "api-3320aa76e6f220ee/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-27fc30a2b6a2697b/tenant-boundary",
+      "id": "api-3320aa76e6f220ee/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-27fc30a2b6a2697b/dependency-failure",
+      "id": "api-3320aa76e6f220ee/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-27fc30a2b6a2697b/readiness-truth",
+      "id": "api-3320aa76e6f220ee/readiness-truth",
       "template": "readiness-truth",
       "status": "UNVERIFIED"
     }
@@ -199222,16 +199372,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-31bd9ccea45a21b9
+## api-4195ba58ab337271
 
 ```json
 {
-  "id": "api-31bd9ccea45a21b9",
+  "id": "api-4195ba58ab337271",
   "method": "GET",
   "path": "/api/health/awareness/ready",
   "source": {
     "file": "server/routes.ts",
-    "line": 8129
+    "line": 8134
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -199241,32 +199391,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/health",
   "requiredChecks": [
     {
-      "id": "api-31bd9ccea45a21b9/response-contract",
+      "id": "api-4195ba58ab337271/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-31bd9ccea45a21b9/access-policy",
+      "id": "api-4195ba58ab337271/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-31bd9ccea45a21b9/input-boundaries",
+      "id": "api-4195ba58ab337271/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-31bd9ccea45a21b9/tenant-boundary",
+      "id": "api-4195ba58ab337271/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-31bd9ccea45a21b9/dependency-failure",
+      "id": "api-4195ba58ab337271/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-31bd9ccea45a21b9/readiness-truth",
+      "id": "api-4195ba58ab337271/readiness-truth",
       "template": "readiness-truth",
       "status": "UNVERIFIED"
     }
@@ -199397,16 +199547,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-304635f5d8d86fa1
+## api-1f4672ce87ac80f3
 
 ```json
 {
-  "id": "api-304635f5d8d86fa1",
+  "id": "api-1f4672ce87ac80f3",
   "method": "GET",
   "path": "/api/ready",
   "source": {
     "file": "server/routes.ts",
-    "line": 8202
+    "line": 8207
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -199416,32 +199566,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/ready",
   "requiredChecks": [
     {
-      "id": "api-304635f5d8d86fa1/response-contract",
+      "id": "api-1f4672ce87ac80f3/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-304635f5d8d86fa1/access-policy",
+      "id": "api-1f4672ce87ac80f3/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-304635f5d8d86fa1/input-boundaries",
+      "id": "api-1f4672ce87ac80f3/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-304635f5d8d86fa1/tenant-boundary",
+      "id": "api-1f4672ce87ac80f3/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-304635f5d8d86fa1/dependency-failure",
+      "id": "api-1f4672ce87ac80f3/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-304635f5d8d86fa1/readiness-truth",
+      "id": "api-1f4672ce87ac80f3/readiness-truth",
       "template": "readiness-truth",
       "status": "UNVERIFIED"
     }
@@ -199657,16 +199807,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-b480ddce3c61f584
+## api-a191e8f9599471ab
 
 ```json
 {
-  "id": "api-b480ddce3c61f584",
+  "id": "api-a191e8f9599471ab",
   "method": "GET",
   "path": "/api/health/ready",
   "source": {
     "file": "server/routes.ts",
-    "line": 8203
+    "line": 8208
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -199676,32 +199826,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/health",
   "requiredChecks": [
     {
-      "id": "api-b480ddce3c61f584/response-contract",
+      "id": "api-a191e8f9599471ab/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b480ddce3c61f584/access-policy",
+      "id": "api-a191e8f9599471ab/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b480ddce3c61f584/input-boundaries",
+      "id": "api-a191e8f9599471ab/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b480ddce3c61f584/tenant-boundary",
+      "id": "api-a191e8f9599471ab/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b480ddce3c61f584/dependency-failure",
+      "id": "api-a191e8f9599471ab/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b480ddce3c61f584/readiness-truth",
+      "id": "api-a191e8f9599471ab/readiness-truth",
       "template": "readiness-truth",
       "status": "UNVERIFIED"
     }
@@ -199832,16 +199982,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-5d1c67791d3dff7d
+## api-4970d89e82435093
 
 ```json
 {
-  "id": "api-5d1c67791d3dff7d",
+  "id": "api-4970d89e82435093",
   "method": "POST",
   "path": "/api/create-checkout-session",
   "source": {
     "file": "server/routes.ts",
-    "line": 8258
+    "line": 8263
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -199851,32 +200001,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/create-checkout-session",
   "requiredChecks": [
     {
-      "id": "api-5d1c67791d3dff7d/response-contract",
+      "id": "api-4970d89e82435093/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-5d1c67791d3dff7d/access-policy",
+      "id": "api-4970d89e82435093/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-5d1c67791d3dff7d/input-boundaries",
+      "id": "api-4970d89e82435093/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-5d1c67791d3dff7d/tenant-boundary",
+      "id": "api-4970d89e82435093/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-5d1c67791d3dff7d/dependency-failure",
+      "id": "api-4970d89e82435093/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-5d1c67791d3dff7d/mutation-durability",
+      "id": "api-4970d89e82435093/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -200007,16 +200157,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-28003c0f735773bb
+## api-653f15b7557d4267
 
 ```json
 {
-  "id": "api-28003c0f735773bb",
+  "id": "api-653f15b7557d4267",
   "method": "POST",
   "path": "/api/verify-checkout-session",
   "source": {
     "file": "server/routes.ts",
-    "line": 8383
+    "line": 8388
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -200026,32 +200176,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/verify-checkout-session",
   "requiredChecks": [
     {
-      "id": "api-28003c0f735773bb/response-contract",
+      "id": "api-653f15b7557d4267/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-28003c0f735773bb/access-policy",
+      "id": "api-653f15b7557d4267/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-28003c0f735773bb/input-boundaries",
+      "id": "api-653f15b7557d4267/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-28003c0f735773bb/tenant-boundary",
+      "id": "api-653f15b7557d4267/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-28003c0f735773bb/dependency-failure",
+      "id": "api-653f15b7557d4267/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-28003c0f735773bb/mutation-durability",
+      "id": "api-653f15b7557d4267/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -200177,16 +200327,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-01f5bc0d34b4beb9
+## api-8ae4ef9c88b6cf66
 
 ```json
 {
-  "id": "api-01f5bc0d34b4beb9",
+  "id": "api-8ae4ef9c88b6cf66",
   "method": "POST",
   "path": "/api/register-after-payment",
   "source": {
     "file": "server/routes.ts",
-    "line": 8432
+    "line": 8437
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -200196,32 +200346,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/register-after-payment",
   "requiredChecks": [
     {
-      "id": "api-01f5bc0d34b4beb9/response-contract",
+      "id": "api-8ae4ef9c88b6cf66/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-01f5bc0d34b4beb9/access-policy",
+      "id": "api-8ae4ef9c88b6cf66/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-01f5bc0d34b4beb9/input-boundaries",
+      "id": "api-8ae4ef9c88b6cf66/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-01f5bc0d34b4beb9/tenant-boundary",
+      "id": "api-8ae4ef9c88b6cf66/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-01f5bc0d34b4beb9/dependency-failure",
+      "id": "api-8ae4ef9c88b6cf66/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-01f5bc0d34b4beb9/mutation-durability",
+      "id": "api-8ae4ef9c88b6cf66/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -200347,16 +200497,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-53661c122978f8d0
+## api-9117893ed7026bbd
 
 ```json
 {
-  "id": "api-53661c122978f8d0",
+  "id": "api-9117893ed7026bbd",
   "method": "GET",
   "path": "/api/payment-bypass/status",
   "source": {
     "file": "server/routes.ts",
-    "line": 8629
+    "line": 8634
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -200366,27 +200516,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/payment-bypass",
   "requiredChecks": [
     {
-      "id": "api-53661c122978f8d0/response-contract",
+      "id": "api-9117893ed7026bbd/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-53661c122978f8d0/access-policy",
+      "id": "api-9117893ed7026bbd/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-53661c122978f8d0/input-boundaries",
+      "id": "api-9117893ed7026bbd/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-53661c122978f8d0/tenant-boundary",
+      "id": "api-9117893ed7026bbd/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-53661c122978f8d0/dependency-failure",
+      "id": "api-9117893ed7026bbd/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -200512,16 +200662,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-dd009e1550a21524
+## api-88e0feecc5dd9817
 
 ```json
 {
-  "id": "api-dd009e1550a21524",
+  "id": "api-88e0feecc5dd9817",
   "method": "GET",
   "path": "/api/infrastructure/status",
   "source": {
     "file": "server/routes.ts",
-    "line": 8658
+    "line": 8663
   },
   "processScope": "main-app",
   "confidence": "high",
@@ -200531,27 +200681,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "main-endpoint-audit/infrastructure",
   "requiredChecks": [
     {
-      "id": "api-dd009e1550a21524/response-contract",
+      "id": "api-88e0feecc5dd9817/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-dd009e1550a21524/access-policy",
+      "id": "api-88e0feecc5dd9817/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-dd009e1550a21524/input-boundaries",
+      "id": "api-88e0feecc5dd9817/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-dd009e1550a21524/tenant-boundary",
+      "id": "api-88e0feecc5dd9817/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-dd009e1550a21524/dependency-failure",
+      "id": "api-88e0feecc5dd9817/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -227215,16 +227365,165 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-aa601b37c3060fda
+## api-7f29df37a9bc57a8
 
 ```json
 {
-  "id": "api-aa601b37c3060fda",
+  "id": "api-7f29df37a9bc57a8",
+  "method": "GET",
+  "path": "/tiktok-developers-site-verification.txt",
+  "source": {
+    "file": "server/index.ts",
+    "line": 221
+  },
+  "processScope": "typescript-declared:server/index.ts",
+  "confidence": "router-declaration",
+  "mountResolved": true,
+  "origin": "typescript-router-ast",
+  "domain": "typescript-router-ast/tiktok-developers-site-verification.txt",
+  "requiredChecks": [
+    {
+      "id": "api-7f29df37a9bc57a8/response-contract",
+      "template": "response-contract",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-7f29df37a9bc57a8/access-policy",
+      "template": "access-policy",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-7f29df37a9bc57a8/input-boundaries",
+      "template": "input-boundaries",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-7f29df37a9bc57a8/tenant-boundary",
+      "template": "tenant-boundary",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-7f29df37a9bc57a8/dependency-failure",
+      "template": "dependency-failure",
+      "status": "UNVERIFIED"
+    }
+  ],
+  "status": "UNVERIFIED",
+  "addTest": {
+    "suggestedPath": "tests/integration/tiktok-developers-site-verification-txt-acceptance.test.ts",
+    "command": "node scripts/testing/integration-browser.mjs tests/integration/tiktok-developers-site-verification-txt-acceptance.test.ts",
+    "cwd": ".",
+    "instructions": "Implement the named behavioral assertions using disposable fixtures, then map exact passing case identities in the acceptance map; source associations alone never close a check.",
+    "fixtureTemplate": "main-http",
+    "requiredConfigChanges": [
+      "Add tests/integration/tiktok-developers-site-verification-txt-acceptance.test.ts to test.include in vitest.integration.config.ts before selecting it with the isolated wrapper."
+    ]
+  },
+  "testCandidates": [
+    {
+      "path": "scripts/readiness-assembled-acceptance.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "server/services/securityJwtChain.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/closure-integrations-shared.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deploy-mock.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deployment-assets-phase.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/endpoint-topology.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/labelgrid-retirement-boundaries.test.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-container-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-simulation-resume.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/resume-integration-contracts.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/server-startup-order.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/startup-health.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/deployment-pack-reentry.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/dockerignore-scan-sensitive-paths.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/production-simulation-copy.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    }
+  ]
+}
+```
+
+## api-09d5ca96ae5f72c1
+
+```json
+{
+  "id": "api-09d5ca96ae5f72c1",
   "method": "GET",
   "path": null,
   "source": {
     "file": "server/index.ts",
-    "line": 216
+    "line": 228
   },
   "processScope": "typescript-declared:server/index.ts",
   "confidence": "unresolved-path",
@@ -227233,27 +227532,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "typescript-router-ast/<computed>",
   "requiredChecks": [
     {
-      "id": "api-aa601b37c3060fda/response-contract",
+      "id": "api-09d5ca96ae5f72c1/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-aa601b37c3060fda/access-policy",
+      "id": "api-09d5ca96ae5f72c1/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-aa601b37c3060fda/input-boundaries",
+      "id": "api-09d5ca96ae5f72c1/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-aa601b37c3060fda/tenant-boundary",
+      "id": "api-09d5ca96ae5f72c1/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-aa601b37c3060fda/dependency-failure",
+      "id": "api-09d5ca96ae5f72c1/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -227306,6 +227605,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
       "executionStatus": "not_run"
     },
     {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
       "path": "tests/production-container-contract.test.mjs",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
@@ -227347,6 +227651,2402 @@ Every original entry and detail is preserved below, including unmounted/unrouted
     },
     {
       "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    }
+  ]
+}
+```
+
+## api-40203583e2f9371c
+
+```json
+{
+  "id": "api-40203583e2f9371c",
+  "method": "GET",
+  "path": "/tiktok-developers-site-hnfUpA9zyoJspWMdAIdZWXJzIvyo9MBx",
+  "source": {
+    "file": "server/index.ts",
+    "line": 237
+  },
+  "processScope": "typescript-declared:server/index.ts",
+  "confidence": "router-declaration",
+  "mountResolved": true,
+  "origin": "typescript-router-ast",
+  "domain": "typescript-router-ast/tiktok-developers-site-hnfUpA9zyoJspWMdAIdZWXJzIvyo9MBx",
+  "requiredChecks": [
+    {
+      "id": "api-40203583e2f9371c/response-contract",
+      "template": "response-contract",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-40203583e2f9371c/access-policy",
+      "template": "access-policy",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-40203583e2f9371c/input-boundaries",
+      "template": "input-boundaries",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-40203583e2f9371c/tenant-boundary",
+      "template": "tenant-boundary",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-40203583e2f9371c/dependency-failure",
+      "template": "dependency-failure",
+      "status": "UNVERIFIED"
+    }
+  ],
+  "status": "UNVERIFIED",
+  "addTest": {
+    "suggestedPath": "tests/integration/tiktok-developers-site-hnfupa9zyojspwmdaidzwxjzivyo9mbx-acceptance.test.ts",
+    "command": "node scripts/testing/integration-browser.mjs tests/integration/tiktok-developers-site-hnfupa9zyojspwmdaidzwxjzivyo9mbx-acceptance.test.ts",
+    "cwd": ".",
+    "instructions": "Implement the named behavioral assertions using disposable fixtures, then map exact passing case identities in the acceptance map; source associations alone never close a check.",
+    "fixtureTemplate": "main-http",
+    "requiredConfigChanges": [
+      "Add tests/integration/tiktok-developers-site-hnfupa9zyojspwmdaidzwxjzivyo9mbx-acceptance.test.ts to test.include in vitest.integration.config.ts before selecting it with the isolated wrapper."
+    ]
+  },
+  "testCandidates": [
+    {
+      "path": "scripts/readiness-assembled-acceptance.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "server/services/securityJwtChain.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/closure-integrations-shared.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deploy-mock.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deployment-assets-phase.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/endpoint-topology.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/labelgrid-retirement-boundaries.test.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-container-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-simulation-resume.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/resume-integration-contracts.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/server-startup-order.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/startup-health.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/deployment-pack-reentry.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/dockerignore-scan-sensitive-paths.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/production-simulation-copy.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    }
+  ]
+}
+```
+
+## api-93bbb9936434562c
+
+```json
+{
+  "id": "api-93bbb9936434562c",
+  "method": "GET",
+  "path": "/tiktokhnfUpA9zyoJspWMdAIdZWXJzIvyo9MBx.txt",
+  "source": {
+    "file": "server/index.ts",
+    "line": 247
+  },
+  "processScope": "typescript-declared:server/index.ts",
+  "confidence": "router-declaration",
+  "mountResolved": true,
+  "origin": "typescript-router-ast",
+  "domain": "typescript-router-ast/tiktokhnfUpA9zyoJspWMdAIdZWXJzIvyo9MBx.txt",
+  "requiredChecks": [
+    {
+      "id": "api-93bbb9936434562c/response-contract",
+      "template": "response-contract",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-93bbb9936434562c/access-policy",
+      "template": "access-policy",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-93bbb9936434562c/input-boundaries",
+      "template": "input-boundaries",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-93bbb9936434562c/tenant-boundary",
+      "template": "tenant-boundary",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-93bbb9936434562c/dependency-failure",
+      "template": "dependency-failure",
+      "status": "UNVERIFIED"
+    }
+  ],
+  "status": "UNVERIFIED",
+  "addTest": {
+    "suggestedPath": "tests/integration/tiktokhnfupa9zyojspwmdaidzwxjzivyo9mbx-txt-acceptance.test.ts",
+    "command": "node scripts/testing/integration-browser.mjs tests/integration/tiktokhnfupa9zyojspwmdaidzwxjzivyo9mbx-txt-acceptance.test.ts",
+    "cwd": ".",
+    "instructions": "Implement the named behavioral assertions using disposable fixtures, then map exact passing case identities in the acceptance map; source associations alone never close a check.",
+    "fixtureTemplate": "main-http",
+    "requiredConfigChanges": [
+      "Add tests/integration/tiktokhnfupa9zyojspwmdaidzwxjzivyo9mbx-txt-acceptance.test.ts to test.include in vitest.integration.config.ts before selecting it with the isolated wrapper."
+    ]
+  },
+  "testCandidates": [
+    {
+      "path": "scripts/readiness-assembled-acceptance.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "server/services/securityJwtChain.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/closure-integrations-shared.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deploy-mock.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deployment-assets-phase.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/endpoint-topology.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/labelgrid-retirement-boundaries.test.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-container-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-simulation-resume.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/resume-integration-contracts.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/server-startup-order.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/startup-health.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/deployment-pack-reentry.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/dockerignore-scan-sensitive-paths.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/production-simulation-copy.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    }
+  ]
+}
+```
+
+## api-047d8a7c1434d43e
+
+```json
+{
+  "id": "api-047d8a7c1434d43e",
+  "method": "GET",
+  "path": "/tiktokShgx3KxJb3b1mCeV8AHEsINRNKf2pmH5.txt",
+  "source": {
+    "file": "server/index.ts",
+    "line": 254
+  },
+  "processScope": "typescript-declared:server/index.ts",
+  "confidence": "router-declaration",
+  "mountResolved": true,
+  "origin": "typescript-router-ast",
+  "domain": "typescript-router-ast/tiktokShgx3KxJb3b1mCeV8AHEsINRNKf2pmH5.txt",
+  "requiredChecks": [
+    {
+      "id": "api-047d8a7c1434d43e/response-contract",
+      "template": "response-contract",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-047d8a7c1434d43e/access-policy",
+      "template": "access-policy",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-047d8a7c1434d43e/input-boundaries",
+      "template": "input-boundaries",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-047d8a7c1434d43e/tenant-boundary",
+      "template": "tenant-boundary",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-047d8a7c1434d43e/dependency-failure",
+      "template": "dependency-failure",
+      "status": "UNVERIFIED"
+    }
+  ],
+  "status": "UNVERIFIED",
+  "addTest": {
+    "suggestedPath": "tests/integration/tiktokshgx3kxjb3b1mcev8ahesinrnkf2pmh5-txt-acceptance.test.ts",
+    "command": "node scripts/testing/integration-browser.mjs tests/integration/tiktokshgx3kxjb3b1mcev8ahesinrnkf2pmh5-txt-acceptance.test.ts",
+    "cwd": ".",
+    "instructions": "Implement the named behavioral assertions using disposable fixtures, then map exact passing case identities in the acceptance map; source associations alone never close a check.",
+    "fixtureTemplate": "main-http",
+    "requiredConfigChanges": [
+      "Add tests/integration/tiktokshgx3kxjb3b1mcev8ahesinrnkf2pmh5-txt-acceptance.test.ts to test.include in vitest.integration.config.ts before selecting it with the isolated wrapper."
+    ]
+  },
+  "testCandidates": [
+    {
+      "path": "scripts/readiness-assembled-acceptance.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "server/services/securityJwtChain.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/closure-integrations-shared.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deploy-mock.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deployment-assets-phase.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/endpoint-topology.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/labelgrid-retirement-boundaries.test.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-container-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-simulation-resume.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/resume-integration-contracts.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/server-startup-order.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/startup-health.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/deployment-pack-reentry.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/dockerignore-scan-sensitive-paths.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/production-simulation-copy.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    }
+  ]
+}
+```
+
+## api-611fc40f592e68f6
+
+```json
+{
+  "id": "api-611fc40f592e68f6",
+  "method": "GET",
+  "path": "/.well-known/security.txt",
+  "source": {
+    "file": "server/index.ts",
+    "line": 264
+  },
+  "processScope": "typescript-declared:server/index.ts",
+  "confidence": "router-declaration",
+  "mountResolved": true,
+  "origin": "typescript-router-ast",
+  "domain": "typescript-router-ast/.well-known",
+  "requiredChecks": [
+    {
+      "id": "api-611fc40f592e68f6/response-contract",
+      "template": "response-contract",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-611fc40f592e68f6/access-policy",
+      "template": "access-policy",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-611fc40f592e68f6/input-boundaries",
+      "template": "input-boundaries",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-611fc40f592e68f6/tenant-boundary",
+      "template": "tenant-boundary",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-611fc40f592e68f6/dependency-failure",
+      "template": "dependency-failure",
+      "status": "UNVERIFIED"
+    }
+  ],
+  "status": "UNVERIFIED",
+  "addTest": {
+    "suggestedPath": "tests/integration/well-known-acceptance.test.ts",
+    "command": "node scripts/testing/integration-browser.mjs tests/integration/well-known-acceptance.test.ts",
+    "cwd": ".",
+    "instructions": "Implement the named behavioral assertions using disposable fixtures, then map exact passing case identities in the acceptance map; source associations alone never close a check.",
+    "fixtureTemplate": "main-http",
+    "requiredConfigChanges": [
+      "Add tests/integration/well-known-acceptance.test.ts to test.include in vitest.integration.config.ts before selecting it with the isolated wrapper."
+    ]
+  },
+  "testCandidates": [
+    {
+      "path": "scripts/readiness-assembled-acceptance.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "server/services/securityJwtChain.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/closure-integrations-shared.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deploy-mock.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deployment-assets-phase.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/endpoint-topology.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/labelgrid-retirement-boundaries.test.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-container-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-simulation-resume.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/resume-integration-contracts.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/server-startup-order.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/startup-health.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/deployment-pack-reentry.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/dockerignore-scan-sensitive-paths.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/production-simulation-copy.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    }
+  ]
+}
+```
+
+## api-96d68c8513458f88
+
+```json
+{
+  "id": "api-96d68c8513458f88",
+  "method": "GET",
+  "path": "/api/boot-status",
+  "source": {
+    "file": "server/index.ts",
+    "line": 386
+  },
+  "processScope": "typescript-declared:server/index.ts",
+  "confidence": "router-declaration",
+  "mountResolved": true,
+  "origin": "typescript-router-ast",
+  "domain": "typescript-router-ast/boot-status",
+  "requiredChecks": [
+    {
+      "id": "api-96d68c8513458f88/response-contract",
+      "template": "response-contract",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-96d68c8513458f88/access-policy",
+      "template": "access-policy",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-96d68c8513458f88/input-boundaries",
+      "template": "input-boundaries",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-96d68c8513458f88/tenant-boundary",
+      "template": "tenant-boundary",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-96d68c8513458f88/dependency-failure",
+      "template": "dependency-failure",
+      "status": "UNVERIFIED"
+    }
+  ],
+  "status": "UNVERIFIED",
+  "addTest": {
+    "suggestedPath": "tests/integration/boot-status-acceptance.test.ts",
+    "command": "node scripts/testing/integration-browser.mjs tests/integration/boot-status-acceptance.test.ts",
+    "cwd": ".",
+    "instructions": "Implement the named behavioral assertions using disposable fixtures, then map exact passing case identities in the acceptance map; source associations alone never close a check.",
+    "fixtureTemplate": "main-http",
+    "requiredConfigChanges": [
+      "Add tests/integration/boot-status-acceptance.test.ts to test.include in vitest.integration.config.ts before selecting it with the isolated wrapper."
+    ]
+  },
+  "testCandidates": [
+    {
+      "path": "scripts/readiness-assembled-acceptance.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "server/services/securityJwtChain.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/closure-integrations-shared.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deploy-mock.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deployment-assets-phase.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/endpoint-topology.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/labelgrid-retirement-boundaries.test.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-container-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-simulation-resume.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/resume-integration-contracts.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/server-startup-order.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/startup-health.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/deployment-pack-reentry.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/dockerignore-scan-sensitive-paths.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/production-simulation-copy.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    }
+  ]
+}
+```
+
+## api-818f16764ffb7955
+
+```json
+{
+  "id": "api-818f16764ffb7955",
+  "method": "POST",
+  "path": "/api/errors",
+  "source": {
+    "file": "server/index.ts",
+    "line": 397
+  },
+  "processScope": "typescript-declared:server/index.ts",
+  "confidence": "router-declaration",
+  "mountResolved": true,
+  "origin": "typescript-router-ast",
+  "domain": "typescript-router-ast/errors",
+  "requiredChecks": [
+    {
+      "id": "api-818f16764ffb7955/response-contract",
+      "template": "response-contract",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-818f16764ffb7955/access-policy",
+      "template": "access-policy",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-818f16764ffb7955/input-boundaries",
+      "template": "input-boundaries",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-818f16764ffb7955/tenant-boundary",
+      "template": "tenant-boundary",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-818f16764ffb7955/dependency-failure",
+      "template": "dependency-failure",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-818f16764ffb7955/mutation-durability",
+      "template": "mutation-durability",
+      "status": "UNVERIFIED"
+    }
+  ],
+  "status": "UNVERIFIED",
+  "addTest": {
+    "suggestedPath": "tests/integration/errors-acceptance.test.ts",
+    "command": "node scripts/testing/integration-browser.mjs tests/integration/errors-acceptance.test.ts",
+    "cwd": ".",
+    "instructions": "Implement the named behavioral assertions using disposable fixtures, then map exact passing case identities in the acceptance map; source associations alone never close a check.",
+    "fixtureTemplate": "main-http",
+    "requiredConfigChanges": [
+      "Add tests/integration/errors-acceptance.test.ts to test.include in vitest.integration.config.ts before selecting it with the isolated wrapper."
+    ]
+  },
+  "testCandidates": [
+    {
+      "path": "scripts/readiness-assembled-acceptance.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "server/services/securityJwtChain.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/closure-integrations-shared.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deploy-mock.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deployment-assets-phase.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/endpoint-topology.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/labelgrid-retirement-boundaries.test.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-container-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-simulation-resume.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/resume-integration-contracts.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/server-startup-order.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/startup-health.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/deployment-pack-reentry.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/dockerignore-scan-sensitive-paths.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/production-simulation-copy.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/security-middleware.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    }
+  ]
+}
+```
+
+## api-b2c5769c57bc507c
+
+```json
+{
+  "id": "api-b2c5769c57bc507c",
+  "method": "GET",
+  "path": "/api/version",
+  "source": {
+    "file": "server/index.ts",
+    "line": 412
+  },
+  "processScope": "typescript-declared:server/index.ts",
+  "confidence": "router-declaration",
+  "mountResolved": true,
+  "origin": "typescript-router-ast",
+  "domain": "typescript-router-ast/version",
+  "requiredChecks": [
+    {
+      "id": "api-b2c5769c57bc507c/response-contract",
+      "template": "response-contract",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-b2c5769c57bc507c/access-policy",
+      "template": "access-policy",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-b2c5769c57bc507c/input-boundaries",
+      "template": "input-boundaries",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-b2c5769c57bc507c/tenant-boundary",
+      "template": "tenant-boundary",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-b2c5769c57bc507c/dependency-failure",
+      "template": "dependency-failure",
+      "status": "UNVERIFIED"
+    }
+  ],
+  "status": "UNVERIFIED",
+  "addTest": {
+    "suggestedPath": "tests/integration/version-acceptance.test.ts",
+    "command": "node scripts/testing/integration-browser.mjs tests/integration/version-acceptance.test.ts",
+    "cwd": ".",
+    "instructions": "Implement the named behavioral assertions using disposable fixtures, then map exact passing case identities in the acceptance map; source associations alone never close a check.",
+    "fixtureTemplate": "main-http",
+    "requiredConfigChanges": [
+      "Add tests/integration/version-acceptance.test.ts to test.include in vitest.integration.config.ts before selecting it with the isolated wrapper."
+    ]
+  },
+  "testCandidates": [
+    {
+      "path": "scripts/readiness-assembled-acceptance.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "server/services/securityJwtChain.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/closure-integrations-shared.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deploy-mock.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deployment-assets-phase.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/endpoint-topology.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/labelgrid-retirement-boundaries.test.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-container-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-simulation-resume.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/resume-integration-contracts.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/server-startup-order.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/startup-health.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/deployment-pack-reentry.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/dockerignore-scan-sensitive-paths.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/production-simulation-copy.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    }
+  ]
+}
+```
+
+## api-fdd723b7de161f74
+
+```json
+{
+  "id": "api-fdd723b7de161f74",
+  "method": "GET",
+  "path": "/api/auth/me",
+  "source": {
+    "file": "server/index.ts",
+    "line": 418
+  },
+  "processScope": "typescript-declared:server/index.ts",
+  "confidence": "router-declaration",
+  "mountResolved": true,
+  "origin": "typescript-router-ast",
+  "domain": "typescript-router-ast/auth",
+  "requiredChecks": [
+    {
+      "id": "api-fdd723b7de161f74/response-contract",
+      "template": "response-contract",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-fdd723b7de161f74/access-policy",
+      "template": "access-policy",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-fdd723b7de161f74/input-boundaries",
+      "template": "input-boundaries",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-fdd723b7de161f74/tenant-boundary",
+      "template": "tenant-boundary",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-fdd723b7de161f74/dependency-failure",
+      "template": "dependency-failure",
+      "status": "UNVERIFIED"
+    }
+  ],
+  "status": "UNVERIFIED",
+  "addTest": {
+    "suggestedPath": "tests/integration/auth-acceptance.test.ts",
+    "command": "node scripts/testing/integration-browser.mjs tests/integration/auth-acceptance.test.ts",
+    "cwd": ".",
+    "instructions": "Implement the named behavioral assertions using disposable fixtures, then map exact passing case identities in the acceptance map; source associations alone never close a check.",
+    "fixtureTemplate": "main-http",
+    "requiredConfigChanges": [
+      "Add tests/integration/auth-acceptance.test.ts to test.include in vitest.integration.config.ts before selecting it with the isolated wrapper."
+    ]
+  },
+  "testCandidates": [
+    {
+      "path": "scripts/readiness-assembled-acceptance.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "server/services/securityJwtChain.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/closure-integrations-shared.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deploy-mock.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deployment-assets-phase.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/endpoint-topology.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/labelgrid-retirement-boundaries.test.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-container-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-simulation-resume.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/resume-integration-contracts.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/server-startup-order.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/startup-health.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/deployment-pack-reentry.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/dockerignore-scan-sensitive-paths.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/production-simulation-copy.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "scripts/readiness-container-acceptance.mjs",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "scripts/readiness-packed-acceptance.mjs",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "scripts/smoke-test.sh",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/ai-analytics-integration.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/api-guards.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/api-test.sh",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/auth-2fa.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/auth-flows.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/auth-session-transient-browser.test.mjs",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/billing-lifecycle.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/cache-invalidation.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/critical-paths.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/direct-upload.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/feature-catalog-production.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/feature-marketplace-distribution.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/feature-press-pitching-ar.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/feature-revenue-merch.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/feature-storefront-dns.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/file-management.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/load/load-test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/paid-user-e2e.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/payment-processing/provider-only-preferences.test.mjs",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/private-admin-http.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/auth-page-contracts.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/bootstrap-account-authority.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/client-account-boundary.test.mjs",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/dashboard-projects-page-regressions.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/generation-reliability-gate.test.mjs",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/onboarding-completion-refresh.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/private-admin-boundaries.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/request-path.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/selfHealingSecurityEngine.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/session-throttle-protocol.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/simplifiedDashboardContracts.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/url-video-test.sh",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    }
+  ]
+}
+```
+
+## api-af1df1fc4f58abcc
+
+```json
+{
+  "id": "api-af1df1fc4f58abcc",
+  "method": "POST",
+  "path": "/api/dev/trigger-beat",
+  "source": {
+    "file": "server/index.ts",
+    "line": 433
+  },
+  "processScope": "typescript-declared:server/index.ts",
+  "confidence": "router-declaration",
+  "mountResolved": true,
+  "origin": "typescript-router-ast",
+  "domain": "typescript-router-ast/dev",
+  "requiredChecks": [
+    {
+      "id": "api-af1df1fc4f58abcc/response-contract",
+      "template": "response-contract",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-af1df1fc4f58abcc/access-policy",
+      "template": "access-policy",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-af1df1fc4f58abcc/input-boundaries",
+      "template": "input-boundaries",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-af1df1fc4f58abcc/tenant-boundary",
+      "template": "tenant-boundary",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-af1df1fc4f58abcc/dependency-failure",
+      "template": "dependency-failure",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-af1df1fc4f58abcc/mutation-durability",
+      "template": "mutation-durability",
+      "status": "UNVERIFIED"
+    }
+  ],
+  "status": "UNVERIFIED",
+  "addTest": {
+    "suggestedPath": "tests/integration/dev-acceptance.test.ts",
+    "command": "node scripts/testing/integration-browser.mjs tests/integration/dev-acceptance.test.ts",
+    "cwd": ".",
+    "instructions": "Implement the named behavioral assertions using disposable fixtures, then map exact passing case identities in the acceptance map; source associations alone never close a check.",
+    "fixtureTemplate": "main-http",
+    "requiredConfigChanges": [
+      "Add tests/integration/dev-acceptance.test.ts to test.include in vitest.integration.config.ts before selecting it with the isolated wrapper."
+    ]
+  },
+  "testCandidates": [
+    {
+      "path": "scripts/readiness-assembled-acceptance.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "server/services/securityJwtChain.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/closure-integrations-shared.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deploy-mock.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deployment-assets-phase.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/endpoint-topology.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/labelgrid-retirement-boundaries.test.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-container-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-simulation-resume.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/resume-integration-contracts.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/server-startup-order.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/startup-health.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/deployment-pack-reentry.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/dockerignore-scan-sensitive-paths.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/production-simulation-copy.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    }
+  ]
+}
+```
+
+## api-cacdd9fee96e939f
+
+```json
+{
+  "id": "api-cacdd9fee96e939f",
+  "method": "GET",
+  "path": "/api/ready",
+  "source": {
+    "file": "server/index.ts",
+    "line": 472
+  },
+  "processScope": "typescript-declared:server/index.ts",
+  "confidence": "router-declaration",
+  "mountResolved": true,
+  "origin": "typescript-router-ast",
+  "domain": "typescript-router-ast/ready",
+  "requiredChecks": [
+    {
+      "id": "api-cacdd9fee96e939f/response-contract",
+      "template": "response-contract",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-cacdd9fee96e939f/access-policy",
+      "template": "access-policy",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-cacdd9fee96e939f/input-boundaries",
+      "template": "input-boundaries",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-cacdd9fee96e939f/tenant-boundary",
+      "template": "tenant-boundary",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-cacdd9fee96e939f/dependency-failure",
+      "template": "dependency-failure",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-cacdd9fee96e939f/readiness-truth",
+      "template": "readiness-truth",
+      "status": "UNVERIFIED"
+    }
+  ],
+  "status": "UNVERIFIED",
+  "addTest": {
+    "suggestedPath": "tests/integration/ready-acceptance.test.ts",
+    "command": "node scripts/testing/integration-browser.mjs tests/integration/ready-acceptance.test.ts",
+    "cwd": ".",
+    "instructions": "Implement the named behavioral assertions using disposable fixtures, then map exact passing case identities in the acceptance map; source associations alone never close a check.",
+    "fixtureTemplate": "main-http",
+    "requiredConfigChanges": [
+      "Add tests/integration/ready-acceptance.test.ts to test.include in vitest.integration.config.ts before selecting it with the isolated wrapper."
+    ]
+  },
+  "testCandidates": [
+    {
+      "path": "scripts/readiness-assembled-acceptance.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "server/services/securityJwtChain.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/closure-integrations-shared.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deploy-mock.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deployment-assets-phase.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/endpoint-topology.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/labelgrid-retirement-boundaries.test.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-container-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-simulation-resume.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/resume-integration-contracts.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/server-startup-order.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/startup-health.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/deployment-pack-reentry.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/dockerignore-scan-sensitive-paths.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/production-simulation-copy.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "evaluations/maxcore-fused/live-api.mjs",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "evaluations/maxcore-fused/runner.test.mjs",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "external/maxcore/artifacts/ai-training-server/tests/test_generation_capability_version.py",
+      "association": "exact-route-literal-only",
+      "executionStatus": "executed"
+    },
+    {
+      "path": "external/maxcore/artifacts/ai-training-server/tests/test_live_awareness_planner_http.py",
+      "association": "exact-route-literal-only",
+      "executionStatus": "executed"
+    },
+    {
+      "path": "scripts/readiness-container-acceptance.mjs",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "scripts/readiness-packed-acceptance.mjs",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "scripts/smoke-test.sh",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/desktop-runtime-policy.test.mjs",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/health.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/npm-start-isolated-smoke.py",
+      "association": "exact-route-literal-only",
+      "executionStatus": "blocked_or_skipped"
+    },
+    {
+      "path": "tests/port-startup-listener.test.mjs",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-readiness.test.mjs",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/start-linear-flow.test.mjs",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/generation-reliability-gate.test.mjs",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/maxcore-client-thin-transport.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/maxcore-gateway-routes.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/request-log-level.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/selfHealingSecurityEngine.test.ts",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    }
+  ]
+}
+```
+
+## api-1b37dd8c6de08ed0
+
+```json
+{
+  "id": "api-1b37dd8c6de08ed0",
+  "method": "GET",
+  "path": "/api/health/ready",
+  "source": {
+    "file": "server/index.ts",
+    "line": 473
+  },
+  "processScope": "typescript-declared:server/index.ts",
+  "confidence": "router-declaration",
+  "mountResolved": true,
+  "origin": "typescript-router-ast",
+  "domain": "typescript-router-ast/health",
+  "requiredChecks": [
+    {
+      "id": "api-1b37dd8c6de08ed0/response-contract",
+      "template": "response-contract",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-1b37dd8c6de08ed0/access-policy",
+      "template": "access-policy",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-1b37dd8c6de08ed0/input-boundaries",
+      "template": "input-boundaries",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-1b37dd8c6de08ed0/tenant-boundary",
+      "template": "tenant-boundary",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-1b37dd8c6de08ed0/dependency-failure",
+      "template": "dependency-failure",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-1b37dd8c6de08ed0/readiness-truth",
+      "template": "readiness-truth",
+      "status": "UNVERIFIED"
+    }
+  ],
+  "status": "UNVERIFIED",
+  "addTest": {
+    "suggestedPath": "tests/integration/health-acceptance.test.ts",
+    "command": "node scripts/testing/integration-browser.mjs tests/integration/health-acceptance.test.ts",
+    "cwd": ".",
+    "instructions": "Implement the named behavioral assertions using disposable fixtures, then map exact passing case identities in the acceptance map; source associations alone never close a check.",
+    "fixtureTemplate": "main-http",
+    "requiredConfigChanges": [
+      "Add tests/integration/health-acceptance.test.ts to test.include in vitest.integration.config.ts before selecting it with the isolated wrapper."
+    ]
+  },
+  "testCandidates": [
+    {
+      "path": "scripts/readiness-assembled-acceptance.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "server/services/securityJwtChain.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/closure-integrations-shared.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deploy-mock.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deployment-assets-phase.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/endpoint-topology.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/labelgrid-retirement-boundaries.test.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-container-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-simulation-resume.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/resume-integration-contracts.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/server-startup-order.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/startup-health.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/deployment-pack-reentry.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/dockerignore-scan-sensitive-paths.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/production-simulation-copy.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "scripts/smoke-test.sh",
+      "association": "exact-route-literal-only",
+      "executionStatus": "not_run"
+    }
+  ]
+}
+```
+
+## api-6645fdc2cf16539a
+
+```json
+{
+  "id": "api-6645fdc2cf16539a",
+  "method": "POST",
+  "path": "/api/metrics/web-vitals",
+  "source": {
+    "file": "server/index.ts",
+    "line": 475
+  },
+  "processScope": "typescript-declared:server/index.ts",
+  "confidence": "router-declaration",
+  "mountResolved": true,
+  "origin": "typescript-router-ast",
+  "domain": "typescript-router-ast/metrics",
+  "requiredChecks": [
+    {
+      "id": "api-6645fdc2cf16539a/response-contract",
+      "template": "response-contract",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-6645fdc2cf16539a/access-policy",
+      "template": "access-policy",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-6645fdc2cf16539a/input-boundaries",
+      "template": "input-boundaries",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-6645fdc2cf16539a/tenant-boundary",
+      "template": "tenant-boundary",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-6645fdc2cf16539a/dependency-failure",
+      "template": "dependency-failure",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-6645fdc2cf16539a/mutation-durability",
+      "template": "mutation-durability",
+      "status": "UNVERIFIED"
+    }
+  ],
+  "status": "UNVERIFIED",
+  "addTest": {
+    "suggestedPath": "tests/integration/metrics-acceptance.test.ts",
+    "command": "node scripts/testing/integration-browser.mjs tests/integration/metrics-acceptance.test.ts",
+    "cwd": ".",
+    "instructions": "Implement the named behavioral assertions using disposable fixtures, then map exact passing case identities in the acceptance map; source associations alone never close a check.",
+    "fixtureTemplate": "main-http",
+    "requiredConfigChanges": [
+      "Add tests/integration/metrics-acceptance.test.ts to test.include in vitest.integration.config.ts before selecting it with the isolated wrapper."
+    ]
+  },
+  "testCandidates": [
+    {
+      "path": "scripts/readiness-assembled-acceptance.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "server/services/securityJwtChain.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/closure-integrations-shared.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deploy-mock.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deployment-assets-phase.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/endpoint-topology.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/labelgrid-retirement-boundaries.test.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-container-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-simulation-resume.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/resume-integration-contracts.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/server-startup-order.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/startup-health.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/deployment-pack-reentry.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/dockerignore-scan-sensitive-paths.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/production-simulation-copy.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    }
+  ]
+}
+```
+
+## api-e389792f37529e17
+
+```json
+{
+  "id": "api-e389792f37529e17",
+  "method": "POST",
+  "path": "/api/metrics/web-vitals",
+  "source": {
+    "file": "server/index.ts",
+    "line": 1110
+  },
+  "processScope": "typescript-declared:server/index.ts",
+  "confidence": "router-declaration",
+  "mountResolved": true,
+  "origin": "typescript-router-ast",
+  "domain": "typescript-router-ast/metrics",
+  "requiredChecks": [
+    {
+      "id": "api-e389792f37529e17/response-contract",
+      "template": "response-contract",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-e389792f37529e17/access-policy",
+      "template": "access-policy",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-e389792f37529e17/input-boundaries",
+      "template": "input-boundaries",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-e389792f37529e17/tenant-boundary",
+      "template": "tenant-boundary",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-e389792f37529e17/dependency-failure",
+      "template": "dependency-failure",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-e389792f37529e17/mutation-durability",
+      "template": "mutation-durability",
+      "status": "UNVERIFIED"
+    }
+  ],
+  "status": "UNVERIFIED",
+  "addTest": {
+    "suggestedPath": "tests/integration/metrics-acceptance.test.ts",
+    "command": "node scripts/testing/integration-browser.mjs tests/integration/metrics-acceptance.test.ts",
+    "cwd": ".",
+    "instructions": "Implement the named behavioral assertions using disposable fixtures, then map exact passing case identities in the acceptance map; source associations alone never close a check.",
+    "fixtureTemplate": "main-http",
+    "requiredConfigChanges": [
+      "Add tests/integration/metrics-acceptance.test.ts to test.include in vitest.integration.config.ts before selecting it with the isolated wrapper."
+    ]
+  },
+  "testCandidates": [
+    {
+      "path": "scripts/readiness-assembled-acceptance.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "server/services/securityJwtChain.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/closure-integrations-shared.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deploy-mock.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deployment-assets-phase.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/endpoint-topology.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/labelgrid-retirement-boundaries.test.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-container-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-simulation-resume.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/resume-integration-contracts.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/server-startup-order.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/startup-health.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/deployment-pack-reentry.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/dockerignore-scan-sensitive-paths.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/production-simulation-copy.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    }
+  ]
+}
+```
+
+## api-c235073e241d0691
+
+```json
+{
+  "id": "api-c235073e241d0691",
+  "method": "GET",
+  "path": "/s/:label",
+  "source": {
+    "file": "server/index.ts",
+    "line": 1482
+  },
+  "processScope": "typescript-declared:server/index.ts",
+  "confidence": "router-declaration",
+  "mountResolved": true,
+  "origin": "typescript-router-ast",
+  "domain": "typescript-router-ast/s",
+  "requiredChecks": [
+    {
+      "id": "api-c235073e241d0691/response-contract",
+      "template": "response-contract",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-c235073e241d0691/access-policy",
+      "template": "access-policy",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-c235073e241d0691/input-boundaries",
+      "template": "input-boundaries",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-c235073e241d0691/tenant-boundary",
+      "template": "tenant-boundary",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-c235073e241d0691/dependency-failure",
+      "template": "dependency-failure",
+      "status": "UNVERIFIED"
+    }
+  ],
+  "status": "UNVERIFIED",
+  "addTest": {
+    "suggestedPath": "tests/integration/s-acceptance.test.ts",
+    "command": "node scripts/testing/integration-browser.mjs tests/integration/s-acceptance.test.ts",
+    "cwd": ".",
+    "instructions": "Implement the named behavioral assertions using disposable fixtures, then map exact passing case identities in the acceptance map; source associations alone never close a check.",
+    "fixtureTemplate": "main-http",
+    "requiredConfigChanges": [
+      "Add tests/integration/s-acceptance.test.ts to test.include in vitest.integration.config.ts before selecting it with the isolated wrapper."
+    ]
+  },
+  "testCandidates": [
+    {
+      "path": "scripts/readiness-assembled-acceptance.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "server/services/securityJwtChain.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/closure-integrations-shared.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deploy-mock.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/deployment-assets-phase.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/endpoint-topology.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/labelgrid-retirement-boundaries.test.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/npm-build-start-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-container-contract.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/production-simulation-resume.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/resume-integration-contracts.cjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/server-startup-order.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/startup-health.test.mjs",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/deployment-pack-reentry.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/dockerignore-scan-sensitive-paths.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/production-simulation-copy.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/readiness-gauge.test.ts",
+      "association": "static-import-or-literal-source-reference",
+      "executionStatus": "not_run"
+    },
+    {
+      "path": "tests/unit/worker-shutdown-ownership.test.ts",
       "association": "static-import-or-literal-source-reference",
       "executionStatus": "not_run"
     }
@@ -227830,7 +230530,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   },
   "mountSource": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 1543
+    "line": 1546
   },
   "mountConditions": [],
   "mountConditional": false,
@@ -227918,7 +230618,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   },
   "mountSource": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 1543
+    "line": 1546
   },
   "mountConditions": [],
   "mountConditional": false,
@@ -228006,7 +230706,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   },
   "mountSource": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 1543
+    "line": 1546
   },
   "mountConditions": [],
   "mountConditional": false,
@@ -228099,7 +230799,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   },
   "mountSource": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3225
+    "line": 3241
   },
   "mountConditions": [],
   "mountConditional": false,
@@ -228182,12 +230882,12 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   },
   "mountSource": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 1551
+    "line": 1554
   },
   "mountConditions": [
     {
       "file": "external/maxcore/artifacts/ai-training-server/server.py",
-      "line": 1550,
+      "line": 1553,
       "kind": "if",
       "expression": "_director_router is not None"
     },
@@ -228209,7 +230909,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/server.py",
-      "line": 1547,
+      "line": 1550,
       "kind": "try"
     }
   ],
@@ -228287,12 +230987,12 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   },
   "mountSource": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 1551
+    "line": 1554
   },
   "mountConditions": [
     {
       "file": "external/maxcore/artifacts/ai-training-server/server.py",
-      "line": 1550,
+      "line": 1553,
       "kind": "if",
       "expression": "_director_router is not None"
     },
@@ -228314,7 +231014,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/server.py",
-      "line": 1547,
+      "line": 1550,
       "kind": "try"
     }
   ],
@@ -228392,12 +231092,12 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   },
   "mountSource": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 1551
+    "line": 1554
   },
   "mountConditions": [
     {
       "file": "external/maxcore/artifacts/ai-training-server/server.py",
-      "line": 1550,
+      "line": 1553,
       "kind": "if",
       "expression": "_director_router is not None"
     },
@@ -228419,7 +231119,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/server.py",
-      "line": 1547,
+      "line": 1550,
       "kind": "try"
     }
   ],
@@ -228492,12 +231192,12 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   },
   "mountSource": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 1551
+    "line": 1554
   },
   "mountConditions": [
     {
       "file": "external/maxcore/artifacts/ai-training-server/server.py",
-      "line": 1550,
+      "line": 1553,
       "kind": "if",
       "expression": "_director_router is not None"
     },
@@ -228519,7 +231219,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/server.py",
-      "line": 1547,
+      "line": 1550,
       "kind": "try"
     }
   ],
@@ -228592,12 +231292,12 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   },
   "mountSource": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 1551
+    "line": 1554
   },
   "mountConditions": [
     {
       "file": "external/maxcore/artifacts/ai-training-server/server.py",
-      "line": 1550,
+      "line": 1553,
       "kind": "if",
       "expression": "_director_router is not None"
     },
@@ -228619,7 +231319,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/server.py",
-      "line": 1547,
+      "line": 1550,
       "kind": "try"
     }
   ],
@@ -228692,12 +231392,12 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   },
   "mountSource": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 1551
+    "line": 1554
   },
   "mountConditions": [
     {
       "file": "external/maxcore/artifacts/ai-training-server/server.py",
-      "line": 1550,
+      "line": 1553,
       "kind": "if",
       "expression": "_director_router is not None"
     },
@@ -228719,7 +231419,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/server.py",
-      "line": 1547,
+      "line": 1550,
       "kind": "try"
     }
   ],
@@ -228792,7 +231492,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   },
   "mountSource": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 1533
+    "line": 1536
   },
   "mountConditions": [],
   "mountConditional": false,
@@ -228880,7 +231580,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   },
   "mountSource": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 1533
+    "line": 1536
   },
   "mountConditions": [],
   "mountConditional": false,
@@ -228962,7 +231662,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   },
   "mountSource": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 1533
+    "line": 1536
   },
   "mountConditions": [],
   "mountConditional": false,
@@ -229045,7 +231745,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   },
   "mountSource": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 1533
+    "line": 1536
   },
   "mountConditions": [],
   "mountConditional": false,
@@ -229122,7 +231822,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   },
   "mountSource": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 1533
+    "line": 1536
   },
   "mountConditions": [],
   "mountConditional": false,
@@ -229199,7 +231899,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   },
   "mountSource": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3223
+    "line": 3239
   },
   "mountConditions": [],
   "mountConditional": false,
@@ -229277,7 +231977,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   },
   "mountSource": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3223
+    "line": 3239
   },
   "mountConditions": [],
   "mountConditional": false,
@@ -229349,7 +232049,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   },
   "mountSource": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3223
+    "line": 3239
   },
   "mountConditions": [],
   "mountConditional": false,
@@ -229421,7 +232121,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   },
   "mountSource": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3223
+    "line": 3239
   },
   "mountConditions": [],
   "mountConditional": false,
@@ -229493,7 +232193,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   },
   "mountSource": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3223
+    "line": 3239
   },
   "mountConditions": [],
   "mountConditional": false,
@@ -229576,7 +232276,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   },
   "mountSource": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3299
+    "line": 3315
   },
   "mountConditions": [],
   "mountConditional": false,
@@ -229654,7 +232354,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   },
   "mountSource": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3299
+    "line": 3315
   },
   "mountConditions": [],
   "mountConditional": false,
@@ -232683,16 +235383,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-646eebad45b0e6dd
+## api-41c146425f4b670f
 
 ```json
 {
-  "id": "api-646eebad45b0e6dd",
+  "id": "api-41c146425f4b670f",
   "method": "GET",
   "path": "/api/awareness/unified/status",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 2925
+    "line": 2941
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -232701,27 +235401,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/awareness",
   "requiredChecks": [
     {
-      "id": "api-646eebad45b0e6dd/response-contract",
+      "id": "api-41c146425f4b670f/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-646eebad45b0e6dd/access-policy",
+      "id": "api-41c146425f4b670f/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-646eebad45b0e6dd/input-boundaries",
+      "id": "api-41c146425f4b670f/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-646eebad45b0e6dd/tenant-boundary",
+      "id": "api-41c146425f4b670f/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-646eebad45b0e6dd/dependency-failure",
+      "id": "api-41c146425f4b670f/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -232784,16 +235484,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-3b8f5d2db081779a
+## api-a30eff3bcc166135
 
 ```json
 {
-  "id": "api-3b8f5d2db081779a",
+  "id": "api-a30eff3bcc166135",
   "method": "GET",
   "path": "/api/awareness/unified/ready",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3141
+    "line": 3157
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -232802,32 +235502,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/awareness",
   "requiredChecks": [
     {
-      "id": "api-3b8f5d2db081779a/response-contract",
+      "id": "api-a30eff3bcc166135/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3b8f5d2db081779a/access-policy",
+      "id": "api-a30eff3bcc166135/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3b8f5d2db081779a/input-boundaries",
+      "id": "api-a30eff3bcc166135/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3b8f5d2db081779a/tenant-boundary",
+      "id": "api-a30eff3bcc166135/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3b8f5d2db081779a/dependency-failure",
+      "id": "api-a30eff3bcc166135/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3b8f5d2db081779a/readiness-truth",
+      "id": "api-a30eff3bcc166135/readiness-truth",
       "template": "readiness-truth",
       "status": "UNVERIFIED"
     }
@@ -232860,16 +235560,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-7b8eb205a4b86c21
+## api-26ce4f9348cdbfd7
 
 ```json
 {
-  "id": "api-7b8eb205a4b86c21",
+  "id": "api-26ce4f9348cdbfd7",
   "method": "GET",
   "path": "/api/awareness/unified/admin/source-status",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3164
+    "line": 3180
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -232878,27 +235578,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/awareness",
   "requiredChecks": [
     {
-      "id": "api-7b8eb205a4b86c21/response-contract",
+      "id": "api-26ce4f9348cdbfd7/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-7b8eb205a4b86c21/access-policy",
+      "id": "api-26ce4f9348cdbfd7/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-7b8eb205a4b86c21/input-boundaries",
+      "id": "api-26ce4f9348cdbfd7/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-7b8eb205a4b86c21/tenant-boundary",
+      "id": "api-26ce4f9348cdbfd7/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-7b8eb205a4b86c21/dependency-failure",
+      "id": "api-26ce4f9348cdbfd7/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -232926,16 +235626,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-12fef8084c64cdd3
+## api-3629469fc79be13c
 
 ```json
 {
-  "id": "api-12fef8084c64cdd3",
+  "id": "api-3629469fc79be13c",
   "method": "POST",
   "path": "/api/awareness/unified/admin/refresh",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3194
+    "line": 3210
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -232944,32 +235644,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/awareness",
   "requiredChecks": [
     {
-      "id": "api-12fef8084c64cdd3/response-contract",
+      "id": "api-3629469fc79be13c/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-12fef8084c64cdd3/access-policy",
+      "id": "api-3629469fc79be13c/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-12fef8084c64cdd3/input-boundaries",
+      "id": "api-3629469fc79be13c/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-12fef8084c64cdd3/tenant-boundary",
+      "id": "api-3629469fc79be13c/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-12fef8084c64cdd3/dependency-failure",
+      "id": "api-3629469fc79be13c/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-12fef8084c64cdd3/mutation-durability",
+      "id": "api-3629469fc79be13c/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -232997,16 +235697,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-ede2cb746222c933
+## api-b6097f9fcf1fa128
 
 ```json
 {
-  "id": "api-ede2cb746222c933",
+  "id": "api-b6097f9fcf1fa128",
   "method": "GET",
   "path": "/api/training/live/status",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3228
+    "line": 3244
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -233015,27 +235715,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/training",
   "requiredChecks": [
     {
-      "id": "api-ede2cb746222c933/response-contract",
+      "id": "api-b6097f9fcf1fa128/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ede2cb746222c933/access-policy",
+      "id": "api-b6097f9fcf1fa128/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ede2cb746222c933/input-boundaries",
+      "id": "api-b6097f9fcf1fa128/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ede2cb746222c933/tenant-boundary",
+      "id": "api-b6097f9fcf1fa128/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ede2cb746222c933/dependency-failure",
+      "id": "api-b6097f9fcf1fa128/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -233063,16 +235763,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-b2df558b539cea44
+## api-c1c3450f8943e98b
 
 ```json
 {
-  "id": "api-b2df558b539cea44",
+  "id": "api-c1c3450f8943e98b",
   "method": "POST",
   "path": "/api/training/fast/start",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3255
+    "line": 3271
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -233081,32 +235781,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/training",
   "requiredChecks": [
     {
-      "id": "api-b2df558b539cea44/response-contract",
+      "id": "api-c1c3450f8943e98b/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b2df558b539cea44/access-policy",
+      "id": "api-c1c3450f8943e98b/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b2df558b539cea44/input-boundaries",
+      "id": "api-c1c3450f8943e98b/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b2df558b539cea44/tenant-boundary",
+      "id": "api-c1c3450f8943e98b/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b2df558b539cea44/dependency-failure",
+      "id": "api-c1c3450f8943e98b/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b2df558b539cea44/mutation-durability",
+      "id": "api-c1c3450f8943e98b/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -233134,16 +235834,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-9cbb6fa0473bf2a6
+## api-c216681529d5c741
 
 ```json
 {
-  "id": "api-9cbb6fa0473bf2a6",
+  "id": "api-c216681529d5c741",
   "method": "POST",
   "path": "/api/training/fast/stop",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3270
+    "line": 3286
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -233152,32 +235852,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/training",
   "requiredChecks": [
     {
-      "id": "api-9cbb6fa0473bf2a6/response-contract",
+      "id": "api-c216681529d5c741/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9cbb6fa0473bf2a6/access-policy",
+      "id": "api-c216681529d5c741/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9cbb6fa0473bf2a6/input-boundaries",
+      "id": "api-c216681529d5c741/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9cbb6fa0473bf2a6/tenant-boundary",
+      "id": "api-c216681529d5c741/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9cbb6fa0473bf2a6/dependency-failure",
+      "id": "api-c216681529d5c741/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9cbb6fa0473bf2a6/mutation-durability",
+      "id": "api-c216681529d5c741/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -233205,16 +235905,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-dc0ea4f697ff7033
+## api-c7112c7b02d97a68
 
 ```json
 {
-  "id": "api-dc0ea4f697ff7033",
+  "id": "api-c7112c7b02d97a68",
   "method": "GET",
   "path": "/api/training/fast/status",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3280
+    "line": 3296
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -233223,27 +235923,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/training",
   "requiredChecks": [
     {
-      "id": "api-dc0ea4f697ff7033/response-contract",
+      "id": "api-c7112c7b02d97a68/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-dc0ea4f697ff7033/access-policy",
+      "id": "api-c7112c7b02d97a68/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-dc0ea4f697ff7033/input-boundaries",
+      "id": "api-c7112c7b02d97a68/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-dc0ea4f697ff7033/tenant-boundary",
+      "id": "api-c7112c7b02d97a68/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-dc0ea4f697ff7033/dependency-failure",
+      "id": "api-c7112c7b02d97a68/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -233271,16 +235971,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-12c38096f1d1570d
+## api-2a8f8a962dc180ee
 
 ```json
 {
-  "id": "api-12c38096f1d1570d",
+  "id": "api-2a8f8a962dc180ee",
   "method": "POST",
   "path": "/api/awareness/unified/context",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3302
+    "line": 3318
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -233289,32 +235989,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/awareness",
   "requiredChecks": [
     {
-      "id": "api-12c38096f1d1570d/response-contract",
+      "id": "api-2a8f8a962dc180ee/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-12c38096f1d1570d/access-policy",
+      "id": "api-2a8f8a962dc180ee/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-12c38096f1d1570d/input-boundaries",
+      "id": "api-2a8f8a962dc180ee/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-12c38096f1d1570d/tenant-boundary",
+      "id": "api-2a8f8a962dc180ee/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-12c38096f1d1570d/dependency-failure",
+      "id": "api-2a8f8a962dc180ee/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-12c38096f1d1570d/mutation-durability",
+      "id": "api-2a8f8a962dc180ee/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -233377,16 +236077,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-71945c9485b855cb
+## api-84bea3a8a6cfb221
 
 ```json
 {
-  "id": "api-71945c9485b855cb",
+  "id": "api-84bea3a8a6cfb221",
   "method": "POST",
   "path": "/api/awareness/unified/admin/connected-social",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3332
+    "line": 3348
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -233395,32 +236095,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/awareness",
   "requiredChecks": [
     {
-      "id": "api-71945c9485b855cb/response-contract",
+      "id": "api-84bea3a8a6cfb221/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-71945c9485b855cb/access-policy",
+      "id": "api-84bea3a8a6cfb221/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-71945c9485b855cb/input-boundaries",
+      "id": "api-84bea3a8a6cfb221/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-71945c9485b855cb/tenant-boundary",
+      "id": "api-84bea3a8a6cfb221/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-71945c9485b855cb/dependency-failure",
+      "id": "api-84bea3a8a6cfb221/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-71945c9485b855cb/mutation-durability",
+      "id": "api-84bea3a8a6cfb221/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -233458,16 +236158,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-a505a8947c6b071d
+## api-b2f78fdc66a1c1b3
 
 ```json
 {
-  "id": "api-a505a8947c6b071d",
+  "id": "api-b2f78fdc66a1c1b3",
   "method": "POST",
   "path": "/api/awareness/unified/profile-discover",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3359
+    "line": 3375
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -233476,32 +236176,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/awareness",
   "requiredChecks": [
     {
-      "id": "api-a505a8947c6b071d/response-contract",
+      "id": "api-b2f78fdc66a1c1b3/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a505a8947c6b071d/access-policy",
+      "id": "api-b2f78fdc66a1c1b3/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a505a8947c6b071d/input-boundaries",
+      "id": "api-b2f78fdc66a1c1b3/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a505a8947c6b071d/tenant-boundary",
+      "id": "api-b2f78fdc66a1c1b3/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a505a8947c6b071d/dependency-failure",
+      "id": "api-b2f78fdc66a1c1b3/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a505a8947c6b071d/mutation-durability",
+      "id": "api-b2f78fdc66a1c1b3/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -233534,16 +236234,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-4790306d11ac409b
+## api-827aab6974bffe9d
 
 ```json
 {
-  "id": "api-4790306d11ac409b",
+  "id": "api-827aab6974bffe9d",
   "method": "GET",
   "path": "/ready",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3403
+    "line": 3419
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -233552,32 +236252,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/ready",
   "requiredChecks": [
     {
-      "id": "api-4790306d11ac409b/response-contract",
+      "id": "api-827aab6974bffe9d/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-4790306d11ac409b/access-policy",
+      "id": "api-827aab6974bffe9d/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-4790306d11ac409b/input-boundaries",
+      "id": "api-827aab6974bffe9d/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-4790306d11ac409b/tenant-boundary",
+      "id": "api-827aab6974bffe9d/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-4790306d11ac409b/dependency-failure",
+      "id": "api-827aab6974bffe9d/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-4790306d11ac409b/readiness-truth",
+      "id": "api-827aab6974bffe9d/readiness-truth",
       "template": "readiness-truth",
       "status": "UNVERIFIED"
     }
@@ -233670,16 +236370,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-fdbc043f67b90863
+## api-3b82c41f260f7746
 
 ```json
 {
-  "id": "api-fdbc043f67b90863",
+  "id": "api-3b82c41f260f7746",
   "method": "GET",
   "path": "/api/ready",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3404
+    "line": 3420
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -233688,32 +236388,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/ready",
   "requiredChecks": [
     {
-      "id": "api-fdbc043f67b90863/response-contract",
+      "id": "api-3b82c41f260f7746/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fdbc043f67b90863/access-policy",
+      "id": "api-3b82c41f260f7746/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fdbc043f67b90863/input-boundaries",
+      "id": "api-3b82c41f260f7746/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fdbc043f67b90863/tenant-boundary",
+      "id": "api-3b82c41f260f7746/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fdbc043f67b90863/dependency-failure",
+      "id": "api-3b82c41f260f7746/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fdbc043f67b90863/readiness-truth",
+      "id": "api-3b82c41f260f7746/readiness-truth",
       "template": "readiness-truth",
       "status": "UNVERIFIED"
     }
@@ -233826,16 +236526,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-4faf0200f11dc6df
+## api-3f7bc9202b9970cb
 
 ```json
 {
-  "id": "api-4faf0200f11dc6df",
+  "id": "api-3f7bc9202b9970cb",
   "method": "GET",
   "path": "/health",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3427
+    "line": 3443
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -233844,32 +236544,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/health",
   "requiredChecks": [
     {
-      "id": "api-4faf0200f11dc6df/response-contract",
+      "id": "api-3f7bc9202b9970cb/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-4faf0200f11dc6df/access-policy",
+      "id": "api-3f7bc9202b9970cb/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-4faf0200f11dc6df/input-boundaries",
+      "id": "api-3f7bc9202b9970cb/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-4faf0200f11dc6df/tenant-boundary",
+      "id": "api-3f7bc9202b9970cb/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-4faf0200f11dc6df/dependency-failure",
+      "id": "api-3f7bc9202b9970cb/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-4faf0200f11dc6df/readiness-truth",
+      "id": "api-3f7bc9202b9970cb/readiness-truth",
       "template": "readiness-truth",
       "status": "UNVERIFIED"
     }
@@ -234002,16 +236702,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-791f8bba2d2838f5
+## api-49abf33ec372229b
 
 ```json
 {
-  "id": "api-791f8bba2d2838f5",
+  "id": "api-49abf33ec372229b",
   "method": "GET",
   "path": "/api-keys",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3489
+    "line": 3505
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -234020,27 +236720,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/api-keys",
   "requiredChecks": [
     {
-      "id": "api-791f8bba2d2838f5/response-contract",
+      "id": "api-49abf33ec372229b/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-791f8bba2d2838f5/access-policy",
+      "id": "api-49abf33ec372229b/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-791f8bba2d2838f5/input-boundaries",
+      "id": "api-49abf33ec372229b/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-791f8bba2d2838f5/tenant-boundary",
+      "id": "api-49abf33ec372229b/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-791f8bba2d2838f5/dependency-failure",
+      "id": "api-49abf33ec372229b/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -234068,16 +236768,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-ee179dba9ffa2faf
+## api-6a149c8ce6847769
 
 ```json
 {
-  "id": "api-ee179dba9ffa2faf",
+  "id": "api-6a149c8ce6847769",
   "method": "POST",
   "path": "/api-keys",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3516
+    "line": 3532
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -234086,32 +236786,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/api-keys",
   "requiredChecks": [
     {
-      "id": "api-ee179dba9ffa2faf/response-contract",
+      "id": "api-6a149c8ce6847769/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ee179dba9ffa2faf/access-policy",
+      "id": "api-6a149c8ce6847769/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ee179dba9ffa2faf/input-boundaries",
+      "id": "api-6a149c8ce6847769/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ee179dba9ffa2faf/tenant-boundary",
+      "id": "api-6a149c8ce6847769/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ee179dba9ffa2faf/dependency-failure",
+      "id": "api-6a149c8ce6847769/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ee179dba9ffa2faf/mutation-durability",
+      "id": "api-6a149c8ce6847769/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -234139,16 +236839,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-7b154d37064b3311
+## api-8bdda521efead3f9
 
 ```json
 {
-  "id": "api-7b154d37064b3311",
+  "id": "api-8bdda521efead3f9",
   "method": "DELETE",
   "path": "/api-keys/{key_id}",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3551
+    "line": 3567
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -234157,37 +236857,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/api-keys",
   "requiredChecks": [
     {
-      "id": "api-7b154d37064b3311/response-contract",
+      "id": "api-8bdda521efead3f9/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-7b154d37064b3311/access-policy",
+      "id": "api-8bdda521efead3f9/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-7b154d37064b3311/input-boundaries",
+      "id": "api-8bdda521efead3f9/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-7b154d37064b3311/tenant-boundary",
+      "id": "api-8bdda521efead3f9/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-7b154d37064b3311/dependency-failure",
+      "id": "api-8bdda521efead3f9/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-7b154d37064b3311/mutation-durability",
+      "id": "api-8bdda521efead3f9/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-7b154d37064b3311/deletion-durability",
+      "id": "api-8bdda521efead3f9/deletion-durability",
       "template": "deletion-durability",
       "status": "UNVERIFIED"
     }
@@ -234204,16 +236904,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-adbd5e4d6e2d218a
+## api-a62f64d5dd35171f
 
 ```json
 {
-  "id": "api-adbd5e4d6e2d218a",
+  "id": "api-a62f64d5dd35171f",
   "method": "POST",
   "path": "/api-keys/{key_id}/rotate",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3568
+    "line": 3584
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -234222,32 +236922,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/api-keys",
   "requiredChecks": [
     {
-      "id": "api-adbd5e4d6e2d218a/response-contract",
+      "id": "api-a62f64d5dd35171f/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-adbd5e4d6e2d218a/access-policy",
+      "id": "api-a62f64d5dd35171f/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-adbd5e4d6e2d218a/input-boundaries",
+      "id": "api-a62f64d5dd35171f/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-adbd5e4d6e2d218a/tenant-boundary",
+      "id": "api-a62f64d5dd35171f/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-adbd5e4d6e2d218a/dependency-failure",
+      "id": "api-a62f64d5dd35171f/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-adbd5e4d6e2d218a/mutation-durability",
+      "id": "api-a62f64d5dd35171f/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -234264,16 +236964,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-b65eb98938846976
+## api-c8a70bd883410531
 
 ```json
 {
-  "id": "api-b65eb98938846976",
+  "id": "api-c8a70bd883410531",
   "method": "GET",
   "path": "/model/status",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3602
+    "line": 3618
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -234282,27 +236982,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/model",
   "requiredChecks": [
     {
-      "id": "api-b65eb98938846976/response-contract",
+      "id": "api-c8a70bd883410531/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b65eb98938846976/access-policy",
+      "id": "api-c8a70bd883410531/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b65eb98938846976/input-boundaries",
+      "id": "api-c8a70bd883410531/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b65eb98938846976/tenant-boundary",
+      "id": "api-c8a70bd883410531/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b65eb98938846976/dependency-failure",
+      "id": "api-c8a70bd883410531/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -234340,16 +237040,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-ed5328219837baab
+## api-f6f3215c0de7d14a
 
 ```json
 {
-  "id": "api-ed5328219837baab",
+  "id": "api-f6f3215c0de7d14a",
   "method": "GET",
   "path": "/gpu/status",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3630
+    "line": 3646
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -234358,27 +237058,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/gpu",
   "requiredChecks": [
     {
-      "id": "api-ed5328219837baab/response-contract",
+      "id": "api-f6f3215c0de7d14a/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ed5328219837baab/access-policy",
+      "id": "api-f6f3215c0de7d14a/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ed5328219837baab/input-boundaries",
+      "id": "api-f6f3215c0de7d14a/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ed5328219837baab/tenant-boundary",
+      "id": "api-f6f3215c0de7d14a/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ed5328219837baab/dependency-failure",
+      "id": "api-f6f3215c0de7d14a/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -234406,16 +237106,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-c56c2775bbeedd09
+## api-0361ad76153ba062
 
 ```json
 {
-  "id": "api-c56c2775bbeedd09",
+  "id": "api-0361ad76153ba062",
   "method": "GET",
   "path": "/gpu/hyper/status",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3661
+    "line": 3677
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -234424,27 +237124,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/gpu",
   "requiredChecks": [
     {
-      "id": "api-c56c2775bbeedd09/response-contract",
+      "id": "api-0361ad76153ba062/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c56c2775bbeedd09/access-policy",
+      "id": "api-0361ad76153ba062/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c56c2775bbeedd09/input-boundaries",
+      "id": "api-0361ad76153ba062/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c56c2775bbeedd09/tenant-boundary",
+      "id": "api-0361ad76153ba062/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c56c2775bbeedd09/dependency-failure",
+      "id": "api-0361ad76153ba062/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -234482,16 +237182,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-2ab1f88df42c3ff2
+## api-fa61e80520fcb745
 
 ```json
 {
-  "id": "api-2ab1f88df42c3ff2",
+  "id": "api-fa61e80520fcb745",
   "method": "GET",
   "path": "/gpu/silicon/status",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3707
+    "line": 3723
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -234500,27 +237200,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/gpu",
   "requiredChecks": [
     {
-      "id": "api-2ab1f88df42c3ff2/response-contract",
+      "id": "api-fa61e80520fcb745/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2ab1f88df42c3ff2/access-policy",
+      "id": "api-fa61e80520fcb745/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2ab1f88df42c3ff2/input-boundaries",
+      "id": "api-fa61e80520fcb745/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2ab1f88df42c3ff2/tenant-boundary",
+      "id": "api-fa61e80520fcb745/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2ab1f88df42c3ff2/dependency-failure",
+      "id": "api-fa61e80520fcb745/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -234537,16 +237237,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-a7e38924a92d9f58
+## api-19295cabeb8ada22
 
 ```json
 {
-  "id": "api-a7e38924a92d9f58",
+  "id": "api-19295cabeb8ada22",
   "method": "GET",
   "path": "/gpu/capabilities",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3736
+    "line": 3752
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -234555,27 +237255,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/gpu",
   "requiredChecks": [
     {
-      "id": "api-a7e38924a92d9f58/response-contract",
+      "id": "api-19295cabeb8ada22/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a7e38924a92d9f58/access-policy",
+      "id": "api-19295cabeb8ada22/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a7e38924a92d9f58/input-boundaries",
+      "id": "api-19295cabeb8ada22/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a7e38924a92d9f58/tenant-boundary",
+      "id": "api-19295cabeb8ada22/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a7e38924a92d9f58/dependency-failure",
+      "id": "api-19295cabeb8ada22/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -234598,16 +237298,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-63aace921647a3c9
+## api-224fb2071a3d3617
 
 ```json
 {
-  "id": "api-63aace921647a3c9",
+  "id": "api-224fb2071a3d3617",
   "method": "GET",
   "path": "/training/status",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3803
+    "line": 3819
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -234616,27 +237316,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/training",
   "requiredChecks": [
     {
-      "id": "api-63aace921647a3c9/response-contract",
+      "id": "api-224fb2071a3d3617/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-63aace921647a3c9/access-policy",
+      "id": "api-224fb2071a3d3617/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-63aace921647a3c9/input-boundaries",
+      "id": "api-224fb2071a3d3617/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-63aace921647a3c9/tenant-boundary",
+      "id": "api-224fb2071a3d3617/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-63aace921647a3c9/dependency-failure",
+      "id": "api-224fb2071a3d3617/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -234664,16 +237364,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-672c42f481fc2ac2
+## api-0b3c60d9a586644f
 
 ```json
 {
-  "id": "api-672c42f481fc2ac2",
+  "id": "api-0b3c60d9a586644f",
   "method": "POST",
   "path": "/training/start",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3819
+    "line": 3835
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -234682,32 +237382,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/training",
   "requiredChecks": [
     {
-      "id": "api-672c42f481fc2ac2/response-contract",
+      "id": "api-0b3c60d9a586644f/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-672c42f481fc2ac2/access-policy",
+      "id": "api-0b3c60d9a586644f/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-672c42f481fc2ac2/input-boundaries",
+      "id": "api-0b3c60d9a586644f/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-672c42f481fc2ac2/tenant-boundary",
+      "id": "api-0b3c60d9a586644f/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-672c42f481fc2ac2/dependency-failure",
+      "id": "api-0b3c60d9a586644f/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-672c42f481fc2ac2/mutation-durability",
+      "id": "api-0b3c60d9a586644f/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -234730,16 +237430,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-e6eab86a2e2f8595
+## api-36d11aad8c761ec6
 
 ```json
 {
-  "id": "api-e6eab86a2e2f8595",
+  "id": "api-36d11aad8c761ec6",
   "method": "POST",
   "path": "/admin/train-bpe-scaleup",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 3951
+    "line": 3967
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -234748,32 +237448,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/admin",
   "requiredChecks": [
     {
-      "id": "api-e6eab86a2e2f8595/response-contract",
+      "id": "api-36d11aad8c761ec6/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e6eab86a2e2f8595/access-policy",
+      "id": "api-36d11aad8c761ec6/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e6eab86a2e2f8595/input-boundaries",
+      "id": "api-36d11aad8c761ec6/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e6eab86a2e2f8595/tenant-boundary",
+      "id": "api-36d11aad8c761ec6/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e6eab86a2e2f8595/dependency-failure",
+      "id": "api-36d11aad8c761ec6/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e6eab86a2e2f8595/mutation-durability",
+      "id": "api-36d11aad8c761ec6/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -234796,16 +237496,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-61dcfb9449950fc9
+## api-40332545b9c20597
 
 ```json
 {
-  "id": "api-61dcfb9449950fc9",
+  "id": "api-40332545b9c20597",
   "method": "POST",
   "path": "/admin/train-hyper-scaleup",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4147
+    "line": 4163
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -234814,32 +237514,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/admin",
   "requiredChecks": [
     {
-      "id": "api-61dcfb9449950fc9/response-contract",
+      "id": "api-40332545b9c20597/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-61dcfb9449950fc9/access-policy",
+      "id": "api-40332545b9c20597/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-61dcfb9449950fc9/input-boundaries",
+      "id": "api-40332545b9c20597/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-61dcfb9449950fc9/tenant-boundary",
+      "id": "api-40332545b9c20597/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-61dcfb9449950fc9/dependency-failure",
+      "id": "api-40332545b9c20597/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-61dcfb9449950fc9/mutation-durability",
+      "id": "api-40332545b9c20597/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -234862,16 +237562,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-8dc11026d6b88eaa
+## api-58cf682e5237ca74
 
 ```json
 {
-  "id": "api-8dc11026d6b88eaa",
+  "id": "api-58cf682e5237ca74",
   "method": "POST",
   "path": "/api/maxcore/pocket-multiply",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4176
+    "line": 4192
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -234880,32 +237580,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/maxcore",
   "requiredChecks": [
     {
-      "id": "api-8dc11026d6b88eaa/response-contract",
+      "id": "api-58cf682e5237ca74/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-8dc11026d6b88eaa/access-policy",
+      "id": "api-58cf682e5237ca74/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-8dc11026d6b88eaa/input-boundaries",
+      "id": "api-58cf682e5237ca74/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-8dc11026d6b88eaa/tenant-boundary",
+      "id": "api-58cf682e5237ca74/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-8dc11026d6b88eaa/dependency-failure",
+      "id": "api-58cf682e5237ca74/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-8dc11026d6b88eaa/mutation-durability",
+      "id": "api-58cf682e5237ca74/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -234938,16 +237638,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-3784e68cac8aacfc
+## api-8e4f3510553efe40
 
 ```json
 {
-  "id": "api-3784e68cac8aacfc",
+  "id": "api-8e4f3510553efe40",
   "method": "GET",
   "path": "/api/gpu/gen-cache/stats",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4217
+    "line": 4233
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -234956,27 +237656,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/gpu",
   "requiredChecks": [
     {
-      "id": "api-3784e68cac8aacfc/response-contract",
+      "id": "api-8e4f3510553efe40/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3784e68cac8aacfc/access-policy",
+      "id": "api-8e4f3510553efe40/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3784e68cac8aacfc/input-boundaries",
+      "id": "api-8e4f3510553efe40/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3784e68cac8aacfc/tenant-boundary",
+      "id": "api-8e4f3510553efe40/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3784e68cac8aacfc/dependency-failure",
+      "id": "api-8e4f3510553efe40/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -234993,16 +237693,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-1203067b966b08e3
+## api-43e94de5f464c64b
 
 ```json
 {
-  "id": "api-1203067b966b08e3",
+  "id": "api-43e94de5f464c64b",
   "method": "GET",
   "path": "/api/gpu/replica-pool/stats",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4228
+    "line": 4244
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -235011,27 +237711,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/gpu",
   "requiredChecks": [
     {
-      "id": "api-1203067b966b08e3/response-contract",
+      "id": "api-43e94de5f464c64b/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1203067b966b08e3/access-policy",
+      "id": "api-43e94de5f464c64b/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1203067b966b08e3/input-boundaries",
+      "id": "api-43e94de5f464c64b/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1203067b966b08e3/tenant-boundary",
+      "id": "api-43e94de5f464c64b/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1203067b966b08e3/dependency-failure",
+      "id": "api-43e94de5f464c64b/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -235048,16 +237748,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-519991c5c514ef38
+## api-fb08f540986cd285
 
 ```json
 {
-  "id": "api-519991c5c514ef38",
+  "id": "api-fb08f540986cd285",
   "method": "POST",
   "path": "/api/gpu/replica-pool/grow",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4238
+    "line": 4254
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -235066,32 +237766,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/gpu",
   "requiredChecks": [
     {
-      "id": "api-519991c5c514ef38/response-contract",
+      "id": "api-fb08f540986cd285/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-519991c5c514ef38/access-policy",
+      "id": "api-fb08f540986cd285/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-519991c5c514ef38/input-boundaries",
+      "id": "api-fb08f540986cd285/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-519991c5c514ef38/tenant-boundary",
+      "id": "api-fb08f540986cd285/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-519991c5c514ef38/dependency-failure",
+      "id": "api-fb08f540986cd285/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-519991c5c514ef38/mutation-durability",
+      "id": "api-fb08f540986cd285/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -235108,16 +237808,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-ef1b11995c2d91d9
+## api-6ca7e80d62cb134b
 
 ```json
 {
-  "id": "api-ef1b11995c2d91d9",
+  "id": "api-6ca7e80d62cb134b",
   "method": "GET",
   "path": "/api/gpu/prefix-kv/stats",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4247
+    "line": 4263
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -235126,27 +237826,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/gpu",
   "requiredChecks": [
     {
-      "id": "api-ef1b11995c2d91d9/response-contract",
+      "id": "api-6ca7e80d62cb134b/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ef1b11995c2d91d9/access-policy",
+      "id": "api-6ca7e80d62cb134b/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ef1b11995c2d91d9/input-boundaries",
+      "id": "api-6ca7e80d62cb134b/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ef1b11995c2d91d9/tenant-boundary",
+      "id": "api-6ca7e80d62cb134b/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ef1b11995c2d91d9/dependency-failure",
+      "id": "api-6ca7e80d62cb134b/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -235163,16 +237863,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-d4a68cfc9106f582
+## api-f0a8c822c40ef7ec
 
 ```json
 {
-  "id": "api-d4a68cfc9106f582",
+  "id": "api-f0a8c822c40ef7ec",
   "method": "GET",
   "path": "/api/gpu/digest-cache/stats",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4258
+    "line": 4274
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -235181,27 +237881,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/gpu",
   "requiredChecks": [
     {
-      "id": "api-d4a68cfc9106f582/response-contract",
+      "id": "api-f0a8c822c40ef7ec/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d4a68cfc9106f582/access-policy",
+      "id": "api-f0a8c822c40ef7ec/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d4a68cfc9106f582/input-boundaries",
+      "id": "api-f0a8c822c40ef7ec/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d4a68cfc9106f582/tenant-boundary",
+      "id": "api-f0a8c822c40ef7ec/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d4a68cfc9106f582/dependency-failure",
+      "id": "api-f0a8c822c40ef7ec/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -235218,16 +237918,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-72d8dd1d83d0395d
+## api-4a32ce70708ceba6
 
 ```json
 {
-  "id": "api-72d8dd1d83d0395d",
+  "id": "api-4a32ce70708ceba6",
   "method": "GET",
   "path": "/api/maxcore/pocket-accelerator/stats",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4269
+    "line": 4285
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -235236,27 +237936,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/maxcore",
   "requiredChecks": [
     {
-      "id": "api-72d8dd1d83d0395d/response-contract",
+      "id": "api-4a32ce70708ceba6/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-72d8dd1d83d0395d/access-policy",
+      "id": "api-4a32ce70708ceba6/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-72d8dd1d83d0395d/input-boundaries",
+      "id": "api-4a32ce70708ceba6/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-72d8dd1d83d0395d/tenant-boundary",
+      "id": "api-4a32ce70708ceba6/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-72d8dd1d83d0395d/dependency-failure",
+      "id": "api-4a32ce70708ceba6/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -235284,16 +237984,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-09f2a41f7581cf6b
+## api-4920693d4f7f0eb7
 
 ```json
 {
-  "id": "api-09f2a41f7581cf6b",
+  "id": "api-4920693d4f7f0eb7",
   "method": "POST",
   "path": "/api/awareness/quality/harvest",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4280
+    "line": 4296
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -235302,32 +238002,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/awareness",
   "requiredChecks": [
     {
-      "id": "api-09f2a41f7581cf6b/response-contract",
+      "id": "api-4920693d4f7f0eb7/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-09f2a41f7581cf6b/access-policy",
+      "id": "api-4920693d4f7f0eb7/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-09f2a41f7581cf6b/input-boundaries",
+      "id": "api-4920693d4f7f0eb7/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-09f2a41f7581cf6b/tenant-boundary",
+      "id": "api-4920693d4f7f0eb7/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-09f2a41f7581cf6b/dependency-failure",
+      "id": "api-4920693d4f7f0eb7/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-09f2a41f7581cf6b/mutation-durability",
+      "id": "api-4920693d4f7f0eb7/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -235350,16 +238050,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-6b1a260a997ff6e4
+## api-e390bde679a83e06
 
 ```json
 {
-  "id": "api-6b1a260a997ff6e4",
+  "id": "api-e390bde679a83e06",
   "method": "GET",
   "path": "/api/awareness/quality/status",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4294
+    "line": 4310
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -235368,27 +238068,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/awareness",
   "requiredChecks": [
     {
-      "id": "api-6b1a260a997ff6e4/response-contract",
+      "id": "api-e390bde679a83e06/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-6b1a260a997ff6e4/access-policy",
+      "id": "api-e390bde679a83e06/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-6b1a260a997ff6e4/input-boundaries",
+      "id": "api-e390bde679a83e06/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-6b1a260a997ff6e4/tenant-boundary",
+      "id": "api-e390bde679a83e06/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-6b1a260a997ff6e4/dependency-failure",
+      "id": "api-e390bde679a83e06/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -235416,16 +238116,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-6814bd1e12e27772
+## api-0b5ca905266f75c7
 
 ```json
 {
-  "id": "api-6814bd1e12e27772",
+  "id": "api-0b5ca905266f75c7",
   "method": "GET",
   "path": "/training/logs",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4481
+    "line": 4497
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -235434,27 +238134,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/training",
   "requiredChecks": [
     {
-      "id": "api-6814bd1e12e27772/response-contract",
+      "id": "api-0b5ca905266f75c7/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-6814bd1e12e27772/access-policy",
+      "id": "api-0b5ca905266f75c7/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-6814bd1e12e27772/input-boundaries",
+      "id": "api-0b5ca905266f75c7/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-6814bd1e12e27772/tenant-boundary",
+      "id": "api-0b5ca905266f75c7/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-6814bd1e12e27772/dependency-failure",
+      "id": "api-0b5ca905266f75c7/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -235477,16 +238177,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-1e7890bdf5bbe943
+## api-0e6a3ce593d682eb
 
 ```json
 {
-  "id": "api-1e7890bdf5bbe943",
+  "id": "api-0e6a3ce593d682eb",
   "method": "POST",
   "path": "/training/stop",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4509
+    "line": 4525
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -235495,32 +238195,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/training",
   "requiredChecks": [
     {
-      "id": "api-1e7890bdf5bbe943/response-contract",
+      "id": "api-0e6a3ce593d682eb/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1e7890bdf5bbe943/access-policy",
+      "id": "api-0e6a3ce593d682eb/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1e7890bdf5bbe943/input-boundaries",
+      "id": "api-0e6a3ce593d682eb/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1e7890bdf5bbe943/tenant-boundary",
+      "id": "api-0e6a3ce593d682eb/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1e7890bdf5bbe943/dependency-failure",
+      "id": "api-0e6a3ce593d682eb/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1e7890bdf5bbe943/mutation-durability",
+      "id": "api-0e6a3ce593d682eb/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -235537,16 +238237,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-0c3149c0a9ba61d1
+## api-7762a4a72f90fc75
 
 ```json
 {
-  "id": "api-0c3149c0a9ba61d1",
+  "id": "api-7762a4a72f90fc75",
   "method": "GET",
   "path": "/training/datasets",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4575
+    "line": 4591
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -235555,27 +238255,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/training",
   "requiredChecks": [
     {
-      "id": "api-0c3149c0a9ba61d1/response-contract",
+      "id": "api-7762a4a72f90fc75/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-0c3149c0a9ba61d1/access-policy",
+      "id": "api-7762a4a72f90fc75/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-0c3149c0a9ba61d1/input-boundaries",
+      "id": "api-7762a4a72f90fc75/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-0c3149c0a9ba61d1/tenant-boundary",
+      "id": "api-7762a4a72f90fc75/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-0c3149c0a9ba61d1/dependency-failure",
+      "id": "api-7762a4a72f90fc75/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -235598,16 +238298,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-e2f44ab9268c48e0
+## api-fb6695482cb0dec6
 
 ```json
 {
-  "id": "api-e2f44ab9268c48e0",
+  "id": "api-fb6695482cb0dec6",
   "method": "POST",
   "path": "/training/schedule",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4601
+    "line": 4617
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -235616,32 +238316,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/training",
   "requiredChecks": [
     {
-      "id": "api-e2f44ab9268c48e0/response-contract",
+      "id": "api-fb6695482cb0dec6/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e2f44ab9268c48e0/access-policy",
+      "id": "api-fb6695482cb0dec6/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e2f44ab9268c48e0/input-boundaries",
+      "id": "api-fb6695482cb0dec6/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e2f44ab9268c48e0/tenant-boundary",
+      "id": "api-fb6695482cb0dec6/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e2f44ab9268c48e0/dependency-failure",
+      "id": "api-fb6695482cb0dec6/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e2f44ab9268c48e0/mutation-durability",
+      "id": "api-fb6695482cb0dec6/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -235658,16 +238358,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-89c825febcca0fc6
+## api-2edcdd5c57aabe1c
 
 ```json
 {
-  "id": "api-89c825febcca0fc6",
+  "id": "api-2edcdd5c57aabe1c",
   "method": "GET",
   "path": "/training/continuous/status",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4751
+    "line": 4767
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -235676,27 +238376,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/training",
   "requiredChecks": [
     {
-      "id": "api-89c825febcca0fc6/response-contract",
+      "id": "api-2edcdd5c57aabe1c/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-89c825febcca0fc6/access-policy",
+      "id": "api-2edcdd5c57aabe1c/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-89c825febcca0fc6/input-boundaries",
+      "id": "api-2edcdd5c57aabe1c/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-89c825febcca0fc6/tenant-boundary",
+      "id": "api-2edcdd5c57aabe1c/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-89c825febcca0fc6/dependency-failure",
+      "id": "api-2edcdd5c57aabe1c/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -235719,16 +238419,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-1cb1bb0a08c94462
+## api-b0a6ae76f9b69679
 
 ```json
 {
-  "id": "api-1cb1bb0a08c94462",
+  "id": "api-b0a6ae76f9b69679",
   "method": "POST",
   "path": "/training/continuous/start",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4760
+    "line": 4776
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -235737,32 +238437,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/training",
   "requiredChecks": [
     {
-      "id": "api-1cb1bb0a08c94462/response-contract",
+      "id": "api-b0a6ae76f9b69679/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1cb1bb0a08c94462/access-policy",
+      "id": "api-b0a6ae76f9b69679/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1cb1bb0a08c94462/input-boundaries",
+      "id": "api-b0a6ae76f9b69679/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1cb1bb0a08c94462/tenant-boundary",
+      "id": "api-b0a6ae76f9b69679/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1cb1bb0a08c94462/dependency-failure",
+      "id": "api-b0a6ae76f9b69679/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1cb1bb0a08c94462/mutation-durability",
+      "id": "api-b0a6ae76f9b69679/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -235779,16 +238479,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-9550ccd0021cac1b
+## api-a268e1094a41ed45
 
 ```json
 {
-  "id": "api-9550ccd0021cac1b",
+  "id": "api-a268e1094a41ed45",
   "method": "POST",
   "path": "/training/continuous/stop",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4778
+    "line": 4794
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -235797,32 +238497,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/training",
   "requiredChecks": [
     {
-      "id": "api-9550ccd0021cac1b/response-contract",
+      "id": "api-a268e1094a41ed45/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9550ccd0021cac1b/access-policy",
+      "id": "api-a268e1094a41ed45/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9550ccd0021cac1b/input-boundaries",
+      "id": "api-a268e1094a41ed45/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9550ccd0021cac1b/tenant-boundary",
+      "id": "api-a268e1094a41ed45/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9550ccd0021cac1b/dependency-failure",
+      "id": "api-a268e1094a41ed45/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9550ccd0021cac1b/mutation-durability",
+      "id": "api-a268e1094a41ed45/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -235839,16 +238539,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-31cb04c4a0978a72
+## api-5117b9c861d2ea27
 
 ```json
 {
-  "id": "api-31cb04c4a0978a72",
+  "id": "api-5117b9c861d2ea27",
   "method": "GET",
   "path": "/training/continuous/history",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4790
+    "line": 4806
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -235857,27 +238557,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/training",
   "requiredChecks": [
     {
-      "id": "api-31cb04c4a0978a72/response-contract",
+      "id": "api-5117b9c861d2ea27/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-31cb04c4a0978a72/access-policy",
+      "id": "api-5117b9c861d2ea27/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-31cb04c4a0978a72/input-boundaries",
+      "id": "api-5117b9c861d2ea27/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-31cb04c4a0978a72/tenant-boundary",
+      "id": "api-5117b9c861d2ea27/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-31cb04c4a0978a72/dependency-failure",
+      "id": "api-5117b9c861d2ea27/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -235900,16 +238600,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-5ea3214507c3b049
+## api-349201a38a975361
 
 ```json
 {
-  "id": "api-5ea3214507c3b049",
+  "id": "api-349201a38a975361",
   "method": "GET",
   "path": "/training/puller/status",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4798
+    "line": 4814
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -235918,27 +238618,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/training",
   "requiredChecks": [
     {
-      "id": "api-5ea3214507c3b049/response-contract",
+      "id": "api-349201a38a975361/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-5ea3214507c3b049/access-policy",
+      "id": "api-349201a38a975361/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-5ea3214507c3b049/input-boundaries",
+      "id": "api-349201a38a975361/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-5ea3214507c3b049/tenant-boundary",
+      "id": "api-349201a38a975361/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-5ea3214507c3b049/dependency-failure",
+      "id": "api-349201a38a975361/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -235961,16 +238661,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-fd47fbd60d4ce9be
+## api-6505e24c6dbed621
 
 ```json
 {
-  "id": "api-fd47fbd60d4ce9be",
+  "id": "api-6505e24c6dbed621",
   "method": "GET",
   "path": "/training/puller/sources",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4811
+    "line": 4827
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -235979,27 +238679,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/training",
   "requiredChecks": [
     {
-      "id": "api-fd47fbd60d4ce9be/response-contract",
+      "id": "api-6505e24c6dbed621/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fd47fbd60d4ce9be/access-policy",
+      "id": "api-6505e24c6dbed621/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fd47fbd60d4ce9be/input-boundaries",
+      "id": "api-6505e24c6dbed621/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fd47fbd60d4ce9be/tenant-boundary",
+      "id": "api-6505e24c6dbed621/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fd47fbd60d4ce9be/dependency-failure",
+      "id": "api-6505e24c6dbed621/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -236022,16 +238722,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-92ad3b761c3cd454
+## api-d08a8071d3948bd6
 
 ```json
 {
-  "id": "api-92ad3b761c3cd454",
+  "id": "api-d08a8071d3948bd6",
   "method": "POST",
   "path": "/training/puller/pull",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4824
+    "line": 4840
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -236040,32 +238740,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/training",
   "requiredChecks": [
     {
-      "id": "api-92ad3b761c3cd454/response-contract",
+      "id": "api-d08a8071d3948bd6/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-92ad3b761c3cd454/access-policy",
+      "id": "api-d08a8071d3948bd6/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-92ad3b761c3cd454/input-boundaries",
+      "id": "api-d08a8071d3948bd6/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-92ad3b761c3cd454/tenant-boundary",
+      "id": "api-d08a8071d3948bd6/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-92ad3b761c3cd454/dependency-failure",
+      "id": "api-d08a8071d3948bd6/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-92ad3b761c3cd454/mutation-durability",
+      "id": "api-d08a8071d3948bd6/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -236088,16 +238788,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-49e447295aa2b4d0
+## api-10039b395da671b3
 
 ```json
 {
-  "id": "api-49e447295aa2b4d0",
+  "id": "api-10039b395da671b3",
   "method": "POST",
   "path": "/training/puller/start",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4834
+    "line": 4850
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -236106,32 +238806,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/training",
   "requiredChecks": [
     {
-      "id": "api-49e447295aa2b4d0/response-contract",
+      "id": "api-10039b395da671b3/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-49e447295aa2b4d0/access-policy",
+      "id": "api-10039b395da671b3/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-49e447295aa2b4d0/input-boundaries",
+      "id": "api-10039b395da671b3/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-49e447295aa2b4d0/tenant-boundary",
+      "id": "api-10039b395da671b3/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-49e447295aa2b4d0/dependency-failure",
+      "id": "api-10039b395da671b3/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-49e447295aa2b4d0/mutation-durability",
+      "id": "api-10039b395da671b3/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -236148,16 +238848,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-4e76aa8c8302391d
+## api-e78da8b54dc0ed9b
 
 ```json
 {
-  "id": "api-4e76aa8c8302391d",
+  "id": "api-e78da8b54dc0ed9b",
   "method": "POST",
   "path": "/training/puller/stop",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4843
+    "line": 4859
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -236166,32 +238866,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/training",
   "requiredChecks": [
     {
-      "id": "api-4e76aa8c8302391d/response-contract",
+      "id": "api-e78da8b54dc0ed9b/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-4e76aa8c8302391d/access-policy",
+      "id": "api-e78da8b54dc0ed9b/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-4e76aa8c8302391d/input-boundaries",
+      "id": "api-e78da8b54dc0ed9b/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-4e76aa8c8302391d/tenant-boundary",
+      "id": "api-e78da8b54dc0ed9b/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-4e76aa8c8302391d/dependency-failure",
+      "id": "api-e78da8b54dc0ed9b/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-4e76aa8c8302391d/mutation-durability",
+      "id": "api-e78da8b54dc0ed9b/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -236208,16 +238908,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-1e9589dbab7db934
+## api-5d6b98735cff4dcd
 
 ```json
 {
-  "id": "api-1e9589dbab7db934",
+  "id": "api-5d6b98735cff4dcd",
   "method": "GET",
   "path": "/watchdog/status",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4855
+    "line": 4871
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -236226,27 +238926,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/watchdog",
   "requiredChecks": [
     {
-      "id": "api-1e9589dbab7db934/response-contract",
+      "id": "api-5d6b98735cff4dcd/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1e9589dbab7db934/access-policy",
+      "id": "api-5d6b98735cff4dcd/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1e9589dbab7db934/input-boundaries",
+      "id": "api-5d6b98735cff4dcd/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1e9589dbab7db934/tenant-boundary",
+      "id": "api-5d6b98735cff4dcd/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1e9589dbab7db934/dependency-failure",
+      "id": "api-5d6b98735cff4dcd/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -236269,16 +238969,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-c11058f2001d1363
+## api-b33380e2eeddfd8a
 
 ```json
 {
-  "id": "api-c11058f2001d1363",
+  "id": "api-b33380e2eeddfd8a",
   "method": "GET",
   "path": "/watchdog/log",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4864
+    "line": 4880
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -236287,27 +238987,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/watchdog",
   "requiredChecks": [
     {
-      "id": "api-c11058f2001d1363/response-contract",
+      "id": "api-b33380e2eeddfd8a/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c11058f2001d1363/access-policy",
+      "id": "api-b33380e2eeddfd8a/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c11058f2001d1363/input-boundaries",
+      "id": "api-b33380e2eeddfd8a/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c11058f2001d1363/tenant-boundary",
+      "id": "api-b33380e2eeddfd8a/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c11058f2001d1363/dependency-failure",
+      "id": "api-b33380e2eeddfd8a/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -236330,16 +239030,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-0f2142b102f83781
+## api-5bd8d37443e47a8f
 
 ```json
 {
-  "id": "api-0f2142b102f83781",
+  "id": "api-5bd8d37443e47a8f",
   "method": "POST",
   "path": "/watchdog/reset",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4874
+    "line": 4890
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -236348,32 +239048,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/watchdog",
   "requiredChecks": [
     {
-      "id": "api-0f2142b102f83781/response-contract",
+      "id": "api-5bd8d37443e47a8f/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-0f2142b102f83781/access-policy",
+      "id": "api-5bd8d37443e47a8f/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-0f2142b102f83781/input-boundaries",
+      "id": "api-5bd8d37443e47a8f/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-0f2142b102f83781/tenant-boundary",
+      "id": "api-5bd8d37443e47a8f/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-0f2142b102f83781/dependency-failure",
+      "id": "api-5bd8d37443e47a8f/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-0f2142b102f83781/mutation-durability",
+      "id": "api-5bd8d37443e47a8f/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -236396,16 +239096,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-fb33d5bd4a8f9e29
+## api-9560fbd4ad287a82
 
 ```json
 {
-  "id": "api-fb33d5bd4a8f9e29",
+  "id": "api-9560fbd4ad287a82",
   "method": "GET",
   "path": "/coverage/status",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4886
+    "line": 4902
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -236414,27 +239114,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/coverage",
   "requiredChecks": [
     {
-      "id": "api-fb33d5bd4a8f9e29/response-contract",
+      "id": "api-9560fbd4ad287a82/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fb33d5bd4a8f9e29/access-policy",
+      "id": "api-9560fbd4ad287a82/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fb33d5bd4a8f9e29/input-boundaries",
+      "id": "api-9560fbd4ad287a82/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fb33d5bd4a8f9e29/tenant-boundary",
+      "id": "api-9560fbd4ad287a82/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fb33d5bd4a8f9e29/dependency-failure",
+      "id": "api-9560fbd4ad287a82/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -236457,16 +239157,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-7d90074b6b738bfb
+## api-18523cb1611d7f15
 
 ```json
 {
-  "id": "api-7d90074b6b738bfb",
+  "id": "api-18523cb1611d7f15",
   "method": "GET",
   "path": "/coverage/log",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4895
+    "line": 4911
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -236475,27 +239175,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/coverage",
   "requiredChecks": [
     {
-      "id": "api-7d90074b6b738bfb/response-contract",
+      "id": "api-18523cb1611d7f15/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-7d90074b6b738bfb/access-policy",
+      "id": "api-18523cb1611d7f15/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-7d90074b6b738bfb/input-boundaries",
+      "id": "api-18523cb1611d7f15/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-7d90074b6b738bfb/tenant-boundary",
+      "id": "api-18523cb1611d7f15/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-7d90074b6b738bfb/dependency-failure",
+      "id": "api-18523cb1611d7f15/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -236518,16 +239218,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-15c7929fb98990d5
+## api-a7d49ba5c4ad47dc
 
 ```json
 {
-  "id": "api-15c7929fb98990d5",
+  "id": "api-a7d49ba5c4ad47dc",
   "method": "GET",
   "path": "/coverage/report",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4905
+    "line": 4921
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -236536,27 +239236,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/coverage",
   "requiredChecks": [
     {
-      "id": "api-15c7929fb98990d5/response-contract",
+      "id": "api-a7d49ba5c4ad47dc/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-15c7929fb98990d5/access-policy",
+      "id": "api-a7d49ba5c4ad47dc/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-15c7929fb98990d5/input-boundaries",
+      "id": "api-a7d49ba5c4ad47dc/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-15c7929fb98990d5/tenant-boundary",
+      "id": "api-a7d49ba5c4ad47dc/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-15c7929fb98990d5/dependency-failure",
+      "id": "api-a7d49ba5c4ad47dc/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -236579,16 +239279,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-a0d0a2cda4fb4c7a
+## api-1e576b63f95d3dfb
 
 ```json
 {
-  "id": "api-a0d0a2cda4fb4c7a",
+  "id": "api-1e576b63f95d3dfb",
   "method": "GET",
   "path": "/coverage/ingestor",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4927
+    "line": 4943
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -236597,27 +239297,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/coverage",
   "requiredChecks": [
     {
-      "id": "api-a0d0a2cda4fb4c7a/response-contract",
+      "id": "api-1e576b63f95d3dfb/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a0d0a2cda4fb4c7a/access-policy",
+      "id": "api-1e576b63f95d3dfb/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a0d0a2cda4fb4c7a/input-boundaries",
+      "id": "api-1e576b63f95d3dfb/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a0d0a2cda4fb4c7a/tenant-boundary",
+      "id": "api-1e576b63f95d3dfb/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a0d0a2cda4fb4c7a/dependency-failure",
+      "id": "api-1e576b63f95d3dfb/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -236640,16 +239340,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-102dd580aba4adec
+## api-564069470546b2c9
 
 ```json
 {
-  "id": "api-102dd580aba4adec",
+  "id": "api-564069470546b2c9",
   "method": "POST",
   "path": "/coverage/reset",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 4937
+    "line": 4953
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -236658,32 +239358,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/coverage",
   "requiredChecks": [
     {
-      "id": "api-102dd580aba4adec/response-contract",
+      "id": "api-564069470546b2c9/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-102dd580aba4adec/access-policy",
+      "id": "api-564069470546b2c9/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-102dd580aba4adec/input-boundaries",
+      "id": "api-564069470546b2c9/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-102dd580aba4adec/tenant-boundary",
+      "id": "api-564069470546b2c9/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-102dd580aba4adec/dependency-failure",
+      "id": "api-564069470546b2c9/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-102dd580aba4adec/mutation-durability",
+      "id": "api-564069470546b2c9/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -236706,16 +239406,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-a951d837b1031000
+## api-387870ce9bd00230
 
 ```json
 {
-  "id": "api-a951d837b1031000",
+  "id": "api-387870ce9bd00230",
   "method": "GET",
   "path": "/api/url-parser/content",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 5103
+    "line": 5119
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -236724,27 +239424,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/url-parser",
   "requiredChecks": [
     {
-      "id": "api-a951d837b1031000/response-contract",
+      "id": "api-387870ce9bd00230/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a951d837b1031000/access-policy",
+      "id": "api-387870ce9bd00230/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a951d837b1031000/input-boundaries",
+      "id": "api-387870ce9bd00230/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a951d837b1031000/tenant-boundary",
+      "id": "api-387870ce9bd00230/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a951d837b1031000/dependency-failure",
+      "id": "api-387870ce9bd00230/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -236761,16 +239461,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-9f54a70d4b6fbbc3
+## api-528c3897a3bb10e8
 
 ```json
 {
-  "id": "api-9f54a70d4b6fbbc3",
+  "id": "api-528c3897a3bb10e8",
   "method": "GET",
   "path": "/api/url-parser/inspect",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 5132
+    "line": 5148
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -236779,27 +239479,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/url-parser",
   "requiredChecks": [
     {
-      "id": "api-9f54a70d4b6fbbc3/response-contract",
+      "id": "api-528c3897a3bb10e8/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9f54a70d4b6fbbc3/access-policy",
+      "id": "api-528c3897a3bb10e8/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9f54a70d4b6fbbc3/input-boundaries",
+      "id": "api-528c3897a3bb10e8/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9f54a70d4b6fbbc3/tenant-boundary",
+      "id": "api-528c3897a3bb10e8/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9f54a70d4b6fbbc3/dependency-failure",
+      "id": "api-528c3897a3bb10e8/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -236816,16 +239516,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-c097a4eecf241961
+## api-34bd6e60549d18d9
 
 ```json
 {
-  "id": "api-c097a4eecf241961",
+  "id": "api-34bd6e60549d18d9",
   "method": "GET",
   "path": "/api/generation/capabilities",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 5466
+    "line": 5482
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -236834,32 +239534,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/generation",
   "requiredChecks": [
     {
-      "id": "api-c097a4eecf241961/response-contract",
+      "id": "api-34bd6e60549d18d9/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c097a4eecf241961/access-policy",
+      "id": "api-34bd6e60549d18d9/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c097a4eecf241961/input-boundaries",
+      "id": "api-34bd6e60549d18d9/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c097a4eecf241961/tenant-boundary",
+      "id": "api-34bd6e60549d18d9/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c097a4eecf241961/dependency-failure",
+      "id": "api-34bd6e60549d18d9/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c097a4eecf241961/artifact-integrity",
+      "id": "api-34bd6e60549d18d9/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -236902,16 +239602,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-399695f7ade8cdf1
+## api-4df61d8ec0291b12
 
 ```json
 {
-  "id": "api-399695f7ade8cdf1",
+  "id": "api-4df61d8ec0291b12",
   "method": "POST",
   "path": "/content/generate",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 5497
+    "line": 5513
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -236920,37 +239620,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/content",
   "requiredChecks": [
     {
-      "id": "api-399695f7ade8cdf1/response-contract",
+      "id": "api-4df61d8ec0291b12/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-399695f7ade8cdf1/access-policy",
+      "id": "api-4df61d8ec0291b12/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-399695f7ade8cdf1/input-boundaries",
+      "id": "api-4df61d8ec0291b12/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-399695f7ade8cdf1/tenant-boundary",
+      "id": "api-4df61d8ec0291b12/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-399695f7ade8cdf1/dependency-failure",
+      "id": "api-4df61d8ec0291b12/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-399695f7ade8cdf1/mutation-durability",
+      "id": "api-4df61d8ec0291b12/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-399695f7ade8cdf1/artifact-integrity",
+      "id": "api-4df61d8ec0291b12/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -237003,16 +239703,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-cb64884329bc3daf
+## api-6d5f7149f7eb783b
 
 ```json
 {
-  "id": "api-cb64884329bc3daf",
+  "id": "api-6d5f7149f7eb783b",
   "method": "GET",
   "path": "/boostsheets",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 5599
+    "line": 5615
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -237021,27 +239721,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/boostsheets",
   "requiredChecks": [
     {
-      "id": "api-cb64884329bc3daf/response-contract",
+      "id": "api-6d5f7149f7eb783b/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-cb64884329bc3daf/access-policy",
+      "id": "api-6d5f7149f7eb783b/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-cb64884329bc3daf/input-boundaries",
+      "id": "api-6d5f7149f7eb783b/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-cb64884329bc3daf/tenant-boundary",
+      "id": "api-6d5f7149f7eb783b/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-cb64884329bc3daf/dependency-failure",
+      "id": "api-6d5f7149f7eb783b/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -237064,16 +239764,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-92c64d52fabf3d24
+## api-2509dbf340184118
 
 ```json
 {
-  "id": "api-92c64d52fabf3d24",
+  "id": "api-2509dbf340184118",
   "method": "GET",
   "path": "/dashboard/stats",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 5608
+    "line": 5624
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -237082,27 +239782,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/dashboard",
   "requiredChecks": [
     {
-      "id": "api-92c64d52fabf3d24/response-contract",
+      "id": "api-2509dbf340184118/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-92c64d52fabf3d24/access-policy",
+      "id": "api-2509dbf340184118/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-92c64d52fabf3d24/input-boundaries",
+      "id": "api-2509dbf340184118/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-92c64d52fabf3d24/tenant-boundary",
+      "id": "api-2509dbf340184118/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-92c64d52fabf3d24/dependency-failure",
+      "id": "api-2509dbf340184118/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -237125,16 +239825,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-25d5fde95dda3e23
+## api-d421ba1b1b91e58c
 
 ```json
 {
-  "id": "api-25d5fde95dda3e23",
+  "id": "api-d421ba1b1b91e58c",
   "method": "GET",
   "path": "/storage/status",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 5678
+    "line": 5694
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -237143,27 +239843,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/storage",
   "requiredChecks": [
     {
-      "id": "api-25d5fde95dda3e23/response-contract",
+      "id": "api-d421ba1b1b91e58c/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-25d5fde95dda3e23/access-policy",
+      "id": "api-d421ba1b1b91e58c/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-25d5fde95dda3e23/input-boundaries",
+      "id": "api-d421ba1b1b91e58c/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-25d5fde95dda3e23/tenant-boundary",
+      "id": "api-d421ba1b1b91e58c/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-25d5fde95dda3e23/dependency-failure",
+      "id": "api-d421ba1b1b91e58c/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -237186,16 +239886,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-21ae07362ec024d4
+## api-2cbb6aafa0294757
 
 ```json
 {
-  "id": "api-21ae07362ec024d4",
+  "id": "api-2cbb6aafa0294757",
   "method": "POST",
   "path": "/storage/feedback",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 5700
+    "line": 5716
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -237204,32 +239904,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/storage",
   "requiredChecks": [
     {
-      "id": "api-21ae07362ec024d4/response-contract",
+      "id": "api-2cbb6aafa0294757/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-21ae07362ec024d4/access-policy",
+      "id": "api-2cbb6aafa0294757/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-21ae07362ec024d4/input-boundaries",
+      "id": "api-2cbb6aafa0294757/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-21ae07362ec024d4/tenant-boundary",
+      "id": "api-2cbb6aafa0294757/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-21ae07362ec024d4/dependency-failure",
+      "id": "api-2cbb6aafa0294757/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-21ae07362ec024d4/mutation-durability",
+      "id": "api-2cbb6aafa0294757/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -237252,16 +239952,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-a794dd6f24aabd07
+## api-9383b659339fd435
 
 ```json
 {
-  "id": "api-a794dd6f24aabd07",
+  "id": "api-9383b659339fd435",
   "method": "GET",
   "path": "/storage/curriculum/{user_id}",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 5713
+    "line": 5729
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -237270,27 +239970,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/storage",
   "requiredChecks": [
     {
-      "id": "api-a794dd6f24aabd07/response-contract",
+      "id": "api-9383b659339fd435/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a794dd6f24aabd07/access-policy",
+      "id": "api-9383b659339fd435/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a794dd6f24aabd07/input-boundaries",
+      "id": "api-9383b659339fd435/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a794dd6f24aabd07/tenant-boundary",
+      "id": "api-9383b659339fd435/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a794dd6f24aabd07/dependency-failure",
+      "id": "api-9383b659339fd435/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -237307,128 +240007,13 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-ced1e2e000d942a7
+## api-5ef2aff806ab32b9
 
 ```json
 {
-  "id": "api-ced1e2e000d942a7",
+  "id": "api-5ef2aff806ab32b9",
   "method": "GET",
   "path": "/storage/artist/{profile_id}",
-  "source": {
-    "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 5752
-  },
-  "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
-  "confidence": "declared-only; mount prefix unverified",
-  "mountResolved": true,
-  "origin": "python-decorator-ast",
-  "domain": "python-decorator-ast/storage",
-  "requiredChecks": [
-    {
-      "id": "api-ced1e2e000d942a7/response-contract",
-      "template": "response-contract",
-      "status": "UNVERIFIED"
-    },
-    {
-      "id": "api-ced1e2e000d942a7/access-policy",
-      "template": "access-policy",
-      "status": "UNVERIFIED"
-    },
-    {
-      "id": "api-ced1e2e000d942a7/input-boundaries",
-      "template": "input-boundaries",
-      "status": "UNVERIFIED"
-    },
-    {
-      "id": "api-ced1e2e000d942a7/tenant-boundary",
-      "template": "tenant-boundary",
-      "status": "UNVERIFIED"
-    },
-    {
-      "id": "api-ced1e2e000d942a7/dependency-failure",
-      "template": "dependency-failure",
-      "status": "UNVERIFIED"
-    }
-  ],
-  "status": "UNVERIFIED",
-  "addTest": {
-    "suggestedPath": "external/maxcore/artifacts/ai-training-server/tests/test_storage_acceptance.py",
-    "command": "python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_storage_acceptance.py",
-    "cwd": ".",
-    "instructions": "Implement the named behavioral assertions using disposable fixtures, then map exact passing case identities in the acceptance map; source associations alone never close a check.",
-    "fixtureTemplate": "python-loopback-router"
-  },
-  "testCandidates": []
-}
-```
-
-## api-841a23d9b48ff4b0
-
-```json
-{
-  "id": "api-841a23d9b48ff4b0",
-  "method": "POST",
-  "path": "/storage/artist/{profile_id}",
-  "source": {
-    "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 5759
-  },
-  "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
-  "confidence": "declared-only; mount prefix unverified",
-  "mountResolved": true,
-  "origin": "python-decorator-ast",
-  "domain": "python-decorator-ast/storage",
-  "requiredChecks": [
-    {
-      "id": "api-841a23d9b48ff4b0/response-contract",
-      "template": "response-contract",
-      "status": "UNVERIFIED"
-    },
-    {
-      "id": "api-841a23d9b48ff4b0/access-policy",
-      "template": "access-policy",
-      "status": "UNVERIFIED"
-    },
-    {
-      "id": "api-841a23d9b48ff4b0/input-boundaries",
-      "template": "input-boundaries",
-      "status": "UNVERIFIED"
-    },
-    {
-      "id": "api-841a23d9b48ff4b0/tenant-boundary",
-      "template": "tenant-boundary",
-      "status": "UNVERIFIED"
-    },
-    {
-      "id": "api-841a23d9b48ff4b0/dependency-failure",
-      "template": "dependency-failure",
-      "status": "UNVERIFIED"
-    },
-    {
-      "id": "api-841a23d9b48ff4b0/mutation-durability",
-      "template": "mutation-durability",
-      "status": "UNVERIFIED"
-    }
-  ],
-  "status": "UNVERIFIED",
-  "addTest": {
-    "suggestedPath": "external/maxcore/artifacts/ai-training-server/tests/test_storage_acceptance.py",
-    "command": "python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_storage_acceptance.py",
-    "cwd": ".",
-    "instructions": "Implement the named behavioral assertions using disposable fixtures, then map exact passing case identities in the acceptance map; source associations alone never close a check.",
-    "fixtureTemplate": "python-loopback-router"
-  },
-  "testCandidates": []
-}
-```
-
-## api-ff8f62ce92b1a549
-
-```json
-{
-  "id": "api-ff8f62ce92b1a549",
-  "method": "POST",
-  "path": "/storage/artist/{profile_id}/releases",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
     "line": 5768
@@ -237440,32 +240025,87 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/storage",
   "requiredChecks": [
     {
-      "id": "api-ff8f62ce92b1a549/response-contract",
+      "id": "api-5ef2aff806ab32b9/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ff8f62ce92b1a549/access-policy",
+      "id": "api-5ef2aff806ab32b9/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ff8f62ce92b1a549/input-boundaries",
+      "id": "api-5ef2aff806ab32b9/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ff8f62ce92b1a549/tenant-boundary",
+      "id": "api-5ef2aff806ab32b9/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ff8f62ce92b1a549/dependency-failure",
+      "id": "api-5ef2aff806ab32b9/dependency-failure",
+      "template": "dependency-failure",
+      "status": "UNVERIFIED"
+    }
+  ],
+  "status": "UNVERIFIED",
+  "addTest": {
+    "suggestedPath": "external/maxcore/artifacts/ai-training-server/tests/test_storage_acceptance.py",
+    "command": "python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_storage_acceptance.py",
+    "cwd": ".",
+    "instructions": "Implement the named behavioral assertions using disposable fixtures, then map exact passing case identities in the acceptance map; source associations alone never close a check.",
+    "fixtureTemplate": "python-loopback-router"
+  },
+  "testCandidates": []
+}
+```
+
+## api-becaf386dd0770d8
+
+```json
+{
+  "id": "api-becaf386dd0770d8",
+  "method": "POST",
+  "path": "/storage/artist/{profile_id}",
+  "source": {
+    "file": "external/maxcore/artifacts/ai-training-server/server.py",
+    "line": 5775
+  },
+  "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
+  "confidence": "declared-only; mount prefix unverified",
+  "mountResolved": true,
+  "origin": "python-decorator-ast",
+  "domain": "python-decorator-ast/storage",
+  "requiredChecks": [
+    {
+      "id": "api-becaf386dd0770d8/response-contract",
+      "template": "response-contract",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-becaf386dd0770d8/access-policy",
+      "template": "access-policy",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-becaf386dd0770d8/input-boundaries",
+      "template": "input-boundaries",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-becaf386dd0770d8/tenant-boundary",
+      "template": "tenant-boundary",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-becaf386dd0770d8/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ff8f62ce92b1a549/mutation-durability",
+      "id": "api-becaf386dd0770d8/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -237482,16 +240122,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-51c6f7fa3018f75c
+## api-b4bdfb7d87e8b03f
 
 ```json
 {
-  "id": "api-51c6f7fa3018f75c",
-  "method": "GET",
-  "path": "/storage/datasets",
+  "id": "api-b4bdfb7d87e8b03f",
+  "method": "POST",
+  "path": "/storage/artist/{profile_id}/releases",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 5777
+    "line": 5784
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -237500,27 +240140,87 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/storage",
   "requiredChecks": [
     {
-      "id": "api-51c6f7fa3018f75c/response-contract",
+      "id": "api-b4bdfb7d87e8b03f/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-51c6f7fa3018f75c/access-policy",
+      "id": "api-b4bdfb7d87e8b03f/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-51c6f7fa3018f75c/input-boundaries",
+      "id": "api-b4bdfb7d87e8b03f/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-51c6f7fa3018f75c/tenant-boundary",
+      "id": "api-b4bdfb7d87e8b03f/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-51c6f7fa3018f75c/dependency-failure",
+      "id": "api-b4bdfb7d87e8b03f/dependency-failure",
+      "template": "dependency-failure",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-b4bdfb7d87e8b03f/mutation-durability",
+      "template": "mutation-durability",
+      "status": "UNVERIFIED"
+    }
+  ],
+  "status": "UNVERIFIED",
+  "addTest": {
+    "suggestedPath": "external/maxcore/artifacts/ai-training-server/tests/test_storage_acceptance.py",
+    "command": "python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_storage_acceptance.py",
+    "cwd": ".",
+    "instructions": "Implement the named behavioral assertions using disposable fixtures, then map exact passing case identities in the acceptance map; source associations alone never close a check.",
+    "fixtureTemplate": "python-loopback-router"
+  },
+  "testCandidates": []
+}
+```
+
+## api-322530fc177e6489
+
+```json
+{
+  "id": "api-322530fc177e6489",
+  "method": "GET",
+  "path": "/storage/datasets",
+  "source": {
+    "file": "external/maxcore/artifacts/ai-training-server/server.py",
+    "line": 5793
+  },
+  "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
+  "confidence": "declared-only; mount prefix unverified",
+  "mountResolved": true,
+  "origin": "python-decorator-ast",
+  "domain": "python-decorator-ast/storage",
+  "requiredChecks": [
+    {
+      "id": "api-322530fc177e6489/response-contract",
+      "template": "response-contract",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-322530fc177e6489/access-policy",
+      "template": "access-policy",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-322530fc177e6489/input-boundaries",
+      "template": "input-boundaries",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-322530fc177e6489/tenant-boundary",
+      "template": "tenant-boundary",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-322530fc177e6489/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -237543,16 +240243,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-d9db178a49681058
+## api-cd9dfa92285f3c0a
 
 ```json
 {
-  "id": "api-d9db178a49681058",
+  "id": "api-cd9dfa92285f3c0a",
   "method": "POST",
   "path": "/storage/datasets/register",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 5783
+    "line": 5799
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -237561,32 +240261,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/storage",
   "requiredChecks": [
     {
-      "id": "api-d9db178a49681058/response-contract",
+      "id": "api-cd9dfa92285f3c0a/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d9db178a49681058/access-policy",
+      "id": "api-cd9dfa92285f3c0a/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d9db178a49681058/input-boundaries",
+      "id": "api-cd9dfa92285f3c0a/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d9db178a49681058/tenant-boundary",
+      "id": "api-cd9dfa92285f3c0a/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d9db178a49681058/dependency-failure",
+      "id": "api-cd9dfa92285f3c0a/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d9db178a49681058/mutation-durability",
+      "id": "api-cd9dfa92285f3c0a/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -237609,16 +240309,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-df558727bf314cc2
+## api-4098fb4d418ba70f
 
 ```json
 {
-  "id": "api-df558727bf314cc2",
+  "id": "api-4098fb4d418ba70f",
   "method": "GET",
   "path": "/storage/datasets/audio/status",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 5802
+    "line": 5818
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -237627,32 +240327,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/storage",
   "requiredChecks": [
     {
-      "id": "api-df558727bf314cc2/response-contract",
+      "id": "api-4098fb4d418ba70f/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-df558727bf314cc2/access-policy",
+      "id": "api-4098fb4d418ba70f/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-df558727bf314cc2/input-boundaries",
+      "id": "api-4098fb4d418ba70f/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-df558727bf314cc2/tenant-boundary",
+      "id": "api-4098fb4d418ba70f/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-df558727bf314cc2/dependency-failure",
+      "id": "api-4098fb4d418ba70f/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-df558727bf314cc2/artifact-integrity",
+      "id": "api-4098fb4d418ba70f/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -237675,16 +240375,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-6ef80c949df23864
+## api-e88659d66c572d50
 
 ```json
 {
-  "id": "api-6ef80c949df23864",
+  "id": "api-e88659d66c572d50",
   "method": "POST",
   "path": "/storage/datasets/audio/seed",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 5851
+    "line": 5867
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -237693,37 +240393,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/storage",
   "requiredChecks": [
     {
-      "id": "api-6ef80c949df23864/response-contract",
+      "id": "api-e88659d66c572d50/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-6ef80c949df23864/access-policy",
+      "id": "api-e88659d66c572d50/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-6ef80c949df23864/input-boundaries",
+      "id": "api-e88659d66c572d50/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-6ef80c949df23864/tenant-boundary",
+      "id": "api-e88659d66c572d50/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-6ef80c949df23864/dependency-failure",
+      "id": "api-e88659d66c572d50/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-6ef80c949df23864/mutation-durability",
+      "id": "api-e88659d66c572d50/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-6ef80c949df23864/artifact-integrity",
+      "id": "api-e88659d66c572d50/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -237740,16 +240440,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-fb7b2d3b68df1bce
+## api-9205f4c752d23465
 
 ```json
 {
-  "id": "api-fb7b2d3b68df1bce",
+  "id": "api-9205f4c752d23465",
   "method": "POST",
   "path": "/storage/checkpoint/save",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 5903
+    "line": 5919
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -237758,32 +240458,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/storage",
   "requiredChecks": [
     {
-      "id": "api-fb7b2d3b68df1bce/response-contract",
+      "id": "api-9205f4c752d23465/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fb7b2d3b68df1bce/access-policy",
+      "id": "api-9205f4c752d23465/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fb7b2d3b68df1bce/input-boundaries",
+      "id": "api-9205f4c752d23465/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fb7b2d3b68df1bce/tenant-boundary",
+      "id": "api-9205f4c752d23465/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fb7b2d3b68df1bce/dependency-failure",
+      "id": "api-9205f4c752d23465/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fb7b2d3b68df1bce/mutation-durability",
+      "id": "api-9205f4c752d23465/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -237800,16 +240500,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-193de87852d89246
+## api-bc82ba8697ff9751
 
 ```json
 {
-  "id": "api-193de87852d89246",
+  "id": "api-bc82ba8697ff9751",
   "method": "GET",
   "path": "/storage/checkpoint/{model_id}",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 5915
+    "line": 5931
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -237818,27 +240518,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/storage",
   "requiredChecks": [
     {
-      "id": "api-193de87852d89246/response-contract",
+      "id": "api-bc82ba8697ff9751/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-193de87852d89246/access-policy",
+      "id": "api-bc82ba8697ff9751/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-193de87852d89246/input-boundaries",
+      "id": "api-bc82ba8697ff9751/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-193de87852d89246/tenant-boundary",
+      "id": "api-bc82ba8697ff9751/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-193de87852d89246/dependency-failure",
+      "id": "api-bc82ba8697ff9751/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -237855,16 +240555,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-ad7b34311d6c864f
+## api-ca9dd2d25994988e
 
 ```json
 {
-  "id": "api-ad7b34311d6c864f",
+  "id": "api-ca9dd2d25994988e",
   "method": "GET",
   "path": "/storage/checkpoints",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 5925
+    "line": 5941
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -237873,27 +240573,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/storage",
   "requiredChecks": [
     {
-      "id": "api-ad7b34311d6c864f/response-contract",
+      "id": "api-ca9dd2d25994988e/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ad7b34311d6c864f/access-policy",
+      "id": "api-ca9dd2d25994988e/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ad7b34311d6c864f/input-boundaries",
+      "id": "api-ca9dd2d25994988e/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ad7b34311d6c864f/tenant-boundary",
+      "id": "api-ca9dd2d25994988e/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ad7b34311d6c864f/dependency-failure",
+      "id": "api-ca9dd2d25994988e/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -237916,16 +240616,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-5d07d3cbd7eb87cd
+## api-f05656da2500b0e8
 
 ```json
 {
-  "id": "api-5d07d3cbd7eb87cd",
+  "id": "api-f05656da2500b0e8",
   "method": "POST",
   "path": "/platform/social/generate",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 6044
+    "line": 6060
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -237934,37 +240634,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/platform",
   "requiredChecks": [
     {
-      "id": "api-5d07d3cbd7eb87cd/response-contract",
+      "id": "api-f05656da2500b0e8/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-5d07d3cbd7eb87cd/access-policy",
+      "id": "api-f05656da2500b0e8/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-5d07d3cbd7eb87cd/input-boundaries",
+      "id": "api-f05656da2500b0e8/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-5d07d3cbd7eb87cd/tenant-boundary",
+      "id": "api-f05656da2500b0e8/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-5d07d3cbd7eb87cd/dependency-failure",
+      "id": "api-f05656da2500b0e8/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-5d07d3cbd7eb87cd/mutation-durability",
+      "id": "api-f05656da2500b0e8/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-5d07d3cbd7eb87cd/artifact-integrity",
+      "id": "api-f05656da2500b0e8/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -238017,16 +240717,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-c5736dd8050fbf1b
+## api-328fc3c7e7869bf3
 
 ```json
 {
-  "id": "api-c5736dd8050fbf1b",
+  "id": "api-328fc3c7e7869bf3",
   "method": "POST",
   "path": "/platform/social/autopilot",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 6199
+    "line": 6215
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -238035,32 +240735,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/platform",
   "requiredChecks": [
     {
-      "id": "api-c5736dd8050fbf1b/response-contract",
+      "id": "api-328fc3c7e7869bf3/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c5736dd8050fbf1b/access-policy",
+      "id": "api-328fc3c7e7869bf3/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c5736dd8050fbf1b/input-boundaries",
+      "id": "api-328fc3c7e7869bf3/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c5736dd8050fbf1b/tenant-boundary",
+      "id": "api-328fc3c7e7869bf3/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c5736dd8050fbf1b/dependency-failure",
+      "id": "api-328fc3c7e7869bf3/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c5736dd8050fbf1b/mutation-durability",
+      "id": "api-328fc3c7e7869bf3/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -238088,16 +240788,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-893c7452d5f72e68
+## api-fc251086010fd7cb
 
 ```json
 {
-  "id": "api-893c7452d5f72e68",
+  "id": "api-fc251086010fd7cb",
   "method": "POST",
   "path": "/platform/daw/generate",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 6288
+    "line": 6304
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -238106,37 +240806,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/platform",
   "requiredChecks": [
     {
-      "id": "api-893c7452d5f72e68/response-contract",
+      "id": "api-fc251086010fd7cb/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-893c7452d5f72e68/access-policy",
+      "id": "api-fc251086010fd7cb/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-893c7452d5f72e68/input-boundaries",
+      "id": "api-fc251086010fd7cb/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-893c7452d5f72e68/tenant-boundary",
+      "id": "api-fc251086010fd7cb/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-893c7452d5f72e68/dependency-failure",
+      "id": "api-fc251086010fd7cb/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-893c7452d5f72e68/mutation-durability",
+      "id": "api-fc251086010fd7cb/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-893c7452d5f72e68/artifact-integrity",
+      "id": "api-fc251086010fd7cb/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -238179,16 +240879,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-fcec158bddf31f68
+## api-9ea6c47cbd8592e6
 
 ```json
 {
-  "id": "api-fcec158bddf31f68",
+  "id": "api-9ea6c47cbd8592e6",
   "method": "POST",
   "path": "/platform/distribution/plan",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 6373
+    "line": 6389
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -238197,32 +240897,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/platform",
   "requiredChecks": [
     {
-      "id": "api-fcec158bddf31f68/response-contract",
+      "id": "api-9ea6c47cbd8592e6/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fcec158bddf31f68/access-policy",
+      "id": "api-9ea6c47cbd8592e6/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fcec158bddf31f68/input-boundaries",
+      "id": "api-9ea6c47cbd8592e6/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fcec158bddf31f68/tenant-boundary",
+      "id": "api-9ea6c47cbd8592e6/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fcec158bddf31f68/dependency-failure",
+      "id": "api-9ea6c47cbd8592e6/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fcec158bddf31f68/mutation-durability",
+      "id": "api-9ea6c47cbd8592e6/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -238255,16 +240955,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-28b8ddecdd36f279
+## api-266c51abc720b1f1
 
 ```json
 {
-  "id": "api-28b8ddecdd36f279",
+  "id": "api-266c51abc720b1f1",
   "method": "GET",
   "path": "/platform/video/generate",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 6428
+    "line": 6444
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -238273,32 +240973,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/platform",
   "requiredChecks": [
     {
-      "id": "api-28b8ddecdd36f279/response-contract",
+      "id": "api-266c51abc720b1f1/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-28b8ddecdd36f279/access-policy",
+      "id": "api-266c51abc720b1f1/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-28b8ddecdd36f279/input-boundaries",
+      "id": "api-266c51abc720b1f1/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-28b8ddecdd36f279/tenant-boundary",
+      "id": "api-266c51abc720b1f1/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-28b8ddecdd36f279/dependency-failure",
+      "id": "api-266c51abc720b1f1/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-28b8ddecdd36f279/artifact-integrity",
+      "id": "api-266c51abc720b1f1/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -238336,16 +241036,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-45b9a3299af8148b
+## api-cbd601b9ee580d7d
 
 ```json
 {
-  "id": "api-45b9a3299af8148b",
+  "id": "api-cbd601b9ee580d7d",
   "method": "POST",
   "path": "/platform/video/generate",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 6471
+    "line": 6487
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -238354,37 +241054,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/platform",
   "requiredChecks": [
     {
-      "id": "api-45b9a3299af8148b/response-contract",
+      "id": "api-cbd601b9ee580d7d/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-45b9a3299af8148b/access-policy",
+      "id": "api-cbd601b9ee580d7d/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-45b9a3299af8148b/input-boundaries",
+      "id": "api-cbd601b9ee580d7d/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-45b9a3299af8148b/tenant-boundary",
+      "id": "api-cbd601b9ee580d7d/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-45b9a3299af8148b/dependency-failure",
+      "id": "api-cbd601b9ee580d7d/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-45b9a3299af8148b/mutation-durability",
+      "id": "api-cbd601b9ee580d7d/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-45b9a3299af8148b/artifact-integrity",
+      "id": "api-cbd601b9ee580d7d/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -238422,16 +241122,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-07eafef7405e98ad
+## api-faf50e4851753b43
 
 ```json
 {
-  "id": "api-07eafef7405e98ad",
+  "id": "api-faf50e4851753b43",
   "method": "GET",
   "path": "/platform/model/info",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 6601
+    "line": 6617
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -238440,27 +241140,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/platform",
   "requiredChecks": [
     {
-      "id": "api-07eafef7405e98ad/response-contract",
+      "id": "api-faf50e4851753b43/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-07eafef7405e98ad/access-policy",
+      "id": "api-faf50e4851753b43/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-07eafef7405e98ad/input-boundaries",
+      "id": "api-faf50e4851753b43/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-07eafef7405e98ad/tenant-boundary",
+      "id": "api-faf50e4851753b43/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-07eafef7405e98ad/dependency-failure",
+      "id": "api-faf50e4851753b43/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -238488,16 +241188,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-9ede47ea0a12c3eb
+## api-21311b3f93e7390d
 
 ```json
 {
-  "id": "api-9ede47ea0a12c3eb",
+  "id": "api-21311b3f93e7390d",
   "method": "POST",
   "path": "/platform/model/reload",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 6647
+    "line": 6663
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -238506,32 +241206,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/platform",
   "requiredChecks": [
     {
-      "id": "api-9ede47ea0a12c3eb/response-contract",
+      "id": "api-21311b3f93e7390d/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9ede47ea0a12c3eb/access-policy",
+      "id": "api-21311b3f93e7390d/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9ede47ea0a12c3eb/input-boundaries",
+      "id": "api-21311b3f93e7390d/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9ede47ea0a12c3eb/tenant-boundary",
+      "id": "api-21311b3f93e7390d/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9ede47ea0a12c3eb/dependency-failure",
+      "id": "api-21311b3f93e7390d/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9ede47ea0a12c3eb/mutation-durability",
+      "id": "api-21311b3f93e7390d/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -238554,16 +241254,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-fc5f1ba1131093fd
+## api-7529e0b6afd2e374
 
 ```json
 {
-  "id": "api-fc5f1ba1131093fd",
+  "id": "api-7529e0b6afd2e374",
   "method": "POST",
   "path": "/analyze",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 6707
+    "line": 6723
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -238572,32 +241272,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/analyze",
   "requiredChecks": [
     {
-      "id": "api-fc5f1ba1131093fd/response-contract",
+      "id": "api-7529e0b6afd2e374/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fc5f1ba1131093fd/access-policy",
+      "id": "api-7529e0b6afd2e374/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fc5f1ba1131093fd/input-boundaries",
+      "id": "api-7529e0b6afd2e374/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fc5f1ba1131093fd/tenant-boundary",
+      "id": "api-7529e0b6afd2e374/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fc5f1ba1131093fd/dependency-failure",
+      "id": "api-7529e0b6afd2e374/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fc5f1ba1131093fd/mutation-durability",
+      "id": "api-7529e0b6afd2e374/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -238640,16 +241340,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-d6ac35c204e4293a
+## api-f5934584266d9bf8
 
 ```json
 {
-  "id": "api-d6ac35c204e4293a",
+  "id": "api-f5934584266d9bf8",
   "method": "POST",
   "path": "/generate/text",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 6763
+    "line": 6779
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -238658,37 +241358,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/generate",
   "requiredChecks": [
     {
-      "id": "api-d6ac35c204e4293a/response-contract",
+      "id": "api-f5934584266d9bf8/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d6ac35c204e4293a/access-policy",
+      "id": "api-f5934584266d9bf8/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d6ac35c204e4293a/input-boundaries",
+      "id": "api-f5934584266d9bf8/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d6ac35c204e4293a/tenant-boundary",
+      "id": "api-f5934584266d9bf8/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d6ac35c204e4293a/dependency-failure",
+      "id": "api-f5934584266d9bf8/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d6ac35c204e4293a/mutation-durability",
+      "id": "api-f5934584266d9bf8/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d6ac35c204e4293a/artifact-integrity",
+      "id": "api-f5934584266d9bf8/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -238741,16 +241441,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-7074cf22ffa32284
+## api-be8a05f25507ca50
 
 ```json
 {
-  "id": "api-7074cf22ffa32284",
+  "id": "api-be8a05f25507ca50",
   "method": "POST",
   "path": "/generate/image",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 6926
+    "line": 6942
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -238759,37 +241459,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/generate",
   "requiredChecks": [
     {
-      "id": "api-7074cf22ffa32284/response-contract",
+      "id": "api-be8a05f25507ca50/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-7074cf22ffa32284/access-policy",
+      "id": "api-be8a05f25507ca50/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-7074cf22ffa32284/input-boundaries",
+      "id": "api-be8a05f25507ca50/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-7074cf22ffa32284/tenant-boundary",
+      "id": "api-be8a05f25507ca50/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-7074cf22ffa32284/dependency-failure",
+      "id": "api-be8a05f25507ca50/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-7074cf22ffa32284/mutation-durability",
+      "id": "api-be8a05f25507ca50/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-7074cf22ffa32284/artifact-integrity",
+      "id": "api-be8a05f25507ca50/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -238842,16 +241542,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-3de6aac4a0a1956c
+## api-1321a40619432573
 
 ```json
 {
-  "id": "api-3de6aac4a0a1956c",
+  "id": "api-1321a40619432573",
   "method": "POST",
   "path": "/generate/audio",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 6990
+    "line": 7006
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -238860,37 +241560,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/generate",
   "requiredChecks": [
     {
-      "id": "api-3de6aac4a0a1956c/response-contract",
+      "id": "api-1321a40619432573/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3de6aac4a0a1956c/access-policy",
+      "id": "api-1321a40619432573/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3de6aac4a0a1956c/input-boundaries",
+      "id": "api-1321a40619432573/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3de6aac4a0a1956c/tenant-boundary",
+      "id": "api-1321a40619432573/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3de6aac4a0a1956c/dependency-failure",
+      "id": "api-1321a40619432573/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3de6aac4a0a1956c/mutation-durability",
+      "id": "api-1321a40619432573/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3de6aac4a0a1956c/artifact-integrity",
+      "id": "api-1321a40619432573/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -238948,16 +241648,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-14bf9841be69d3f4
+## api-c8c5168fe139a2f7
 
 ```json
 {
-  "id": "api-14bf9841be69d3f4",
+  "id": "api-c8c5168fe139a2f7",
   "method": "POST",
   "path": "/generate/video",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 7057
+    "line": 7073
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -238966,37 +241666,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/generate",
   "requiredChecks": [
     {
-      "id": "api-14bf9841be69d3f4/response-contract",
+      "id": "api-c8c5168fe139a2f7/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-14bf9841be69d3f4/access-policy",
+      "id": "api-c8c5168fe139a2f7/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-14bf9841be69d3f4/input-boundaries",
+      "id": "api-c8c5168fe139a2f7/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-14bf9841be69d3f4/tenant-boundary",
+      "id": "api-c8c5168fe139a2f7/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-14bf9841be69d3f4/dependency-failure",
+      "id": "api-c8c5168fe139a2f7/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-14bf9841be69d3f4/mutation-durability",
+      "id": "api-c8c5168fe139a2f7/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-14bf9841be69d3f4/artifact-integrity",
+      "id": "api-c8c5168fe139a2f7/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -239034,16 +241734,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-3af8ad66b79180c4
+## api-3f83b4021d033318
 
 ```json
 {
-  "id": "api-3af8ad66b79180c4",
+  "id": "api-3f83b4021d033318",
   "method": "POST",
   "path": "/platform/ads/record",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 7572
+    "line": 7588
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -239052,32 +241752,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/platform",
   "requiredChecks": [
     {
-      "id": "api-3af8ad66b79180c4/response-contract",
+      "id": "api-3f83b4021d033318/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3af8ad66b79180c4/access-policy",
+      "id": "api-3f83b4021d033318/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3af8ad66b79180c4/input-boundaries",
+      "id": "api-3f83b4021d033318/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3af8ad66b79180c4/tenant-boundary",
+      "id": "api-3f83b4021d033318/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3af8ad66b79180c4/dependency-failure",
+      "id": "api-3f83b4021d033318/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3af8ad66b79180c4/mutation-durability",
+      "id": "api-3f83b4021d033318/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -239100,16 +241800,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-6276e5f18b7da41b
+## api-0d6c6538313caaf5
 
 ```json
 {
-  "id": "api-6276e5f18b7da41b",
+  "id": "api-0d6c6538313caaf5",
   "method": "POST",
   "path": "/platform/ads/plan",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 7594
+    "line": 7610
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -239118,32 +241818,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/platform",
   "requiredChecks": [
     {
-      "id": "api-6276e5f18b7da41b/response-contract",
+      "id": "api-0d6c6538313caaf5/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-6276e5f18b7da41b/access-policy",
+      "id": "api-0d6c6538313caaf5/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-6276e5f18b7da41b/input-boundaries",
+      "id": "api-0d6c6538313caaf5/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-6276e5f18b7da41b/tenant-boundary",
+      "id": "api-0d6c6538313caaf5/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-6276e5f18b7da41b/dependency-failure",
+      "id": "api-0d6c6538313caaf5/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-6276e5f18b7da41b/mutation-durability",
+      "id": "api-0d6c6538313caaf5/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -239166,16 +241866,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-2ff4b262a60b9976
+## api-729295e4df13d2e3
 
 ```json
 {
-  "id": "api-2ff4b262a60b9976",
+  "id": "api-729295e4df13d2e3",
   "method": "POST",
   "path": "/platform/ads/measure",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 7643
+    "line": 7659
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -239184,32 +241884,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/platform",
   "requiredChecks": [
     {
-      "id": "api-2ff4b262a60b9976/response-contract",
+      "id": "api-729295e4df13d2e3/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2ff4b262a60b9976/access-policy",
+      "id": "api-729295e4df13d2e3/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2ff4b262a60b9976/input-boundaries",
+      "id": "api-729295e4df13d2e3/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2ff4b262a60b9976/tenant-boundary",
+      "id": "api-729295e4df13d2e3/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2ff4b262a60b9976/dependency-failure",
+      "id": "api-729295e4df13d2e3/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2ff4b262a60b9976/mutation-durability",
+      "id": "api-729295e4df13d2e3/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -239232,16 +241932,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-3122632ff3623f1c
+## api-ecc84a6c0a52159f
 
 ```json
 {
-  "id": "api-3122632ff3623f1c",
+  "id": "api-ecc84a6c0a52159f",
   "method": "GET",
   "path": "/platform/ads/capabilities",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 7679
+    "line": 7695
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -239250,27 +241950,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/platform",
   "requiredChecks": [
     {
-      "id": "api-3122632ff3623f1c/response-contract",
+      "id": "api-ecc84a6c0a52159f/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3122632ff3623f1c/access-policy",
+      "id": "api-ecc84a6c0a52159f/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3122632ff3623f1c/input-boundaries",
+      "id": "api-ecc84a6c0a52159f/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3122632ff3623f1c/tenant-boundary",
+      "id": "api-ecc84a6c0a52159f/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3122632ff3623f1c/dependency-failure",
+      "id": "api-ecc84a6c0a52159f/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -239293,16 +241993,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-2b26644e335a79e7
+## api-1b3439c06298bcec
 
 ```json
 {
-  "id": "api-2b26644e335a79e7",
+  "id": "api-1b3439c06298bcec",
   "method": "POST",
   "path": "/platform/ads/generate",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 7717
+    "line": 7733
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -239311,37 +242011,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/platform",
   "requiredChecks": [
     {
-      "id": "api-2b26644e335a79e7/response-contract",
+      "id": "api-1b3439c06298bcec/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2b26644e335a79e7/access-policy",
+      "id": "api-1b3439c06298bcec/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2b26644e335a79e7/input-boundaries",
+      "id": "api-1b3439c06298bcec/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2b26644e335a79e7/tenant-boundary",
+      "id": "api-1b3439c06298bcec/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2b26644e335a79e7/dependency-failure",
+      "id": "api-1b3439c06298bcec/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2b26644e335a79e7/mutation-durability",
+      "id": "api-1b3439c06298bcec/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2b26644e335a79e7/artifact-integrity",
+      "id": "api-1b3439c06298bcec/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -239384,16 +242084,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-a8cf536707eee0e5
+## api-80bb839455e13fcb
 
 ```json
 {
-  "id": "api-a8cf536707eee0e5",
+  "id": "api-80bb839455e13fcb",
   "method": "POST",
   "path": "/platform/ads/autopilot",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 7888
+    "line": 7904
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -239402,32 +242102,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/platform",
   "requiredChecks": [
     {
-      "id": "api-a8cf536707eee0e5/response-contract",
+      "id": "api-80bb839455e13fcb/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a8cf536707eee0e5/access-policy",
+      "id": "api-80bb839455e13fcb/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a8cf536707eee0e5/input-boundaries",
+      "id": "api-80bb839455e13fcb/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a8cf536707eee0e5/tenant-boundary",
+      "id": "api-80bb839455e13fcb/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a8cf536707eee0e5/dependency-failure",
+      "id": "api-80bb839455e13fcb/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a8cf536707eee0e5/mutation-durability",
+      "id": "api-80bb839455e13fcb/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -239455,16 +242155,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-ae00d1f15dd10853
+## api-e3aacd64c064d986
 
 ```json
 {
-  "id": "api-ae00d1f15dd10853",
+  "id": "api-e3aacd64c064d986",
   "method": "POST",
   "path": "/platform/ads/audience",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 8014
+    "line": 8030
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -239473,32 +242173,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/platform",
   "requiredChecks": [
     {
-      "id": "api-ae00d1f15dd10853/response-contract",
+      "id": "api-e3aacd64c064d986/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ae00d1f15dd10853/access-policy",
+      "id": "api-e3aacd64c064d986/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ae00d1f15dd10853/input-boundaries",
+      "id": "api-e3aacd64c064d986/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ae00d1f15dd10853/tenant-boundary",
+      "id": "api-e3aacd64c064d986/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ae00d1f15dd10853/dependency-failure",
+      "id": "api-e3aacd64c064d986/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-ae00d1f15dd10853/mutation-durability",
+      "id": "api-e3aacd64c064d986/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -239531,16 +242231,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-d43368726e645937
+## api-51e2a140efbcbec5
 
 ```json
 {
-  "id": "api-d43368726e645937",
+  "id": "api-51e2a140efbcbec5",
   "method": "GET",
   "path": "/platform/ads/performance/{user_id}",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 8076
+    "line": 8092
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -239549,27 +242249,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/platform",
   "requiredChecks": [
     {
-      "id": "api-d43368726e645937/response-contract",
+      "id": "api-51e2a140efbcbec5/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d43368726e645937/access-policy",
+      "id": "api-51e2a140efbcbec5/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d43368726e645937/input-boundaries",
+      "id": "api-51e2a140efbcbec5/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d43368726e645937/tenant-boundary",
+      "id": "api-51e2a140efbcbec5/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d43368726e645937/dependency-failure",
+      "id": "api-51e2a140efbcbec5/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -239586,16 +242286,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-aa4003881bd950f6
+## api-204953b9595b71bc
 
 ```json
 {
-  "id": "api-aa4003881bd950f6",
+  "id": "api-204953b9595b71bc",
   "method": "POST",
   "path": "/platform/ads/optimize",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 8106
+    "line": 8122
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -239604,32 +242304,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/platform",
   "requiredChecks": [
     {
-      "id": "api-aa4003881bd950f6/response-contract",
+      "id": "api-204953b9595b71bc/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-aa4003881bd950f6/access-policy",
+      "id": "api-204953b9595b71bc/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-aa4003881bd950f6/input-boundaries",
+      "id": "api-204953b9595b71bc/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-aa4003881bd950f6/tenant-boundary",
+      "id": "api-204953b9595b71bc/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-aa4003881bd950f6/dependency-failure",
+      "id": "api-204953b9595b71bc/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-aa4003881bd950f6/mutation-durability",
+      "id": "api-204953b9595b71bc/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -239662,74 +242362,13 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-794de67515c11d2a
+## api-6219f117f4661382
 
 ```json
 {
-  "id": "api-794de67515c11d2a",
+  "id": "api-6219f117f4661382",
   "method": "GET",
   "path": "/storage/session",
-  "source": {
-    "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 8223
-  },
-  "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
-  "confidence": "declared-only; mount prefix unverified",
-  "mountResolved": true,
-  "origin": "python-decorator-ast",
-  "domain": "python-decorator-ast/storage",
-  "requiredChecks": [
-    {
-      "id": "api-794de67515c11d2a/response-contract",
-      "template": "response-contract",
-      "status": "UNVERIFIED"
-    },
-    {
-      "id": "api-794de67515c11d2a/access-policy",
-      "template": "access-policy",
-      "status": "UNVERIFIED"
-    },
-    {
-      "id": "api-794de67515c11d2a/input-boundaries",
-      "template": "input-boundaries",
-      "status": "UNVERIFIED"
-    },
-    {
-      "id": "api-794de67515c11d2a/tenant-boundary",
-      "template": "tenant-boundary",
-      "status": "UNVERIFIED"
-    },
-    {
-      "id": "api-794de67515c11d2a/dependency-failure",
-      "template": "dependency-failure",
-      "status": "UNVERIFIED"
-    }
-  ],
-  "status": "UNVERIFIED",
-  "addTest": {
-    "suggestedPath": "external/maxcore/artifacts/ai-training-server/tests/test_storage_acceptance.py",
-    "command": "python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_storage_acceptance.py",
-    "cwd": ".",
-    "instructions": "Implement the named behavioral assertions using disposable fixtures, then map exact passing case identities in the acceptance map; source associations alone never close a check.",
-    "fixtureTemplate": "python-loopback-router"
-  },
-  "testCandidates": [
-    {
-      "path": "external/maxcore/artifacts/ai-training-server/tests/test_all_endpoints.py",
-      "association": "exact-route-literal-only",
-      "executionStatus": "blocked_or_skipped"
-    }
-  ]
-}
-```
-
-## api-9c9a7eb5fcb3dbfd
-
-```json
-{
-  "id": "api-9c9a7eb5fcb3dbfd",
-  "method": "GET",
-  "path": "/storage/pipeline/status",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
     "line": 8239
@@ -239741,27 +242380,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/storage",
   "requiredChecks": [
     {
-      "id": "api-9c9a7eb5fcb3dbfd/response-contract",
+      "id": "api-6219f117f4661382/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9c9a7eb5fcb3dbfd/access-policy",
+      "id": "api-6219f117f4661382/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9c9a7eb5fcb3dbfd/input-boundaries",
+      "id": "api-6219f117f4661382/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9c9a7eb5fcb3dbfd/tenant-boundary",
+      "id": "api-6219f117f4661382/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9c9a7eb5fcb3dbfd/dependency-failure",
+      "id": "api-6219f117f4661382/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -239784,16 +242423,77 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-9997b3f1b6d5812e
+## api-692569e8892758ad
 
 ```json
 {
-  "id": "api-9997b3f1b6d5812e",
+  "id": "api-692569e8892758ad",
+  "method": "GET",
+  "path": "/storage/pipeline/status",
+  "source": {
+    "file": "external/maxcore/artifacts/ai-training-server/server.py",
+    "line": 8255
+  },
+  "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
+  "confidence": "declared-only; mount prefix unverified",
+  "mountResolved": true,
+  "origin": "python-decorator-ast",
+  "domain": "python-decorator-ast/storage",
+  "requiredChecks": [
+    {
+      "id": "api-692569e8892758ad/response-contract",
+      "template": "response-contract",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-692569e8892758ad/access-policy",
+      "template": "access-policy",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-692569e8892758ad/input-boundaries",
+      "template": "input-boundaries",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-692569e8892758ad/tenant-boundary",
+      "template": "tenant-boundary",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-692569e8892758ad/dependency-failure",
+      "template": "dependency-failure",
+      "status": "UNVERIFIED"
+    }
+  ],
+  "status": "UNVERIFIED",
+  "addTest": {
+    "suggestedPath": "external/maxcore/artifacts/ai-training-server/tests/test_storage_acceptance.py",
+    "command": "python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_storage_acceptance.py",
+    "cwd": ".",
+    "instructions": "Implement the named behavioral assertions using disposable fixtures, then map exact passing case identities in the acceptance map; source associations alone never close a check.",
+    "fixtureTemplate": "python-loopback-router"
+  },
+  "testCandidates": [
+    {
+      "path": "external/maxcore/artifacts/ai-training-server/tests/test_all_endpoints.py",
+      "association": "exact-route-literal-only",
+      "executionStatus": "blocked_or_skipped"
+    }
+  ]
+}
+```
+
+## api-c165701958ddd876
+
+```json
+{
+  "id": "api-c165701958ddd876",
   "method": "POST",
   "path": "/training/start-from-storage",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 8379
+    "line": 8395
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -239802,32 +242502,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/training",
   "requiredChecks": [
     {
-      "id": "api-9997b3f1b6d5812e/response-contract",
+      "id": "api-c165701958ddd876/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9997b3f1b6d5812e/access-policy",
+      "id": "api-c165701958ddd876/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9997b3f1b6d5812e/input-boundaries",
+      "id": "api-c165701958ddd876/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9997b3f1b6d5812e/tenant-boundary",
+      "id": "api-c165701958ddd876/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9997b3f1b6d5812e/dependency-failure",
+      "id": "api-c165701958ddd876/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9997b3f1b6d5812e/mutation-durability",
+      "id": "api-c165701958ddd876/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -239850,16 +242550,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-e29073fde5070b94
+## api-bb1cdbf35113ff4b
 
 ```json
 {
-  "id": "api-e29073fde5070b94",
+  "id": "api-bb1cdbf35113ff4b",
   "method": "POST",
   "path": "/api/generate/content",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 9439
+    "line": 9458
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -239868,37 +242568,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/generate",
   "requiredChecks": [
     {
-      "id": "api-e29073fde5070b94/response-contract",
+      "id": "api-bb1cdbf35113ff4b/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e29073fde5070b94/access-policy",
+      "id": "api-bb1cdbf35113ff4b/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e29073fde5070b94/input-boundaries",
+      "id": "api-bb1cdbf35113ff4b/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e29073fde5070b94/tenant-boundary",
+      "id": "api-bb1cdbf35113ff4b/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e29073fde5070b94/dependency-failure",
+      "id": "api-bb1cdbf35113ff4b/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e29073fde5070b94/mutation-durability",
+      "id": "api-bb1cdbf35113ff4b/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e29073fde5070b94/artifact-integrity",
+      "id": "api-bb1cdbf35113ff4b/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -239971,16 +242671,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-9caca6986d593ef8
+## api-80795b7885b80da9
 
 ```json
 {
-  "id": "api-9caca6986d593ef8",
+  "id": "api-80795b7885b80da9",
   "method": "POST",
   "path": "/api/generate/campaign",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 9709
+    "line": 9728
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -239989,37 +242689,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/generate",
   "requiredChecks": [
     {
-      "id": "api-9caca6986d593ef8/response-contract",
+      "id": "api-80795b7885b80da9/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9caca6986d593ef8/access-policy",
+      "id": "api-80795b7885b80da9/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9caca6986d593ef8/input-boundaries",
+      "id": "api-80795b7885b80da9/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9caca6986d593ef8/tenant-boundary",
+      "id": "api-80795b7885b80da9/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9caca6986d593ef8/dependency-failure",
+      "id": "api-80795b7885b80da9/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9caca6986d593ef8/mutation-durability",
+      "id": "api-80795b7885b80da9/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9caca6986d593ef8/artifact-integrity",
+      "id": "api-80795b7885b80da9/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -240062,16 +242762,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-c38b4554bfcc795d
+## api-df184c26b1036188
 
 ```json
 {
-  "id": "api-c38b4554bfcc795d",
+  "id": "api-df184c26b1036188",
   "method": "POST",
   "path": "/api/campaigns",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 9889
+    "line": 9908
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -240080,32 +242780,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/campaigns",
   "requiredChecks": [
     {
-      "id": "api-c38b4554bfcc795d/response-contract",
+      "id": "api-df184c26b1036188/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c38b4554bfcc795d/access-policy",
+      "id": "api-df184c26b1036188/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c38b4554bfcc795d/input-boundaries",
+      "id": "api-df184c26b1036188/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c38b4554bfcc795d/tenant-boundary",
+      "id": "api-df184c26b1036188/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c38b4554bfcc795d/dependency-failure",
+      "id": "api-df184c26b1036188/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c38b4554bfcc795d/mutation-durability",
+      "id": "api-df184c26b1036188/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -240128,16 +242828,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-9d4bf0db6e184c02
+## api-0741cea727f1f443
 
 ```json
 {
-  "id": "api-9d4bf0db6e184c02",
+  "id": "api-0741cea727f1f443",
   "method": "GET",
   "path": "/api/campaigns",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 9900
+    "line": 9919
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -240146,27 +242846,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/campaigns",
   "requiredChecks": [
     {
-      "id": "api-9d4bf0db6e184c02/response-contract",
+      "id": "api-0741cea727f1f443/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9d4bf0db6e184c02/access-policy",
+      "id": "api-0741cea727f1f443/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9d4bf0db6e184c02/input-boundaries",
+      "id": "api-0741cea727f1f443/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9d4bf0db6e184c02/tenant-boundary",
+      "id": "api-0741cea727f1f443/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9d4bf0db6e184c02/dependency-failure",
+      "id": "api-0741cea727f1f443/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -240189,16 +242889,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-86e24363eceee0a6
+## api-e98ecbddded09dc1
 
 ```json
 {
-  "id": "api-86e24363eceee0a6",
+  "id": "api-e98ecbddded09dc1",
   "method": "GET",
   "path": "/api/campaigns/{campaign_id}",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 9908
+    "line": 9927
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -240207,27 +242907,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/campaigns",
   "requiredChecks": [
     {
-      "id": "api-86e24363eceee0a6/response-contract",
+      "id": "api-e98ecbddded09dc1/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-86e24363eceee0a6/access-policy",
+      "id": "api-e98ecbddded09dc1/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-86e24363eceee0a6/input-boundaries",
+      "id": "api-e98ecbddded09dc1/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-86e24363eceee0a6/tenant-boundary",
+      "id": "api-e98ecbddded09dc1/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-86e24363eceee0a6/dependency-failure",
+      "id": "api-e98ecbddded09dc1/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -240244,16 +242944,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-86f300f26b467e2f
+## api-0b854de21343dd4c
 
 ```json
 {
-  "id": "api-86f300f26b467e2f",
+  "id": "api-0b854de21343dd4c",
   "method": "DELETE",
   "path": "/api/campaigns/{campaign_id}",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 9919
+    "line": 9938
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -240262,37 +242962,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/campaigns",
   "requiredChecks": [
     {
-      "id": "api-86f300f26b467e2f/response-contract",
+      "id": "api-0b854de21343dd4c/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-86f300f26b467e2f/access-policy",
+      "id": "api-0b854de21343dd4c/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-86f300f26b467e2f/input-boundaries",
+      "id": "api-0b854de21343dd4c/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-86f300f26b467e2f/tenant-boundary",
+      "id": "api-0b854de21343dd4c/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-86f300f26b467e2f/dependency-failure",
+      "id": "api-0b854de21343dd4c/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-86f300f26b467e2f/mutation-durability",
+      "id": "api-0b854de21343dd4c/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-86f300f26b467e2f/deletion-durability",
+      "id": "api-0b854de21343dd4c/deletion-durability",
       "template": "deletion-durability",
       "status": "UNVERIFIED"
     }
@@ -240309,16 +243009,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-0fb262401745b66f
+## api-751cf55b0f0b69c8
 
 ```json
 {
-  "id": "api-0fb262401745b66f",
+  "id": "api-751cf55b0f0b69c8",
   "method": "PATCH",
   "path": "/api/campaigns/{campaign_id}/posts/{post_id}",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 9930
+    "line": 9949
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -240327,32 +243027,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/campaigns",
   "requiredChecks": [
     {
-      "id": "api-0fb262401745b66f/response-contract",
+      "id": "api-751cf55b0f0b69c8/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-0fb262401745b66f/access-policy",
+      "id": "api-751cf55b0f0b69c8/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-0fb262401745b66f/input-boundaries",
+      "id": "api-751cf55b0f0b69c8/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-0fb262401745b66f/tenant-boundary",
+      "id": "api-751cf55b0f0b69c8/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-0fb262401745b66f/dependency-failure",
+      "id": "api-751cf55b0f0b69c8/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-0fb262401745b66f/mutation-durability",
+      "id": "api-751cf55b0f0b69c8/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -240369,16 +243069,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-97995098137cf1c5
+## api-0d8282aa74d9ea91
 
 ```json
 {
-  "id": "api-97995098137cf1c5",
+  "id": "api-0d8282aa74d9ea91",
   "method": "POST",
   "path": "/api/campaigns/{campaign_id}/schedule",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 9946
+    "line": 9965
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -240387,32 +243087,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/campaigns",
   "requiredChecks": [
     {
-      "id": "api-97995098137cf1c5/response-contract",
+      "id": "api-0d8282aa74d9ea91/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-97995098137cf1c5/access-policy",
+      "id": "api-0d8282aa74d9ea91/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-97995098137cf1c5/input-boundaries",
+      "id": "api-0d8282aa74d9ea91/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-97995098137cf1c5/tenant-boundary",
+      "id": "api-0d8282aa74d9ea91/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-97995098137cf1c5/dependency-failure",
+      "id": "api-0d8282aa74d9ea91/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-97995098137cf1c5/mutation-durability",
+      "id": "api-0d8282aa74d9ea91/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -240429,16 +243129,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-b6a12fdd7bbbfaf0
+## api-0a7711c70e915f03
 
 ```json
 {
-  "id": "api-b6a12fdd7bbbfaf0",
+  "id": "api-0a7711c70e915f03",
   "method": "POST",
   "path": "/api/generate/scripts/parallel",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 10051
+    "line": 10070
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -240447,37 +243147,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/generate",
   "requiredChecks": [
     {
-      "id": "api-b6a12fdd7bbbfaf0/response-contract",
+      "id": "api-0a7711c70e915f03/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b6a12fdd7bbbfaf0/access-policy",
+      "id": "api-0a7711c70e915f03/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b6a12fdd7bbbfaf0/input-boundaries",
+      "id": "api-0a7711c70e915f03/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b6a12fdd7bbbfaf0/tenant-boundary",
+      "id": "api-0a7711c70e915f03/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b6a12fdd7bbbfaf0/dependency-failure",
+      "id": "api-0a7711c70e915f03/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b6a12fdd7bbbfaf0/mutation-durability",
+      "id": "api-0a7711c70e915f03/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b6a12fdd7bbbfaf0/artifact-integrity",
+      "id": "api-0a7711c70e915f03/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -240510,16 +243210,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-1ca4be8aaa25d7aa
+## api-03157fe9ab6cdaae
 
 ```json
 {
-  "id": "api-1ca4be8aaa25d7aa",
+  "id": "api-03157fe9ab6cdaae",
   "method": "POST",
   "path": "/api/generate/scripts/optimize",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 10060
+    "line": 10079
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -240528,37 +243228,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/generate",
   "requiredChecks": [
     {
-      "id": "api-1ca4be8aaa25d7aa/response-contract",
+      "id": "api-03157fe9ab6cdaae/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1ca4be8aaa25d7aa/access-policy",
+      "id": "api-03157fe9ab6cdaae/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1ca4be8aaa25d7aa/input-boundaries",
+      "id": "api-03157fe9ab6cdaae/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1ca4be8aaa25d7aa/tenant-boundary",
+      "id": "api-03157fe9ab6cdaae/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1ca4be8aaa25d7aa/dependency-failure",
+      "id": "api-03157fe9ab6cdaae/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1ca4be8aaa25d7aa/mutation-durability",
+      "id": "api-03157fe9ab6cdaae/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1ca4be8aaa25d7aa/artifact-integrity",
+      "id": "api-03157fe9ab6cdaae/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -240581,16 +243281,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-8b16ba3b81fd0180
+## api-a2c3569bf8770b50
 
 ```json
 {
-  "id": "api-8b16ba3b81fd0180",
+  "id": "api-a2c3569bf8770b50",
   "method": "GET",
   "path": "/api/generate/scripts/parallel/status",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 10069
+    "line": 10088
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -240599,32 +243299,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/generate",
   "requiredChecks": [
     {
-      "id": "api-8b16ba3b81fd0180/response-contract",
+      "id": "api-a2c3569bf8770b50/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-8b16ba3b81fd0180/access-policy",
+      "id": "api-a2c3569bf8770b50/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-8b16ba3b81fd0180/input-boundaries",
+      "id": "api-a2c3569bf8770b50/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-8b16ba3b81fd0180/tenant-boundary",
+      "id": "api-a2c3569bf8770b50/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-8b16ba3b81fd0180/dependency-failure",
+      "id": "api-a2c3569bf8770b50/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-8b16ba3b81fd0180/artifact-integrity",
+      "id": "api-a2c3569bf8770b50/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -240657,78 +243357,13 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-cf6c0e3692221460
+## api-274a31303af0eec5
 
 ```json
 {
-  "id": "api-cf6c0e3692221460",
+  "id": "api-274a31303af0eec5",
   "method": "POST",
   "path": "/api/generate/scripts/feedback",
-  "source": {
-    "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 10075
-  },
-  "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
-  "confidence": "declared-only; mount prefix unverified",
-  "mountResolved": true,
-  "origin": "python-decorator-ast",
-  "domain": "python-decorator-ast/generate",
-  "requiredChecks": [
-    {
-      "id": "api-cf6c0e3692221460/response-contract",
-      "template": "response-contract",
-      "status": "UNVERIFIED"
-    },
-    {
-      "id": "api-cf6c0e3692221460/access-policy",
-      "template": "access-policy",
-      "status": "UNVERIFIED"
-    },
-    {
-      "id": "api-cf6c0e3692221460/input-boundaries",
-      "template": "input-boundaries",
-      "status": "UNVERIFIED"
-    },
-    {
-      "id": "api-cf6c0e3692221460/tenant-boundary",
-      "template": "tenant-boundary",
-      "status": "UNVERIFIED"
-    },
-    {
-      "id": "api-cf6c0e3692221460/dependency-failure",
-      "template": "dependency-failure",
-      "status": "UNVERIFIED"
-    },
-    {
-      "id": "api-cf6c0e3692221460/mutation-durability",
-      "template": "mutation-durability",
-      "status": "UNVERIFIED"
-    },
-    {
-      "id": "api-cf6c0e3692221460/artifact-integrity",
-      "template": "artifact-integrity",
-      "status": "UNVERIFIED"
-    }
-  ],
-  "status": "UNVERIFIED",
-  "addTest": {
-    "suggestedPath": "external/maxcore/artifacts/ai-training-server/tests/test_generate_acceptance.py",
-    "command": "python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_generate_acceptance.py",
-    "cwd": ".",
-    "instructions": "Implement the named behavioral assertions using disposable fixtures, then map exact passing case identities in the acceptance map; source associations alone never close a check.",
-    "fixtureTemplate": "python-loopback-router"
-  },
-  "testCandidates": []
-}
-```
-
-## api-a3a451bee9c863b4
-
-```json
-{
-  "id": "api-a3a451bee9c863b4",
-  "method": "GET",
-  "path": "/api/generate/scripts/optimizer/status",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
     "line": 10094
@@ -240740,32 +243375,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/generate",
   "requiredChecks": [
     {
-      "id": "api-a3a451bee9c863b4/response-contract",
+      "id": "api-274a31303af0eec5/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a3a451bee9c863b4/access-policy",
+      "id": "api-274a31303af0eec5/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a3a451bee9c863b4/input-boundaries",
+      "id": "api-274a31303af0eec5/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a3a451bee9c863b4/tenant-boundary",
+      "id": "api-274a31303af0eec5/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a3a451bee9c863b4/dependency-failure",
+      "id": "api-274a31303af0eec5/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a3a451bee9c863b4/artifact-integrity",
+      "id": "api-274a31303af0eec5/mutation-durability",
+      "template": "mutation-durability",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-274a31303af0eec5/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -240782,16 +243422,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-a360ffe0916ce0b0
+## api-109b96cd1c6c3992
 
 ```json
 {
-  "id": "api-a360ffe0916ce0b0",
-  "method": "POST",
-  "path": "/api/generate/text",
+  "id": "api-109b96cd1c6c3992",
+  "method": "GET",
+  "path": "/api/generate/scripts/optimizer/status",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 10100
+    "line": 10113
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -240800,37 +243440,97 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/generate",
   "requiredChecks": [
     {
-      "id": "api-a360ffe0916ce0b0/response-contract",
+      "id": "api-109b96cd1c6c3992/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a360ffe0916ce0b0/access-policy",
+      "id": "api-109b96cd1c6c3992/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a360ffe0916ce0b0/input-boundaries",
+      "id": "api-109b96cd1c6c3992/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a360ffe0916ce0b0/tenant-boundary",
+      "id": "api-109b96cd1c6c3992/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a360ffe0916ce0b0/dependency-failure",
+      "id": "api-109b96cd1c6c3992/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a360ffe0916ce0b0/mutation-durability",
+      "id": "api-109b96cd1c6c3992/artifact-integrity",
+      "template": "artifact-integrity",
+      "status": "UNVERIFIED"
+    }
+  ],
+  "status": "UNVERIFIED",
+  "addTest": {
+    "suggestedPath": "external/maxcore/artifacts/ai-training-server/tests/test_generate_acceptance.py",
+    "command": "python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_generate_acceptance.py",
+    "cwd": ".",
+    "instructions": "Implement the named behavioral assertions using disposable fixtures, then map exact passing case identities in the acceptance map; source associations alone never close a check.",
+    "fixtureTemplate": "python-loopback-router"
+  },
+  "testCandidates": []
+}
+```
+
+## api-9e933989c94a83b3
+
+```json
+{
+  "id": "api-9e933989c94a83b3",
+  "method": "POST",
+  "path": "/api/generate/text",
+  "source": {
+    "file": "external/maxcore/artifacts/ai-training-server/server.py",
+    "line": 10119
+  },
+  "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
+  "confidence": "declared-only; mount prefix unverified",
+  "mountResolved": true,
+  "origin": "python-decorator-ast",
+  "domain": "python-decorator-ast/generate",
+  "requiredChecks": [
+    {
+      "id": "api-9e933989c94a83b3/response-contract",
+      "template": "response-contract",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-9e933989c94a83b3/access-policy",
+      "template": "access-policy",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-9e933989c94a83b3/input-boundaries",
+      "template": "input-boundaries",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-9e933989c94a83b3/tenant-boundary",
+      "template": "tenant-boundary",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-9e933989c94a83b3/dependency-failure",
+      "template": "dependency-failure",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "api-9e933989c94a83b3/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a360ffe0916ce0b0/artifact-integrity",
+      "id": "api-9e933989c94a83b3/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -240913,16 +243613,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-601d67e18ca120ea
+## api-92f94ebc684116ce
 
 ```json
 {
-  "id": "api-601d67e18ca120ea",
+  "id": "api-92f94ebc684116ce",
   "method": "POST",
   "path": "/api/content/score",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 10263
+    "line": 10282
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -240931,32 +243631,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/content",
   "requiredChecks": [
     {
-      "id": "api-601d67e18ca120ea/response-contract",
+      "id": "api-92f94ebc684116ce/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-601d67e18ca120ea/access-policy",
+      "id": "api-92f94ebc684116ce/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-601d67e18ca120ea/input-boundaries",
+      "id": "api-92f94ebc684116ce/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-601d67e18ca120ea/tenant-boundary",
+      "id": "api-92f94ebc684116ce/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-601d67e18ca120ea/dependency-failure",
+      "id": "api-92f94ebc684116ce/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-601d67e18ca120ea/mutation-durability",
+      "id": "api-92f94ebc684116ce/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -240989,16 +243689,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-68033bbb022c3c73
+## api-7416dad61bc122e1
 
 ```json
 {
-  "id": "api-68033bbb022c3c73",
+  "id": "api-7416dad61bc122e1",
   "method": "POST",
   "path": "/api/analyze",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 10311
+    "line": 10330
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -241007,32 +243707,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/analyze",
   "requiredChecks": [
     {
-      "id": "api-68033bbb022c3c73/response-contract",
+      "id": "api-7416dad61bc122e1/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-68033bbb022c3c73/access-policy",
+      "id": "api-7416dad61bc122e1/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-68033bbb022c3c73/input-boundaries",
+      "id": "api-7416dad61bc122e1/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-68033bbb022c3c73/tenant-boundary",
+      "id": "api-7416dad61bc122e1/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-68033bbb022c3c73/dependency-failure",
+      "id": "api-7416dad61bc122e1/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-68033bbb022c3c73/mutation-durability",
+      "id": "api-7416dad61bc122e1/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -241060,16 +243760,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-a3814a7e7cfcacc8
+## api-5b072cf218841350
 
 ```json
 {
-  "id": "api-a3814a7e7cfcacc8",
+  "id": "api-5b072cf218841350",
   "method": "POST",
   "path": "/api/analyze/sentiment",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 10358
+    "line": 10377
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -241078,32 +243778,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/analyze",
   "requiredChecks": [
     {
-      "id": "api-a3814a7e7cfcacc8/response-contract",
+      "id": "api-5b072cf218841350/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a3814a7e7cfcacc8/access-policy",
+      "id": "api-5b072cf218841350/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a3814a7e7cfcacc8/input-boundaries",
+      "id": "api-5b072cf218841350/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a3814a7e7cfcacc8/tenant-boundary",
+      "id": "api-5b072cf218841350/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a3814a7e7cfcacc8/dependency-failure",
+      "id": "api-5b072cf218841350/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-a3814a7e7cfcacc8/mutation-durability",
+      "id": "api-5b072cf218841350/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -241136,16 +243836,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-cd728dd0ceb7b0cb
+## api-b72f239e00376239
 
 ```json
 {
-  "id": "api-cd728dd0ceb7b0cb",
+  "id": "api-b72f239e00376239",
   "method": "POST",
   "path": "/api/audio/upload",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 10426
+    "line": 10445
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -241154,37 +243854,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/audio",
   "requiredChecks": [
     {
-      "id": "api-cd728dd0ceb7b0cb/response-contract",
+      "id": "api-b72f239e00376239/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-cd728dd0ceb7b0cb/access-policy",
+      "id": "api-b72f239e00376239/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-cd728dd0ceb7b0cb/input-boundaries",
+      "id": "api-b72f239e00376239/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-cd728dd0ceb7b0cb/tenant-boundary",
+      "id": "api-b72f239e00376239/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-cd728dd0ceb7b0cb/dependency-failure",
+      "id": "api-b72f239e00376239/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-cd728dd0ceb7b0cb/mutation-durability",
+      "id": "api-b72f239e00376239/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-cd728dd0ceb7b0cb/artifact-integrity",
+      "id": "api-b72f239e00376239/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -241217,16 +243917,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-d411daf4f51350be
+## api-78052011afc5dc9d
 
 ```json
 {
-  "id": "api-d411daf4f51350be",
+  "id": "api-78052011afc5dc9d",
   "method": "POST",
   "path": "/api/analyze/audio",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 10569
+    "line": 10588
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -241235,37 +243935,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/analyze",
   "requiredChecks": [
     {
-      "id": "api-d411daf4f51350be/response-contract",
+      "id": "api-78052011afc5dc9d/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d411daf4f51350be/access-policy",
+      "id": "api-78052011afc5dc9d/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d411daf4f51350be/input-boundaries",
+      "id": "api-78052011afc5dc9d/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d411daf4f51350be/tenant-boundary",
+      "id": "api-78052011afc5dc9d/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d411daf4f51350be/dependency-failure",
+      "id": "api-78052011afc5dc9d/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d411daf4f51350be/mutation-durability",
+      "id": "api-78052011afc5dc9d/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d411daf4f51350be/artifact-integrity",
+      "id": "api-78052011afc5dc9d/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -241288,16 +243988,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-9bdaa4c73943d84a
+## api-b0e0df41e297bef9
 
 ```json
 {
-  "id": "api-9bdaa4c73943d84a",
+  "id": "api-b0e0df41e297bef9",
   "method": "POST",
   "path": "/api/optimize/ad",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 10577
+    "line": 10596
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -241306,32 +244006,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/optimize",
   "requiredChecks": [
     {
-      "id": "api-9bdaa4c73943d84a/response-contract",
+      "id": "api-b0e0df41e297bef9/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9bdaa4c73943d84a/access-policy",
+      "id": "api-b0e0df41e297bef9/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9bdaa4c73943d84a/input-boundaries",
+      "id": "api-b0e0df41e297bef9/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9bdaa4c73943d84a/tenant-boundary",
+      "id": "api-b0e0df41e297bef9/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9bdaa4c73943d84a/dependency-failure",
+      "id": "api-b0e0df41e297bef9/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-9bdaa4c73943d84a/mutation-durability",
+      "id": "api-b0e0df41e297bef9/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -241369,16 +244069,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-51a3155cccbb99ec
+## api-c53267e3bee8d7de
 
 ```json
 {
-  "id": "api-51a3155cccbb99ec",
+  "id": "api-c53267e3bee8d7de",
   "method": "POST",
   "path": "/api/predict/engagement",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 10595
+    "line": 10614
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -241387,32 +244087,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/predict",
   "requiredChecks": [
     {
-      "id": "api-51a3155cccbb99ec/response-contract",
+      "id": "api-c53267e3bee8d7de/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-51a3155cccbb99ec/access-policy",
+      "id": "api-c53267e3bee8d7de/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-51a3155cccbb99ec/input-boundaries",
+      "id": "api-c53267e3bee8d7de/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-51a3155cccbb99ec/tenant-boundary",
+      "id": "api-c53267e3bee8d7de/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-51a3155cccbb99ec/dependency-failure",
+      "id": "api-c53267e3bee8d7de/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-51a3155cccbb99ec/mutation-durability",
+      "id": "api-c53267e3bee8d7de/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -241465,16 +244165,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-1a541f64f8bdebed
+## api-7a5f591dc874707e
 
 ```json
 {
-  "id": "api-1a541f64f8bdebed",
+  "id": "api-7a5f591dc874707e",
   "method": "POST",
   "path": "/api/generate/image",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 10733
+    "line": 10752
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -241483,37 +244183,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/generate",
   "requiredChecks": [
     {
-      "id": "api-1a541f64f8bdebed/response-contract",
+      "id": "api-7a5f591dc874707e/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1a541f64f8bdebed/access-policy",
+      "id": "api-7a5f591dc874707e/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1a541f64f8bdebed/input-boundaries",
+      "id": "api-7a5f591dc874707e/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1a541f64f8bdebed/tenant-boundary",
+      "id": "api-7a5f591dc874707e/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1a541f64f8bdebed/dependency-failure",
+      "id": "api-7a5f591dc874707e/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1a541f64f8bdebed/mutation-durability",
+      "id": "api-7a5f591dc874707e/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1a541f64f8bdebed/artifact-integrity",
+      "id": "api-7a5f591dc874707e/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -241616,16 +244316,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-2b5341827aa6bb00
+## api-c76986be1ca99fc7
 
 ```json
 {
-  "id": "api-2b5341827aa6bb00",
+  "id": "api-c76986be1ca99fc7",
   "method": "POST",
   "path": "/api/generate/audio",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 11750
+    "line": 11769
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -241634,37 +244334,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/generate",
   "requiredChecks": [
     {
-      "id": "api-2b5341827aa6bb00/response-contract",
+      "id": "api-c76986be1ca99fc7/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2b5341827aa6bb00/access-policy",
+      "id": "api-c76986be1ca99fc7/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2b5341827aa6bb00/input-boundaries",
+      "id": "api-c76986be1ca99fc7/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2b5341827aa6bb00/tenant-boundary",
+      "id": "api-c76986be1ca99fc7/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2b5341827aa6bb00/dependency-failure",
+      "id": "api-c76986be1ca99fc7/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2b5341827aa6bb00/mutation-durability",
+      "id": "api-c76986be1ca99fc7/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2b5341827aa6bb00/artifact-integrity",
+      "id": "api-c76986be1ca99fc7/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -241787,16 +244487,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-1f4797aa83839bdf
+## api-3bcd9b31569c931f
 
 ```json
 {
-  "id": "api-1f4797aa83839bdf",
+  "id": "api-3bcd9b31569c931f",
   "method": "POST",
   "path": "/api/generate-video",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 12647
+    "line": 12666
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -241805,37 +244505,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/generate-video",
   "requiredChecks": [
     {
-      "id": "api-1f4797aa83839bdf/response-contract",
+      "id": "api-3bcd9b31569c931f/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1f4797aa83839bdf/access-policy",
+      "id": "api-3bcd9b31569c931f/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1f4797aa83839bdf/input-boundaries",
+      "id": "api-3bcd9b31569c931f/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1f4797aa83839bdf/tenant-boundary",
+      "id": "api-3bcd9b31569c931f/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1f4797aa83839bdf/dependency-failure",
+      "id": "api-3bcd9b31569c931f/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1f4797aa83839bdf/mutation-durability",
+      "id": "api-3bcd9b31569c931f/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1f4797aa83839bdf/artifact-integrity",
+      "id": "api-3bcd9b31569c931f/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -241923,16 +244623,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-d0e002987f7307f7
+## api-e06a3e1555f2e05c
 
 ```json
 {
-  "id": "api-d0e002987f7307f7",
+  "id": "api-e06a3e1555f2e05c",
   "method": "POST",
   "path": "/api/video/extend",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 12751
+    "line": 12770
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -241941,37 +244641,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/video",
   "requiredChecks": [
     {
-      "id": "api-d0e002987f7307f7/response-contract",
+      "id": "api-e06a3e1555f2e05c/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d0e002987f7307f7/access-policy",
+      "id": "api-e06a3e1555f2e05c/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d0e002987f7307f7/input-boundaries",
+      "id": "api-e06a3e1555f2e05c/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d0e002987f7307f7/tenant-boundary",
+      "id": "api-e06a3e1555f2e05c/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d0e002987f7307f7/dependency-failure",
+      "id": "api-e06a3e1555f2e05c/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d0e002987f7307f7/mutation-durability",
+      "id": "api-e06a3e1555f2e05c/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d0e002987f7307f7/artifact-integrity",
+      "id": "api-e06a3e1555f2e05c/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -242014,16 +244714,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-c75ee8fb581526ab
+## api-5840c8f34a9c17df
 
 ```json
 {
-  "id": "api-c75ee8fb581526ab",
+  "id": "api-5840c8f34a9c17df",
   "method": "POST",
   "path": "/api/video/generate-ai",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 12932
+    "line": 12951
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -242032,37 +244732,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/video",
   "requiredChecks": [
     {
-      "id": "api-c75ee8fb581526ab/response-contract",
+      "id": "api-5840c8f34a9c17df/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c75ee8fb581526ab/access-policy",
+      "id": "api-5840c8f34a9c17df/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c75ee8fb581526ab/input-boundaries",
+      "id": "api-5840c8f34a9c17df/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c75ee8fb581526ab/tenant-boundary",
+      "id": "api-5840c8f34a9c17df/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c75ee8fb581526ab/dependency-failure",
+      "id": "api-5840c8f34a9c17df/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c75ee8fb581526ab/mutation-durability",
+      "id": "api-5840c8f34a9c17df/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-c75ee8fb581526ab/artifact-integrity",
+      "id": "api-5840c8f34a9c17df/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -242115,16 +244815,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-d787b7f55ef63695
+## api-e12c9c0c57b7ae71
 
 ```json
 {
-  "id": "api-d787b7f55ef63695",
+  "id": "api-e12c9c0c57b7ae71",
   "method": "GET",
   "path": "/api/video-job/{job_id}",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 13206
+    "line": 13225
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -242133,32 +244833,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/video-job",
   "requiredChecks": [
     {
-      "id": "api-d787b7f55ef63695/response-contract",
+      "id": "api-e12c9c0c57b7ae71/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d787b7f55ef63695/access-policy",
+      "id": "api-e12c9c0c57b7ae71/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d787b7f55ef63695/input-boundaries",
+      "id": "api-e12c9c0c57b7ae71/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d787b7f55ef63695/tenant-boundary",
+      "id": "api-e12c9c0c57b7ae71/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d787b7f55ef63695/dependency-failure",
+      "id": "api-e12c9c0c57b7ae71/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d787b7f55ef63695/artifact-integrity",
+      "id": "api-e12c9c0c57b7ae71/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -242175,16 +244875,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-2727c9f33af2b29a
+## api-bf9acaba95e1df2c
 
 ```json
 {
-  "id": "api-2727c9f33af2b29a",
+  "id": "api-bf9acaba95e1df2c",
   "method": "DELETE",
   "path": "/api/video-job/{job_id}",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 13250
+    "line": 13269
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -242193,42 +244893,42 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/video-job",
   "requiredChecks": [
     {
-      "id": "api-2727c9f33af2b29a/response-contract",
+      "id": "api-bf9acaba95e1df2c/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2727c9f33af2b29a/access-policy",
+      "id": "api-bf9acaba95e1df2c/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2727c9f33af2b29a/input-boundaries",
+      "id": "api-bf9acaba95e1df2c/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2727c9f33af2b29a/tenant-boundary",
+      "id": "api-bf9acaba95e1df2c/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2727c9f33af2b29a/dependency-failure",
+      "id": "api-bf9acaba95e1df2c/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2727c9f33af2b29a/mutation-durability",
+      "id": "api-bf9acaba95e1df2c/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2727c9f33af2b29a/deletion-durability",
+      "id": "api-bf9acaba95e1df2c/deletion-durability",
       "template": "deletion-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2727c9f33af2b29a/artifact-integrity",
+      "id": "api-bf9acaba95e1df2c/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -242245,16 +244945,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-12fa233b41ec84c8
+## api-ffd9f751adeeede1
 
 ```json
 {
-  "id": "api-12fa233b41ec84c8",
+  "id": "api-ffd9f751adeeede1",
   "method": "GET",
   "path": "/api/concurrency/stats",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 13301
+    "line": 13320
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -242263,27 +244963,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/concurrency",
   "requiredChecks": [
     {
-      "id": "api-12fa233b41ec84c8/response-contract",
+      "id": "api-ffd9f751adeeede1/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-12fa233b41ec84c8/access-policy",
+      "id": "api-ffd9f751adeeede1/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-12fa233b41ec84c8/input-boundaries",
+      "id": "api-ffd9f751adeeede1/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-12fa233b41ec84c8/tenant-boundary",
+      "id": "api-ffd9f751adeeede1/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-12fa233b41ec84c8/dependency-failure",
+      "id": "api-ffd9f751adeeede1/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -242311,16 +245011,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-df2a29932e60e2b1
+## api-b27aa82e815d633d
 
 ```json
 {
-  "id": "api-df2a29932e60e2b1",
+  "id": "api-b27aa82e815d633d",
   "method": "GET",
   "path": "/api/video-jobs",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 13316
+    "line": 13335
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -242329,32 +245029,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/video-jobs",
   "requiredChecks": [
     {
-      "id": "api-df2a29932e60e2b1/response-contract",
+      "id": "api-b27aa82e815d633d/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-df2a29932e60e2b1/access-policy",
+      "id": "api-b27aa82e815d633d/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-df2a29932e60e2b1/input-boundaries",
+      "id": "api-b27aa82e815d633d/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-df2a29932e60e2b1/tenant-boundary",
+      "id": "api-b27aa82e815d633d/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-df2a29932e60e2b1/dependency-failure",
+      "id": "api-b27aa82e815d633d/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-df2a29932e60e2b1/artifact-integrity",
+      "id": "api-b27aa82e815d633d/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -242377,16 +245077,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-d58c1539a0a3c87e
+## api-d3cd910cbbbfebb2
 
 ```json
 {
-  "id": "api-d58c1539a0a3c87e",
+  "id": "api-d3cd910cbbbfebb2",
   "method": "GET",
   "path": "/api/video-job/{job_id}/preview/{scene_idx}",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 13359
+    "line": 13378
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -242395,32 +245095,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/video-job",
   "requiredChecks": [
     {
-      "id": "api-d58c1539a0a3c87e/response-contract",
+      "id": "api-d3cd910cbbbfebb2/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d58c1539a0a3c87e/access-policy",
+      "id": "api-d3cd910cbbbfebb2/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d58c1539a0a3c87e/input-boundaries",
+      "id": "api-d3cd910cbbbfebb2/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d58c1539a0a3c87e/tenant-boundary",
+      "id": "api-d3cd910cbbbfebb2/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d58c1539a0a3c87e/dependency-failure",
+      "id": "api-d3cd910cbbbfebb2/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-d58c1539a0a3c87e/artifact-integrity",
+      "id": "api-d3cd910cbbbfebb2/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -242437,16 +245137,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-3928ab9ea2bfba2b
+## api-09dda606ab55d858
 
 ```json
 {
-  "id": "api-3928ab9ea2bfba2b",
+  "id": "api-09dda606ab55d858",
   "method": "DELETE",
   "path": "/api/audio-job/{job_id}",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 13415
+    "line": 13434
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -242455,42 +245155,42 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/audio-job",
   "requiredChecks": [
     {
-      "id": "api-3928ab9ea2bfba2b/response-contract",
+      "id": "api-09dda606ab55d858/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3928ab9ea2bfba2b/access-policy",
+      "id": "api-09dda606ab55d858/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3928ab9ea2bfba2b/input-boundaries",
+      "id": "api-09dda606ab55d858/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3928ab9ea2bfba2b/tenant-boundary",
+      "id": "api-09dda606ab55d858/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3928ab9ea2bfba2b/dependency-failure",
+      "id": "api-09dda606ab55d858/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3928ab9ea2bfba2b/mutation-durability",
+      "id": "api-09dda606ab55d858/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3928ab9ea2bfba2b/deletion-durability",
+      "id": "api-09dda606ab55d858/deletion-durability",
       "template": "deletion-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-3928ab9ea2bfba2b/artifact-integrity",
+      "id": "api-09dda606ab55d858/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -242513,16 +245213,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-beb91a7759f80d04
+## api-4840102307b2806b
 
 ```json
 {
-  "id": "api-beb91a7759f80d04",
+  "id": "api-4840102307b2806b",
   "method": "GET",
   "path": "/api/audio-job/{job_id}",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 13474
+    "line": 13493
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -242531,32 +245231,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/audio-job",
   "requiredChecks": [
     {
-      "id": "api-beb91a7759f80d04/response-contract",
+      "id": "api-4840102307b2806b/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-beb91a7759f80d04/access-policy",
+      "id": "api-4840102307b2806b/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-beb91a7759f80d04/input-boundaries",
+      "id": "api-4840102307b2806b/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-beb91a7759f80d04/tenant-boundary",
+      "id": "api-4840102307b2806b/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-beb91a7759f80d04/dependency-failure",
+      "id": "api-4840102307b2806b/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-beb91a7759f80d04/artifact-integrity",
+      "id": "api-4840102307b2806b/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -242579,16 +245279,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-08f286ca5e366ce6
+## api-708244fae693b46e
 
 ```json
 {
-  "id": "api-08f286ca5e366ce6",
+  "id": "api-708244fae693b46e",
   "method": "GET",
   "path": "/api/audio/{job_id}/stems",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 13546
+    "line": 13565
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -242597,32 +245297,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/audio",
   "requiredChecks": [
     {
-      "id": "api-08f286ca5e366ce6/response-contract",
+      "id": "api-708244fae693b46e/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-08f286ca5e366ce6/access-policy",
+      "id": "api-708244fae693b46e/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-08f286ca5e366ce6/input-boundaries",
+      "id": "api-708244fae693b46e/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-08f286ca5e366ce6/tenant-boundary",
+      "id": "api-708244fae693b46e/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-08f286ca5e366ce6/dependency-failure",
+      "id": "api-708244fae693b46e/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-08f286ca5e366ce6/artifact-integrity",
+      "id": "api-708244fae693b46e/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -242639,16 +245339,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-406cbd988e9079ac
+## api-f2c8fdc3edd84e01
 
 ```json
 {
-  "id": "api-406cbd988e9079ac",
+  "id": "api-f2c8fdc3edd84e01",
   "method": "GET",
   "path": "/api/files/stems/{job_id}/{filename}",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 13600
+    "line": 13619
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -242657,27 +245357,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/files",
   "requiredChecks": [
     {
-      "id": "api-406cbd988e9079ac/response-contract",
+      "id": "api-f2c8fdc3edd84e01/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-406cbd988e9079ac/access-policy",
+      "id": "api-f2c8fdc3edd84e01/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-406cbd988e9079ac/input-boundaries",
+      "id": "api-f2c8fdc3edd84e01/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-406cbd988e9079ac/tenant-boundary",
+      "id": "api-f2c8fdc3edd84e01/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-406cbd988e9079ac/dependency-failure",
+      "id": "api-f2c8fdc3edd84e01/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -242694,16 +245394,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-64ad93239dce22e2
+## api-45eb59cf4c74d024
 
 ```json
 {
-  "id": "api-64ad93239dce22e2",
+  "id": "api-45eb59cf4c74d024",
   "method": "GET",
   "path": "/api/audio/{job_id}/midi",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 13639
+    "line": 13658
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -242712,32 +245412,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/audio",
   "requiredChecks": [
     {
-      "id": "api-64ad93239dce22e2/response-contract",
+      "id": "api-45eb59cf4c74d024/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-64ad93239dce22e2/access-policy",
+      "id": "api-45eb59cf4c74d024/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-64ad93239dce22e2/input-boundaries",
+      "id": "api-45eb59cf4c74d024/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-64ad93239dce22e2/tenant-boundary",
+      "id": "api-45eb59cf4c74d024/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-64ad93239dce22e2/dependency-failure",
+      "id": "api-45eb59cf4c74d024/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-64ad93239dce22e2/artifact-integrity",
+      "id": "api-45eb59cf4c74d024/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -242754,16 +245454,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-204abca5348e8ae3
+## api-b532085a490be3e3
 
 ```json
 {
-  "id": "api-204abca5348e8ae3",
+  "id": "api-b532085a490be3e3",
   "method": "GET",
   "path": "/api/models/{domain}/state",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 13741
+    "line": 13760
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -242772,27 +245472,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/models",
   "requiredChecks": [
     {
-      "id": "api-204abca5348e8ae3/response-contract",
+      "id": "api-b532085a490be3e3/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-204abca5348e8ae3/access-policy",
+      "id": "api-b532085a490be3e3/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-204abca5348e8ae3/input-boundaries",
+      "id": "api-b532085a490be3e3/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-204abca5348e8ae3/tenant-boundary",
+      "id": "api-b532085a490be3e3/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-204abca5348e8ae3/dependency-failure",
+      "id": "api-b532085a490be3e3/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -242809,16 +245509,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-2c35e3486e653ac6
+## api-cda9f5a38a987c6c
 
 ```json
 {
-  "id": "api-2c35e3486e653ac6",
+  "id": "api-cda9f5a38a987c6c",
   "method": "POST",
   "path": "/api/train/feedback",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 13761
+    "line": 13780
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -242827,32 +245527,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/train",
   "requiredChecks": [
     {
-      "id": "api-2c35e3486e653ac6/response-contract",
+      "id": "api-cda9f5a38a987c6c/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2c35e3486e653ac6/access-policy",
+      "id": "api-cda9f5a38a987c6c/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2c35e3486e653ac6/input-boundaries",
+      "id": "api-cda9f5a38a987c6c/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2c35e3486e653ac6/tenant-boundary",
+      "id": "api-cda9f5a38a987c6c/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2c35e3486e653ac6/dependency-failure",
+      "id": "api-cda9f5a38a987c6c/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-2c35e3486e653ac6/mutation-durability",
+      "id": "api-cda9f5a38a987c6c/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -242885,16 +245585,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-e788eb50f6719e33
+## api-90cd892bdb082053
 
 ```json
 {
-  "id": "api-e788eb50f6719e33",
+  "id": "api-90cd892bdb082053",
   "method": "GET",
   "path": "/api/health",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 13849
+    "line": 13868
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -242903,32 +245603,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/health",
   "requiredChecks": [
     {
-      "id": "api-e788eb50f6719e33/response-contract",
+      "id": "api-90cd892bdb082053/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e788eb50f6719e33/access-policy",
+      "id": "api-90cd892bdb082053/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e788eb50f6719e33/input-boundaries",
+      "id": "api-90cd892bdb082053/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e788eb50f6719e33/tenant-boundary",
+      "id": "api-90cd892bdb082053/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e788eb50f6719e33/dependency-failure",
+      "id": "api-90cd892bdb082053/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e788eb50f6719e33/readiness-truth",
+      "id": "api-90cd892bdb082053/readiness-truth",
       "template": "readiness-truth",
       "status": "UNVERIFIED"
     }
@@ -243091,16 +245791,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-56c5e825e7fd410f
+## api-5c42691803941026
 
 ```json
 {
-  "id": "api-56c5e825e7fd410f",
+  "id": "api-5c42691803941026",
   "method": "POST",
   "path": "/api/warm",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 13872
+    "line": 13891
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -243109,32 +245809,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/warm",
   "requiredChecks": [
     {
-      "id": "api-56c5e825e7fd410f/response-contract",
+      "id": "api-5c42691803941026/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-56c5e825e7fd410f/access-policy",
+      "id": "api-5c42691803941026/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-56c5e825e7fd410f/input-boundaries",
+      "id": "api-5c42691803941026/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-56c5e825e7fd410f/tenant-boundary",
+      "id": "api-5c42691803941026/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-56c5e825e7fd410f/dependency-failure",
+      "id": "api-5c42691803941026/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-56c5e825e7fd410f/mutation-durability",
+      "id": "api-5c42691803941026/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -243151,16 +245851,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-b8689a31335bc3b6
+## api-b64f5e92192fdeca
 
 ```json
 {
-  "id": "api-b8689a31335bc3b6",
+  "id": "api-b64f5e92192fdeca",
   "method": "GET",
   "path": "/api/warm/status",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 13983
+    "line": 14002
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -243169,27 +245869,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/warm",
   "requiredChecks": [
     {
-      "id": "api-b8689a31335bc3b6/response-contract",
+      "id": "api-b64f5e92192fdeca/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b8689a31335bc3b6/access-policy",
+      "id": "api-b64f5e92192fdeca/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b8689a31335bc3b6/input-boundaries",
+      "id": "api-b64f5e92192fdeca/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b8689a31335bc3b6/tenant-boundary",
+      "id": "api-b64f5e92192fdeca/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-b8689a31335bc3b6/dependency-failure",
+      "id": "api-b64f5e92192fdeca/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -243222,16 +245922,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-bce2f9424ed8c76c
+## api-12ab4137221670bb
 
 ```json
 {
-  "id": "api-bce2f9424ed8c76c",
+  "id": "api-12ab4137221670bb",
   "method": "GET",
   "path": "/api/rta/status",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 14014
+    "line": 14033
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -243240,27 +245940,27 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/rta",
   "requiredChecks": [
     {
-      "id": "api-bce2f9424ed8c76c/response-contract",
+      "id": "api-12ab4137221670bb/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-bce2f9424ed8c76c/access-policy",
+      "id": "api-12ab4137221670bb/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-bce2f9424ed8c76c/input-boundaries",
+      "id": "api-12ab4137221670bb/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-bce2f9424ed8c76c/tenant-boundary",
+      "id": "api-12ab4137221670bb/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-bce2f9424ed8c76c/dependency-failure",
+      "id": "api-12ab4137221670bb/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     }
@@ -243283,16 +245983,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-1fa0328ce9dd81b3
+## api-460d3a158822c4a6
 
 ```json
 {
-  "id": "api-1fa0328ce9dd81b3",
+  "id": "api-460d3a158822c4a6",
   "method": "POST",
   "path": "/api/safety/screen",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 14036
+    "line": 14055
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -243301,32 +246001,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/safety",
   "requiredChecks": [
     {
-      "id": "api-1fa0328ce9dd81b3/response-contract",
+      "id": "api-460d3a158822c4a6/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1fa0328ce9dd81b3/access-policy",
+      "id": "api-460d3a158822c4a6/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1fa0328ce9dd81b3/input-boundaries",
+      "id": "api-460d3a158822c4a6/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1fa0328ce9dd81b3/tenant-boundary",
+      "id": "api-460d3a158822c4a6/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1fa0328ce9dd81b3/dependency-failure",
+      "id": "api-460d3a158822c4a6/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-1fa0328ce9dd81b3/mutation-durability",
+      "id": "api-460d3a158822c4a6/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -243354,16 +246054,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-e4f9069a1613c22f
+## api-6f3e90c2814c605e
 
 ```json
 {
-  "id": "api-e4f9069a1613c22f",
+  "id": "api-6f3e90c2814c605e",
   "method": "POST",
   "path": "/api/audio/mastering-recommendation",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 14051
+    "line": 14070
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -243372,37 +246072,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/audio",
   "requiredChecks": [
     {
-      "id": "api-e4f9069a1613c22f/response-contract",
+      "id": "api-6f3e90c2814c605e/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e4f9069a1613c22f/access-policy",
+      "id": "api-6f3e90c2814c605e/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e4f9069a1613c22f/input-boundaries",
+      "id": "api-6f3e90c2814c605e/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e4f9069a1613c22f/tenant-boundary",
+      "id": "api-6f3e90c2814c605e/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e4f9069a1613c22f/dependency-failure",
+      "id": "api-6f3e90c2814c605e/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e4f9069a1613c22f/mutation-durability",
+      "id": "api-6f3e90c2814c605e/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e4f9069a1613c22f/artifact-integrity",
+      "id": "api-6f3e90c2814c605e/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -243425,16 +246125,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-359026f65da9d94b
+## api-134f3f4398d98a51
 
 ```json
 {
-  "id": "api-359026f65da9d94b",
+  "id": "api-134f3f4398d98a51",
   "method": "POST",
   "path": "/api/audio/mixing-recommendation",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 14218
+    "line": 14237
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -243443,37 +246143,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/audio",
   "requiredChecks": [
     {
-      "id": "api-359026f65da9d94b/response-contract",
+      "id": "api-134f3f4398d98a51/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-359026f65da9d94b/access-policy",
+      "id": "api-134f3f4398d98a51/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-359026f65da9d94b/input-boundaries",
+      "id": "api-134f3f4398d98a51/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-359026f65da9d94b/tenant-boundary",
+      "id": "api-134f3f4398d98a51/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-359026f65da9d94b/dependency-failure",
+      "id": "api-134f3f4398d98a51/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-359026f65da9d94b/mutation-durability",
+      "id": "api-134f3f4398d98a51/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-359026f65da9d94b/artifact-integrity",
+      "id": "api-134f3f4398d98a51/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -243496,16 +246196,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-8a9d483e8aa60788
+## api-42bf49c49b6f2c61
 
 ```json
 {
-  "id": "api-8a9d483e8aa60788",
+  "id": "api-42bf49c49b6f2c61",
   "method": "POST",
   "path": "/api/audio/analyze",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 14329
+    "line": 14348
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -243514,37 +246214,37 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/audio",
   "requiredChecks": [
     {
-      "id": "api-8a9d483e8aa60788/response-contract",
+      "id": "api-42bf49c49b6f2c61/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-8a9d483e8aa60788/access-policy",
+      "id": "api-42bf49c49b6f2c61/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-8a9d483e8aa60788/input-boundaries",
+      "id": "api-42bf49c49b6f2c61/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-8a9d483e8aa60788/tenant-boundary",
+      "id": "api-42bf49c49b6f2c61/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-8a9d483e8aa60788/dependency-failure",
+      "id": "api-42bf49c49b6f2c61/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-8a9d483e8aa60788/mutation-durability",
+      "id": "api-42bf49c49b6f2c61/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-8a9d483e8aa60788/artifact-integrity",
+      "id": "api-42bf49c49b6f2c61/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -243582,16 +246282,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-e206f901da9f4a8a
+## api-bb9fab51a0511905
 
 ```json
 {
-  "id": "api-e206f901da9f4a8a",
+  "id": "api-bb9fab51a0511905",
   "method": "POST",
   "path": "/api/infer/viral-score",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 14339
+    "line": 14358
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -243600,32 +246300,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/infer",
   "requiredChecks": [
     {
-      "id": "api-e206f901da9f4a8a/response-contract",
+      "id": "api-bb9fab51a0511905/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e206f901da9f4a8a/access-policy",
+      "id": "api-bb9fab51a0511905/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e206f901da9f4a8a/input-boundaries",
+      "id": "api-bb9fab51a0511905/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e206f901da9f4a8a/tenant-boundary",
+      "id": "api-bb9fab51a0511905/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e206f901da9f4a8a/dependency-failure",
+      "id": "api-bb9fab51a0511905/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-e206f901da9f4a8a/mutation-durability",
+      "id": "api-bb9fab51a0511905/mutation-durability",
       "template": "mutation-durability",
       "status": "UNVERIFIED"
     }
@@ -243653,16 +246353,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-be4a1025398eec0a
+## api-3d65783384e0e114
 
 ```json
 {
-  "id": "api-be4a1025398eec0a",
+  "id": "api-3d65783384e0e114",
   "method": "GET",
   "path": "/api/video-job/{job_id}/download",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 14377
+    "line": 14396
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -243671,32 +246371,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/video-job",
   "requiredChecks": [
     {
-      "id": "api-be4a1025398eec0a/response-contract",
+      "id": "api-3d65783384e0e114/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-be4a1025398eec0a/access-policy",
+      "id": "api-3d65783384e0e114/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-be4a1025398eec0a/input-boundaries",
+      "id": "api-3d65783384e0e114/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-be4a1025398eec0a/tenant-boundary",
+      "id": "api-3d65783384e0e114/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-be4a1025398eec0a/dependency-failure",
+      "id": "api-3d65783384e0e114/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-be4a1025398eec0a/artifact-integrity",
+      "id": "api-3d65783384e0e114/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -243713,16 +246413,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-da99e7610f135e0b
+## api-4eb77c3b8501cea0
 
 ```json
 {
-  "id": "api-da99e7610f135e0b",
+  "id": "api-4eb77c3b8501cea0",
   "method": "GET",
   "path": "/api/video-job/{job_id}/file",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 14378
+    "line": 14397
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -243731,32 +246431,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/video-job",
   "requiredChecks": [
     {
-      "id": "api-da99e7610f135e0b/response-contract",
+      "id": "api-4eb77c3b8501cea0/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-da99e7610f135e0b/access-policy",
+      "id": "api-4eb77c3b8501cea0/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-da99e7610f135e0b/input-boundaries",
+      "id": "api-4eb77c3b8501cea0/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-da99e7610f135e0b/tenant-boundary",
+      "id": "api-4eb77c3b8501cea0/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-da99e7610f135e0b/dependency-failure",
+      "id": "api-4eb77c3b8501cea0/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-da99e7610f135e0b/artifact-integrity",
+      "id": "api-4eb77c3b8501cea0/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }
@@ -243773,16 +246473,16 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## api-fb9ebe378f876926
+## api-e2fd68170e3e1794
 
 ```json
 {
-  "id": "api-fb9ebe378f876926",
+  "id": "api-e2fd68170e3e1794",
   "method": "GET",
   "path": "/api/video-job/{job_id}/video",
   "source": {
     "file": "external/maxcore/artifacts/ai-training-server/server.py",
-    "line": 14379
+    "line": 14398
   },
   "processScope": "python-declared:external/maxcore/artifacts/ai-training-server/server.py",
   "confidence": "declared-only; mount prefix unverified",
@@ -243791,32 +246491,32 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "domain": "python-decorator-ast/video-job",
   "requiredChecks": [
     {
-      "id": "api-fb9ebe378f876926/response-contract",
+      "id": "api-e2fd68170e3e1794/response-contract",
       "template": "response-contract",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fb9ebe378f876926/access-policy",
+      "id": "api-e2fd68170e3e1794/access-policy",
       "template": "access-policy",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fb9ebe378f876926/input-boundaries",
+      "id": "api-e2fd68170e3e1794/input-boundaries",
       "template": "input-boundaries",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fb9ebe378f876926/tenant-boundary",
+      "id": "api-e2fd68170e3e1794/tenant-boundary",
       "template": "tenant-boundary",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fb9ebe378f876926/dependency-failure",
+      "id": "api-e2fd68170e3e1794/dependency-failure",
       "template": "dependency-failure",
       "status": "UNVERIFIED"
     },
     {
-      "id": "api-fb9ebe378f876926/artifact-integrity",
+      "id": "api-e2fd68170e3e1794/artifact-integrity",
       "template": "artifact-integrity",
       "status": "UNVERIFIED"
     }

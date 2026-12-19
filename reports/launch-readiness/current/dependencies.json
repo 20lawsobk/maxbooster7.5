@@ -3035,7 +3035,7 @@
     },
     {
       "file": "package.json",
-      "sha256": "043eb979a6cb3216dc1d7cfe39e5745b7db03142ed218f2cb5005717ca4ceb43",
+      "sha256": "b29c96b8c4f4f0a1798db1fdf6c2dd3ff92977ef59ea57360467650b71ea9950",
       "scope": "declared-dependency-inventory-not-installation-proof",
       "consumerScope": "shared frontend/backend/build/native root graph",
       "declarations": {

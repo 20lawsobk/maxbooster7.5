@@ -50,13 +50,13 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## mapping-60e055ae94501513-1
+## mapping-17f9dc76e69b6f87-1
 
 ```json
 {
   "kind": "dynamic-backend-path",
   "file": "server/index.ts",
-  "line": 216,
+  "line": 228,
   "receiver": "app",
   "method": "GET"
 }
@@ -210,7 +210,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## mapping-9890ca29adfd65de-1
+## mapping-23ae535e3d8c715b-1
 
 ```json
 {
@@ -220,11 +220,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "toExport": "metricsMiddleware",
   "prefix": "",
   "file": "server/index.ts",
-  "line": 122
+  "line": 134
 }
 ```
 
-## mapping-7462f81d4d7eb38b-1
+## mapping-dbc4a750350776ec-1
 
 ```json
 {
@@ -234,11 +234,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "toExport": "cloudflareMiddleware",
   "prefix": "",
   "file": "server/index.ts",
-  "line": 190
+  "line": 202
 }
 ```
 
-## mapping-2835f4ce33196578-1
+## mapping-b92b51929b071ad9-1
 
 ```json
 {
@@ -248,11 +248,11 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "toExport": "sanitizationMiddleware",
   "prefix": "",
   "file": "server/index.ts",
-  "line": 206
+  "line": 218
 }
 ```
 
-## mapping-8486d8bf1422b854-1
+## mapping-e02cae8879495ae2-1
 
 ```json
 {
@@ -262,7 +262,7 @@ Every original entry and detail is preserved below, including unmounted/unrouted
   "toExport": "globalErrorHandler",
   "prefix": "",
   "file": "server/index.ts",
-  "line": 1499
+  "line": 1531
 }
 ```
 
@@ -1838,14 +1838,14 @@ Every original entry and detail is preserved below, including unmounted/unrouted
 }
 ```
 
-## mapping-275f75400cf78c57-1
+## mapping-32ac6a698653073e-1
 
 ```json
 {
   "kind": "unverified-route-mount",
-  "subjectId": "api-aa601b37c3060fda",
+  "subjectId": "api-09d5ca96ae5f72c1",
   "file": "server/index.ts",
-  "line": 216,
+  "line": 228,
   "declaredPath": null
 }
 ```

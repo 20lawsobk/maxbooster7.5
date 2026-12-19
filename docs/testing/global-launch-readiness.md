@@ -7,6 +7,33 @@
 > issues. Its full test sweep is not source-stable because root-CI startup
 > rewrites `.replit`; the current release decision is **NO-GO**.
 
+## Current acceptance inventory — 2026-12-19
+
+The regenerated platform register and exhaustive plan now reconcile all **81
+current route declarations**, including aliases and the wildcard route, without
+changing any page identity. The plan retains all 81 page supplements, 2,163
+business sections and 12,978 section-dimension steps. The current register also
+retains 8,439 controls, 940 frontend contracts and 3,068 backend registrations.
+
+This establishes inventory coverage, not behavioral completion. All **34,633
+registered acceptance checks remain UNVERIFIED**. The plan remains
+**INCOMPLETE** with 7,455 planning issues, including 7,436 unresolved business
+references and 19 stale page analyses; it has zero missing page supplements and
+zero pages without business sections. The regenerated remediation ledger
+contains 1,461 unresolved tasks.
+
+The current launch audit retains **81 Red pages and zero Green pages** across
+2,754 criterion instances. Its source-evidence status is **STALE** because the
+available completed-master receipt does not match current source inputs.
+Production readiness remains **false**. These results keep every denominator
+visible and do not convert a complete route inventory into acceptance evidence.
+
+The detailed sections below preserve the October 28, 2026 release assessment
+and its evidence history. Use the generated
+[current launch matrix](../../reports/launch-readiness/current/matrix.md) and
+[current platform plan](platform-completion-plan.md) for today's route
+inventory and audit status.
+
 Reconciled October 28, 2026, America/Detroit. **Global launch readiness is not
 established; no page is granted a complete Green designation.** The verified
 pushed review checkpoint is

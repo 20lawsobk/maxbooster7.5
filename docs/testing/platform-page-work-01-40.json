@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "generatedAt": "2026-10-27T10:05:59.998152+00:00",
-  "scope": "Declarations 1–40 of all80 registered routes; includes public, authenticated, admin, alias, desktop/download and parameterized routes. No feature section is removed from the all-platform100% objective.",
+  "scope": "Identity-keyed source analysis for 40 page declarations. This supplement is not a contiguous slice of the current route order; the current register and stable page IDs determine coverage. All 81 declarations, including aliases, remain required.",
   "status": "UNVERIFIED_PLAN",
   "registerPath": "reports/test-verification/platform-register.json",
   "sourceRegisterSha256": "fa77621383eb5670c334082d4710fa552bc10039c77bd5724f51aea77139f268",

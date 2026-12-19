@@ -1,17 +1,21 @@
-# Historical launch audit and 80-page status matrix
+# Launch readiness audit guide and historical status matrix
 
-> **Historical launch audit.** The `current/` artifacts linked below retain an
-> older 80-route snapshot and are not current-source acceptance. The
-> [2026-12-18 readiness report](../PRODUCTION_READINESS_2026-12-18.md) records
-> the refreshed 81-route register and audit: all pages Red, zero Green, 34,552
-> checks unverified, 7,455 planning issues and stale evidence. The full sweep
-> could not establish stable source inputs because `.replit` changed during
-> root-CI startup.
+> **Historical execution records.** Older route-render receipts and dated
+> reports below include 80-route snapshots and are not current-source
+> acceptance. The
+> regenerated 2026-12-19 matrix at
+> [`reports/launch-readiness/current/matrix.md`](../../reports/launch-readiness/current/matrix.md)
+> covers all 81 current route declarations: 81 Red, zero Green, and 2,754
+> criterion instances. The platform register retains 34,633 unverified checks.
+> The exhaustive plan has 7,455 planning issues, including 7,436 unresolved
+> business references and 19 stale page analyses; no page supplement is
+> missing. Source evidence remains STALE because the completed-master receipt
+> does not match current inputs. Production readiness remains false.
 
 This extends the existing platform plan and its exact identities. It does not
 restart or replace any page, section, backend, source-coverage or shared lane.
 The current [matrix](../../reports/launch-readiness/current/matrix.md) contains
-all 80 route declarations, including aliases. Machine-readable
+all 81 route declarations, including aliases. Machine-readable
 [status](../../reports/launch-readiness/current/status.json),
 [features](../../reports/launch-readiness/current/features.json),
 [seven-level roadmap](../../reports/launch-readiness/current/roadmap.json) and
@@ -19,9 +23,8 @@ all 80 route declarations, including aliases. Machine-readable
 the detail behind every row. The large full gap register is private in App
 Storage; see [report artifact retrieval](report-artifact-storage.md).
 
-The canonical inventory currently contains 2,162 business sections, 12,972 section
-dimension steps and 53,020 existing work items after the latest source additions.
-These are snapshot denominators;
+The regenerated inventory contains 2,163 business sections, 12,978 section
+dimension steps and 43,961 retained work items. These are snapshot denominators;
 regeneration reports the actual counts and rejects missing identities. The
 [governing critical path](launch-critical-path.md),
 [execution plan](completion-execution-plan.md),
@@ -46,7 +49,7 @@ means the report was produced, not that launch is approved. For a launch gate:
 python3 scripts/testing/launch-readiness-audit.py --require-green
 ```
 
-That command returns 1 until all 80 pages and all global prerequisites actually
+That command returns 1 until all 81 pages and all global prerequisites actually
 pass. An invalid/incomplete inventory raises an error; it is not converted into
 an empty successful report. Use `--output /new/evidence/path` to preserve a
 versioned run. `--register` and `--plan` select already generated matching
@@ -67,7 +70,7 @@ python3 scripts/testing/run-python-suites.py \
 ```
 
 These tests prove fail-closed reporting behavior, not product feature acceptance.
-They include all 80 aliases sharing one component; missing/duplicate identities;
+They include all 81 route declarations, including aliases; missing/duplicate identities;
 lost checks/shared work/section dimensions; empty, skipped, failed and stale
 evidence; unchanged source with a changed test; SQL/test full-manifest drift;
 exact registered-case classification; the complete reachable Green conjunction;
@@ -86,7 +89,7 @@ coverage, integration, deployment or other launch gates.
 The launch score counts eight complete independently verified domains. It is a
 measurement of supplied acceptance evidence, not a probability or estimated
 fraction of implementation. All 34 criterion instances per page remain explicit;
-2,720 instances across 80 pages are not interchangeable. A majority score never
+2,754 instances across 81 pages are not interchangeable. A majority score never
 overrides a missing criterion.
 
 - **Green:** current source and test/artifact provenance; every exact associated
@@ -142,7 +145,7 @@ non-applicability requires traced source/behavior proof, never an empty array.
 | Accessibility | WCAG 2.2 A/AA automated checks; actual keyboard/focus/dialog review; actual documented browser/screen-reader review; measured contrast/reflow/zoom/target size/motion and applicable captions/transcripts/media alternatives. Automated checks alone cannot establish compliance. |
 | Deployment | Actual published HTTPS origin/release/callback/private-child identity; current prepared artifact integrity/cold startup/readiness/supervision/cleanup; actual monitoring/delivery/recovery/rollback/capacity/provider operational evidence. |
 
-Full accessibility requirements and all 80 route rows are retained in the
+Full accessibility requirements and all 81 route rows are retained in the
 [accessibility launch audit](accessibility-launch-audit.md). The matrix does not
 assign compliance from nine shared-navigation assertions or a render.
 

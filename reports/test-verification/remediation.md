@@ -1,6 +1,6 @@
 # Actionable test and feature repair guide
 
-Generated: `2026-11-10T14:49:10.124600+00:00`. Status: **needs_work**. Unresolved tasks: **3946**.
+Generated: `2026-12-19T23:43:19.781544+00:00`. Status: **needs_work**. Unresolved tasks: **1461**.
 
 Observations come from the linked reports. A likely diagnosis is not a confirmed application bug. Run the reproduction command in the prepared isolated environment, complete the listed actions, and retain fresh proof. Generating this guide does not change a test result.
 
@@ -8,11 +8,10 @@ Observations come from the linked reports. A likely diagnosis is not a confirmed
 | --- | ---: |
 | assertion_failure | 1 |
 | blocked_check | 20 |
-| command_failure | 1 |
-| coverage_gap | 2500 |
-| feature_acceptance_gap | 838 |
-| mapping_gap | 20 |
-| missing_evidence | 1 |
+| command_failure | 6 |
+| feature_acceptance_gap | 845 |
+| mapping_gap | 22 |
+| missing_evidence | 2 |
 | missing_execution | 547 |
 | skipped_case | 18 |
 
@@ -20,18 +19,43 @@ Observations come from the linked reports. A likely diagnosis is not a confirmed
 
 | Observed boundary / diagnosis | Tasks |
 | --- | ---: |
-| Source-defined behavior lacks the required execution/feature evidence. | 3334 |
+| Source-defined behavior lacks the required execution/feature evidence. | 844 |
 | This check was not executed under its required conditions. | 583 |
-| The source inventory cannot resolve the actual target of a dynamic registration or interaction. | 20 |
+| The source inventory cannot resolve the actual target of a dynamic registration or interaction. | 22 |
+| The captured assertion/process failure needs source-level diagnosis; its cause has not been inferred. | 5 |
 | A required capability/readiness condition was not established. | 2 |
 | An immutable historical diagnostic record or its referenced bytes no longer verifies. | 2 |
-| The captured assertion/process failure needs source-level diagnosis; its cause has not been inferred. | 2 |
-| The deletion test imports a source module that is absent from this checkout. | 2 |
-| The master run cannot establish this verification boundary without its expected artifact. | 1 |
+| The master run cannot establish this verification boundary without its expected artifact. | 2 |
+| The portable-runtime test needs the actual packaged interpreter. | 1 |
 
 Machine details, exact uncovered source locations and platform acceptance IDs are in `remediation.json`. The platform register provides every page/API/control requirement; these tasks link to it without copying the entire register.
 
-This Markdown shows the first 100 prioritized tasks of 3946. The JSON retains every task and every uncovered location. Use `--markdown-limit N` to expand this review without changing the machine results.
+This Markdown shows the first 100 prioritized tasks of 1461. The JSON retains every task and every uncovered location. Use `--markdown-limit N` to expand this review without changing the machine results.
+
+## `repair-887c29c2e1530f17` — Platform code coverage report
+
+Source: `vitest.coverage.config.ts`. Group: `coverage`. Kind: `missing_evidence`. Priority: **P0**.
+
+Observed: No final Istanbul function/statement/branch report was found.
+
+Diagnosis (**confirmed**): The master run cannot establish this verification boundary without its expected artifact.
+
+Evidence: `coverage/coverage-final.json`.
+
+Reproduce from the documented working directory:
+
+```sh
+npm run test:all -- --plan
+```
+
+Required changes:
+
+1. Run the owning catalog/coverage/platform/test producer using the documented isolated master command.
+2. Retain a complete machine report, its current source identity and real process exit. Do not treat an absent report as zero failures.
+
+Proof needed:
+
+- The expected artifact exists, parses and describes an actually executed producer.
 
 ## `repair-00be17a09cfff36c` — Invalid feature evidence links
 
@@ -86,6 +110,61 @@ Proof needed:
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
+## `repair-bb62e2523080d74c` — commerce
+
+Source: `scripts/testing/run-all.py`. Group: `commerce`. Kind: `command_failure`. Priority: **P1**.
+
+Observed:  'failures': 0, 'errors': 0, 'skipped': 0} outbound-commerce: passed {'tests': 7, 'failures': 0, 'errors': 0, 'skipped': 0} outbound-membership-auth: passed {'tests': 1, 'failures': 0, 'errors': 0, 'skipped': 0} outbound-services-webhooks: passed {'tests': 8, 'failures': 0, 'errors': 0, 'skipped': 0} outbound-stripe-resource-ownership.test: passed {'tests': 1, 'failures': 0, 'errors': 0, 'skipped': 0} outbound-stripe-test-transport.test: passed {'tests': 3, 'failures': 0, 'errors': 0, 'skipped': 0} outbound-topup-journal: passed {'tests': 3, 'failures': 0, 'errors': 0, 'skipped': 0} provider-only-preferences.test: passed {'tests': 10, 'failures': 0, 'errors': 0, 'skipped': 0} settlement-dispute-hold-postgres.test: passed {'tests': 21, 'failures': 0, 'errors': 0, 'skipped': 0} subscription-authority-postgres.test: passed {'tests': 16, 'failures': 0, 'errors': 0, 'skipped': 0} legacy-beat: passed {'tests': 14, 'failures': 0, 'errors': 0, 'skipped': 0} provider-report-summary: passed None
+
+Diagnosis (**needs_verification**): The captured assertion/process failure needs source-level diagnosis; its cause has not been inferred.
+
+Evidence: `reports/test-verification/orchestration/commerce.txt`.
+
+Reproduce from the documented working directory:
+
+```sh
+/tmp/maxbooster-python312-test scripts/testing/run-commerce.py --python /home/runner/workspace/python_runtime/bin/python3 --output /home/runner/workspace/reports/test-verification/commerce
+```
+
+Required changes:
+
+1. Reproduce the exact named case in scripts/testing/run-all.py using the command below and inspect its first expected/actual difference.
+2. Trace the asserted handler/function and its owning frontend, authorization, validation and persistence dependencies; compare the current public contract with the fixture.
+3. Repair the implementation when the contract is still required, or update an obsolete fixture using valid current inputs while retaining equivalent business/negative assertions.
+4. Add a regression for the demonstrated root cause and rerun the dependent group; do not suppress the assertion or broaden accepted results merely to obtain green output.
+
+Proof needed:
+
+- Rerun the exact affected case/file and retain its original failure plus successful new evidence.
+- Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
+
+## `repair-e9ca68ef654083c1` — coverage
+
+Source: `scripts/testing/run-all.py`. Group: `coverage`. Kind: `command_failure`. Priority: **P1**.
+
+Observed: [15:01:48.364] INFO (179931): [PDIM] Auto multiplier: 4 (clusterWorkers=1 × ceil(cpuCores=8/2)=4) — AIMD init=1ms, floor=6ms (1workers×6ms, combined≤167 req/s), ZPOPMIN gap=4ms [15:01:50.152] WARN (179958): Mobile token remove error:     err: {       "type": "Error",       "message": "database unavailable",       "stack":           [ACCESSOR]     } [15:01:50.168] WARN (179958): Push unsubscribe error:     err: {
+
+Diagnosis (**needs_verification**): A required capability/readiness condition was not established.
+
+Evidence: `reports/test-verification/orchestration/coverage.txt`.
+
+Reproduce from the documented working directory:
+
+```sh
+node node_modules/vitest/vitest.mjs run --config vitest.platform.config.ts --reporter=junit --reporter=/home/runner/workspace/scripts/testing/coverage-outcome-reporter.mjs --outputFile=/home/runner/workspace/reports/test-verification/root/coverage-unit.junit.xml
+```
+
+Required changes:
+
+1. Capture the disposable service readiness details and identify the exact unavailable component or candidate-quality gate.
+2. Implement or configure the required operational capability and verify actual text/media output, quality and durable delivery with the same public-signal conditioning.
+3. Keep separate unconfigured-state 503 tests and configured-state success tests. Do not forge a certificate, report model_loaded=true without proof, or turn a failing readiness gate into a blanket 200.
+
+Proof needed:
+
+- Rerun the exact affected case/file and retain its original failure plus successful new evidence.
+- Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
+
 ## `repair-0b768b9b452c0a7e` — mastodon_trending
 
 Source: `tests/awareness-public-read-smoke.py`. Group: `public-feeds`. Kind: `assertion_failure`. Priority: **P1**.
@@ -105,6 +184,88 @@ python3 scripts/testing/run-python-suites.py --file tests/awareness-public-read-
 Required changes:
 
 1. Reproduce the exact named case in tests/awareness-public-read-smoke.py using the command below and inspect its first expected/actual difference.
+2. Trace the asserted handler/function and its owning frontend, authorization, validation and persistence dependencies; compare the current public contract with the fixture.
+3. Repair the implementation when the contract is still required, or update an obsolete fixture using valid current inputs while retaining equivalent business/negative assertions.
+4. Add a regression for the demonstrated root cause and rerun the dependent group; do not suppress the assertion or broaden accepted results merely to obtain green output.
+
+Proof needed:
+
+- Rerun the exact affected case/file and retain its original failure plus successful new evidence.
+- Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
+
+## `repair-851671d7715b19c3` — ci
+
+Source: `scripts/testing/run-all.py`. Group: `root`. Kind: `command_failure`. Priority: **P1**.
+
+Observed: [14:58:13.617] INFO (109006): [PDIM] Auto multiplier: 4 (clusterWorkers=1 × ceil(cpuCores=8/2)=4) — AIMD init=1ms, floor=6ms (1workers×6ms, combined≤167 req/s), ZPOPMIN gap=4ms [14:58:14.142] WARN (109013): Mobile token remove error:     err: {       "type": "Error",       "message": "database unavailable",       "stack":           [ACCESSOR]     } [14:58:14.157] WARN (109013): Push unsubscribe error:     err: {
+
+Diagnosis (**likely**): The portable-runtime test needs the actual packaged interpreter.
+
+Evidence: `reports/test-verification/orchestration/ci.txt`.
+
+Reproduce from the documented working directory:
+
+```sh
+npm run test:ci
+```
+
+Required changes:
+
+1. Prepare python_runtime with script/prepare-runtime.ts or restore the checksum-verified prepared Python capsule using dist/pdim-restore.mjs.
+2. Verify python_runtime/bin/python3, its standard library origin and isolation verifier. A host Python or virtualenv cannot stand in for this package-boundary test.
+
+Proof needed:
+
+- Rerun the exact affected case/file and retain its original failure plus successful new evidence.
+- Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
+
+## `repair-07ee72055b3226e1` — rust-boosterstate
+
+Source: `boosterstate/tests/runtime_dependency.rs`. Group: `subsystems`. Kind: `command_failure`. Priority: **P1**.
+
+Observed: Missing test prerequisite: cargo
+
+Diagnosis (**needs_verification**): The captured assertion/process failure needs source-level diagnosis; its cause has not been inferred.
+
+Evidence: `rust-boosterstate.txt`.
+
+Reproduce from the documented working directory:
+
+```sh
+cargo test --locked --test runtime_dependency -- --nocapture
+```
+
+Required changes:
+
+1. Reproduce the exact named case in boosterstate/tests/runtime_dependency.rs using the command below and inspect its first expected/actual difference.
+2. Trace the asserted handler/function and its owning frontend, authorization, validation and persistence dependencies; compare the current public contract with the fixture.
+3. Repair the implementation when the contract is still required, or update an obsolete fixture using valid current inputs while retaining equivalent business/negative assertions.
+4. Add a regression for the demonstrated root cause and rerun the dependent group; do not suppress the assertion or broaden accepted results merely to obtain green output.
+
+Proof needed:
+
+- Rerun the exact affected case/file and retain its original failure plus successful new evidence.
+- Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
+
+## `repair-96d28057353cc668` — subsystems
+
+Source: `scripts/testing/run-all.py`. Group: `subsystems`. Kind: `command_failure`. Priority: **P1**.
+
+Observed: {"id": "go-dns", "status": "passed", "exitCode": 0, "seconds": 5.293} {"id": "pdim-erasure", "status": "passed", "exitCode": 0, "seconds": 0.215} {"id": "maxcore-js-security", "status": "passed", "exitCode": 0, "seconds": 1.869} {"id": "rust-cleanup-concurrency", "status": "passed", "exitCode": 0, "seconds": 51.286} {"id": "pdim-http-load", "status": "passed", "exitCode": 0, "seconds": 6.288}
+
+Diagnosis (**needs_verification**): The captured assertion/process failure needs source-level diagnosis; its cause has not been inferred.
+
+Evidence: `reports/test-verification/orchestration/subsystems.txt`.
+
+Reproduce from the documented working directory:
+
+```sh
+/tmp/maxbooster-python312-test scripts/testing/run-subsystems.py --output /home/runner/workspace/reports/test-verification/subsystems --include-pdim-smoke --include-rust-concurrency
+```
+
+Required changes:
+
+1. Reproduce the exact named case in scripts/testing/run-all.py using the command below and inspect its first expected/actual difference.
 2. Trace the asserted handler/function and its owning frontend, authorization, validation and persistence dependencies; compare the current public contract with the fixture.
 3. Repair the implementation when the contract is still required, or update an obsolete fixture using valid current inputs while retaining equivalent business/negative assertions.
 4. Add a regression for the demonstrated root cause and rerun the dependent group; do not suppress the assertion or broaden accepted results merely to obtain green output.
@@ -861,1359 +1022,1199 @@ Proof needed:
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-1bb27ab523dacdb2` — Unexecuted source branches/functions
+## `repair-33214d271c54a8a8` — No final execution evidence
 
-Source: `built-in plugins dsp/BasePlugin.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/admin-account-parity.test.ts`. Group: `integration-browser`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 26 statements, 8 functions and 2 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
-
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
-
-Reproduce from the documented working directory:
-
-```sh
-npm run test:all -- --plan
-```
-
-Required changes:
-
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/BasePlugin.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
-
-Proof needed:
-
-- Rerun the exact affected case/file and retain its original failure plus successful new evidence.
-- Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
-
-## `repair-677afc0f670b76db` — Unexecuted source branches/functions
-
-Source: `built-in plugins dsp/ChorusPlugin.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
-
-Observed: 95 statements, 22 functions and 26 branch arms have zero hits.
-
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
-
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
-
-Reproduce from the documented working directory:
-
-```sh
-npm run test:all -- --plan
-```
-
-Required changes:
-
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/ChorusPlugin.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
-
-Proof needed:
-
-- Rerun the exact affected case/file and retain its original failure plus successful new evidence.
-- Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
-
-## `repair-761f1f7cd04181cd` — Unexecuted source branches/functions
-
-Source: `built-in plugins dsp/CompressorPlugin.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
-
-Observed: 89 statements, 18 functions and 36 branch arms have zero hits.
-
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
-
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
-
-Reproduce from the documented working directory:
-
-```sh
-npm run test:all -- --plan
-```
-
-Required changes:
-
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/CompressorPlugin.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
-
-Proof needed:
-
-- Rerun the exact affected case/file and retain its original failure plus successful new evidence.
-- Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
-
-## `repair-7a89f79f2e76b07b` — Unexecuted source branches/functions
-
-Source: `built-in plugins dsp/DeEsserPlugin.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
-
-Observed: 211 statements, 24 functions and 44 branch arms have zero hits.
-
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
-
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
-
-Reproduce from the documented working directory:
-
-```sh
-npm run test:all -- --plan
-```
-
-Required changes:
-
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/DeEsserPlugin.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
-
-Proof needed:
-
-- Rerun the exact affected case/file and retain its original failure plus successful new evidence.
-- Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-## `repair-aab5497efd6e8a4a` — Unexecuted source branches/functions
+Evidence: `file-status.json`.
 
-Source: `built-in plugins dsp/DelayPlugin.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
-
-Observed: 210 statements, 18 functions and 59 branch arms have zero hits.
-
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
-
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
-
-Reproduce from the documented working directory:
-
-```sh
-npm run test:all -- --plan
-```
-
-Required changes:
-
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/DelayPlugin.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
-
-Proof needed:
-
-- Rerun the exact affected case/file and retain its original failure plus successful new evidence.
-- Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
-
-## `repair-79af72fc06db466b` — Unexecuted source branches/functions
-
-Source: `built-in plugins dsp/DistortionPlugin.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
-
-Observed: 134 statements, 13 functions and 45 branch arms have zero hits.
-
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
-
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
-
-Reproduce from the documented working directory:
-
-```sh
-npm run test:all -- --plan
-```
-
-Required changes:
-
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/DistortionPlugin.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
-
-Proof needed:
-
-- Rerun the exact affected case/file and retain its original failure plus successful new evidence.
-- Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
-
-## `repair-06e052bcdfbfba0d` — Unexecuted source branches/functions
-
-Source: `built-in plugins dsp/DynamicEQPlugin.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
-
-Observed: 296 statements, 39 functions and 95 branch arms have zero hits.
-
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
-
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
-
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+env -i PATH="$PATH" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" HOME=/tmp LANG=C node scripts/testing/integration-browser.mjs tests/admin-account-parity.test.ts
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/DynamicEQPlugin.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: PostgreSQL server tools and configured MaxCore Python dependencies
+2. Provision the exact documented prerequisite: The wrapper creates disposable PostgreSQL and a sealed loopback app fixture; see integration-browser.md
+3. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+4. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-ea7d805b8d623771` — Unexecuted source branches/functions
+## `repair-9f8faacb7ca4b650` — No final execution evidence
 
-Source: `built-in plugins dsp/EQPlugin.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/api-guards.test.ts`. Group: `integration-browser`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 86 statements, 14 functions and 40 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+env -i PATH="$PATH" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" HOME=/tmp LANG=C node scripts/testing/integration-browser.mjs tests/api-guards.test.ts
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/EQPlugin.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: PostgreSQL server tools and configured MaxCore Python dependencies
+2. Provision the exact documented prerequisite: The wrapper creates disposable PostgreSQL and a sealed loopback app fixture; see integration-browser.md
+3. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+4. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-1e1c26122a46db5c` — Unexecuted source branches/functions
+## `repair-87061416fceefa82` — No final execution evidence
 
-Source: `built-in plugins dsp/FlangerPlugin.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/auth-flows.test.ts`. Group: `integration-browser`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 96 statements, 10 functions and 16 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+env -i PATH="$PATH" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" HOME=/tmp LANG=C node scripts/testing/integration-browser.mjs tests/auth-flows.test.ts
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/FlangerPlugin.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: PostgreSQL server tools and configured MaxCore Python dependencies
+2. Provision the exact documented prerequisite: The wrapper creates disposable PostgreSQL and a sealed loopback app fixture; see integration-browser.md
+3. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+4. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-7f9b4039c27dcf6b` — Unexecuted source branches/functions
+## `repair-2ea581576ba52af2` — No final execution evidence
 
-Source: `built-in plugins dsp/PhaserPlugin.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/auth-session-transient-browser.test.mjs`. Group: `integration-browser`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 181 statements, 17 functions and 42 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+env -i PATH="$PATH" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" HOME=/tmp LANG=C node --test tests/auth-session-transient-browser.test.mjs
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/PhaserPlugin.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Node.js >=22.12
+2. Provision the exact documented prerequisite: npm ci
+3. Provision the exact documented prerequisite: Chromium; optional CHROMIUM_PATH selection; see integration-browser.md
+4. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+5. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-8fa8de547e05ab5f` — Unexecuted source branches/functions
+## `repair-3aa77debf1c1a9df` — No final execution evidence
 
-Source: `built-in plugins dsp/ReverbPlugin.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/health.test.ts`. Group: `integration-browser`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 147 statements, 24 functions and 38 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+env -i PATH="$PATH" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" HOME=/tmp LANG=C node scripts/testing/integration-browser.mjs tests/health.test.ts
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/ReverbPlugin.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: PostgreSQL server tools and configured MaxCore Python dependencies
+2. Provision the exact documented prerequisite: The wrapper creates disposable PostgreSQL and a sealed loopback app fixture; see integration-browser.md
+3. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+4. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-0d63e4a199fd2032` — Unexecuted source branches/functions
+## `repair-33bb2ecfb58c187f` — No final execution evidence
 
-Source: `built-in plugins dsp/VocoderPlugin.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/integration/maxcore-local-supervisor.integration.test.ts`. Group: `integration-browser`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 298 statements, 46 functions and 91 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+env -i PATH="$PATH" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" HOME=/tmp LANG=C node scripts/testing/integration-browser.mjs tests/integration/maxcore-local-supervisor.integration.test.ts
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/VocoderPlugin.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: PostgreSQL server tools and configured MaxCore Python dependencies
+2. Provision the exact documented prerequisite: The wrapper creates disposable PostgreSQL and a sealed loopback app fixture; see integration-browser.md
+3. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+4. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-bde841a15f64c4a4` — Unexecuted source branches/functions
+## `repair-9817fa33f910eabc` — No final execution evidence
 
-Source: `built-in plugins dsp/index.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/local-media-renderer-browser.test.mjs`. Group: `integration-browser`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+env -i PATH="$PATH" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" HOME=/tmp LANG=C node --test tests/local-media-renderer-browser.test.mjs
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/index.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Node.js >=22.12
+2. Provision the exact documented prerequisite: npm ci
+3. Provision the exact documented prerequisite: Chromium; optional CHROMIUM_PATH selection; see integration-browser.md
+4. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+5. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-6ac2217b11110e0f` — Unexecuted source branches/functions
+## `repair-91ea0632cf1efa7e` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-3d-panner.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/private-admin-http.test.ts`. Group: `integration-browser`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+env -i PATH="$PATH" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" HOME=/tmp LANG=C node scripts/testing/integration-browser.mjs tests/private-admin-http.test.ts
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-3d-panner.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: PostgreSQL server tools and configured MaxCore Python dependencies
+2. Provision the exact documented prerequisite: The wrapper creates disposable PostgreSQL and a sealed loopback app fixture; see integration-browser.md
+3. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+4. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-b024a0c76bd33782` — Unexecuted source branches/functions
+## `repair-25cea685a539f4c7` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-acid-bass.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/storefront-hook-transition.test.mjs`. Group: `integration-browser`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+env -i PATH="$PATH" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" HOME=/tmp LANG=C node --test tests/storefront-hook-transition.test.mjs
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-acid-bass.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Node.js >=22.12
+2. Provision the exact documented prerequisite: npm ci
+3. Provision the exact documented prerequisite: Chromium; optional CHROMIUM_PATH selection; see integration-browser.md
+4. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+5. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-f6df29903c7a0b77` — Unexecuted source branches/functions
+## `repair-b1beff6f04cad0ac` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-analog-polysynth.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/studio-load-save-guard.test.mjs`. Group: `integration-browser`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+env -i PATH="$PATH" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" HOME=/tmp LANG=C node --test tests/studio-load-save-guard.test.mjs
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-analog-polysynth.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Node.js >=22.12
+2. Provision the exact documented prerequisite: npm ci
+3. Provision the exact documented prerequisite: Chromium; optional CHROMIUM_PATH selection; see integration-browser.md
+4. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+5. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-22ce8de2ccf6ae28` — Unexecuted source branches/functions
+## `repair-7776e74c9c12cc41` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-analog-synth.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/studio-plugin-audio-browser.test.mjs`. Group: `integration-browser`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+env -i PATH="$PATH" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" HOME=/tmp LANG=C node --test tests/studio-plugin-audio-browser.test.mjs
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-analog-synth.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Node.js >=22.12
+2. Provision the exact documented prerequisite: npm ci
+3. Provision the exact documented prerequisite: Chromium; optional CHROMIUM_PATH selection; see integration-browser.md
+4. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+5. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-077f33d4a41285bb` — Unexecuted source branches/functions
+## `repair-2c0999d05571a8ac` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-auto-filter.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `evaluations/maxcore-fused/live-api.mjs`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+node evaluations/maxcore-fused/live-api.mjs
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-auto-filter.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Inspect script-specific target/environment options and required fixtures
+2. Provision the exact documented prerequisite: Use only a disposable target with provider egress disabled unless explicitly testing a dedicated sandbox
+3. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+4. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-a06cd132f74be1ba` — Unexecuted source branches/functions
+## `repair-69c3d39fb9ad7fc5` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-bass-808.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `scripts/penetration-test.ts`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+node --import tsx scripts/penetration-test.ts
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-bass-808.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Inspect script-specific target/environment options and required fixtures
+2. Provision the exact documented prerequisite: Use only a disposable target with provider egress disabled unless explicitly testing a dedicated sandbox
+3. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+4. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-1937295664108dfe` — Unexecuted source branches/functions
+## `repair-c1e724297a72586e` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-bass-acid.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `scripts/readiness-assembled-acceptance.mjs`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+node scripts/readiness-assembled-acceptance.mjs
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-bass-acid.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Inspect script-specific target/environment options and required fixtures
+2. Provision the exact documented prerequisite: Use only a disposable target with provider egress disabled unless explicitly testing a dedicated sandbox
+3. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+4. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-94673edc4870bfb8` — Unexecuted source branches/functions
+## `repair-cd293670204e6089` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-bass-electric.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `scripts/readiness-container-acceptance.mjs`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+node scripts/readiness-container-acceptance.mjs '<copied public model-state root>' '<results directory>'
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-bass-electric.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Inspect script-specific target/environment options and required fixtures
+2. Provision the exact documented prerequisite: Use only a disposable target with provider egress disabled unless explicitly testing a dedicated sandbox
+3. Provision the exact documented prerequisite: Current prepared release; env -i with only required PATH/CA/proxy parameters; inspect the runner's documented arguments
+4. Provision the exact documented prerequisite: Working Docker daemon with cloud proxy and CA trust
+5. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+6. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-f1f1f9caeca1764b` — Unexecuted source branches/functions
+## `repair-6e7a0081951a06aa` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-bass-fm.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `scripts/readiness-packed-acceptance.mjs`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+node scripts/readiness-packed-acceptance.mjs '<copied public model-state root>' '<results directory>'
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-bass-fm.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Inspect script-specific target/environment options and required fixtures
+2. Provision the exact documented prerequisite: Use only a disposable target with provider egress disabled unless explicitly testing a dedicated sandbox
+3. Provision the exact documented prerequisite: Current prepared release; env -i with only required PATH/CA/proxy parameters; inspect the runner's documented arguments
+4. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+5. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-dab0aa3f7785719d` — Unexecuted source branches/functions
+## `repair-27a59efb34d33464` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-bass-moog.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `scripts/smoke-test.sh`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+bash scripts/smoke-test.sh
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-bass-moog.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Bash, curl and jq as used by the script
+2. Provision the exact documented prerequisite: Disposable local app with explicitly reviewed target and credentials
+3. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+4. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-314c16b893f6c7aa` — Unexecuted source branches/functions
+## `repair-53b0519e831b778e` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-bass-reese.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `scripts/test-maxcore-proxy.sh`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+bash scripts/test-maxcore-proxy.sh
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-bass-reese.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Bash, curl and jq as used by the script
+2. Provision the exact documented prerequisite: Disposable local app with explicitly reviewed target and credentials
+3. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+4. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-e2425693a9c736ff` — Unexecuted source branches/functions
+## `repair-74cd31593f927097` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-bass-slap.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `scripts/test-url-to-video.sh`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+bash scripts/test-url-to-video.sh
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-bass-slap.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Bash, curl and jq as used by the script
+2. Provision the exact documented prerequisite: Disposable local app with explicitly reviewed target and credentials
+3. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+4. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-99c2b680587d6b06` — Unexecuted source branches/functions
+## `repair-4f2f04d2a8498e20` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-bass-sub.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `server/database-performance-test.ts`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+node --import tsx server/database-performance-test.ts
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-bass-sub.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Inspect script-specific target/environment options and required fixtures
+2. Provision the exact documented prerequisite: Use only a disposable target with provider egress disabled unless explicitly testing a dedicated sandbox
+3. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+4. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-c1a987e469400749` — Unexecuted source branches/functions
+## `repair-8c6c1742ec0e323c` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-bass-upright.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `server/tests/e2e-comprehensive.ts`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+node --import tsx server/tests/e2e-comprehensive.ts
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-bass-upright.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Inspect script-specific target/environment options and required fixtures
+2. Provision the exact documented prerequisite: Use only a disposable target with provider egress disabled unless explicitly testing a dedicated sandbox
+3. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+4. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-9ce5b46264aa3a1a` — Unexecuted source branches/functions
+## `repair-63a815539f75f8be` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-bass-wobble.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `server/tests/load-testing/runLoadTests.ts`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+node --import tsx server/tests/load-testing/runLoadTests.ts
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-bass-wobble.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Inspect script-specific target/environment options and required fixtures
+2. Provision the exact documented prerequisite: Use only a disposable target with provider egress disabled unless explicitly testing a dedicated sandbox
+3. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+4. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-2634a123fc793d8c` — Unexecuted source branches/functions
+## `repair-915753253d8927c0` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-bass.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `server/tests/load-testing/simpleLoadTest.ts`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+node --import tsx server/tests/load-testing/simpleLoadTest.ts
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-bass.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Inspect script-specific target/environment options and required fixtures
+2. Provision the exact documented prerequisite: Use only a disposable target with provider egress disabled unless explicitly testing a dedicated sandbox
+3. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+4. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-407803f10edb0a72` — Unexecuted source branches/functions
+## `repair-a0678dd655b79eea` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-bell-chimes.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/api-test.sh`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+bash tests/api-test.sh
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-bell-chimes.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Bash, curl and jq as used by the script
+2. Provision the exact documented prerequisite: Disposable local app with explicitly reviewed target and credentials
+3. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+4. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-4822f81461cee708` — Unexecuted source branches/functions
+## `repair-2e22cb4cec1a9838` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-bell-churchbell.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/burn-in/24-hour-test.ts`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+node --import tsx tests/burn-in/24-hour-test.ts
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-bell-churchbell.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Inspect script-specific target/environment options and required fixtures
+2. Provision the exact documented prerequisite: Use only a disposable target with provider egress disabled unless explicitly testing a dedicated sandbox
+3. Prepare the documented disposable service/network topology or specialized hardware, with bounded concurrency, duration and owned-process cleanup.
+4. Select an explicit isolated target and run the original assertions. A small mocked benchmark does not verify the requested load/fault/hardware behavior.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-6333116f4b174f5e` — Unexecuted source branches/functions
+## `repair-197b1b15688603ec` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-bell-crystal-bowl.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/burn-in/scheduled-start.ts`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+node --import tsx tests/burn-in/scheduled-start.ts
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-bell-crystal-bowl.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Inspect script-specific target/environment options and required fixtures
+2. Provision the exact documented prerequisite: Use only a disposable target with provider egress disabled unless explicitly testing a dedicated sandbox
+3. Prepare the documented disposable service/network topology or specialized hardware, with bounded concurrency, duration and owned-process cleanup.
+4. Select an explicit isolated target and run the original assertions. A small mocked benchmark does not verify the requested load/fault/hardware behavior.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-5eb32bdf4017efbe` — Unexecuted source branches/functions
+## `repair-eb75048d91a9b6a4` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-bell-gong.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/chaos/worker-crash-test.ts`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+node --import tsx tests/chaos/worker-crash-test.ts
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-bell-gong.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Inspect script-specific target/environment options and required fixtures
+2. Provision the exact documented prerequisite: Use only a disposable target with provider egress disabled unless explicitly testing a dedicated sandbox
+3. Prepare the documented disposable service/network topology or specialized hardware, with bounded concurrency, duration and owned-process cleanup.
+4. Select an explicit isolated target and run the original assertions. A small mocked benchmark does not verify the requested load/fault/hardware behavior.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-da72032812ff2f82` — Unexecuted source branches/functions
+## `repair-e9053f0f2cf2aa7b` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-bell-handbell.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/e2e/content-generation-http.ts`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+node --import tsx tests/e2e/content-generation-http.ts
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-bell-handbell.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Inspect script-specific target/environment options and required fixtures
+2. Provision the exact documented prerequisite: Use only a disposable target with provider egress disabled unless explicitly testing a dedicated sandbox
+3. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+4. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-a55ca7ca3775348c` — Unexecuted source branches/functions
+## `repair-ea991ea092a1cb85` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-bell-steeldrum.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/e2e/multimodal-url-gen.mjs`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+node tests/e2e/multimodal-url-gen.mjs
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-bell-steeldrum.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Inspect script-specific target/environment options and required fixtures
+2. Provision the exact documented prerequisite: Use only a disposable target with provider egress disabled unless explicitly testing a dedicated sandbox
+3. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+4. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-2d99c1b17fd3e5f0` — Unexecuted source branches/functions
+## `repair-787626925d30d9d1` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-bell-tibetan.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/load/load-test.ts`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+node --import tsx tests/load/load-test.ts
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-bell-tibetan.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Inspect script-specific target/environment options and required fixtures
+2. Provision the exact documented prerequisite: Use only a disposable target with provider egress disabled unless explicitly testing a dedicated sandbox
+3. Prepare the documented disposable service/network topology or specialized hardware, with bounded concurrency, duration and owned-process cleanup.
+4. Select an explicit isolated target and run the original assertions. A small mocked benchmark does not verify the requested load/fault/hardware behavior.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-1dda9cd440dcd089` — Unexecuted source branches/functions
+## `repair-f5cc3321f7d5d4e6` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-bell-tubular.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/load/load.js`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+BASE_URL='<isolated app URL>' k6 run tests/load/load.js
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-bell-tubular.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: k6
+2. Provision the exact documented prerequisite: Disposable isolated app and database with intended load budget
+3. Prepare the documented disposable service/network topology or specialized hardware, with bounded concurrency, duration and owned-process cleanup.
+4. Select an explicit isolated target and run the original assertions. A small mocked benchmark does not verify the requested load/fault/hardware behavior.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-dcb2bcbd9f1b1b9b` — Unexecuted source branches/functions
+## `repair-07dbccede94760fd` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-binaural.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/load/smoke.js`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+BASE_URL='<isolated app URL>' k6 run tests/load/smoke.js
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-binaural.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: k6
+2. Provision the exact documented prerequisite: Disposable isolated app and database with intended load budget
+3. Prepare the documented disposable service/network topology or specialized hardware, with bounded concurrency, duration and owned-process cleanup.
+4. Select an explicit isolated target and run the original assertions. A small mocked benchmark does not verify the requested load/fault/hardware behavior.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-342de8a5e2e83708` — Unexecuted source branches/functions
+## `repair-f13eee9a4cae2f61` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-bitcrusher.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/load/soak.js`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+BASE_URL='<isolated app URL>' k6 run tests/load/soak.js
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-bitcrusher.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: k6
+2. Provision the exact documented prerequisite: Disposable isolated app and database with intended load budget
+3. Prepare the documented disposable service/network topology or specialized hardware, with bounded concurrency, duration and owned-process cleanup.
+4. Select an explicit isolated target and run the original assertions. A small mocked benchmark does not verify the requested load/fault/hardware behavior.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-3ad1040e74ea9493` — Unexecuted source branches/functions
+## `repair-2ab0f9bf85b33038` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-brass-cornet.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/load/spike.js`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+BASE_URL='<isolated app URL>' k6 run tests/load/spike.js
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-brass-cornet.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: k6
+2. Provision the exact documented prerequisite: Disposable isolated app and database with intended load budget
+3. Prepare the documented disposable service/network topology or specialized hardware, with bounded concurrency, duration and owned-process cleanup.
+4. Select an explicit isolated target and run the original assertions. A small mocked benchmark does not verify the requested load/fault/hardware behavior.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-f6a6ef93db3c557f` — Unexecuted source branches/functions
+## `repair-91fb465abb1a329f` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-brass-ensemble.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/p0-verification.ts`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+node --import tsx tests/p0-verification.ts
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-brass-ensemble.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Inspect script-specific target/environment options and required fixtures
+2. Provision the exact documented prerequisite: Use only a disposable target with provider egress disabled unless explicitly testing a dedicated sandbox
+3. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+4. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-427041bce37d4686` — Unexecuted source branches/functions
+## `repair-2950716ba2ef0f23` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-brass-euphonium.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/payment-processing/inbound-real-stripe.mjs`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+node tests/payment-processing/inbound-real-stripe.mjs
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-brass-euphonium.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Node.js >=22.12 and npm ci
+2. Provision the exact documented prerequisite: Use the commerce runner's offline mode; see commerce.md
+3. Use an explicitly selected dedicated Stripe TEST account with no shared enabled webhook endpoints and the documented test-only binding names.
+4. Run the opt-in isolated provider suite only after its ownership/cleanup preflight; retain created-resource receipts, signature checks and cleanup evidence. Never fall back to production keys.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-7e2835b9d22b408b` — Unexecuted source branches/functions
+## `repair-a40062f716c84996` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-brass-flugelhorn.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/payment-processing/real-stripe-api.mjs`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+node tests/payment-processing/real-stripe-api.mjs
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-brass-flugelhorn.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Node.js >=22.12 and npm ci
+2. Provision the exact documented prerequisite: Use the commerce runner's offline mode; see commerce.md
+3. Use an explicitly selected dedicated Stripe TEST account with no shared enabled webhook endpoints and the documented test-only binding names.
+4. Run the opt-in isolated provider suite only after its ownership/cleanup preflight; retain created-resource receipts, signature checks and cleanup evidence. Never fall back to production keys.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-78f353dddf4c6bc7` — Unexecuted source branches/functions
+## `repair-9b483f4b281a80c7` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-brass-frenchhorn.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/payment-processing/real-stripe-topup.mjs`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+node tests/payment-processing/real-stripe-topup.mjs
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-brass-frenchhorn.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Node.js >=22.12 and npm ci
+2. Provision the exact documented prerequisite: Use the commerce runner's offline mode; see commerce.md
+3. Use an explicitly selected dedicated Stripe TEST account with no shared enabled webhook endpoints and the documented test-only binding names.
+4. Run the opt-in isolated provider suite only after its ownership/cleanup preflight; retain created-resource receipts, signature checks and cleanup evidence. Never fall back to production keys.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-38adc12901e59d1c` — Unexecuted source branches/functions
+## `repair-536109018aac8006` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-brass-muted-trumpet.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/pdim-bucket-cloud-smoke.ts`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+node --import tsx tests/pdim-bucket-cloud-smoke.ts
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-brass-muted-trumpet.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Inspect script-specific target/environment options and required fixtures
+2. Provision the exact documented prerequisite: Use only a disposable target with provider egress disabled unless explicitly testing a dedicated sandbox
+3. Provide a dedicated test bucket or isolated fixture namespace with scoped access and generation preconditions.
+4. Run the documented opt-in bucket roundtrip and retain checksum/restore/cleanup receipts; do not write to an arbitrary live namespace.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-1c8d51831ce125f4` — Unexecuted source branches/functions
+## `repair-7429070083538b94` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-brass-sax-alto.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/smoke/post-deployment-tests.ts`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+node --import tsx tests/smoke/post-deployment-tests.ts
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-brass-sax-alto.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Inspect script-specific target/environment options and required fixtures
+2. Provision the exact documented prerequisite: Use only a disposable target with provider egress disabled unless explicitly testing a dedicated sandbox
+3. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+4. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-112a2c04cae33f34` — Unexecuted source branches/functions
+## `repair-1ccc8ec553d35246` — No final execution evidence
 
-Source: `built-in plugins dsp/mb-brass-sax-bari.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/url-video-test.sh`. Group: `manual-destructive-provider`. Kind: `missing_execution`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The source inventory contains this check, but the reconciled run has no result for it.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `file-status.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+bash tests/url-video-test.sh
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-brass-sax-bari.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Bash, curl and jq as used by the script
+2. Provision the exact documented prerequisite: Disposable local app with explicitly reviewed target and credentials
+3. Inspect the file's skip/opt-in guard and catalog prerequisites; prepare its disposable fixture rather than targeting the running application.
+4. Run the exact source-defined assertions and record a fresh command exit plus artifact identity.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-14fc9024466d341d` — Unexecuted source branches/functions
+## `repair-a4120887228e9c31` — real private bucket backup restores, rejects bad hashes, and preserves newer seeded files
 
-Source: `built-in plugins dsp/mb-brass-sax-soprano.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `tests/runtime-bucket-restore.test.mjs`. Group: `node`. Kind: `skipped_case`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: The runner recorded this check as unresolved.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): This check was not executed under its required conditions.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `reports/test-verification/node/tests__runtime-bucket-restore.test.mjs.txt`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+python3 scripts/testing/run-node-suites.py --file tests/runtime-bucket-restore.test.mjs
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-brass-sax-soprano.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Provision the exact documented prerequisite: Node.js >=22.12
+2. Provision the exact documented prerequisite: npm ci
+3. Provide a dedicated test bucket or isolated fixture namespace with scoped access and generation preconditions.
+4. Run the documented opt-in bucket roundtrip and retain checksum/restore/cleanup receipts; do not write to an arbitrary live namespace.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-74be596cdd2ef21a` — Unexecuted source branches/functions
+## `repair-02a11fedbf90f193` — Handler/interaction acceptance evidence
 
-Source: `built-in plugins dsp/mb-brass-sax-tenor.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `AI enhancements/socialMedia.ts`. Group: `platform`. Kind: `feature_acceptance_gap`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: 73 source-defined routes or controls lack complete feature evidence.
 
 Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `platform-register.json`.
 
 Reproduce from the documented working directory:
 
@@ -2223,7 +2224,7 @@ npm run test:all -- --plan
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-brass-sax-tenor.ts. Follow its actual caller, route/owner and persistence boundary.
+1. Add a meaningful isolated regression for the named source: AI enhancements/socialMedia.ts. Follow its actual caller, route/owner and persistence boundary.
 2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
 3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
 4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
@@ -2233,15 +2234,15 @@ Proof needed:
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-af033cf7d546cd8c` — Unexecuted source branches/functions
+## `repair-e7ca953f27de3df8` — Unresolved source-to-feature mappings
 
-Source: `built-in plugins dsp/mb-brass-trombone.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `AI enhancements/socialMedia.ts`. Group: `platform`. Kind: `mapping_gap`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: 73 dynamic paths, imports or controls could not be resolved to a verified target.
 
-Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
+Diagnosis (**confirmed**): The source inventory cannot resolve the actual target of a dynamic registration or interaction.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `platform-register.json`.
 
 Reproduce from the documented working directory:
 
@@ -2251,35 +2252,34 @@ npm run test:all -- --plan
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-brass-trombone.ts. Follow its actual caller, route/owner and persistence boundary.
-2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
-3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
-4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
+1. Trace each listed line in AI enhancements/socialMedia.ts through its imports, router mounts, finite path builders and event-handler bindings.
+2. Add an explicit source mapping for the actual method/path/component and a regression proving the runtime dispatch reaches that target.
+3. Regenerate the platform register and link only matching test/case/source identities. Do not guess a target or count a filename association as business proof.
 
 Proof needed:
 
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-06789b75a34b60c3` — Unexecuted source branches/functions
+## `repair-352b4385f711a7e7` — Handler/interaction acceptance evidence
 
-Source: `built-in plugins dsp/mb-brass-trumpet.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `boosterstate/src/main.rs`. Group: `platform`. Kind: `feature_acceptance_gap`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: 16 source-defined routes or controls lack complete feature evidence.
 
 Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `platform-register.json`.
 
 Reproduce from the documented working directory:
 
 ```sh
-npm run test:all -- --plan
+cargo test --locked --test main -- --nocapture
 ```
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-brass-trumpet.ts. Follow its actual caller, route/owner and persistence boundary.
+1. Add a meaningful isolated regression for the named source: boosterstate/src/main.rs. Follow its actual caller, route/owner and persistence boundary.
 2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
 3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
 4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
@@ -2289,15 +2289,15 @@ Proof needed:
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-ad0178d3aa5c6902` — Unexecuted source branches/functions
+## `repair-570c4d3d2f977903` — Handler/interaction acceptance evidence
 
-Source: `built-in plugins dsp/mb-brass-tuba.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `client/src/App.tsx`. Group: `platform`. Kind: `feature_acceptance_gap`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: 5 source-defined routes or controls lack complete feature evidence.
 
 Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `platform-register.json`.
 
 Reproduce from the documented working directory:
 
@@ -2307,7 +2307,7 @@ npm run test:all -- --plan
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-brass-tuba.ts. Follow its actual caller, route/owner and persistence boundary.
+1. Add a meaningful isolated regression for the named source: client/src/App.tsx. Follow its actual caller, route/owner and persistence boundary.
 2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
 3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
 4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
@@ -2317,15 +2317,15 @@ Proof needed:
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-44658d9cdef67c5d` — Unexecuted source branches/functions
+## `repair-161bcaeb9749431b` — Page /s/:label
 
-Source: `built-in plugins dsp/mb-brickwall-limiter.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `client/src/App.tsx`. Group: `platform`. Kind: `feature_acceptance_gap`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: 3 required feature checks remain unverified.
 
 Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `platform-register.json`.
 
 Reproduce from the documented working directory:
 
@@ -2335,7 +2335,7 @@ npm run test:all -- --plan
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-brickwall-limiter.ts. Follow its actual caller, route/owner and persistence boundary.
+1. Add a meaningful isolated regression for the named source: client/src/App.tsx. Follow its actual caller, route/owner and persistence boundary.
 2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
 3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
 4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
@@ -2345,15 +2345,15 @@ Proof needed:
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-06941fa00546d439` — Unexecuted source branches/functions
+## `repair-2868a895e1fe4fe4` — Handler/interaction acceptance evidence
 
-Source: `built-in plugins dsp/mb-chorus-classic.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `client/src/components/ConnectionStatusBar.tsx`. Group: `platform`. Kind: `feature_acceptance_gap`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: 4 source-defined routes or controls lack complete feature evidence.
 
 Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `platform-register.json`.
 
 Reproduce from the documented working directory:
 
@@ -2363,7 +2363,7 @@ npm run test:all -- --plan
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-chorus-classic.ts. Follow its actual caller, route/owner and persistence boundary.
+1. Add a meaningful isolated regression for the named source: client/src/components/ConnectionStatusBar.tsx. Follow its actual caller, route/owner and persistence boundary.
 2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
 3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
 4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
@@ -2373,15 +2373,15 @@ Proof needed:
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-b0523166962343a8` — Unexecuted source branches/functions
+## `repair-bc83195337dd32d2` — Handler/interaction acceptance evidence
 
-Source: `built-in plugins dsp/mb-chorus-dimension.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `client/src/components/CookieConsentBanner.tsx`. Group: `platform`. Kind: `feature_acceptance_gap`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: 3 source-defined routes or controls lack complete feature evidence.
 
 Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `platform-register.json`.
 
 Reproduce from the documented working directory:
 
@@ -2391,7 +2391,7 @@ npm run test:all -- --plan
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-chorus-dimension.ts. Follow its actual caller, route/owner and persistence boundary.
+1. Add a meaningful isolated regression for the named source: client/src/components/CookieConsentBanner.tsx. Follow its actual caller, route/owner and persistence boundary.
 2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
 3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
 4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
@@ -2401,15 +2401,15 @@ Proof needed:
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-c8cd0e808d319f15` — Unexecuted source branches/functions
+## `repair-59722959911a481e` — Handler/interaction acceptance evidence
 
-Source: `built-in plugins dsp/mb-chorus-vintage.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `client/src/components/ErrorBoundary.tsx`. Group: `platform`. Kind: `feature_acceptance_gap`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: 18 source-defined routes or controls lack complete feature evidence.
 
 Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `platform-register.json`.
 
 Reproduce from the documented working directory:
 
@@ -2419,7 +2419,7 @@ npm run test:all -- --plan
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-chorus-vintage.ts. Follow its actual caller, route/owner and persistence boundary.
+1. Add a meaningful isolated regression for the named source: client/src/components/ErrorBoundary.tsx. Follow its actual caller, route/owner and persistence boundary.
 2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
 3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
 4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
@@ -2429,15 +2429,15 @@ Proof needed:
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-a77a533533c05cf9` — Unexecuted source branches/functions
+## `repair-358a64890a48276a` — Handler/interaction acceptance evidence
 
-Source: `built-in plugins dsp/mb-chorus.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `client/src/components/GlobalFeedback.tsx`. Group: `platform`. Kind: `feature_acceptance_gap`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: 7 source-defined routes or controls lack complete feature evidence.
 
 Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `platform-register.json`.
 
 Reproduce from the documented working directory:
 
@@ -2447,7 +2447,7 @@ npm run test:all -- --plan
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-chorus.ts. Follow its actual caller, route/owner and persistence boundary.
+1. Add a meaningful isolated regression for the named source: client/src/components/GlobalFeedback.tsx. Follow its actual caller, route/owner and persistence boundary.
 2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
 3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
 4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
@@ -2457,15 +2457,15 @@ Proof needed:
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-d47ff0bfb831fc92` — Unexecuted source branches/functions
+## `repair-9f6ed664b19c8daf` — Handler/interaction acceptance evidence
 
-Source: `built-in plugins dsp/mb-comp-bus.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `client/src/components/LanguageSwitcher.tsx`. Group: `platform`. Kind: `feature_acceptance_gap`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: 2 source-defined routes or controls lack complete feature evidence.
 
 Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `platform-register.json`.
 
 Reproduce from the documented working directory:
 
@@ -2475,7 +2475,7 @@ npm run test:all -- --plan
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-comp-bus.ts. Follow its actual caller, route/owner and persistence boundary.
+1. Add a meaningful isolated regression for the named source: client/src/components/LanguageSwitcher.tsx. Follow its actual caller, route/owner and persistence boundary.
 2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
 3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
 4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
@@ -2485,15 +2485,15 @@ Proof needed:
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-251fb07611f11749` — Unexecuted source branches/functions
+## `repair-3dea18707581c1f1` — Handler/interaction acceptance evidence
 
-Source: `built-in plugins dsp/mb-comp-mastering.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `client/src/components/ObjectUploader.tsx`. Group: `platform`. Kind: `feature_acceptance_gap`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: 2 source-defined routes or controls lack complete feature evidence.
 
 Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `platform-register.json`.
 
 Reproduce from the documented working directory:
 
@@ -2503,7 +2503,7 @@ npm run test:all -- --plan
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-comp-mastering.ts. Follow its actual caller, route/owner and persistence boundary.
+1. Add a meaningful isolated regression for the named source: client/src/components/ObjectUploader.tsx. Follow its actual caller, route/owner and persistence boundary.
 2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
 3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
 4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
@@ -2513,15 +2513,15 @@ Proof needed:
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-a9b06671e4a988f3` — Unexecuted source branches/functions
+## `repair-a39d043782e6d824` — Handler/interaction acceptance evidence
 
-Source: `built-in plugins dsp/mb-comp-multiband.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `client/src/components/PocketDimensionDashboard.tsx`. Group: `platform`. Kind: `feature_acceptance_gap`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: 8 source-defined routes or controls lack complete feature evidence.
 
 Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `platform-register.json`.
 
 Reproduce from the documented working directory:
 
@@ -2531,7 +2531,7 @@ npm run test:all -- --plan
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-comp-multiband.ts. Follow its actual caller, route/owner and persistence boundary.
+1. Add a meaningful isolated regression for the named source: client/src/components/PocketDimensionDashboard.tsx. Follow its actual caller, route/owner and persistence boundary.
 2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
 3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
 4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
@@ -2541,15 +2541,15 @@ Proof needed:
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-a0a5c2ee42c45fa9` — Unexecuted source branches/functions
+## `repair-b9f5c1e27281cee4` — Handler/interaction acceptance evidence
 
-Source: `built-in plugins dsp/mb-comp-opto.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `client/src/components/SkipLinks.tsx`. Group: `platform`. Kind: `feature_acceptance_gap`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: 2 source-defined routes or controls lack complete feature evidence.
 
 Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `platform-register.json`.
 
 Reproduce from the documented working directory:
 
@@ -2559,7 +2559,7 @@ npm run test:all -- --plan
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-comp-opto.ts. Follow its actual caller, route/owner and persistence boundary.
+1. Add a meaningful isolated regression for the named source: client/src/components/SkipLinks.tsx. Follow its actual caller, route/owner and persistence boundary.
 2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
 3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
 4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
@@ -2569,15 +2569,15 @@ Proof needed:
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-6f2f88cfc36e56ae` — Unexecuted source branches/functions
+## `repair-91540372ddf58474` — Handler/interaction acceptance evidence
 
-Source: `built-in plugins dsp/mb-comp-parallel.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `client/src/components/StemUploadDialog.tsx`. Group: `platform`. Kind: `feature_acceptance_gap`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: 8 source-defined routes or controls lack complete feature evidence.
 
 Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `platform-register.json`.
 
 Reproduce from the documented working directory:
 
@@ -2587,7 +2587,7 @@ npm run test:all -- --plan
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-comp-parallel.ts. Follow its actual caller, route/owner and persistence boundary.
+1. Add a meaningful isolated regression for the named source: client/src/components/StemUploadDialog.tsx. Follow its actual caller, route/owner and persistence boundary.
 2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
 3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
 4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
@@ -2597,15 +2597,15 @@ Proof needed:
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-d02363b2889c818b` — Unexecuted source branches/functions
+## `repair-2cfa244fb3e14f70` — Handler/interaction acceptance evidence
 
-Source: `built-in plugins dsp/mb-comp-sidechain.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `client/src/components/StemsManager.tsx`. Group: `platform`. Kind: `feature_acceptance_gap`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: 7 source-defined routes or controls lack complete feature evidence.
 
 Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `platform-register.json`.
 
 Reproduce from the documented working directory:
 
@@ -2615,7 +2615,7 @@ npm run test:all -- --plan
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-comp-sidechain.ts. Follow its actual caller, route/owner and persistence boundary.
+1. Add a meaningful isolated regression for the named source: client/src/components/StemsManager.tsx. Follow its actual caller, route/owner and persistence boundary.
 2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
 3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
 4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
@@ -2625,15 +2625,15 @@ Proof needed:
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-ff255151d827c259` — Unexecuted source branches/functions
+## `repair-82f078be0cfd9713` — Handler/interaction acceptance evidence
 
-Source: `built-in plugins dsp/mb-comp-studio.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `client/src/components/a11y/AccessibilityPanel.tsx`. Group: `platform`. Kind: `feature_acceptance_gap`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: 16 source-defined routes or controls lack complete feature evidence.
 
 Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `platform-register.json`.
 
 Reproduce from the documented working directory:
 
@@ -2643,7 +2643,7 @@ npm run test:all -- --plan
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-comp-studio.ts. Follow its actual caller, route/owner and persistence boundary.
+1. Add a meaningful isolated regression for the named source: client/src/components/a11y/AccessibilityPanel.tsx. Follow its actual caller, route/owner and persistence boundary.
 2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
 3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
 4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
@@ -2653,15 +2653,15 @@ Proof needed:
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-18fdd261833051f9` — Unexecuted source branches/functions
+## `repair-46a69bb64ef65fe1` — Handler/interaction acceptance evidence
 
-Source: `built-in plugins dsp/mb-comp-transient.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `client/src/components/a11y/AccessibilitySettings.tsx`. Group: `platform`. Kind: `feature_acceptance_gap`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: 14 source-defined routes or controls lack complete feature evidence.
 
 Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `platform-register.json`.
 
 Reproduce from the documented working directory:
 
@@ -2671,7 +2671,7 @@ npm run test:all -- --plan
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-comp-transient.ts. Follow its actual caller, route/owner and persistence boundary.
+1. Add a meaningful isolated regression for the named source: client/src/components/a11y/AccessibilitySettings.tsx. Follow its actual caller, route/owner and persistence boundary.
 2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
 3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
 4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
@@ -2681,15 +2681,15 @@ Proof needed:
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-3a32e0e74aa1b7fd` — Unexecuted source branches/functions
+## `repair-06bb6ac1f9854e47` — Handler/interaction acceptance evidence
 
-Source: `built-in plugins dsp/mb-comp-tube.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `client/src/components/a11y/HighContrastToggle.tsx`. Group: `platform`. Kind: `feature_acceptance_gap`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: 7 source-defined routes or controls lack complete feature evidence.
 
 Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `platform-register.json`.
 
 Reproduce from the documented working directory:
 
@@ -2699,7 +2699,7 @@ npm run test:all -- --plan
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-comp-tube.ts. Follow its actual caller, route/owner and persistence boundary.
+1. Add a meaningful isolated regression for the named source: client/src/components/a11y/HighContrastToggle.tsx. Follow its actual caller, route/owner and persistence boundary.
 2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
 3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
 4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
@@ -2709,15 +2709,15 @@ Proof needed:
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-a309d5dd9d35b1d5` — Unexecuted source branches/functions
+## `repair-5284f6991ea3e80e` — Handler/interaction acceptance evidence
 
-Source: `built-in plugins dsp/mb-comp-vca.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `client/src/components/a11y/KeyboardShortcutsHelpDialog.tsx`. Group: `platform`. Kind: `feature_acceptance_gap`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: 5 source-defined routes or controls lack complete feature evidence.
 
 Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `platform-register.json`.
 
 Reproduce from the documented working directory:
 
@@ -2727,7 +2727,7 @@ npm run test:all -- --plan
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-comp-vca.ts. Follow its actual caller, route/owner and persistence boundary.
+1. Add a meaningful isolated regression for the named source: client/src/components/a11y/KeyboardShortcutsHelpDialog.tsx. Follow its actual caller, route/owner and persistence boundary.
 2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
 3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
 4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
@@ -2737,15 +2737,15 @@ Proof needed:
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-331f3096f17429b1` — Unexecuted source branches/functions
+## `repair-c2de77d8bc13d224` — Handler/interaction acceptance evidence
 
-Source: `built-in plugins dsp/mb-compressor.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `client/src/components/a11y/ReducedMotionToggle.tsx`. Group: `platform`. Kind: `feature_acceptance_gap`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: 4 source-defined routes or controls lack complete feature evidence.
 
 Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `platform-register.json`.
 
 Reproduce from the documented working directory:
 
@@ -2755,7 +2755,7 @@ npm run test:all -- --plan
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-compressor.ts. Follow its actual caller, route/owner and persistence boundary.
+1. Add a meaningful isolated regression for the named source: client/src/components/a11y/ReducedMotionToggle.tsx. Follow its actual caller, route/owner and persistence boundary.
 2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
 3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
 4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
@@ -2765,15 +2765,15 @@ Proof needed:
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-7674bb1205d80d86` — Unexecuted source branches/functions
+## `repair-26cb842ab9b22beb` — Handler/interaction acceptance evidence
 
-Source: `built-in plugins dsp/mb-correlation-meter.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `client/src/components/a11y/SafeMotion.tsx`. Group: `platform`. Kind: `feature_acceptance_gap`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: 1 source-defined routes or controls lack complete feature evidence.
 
 Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `platform-register.json`.
 
 Reproduce from the documented working directory:
 
@@ -2783,7 +2783,7 @@ npm run test:all -- --plan
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-correlation-meter.ts. Follow its actual caller, route/owner and persistence boundary.
+1. Add a meaningful isolated regression for the named source: client/src/components/a11y/SafeMotion.tsx. Follow its actual caller, route/owner and persistence boundary.
 2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
 3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
 4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
@@ -2793,15 +2793,15 @@ Proof needed:
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-1552a2e2cbddd84d` — Unexecuted source branches/functions
+## `repair-cdb29efae9d87f19` — Handler/interaction acceptance evidence
 
-Source: `built-in plugins dsp/mb-creative-bassenhance.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `client/src/components/a11y/SkipLinksEnhanced.tsx`. Group: `platform`. Kind: `feature_acceptance_gap`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: 2 source-defined routes or controls lack complete feature evidence.
 
 Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `platform-register.json`.
 
 Reproduce from the documented working directory:
 
@@ -2811,7 +2811,7 @@ npm run test:all -- --plan
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-creative-bassenhance.ts. Follow its actual caller, route/owner and persistence boundary.
+1. Add a meaningful isolated regression for the named source: client/src/components/a11y/SkipLinksEnhanced.tsx. Follow its actual caller, route/owner and persistence boundary.
 2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
 3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
 4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.
@@ -2821,15 +2821,15 @@ Proof needed:
 - Rerun the exact affected case/file and retain its original failure plus successful new evidence.
 - Re-run dependent feature journeys; do not replace a required business result with a broad accepted-status list.
 
-## `repair-2e7dd5023867098d` — Unexecuted source branches/functions
+## `repair-6bad367bc4d1f559` — Handler/interaction acceptance evidence
 
-Source: `built-in plugins dsp/mb-creative-exciter.ts`. Group: `coverage`. Kind: `coverage_gap`. Priority: **P2**.
+Source: `client/src/components/a11y/SkipToContent.tsx`. Group: `platform`. Kind: `feature_acceptance_gap`. Priority: **P2**.
 
-Observed: 1 statements, 0 functions and 0 branch arms have zero hits.
+Observed: 2 source-defined routes or controls lack complete feature evidence.
 
 Diagnosis (**confirmed**): Source-defined behavior lacks the required execution/feature evidence.
 
-Evidence: `reports/test-verification/coverage/coverage-final.json`.
+Evidence: `platform-register.json`.
 
 Reproduce from the documented working directory:
 
@@ -2839,7 +2839,7 @@ npm run test:all -- --plan
 
 Required changes:
 
-1. Add a meaningful isolated regression for the named source: built-in plugins dsp/mb-creative-exciter.ts. Follow its actual caller, route/owner and persistence boundary.
+1. Add a meaningful isolated regression for the named source: client/src/components/a11y/SkipToContent.tsx. Follow its actual caller, route/owner and persistence boundary.
 2. Exercise the listed zero-hit functions/branches or required feature checks with valid, boundary, malformed and unauthorized inputs; include unavailable dependencies and retry/restart behavior where applicable.
 3. For UI controls, use real DOM/browser interactions and assert loading, empty, error and delivered-success states plus the resulting backend effect.
 4. Register the new test in the owning runnable group, then regenerate the catalog, coverage and platform register. File-name associations and expect(true) placeholders do not close acceptance gaps.

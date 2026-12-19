@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "reports/test-verification/platform-register.json": "7943e74fa928f368d56266a28ae3181e79bbf86a03f6ba88bd24afe150b8f2f6",
-    "reports/test-verification/completion-plan.json": "3190fe62deb6b4f8f42df6d748ab24636c15294cd81c90629203f7ccaecdf3c0"
+    "reports/test-verification/platform-register.json": "3ef02f3fc28cc0559ab8dc303e1d5bf392a027500cfedc3c1e125aa6e51ca72c",
+    "reports/test-verification/completion-plan.json": "320346c96f86cc68e788624f4d35aeadfbedd9b793b32fc4d2879f69979b6cfb"
   },
   "artifacts": [
     {
       "path": "dependencies.json",
-      "sha256": "c98f4c610b6f4a26609f0448000e26e98b107c2ff632d498f62d4a5acdc39fa8",
+      "sha256": "3564b54354eb3890863e39e109c82dc14c92130309145f25de0ad05acb7d27d6",
       "bytes": 261688
     },
     {
@@ -17,23 +17,23 @@
     },
     {
       "path": "gaps.json",
-      "sha256": "ff6cfcbbfd35d4c9f97331975a20de3e6c4b5b8e577c015c20f2ec1a4e083ced",
-      "bytes": 60947689
+      "sha256": "1d916e4e9f6220c9806e84adf7d73f01b9b526837c0a5dc171eb66cd8d777e5a",
+      "bytes": 61066720
     },
     {
       "path": "matrix.md",
-      "sha256": "5e2e10550123bbd4e8b5ffb9730e22026fd69e379d172b91eaf1d9bf682d05e5",
+      "sha256": "1aaa6c1cd716b8e7bf53aac2ef8d747e815d43c838b1f15bf06de72f2df034dd",
       "bytes": 83308
     },
     {
       "path": "roadmap.json",
-      "sha256": "8c50294662f9ee1cbd46c36b49e287e48c9b5796449fd171feda581205b3f386",
-      "bytes": 26996140
+      "sha256": "0ecbfc67cfe525b86cc7ba0db472d4c6df38184020373d9328a576b5c689e1b4",
+      "bytes": 27000696
     },
     {
       "path": "status.json",
-      "sha256": "97743001c38a117c50be6466d92237f397d2eb699a5a8ad19a9a2f7337eb1d70",
-      "bytes": 9071805
+      "sha256": "6e46d9ec7d8738a52375afe356d81708fe4a4564b15f9c16617ab8fe89e05e8d",
+      "bytes": 9080669
     }
   ],
   "productionReady": false,
@@ -42,10 +42,10 @@
       "schemaVersion": 1,
       "provider": "replit-app-storage",
       "sourcePath": "reports/launch-readiness/current/gaps.json",
-      "objectKey": "maxbooster/report-artifacts/v1/launch-readiness-gaps/ff6cfcbbfd35d4c9f97331975a20de3e6c4b5b8e577c015c20f2ec1a4e083ced.json",
-      "generation": "1797531579542052",
-      "sizeBytes": 60947689,
-      "sha256": "ff6cfcbbfd35d4c9f97331975a20de3e6c4b5b8e577c015c20f2ec1a4e083ced",
+      "objectKey": "maxbooster/report-artifacts/v1/launch-readiness-gaps/1d916e4e9f6220c9806e84adf7d73f01b9b526837c0a5dc171eb66cd8d777e5a.json",
+      "generation": "1797723857040975",
+      "sizeBytes": 61066720,
+      "sha256": "1d916e4e9f6220c9806e84adf7d73f01b9b526837c0a5dc171eb66cd8d777e5a",
       "contentType": "application/json"
     }
   }

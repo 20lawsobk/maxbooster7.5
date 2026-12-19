@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "scope": "Source-informed work plan for platform page declarations41–80, including all public pages and aliases; no completed acceptance claims.",
+  "scope": "Identity-keyed source analysis for 40 page declarations, including the wildcard route. This supplement is not a contiguous slice of the current route order; the current register and stable page IDs determine coverage. All 81 declarations, including aliases, remain required.",
   "sourceRegisterDigest": "fa77621383eb5670c334082d4710fa552bc10039c77bd5724f51aea77139f268",
   "sourceRegisterPlatformDigest": "489c8798927ad56347de7e76e230ab02b5add37540ea6cae0aee11394079b7c6",
   "recordedAt": "2026-10-27T10:08:03.177565+00:00",

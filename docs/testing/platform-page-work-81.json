@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "scope": "Current-source work plan for the /video-generator declaration. Its authenticated route render and query-prefill were exercised in a disposable browser; generation, ownership, persistence, failure, accessibility and provider behavior remain unverified.",
+  "scope": "Additional current-source work plan for /video-generator (stable page ID page-9f8c4914332b449e; current route order 17). Its authenticated route render and query-prefill were exercised in a disposable browser; generation, ownership, persistence, failure, accessibility and provider behavior remain unverified. This supplemental filename is not a route ordinal.",
   "sourceRegisterSha256": "bbe4c91c56948cfddf3bd650da2b51446c45acd69fa56011527b344b3a28176a",
   "sourceRegisterDigest": "1aeee1ea7dbdf0e01cfeae236f989bcdb45534c614e684e3f3488a02872387a8",
   "sourceRegisterPlatformDigest": "1aeee1ea7dbdf0e01cfeae236f989bcdb45534c614e684e3f3488a02872387a8",

@@ -8,12 +8,12 @@ This source register and the machine JSON distinguish declarations, static assoc
 | --- | ---: |
 | routedPageDeclarations | 81 |
 | uiInteractionDeclarations | 8439 |
-| backendRegistrations | 3053 |
+| backendRegistrations | 3068 |
 | frontendApiContracts | 940 |
 | scannedTypeScriptJavaScriptFiles | 3634 |
 | actualCoverageFiles | 0 |
-| requiredChecks | 34552 |
-| unverifiedChecks | 34552 |
+| requiredChecks | 34633 |
+| unverifiedChecks | 34633 |
 | unknownMappings | 181 |
 | invalidEvidenceLinks | 9 |
 
@@ -72,7 +72,7 @@ Each row links to its source and names the next test to add. The JSON retains ev
 | `/security` | `SecurityPage` — `client/src/pages/SecurityPage.tsx:1` | 8 | 0 | 0 static candidates | UNVERIFIED | `tests/browser/security-acceptance.test.mjs` |
 | `/dmca` | `DMCA` — `client/src/pages/DMCA.tsx:1` | 6 | 0 | 0 static candidates | UNVERIFIED | `tests/browser/dmca-acceptance.test.mjs` |
 | `/terms` | `Terms` — `client/src/pages/Terms.tsx:1` | 11 | 0 | 3 static candidates | UNVERIFIED | `tests/browser/terms-acceptance.test.mjs` |
-| `/privacy` | `Privacy` — `client/src/pages/Privacy.tsx:1` | 5 | 0 | 1 static candidates | UNVERIFIED | `tests/browser/privacy-acceptance.test.mjs` |
+| `/privacy` | `Privacy` — `client/src/pages/Privacy.tsx:1` | 5 | 0 | 2 static candidates | UNVERIFIED | `tests/browser/privacy-acceptance.test.mjs` |
 | `/onboarding` | `Onboarding` — `client/src/pages/Onboarding.tsx:1` | 59 | 14 | 1 static candidates | UNVERIFIED | `tests/browser/onboarding-acceptance.test.mjs` |
 | `/help` | `Help` — `client/src/pages/Help.tsx:1` | 7 | 0 | 2 static candidates | UNVERIFIED | `tests/browser/help-acceptance.test.mjs` |
 | `/storefront` | `Storefront` — `client/src/pages/Storefront.tsx:1` | 28 | 16 | 0 static candidates | UNVERIFIED | `tests/browser/storefront-acceptance.test.mjs` |
@@ -353,6 +353,7 @@ Every method/path registration, source location, mount uncertainty and acceptanc
 | `python-decorator-ast/warm` | 2 | 1 | 11 |
 | `python-decorator-ast/watchdog` | 3 | 1 | 16 |
 | `typescript-router-ast/*path` | 1 | 1 | 5 |
+| `typescript-router-ast/.well-known` | 1 | 1 | 5 |
 | `typescript-router-ast/<computed>` | 11 | 5 | 60 |
 | `typescript-router-ast/activate` | 1 | 1 | 6 |
 | `typescript-router-ast/activity` | 1 | 1 | 5 |
@@ -368,11 +369,13 @@ Every method/path registration, source location, mount uncertainty and acceptanc
 | `typescript-router-ast/api-keys` | 4 | 1 | 24 |
 | `typescript-router-ast/audio` | 6 | 1 | 40 |
 | `typescript-router-ast/audio-job` | 1 | 1 | 6 |
+| `typescript-router-ast/auth` | 1 | 1 | 5 |
 | `typescript-router-ast/autopush` | 2 | 1 | 11 |
 | `typescript-router-ast/awareness` | 10 | 1 | 56 |
 | `typescript-router-ast/beat-analyze` | 1 | 1 | 6 |
 | `typescript-router-ast/benchmark` | 3 | 1 | 15 |
 | `typescript-router-ast/boostsheets` | 1 | 1 | 5 |
+| `typescript-router-ast/boot-status` | 1 | 1 | 5 |
 | `typescript-router-ast/calendar` | 9 | 1 | 54 |
 | `typescript-router-ast/campaigns` | 6 | 1 | 35 |
 | `typescript-router-ast/chunk` | 3 | 1 | 18 |
@@ -383,7 +386,9 @@ Every method/path registration, source location, mount uncertainty and acceptanc
 | `typescript-router-ast/dashboard` | 1 | 1 | 5 |
 | `typescript-router-ast/datasets` | 10 | 1 | 55 |
 | `typescript-router-ast/delete` | 1 | 1 | 6 |
+| `typescript-router-ast/dev` | 1 | 1 | 6 |
 | `typescript-router-ast/download` | 1 | 1 | 5 |
+| `typescript-router-ast/errors` | 1 | 1 | 6 |
 | `typescript-router-ast/fabric` | 14 | 1 | 76 |
 | `typescript-router-ast/files` | 1 | 1 | 5 |
 | `typescript-router-ast/generate` | 9 | 1 | 62 |
@@ -395,7 +400,7 @@ Every method/path registration, source location, mount uncertainty and acceptanc
 | `typescript-router-ast/generation` | 1 | 1 | 6 |
 | `typescript-router-ast/gpu` | 9 | 1 | 46 |
 | `typescript-router-ast/hashtags` | 1 | 1 | 5 |
-| `typescript-router-ast/health` | 3 | 3 | 18 |
+| `typescript-router-ast/health` | 4 | 4 | 24 |
 | `typescript-router-ast/healthz` | 3 | 3 | 18 |
 | `typescript-router-ast/inbox` | 9 | 1 | 50 |
 | `typescript-router-ast/infer` | 1 | 1 | 6 |
@@ -403,7 +408,7 @@ Every method/path registration, source location, mount uncertainty and acceptanc
 | `typescript-router-ast/keepalive` | 1 | 1 | 5 |
 | `typescript-router-ast/listening` | 4 | 1 | 20 |
 | `typescript-router-ast/maxcore` | 1 | 1 | 5 |
-| `typescript-router-ast/metrics` | 2 | 2 | 10 |
+| `typescript-router-ast/metrics` | 4 | 3 | 22 |
 | `typescript-router-ast/model` | 1 | 1 | 5 |
 | `typescript-router-ast/models` | 4 | 1 | 20 |
 | `typescript-router-ast/monitor` | 8 | 1 | 44 |
@@ -416,10 +421,11 @@ Every method/path registration, source location, mount uncertainty and acceptanc
 | `typescript-router-ast/pocket` | 4 | 1 | 22 |
 | `typescript-router-ast/posts` | 1 | 1 | 5 |
 | `typescript-router-ast/predict` | 1 | 1 | 6 |
-| `typescript-router-ast/ready` | 2 | 2 | 12 |
+| `typescript-router-ast/ready` | 3 | 3 | 18 |
 | `typescript-router-ast/redis` | 8 | 1 | 46 |
 | `typescript-router-ast/root` | 1 | 1 | 5 |
 | `typescript-router-ast/rta` | 1 | 1 | 5 |
+| `typescript-router-ast/s` | 1 | 1 | 5 |
 | `typescript-router-ast/safety` | 1 | 1 | 6 |
 | `typescript-router-ast/schedule-post` | 1 | 1 | 6 |
 | `typescript-router-ast/scheduled` | 1 | 1 | 5 |
@@ -428,6 +434,10 @@ Every method/path registration, source location, mount uncertainty and acceptanc
 | `typescript-router-ast/sync-all` | 1 | 1 | 6 |
 | `typescript-router-ast/synthesize-voice` | 1 | 1 | 6 |
 | `typescript-router-ast/system` | 1 | 1 | 6 |
+| `typescript-router-ast/tiktok-developers-site-hnfUpA9zyoJspWMdAIdZWXJzIvyo9MBx` | 1 | 1 | 5 |
+| `typescript-router-ast/tiktok-developers-site-verification.txt` | 1 | 1 | 5 |
+| `typescript-router-ast/tiktokShgx3KxJb3b1mCeV8AHEsINRNKf2pmH5.txt` | 1 | 1 | 5 |
+| `typescript-router-ast/tiktokhnfUpA9zyoJspWMdAIdZWXJzIvyo9MBx.txt` | 1 | 1 | 5 |
 | `typescript-router-ast/train` | 1 | 1 | 6 |
 | `typescript-router-ast/training` | 22 | 1 | 121 |
 | `typescript-router-ast/unified-calendar` | 4 | 1 | 20 |
@@ -436,6 +446,7 @@ Every method/path registration, source location, mount uncertainty and acceptanc
 | `typescript-router-ast/url-parser` | 2 | 1 | 10 |
 | `typescript-router-ast/veo-campaign` | 9 | 1 | 50 |
 | `typescript-router-ast/veo-url` | 1 | 1 | 6 |
+| `typescript-router-ast/version` | 1 | 1 | 5 |
 | `typescript-router-ast/video` | 2 | 1 | 14 |
 | `typescript-router-ast/video-job` | 7 | 2 | 44 |
 | `typescript-router-ast/video-jobs` | 1 | 1 | 6 |
