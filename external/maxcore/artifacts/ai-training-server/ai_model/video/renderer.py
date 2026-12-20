@@ -170,46 +170,48 @@ def render_video(req: VideoRequest) -> VideoResult:
     vf_parts.append(f"drawbox=x=0:y=0:w={width}:h={bar_h}:color={ac}@0.3:t=fill")
     vf_parts.append(f"drawbox=x=0:y={height - bar_h}:w={width}:h={bar_h}:color={ac}@0.3:t=fill")
 
-    if req.artist_name:
-        at = _esc(req.artist_name)
-        vf_parts.append(
-            f"drawtext=fontfile={FONT_PATH}:text='{at}':fontcolor={ac}:fontsize={int(bs * 0.7)}"
-            f":x=(w-text_w)/2:y=h*0.06"
-        )
+    from .scenes import _ffmpeg_has_drawtext
+    if _ffmpeg_has_drawtext():
+        if req.artist_name:
+            at = _esc(req.artist_name)
+            vf_parts.append(
+                f"drawtext=fontfile={FONT_PATH}:text='{at}':fontcolor={ac}:fontsize={int(bs * 0.7)}"
+                f":x=(w-text_w)/2:y=h*0.06"
+            )
 
-    if req.hook:
-        ht = _esc(_wrap(req.hook, mc))
-        vf_parts.append(
-            f"drawtext=fontfile={FONT_PATH}:text='{ht}':fontcolor={tc}:fontsize={hs}"
-            f":x=(w-text_w)/2:y=(h-text_h)/4"
-            f":enable='between(t\\,0.3\\,{hook_end:.1f})'"
-            f":alpha='if(lt(t\\,0.8)\\,min(1\\,(t-0.3)*2)\\,if(gt(t\\,{hook_end - 0.5:.1f})\\,max(0\\,({hook_end:.1f}-t)*2)\\,1))'"
-        )
+        if req.hook:
+            ht = _esc(_wrap(req.hook, mc))
+            vf_parts.append(
+                f"drawtext=fontfile={FONT_PATH}:text='{ht}':fontcolor={tc}:fontsize={hs}"
+                f":x=(w-text_w)/2:y=(h-text_h)/4"
+                f":enable='between(t\\,0.3\\,{hook_end:.1f})'"
+                f":alpha='if(lt(t\\,0.8)\\,min(1\\,(t-0.3)*2)\\,if(gt(t\\,{hook_end - 0.5:.1f})\\,max(0\\,({hook_end:.1f}-t)*2)\\,1))'"
+            )
 
-    if req.body:
-        bt = _esc(_wrap(req.body, mc))
-        vf_parts.append(
-            f"drawtext=fontfile={FONT_PATH_REGULAR}:text='{bt}':fontcolor={tc}:fontsize={bs}"
-            f":x=(w-text_w)/2:y=(h-text_h)/2"
-            f":enable='between(t\\,{body_start:.1f}\\,{body_end:.1f})'"
-            f":alpha='if(lt(t\\,{body_start + 0.5:.1f})\\,min(1\\,(t-{body_start:.1f})*2)\\,if(gt(t\\,{body_end - 0.5:.1f})\\,max(0\\,({body_end:.1f}-t)*2)\\,1))'"
-        )
+        if req.body:
+            bt = _esc(_wrap(req.body, mc))
+            vf_parts.append(
+                f"drawtext=fontfile={FONT_PATH_REGULAR}:text='{bt}':fontcolor={tc}:fontsize={bs}"
+                f":x=(w-text_w)/2:y=(h-text_h)/2"
+                f":enable='between(t\\,{body_start:.1f}\\,{body_end:.1f})'"
+                f":alpha='if(lt(t\\,{body_start + 0.5:.1f})\\,min(1\\,(t-{body_start:.1f})*2)\\,if(gt(t\\,{body_end - 0.5:.1f})\\,max(0\\,({body_end:.1f}-t)*2)\\,1))'"
+            )
 
-    if req.cta:
-        ct = _esc(_wrap(req.cta, mc))
-        box_w = int(width * 0.8)
-        box_x = int((width - box_w) / 2)
-        box_y = int(height * 0.72)
-        vf_parts.append(
-            f"drawbox=x={box_x}:y={box_y}:w={box_w}:h={cs + 40}:color={cta_bg}@0.85:t=fill"
-            f":enable='between(t\\,{cta_start:.1f}\\,{dur:.1f})'"
-        )
-        vf_parts.append(
-            f"drawtext=fontfile={FONT_PATH}:text='{ct}':fontcolor=white:fontsize={cs}"
-            f":x=(w-text_w)/2:y=h*0.73"
-            f":enable='between(t\\,{cta_start:.1f}\\,{dur:.1f})'"
-            f":alpha='if(lt(t\\,{cta_start + 0.3:.1f})\\,min(1\\,(t-{cta_start:.1f})*3)\\,1)'"
-        )
+        if req.cta:
+            ct = _esc(_wrap(req.cta, mc))
+            box_w = int(width * 0.8)
+            box_x = int((width - box_w) / 2)
+            box_y = int(height * 0.72)
+            vf_parts.append(
+                f"drawbox=x={box_x}:y={box_y}:w={box_w}:h={cs + 40}:color={cta_bg}@0.85:t=fill"
+                f":enable='between(t\\,{cta_start:.1f}\\,{dur:.1f})'"
+            )
+            vf_parts.append(
+                f"drawtext=fontfile={FONT_PATH}:text='{ct}':fontcolor=white:fontsize={cs}"
+                f":x=(w-text_w)/2:y=h*0.73"
+                f":enable='between(t\\,{cta_start:.1f}\\,{dur:.1f})'"
+                f":alpha='if(lt(t\\,{cta_start + 0.3:.1f})\\,min(1\\,(t-{cta_start:.1f})*3)\\,1)'"
+            )
 
     vf = ",".join(vf_parts)
 

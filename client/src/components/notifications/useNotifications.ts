@@ -18,6 +18,7 @@ export function useNotifications() {
       if (message?.type === "notification") {
         logger.info("📬 Real-time notification received:", message?.data);
         queryClient?.invalidateQueries({ queryKey: ["/api/notifications"] });
+        queryClient?.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
 
         if (message?.data?.title) {
           toast({
@@ -89,6 +90,7 @@ export function useNotifications() {
     },
     onSettled: () => {
       queryClient?.invalidateQueries({ queryKey: ["/api/notifications"] });
+      queryClient?.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
     },
   });
 
@@ -123,6 +125,7 @@ export function useNotifications() {
     },
     onSettled: () => {
       queryClient?.invalidateQueries({ queryKey: ["/api/notifications"] });
+      queryClient?.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
     },
   });
 
@@ -157,6 +160,7 @@ export function useNotifications() {
     },
     onSettled: () => {
       queryClient?.invalidateQueries({ queryKey: ["/api/notifications"] });
+      queryClient?.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
     },
   });
 
@@ -188,6 +192,7 @@ export function useNotifications() {
     },
     onSettled: () => {
       queryClient?.invalidateQueries({ queryKey: ["/api/notifications"] });
+      queryClient?.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
     },
   });
 
