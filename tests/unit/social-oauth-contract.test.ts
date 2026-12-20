@@ -46,9 +46,9 @@ const authRoutesSource = readFileSync(
 );
 
 describe("social OAuth provider contracts", () => {
-  it("uses the current Google Business Profile scope only", () => {
+  it("uses the current Google Business Profile scope with userinfo scopes", () => {
     expect(routeSource).toContain(
-      '"https://www.googleapis.com/auth/business.manage"',
+      '"openid profile email https://www.googleapis.com/auth/business.manage"',
     );
     expect(routeSource).not.toContain(
       "https://www.googleapis.com/auth/plus.business.manage",

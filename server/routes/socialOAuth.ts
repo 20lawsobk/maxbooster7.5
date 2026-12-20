@@ -98,6 +98,7 @@ const PLATFORMS = {
     authUrl: "https://www.facebook.com/v19.0/dialog/oauth",
     tokenUrl: "https://graph.facebook.com/v19.0/oauth/access_token",
     scope:
+      process.env.META_OAUTH_SCOPES ||
       "public_profile,email,pages_show_list,pages_read_engagement,pages_read_user_content,pages_manage_posts,pages_manage_engagement,business_management,instagram_basic,instagram_content_publish,instagram_manage_comments",
     clientId: process.env.FACEBOOK_APP_ID || process.env.FACEBOOK_CLIENT_ID,
     clientSecret:
@@ -115,7 +116,8 @@ const PLATFORMS = {
     authUrl: "https://threads.net/oauth/authorize",
     tokenUrl: "https://graph.threads.net/oauth/access_token",
     scope:
-      "threads_basic,threads_content_publish,threads_delete,threads_keyword_search,threads_location_tagging,threads_manage_insights,threads_profile_discovery",
+      process.env.THREADS_SCOPES ||
+      "threads_basic,threads_content_publish",
     clientId: process.env.THREADS_APP_ID,
     clientSecret: process.env.THREADS_APP_SECRET,
     // redirectUri must be set explicitly and match exactly what is registered
@@ -198,7 +200,7 @@ const PLATFORMS = {
     authUrl: "https://accounts.google.com/o/oauth2/v2/auth",
     tokenUrl: "https://oauth2.googleapis.com/token",
     scope:
-      "https://www.googleapis.com/auth/business.manage",
+      "openid profile email https://www.googleapis.com/auth/business.manage",
     clientId: env.GOOGLE_BUSINESS_CLIENT_ID || env.GOOGLE_CLIENT_ID,
     clientSecret: env.GOOGLE_BUSINESS_CLIENT_SECRET || env.GOOGLE_CLIENT_SECRET,
     usePKCE: false,
@@ -225,9 +227,10 @@ const PLATFORMS = {
   },
   twitter: {
     name: "Twitter/X",
-    authUrl: "https://twitter.com/i/oauth2/authorize",
+    authUrl: "https://x.com/i/oauth2/authorize",
     tokenUrl: "https://api.x.com/2/oauth2/token",
     scope:
+      process.env.TWITTER_OAUTH_SCOPES ||
       "tweet.read tweet.write users.read follows.read follows.write offline.access",
     clientId: process.env.TWITTER_CLIENT_ID || process.env.TWITTER_API_KEY,
     clientSecret:
@@ -315,15 +318,30 @@ function getCallbackUrl(platform: string): string {
 // the same /api/social mount) which now includes this handler's expiry/status
 // enrichment. This copy was dead code and has been removed.
 
+// The 7 OAuth providers that represent the 8 social media platforms
+// (Meta connects both Facebook and Instagram). Google sign-in and Spotify
+// streaming are intentionally excluded from the social media list.
+const SOCIAL_MEDIA_PROVIDER_IDS = new Set([
+  "meta",
+  "twitter",
+  "youtube",
+  "tiktok",
+  "linkedin",
+  "threads",
+  "googlebusiness",
+]);
+
 router.get(
   "/platforms",
   requireAuth,
   async (_req: AuthenticatedRequest, res: Response) => {
-    const platformList = Object.entries(PLATFORMS).map(([key, config]) => ({
-      id: key,
-      name: config.name,
-      enabled: config.enabled,
-    }));
+    const platformList = Object.entries(PLATFORMS)
+      .filter(([key]) => SOCIAL_MEDIA_PROVIDER_IDS.has(key))
+      .map(([key, config]) => ({
+        id: key,
+        name: config.name,
+        enabled: config.enabled,
+      }));
     res.json(platformList);
   },
 );
@@ -747,11 +765,18 @@ router.get("/callback/:platform", async (req: Request, res: Response) => {
             { signal: AbortSignal.timeout(10_000) },
           );
           const userData = await userResponse.json();
-          facebookUsername = userData.name || "Facebook User";
-          username = facebookUsername;
-          facebookPlatformUserId = userData.id || "";
-          facebookProfileUrl = `https://www.facebook.com/${userData.id}`;
-          facebookMetadata = { picture: userData.picture.data.url };
+          if (userResponse.ok && userData?.id) {
+            facebookUsername = userData.name || "Facebook User";
+            username = facebookUsername;
+            facebookPlatformUserId = userData.id;
+            facebookProfileUrl = `https://www.facebook.com/${userData.id}`;
+            facebookMetadata = { picture: userData?.picture?.data?.url || "" };
+          } else {
+            logger.warn(
+              { status: userResponse.status, errorCode: userData?.error?.code },
+              "Facebook /me returned non-OK response",
+            );
+          }
         } catch (fbErr) {
           logger.warn(
             { error: safeOAuthError(fbErr) },
@@ -765,7 +790,7 @@ router.get("/callback/:platform", async (req: Request, res: Response) => {
             { signal: AbortSignal.timeout(10_000) },
           );
           const igData = await igResponse.json();
-          if (igData.data && igData.data.length > 0) {
+          if (Array.isArray(igData?.data) && igData.data.length > 0) {
             const pageId = igData.data[0].id;
             const pageToken = igData.data[0].access_token;
             // Page follower count was previously never assigned, so every
@@ -783,18 +808,20 @@ router.get("/callback/:platform", async (req: Request, res: Response) => {
               { signal: AbortSignal.timeout(10_000) },
             );
             const igAccountData = await igAccountResponse.json();
-            if (igAccountData.instagram_business_account) {
+            if (igAccountData?.instagram_business_account?.id) {
               const igUserResponse = await timedFetch(
                 `https://graph.facebook.com/${igAccountData.instagram_business_account.id}?fields=username,followers_count,media_count&access_token=${pageToken}`,
                 { signal: AbortSignal.timeout(10_000) },
               );
               const igUserData = await igUserResponse.json();
-              instagramUsername = igUserData.username || "Instagram User";
-              instagramFollowers = igUserData.followers_count || 0;
+              instagramUsername = igUserData?.username || "Instagram User";
+              instagramFollowers = igUserData?.followers_count || 0;
               instagramPlatformUserId =
                 igAccountData.instagram_business_account.id || "";
-              instagramProfileUrl = `https://www.instagram.com/${igUserData.username}`;
-              instagramMetadata = { mediaCount: igUserData.media_count || 0 };
+              instagramProfileUrl = igUserData?.username
+                ? `https://www.instagram.com/${igUserData.username}`
+                : "";
+              instagramMetadata = { mediaCount: igUserData?.media_count || 0 };
             }
           }
         } catch (igErr) {
@@ -804,6 +831,7 @@ router.get("/callback/:platform", async (req: Request, res: Response) => {
           );
         }
       } else if (platform === "twitter") {
+        username = "X User";
         try {
           const userResponse = await timedFetch(
             "https://api.x.com/2/users/me?user.fields=public_metrics,profile_image_url,description",
@@ -812,16 +840,29 @@ router.get("/callback/:platform", async (req: Request, res: Response) => {
             },
           );
           const userData = await userResponse.json();
-          username = userData.data.username || "Twitter User";
-          followerCount = userData.data.public_metrics.followers_count || 0;
-          platformUserId = userData.data.id || "";
-          profileUrl = `https://x.com/${userData.data.username}`;
-          metadata = {
-            followingCount: userData.data.public_metrics.following_count || 0,
-            tweetCount: userData.data.public_metrics.tweet_count || 0,
-            listedCount: userData.data.public_metrics.listed_count || 0,
-            profileImageUrl: userData.data.profile_image_url,
-          };
+          const twUser = userData?.data;
+          if (userResponse.ok && twUser) {
+            const metrics = twUser.public_metrics ?? {};
+            username = twUser.username || twUser.name || "X User";
+            followerCount = metrics.followers_count || 0;
+            platformUserId = twUser.id || "";
+            profileUrl = twUser.username ? `https://x.com/${twUser.username}` : "";
+            metadata = {
+              followingCount: metrics.following_count || 0,
+              tweetCount: metrics.tweet_count || 0,
+              listedCount: metrics.listed_count || 0,
+              profileImageUrl: twUser.profile_image_url || "",
+            };
+          } else {
+            logger.warn(
+              {
+                status: userResponse.status,
+                title: userData?.title,
+                detail: userData?.detail,
+              },
+              "Twitter /2/users/me returned non-OK or empty data",
+            );
+          }
         } catch (twitterErr) {
           logger.warn(
             { error: safeOAuthError(twitterErr) },
@@ -829,6 +870,7 @@ router.get("/callback/:platform", async (req: Request, res: Response) => {
           );
         }
       } else if (platform === "youtube") {
+        username = "YouTube Channel";
         try {
           const userResponse = await timedFetch(
             "https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true",
@@ -837,17 +879,29 @@ router.get("/callback/:platform", async (req: Request, res: Response) => {
             },
           );
           const userData = await userResponse.json();
-          const channel = userData.items[0];
-          username = channel.snippet.title || "YouTube Channel";
-          followerCount = parseInt(channel.statistics.subscriberCount || "0");
-          platformUserId = channel.id || "";
-          profileUrl = `https://www.youtube.com/channel/${channel.id}`;
-          metadata = {
-            viewCount: parseInt(channel.statistics.viewCount || "0"),
-            videoCount: parseInt(channel.statistics.videoCount || "0"),
-            customUrl: channel.snippet.customUrl,
-            thumbnailUrl: channel.snippet.thumbnails.default.url,
-          };
+          const channel = Array.isArray(userData?.items) ? userData.items[0] : undefined;
+          if (userResponse.ok && channel) {
+            username = channel.snippet?.title || "YouTube Channel";
+            followerCount = parseInt(channel.statistics?.subscriberCount || "0", 10) || 0;
+            platformUserId = channel.id || "";
+            profileUrl = channel.id
+              ? `https://www.youtube.com/channel/${channel.id}`
+              : "";
+            metadata = {
+              viewCount: parseInt(channel.statistics?.viewCount || "0", 10) || 0,
+              videoCount: parseInt(channel.statistics?.videoCount || "0", 10) || 0,
+              customUrl: channel.snippet?.customUrl,
+              thumbnailUrl:
+                channel.snippet?.thumbnails?.default?.url ||
+                channel.snippet?.thumbnails?.medium?.url ||
+                "",
+            };
+          } else {
+            logger.warn(
+              { status: userResponse.status, hasItems: Array.isArray(userData?.items) },
+              "YouTube channels?mine=true returned no channel",
+            );
+          }
         } catch (ytErr) {
           logger.warn(
             { error: safeOAuthError(ytErr) },
@@ -855,38 +909,54 @@ router.get("/callback/:platform", async (req: Request, res: Response) => {
           );
         }
       } else if (platform === "tiktok") {
+        username = "TikTok User";
+        platformUserId = String(tokenData.open_id || "");
         try {
+          // Only request user.info.profile fields when that scope was actually
+          // requested; otherwise TikTok rejects the entire /v2/user/info/ call
+          // with scope_not_authorized.
+          const hasProfileScope = String(config.scope || "").includes("user.info.profile");
+          const tiktokFields = hasProfileScope
+            ? "open_id,union_id,avatar_url,display_name,username,bio_description,profile_deep_link,is_verified"
+            : "open_id,union_id,avatar_url,display_name";
           const userResponse = await timedFetch(
-            "https://open.tiktokapis.com/v2/user/info/?fields=open_id,union_id,avatar_url,display_name,username,bio_description,profile_deep_link,is_verified",
+            `https://open.tiktokapis.com/v2/user/info/?fields=${tiktokFields}`,
             {
               headers: { Authorization: `Bearer ${tokenData.access_token}` },
             },
           );
           const userData = await userResponse.json();
-          const tiktokData = userData.data.user;
-          username =
-            tiktokData.display_name || tiktokData.username || "TikTok User";
-          followerCount = 0;
-          platformUserId = tiktokData.open_id || tokenData.open_id || "";
-          profileUrl =
-            tiktokData.profile_deep_link ||
-            (tiktokData.username
-              ? `https://www.tiktok.com/@${tiktokData.username}`
-              : "");
-          metadata = {
-            avatarUrl: tiktokData.avatar_url || "",
-            bio: tiktokData.bio_description || "",
-            isVerified: tiktokData.is_verified || false,
-            tiktokUsername: tiktokData.username || "",
-          };
+          const tiktokData = userData?.data?.user;
+          if (userResponse.ok && tiktokData) {
+            username =
+              tiktokData.display_name || tiktokData.username || "TikTok User";
+            followerCount = 0;
+            platformUserId = tiktokData.open_id || String(tokenData.open_id || "");
+            profileUrl =
+              tiktokData.profile_deep_link ||
+              (tiktokData.username
+                ? `https://www.tiktok.com/@${tiktokData.username}`
+                : "");
+            metadata = {
+              avatarUrl: tiktokData.avatar_url || "",
+              bio: tiktokData.bio_description || "",
+              isVerified: Boolean(tiktokData.is_verified),
+              tiktokUsername: tiktokData.username || "",
+            };
+          } else {
+            logger.warn(
+              { status: userResponse.status, errorCode: userData?.error?.code },
+              "TikTok /v2/user/info returned non-OK or empty user",
+            );
+          }
         } catch (tiktokErr) {
           logger.warn(
             { error: safeOAuthError(tiktokErr) },
             "Failed to fetch TikTok user info",
           );
-          username = "TikTok User";
         }
       } else if (platform === "linkedin") {
+        username = "LinkedIn User";
         try {
           const userResponse = await timedFetch(
             "https://api.linkedin.com/v2/userinfo",
@@ -895,37 +965,48 @@ router.get("/callback/:platform", async (req: Request, res: Response) => {
             },
           );
           const userData = await userResponse.json();
-          username = userData.name || "LinkedIn User";
-          platformUserId = userData.sub || "";
-          profileUrl = `https://www.linkedin.com/in/${userData.sub}`;
-          metadata = { email: userData.email, picture: userData.picture };
+          if (userResponse.ok && userData?.sub) {
+            username = userData.name || "LinkedIn User";
+            platformUserId = userData.sub;
+            profileUrl = `https://www.linkedin.com/in/${userData.sub}`;
+            metadata = { email: userData.email, picture: userData.picture };
+          }
         } catch (linkedinErr) {
           logger.warn(
-            { err: linkedinErr },
+            { error: safeOAuthError(linkedinErr) },
             "Failed to fetch LinkedIn user info",
           );
-          username = "LinkedIn User";
         }
       } else if (platform === "threads") {
+        username = "Threads User";
         try {
           const userResponse = await timedFetch(
             `https://graph.threads.net/me?fields=id,username,threads_profile_picture_url&access_token=${tokenData.access_token}`,
           );
           const userData = await userResponse.json();
-          username = userData.username || "Threads User";
-          platformUserId = userData.id || "";
-          profileUrl = `https://www.threads.net/@${userData.username}`;
-          metadata = {
-            profilePictureUrl: userData.threads_profile_picture_url,
-          };
+          if (userResponse.ok && userData?.id) {
+            username = userData.username || "Threads User";
+            platformUserId = userData.id;
+            profileUrl = userData.username
+              ? `https://www.threads.net/@${userData.username}`
+              : "";
+            metadata = {
+              profilePictureUrl: userData.threads_profile_picture_url || "",
+            };
+          } else {
+            logger.warn(
+              { status: userResponse.status, errorCode: userData?.error?.code },
+              "Threads /me returned non-OK response",
+            );
+          }
         } catch (threadsErr) {
           logger.warn(
             { error: safeOAuthError(threadsErr) },
             "Failed to fetch Threads user info",
           );
-          username = "Threads User";
         }
       } else if (platform === "spotify") {
+        username = "Spotify User";
         try {
           const userResponse = await timedFetch(
             "https://api.spotify.com/v1/me",
@@ -934,26 +1015,33 @@ router.get("/callback/:platform", async (req: Request, res: Response) => {
             },
           );
           const userData = await userResponse.json();
-          username = userData.display_name || "Spotify User";
-          platformUserId = userData.id || "";
-          profileUrl =
-            userData.external_urls.spotify ||
-            `https://open.spotify.com/user/${userData.id}`;
-          followerCount = userData.followers.total || 0;
-          metadata = {
-            email: userData.email,
-            product: userData.product,
-            country: userData.country,
-            imageUrl: userData.images[0].url,
-          };
+          if (userResponse.ok && userData?.id) {
+            username = userData.display_name || userData.id || "Spotify User";
+            platformUserId = userData.id;
+            profileUrl =
+              userData.external_urls?.spotify ||
+              `https://open.spotify.com/user/${userData.id}`;
+            followerCount = userData.followers?.total || 0;
+            metadata = {
+              email: userData.email,
+              product: userData.product,
+              country: userData.country,
+              imageUrl: userData.images?.[0]?.url || "",
+            };
+          } else {
+            logger.warn(
+              { status: userResponse.status },
+              "Spotify /v1/me returned non-OK response",
+            );
+          }
         } catch (spotifyErr) {
           logger.warn(
             { error: safeOAuthError(spotifyErr) },
             "Failed to fetch Spotify user info",
           );
-          username = "Spotify User";
         }
       } else if (platform === "google" || platform === "googlebusiness") {
+        username = platform === "googlebusiness" ? "Google Business Profile" : "Google User";
         try {
           const userResponse = await timedFetch(
             "https://www.googleapis.com/oauth2/v2/userinfo",
@@ -962,16 +1050,22 @@ router.get("/callback/:platform", async (req: Request, res: Response) => {
             },
           );
           const userData = await userResponse.json();
-          username = userData.name || "Google User";
-          platformUserId = userData.id || "";
-          profileUrl = "";
-          metadata = { email: userData.email, picture: userData.picture };
+          if (userResponse.ok && (userData?.id || userData?.email || userData?.name)) {
+            username = userData.name || userData.email || username;
+            platformUserId = userData.id || "";
+            profileUrl = "";
+            metadata = { email: userData.email, picture: userData.picture };
+          } else {
+            logger.warn(
+              { status: userResponse.status },
+              `Google userinfo returned non-OK response for ${platform}`,
+            );
+          }
         } catch (googleErr) {
           logger.warn(
             { error: safeOAuthError(googleErr) },
             "Failed to fetch Google user info",
           );
-          username = "Google User";
         }
       }
     } catch (err) {

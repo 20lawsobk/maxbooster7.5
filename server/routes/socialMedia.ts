@@ -1303,7 +1303,6 @@ router.get(
         { id: "linkedin", name: "LinkedIn" },
         { id: "threads", name: "Threads" },
         { id: "googlebusiness", name: "Google Business" },
-        { id: "spotify", name: "Spotify" },
       ];
 
       const platformStatus = supportedPlatforms?.map((platform) => {

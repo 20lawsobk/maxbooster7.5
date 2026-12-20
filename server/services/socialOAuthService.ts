@@ -229,9 +229,16 @@ export class SocialOAuthService {
             );
 
             // Decrypt the refresh token before passing to refreshAccessToken
-            const decryptedRefreshToken = this.decryptToken(
-              account?.refreshToken,
-            );
+            // (handles both v1 socialCredentialCodec tokens and legacy iv:tag:cipher).
+            let decryptedRefreshToken: string | null = null;
+            try {
+              decryptedRefreshToken = decryptSocialCredential(
+                account.refreshToken,
+                `${account.userId}:${account.platform}:refresh`,
+              );
+            } catch {
+              decryptedRefreshToken = this.decryptToken(account.refreshToken);
+            }
             if (decryptedRefreshToken) {
               await this.refreshAccessToken(
                 account?.userId,
@@ -416,18 +423,10 @@ export class SocialOAuthService {
         "",
       authUrl: "https://www.facebook.com/v19.0/dialog/oauth",
       tokenUrl: "https://graph.facebook.com/v19.0/oauth/access_token",
-      scopes: [
-        "public_profile",
-        "email",
-        "pages_show_list",
-        "pages_read_engagement",
-        "pages_read_user_content",
-        "pages_manage_engagement",
-        "business_management",
-        "instagram_basic",
-        "instagram_content_publish",
-        "instagram_manage_comments",
-      ],
+      scopes: (
+        process.env.META_OAUTH_SCOPES ||
+        "public_profile,email,pages_show_list,pages_read_engagement,pages_read_user_content,pages_manage_posts,pages_manage_engagement,business_management,instagram_basic,instagram_content_publish,instagram_manage_comments"
+      ).split(","),
       // Match the live route's canonical Meta callback. The /auth/meta alias
       // exists, but the connect flow registers the Facebook callback path.
       redirectUri: `${getOAuthDomain()}/auth/facebook/callback`,
@@ -441,16 +440,12 @@ export class SocialOAuthService {
         process.env.TWITTER_CLIENT_SECRET ||
         process.env.TWITTER_API_SECRET ||
         "",
-      authUrl: "https://twitter.com/i/oauth2/authorize",
+      authUrl: "https://x.com/i/oauth2/authorize",
       tokenUrl: "https://api.x.com/2/oauth2/token",
-      scopes: [
-        "tweet.read",
-        "tweet.write",
-        "users.read",
-        "follows.read",
-        "follows.write",
-        "offline.access",
-      ],
+      scopes: (
+        process.env.TWITTER_OAUTH_SCOPES ||
+        "tweet.read tweet.write users.read follows.read follows.write offline.access"
+      ).split(" "),
       redirectUri: `${getOAuthDomain()}/auth/twitter/callback`,
     });
 
@@ -465,8 +460,10 @@ export class SocialOAuthService {
       authUrl: "https://accounts.google.com/o/oauth2/v2/auth",
       tokenUrl: "https://oauth2.googleapis.com/token",
       scopes: [
-        "https://www.googleapis.com/auth/youtube.upload",
         "https://www.googleapis.com/auth/youtube",
+        "https://www.googleapis.com/auth/youtube.upload",
+        "https://www.googleapis.com/auth/youtube.readonly",
+        "https://www.googleapis.com/auth/yt-analytics.readonly",
       ],
       redirectUri: `${getOAuthDomain()}/auth/youtube/callback`,
     });
@@ -503,10 +500,14 @@ export class SocialOAuthService {
         "",
       authUrl: "https://accounts.google.com/o/oauth2/v2/auth",
       tokenUrl: "https://oauth2.googleapis.com/token",
-      // `plus.business.manage` was retired by Google Business Profile and
-      // causes consent/token requests to fail when sent alongside the
-      // supported Business Profile scope.
-      scopes: ["https://www.googleapis.com/auth/business.manage"],
+      // Include openid/profile/email so /oauth2/v2/userinfo succeeds during
+      // callback alongside business.manage (`plus.business.manage` is retired).
+      scopes: [
+        "openid",
+        "profile",
+        "email",
+        "https://www.googleapis.com/auth/business.manage",
+      ],
       redirectUri: `${getOAuthDomain()}/auth/google-business/callback`,
     });
 
@@ -517,15 +518,10 @@ export class SocialOAuthService {
         process.env.THREADS_APP_SECRET || process.env.FACEBOOK_APP_SECRET || "",
       authUrl: "https://threads.net/oauth/authorize",
       tokenUrl: "https://graph.threads.net/oauth/access_token",
-      scopes: [
-        "threads_basic",
-        "threads_content_publish",
-        "threads_delete",
-        "threads_keyword_search",
-        "threads_location_tagging",
-        "threads_manage_insights",
-        "threads_profile_discovery",
-      ],
+      scopes: (
+        process.env.THREADS_SCOPES ||
+        "threads_basic,threads_content_publish"
+      ).split(","),
       redirectUri:
         process.env.THREADS_REDIRECT_URI ||
         `${getOAuthDomain()}/auth/threads/callback`,
@@ -550,7 +546,8 @@ export class SocialOAuthService {
     const tiktokScopesStr = isTikTokSandbox
       ? process.env.TIKTOK_SANDBOX_SCOPES ||
         "user.info.basic,video.list,video.upload,video.publish"
-      : process.env.TIKTOK_PROD_SCOPES || "user.info.basic";
+      : process.env.TIKTOK_PROD_SCOPES ||
+        "user.info.basic,video.list,video.upload,video.publish";
     const tiktokRedirectUri = isTikTokSandbox
       ? process.env.TIKTOK_SANDBOX_REDIRECT_URI ||
         `${getOAuthDomain()}/tiktok/sandbox/callback`
@@ -693,6 +690,15 @@ export class SocialOAuthService {
     }
   }
 
+  private resolveConfigKey(platform: string): string {
+    const normalized = String(platform || "").trim().toLowerCase();
+    if (normalized === "tiktok_sandbox") return "tiktok";
+    if (normalized === "facebook" || normalized === "instagram") return "meta";
+    if (normalized === "x") return "twitter";
+    if (normalized === "google_business" || normalized === "google-business") return "googlebusiness";
+    return normalized;
+  }
+
   /**
    * Refresh access token
    */
@@ -701,7 +707,7 @@ export class SocialOAuthService {
     platform: string,
     providedRefreshToken?: string,
   ): Promise<{ accessToken: string; expiresIn?: number }> {
-    const actualPlatform = platform === "tiktok_sandbox" ? "tiktok" : platform;
+    const actualPlatform = this.resolveConfigKey(platform);
     const config = this.oauthConfigs.get(actualPlatform);
     if (!config) {
       throw new Error(`OAuth not configured for platform: ${platform}`);

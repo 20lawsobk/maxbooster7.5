@@ -161,7 +161,14 @@ async function getValidAccessToken(connection: {
   const isExpired = expiry !== null && expiry < Date.now() + 60_000; // refresh 60s before expiry
 
   if (!isExpired) return token;
-  if (!connection?.refreshToken) {
+
+  const p = connection.platform;
+  // Facebook, Instagram, and Threads refresh using the existing access token
+  // (fb_exchange_token / th_refresh_token) and do not issue a separate refresh_token.
+  const refreshesWithAccessToken =
+    p === "facebook" || p === "instagram" || p === "threads";
+
+  if (!connection?.refreshToken && !refreshesWithAccessToken) {
     logger.warn(
       `[TokenRefresh] ${connection?.platform}: token expired but no refresh_token stored`,
     );
@@ -173,18 +180,20 @@ async function getValidAccessToken(connection: {
   );
 
   let refreshed: TokenRefreshResult | null = null;
-  const p = connection.platform;
 
-  if (p === "youtube" || p === "googlebusiness") {
+  if (p === "youtube") {
     refreshed = await refreshOAuth2Token(
       "https://oauth2.googleapis.com/token",
-      process.env.YOUTUBE_CLIENT_ID ||
-        process.env.GOOGLE_BUSINESS_CLIENT_ID ||
-        "",
-      process.env.YOUTUBE_CLIENT_SECRET ||
-        process.env.GOOGLE_BUSINESS_CLIENT_SECRET ||
-        "",
-      connection.refreshToken,
+      process.env.YOUTUBE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID || "",
+      process.env.YOUTUBE_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET || "",
+      connection.refreshToken!,
+    );
+  } else if (p === "googlebusiness") {
+    refreshed = await refreshOAuth2Token(
+      "https://oauth2.googleapis.com/token",
+      process.env.GOOGLE_BUSINESS_CLIENT_ID || process.env.GOOGLE_CLIENT_ID || "",
+      process.env.GOOGLE_BUSINESS_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET || "",
+      connection.refreshToken!,
     );
   } else if (p === "twitter") {
     const clientId =
@@ -204,7 +213,7 @@ async function getValidAccessToken(connection: {
         },
         body: new URLSearchParams({
           grant_type: "refresh_token",
-          refresh_token: connection.refreshToken,
+          refresh_token: connection.refreshToken!,
           client_id: clientId,
         }).toString(),
       });
@@ -215,7 +224,7 @@ async function getValidAccessToken(connection: {
           expiresAt: data.expires_in
             ? new Date(Date.now() + data.expires_in * 1000)
             : null,
-          refreshToken: data.refresh_token || connection.refreshToken,
+          refreshToken: data.refresh_token || connection.refreshToken!,
         };
       } else {
         logger.warn("[TokenRefresh] X provider did not return a refreshed token");
@@ -227,24 +236,58 @@ async function getValidAccessToken(connection: {
       );
     }
   } else if (p === "tiktok" || p === "tiktok_sandbox") {
-    refreshed = await refreshOAuth2Token(
-      "https://open.tiktokapis.com/v2/oauth/token/",
-      process.env.TIKTOK_CLIENT_KEY || "",
-      process.env.TIKTOK_CLIENT_SECRET || "",
-      connection.refreshToken,
-    );
+    const isSandbox = process.env.TIKTOK_ENV === "sandbox" || p === "tiktok_sandbox";
+    const clientKey = isSandbox
+      ? process.env.TIKTOK_SANDBOX_CLIENT_KEY || process.env.TIKTOK_CLIENT_KEY || ""
+      : process.env.TIKTOK_PROD_CLIENT_KEY || process.env.TIKTOK_CLIENT_KEY || "";
+    const clientSecret = isSandbox
+      ? process.env.TIKTOK_SANDBOX_CLIENT_SECRET || process.env.TIKTOK_CLIENT_SECRET || ""
+      : process.env.TIKTOK_PROD_CLIENT_SECRET || process.env.TIKTOK_CLIENT_SECRET || "";
+    try {
+      // TikTok requires `client_key` (not `client_id`) on /v2/oauth/token/.
+      const res = await timedFetch("https://open.tiktokapis.com/v2/oauth/token/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "Cache-Control": "no-cache",
+        },
+        body: new URLSearchParams({
+          client_key: clientKey,
+          client_secret: clientSecret,
+          grant_type: "refresh_token",
+          refresh_token: connection.refreshToken!,
+        }).toString(),
+      });
+      const data = await res.json();
+      if (data?.access_token) {
+        refreshed = {
+          accessToken: data.access_token,
+          expiresAt: data.expires_in
+            ? new Date(Date.now() + data.expires_in * 1000)
+            : null,
+          refreshToken: data.refresh_token || connection.refreshToken!,
+        };
+      } else {
+        logger.warn("[TokenRefresh] TikTok provider did not return a refreshed token");
+      }
+    } catch (err) {
+      logger.warn(
+        { errorType: err instanceof Error ? err.name : "unknown" },
+        "[TokenRefresh] TikTok refresh failed",
+      );
+    }
   } else if (p === "linkedin") {
     refreshed = await refreshOAuth2Token(
       "https://www.linkedin.com/oauth/v2/accessToken",
       process.env.LINKEDIN_CLIENT_ID || "",
       process.env.LINKEDIN_CLIENT_SECRET || "",
-      connection.refreshToken,
+      connection.refreshToken!,
     );
   } else if (p === "threads") {
-    // Threads uses a simple GET for token refresh
+    // Threads refreshes long-lived tokens using the existing access token.
     try {
       const res = await timedFetch(
-        `https://graph.threads.net/refresh_access_token?grant_type=th_refresh_token&access_token=${connection.refreshToken}`,
+        `https://graph.threads.net/refresh_access_token?grant_type=th_refresh_token&access_token=${encodeURIComponent(token)}`,
       );
       const data = await res.json();
       if (data.access_token) {
@@ -437,8 +480,15 @@ export async function syncPlatformData(
   } = {},
 ): Promise<Record<string, SyncResult | AwarenessMetricSyncResult | { error: string }>> {
   const persistProfile = options.persistProfile !== false;
+  const normalizedInput = String(platform || "").trim().toLowerCase();
+  const canonicalPlatform =
+    normalizedInput === "x"
+      ? "twitter"
+      : normalizedInput === "google_business" || normalizedInput === "google-business"
+        ? "googlebusiness"
+        : normalizedInput;
   const platformsToSync =
-    platform === "meta" ? ["facebook", "instagram"] : [platform];
+    canonicalPlatform === "meta" ? ["facebook", "instagram"] : [canonicalPlatform];
   const results: Record<string, SyncResult | AwarenessMetricSyncResult | { error: string }> = {};
 
   for (const p of platformsToSync) {
@@ -670,7 +720,7 @@ export async function syncPlatformData(
         }
       } else if (p === "twitter" || p === "x") {
         const userRes = await providerFetch(
-          `https://api.twitter.com/2/users/me?user.fields=${persistProfile ? "public_metrics,profile_image_url,description" : "public_metrics"}`,
+          `https://api.x.com/2/users/me?user.fields=${persistProfile ? "public_metrics,profile_image_url,description" : "public_metrics"}`,
           { headers: { Authorization: `Bearer ${accessToken}` } },
         );
         const userData = await userRes?.json();
@@ -736,28 +786,46 @@ export async function syncPlatformData(
           logger.warn("[SocialSync] YouTube metrics read failed");
         }
       } else if (p === "tiktok" || p === "tiktok_sandbox") {
-        const userRes = await providerFetch(
+        let userRes = await providerFetch(
           `https://open.tiktokapis.com/v2/user/info/?fields=${persistProfile ? "open_id,union_id,avatar_url,display_name,follower_count,following_count,likes_count,video_count" : "follower_count,following_count,likes_count,video_count"}`,
           { headers: { Authorization: `Bearer ${accessToken}` } },
         );
-        const userData = await userRes?.json();
-        const tiktokData = userData?.data?.user;
-        if (userRes.ok && typeof tiktokData?.follower_count === "number") {
+        let userData = await userRes?.json();
+        let tiktokData = userData?.data?.user;
+        // If user.info.stats scope wasn't granted, fall back to user.info.basic
+        // fields during profile sync so display_name and open_id still sync.
+        if (persistProfile && (!userRes.ok || !tiktokData) && userData?.error?.code === "scope_not_authorized") {
+          userRes = await providerFetch(
+            "https://open.tiktokapis.com/v2/user/info/?fields=open_id,union_id,avatar_url,display_name",
+            { headers: { Authorization: `Bearer ${accessToken}` } },
+          );
+          userData = await userRes?.json();
+          tiktokData = userData?.data?.user;
+        }
+        if (userRes.ok && tiktokData && (persistProfile || typeof tiktokData?.follower_count === "number")) {
           providerReadSucceeded = true;
           if (persistProfile) syncedUsername = tiktokData?.display_name || syncedUsername;
-          syncedFollowerCount = tiktokData?.follower_count || 0;
-          awarenessMetrics.followers = Number(tiktokData?.follower_count) || 0;
-          awarenessMetrics.following = Number(tiktokData?.following_count) || 0;
-          awarenessMetrics.likes = Number(tiktokData?.likes_count) || 0;
-          awarenessMetrics.videos = Number(tiktokData?.video_count) || 0;
+          if (typeof tiktokData?.follower_count === "number") {
+            syncedFollowerCount = tiktokData.follower_count;
+            awarenessMetrics.followers = Number(tiktokData.follower_count) || 0;
+          }
+          if (typeof tiktokData?.following_count === "number") {
+            awarenessMetrics.following = Number(tiktokData.following_count) || 0;
+          }
+          if (typeof tiktokData?.likes_count === "number") {
+            awarenessMetrics.likes = Number(tiktokData.likes_count) || 0;
+          }
+          if (typeof tiktokData?.video_count === "number") {
+            awarenessMetrics.videos = Number(tiktokData.video_count) || 0;
+          }
           if (persistProfile) {
-            syncedProfileUrl = tiktokData?.avatar_url || syncedProfileUrl;
             syncedPlatformUserId = tiktokData?.open_id || syncedPlatformUserId;
             syncedMetadata = {
               ...syncedMetadata,
-              followingCount: tiktokData.following_count || 0,
-              likesCount: tiktokData.likes_count || 0,
-              videoCount: tiktokData.video_count || 0,
+              avatarUrl: tiktokData?.avatar_url || syncedMetadata.avatarUrl || "",
+              ...(typeof tiktokData?.following_count === "number" ? { followingCount: tiktokData.following_count } : {}),
+              ...(typeof tiktokData?.likes_count === "number" ? { likesCount: tiktokData.likes_count } : {}),
+              ...(typeof tiktokData?.video_count === "number" ? { videoCount: tiktokData.video_count } : {}),
             };
           }
         } else {
@@ -867,24 +935,35 @@ export async function syncPlatformData(
           }
         }
       } else if (p === "threads") {
-        const userRes = await providerFetch(
+        let userRes = await providerFetch(
           `https://graph.threads.net/me?fields=${persistProfile ? "id,username,threads_profile_picture_url,followers_count" : "followers_count"}`,
           { headers: { Authorization: `Bearer ${accessToken}` } },
         );
-        const userData = await userRes?.json();
+        let userData = await userRes?.json();
+        // If followers_count is rejected (e.g. without threads_manage_insights),
+        // retry with basic profile fields when persisting profile info.
+        if (persistProfile && (!userRes.ok || !userData?.id)) {
+          userRes = await providerFetch(
+            "https://graph.threads.net/me?fields=id,username,threads_profile_picture_url",
+            { headers: { Authorization: `Bearer ${accessToken}` } },
+          );
+          userData = await userRes?.json();
+        }
         if (userRes.ok && (persistProfile ? userData?.id : typeof userData?.followers_count === "number")) {
           providerReadSucceeded = true;
-          syncedFollowerCount = userData?.followers_count || 0;
           if (typeof userData?.followers_count === "number") {
+            syncedFollowerCount = userData.followers_count;
             awarenessMetrics.followers = userData.followers_count;
           }
           if (persistProfile) {
             syncedUsername = userData?.username || syncedUsername;
             syncedPlatformUserId = userData?.id || syncedPlatformUserId;
-            syncedProfileUrl = `https://www.threads.net/@${userData.username}`;
+            if (userData?.username) {
+              syncedProfileUrl = `https://www.threads.net/@${userData.username}`;
+            }
             syncedMetadata = {
               ...syncedMetadata,
-              profilePictureUrl: userData.threads_profile_picture_url,
+              profilePictureUrl: userData.threads_profile_picture_url || syncedMetadata.profilePictureUrl,
             };
           }
         } else {

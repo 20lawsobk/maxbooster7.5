@@ -27,7 +27,6 @@ import {
   ThreadsIcon,
   GoogleIcon,
   MetaIcon,
-  SpotifyIcon,
 } from "@/components/ui/brand-icons";
 import { useOnboardingProgress } from "@/hooks/useOnboardingProgress";
 import { apiRequest } from "@/lib/queryClient";
@@ -283,21 +282,6 @@ export function PlatformConnections() {
       metadata:
         connections.find((c) => c.platform === "googlebusiness")?.metadata ||
         {},
-    },
-    {
-      id: "spotify",
-      name: "Spotify",
-      icon: SpotifyIcon,
-      color: "text-green-500",
-      connected: connections.some((c) => c.platform === "spotify"),
-      username: connections.find((c) => c.platform === "spotify")?.username,
-      oauth: true,
-      followers:
-        connections.find((c) => c.platform === "spotify")?.followers || 0,
-      profileUrl:
-        connections.find((c) => c.platform === "spotify")?.profileUrl || "",
-      metadata:
-        connections.find((c) => c.platform === "spotify")?.metadata || {},
     },
   ];
 
