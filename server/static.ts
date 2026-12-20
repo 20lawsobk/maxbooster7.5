@@ -12,6 +12,7 @@ import { db } from "./db";
 import { listings, storefrontDomains, storefronts } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
 import { isProductionEnv } from "./lib/envHelpers.js";
+import { PUBLIC_SEO_PAGES } from "@shared/publicSeoPages";
 
 const __filename = fileURLToPath(import.meta.url);
 path?.dirname(__filename);
@@ -171,7 +172,7 @@ function isMaxBoosterDomain(hostname: string): boolean {
   );
 }
 
-async function getMetaForPath(
+export async function getMetaForPath(
   reqPath: string,
 ): Promise<{
   title: string;
@@ -246,11 +247,6 @@ async function getMetaForPath(
         string,
         { title: string; description: string }
       > = {
-        "/pricing": {
-          title: "Max Booster Pricing - Plans Starting at $39/mo",
-          description:
-            "Monthly at $49/mo, Yearly at $39/mo (billed annually, save $120/year), or Lifetime access for a one-time $699 payment. Every plan includes AI music studio, distribution to 150+ platforms, social media autopilot, beat marketplace, analytics, and custom storefront. No hidden fees.",
-        },
         "/distribution": {
           title: "Music Distribution to 150+ Platforms - Max Booster",
           description:
@@ -286,11 +282,6 @@ async function getMetaForPath(
           description:
             "Everything in one place: streams, earnings, upcoming releases, social performance, and AI recommendations — your complete music career command centre.",
         },
-        "/": {
-          title: "Max Booster - AI-Powered Music Career Platform",
-          description:
-            "All-in-one platform for artists and producers: AI music production studio, global distribution to 150+ platforms, beat marketplace, social media autopilot, streaming analytics, royalty management, and AI career coaching.",
-        },
         "/login": {
           title: "Sign In - Max Booster",
           description:
@@ -306,6 +297,7 @@ async function getMetaForPath(
       // Also match sub-paths (e.g. /pricing?plan=pro, /distribution/new)
       const cleanPath = reqPath.split("?")[0].replace(/\/$/, "") || "/";
       const staticMeta =
+        PUBLIC_SEO_PAGES[cleanPath as keyof typeof PUBLIC_SEO_PAGES] ??
         STATIC_ROUTES[cleanPath] ??
         STATIC_ROUTES[`/${cleanPath.split("/")[1]}`] ??
         null;

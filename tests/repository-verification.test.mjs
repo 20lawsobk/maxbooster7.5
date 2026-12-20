@@ -15,20 +15,30 @@ import {
   verifyReport,
 } from "../scripts/testing/repository-verification.mjs";
 
-test("inventory classifications retain explicit code, documentation, archive, generated, binary and report lifecycles", () => {
-  assert.equal(classifyPath("server/routes/example.ts").lifecycle, "source");
-  assert.equal(classifyPath("external/maxcore/server.py").lifecycle, "imported-source");
-  assert.equal(classifyPath("tests/flow.test.mjs").lifecycle, "tests");
-  assert.equal(classifyPath("package.json").lifecycle, "config");
-  assert.equal(classifyPath("atlas/production.atlas").lifecycle, "config");
-  assert.equal(classifyPath("docs/testing/README.md").lifecycle, "docs");
-  assert.equal(classifyPath("reports/history/result.json").lifecycle, "report");
-  assert.equal(classifyPath("archive-capsules/old/source.ts").lifecycle, "archive");
-  assert.equal(classifyPath("dist/server/index.mjs").lifecycle, "generated");
+test("every lifecycle stays in scope with a stable path ID and type-specific checks", () => {
+  const cases = [
+    ["server/routes/example.ts", "source", true],
+    ["external/maxcore/server.py", "imported-source", true],
+    ["tests/flow.test.mjs", "tests", true],
+    ["package.json", "config", true],
+    ["atlas/production.atlas", "config", true],
+    ["docs/testing/README.md", "docs", false],
+    ["reports/history/result.json", "report", false],
+    ["archive-capsules/old/source.ts", "archive", false],
+    ["dist/server/index.mjs", "generated", false],
+    ["assets/logo.png", "binary", true],
+  ];
+  for (const [file, lifecycle, sourceInput] of cases) {
+    const result = classifyPath(file);
+    assert.equal(result.lifecycle, lifecycle, file);
+    assert.equal(result.sourceInput, sourceInput, file);
+    assert.match(result.pathId, /^file-[a-f0-9]{64}$/);
+    assert.equal(result.pathId, classifyPath(file).pathId);
+    assert.equal(result.scopeEvidence.status, "UNVERIFIED", file);
+    assert.ok(result.scopeEvidence.checks.length > 0, file);
+  }
   assert.equal(classifyPath("assets/logo.png").fileType, "binary");
-  assert.equal(classifyPath("assets/logo.png").lifecycle, "binary");
-  assert.equal(classifyPath("docs/testing/README.md").behaviorEvidence.status, "NOT APPLICABLE");
-  assert.equal(classifyPath("server/routes/example.ts").behaviorEvidence.status, "UNVERIFIED");
+  assert.equal(classifyPath("docs/testing/README.md").scopeEvidence.checks.includes("links-and-headings"), true);
 });
 
 test("report integrity detects any mutation and canonical hashing ignores object key order", () => {
@@ -81,11 +91,13 @@ test("dirty-input identity ignores generated and documentation changes during ve
 
     await fs.writeFile(path.join(root, "server/example.ts"), "export const value = 2;\n");
     const beforeNonBehaviorChanges = await buildInventory(root);
-    await fs.writeFile(path.join(root, "docs/guide.md"), "updated documentation with a different size\n");
-    await fs.writeFile(path.join(root, "dist/assets/app.js"), "rebuilt generated output with a different size\n");
+    await fs.writeFile(path.join(root, "docs/guide.md"), "new guide\n");
+    await fs.writeFile(path.join(root, "dist/assets/app.js"), "new generated output\n");
     await fs.mkdir(path.join(root, "reports"), { recursive: true });
     await fs.writeFile(path.join(root, "reports/run.json"), "{\"generated\":true}\n");
     const afterNonBehaviorChanges = await buildInventory(root);
+    const updatedGuide = afterNonBehaviorChanges.trackedFiles.find(row => row.path === "docs/guide.md");
+    const untrackedReport = afterNonBehaviorChanges.untrackedFiles.find(row => row.path === "reports/run.json");
 
     assert.equal(
       afterNonBehaviorChanges.sourceIdentity.inputInventorySha256,
@@ -97,6 +109,16 @@ test("dirty-input identity ignores generated and documentation changes during ve
     );
     assert.notEqual(afterNonBehaviorChanges.sourceIdentity.inventorySha256,
       beforeNonBehaviorChanges.sourceIdentity.inventorySha256);
+    assert.notEqual(afterNonBehaviorChanges.completeInventorySha256,
+      beforeNonBehaviorChanges.completeInventorySha256);
+    assert.equal(updatedGuide.hashStatus, "HASHED");
+    assert.equal(updatedGuide.scopeEvidence.status, "UNVERIFIED");
+    assert.ok(updatedGuide.scopeEvidence.checks.includes("links-and-headings"));
+    assert.equal(untrackedReport.sourceInput, false);
+    assert.equal(untrackedReport.scopeEvidence.status, "UNVERIFIED");
+    assert.ok(untrackedReport.scopeEvidence.checks.includes("source-and-run-provenance"));
+    assert.equal(afterNonBehaviorChanges.untrackedPathCount, 1);
+    assert.equal(afterNonBehaviorChanges.untrackedInputFiles.length, 0);
 
     await fs.writeFile(path.join(root, "server/example.ts"), "export const value = 3;\n");
     const afterSourceChange = await buildInventory(root);
@@ -127,6 +149,7 @@ test("missing generated outputs stay inventoried without masking missing behavio
     assert.deepEqual(generatedMissing.missingTrackedPaths, ["dist/assets/old.js"]);
     assert.deepEqual(generatedMissing.missingBehaviorPaths, []);
     assert.deepEqual(generatedMissing.missingNonBehavioralPaths, ["dist/assets/old.js"]);
+    assert.equal(generatedMissing.trackedFiles.find(row => row.path === "dist/assets/old.js").scopeEvidence.status, "UNVERIFIED");
 
     await fs.rm(path.join(root, "server", "example.ts"));
     const behaviorMissing = await buildInventory(root);

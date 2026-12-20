@@ -233,7 +233,10 @@ function deriveRepositoryGraph(dossier, inventory = null) {
   const lifecycleCounts = {};
   const fileTypeCounts = {};
   const filesByRoot = {};
-  for (const file of [...(inventory?.trackedFiles ?? []), ...(inventory?.untrackedInputFiles ?? [])]) {
+  const untrackedFiles = Array.isArray(inventory?.untrackedFiles)
+    ? inventory.untrackedFiles
+    : inventory?.untrackedInputFiles ?? [];
+  for (const file of [...(inventory?.trackedFiles ?? []), ...untrackedFiles]) {
     lifecycleCounts[file.lifecycle] = (lifecycleCounts[file.lifecycle] ?? 0) + 1;
     fileTypeCounts[file.fileType] = (fileTypeCounts[file.fileType] ?? 0) + 1;
     const root = file.path.split("/")[0] || "(root)";
@@ -244,17 +247,23 @@ function deriveRepositoryGraph(dossier, inventory = null) {
       revision: dossier.sourceIdentity.gitRevision,
       sourceFileManifestSha256: dossier.sourceIdentity.sourceFileManifestSha256,
       complete: dossier.sourceIdentity.complete,
-      inventorySha256: inventory?.sourceIdentity?.inventorySha256 ?? null,
+      inventorySha256: inventory?.sourceIdentity?.completeInventorySha256 ??
+        inventory?.sourceIdentity?.inventorySha256 ?? null,
+      trackedInventorySha256: inventory?.sourceIdentity?.inventorySha256 ?? null,
     },
     fileInventory: {
       status: inventory ? "AVAILABLE" : "NOT_SUPPLIED",
       trackedPathCount: inventory?.trackedPathCount ?? null,
+      untrackedPathCount: inventory?.untrackedPathCount ?? untrackedFiles.length,
+      totalPathCount: inventory?.fullPathCount ??
+        (inventory ? (inventory.trackedPathCount ?? 0) + untrackedFiles.length : null),
       lifecycleCounts,
       fileTypeCounts,
+      validationStatusCounts: inventory?.validationStatusCounts ?? null,
       filePathsByRoot: Object.entries(filesByRoot)
         .map(([name, fileCount]) => ({ name, fileCount }))
         .sort((a, b) => b.fileCount - a.fileCount || a.name.localeCompare(b.name)),
-      evidence: "Every tracked path is counted using the existing private inventory classification; counts do not establish runtime reachability.",
+      evidence: "Every tracked and inventoried non-ignored untracked path is counted using its lifecycle classification; counts do not establish runtime reachability.",
     },
     counts: {
       sourceFiles: dossier.summary.sourceFiles,
@@ -668,6 +677,7 @@ export async function runAtlasPolicy({
   }
   if (inventory && (!inventory.sourceIdentity?.revision ||
       !Array.isArray(inventory.trackedFiles) ||
+      (inventory.schemaVersion >= 2 && !Array.isArray(inventory.untrackedFiles)) ||
       (initialDossier &&
        inventory.sourceIdentity.revision !== initialDossier.sourceIdentity?.gitRevision))) {
     throw new Error("Atlas repository inventory is malformed or does not match the dossier revision");

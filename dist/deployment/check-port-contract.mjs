@@ -268,6 +268,21 @@ var discoverableInternal = mappings.find(
 if (discoverableInternal) {
   fail(`Port table enables exposeLocalhost for internal-only localPort ${discoverableInternal.localPort}; set exposeLocalhost = false`);
 }
+var LOOPBACK_BIND_HOSTS = /* @__PURE__ */ new Set(["127.0.0.1", "localhost", "::1"]);
+var rawDnsBindHost = process.env.DNS_BIND_HOST?.trim();
+var allowPublicDnsBind = process.env.DNS_ALLOW_PUBLIC_BIND === "1" || process.env.DNS_ALLOW_PUBLIC_BIND?.toLowerCase() === "true";
+if (rawDnsBindHost && !LOOPBACK_BIND_HOSTS.has(rawDnsBindHost.toLowerCase()) && !allowPublicDnsBind) {
+  fail(
+    `DNS_BIND_HOST=${rawDnsBindHost} binds internal DNS authority (port ${runtimePorts2.dnsAuthority}) outside loopback without DNS_ALLOW_PUBLIC_BIND=1; private sidecars must bind to 127.0.0.1 by default`
+  );
+}
+var rawDnsApiHost = process.env.DNS_API_HOST?.trim();
+var allowPublicDnsApiBind = process.env.DNS_API_ALLOW_PUBLIC_BIND === "1" || process.env.DNS_API_ALLOW_PUBLIC_BIND?.toLowerCase() === "true";
+if (rawDnsApiHost && !LOOPBACK_BIND_HOSTS.has(rawDnsApiHost.toLowerCase()) && !allowPublicDnsApiBind) {
+  fail(
+    `DNS_API_HOST=${rawDnsApiHost} binds internal DNS API (port ${runtimePorts2.dnsApi}) outside loopback without DNS_API_ALLOW_PUBLIC_BIND=1; private sidecars must bind to 127.0.0.1 by default`
+  );
+}
 console.log(
   `[PortContract] \u2705 port table exposes only the app listener (localPort ${publicMapping.localPort} \u2192 externalPort ${REPLIT_DEFAULT_EXTERNAL_PORT})`
 );

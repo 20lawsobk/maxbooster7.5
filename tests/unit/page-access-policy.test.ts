@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { isPublicPageRoute, shouldRedirectNativeLanding } from "../../client/src/lib/pageAccess";
 
 describe("client page access policy", () => {
+  it("keeps the landing, product overview, and pricing pages public", () => {
+    for (const path of ["/", "/features", "/pricing"]) {
+      expect(isPublicPageRoute(path)).toBe(true);
+    }
+  });
+
   it("allows anonymous published EPKs and storefront shortlinks", () => {
     for (const path of ["/epk/artist-kit", "/s/producer", "/store/producer", "/storefront/producer", "/marketplace/beat/beat-1", "/marketplace/producer/producer-1"]) {
       expect(isPublicPageRoute(path)).toBe(true);

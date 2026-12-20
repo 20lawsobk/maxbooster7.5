@@ -36,7 +36,7 @@ const IS_DEV =
   self.location.hostname.endsWith(".replit.dev") ||
   self.location.hostname.endsWith(".picard.replit.dev");
 
-const CACHE_VER = "v14";
+const CACHE_VER = "v16";
 const STATIC_CACHE = "max-booster-static-" + CACHE_VER;
 const DYNAMIC_CACHE = "max-booster-dynamic-" + CACHE_VER;
 const API_CACHE = "max-booster-api-" + CACHE_VER;
@@ -144,9 +144,14 @@ self.addEventListener("fetch", (event) => {
       HASHED_PUBLIC_ASSET.test(url.pathname));
   if (!publicAsset) {
     if (request.mode === "navigate") {
-      event.respondWith(fetch(request).catch(async () =>
-        (await caches.match("/offline.html")) ||
-        new Response("You are offline. Reconnect to open this page.", { status: 503, headers: { "Content-Type": "text/plain" } })));
+      // Never pass a second `init` object to fetch(request) when request.mode === "navigate":
+      // per the Fetch spec, passing `init` with a navigate Request throws TypeError in browsers.
+      event.respondWith(
+        fetch(request).catch(async () =>
+          (await caches.match("/offline.html")) ||
+          new Response("You are offline. Reconnect to open this page.", { status: 503, headers: { "Content-Type": "text/plain" } }),
+        ),
+      );
     }
     return;
   }
@@ -228,16 +233,21 @@ async function shellNetworkFirst(request) {
 async function cacheFirst(request, cacheName) {
   const cached = await caches.match(request);
   if (cached) return cached;
-  try {
-    const response = await fetch(request);
-    if (response.ok && !/no-store|private/i.test(response.headers.get("cache-control") || "")) {
-      const cache = await caches.open(cacheName || STATIC_CACHE);
-      cache.put(request, response.clone());
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await fetch(request);
+      if (response.ok && !/no-store|private/i.test(response.headers.get("cache-control") || "")) {
+        const cache = await caches.open(cacheName || STATIC_CACHE);
+        cache.put(request, response.clone());
+      }
+      return response;
+    } catch {
+      if (attempt === 0) {
+        await new Promise((resolve) => setTimeout(resolve, 350));
+      }
     }
-    return response;
-  } catch {
-    return new Response("", { status: 503 });
   }
+  return new Response("", { status: 503 });
 }
 
 // ── Network-first ─────────────────────────────────────────────────────────────

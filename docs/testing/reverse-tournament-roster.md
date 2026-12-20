@@ -163,7 +163,8 @@ as a test.
 
 ## Initial roster baseline
 
-The first full tracked-path inventory contained **26,475 paths**:
+The first full tracked-path inventory contained **26,475 paths**. The latest
+snapshot after adding two documentation leaves contains **26,477 tracked paths**:
 
 | Path lifecycle | Count | Validation focus |
 | --- | ---: | --- |
@@ -171,15 +172,17 @@ The first full tracked-path inventory contained **26,475 paths**:
 | Imported source | 738 | Local subsystem contracts, build, and real consumers |
 | Tests | 874 | Exact execution, assertions, and source-bound result |
 | Configuration | 223 | Syntax, semantic rules, and runtime/build effects |
-| Documentation | 712 | Links, examples, references, and consistency with behavior |
+| Documentation | 714 | Links, examples, references, and consistency with behavior |
 | Generated | 241 | Producer identity, reproducibility, integrity, and real consumers |
 | Archives | 693 | Checksums, contents, restore/retention behavior, and consumer boundaries |
 | Assets | 164 | Format/decode, integrity, licensing metadata, and consumer behavior |
 | Binaries | 53 | Integrity, ABI/runtime compatibility, and actual loading behavior |
 | Reports | 19,913 | Provenance, source/run identity, freshness, and integrity |
 
-These inventory counts keep every path in scope; the validation focus column
-changes the check type, not membership in the roster.
+The first-scan counts above are retained as a baseline; current counts must come
+from the source-bound inventory for the run being reviewed. These counts keep
+every path in scope; the validation focus column changes the check type, not
+membership in the roster.
 
 The first platform register found **81 routed page declarations, 8,455 UI
 interaction declarations, 3,311 backend registrations, 940 frontend API
@@ -189,6 +192,28 @@ invalid evidence links, and no completed coverage files**. Those checks do not
 yet materialize the full per-path roster above, and these counts are not
 functionality passes. The underlying source and run receipts are retained under
 `.local/repository-verification/runs/`.
+
+### Latest root CI mini-suite
+
+The corrected `npm run test:ci` completed its preceding Node test commands, then
+exited **1** in the Vitest unit suite. The JUnit receipt reports **3,521 tests:
+3,511 passed, 10 failed, 0 errors, and 0 skipped**. The failures are:
+
+- `server/services/__tests__/collaborationMediaPlane.test.ts`: the local SFU
+  worker did not report healthy during the readiness assertion.
+- `tests/unit/pdim-recovery-operator.test.ts`: the admin-boundary source
+  assertion did not match the current shared middleware implementation.
+- `tests/unit/publishing-payload-cleanup.test.ts`: four cases hit a conflict
+  between `.dockerignore` excluding `.replit` and the packager's protected-path
+  policy.
+- `tests/unit/readiness-gauge.test.ts`: current-repository environment checks
+  failed under both generic and media profiles.
+- `tests/unit/request-path.test.ts` and
+  `tests/unit/session-throttle-protocol.test.ts`: module initialization rejected
+  a non-canonical PDIM endpoint.
+
+These are findings to triage, not passes or automatic product diagnoses. This
+run did not execute the remaining repository groups or the full page roster.
 
 The initial full-run attempt passed the production build and the additional root
 suite. The root CI suite reported 190/191 passing; the failing publishing test

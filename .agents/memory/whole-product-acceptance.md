@@ -39,6 +39,19 @@ partial success to hide missing behavior. Keep every repository path in scope
 and select a type-appropriate integrity, provenance, link, build, consumer, or
 behavior check rather than marking a path not applicable.
 
+Automate repository-wide inventories and batch checks wherever existing runners
+support them. Do not turn raw path counts into human-effort or completion-time
+estimates; measure representative batch duration and remaining remediation
+before giving an ETA, distinguishing automated wall time from implementation
+work.
+
+**Why:** the owner corrected an estimate that treated every repository path as
+manual work and asked for a faster, automation-led approach.
+
+**How to apply:** reuse generated registers and existing test orchestration,
+parallelize only independent safe suites, and base timing claims on observed
+throughput instead of repository size alone.
+
 MaxCore's owner-defined MVP also requires persistent project/system memory, project awareness, a knowledge graph, multi-agent runtime, permissioned tools, context retrieval, event-driven operations, bounded auto-expansion, vector search, telemetry, and a canonical cognitive-entity API for users, projects, goals, tasks, agents, departments, memories, knowledge, tools, workflows, events, and relationships. The initial deployment target is 8 CPU, 32 GB RAM, and 500 GB SSD.
 
 **Why:** the owner supplied explicit MaxCore system and API data-model specifications; these are acceptance requirements, not evidence that similar-sounding application modules satisfy them.

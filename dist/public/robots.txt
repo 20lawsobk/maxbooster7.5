@@ -3,6 +3,8 @@
 
 User-agent: *
 Allow: /
+Allow: /features
+Allow: /pricing
 Allow: /marketplace
 Allow: /storefront/
 Allow: /share/
@@ -23,6 +25,8 @@ Crawl-delay: 10
 # Major engines ignore Crawl-delay; give them the same path rules explicitly.
 User-agent: Googlebot
 Allow: /
+Allow: /features
+Allow: /pricing
 Disallow: /api/
 Disallow: /ws/
 Disallow: /auth/
@@ -35,6 +39,8 @@ Disallow: /billing
 User-agent: Bingbot
 Crawl-delay: 10
 Allow: /
+Allow: /features
+Allow: /pricing
 Disallow: /api/
 Disallow: /ws/
 Disallow: /auth/

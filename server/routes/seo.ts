@@ -1,23 +1,31 @@
 import { Router, Request, Response } from "express";
 import { db } from "../db";
 import { listings, storefronts } from "@shared/schema";
+import { PUBLIC_SEO_PAGES } from "@shared/publicSeoPages";
 import { eq, desc } from "drizzle-orm";
 import { logger } from "../logger.js";
 
 const router = Router();
 
 const SITE_URL = process.env.SITE_URL || "https://maxbooster.replit.app";
+const STATIC_SITEMAP_PAGES = [
+  ...Object.entries(PUBLIC_SEO_PAGES).map(([loc, metadata]) => ({
+    loc,
+    changefreq: metadata.changefreq,
+    priority: metadata.priority,
+  })),
+  { loc: "/marketplace", changefreq: "daily", priority: "0.9" },
+  { loc: "/login", changefreq: "monthly", priority: "0.7" },
+];
+
+export { STATIC_SITEMAP_PAGES };
 
 router.get("/sitemap.xml", async (_req: Request, res: Response) => {
   try {
     const baseUrl = SITE_URL;
     const now = new Date().toISOString().split("T")[0];
 
-    const staticPages = [
-      { loc: "/", changefreq: "daily", priority: "1.0" },
-      { loc: "/marketplace", changefreq: "daily", priority: "0.9" },
-      { loc: "/login", changefreq: "monthly", priority: "0.7" },
-    ];
+    const staticPages = STATIC_SITEMAP_PAGES;
 
     let beatUrls = "";
     try {
@@ -107,6 +115,8 @@ ${storefrontUrls}
 router.get("/robots.txt", (_req: Request, res: Response) => {
   const content = `User-agent: *
 Allow: /
+Allow: /features
+Allow: /pricing
 Allow: /marketplace
 Allow: /storefront/
 Allow: /share/

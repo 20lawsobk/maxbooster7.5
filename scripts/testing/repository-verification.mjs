@@ -10,6 +10,7 @@ import { recordLearningOutcome } from "./completion-learning.mjs";
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_ROOT = path.resolve(SCRIPT_DIR, "../..");
 const SCHEMA_VERSION = 1;
+const INVENTORY_SCHEMA_VERSION = 2;
 const MAX_INVENTORY_MS = 15_000;
 const PREFLIGHT_COMMAND_TIMEOUT_MS = 5_000;
 const FULL_SWEEP_TIMEOUT_MS = 4 * 60 * 60 * 1000;
@@ -28,11 +29,17 @@ const BINARY_EXTENSIONS = new Set([
   ".xz", ".zip", ".zst",
 ]);
 const INPUT_LIFECYCLES = new Set(["source", "imported-source", "tests", "config", "binary", "asset"]);
-const NON_BEHAVIORAL_REASON = {
-  docs: "Documentation is not executable behavior; references may guide a separately recorded review.",
-  generated: "Generated or compiled output is not canonical behavior source; its producer and artifact checks apply.",
-  archive: "Archived or scratch material is not an active runtime input unless an active consumer is traced.",
-  report: "Retained reports are historical evidence, not current behavior; their own source-bound producer must be rerun.",
+const PATH_VALIDATION_CHECKS = {
+  source: ["behavior-contracts", "real-caller-coverage", "failure-retry-persistence"],
+  "imported-source": ["subsystem-build-and-contracts", "real-consumer-coverage"],
+  tests: ["exact-command-execution", "assertion-and-fixture-cleanup", "current-source-identity"],
+  config: ["syntax-and-semantic-validation", "startup-build-runtime-contract"],
+  docs: ["links-and-headings", "code-examples", "source-reference-consistency"],
+  generated: ["producer-source-identity", "reproducibility-and-integrity", "consumer-load-or-restore"],
+  archive: ["manifest-and-checksum", "restore-or-retention-contract", "consumer-boundary"],
+  report: ["source-and-run-provenance", "schema-and-claim-integrity", "freshness"],
+  binary: ["format-and-integrity", "abi-and-consumer-load"],
+  asset: ["format-and-integrity", "consumer-reference-and-access"],
 };
 
 function canonical(value) {
@@ -76,9 +83,10 @@ function classifyPath(name, isBinary = undefined) {
 
   const evidence = evidenceFor(name, lifecycle);
   return {
+    pathId: `file-${sha256(name)}`,
     fileType,
     lifecycle,
-    behaviorEvidence: evidence,
+    scopeEvidence: evidence,
     sourceInput: INPUT_LIFECYCLES.has(lifecycle),
   };
 }
@@ -93,39 +101,14 @@ function isConfigPath(name) {
 }
 
 function evidenceFor(name, lifecycle) {
-  if (NON_BEHAVIORAL_REASON[lifecycle]) {
-    return { status: "NOT APPLICABLE", checks: [], reason: NON_BEHAVIORAL_REASON[lifecycle] };
-  }
-  if (lifecycle === "tests") {
-    return {
-      status: "UNVERIFIED",
-      checks: ["npm run test:ci", "npm run test:master"],
-      reason: "A test file is indexed, not executed or proven by this inventory.",
-    };
-  }
-  if (lifecycle === "config") {
-    const checks = [];
-    if (["package.json", "package-lock.json", ".replit", "replit.nix"].includes(name)) {
-      checks.push("preflight:startup-contract");
-    }
-    checks.push("npm run test:master");
-    return {
-      status: "UNVERIFIED",
-      checks,
-      reason: "Configuration is mapped to repository checks; inventory alone does not validate its runtime effects.",
-    };
-  }
-  if (lifecycle === "binary" || lifecycle === "asset") {
-    return {
-      status: "UNVERIFIED",
-      checks: ["asset-specific acceptance (when consumed)"],
-      reason: "Static inventory cannot establish correct loading, ownership, or runtime use.",
-    };
+  const checks = [...(PATH_VALIDATION_CHECKS[lifecycle] ?? ["path-classification-and-integrity"])];
+  if (lifecycle === "config" && ["package.json", "package-lock.json", ".replit", "replit.nix"].includes(name)) {
+    checks.unshift("preflight-startup-contract");
   }
   return {
     status: "UNVERIFIED",
-    checks: ["npm run check", "npm run lint", "npm run test:master"],
-    reason: "These broad groups are candidate evidence links, not proof that each source path has a passing behavior case.",
+    checks,
+    reason: "This path remains in the complete repository scope; inventory alone does not prove its required checks.",
   };
 }
 
@@ -172,7 +155,7 @@ function parseStatus(buffer) {
   return { raw: buffer.toString("utf8"), worktreeChanged, untrackedPaths, statusEntries };
 }
 
-async function hashFile(root, relativePath, deadline, includeContent = true) {
+async function hashFile(root, relativePath, deadline) {
   const absolute = path.join(root, relativePath);
   let info;
   try {
@@ -187,9 +170,6 @@ async function hashFile(root, relativePath, deadline, includeContent = true) {
   }
   if (!info.isFile()) {
     return { sha256: null, kind: "unsupported", bytes: 0, hashStatus: "UNAVAILABLE" };
-  }
-  if (!includeContent) {
-    return { sha256: null, kind: "file", bytes: info.size, hashStatus: "NOT APPLICABLE" };
   }
   const digest = createHash("sha256");
   let bytes = 0;
@@ -241,25 +221,21 @@ async function buildInventory(root = DEFAULT_ROOT) {
     if (stage !== 0) {
       stat = { sha256: null, kind: "conflict", bytes: null, hashStatus: "UNAVAILABLE" };
     } else if (worktreeChanged.has(name)) {
-      stat = await hashFile(root, name, deadline, classification.sourceInput);
+      stat = await hashFile(root, name, deadline);
     } else if (mode === "160000") {
       stat = { sha256: sha256(`gitlink\0${objectId}`), kind: "gitlink", bytes: null, hashStatus: "HASHED" };
-    } else if (classification.sourceInput) {
+    } else {
       stat = {
         sha256: null,
         kind: mode === "120000" ? "symlink" : "file",
         bytes: null,
         hashStatus: "GIT_OBJECT_ID",
       };
-    } else {
-      stat = {
-        sha256: null,
-        bytes: null,
-        kind: mode === "120000" ? "symlink" : "file",
-        hashStatus: "NOT APPLICABLE",
-      };
     }
-    if (stat.kind === "unsupported" || stat.kind === "conflict") classification.lifecycle = "UNVERIFIED";
+    if (stat.kind === "unsupported" || stat.kind === "conflict") {
+      classification.lifecycle = "UNVERIFIED";
+      classification.scopeEvidence = evidenceFor(name, "UNVERIFIED");
+    }
     return {
       path: name,
       gitMode: mode,
@@ -268,17 +244,25 @@ async function buildInventory(root = DEFAULT_ROOT) {
       ...stat,
       contentHashReason: classification.sourceInput
         ? "Unchanged tracked bytes use the Git index object ID; modified and untracked input bytes are SHA-256 hashed."
-        : NON_BEHAVIORAL_REASON[classification.lifecycle] ?? "Inventoried by path and metadata; not a current behavior input.",
+        : "Not part of the behavior-source digest; still identity-bound and included in lifecycle validation.",
     };
   });
   if (Date.now() > deadline) throw new Error(`Inventory exceeded ${MAX_INVENTORY_MS}ms`);
-  const untrackedInputs = [];
-  for (const name of statusSnapshot.untrackedPaths) {
+  const untrackedFiles = await mapConcurrent(statusSnapshot.untrackedPaths, 12, async name => {
     const classification = classifyPath(name);
-    if (!classification.sourceInput) continue;
-    const stat = await hashFile(root, name, deadline, true);
-    untrackedInputs.push({ path: name, lifecycle: classification.lifecycle, ...stat });
-  }
+    const stat = await hashFile(root, name, deadline);
+    return {
+      path: name,
+      ...classification,
+      ...stat,
+      gitMode: null,
+      gitObjectId: null,
+      contentHashReason: classification.sourceInput
+        ? "Untracked behavior input bytes are SHA-256 hashed."
+        : "Not part of the behavior-source digest; still identity-bound and included in lifecycle validation.",
+    };
+  });
+  const untrackedInputs = untrackedFiles.filter(row => row.sourceInput);
   const statuses = statusSnapshot.raw;
   const sourceInputStatuses = statusSnapshot.statusEntries
     .filter(({ path: name }) => classifyPath(name).sourceInput);
@@ -298,38 +282,73 @@ async function buildInventory(root = DEFAULT_ROOT) {
     [...new Set(rows.map(row => row.lifecycle))].sort().map(value =>
       [value, rows.filter(row => row.lifecycle === value).length]),
   );
-  const inventoryDigest = sha256(canonical(rows.map(({ path: file, sha256: hash, fileType, lifecycle, kind, bytes, hashStatus, gitMode, gitObjectId }) =>
-    ({ path: file, sha256: hash, fileType, lifecycle, kind, bytes, hashStatus, gitMode, gitObjectId }))));
+  const allPaths = [...rows, ...untrackedFiles];
+  const countLifecycles = files => Object.fromEntries(
+    [...new Set(files.map(row => row.lifecycle))].sort().map(value =>
+      [value, files.filter(row => row.lifecycle === value).length]),
+  );
+  const pathIdentity = ({
+    path: file, pathId, sha256: hash, fileType, lifecycle, sourceInput, scopeEvidence,
+    kind, bytes, hashStatus, gitMode, gitObjectId,
+  }) => ({
+    path: file, pathId, sha256: hash, fileType, lifecycle, sourceInput, scopeEvidence,
+    kind, bytes, hashStatus, gitMode, gitObjectId,
+  });
+  const inventoryDigest = sha256(canonical(rows.map(pathIdentity)));
+  const completeInventoryDigest = sha256(canonical({
+    tracked: rows.map(pathIdentity),
+    untracked: untrackedFiles.map(pathIdentity),
+  }));
   const missing = rows.filter(row => row.kind === "missing").map(row => row.path);
-  const missingBehavior = rows
+  const missingBehavior = allPaths
     .filter(row => row.kind === "missing" && (row.sourceInput || row.lifecycle === "binary"))
     .map(row => row.path);
-  const missingNonBehavioral = rows
+  const missingNonBehavioral = allPaths
     .filter(row => row.kind === "missing" && !row.sourceInput && row.lifecycle !== "binary")
     .map(row => row.path);
   const unsupported = rows.filter(row => ["unsupported", "conflict"].includes(row.kind)).map(row => row.path);
-  const identityUnavailable = rows.filter(row => row.sourceInput && !["HASHED", "GIT_OBJECT_ID"].includes(row.hashStatus)).map(row => row.path);
+  const unsupportedUntracked = untrackedFiles.filter(row => ["unsupported", "conflict"].includes(row.kind)).map(row => row.path);
+  const identityUnavailable = allPaths
+    .filter(row => row.sourceInput && !["HASHED", "GIT_OBJECT_ID"].includes(row.hashStatus))
+    .map(row => row.path);
+  const validationStatusCounts = Object.fromEntries(
+    [...new Set(allPaths.map(row => row.scopeEvidence.status))].sort().map(status =>
+      [status, allPaths.filter(row => row.scopeEvidence.status === status).length]),
+  );
   const inventory = {
-    schemaVersion: SCHEMA_VERSION,
+    schemaVersion: INVENTORY_SCHEMA_VERSION,
     generatedAt: new Date().toISOString(),
     sourceIdentity: {
       revision,
       inventorySha256: inventoryDigest,
+      completeInventorySha256: completeInventoryDigest,
       inputInventorySha256: inputIdentity,
       inputIdentityMethod: "SHA-256 of canonical file identities; clean tracked inputs use Git index object IDs, dirty and untracked inputs use SHA-256 of current bytes.",
       dirtyInputSha256: dirtyInputIdentity,
       dirty: statuses.length > 0,
     },
     trackedPathCount: rows.length,
+    untrackedPathCount: untrackedFiles.length,
+    fullPathCount: allPaths.length,
     lifecycleCounts,
+    untrackedLifecycleCounts: countLifecycles(untrackedFiles),
+    fullLifecycleCounts: countLifecycles(allPaths),
+    validationStatusCounts,
     trackedFiles: rows,
-    untrackedInputFiles: untrackedInputs,
+    untrackedFiles,
+    untrackedInputFiles: untrackedInputs.map(({ path: file, sha256: hash, lifecycle, fileType, hashStatus }) =>
+      ({ path: file, sha256: hash, lifecycle, fileType, hashStatus })),
     missingTrackedPaths: missing,
+    missingUntrackedPaths: untrackedFiles.filter(row => row.kind === "missing").map(row => row.path),
     missingBehaviorPaths: missingBehavior,
     missingNonBehavioralPaths: missingNonBehavioral,
+    missingNonInputPaths: missingNonBehavioral,
     unsupportedTrackedPaths: unsupported,
+    unsupportedUntrackedPaths: unsupportedUntracked,
+    unsupportedPaths: [...unsupported, ...unsupportedUntracked],
     inputIdentityUnavailablePaths: identityUnavailable,
     inventorySha256: inventoryDigest,
+    completeInventorySha256: completeInventoryDigest,
     inventoryDurationMs: Date.now() - started,
   };
   return inventory;
@@ -542,12 +561,13 @@ async function localPreflight(root, runDirectory, inventory) {
 
   const missingBehaviorPaths = inventory.missingBehaviorPaths ?? inventory.missingTrackedPaths;
   const missingNonBehavioralPaths = inventory.missingNonBehavioralPaths ?? [];
-  if (missingBehaviorPaths.length || inventory.unsupportedTrackedPaths.length ||
+  const unsupportedPaths = inventory.unsupportedPaths ?? inventory.unsupportedTrackedPaths;
+  if (missingBehaviorPaths.length || unsupportedPaths.length ||
       inventory.inputIdentityUnavailablePaths?.length) {
     const identityUnavailable = inventory.inputIdentityUnavailablePaths?.length > 0;
     checks.push({
       id: "tracked-inventory",
-      command: ["git ls-files -z", "hash and classify every tracked path"],
+      command: ["git ls-files -z", "git status --untracked-files=all", "hash and classify every in-scope path"],
       status: identityUnavailable && !missingBehaviorPaths.length ? "BLOCKED" : "FAIL",
       exitCode: 1,
       timedOut: false,
@@ -555,20 +575,20 @@ async function localPreflight(root, runDirectory, inventory) {
       output: JSON.stringify({
         missingBehavior: missingBehaviorPaths.slice(0, 100),
         missingNonBehavioral: missingNonBehavioralPaths.length,
-        unsupported: inventory.unsupportedTrackedPaths.slice(0, 100),
+        unsupported: unsupportedPaths.slice(0, 100),
         identityUnavailable: (inventory.inputIdentityUnavailablePaths ?? []).slice(0, 100),
       }),
-      nextAction: "Restore missing behavior inputs or required binary assets, or resolve unavailable input hashes; all paths remain listed in the inventory.",
+      nextAction: "Restore missing behavior inputs or required assets, or resolve unavailable input hashes; every path remains listed in the inventory.",
     });
   } else {
     checks.push({
       id: "tracked-inventory",
-      command: ["git ls-files -z", "hash and classify every tracked path"],
+      command: ["git ls-files -z", "git status --untracked-files=all", "hash and classify every in-scope path"],
       status: "PASS",
       exitCode: 0,
       timedOut: false,
       durationMs: inventory.inventoryDurationMs,
-      output: `${inventory.trackedPathCount} tracked paths classified; ${inventory.lifecycleCounts.source ?? 0} source, ${inventory.lifecycleCounts.tests ?? 0} test, ${inventory.lifecycleCounts.report ?? 0} report paths; ${missingNonBehavioralPaths.length} missing nonbehavioral paths are retained in the inventory.`,
+      output: `${inventory.trackedPathCount} tracked and ${inventory.untrackedPathCount ?? 0} untracked paths classified (${inventory.fullPathCount ?? inventory.trackedPathCount} total); ${inventory.fullLifecycleCounts?.source ?? inventory.lifecycleCounts.source ?? 0} source, ${inventory.fullLifecycleCounts?.tests ?? inventory.lifecycleCounts.tests ?? 0} test, and ${inventory.fullLifecycleCounts?.report ?? inventory.lifecycleCounts.report ?? 0} report paths; all path types remain in validation scope.`,
     });
   }
 
@@ -628,7 +648,8 @@ function renderMarkdown(report, inventory) {
     `- Revision: \`${report.sourceIdentity?.revision ?? "unavailable"}\``,
     `- Input identity: \`${report.sourceIdentity?.inputInventorySha256 ?? "unavailable"}\``,
     `- Dirty-input identity: \`${report.sourceIdentity?.dirtyInputSha256 ?? "unavailable"}\``,
-    `- Tracked paths: ${inventory?.trackedPathCount ?? "unavailable"} (enumerated; no completeness percentage)`,
+    `- Tracked and untracked paths: ${inventory?.trackedPathCount ?? "unavailable"} + ${inventory?.untrackedPathCount ?? 0} = ${inventory?.fullPathCount ?? inventory?.trackedPathCount ?? "unavailable"} (enumerated; no completeness percentage)`,
+    `- Complete inventory: \`${inventory?.completeInventorySha256 ?? "unavailable"}\``,
     `- Report integrity: \`${report.integrity?.reportSha256 ?? "unsealed"}\``,
     "",
     "## Checks",
@@ -643,9 +664,10 @@ function renderMarkdown(report, inventory) {
     const evidence = String(check.log ?? check.output ?? "").replaceAll("|", "\\|").replaceAll("\n", " ");
     lines.push(`| ${check.id} | ${check.status} | \`${command}\` | ${check.exitCode ?? "—"} | ${check.durationMs ?? 0} ms | ${evidence} |`);
   }
-  if (Object.keys(report.inventory?.lifecycleCounts ?? {}).length) {
-    lines.push("", "## Tracked path lifecycle counts", "", "| Lifecycle | Paths |", "| --- | ---: |");
-    for (const [lifecycle, count] of Object.entries(report.inventory.lifecycleCounts)) {
+  const lifecycleCounts = inventory?.fullLifecycleCounts ?? report.inventory?.lifecycleCounts ?? {};
+  if (Object.keys(lifecycleCounts).length) {
+    lines.push("", "## Full path lifecycle counts", "", "| Lifecycle | Paths |", "| --- | ---: |");
+    for (const [lifecycle, count] of Object.entries(lifecycleCounts)) {
       lines.push(`| ${lifecycle} | ${count} |`);
     }
   }
@@ -700,24 +722,36 @@ function newRunDirectory(root) {
 async function runPreflight(root, runDirectory, { mode = "preflight" } = {}) {
   const startedAt = new Date().toISOString();
   let inventory = {
-    schemaVersion: SCHEMA_VERSION,
+    schemaVersion: INVENTORY_SCHEMA_VERSION,
     generatedAt: new Date().toISOString(),
     sourceIdentity: {
       revision: null,
       inventorySha256: null,
+      completeInventorySha256: null,
       inputInventorySha256: null,
       dirtyInputSha256: null,
       dirty: null,
     },
     trackedPathCount: 0,
+    untrackedPathCount: 0,
+    fullPathCount: 0,
     lifecycleCounts: {},
+    untrackedLifecycleCounts: {},
+    fullLifecycleCounts: {},
+    validationStatusCounts: {},
     trackedFiles: [],
+    untrackedFiles: [],
     untrackedInputFiles: [],
     missingTrackedPaths: [],
+    missingUntrackedPaths: [],
     missingBehaviorPaths: [],
     missingNonBehavioralPaths: [],
+    missingNonInputPaths: [],
     unsupportedTrackedPaths: [],
+    unsupportedUntrackedPaths: [],
+    unsupportedPaths: [],
     inventorySha256: null,
+    completeInventorySha256: null,
     inventoryDurationMs: 0,
     error: null,
   };

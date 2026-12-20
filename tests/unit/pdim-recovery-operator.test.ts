@@ -50,7 +50,7 @@ describe("retained PDIM operator recovery boundary", () => {
   it("uses the shared fail-closed admin middleware for non-admins", () => {
     const authSource = readFileSync("server/middleware/auth.ts", "utf8");
     expect(authSource).toMatch(
-      /if \(req\.user\.role === "admin"\)[\s\S]*res\.status\(403\)\.json\(\{ error: "Admin access required" \}\)/,
+      /if \(req\.user(?:\?)?\.role === "admin"\)[\s\S]*res\.status\(403\)\.json\(\{ error: "Admin access required" \}\)/,
     );
     expect(authSource).toMatch(
       /requireVerified2FA[\s\S]*if \(!user\.twoFactorEnabled\)[\s\S]*requiresTwoFactor: true/,

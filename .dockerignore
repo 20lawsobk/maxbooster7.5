@@ -41,7 +41,6 @@ node_modules/.cache
 /venv/
 __pycache__
 .config/
-.replit
 
 # Agent / Replit platform state — .local/state alone can exceed 15 GB.
 # Listed with multiple patterns for belt-and-suspenders compatibility across

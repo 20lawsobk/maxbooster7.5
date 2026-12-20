@@ -126,7 +126,7 @@
       "recommendation": "Trace the variable assignment and verify its resolved path against the mounted backend inventory."
     }
   ],
-  "generatedAt": "2026-12-20T21:59:01.947Z",
+  "generatedAt": "2026-12-20T23:12:02.436Z",
   "baseUrl": null,
   "backendRoutes": [
     {
@@ -30457,7 +30457,7 @@
       "method": "GET",
       "rawPath": "/sitemap.xml",
       "file": "server/routes/seo.ts",
-      "line": 11,
+      "line": 23,
       "resolvedVia": "literal",
       "registeredOn": "router",
       "hasAuthMarker": false,
@@ -30476,7 +30476,7 @@
       "method": "GET",
       "rawPath": "/robots.txt",
       "file": "server/routes/seo.ts",
-      "line": 107,
+      "line": 115,
       "resolvedVia": "literal",
       "registeredOn": "router",
       "hasAuthMarker": false,

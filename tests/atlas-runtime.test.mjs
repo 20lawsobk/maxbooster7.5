@@ -148,6 +148,28 @@ test("runs a bounded scan, reports evidence and uncertainty, and keeps readiness
   assert.equal(JSON.stringify(report).includes("do not persist this private source sentence"), false);
 });
 
+test("Atlas file inventory includes untracked documentation in the complete path scope", async () => {
+  const { root } = await fixture();
+  const untrackedPath = path.join(root, "docs/untracked-guide.md");
+  await fs.writeFile(untrackedPath, "# Untracked guide\n");
+  const policySource = await fs.readFile(path.join(root, "atlas/production.atlas"), "utf8");
+  const inventory = await buildInventory(root);
+  const report = await runAtlasPolicy({
+    root,
+    program: parseAtlasPolicy(policySource, "atlas/production.atlas"),
+    policySource,
+    policyPath: "atlas/production.atlas",
+    inventory,
+  });
+
+  assert.equal(inventory.untrackedFiles.some(file => file.path === "docs/untracked-guide.md"), true);
+  assert.equal(report.graph.fileInventory.trackedPathCount, inventory.trackedPathCount);
+  assert.equal(report.graph.fileInventory.untrackedPathCount, 1);
+  assert.equal(report.graph.fileInventory.totalPathCount, inventory.fullPathCount);
+  assert.equal(report.graph.fileInventory.lifecycleCounts.docs, 2);
+  assert.equal(report.graph.repository.inventorySha256, inventory.completeInventorySha256);
+});
+
 test("rejects a modified dossier before using it for repair planning", async () => {
   const { root } = await fixture();
   const policySource = await fs.readFile(path.join(root, "atlas/production.atlas"), "utf8");

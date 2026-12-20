@@ -25,6 +25,183 @@ pool.on("error", (err) => {
   console.error(`[dns-api] database pool error (${code}); details omitted`);
 });
 
+// dns-os/services/dns-api/src/db/schema.ts
+var API_TABLES = ["tenants", "zones", "records", "audit_log"];
+var LOCK_KEY = [1977008800, 5];
+var MIGRATION_001_INIT = `
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS citext;
+
+CREATE TABLE IF NOT EXISTS tenants (
+  id         UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  name       TEXT NOT NULL,
+  api_key    TEXT NOT NULL UNIQUE DEFAULT gen_random_uuid()::text,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS zones (
+  id         UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  tenant_id  UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  name       CITEXT NOT NULL,
+  status     TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('pending','active','disabled')),
+  serial     BIGINT NOT NULL DEFAULT 1,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (tenant_id, name)
+);
+
+CREATE INDEX IF NOT EXISTS idx_zones_tenant ON zones(tenant_id);
+CREATE INDEX IF NOT EXISTS idx_zones_name   ON zones(name);
+
+CREATE TABLE IF NOT EXISTS records (
+  id         UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  zone_id    UUID NOT NULL REFERENCES zones(id) ON DELETE CASCADE,
+  name       CITEXT NOT NULL,
+  type       TEXT NOT NULL,
+  ttl        INTEGER NOT NULL DEFAULT 3600 CHECK (ttl >= 60 AND ttl <= 604800),
+  priority   INTEGER,
+  weight     INTEGER,
+  port       INTEGER,
+  data       TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_records_zone_name_type
+  ON records(zone_id, name, type);
+
+CREATE OR REPLACE FUNCTION set_updated_at()
+RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS zones_updated_at ON zones;
+CREATE TRIGGER zones_updated_at   BEFORE UPDATE ON zones   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+DROP TRIGGER IF EXISTS records_updated_at ON records;
+CREATE TRIGGER records_updated_at BEFORE UPDATE ON records FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+`;
+var MIGRATION_002_AUDIT = `
+CREATE TABLE IF NOT EXISTS audit_log (
+  id         BIGSERIAL PRIMARY KEY,
+  tenant_id  UUID,
+  zone_id    UUID,
+  actor      TEXT,
+  action     TEXT NOT NULL,
+  payload    JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_audit_tenant ON audit_log(tenant_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_zone   ON audit_log(zone_id,   created_at DESC);
+
+CREATE OR REPLACE FUNCTION bump_zone_serial(p_zone_id UUID)
+RETURNS BIGINT LANGUAGE plpgsql AS $$
+DECLARE
+  v_serial BIGINT;
+BEGIN
+  UPDATE zones
+  SET serial = serial + 1, updated_at = now()
+  WHERE id = p_zone_id
+  RETURNING serial INTO v_serial;
+  RETURN v_serial;
+END;
+$$;
+`;
+var ISOLATED_MIGRATIONS = [
+  { version: "001_init", sql: MIGRATION_001_INIT },
+  { version: "002_audit", sql: MIGRATION_002_AUDIT }
+];
+function codedError(message, code) {
+  const err = new Error(message);
+  err.code = code;
+  return err;
+}
+async function ensureDnsApiSchemaReady({
+  pool: pool2,
+  schema: schema2
+}) {
+  if (!/^[a-z_][a-z0-9_]*$/.test(schema2) || schema2 === "public") {
+    throw codedError(
+      "Auto-migration is restricted to a non-public isolated schema",
+      "DNS_API_SCHEMA_INVALID"
+    );
+  }
+  const client = await pool2.connect();
+  let lockHeld = false;
+  try {
+    const lock = await client.query(
+      "SELECT pg_try_advisory_lock($1, $2) AS acquired",
+      [...LOCK_KEY]
+    );
+    if (!lock.rows[0]?.acquired) {
+      throw codedError(
+        "Another DNS OS migration holds the namespace lock",
+        "DNS_API_MIGRATION_LOCKED"
+      );
+    }
+    lockHeld = true;
+    const catalog = await client.query(
+      "SELECT n.nspname AS schema_name, c.relname AS relation_name FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = ANY($1) AND c.relkind IN ('r', 'p', 'v', 'm')",
+      [["public", schema2]]
+    );
+    const existingNames = new Set(
+      catalog.rows.map((row) => `${row.schema_name}.${row.relation_name}`)
+    );
+    const publicConflicts = API_TABLES.filter((name) => existingNames.has(`public.${name}`));
+    if (publicConflicts.length) {
+      throw codedError(
+        "Existing public DNS API tables were found; refusing to auto-migrate",
+        "DNS_API_SCHEMA_CONFLICT"
+      );
+    }
+    const hasLedger = existingNames.has(`${schema2}.schema_migrations`);
+    const existingDnsObjects = [...existingNames].filter(
+      (name) => name.startsWith(`${schema2}.`) && name !== `${schema2}.schema_migrations`
+    );
+    if (!hasLedger && existingDnsObjects.length) {
+      throw codedError(
+        "DNS OS schema objects exist without a migration ledger",
+        "DNS_API_SCHEMA_UNLEDGERED"
+      );
+    }
+    await client.query(`CREATE SCHEMA IF NOT EXISTS ${schema2}`);
+    await client.query(
+      `CREATE TABLE IF NOT EXISTS ${schema2}.schema_migrations (version TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())`
+    );
+    for (const migration of ISOLATED_MIGRATIONS) {
+      await client.query("BEGIN");
+      try {
+        const applied = await client.query(
+          `SELECT 1 FROM ${schema2}.schema_migrations WHERE version = $1`,
+          [migration.version]
+        );
+        if (applied.rowCount) {
+          await client.query("COMMIT");
+          continue;
+        }
+        await client.query(`SET LOCAL search_path TO ${schema2}, public`);
+        await client.query(migration.sql);
+        await client.query(
+          `INSERT INTO ${schema2}.schema_migrations (version) VALUES ($1)`,
+          [migration.version]
+        );
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => void 0);
+        throw error;
+      }
+    }
+  } finally {
+    if (lockHeld) {
+      await client.query("SELECT pg_advisory_unlock($1, $2)", [...LOCK_KEY]).catch(() => void 0);
+    }
+    client.release();
+  }
+}
+
 // dns-os/services/dns-api/src/routes/tenants.ts
 async function tenantsRoutes(app) {
   app.post(
@@ -294,6 +471,19 @@ async function recordsRoutes(app) {
 // dns-os/services/dns-api/src/index.ts
 var API_TOKEN = process.env.DNS_API_TOKEN || "";
 var READY_TABLES = ["tenants", "zones", "records", "audit_log"];
+var LOOPBACK_HOSTS = /* @__PURE__ */ new Set(["127.0.0.1", "localhost", "::1"]);
+function resolveDnsApiBindHost(env = process.env) {
+  const allowPublic = env.DNS_API_ALLOW_PUBLIC_BIND === "1" || env.DNS_API_ALLOW_PUBLIC_BIND?.toLowerCase() === "true";
+  const rawHost = env.DNS_API_HOST?.trim();
+  if (!rawHost) {
+    return allowPublic ? "0.0.0.0" : "127.0.0.1";
+  }
+  const lower = rawHost.toLowerCase();
+  if (LOOPBACK_HOSTS.has(lower)) {
+    return lower === "localhost" ? "127.0.0.1" : rawHost;
+  }
+  return allowPublic ? rawHost : "127.0.0.1";
+}
 function tokenMatches(candidate, expected) {
   const actualBytes = Buffer.from(candidate);
   const expectedBytes = Buffer.from(expected);
@@ -355,8 +545,17 @@ function createDnsApiApp({
 async function startDnsApi() {
   const app = createDnsApiApp();
   try {
-    if (!await dnsApiDatabaseReady()) {
-      throw new Error("DNS API schema is not ready; run npm run dns-api:migrate");
+    let ready = await dnsApiDatabaseReady();
+    if (!ready && process.env.DNS_API_AUTO_MIGRATE === "1" && schema !== "public") {
+      await ensureDnsApiSchemaReady({ pool, schema });
+      ready = await dnsApiDatabaseReady();
+    }
+    if (!ready) {
+      const err = new Error(
+        "DNS API schema is not ready; run npm run dns-api:migrate"
+      );
+      err.code = "DNS_API_SCHEMA_NOT_READY";
+      throw err;
     }
     const port = Number(process.env.DNS_API_PORT || process.env.PORT || 8080);
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -364,7 +563,7 @@ async function startDnsApi() {
     }
     await app.listen({
       port,
-      host: process.env.DNS_API_HOST || "0.0.0.0"
+      host: resolveDnsApiBindHost()
     });
     return app;
   } catch (error) {
@@ -398,5 +597,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 export {
   createDnsApiApp,
   dnsApiDatabaseReady,
+  resolveDnsApiBindHost,
   startDnsApi
 };

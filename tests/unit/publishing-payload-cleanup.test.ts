@@ -61,20 +61,21 @@ describe("disposable publishing payload cleanup", () => {
         removals.push(relative);
         // Simulate an independent configuration-cache producer, not a cache
         // write caused by removing the cache itself.
-        if (relative === ".replit" || relative === ".config") {
+        if (relative === ".config") {
           write(".cache/replit/env/fixture", "regenerated platform cache");
         }
       });
-      const policy = ".cache\n.config/\n.replit\n";
+      const policy = ".cache/\n.config/\n";
       const result = cleanPublishingPayload({
         root, env: publishing(root), dockerignore: policy, requiredPaths: ["start.sh"],
       });
-      expect(removals).toEqual([".config", ".replit"]);
+      expect(removals).toEqual([".config"]);
       expect(result.removedPaths).toEqual(removals);
       expect(result.measurement.byTopDir.has(".cache")).toBe(false);
       expect(fs.existsSync(path.join(root, ".cache"))).toBe(true);
       expect(fs.readFileSync(path.join(root, ".cache/replit/env/fixture"), "utf8"))
         .toBe("regenerated platform cache");
+      expect(fs.readFileSync(path.join(root, ".replit"), "utf8")).toBe("fixture config");
       expect(fs.readFileSync(path.join(root, "start.sh"), "utf8")).toBe("bootstrap bytes");
       assertPublishingPayloadClean(root, policy);
     });
@@ -83,13 +84,15 @@ describe("disposable publishing payload cleanup", () => {
   it("fails rather than deleting or shipping a root cache created by input removal", () => {
     const { root, write } = fixture();
     write(".replit", "fixture config");
+    write(".config/settings", "invalidating runtime input");
     afterRemoval(target => {
-      if (String(target) === path.join(root, ".replit")) write(".cache/keep", "retained bytes");
+      if (String(target) === path.join(root, ".config")) write(".cache/keep", "retained bytes");
     });
     expect(() => cleanPublishingPayload({
-      root, env: publishing(root), dockerignore: ".replit\n", requiredPaths: [],
+      root, env: publishing(root), dockerignore: ".config/\n", requiredPaths: [],
     })).toThrow(/Replit-managed root \.cache must be excluded/);
-    expect(fs.existsSync(path.join(root, ".replit"))).toBe(false);
+    expect(fs.existsSync(path.join(root, ".config"))).toBe(false);
+    expect(fs.readFileSync(path.join(root, ".replit"), "utf8")).toBe("fixture config");
     expect(fs.readFileSync(path.join(root, ".cache/keep"), "utf8")).toBe("retained bytes");
   });
 
@@ -98,7 +101,7 @@ describe("disposable publishing payload cleanup", () => {
     write(".cache/keep", "platform state");
     write(".replit", "configuration");
     expect(() => cleanPublishingPayload({
-      root, env: publishing(root), dockerignore: ".replit\n", requiredPaths: [],
+      root, env: publishing(root), dockerignore: "", requiredPaths: [],
     })).toThrow(/Replit-managed root \.cache must be excluded/);
     expect(fs.existsSync(path.join(root, ".replit"))).toBe(true);
     expect(fs.readFileSync(path.join(root, ".cache/keep"), "utf8")).toBe("platform state");
