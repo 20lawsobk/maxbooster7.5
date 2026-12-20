@@ -16,6 +16,11 @@ function requiredArtifacts() {
     .split("\n").filter((line) => line && !line.startsWith("#"));
 }
 
+function requiredRestoredArtifacts() {
+  return fs.readFileSync(path.join(deployDir, "required-restored-artifacts.txt"), "utf8")
+    .split("\n").filter((line) => line && !line.startsWith("#"));
+}
+
 /** A tree shaped like a built image whose `node` just prints its environment. */
 function fakeImage({ withArtifacts = true } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "deploy-mock-"));
@@ -26,11 +31,6 @@ function fakeImage({ withArtifacts = true } = {}) {
       if (fs.existsSync(target)) continue;
       fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.writeFileSync(target, "x\n");
-    }
-    for (const suffix of ["br", "gz"]) {
-      const target = path.join(root, `dist/public/assets/test.js.${suffix}`);
-      fs.mkdirSync(path.dirname(target), { recursive: true });
-      fs.writeFileSync(target, "compressed fixture\n");
     }
   }
   const bin = path.join(root, "fake-bin");
@@ -53,6 +53,21 @@ case "\${1:-}" in
       printf 'finished:%s\\n' "$target" >> "\${FAKE_RESTORE_TRACE:?}"
     fi
     mkdir -p "$target"
+    if [[ $target == "." ]]; then
+      while IFS= read -r artifact; do
+        [[ -z $artifact || $artifact == \\#* ]] && continue
+        case "$artifact" in
+          *.pdim-restored*) continue ;;
+        esac
+        if [[ $artifact == */* ]]; then
+          mkdir -p "\${artifact%/*}"
+        fi
+        printf 'x\\n' > "$artifact"
+      done < deploy/required-restored-artifacts.txt
+      mkdir -p dist/public/assets
+      printf 'compressed fixture\\n' > dist/public/assets/test.js.br
+      printf 'compressed fixture\\n' > dist/public/assets/test.js.gz
+    fi
     printf 'verified\\n' > "$target/$sentinel"
     ;;
   dist/cluster.mjs)
@@ -100,8 +115,9 @@ test("start.sh runs production mode with every port and mode defaulted", () => {
   const result = runStart(image, goodEnv);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /^ARGS=dist\/cluster\.mjs$/m);
-  for (const target of ["node_modules", "python_runtime", "external/maxcore", "external/pdim"]) {
-    assert.match(result.stdout, new RegExp(`^RESTORE=${target.replaceAll("/", "\\/")}$`, "m"), target);
+  for (const target of ["node_modules", "python_runtime", "external/maxcore", "external/pdim", "."]) {
+    const escaped = target.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+    assert.match(result.stdout, new RegExp(`^RESTORE=${escaped}$`, "m"), target);
   }
   assert.match(result.stdout, /liveness stub stopped; handing port 5000 to the cluster/);
   const expected = {
@@ -141,10 +157,11 @@ test("start.sh refuses to boot with missing build output", () => {
 
 test("start.sh refuses an empty artifact", () => {
   const image = fakeImage();
-  fs.writeFileSync(path.join(image.root, "dist/cluster.mjs"), "");
+  fs.writeFileSync(path.join(image.root, "dist/pdim-restore.mjs"), "");
   const result = runStart(image, goodEnv);
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /dist\/cluster\.mjs/);
+  assert.match(result.stderr, /dist\/pdim-restore\.mjs/);
+  assert.doesNotMatch(result.stdout, /ARGS=/, "node must not start");
 });
 
 test("start.sh refuses to boot without a session secret or a database", () => {
@@ -201,27 +218,44 @@ test("deployment compilation delegates to the canonical production builder", asy
   assert.match(build, /precompressPublicAssets/);
   assert.match(build, /provisionPortablePython/);
   assert.match(build, /await publishCapsule/);
-  const artifacts = requiredArtifacts();
+  const imageArtifacts = requiredArtifacts();
+  for (const name of [
+    "dist/deployment/restore-one.mjs", "dist/pdim-restore.mjs",
+    "node_modules.pdim", "python_runtime.pdim", "external_maxcore.pdim",
+    "external_pdim.pdim", "app_remainder.pdim",
+  ]) {
+    assert.ok(imageArtifacts.includes(name), `${name} must be required in the compressed image`);
+  }
+  const restoredArtifacts = requiredRestoredArtifacts();
   for (const name of [
     "dist/cluster.mjs", "dist/index.mjs", "dist/dns-api.mjs", "dist/dns-node.mjs",
     "dist/retained-pdim-recovery-worker.mjs", "dist/gateway.mjs", "dist/compute-sizing.mjs",
-    "dist/deployment/restore-one.mjs", "dist/pdim-restore.mjs",
   ]) {
-    assert.ok(artifacts.includes(name), `${name} must be required from the canonical builder`);
+    assert.ok(restoredArtifacts.includes(name), `${name} must be required after capsule restore`);
   }
 });
 
 test("build.sh requires publishing authorization and runs install, pack, and verification in order", () => {
   const text = fs.readFileSync(path.join(deployDir, "build.sh"), "utf8");
-  const order = ["PUBLISH_BUILD_ROOT", "npm ci", "pnpm install", "deploy/compile.mjs", "check-artifacts.sh image", "rm -rf -- .deployment-capsule-cache"];
+  const order = [
+    "PUBLISH_BUILD_ROOT",
+    'run_step "Recover prior deployment pack"',
+    'run_step "Install root dependencies" npm ci',
+    'run_step "Install $subsystem dependencies" install_subsystem',
+    'run_step "Compile assets and pack runtime" node deploy/compile.mjs',
+    'run_step "Verify compressed build output" bash deploy/check-artifacts.sh image',
+    'run_step "Remove duplicate capsule cache" remove_capsule_cache',
+    'run_step "Verify artifacts after cache cleanup" bash deploy/check-artifacts.sh image',
+  ];
   let last = -1;
   for (const marker of order) {
     const at = text.indexOf(marker);
     assert.ok(at > last, `${marker} must come after the previous step`);
     last = at;
   }
-  assert.match(text, /--frozen-lockfile/);
+  assert.match(text, /pnpm install --frozen-lockfile/);
   assert.match(text, /npm ci --include=dev/);
+  assert.match(text, /rm -rf -- \.deployment-capsule-cache/);
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "deploy-build-guard-"));
   fs.mkdirSync(path.join(root, "deploy"));
   fs.copyFileSync(path.join(deployDir, "build.sh"), path.join(root, "deploy/build.sh"));
