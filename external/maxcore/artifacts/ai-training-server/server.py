@@ -5306,6 +5306,42 @@ def _planned_generation(modality, *, specification=False, deterministic_planner=
             previous_failures = candidate_errors.get()
             failure_token = candidate_errors.set(previous_failures if previous_failures is not None else [])
             try:
+                if (
+                    controls is None
+                    and live_media_generation
+                    and not specification
+                    and not planning_only
+                    and modality == "video"
+                ):
+                    request_data = plan.to_dict()["request"]
+                    if not any(request_data.get(name) is not None for name in ("subject", "reference", "style")):
+                        _raw_dur = getattr(req, "duration", None)
+                        try:
+                            _dur = float(_raw_dur) if _raw_dur is not None and float(_raw_dur) > 0 else 10.0
+                        except (TypeError, ValueError):
+                            _dur = 10.0
+                        _dur = max(1.0, min(_dur, 60.0))
+                        _ratio = str(getattr(req, "aspect_ratio", "") or "").strip()
+                        _dim_map = {
+                            "9:16": (360, 640),
+                            "1:1": (480, 480),
+                            "4:5": (480, 600),
+                            "4:3": (640, 480),
+                            "16:9": (640, 360),
+                        }
+                        _w, _h = _dim_map.get(_ratio, (640, 360))
+                        _headline_src = (
+                            getattr(req, "hook", None)
+                            or getattr(req, "topic", None)
+                            or getattr(req, "idea", None)
+                            or ""
+                        )
+                        controls = {
+                            "duration_sec": _dur,
+                            "width": _w,
+                            "height": _h,
+                            "headline": str(_headline_src).strip()[:280],
+                        }
                 if controls is not None:
                     # Never drop unsupported semantic controls simply because
                     # the caller put them outside the dedicated control object.
