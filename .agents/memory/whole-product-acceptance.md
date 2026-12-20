@@ -15,6 +15,12 @@ Within that whole-product boundary, the owner's architecture treats MaxCore as M
 
 **How to apply:** inventory each existing role and user journey, then collect fresh evidence for each module, cross-module handoff, persistence/recovery behavior, and external dependency. Report blocked or untested items separately; never infer whole-product readiness from a passing subset.
 
+The owner wants functionality evaluated from the perspective of using Max Booster as a whole, not only as isolated technical features.
+
+**Why:** the owner explicitly asked for product behavior to be considered from their point of view as a Max Booster user.
+
+**How to apply:** start with the user's end-to-end goal, make every step and next action discoverable, show truthful progress and completion, and ensure failures explain how to recover. Verify the complete journey across connected modules before claiming it works.
+
 MaxCore's owner-defined MVP also requires persistent project/system memory, project awareness, a knowledge graph, multi-agent runtime, permissioned tools, context retrieval, event-driven operations, bounded auto-expansion, vector search, telemetry, and a canonical cognitive-entity API for users, projects, goals, tasks, agents, departments, memories, knowledge, tools, workflows, events, and relationships. The initial deployment target is 8 CPU, 32 GB RAM, and 500 GB SSD.
 
 **Why:** the owner supplied explicit MaxCore system and API data-model specifications; these are acceptance requirements, not evidence that similar-sounding application modules satisfy them.
