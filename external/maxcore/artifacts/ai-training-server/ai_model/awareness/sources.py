@@ -259,6 +259,20 @@ def search(provider, query):
     Never put credentials in URLs, errors, records or health telemetry.
     Search relevance is explicitly not engagement or campaign effectiveness.
     """
+    if provider == "maxcore_search":
+        from ai_model.search import search as first_party_search
+        document = first_party_search(
+            query,
+            max_results=5,
+            search_depth="basic",
+            topic="news",
+            time_range="week",
+        )
+        return [_row(r.get("title"), r.get("url"),
+                     r["score"] if isinstance(r.get("score"), (int, float)) else 1,
+                     "maxcore_search_relevance" if isinstance(r.get("score"), (int, float))
+                     else "search_result_presence")
+                for r in document.get("results", [])[:5]]
     from trusted_http import request, validated_origin
     name = "TAVILY_API_KEY" if provider == "tavily" else "EXA_API_KEY"
     key = os.environ.get(name)
@@ -304,49 +318,62 @@ def platform_search(provider, platform):
     state = provider_state()
     if os.environ.get(SEARCH_OPT_IN) != "1" or provider not in state["providers"]:
         raise RuntimeError("platform_discovery_not_enabled")
-    key_name = "TAVILY_API_KEY" if provider == "tavily" else "EXA_API_KEY"
-    key = os.environ.get(key_name)
-    if not key:
-        raise RuntimeError("search_not_configured")
 
     query, since = query_for(platform)
     allowed_domains = list(policy_for(platform)["domains"])
-    if provider == "tavily":
-        url = "https://api.tavily.com/search"
-        headers = {"Authorization": "Bearer " + key, "Content-Type": "application/json"}
-        payload = {
-            "query": query,
-            "max_results": 5,
-            "search_depth": "basic",
-            "topic": "news",
-            "time_range": "week",
-            "include_domains": allowed_domains,
-        }
-    elif provider == "exa":
-        url = "https://api.exa.ai/search"
-        headers = {"x-api-key": key, "Content-Type": "application/json"}
-        payload = {
-            "query": query,
-            "numResults": 5,
-            "type": "auto",
-            "startPublishedDate": since.isoformat().replace("+00:00", "Z"),
-            "contents": {"text": {"maxCharacters": MAX_SEARCH_SNIPPET_CHARS}},
-            "includeDomains": allowed_domains,
-        }
+    if provider == "maxcore_search":
+        from ai_model.search import search as first_party_search
+        document = first_party_search(
+            query,
+            max_results=5,
+            search_depth="basic",
+            topic="general",
+            time_range="week",
+            include_domains=allowed_domains,
+            include_domains_mode="restrict",
+            include_published_date=True,
+        )
     else:
-        raise ValueError("unsupported_search_provider")
+        key_name = "TAVILY_API_KEY" if provider == "tavily" else "EXA_API_KEY"
+        key = os.environ.get(key_name)
+        if not key:
+            raise RuntimeError("search_not_configured")
+        if provider == "tavily":
+            url = "https://api.tavily.com/search"
+            headers = {"Authorization": "Bearer " + key, "Content-Type": "application/json"}
+            payload = {
+                "query": query,
+                "max_results": 5,
+                "search_depth": "basic",
+                "topic": "news",
+                "time_range": "week",
+                "include_domains": allowed_domains,
+            }
+        elif provider == "exa":
+            url = "https://api.exa.ai/search"
+            headers = {"x-api-key": key, "Content-Type": "application/json"}
+            payload = {
+                "query": query,
+                "numResults": 5,
+                "type": "auto",
+                "startPublishedDate": since.isoformat().replace("+00:00", "Z"),
+                "contents": {"text": {"maxCharacters": MAX_SEARCH_SNIPPET_CHARS}},
+                "includeDomains": allowed_domains,
+            }
+        else:
+            raise ValueError("unsupported_search_provider")
 
-    response = request(
-        "POST", url, origin=validated_origin(url), headers=headers,
-        body=json.dumps(payload).encode(), timeout=12, max_bytes=1024 * 1024,
-    )
-    if response.status != 200:
-        error = SafeHTTPError(f"Remote server returned HTTP {response.status}")
-        # Keep only the integer status for safe operational diagnostics. Never
-        # retain or log provider response bodies, which may contain sensitive data.
-        error.status = response.status
-        raise error
-    document = json.loads(response.body)
+        response = request(
+            "POST", url, origin=validated_origin(url), headers=headers,
+            body=json.dumps(payload).encode(), timeout=12, max_bytes=1024 * 1024,
+        )
+        if response.status != 200:
+            error = SafeHTTPError(f"Remote server returned HTTP {response.status}")
+            # Keep only the integer status for safe operational diagnostics. Never
+            # retain or log provider response bodies, which may contain sensitive data.
+            error.status = response.status
+            raise error
+        document = json.loads(response.body)
     raw_results = document.get("results", []) if isinstance(document, dict) else None
     if not isinstance(raw_results, list):
         raise ValueError("invalid_search_results")

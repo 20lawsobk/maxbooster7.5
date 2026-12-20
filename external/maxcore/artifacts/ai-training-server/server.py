@@ -14403,6 +14403,177 @@ async def api_video_job_download(job_id: str, request: Request, _key=Depends(req
     return FileResponse(str(path), media_type="video/mp4", filename=path.name)
 
 
+# ─── First-Party MaxCore Search / Extract / Map / Crawl API ──────────────────
+
+class ApiSearchRequest(BaseModel):
+    query: str
+    search_depth: str = "basic"
+    chunks_per_source: int = 3
+    max_results: int = 10
+    topic: str = "general"
+    time_range: Optional[str] = None
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
+    include_published_date: bool = False
+    filter_by_published_date: bool = False
+    max_age_hours: Optional[int] = None
+    include_answer: Any = False
+    include_raw_content: Any = False
+    include_images: bool = False
+    include_favicon: bool = False
+    include_domains: Optional[list[str]] = None
+    exclude_domains: Optional[list[str]] = None
+    include_domains_mode: str = "restrict"
+    auto_parameters: bool = False
+    exact_match: bool = False
+    timeout: float = 10.0
+
+
+class ApiSearchExtractRequest(BaseModel):
+    urls: Any
+    query: Optional[str] = None
+    chunks_per_source: int = 3
+    extract_depth: str = "basic"
+    format: str = "markdown"
+    include_images: bool = False
+    include_favicon: bool = False
+    include_published_date: bool = False
+    timeout: float = 15.0
+
+
+class ApiSearchMapRequest(BaseModel):
+    url: str
+    max_depth: int = 1
+    max_breadth: int = 20
+    limit: int = 50
+    select_paths: Optional[list[str]] = None
+    exclude_paths: Optional[list[str]] = None
+    allow_external: bool = False
+    timeout: float = 15.0
+
+
+class ApiSearchCrawlRequest(BaseModel):
+    url: str
+    instructions: Optional[str] = None
+    max_depth: int = 1
+    max_breadth: int = 10
+    limit: int = 20
+    chunks_per_source: int = 3
+    select_paths: Optional[list[str]] = None
+    exclude_paths: Optional[list[str]] = None
+    allow_external: bool = False
+    format: str = "markdown"
+    timeout: float = 20.0
+
+
+@app.get("/api/search/status")
+async def api_search_status(_key=Depends(require_scope("read"))):
+    """Return readiness and stats for MaxCore's first-party search engine."""
+    from ai_model.search import search_status
+    return search_status()
+
+
+@app.post("/api/search")
+@app.post("/search")
+async def api_first_party_search(req: ApiSearchRequest, _key=Depends(require_scope("read"))):
+    """Execute a first-party Tavily-compatible web search with reranking and optional answer synthesis."""
+    from ai_model.search import search as maxcore_search
+    try:
+        return await asyncio.to_thread(
+            maxcore_search,
+            req.query,
+            search_depth=req.search_depth,
+            chunks_per_source=req.chunks_per_source,
+            max_results=req.max_results,
+            topic=req.topic,
+            time_range=req.time_range,
+            start_date=req.start_date,
+            end_date=req.end_date,
+            include_published_date=req.include_published_date,
+            filter_by_published_date=req.filter_by_published_date,
+            max_age_hours=req.max_age_hours,
+            include_answer=req.include_answer,
+            include_raw_content=req.include_raw_content,
+            include_images=req.include_images,
+            include_favicon=req.include_favicon,
+            include_domains=req.include_domains,
+            exclude_domains=req.exclude_domains,
+            include_domains_mode=req.include_domains_mode,
+            auto_parameters=req.auto_parameters,
+            exact_match=req.exact_match,
+            timeout=req.timeout,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/search/extract")
+@app.post("/extract")
+async def api_first_party_extract(req: ApiSearchExtractRequest, _key=Depends(require_scope("read"))):
+    """Extract clean Markdown/text and optional query-focused chunks from 1-20 URLs."""
+    from ai_model.search import extract as maxcore_extract
+    try:
+        return await asyncio.to_thread(
+            maxcore_extract,
+            req.urls,
+            query=req.query,
+            chunks_per_source=req.chunks_per_source,
+            extract_depth=req.extract_depth,
+            format=req.format,
+            include_images=req.include_images,
+            include_favicon=req.include_favicon,
+            include_published_date=req.include_published_date,
+            timeout=req.timeout,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/search/map")
+@app.post("/map")
+async def api_first_party_map(req: ApiSearchMapRequest, _key=Depends(require_scope("read"))):
+    """Discover same-origin site URLs via bounded graph traversal."""
+    from ai_model.search import map_site as maxcore_map
+    try:
+        return await asyncio.to_thread(
+            maxcore_map,
+            req.url,
+            max_depth=req.max_depth,
+            max_breadth=req.max_breadth,
+            limit=req.limit,
+            select_paths=req.select_paths,
+            exclude_paths=req.exclude_paths,
+            allow_external=req.allow_external,
+            timeout=req.timeout,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/search/crawl")
+@app.post("/crawl")
+async def api_first_party_crawl(req: ApiSearchCrawlRequest, _key=Depends(require_scope("read"))):
+    """Crawl and extract clean content from a website with optional instruction-focused chunking."""
+    from ai_model.search import crawl as maxcore_crawl
+    try:
+        return await asyncio.to_thread(
+            maxcore_crawl,
+            req.url,
+            instructions=req.instructions,
+            max_depth=req.max_depth,
+            max_breadth=req.max_breadth,
+            limit=req.limit,
+            chunks_per_source=req.chunks_per_source,
+            select_paths=req.select_paths,
+            exclude_paths=req.exclude_paths,
+            allow_external=req.allow_external,
+            format=req.format,
+            timeout=req.timeout,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
 # ─── Entry Point ─────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":

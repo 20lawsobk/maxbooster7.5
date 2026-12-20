@@ -32,6 +32,9 @@ MAX_SEARCH_INTERVAL_SECONDS = 3600
 NATIVE_SOURCE_INTERVAL_SECONDS = 3600
 MAX_RESULT_CHARS = 500
 _PROVIDER_KEYS = {"exa": "EXA_API_KEY", "tavily": "TAVILY_API_KEY"}
+_FIRST_PARTY_PROVIDERS = frozenset({"maxcore_search"})
+_ALL_PROVIDERS = frozenset((*_PROVIDER_KEYS.keys(), *_FIRST_PARTY_PROVIDERS))
+FIRST_PARTY_SEARCH_SETTING = "MAXCORE_SEARCH_FIRST_PARTY"
 
 
 PLATFORM_DISCOVERY = {
@@ -295,6 +298,14 @@ def provider_state(environ=None) -> dict:
         if isinstance(env.get(key_name), str) and bool(env.get(key_name))
     ]
     requested = env.get(SEARCH_PROVIDER_SETTING, "").strip().casefold()
+    first_party_opt_in = env.get(FIRST_PARTY_SEARCH_SETTING, "").strip() == "1"
+    if first_party_opt_in or requested in _FIRST_PARTY_PROVIDERS:
+        # First-party MaxCore Search requires no external API key and supersedes
+        # legacy external Tavily fallback unless the operator explicitly requests tavily.
+        if first_party_opt_in and requested != "tavily":
+            available = [p for p in available if p != "tavily"]
+        if "maxcore_search" not in available:
+            available.append("maxcore_search")
     providers = (
         [requested, *(provider for provider in available if provider != requested)]
         if requested in available
@@ -339,7 +350,7 @@ def source_min_interval(source: str, environ=None) -> int:
 
 
 def source_name(provider: str, platform: str) -> str:
-    if provider not in _PROVIDER_KEYS:
+    if provider not in _ALL_PROVIDERS:
         raise ValueError("unsupported_search_provider")
     return f"platform_discovery_{provider}_{normalize_platform(platform)}"
 
@@ -379,6 +390,8 @@ def source_specs(environ=None) -> dict:
     endpoint = (
         "https://api.exa.ai/search"
         if provider == "exa"
+        else "maxcore://search/v1"
+        if provider == "maxcore_search"
         else "https://api.tavily.com/search"
     )
     from functools import partial
@@ -560,7 +573,7 @@ def make_provenance(
             and source_type != "third_party_search_index"):
         raise ValueError("retrieval_source_mismatch")
     if (retrieval_method == "direct_public" and provider != "youtube_atom") or (
-        retrieval_method != "direct_public" and provider not in _PROVIDER_KEYS
+        retrieval_method != "direct_public" and provider not in _ALL_PROVIDERS
     ):
         raise ValueError("invalid_provenance_provider")
     if not isinstance(query, str) or not 1 <= len(query) <= 300:
@@ -626,14 +639,14 @@ def validate_provenance(
     elif method in {"index_snippet", "third_party_search"}:
         provider_source = (
             source == source_name(provider, platform_scope)
-            if provider in _PROVIDER_KEYS
+            if provider in _ALL_PROVIDERS
             else False
         )
         routed_source = source == router_source_name(platform_scope)
         if (source_type != (
                 "platform_origin_search_index" if method == "index_snippet"
                 else "third_party_search_index"
-        ) or provider not in _PROVIDER_KEYS
+        ) or provider not in _ALL_PROVIDERS
                 or not (provider_source or routed_source)
                 or (method == "index_snippet" and platform != platform_scope)
                 or (method == "third_party_search" and platform is not None)):

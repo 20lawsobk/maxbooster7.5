@@ -501,6 +501,8 @@ async function spawnChild(): Promise<void> {
         // MODEL_API_PORT set ⇒ this instance is the Python owner (see the
         // imported python-server.ts PYTHON_SPAWN_DISABLED logic).
         MODEL_API_PORT: String(modelApiPort),
+        // Enable MaxCore's 1st-party search engine by default (supersedes external Tavily).
+        MAXCORE_SEARCH_FIRST_PARTY: process.env.MAXCORE_SEARCH_FIRST_PARTY ?? "1",
         NODE_CLUSTER_WORKERS: String(nodeSizing.workerCount),
         HYPER_GPU_LANES: String(hyperGpuSizing.lanes),
         HYPER_GPU_TENSOR_CORES: String(hyperGpuSizing.tensorCores),

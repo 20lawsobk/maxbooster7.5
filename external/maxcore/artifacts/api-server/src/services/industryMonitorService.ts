@@ -13,7 +13,7 @@
  *  - Meta Creators Newsroom    (about?.fb?.com)
  *
  * Optional (activated when env vars are set):
- *  - TAVILY_API_KEY  → Tavily web search for deeper real-time intelligence
+ *  - MaxCore Search  → 1st-party search engine (/api/search) for real-time intelligence
  *  - EXA_API_KEY     → Exa semantic search for technical changelog discovery
  */
 
@@ -122,7 +122,6 @@ const RSS_FEEDS: Array<{ url: string; name: string; followRedirect: boolean }> =
     },
   ];
 
-const TAVILY_API = "https://api.tavily.com/search";
 const EXA_API = "https://api.exa.ai/search";
 
 const CACHE_TTL_MS = 60 * 60 * 1000;
@@ -297,19 +296,31 @@ class IndustryMonitorService {
     return changes;
   }
 
-  private async fetchSearchIntelligence(): Promise<LiveIndustryChange[]> {
-    const tavilyKey = process?.env?.TAVILY_API_KEY;
-    const exaKey = process?.env?.EXA_API_KEY;
+  private resolveFirstPartySearchEndpoint(): { url: string; apiKey: string } {
+    const base = (
+      process?.env?.MODEL_API_URL ||
+      `http://127.0.0.1:${process?.env?.MODEL_API_PORT || "9878"}`
+    ).replace(/\/+$/, "");
+    const apiKey =
+      process?.env?.MAXCORE_ADMIN_KEY ||
+      process?.env?.ADMIN_KEY ||
+      process?.env?.AI_SERVER_KEY ||
+      process?.env?.PDIM_LOCAL_CHANNEL_TOKEN ||
+      "";
+    return { url: `${base}/api/search`, apiKey };
+  }
 
-    if (!tavilyKey && !exaKey) return [];
+  private async fetchSearchIntelligence(): Promise<LiveIndustryChange[]> {
+    const exaKey = process?.env?.EXA_API_KEY;
+    const firstParty = this.resolveFirstPartySearchEndpoint();
 
     const changes: LiveIndustryChange[] = [];
 
-    const [tavilyResults, exaResults] = await Promise.all([
-      tavilyKey
+    const [maxcoreResults, exaResults] = await Promise.all([
+      firstParty.apiKey
         ? Promise.allSettled(
             MUSIC_INDUSTRY_QUERIES?.map((q) =>
-              this?.tavilySearch(q, tavilyKey),
+              this?.maxcoreFirstPartySearch(q, firstParty.url, firstParty.apiKey),
             ),
           )
         : Promise.resolve([]),
@@ -320,11 +331,11 @@ class IndustryMonitorService {
         : Promise.resolve([]),
     ]);
 
-    for (const r of tavilyResults) {
+    for (const r of maxcoreResults) {
       if (r?.status === "fulfilled") changes?.push(...(r?.value ?? []));
       else
         logger?.warn(
-          "[IndustryMonitor] Tavily query failed:",
+          "[IndustryMonitor] MaxCore Search query failed:",
           r?.reason?.message ?? r?.reason,
         );
     }
@@ -341,15 +352,16 @@ class IndustryMonitorService {
     return changes;
   }
 
-  private async tavilySearch(
+  private async maxcoreFirstPartySearch(
     query: string,
+    endpointUrl: string,
     apiKey: string,
   ): Promise<LiveIndustryChange[]> {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller?.abort(), FETCH_TIMEOUT_MS);
 
     try {
-      const res = await fetch(TAVILY_API, {
+      const res = await fetch(endpointUrl, {
         method: "POST",
         signal: controller.signal,
         headers: {
@@ -361,10 +373,11 @@ class IndustryMonitorService {
           max_results: 5,
           search_depth: "basic",
           topic: "news",
+          time_range: "week",
         }),
       });
 
-      if (!res?.ok) throw new Error(`Tavily HTTP ${res?.status}`);
+      if (!res?.ok) throw new Error(`MaxCore Search HTTP ${res?.status}`);
       const data = (await res?.json()) as {
         results?: Array<{ title: string; content: string; url: string }>;
       };
@@ -373,7 +386,7 @@ class IndustryMonitorService {
         .map((r) => {
           const classification = this?.classifyArticle(r?.title, r?.content);
           if (!classification) return null;
-          const id = `tavily_${crypto?.createHash("sha256").update(r?.url).digest("hex").slice(0, 16)}`;
+          const id = `maxcore_search_${crypto?.createHash("sha256").update(r?.url).digest("hex").slice(0, 16)}`;
           return {
             id,
             source: classification.source,
@@ -387,7 +400,7 @@ class IndustryMonitorService {
             implementationComplexity: classification.complexity,
             estimatedImplementationHours: classification.hours,
             sourceUrl: r.url,
-            feedSource: "Tavily Search",
+            feedSource: "MaxCore Search",
           } satisfies LiveIndustryChange;
         })
         .filter((x) => x !== null) as LiveIndustryChange[];
@@ -970,7 +983,8 @@ class IndustryMonitorService {
       topCompetitorThreat: competitive[0]?.title ?? null,
       seenIds: this.seenIds.size,
       feeds: RSS_FEEDS.length,
-      tavilyEnabled: !!process?.env?.TAVILY_API_KEY,
+      maxcoreSearchEnabled: Boolean(this.resolveFirstPartySearchEndpoint().apiKey),
+      tavilyEnabled: false,
       exaEnabled: !!process?.env?.EXA_API_KEY,
     };
   }

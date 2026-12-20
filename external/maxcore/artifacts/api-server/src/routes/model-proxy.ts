@@ -1701,6 +1701,28 @@ router.post("/train/feedback", async (req, res) => {
   await proxyRequest(req, res, "/api/train/feedback");
 });
 
+// ─── First-Party MaxCore Search / Extract / Map / Crawl ─────────────────────
+
+router.get("/search/status", async (req, res) => {
+  await proxyRequest(req, res, "/api/search/status");
+});
+
+router.post("/search", async (req, res) => {
+  await proxyRequest(req, res, "/api/search");
+});
+
+router.post("/search/extract", async (req, res) => {
+  await proxyRequest(req, res, "/api/search/extract");
+});
+
+router.post("/search/map", async (req, res) => {
+  await proxyRequest(req, res, "/api/search/map");
+});
+
+router.post("/search/crawl", async (req, res) => {
+  await proxyRequest(req, res, "/api/search/crawl");
+});
+
 // ─── SSE Job Progress Streaming ──────────────────────────────────────────────
 // GET /api/jobs/:jobId/progress
 // Streams server-sent events for long-running jobs by polling the Python server
