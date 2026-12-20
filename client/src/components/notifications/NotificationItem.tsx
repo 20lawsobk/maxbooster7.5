@@ -313,9 +313,12 @@ export const NotificationItem = memo(function NotificationItem({
 
               <div className="flex items-center gap-2 mt-1">
                 <p className="text-xs text-muted-foreground/60">
-                  {formatDistanceToNow(new Date(notification.createdAt), {
-                    addSuffix: true,
-                  })}
+                  {(() => {
+                    const d = notification.createdAt ? new Date(notification.createdAt) : null;
+                    return d && !Number.isNaN(d.getTime())
+                      ? formatDistanceToNow(d, { addSuffix: true })
+                      : "Just now";
+                  })()}
                 </p>
                 {notification.actionLabel && (
                   <>
@@ -336,7 +339,7 @@ export const NotificationItem = memo(function NotificationItem({
               </div>
             </div>
 
-            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+            <div className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity shrink-0">
               {!notification.isRead && (
                 <Button
                   variant="ghost"

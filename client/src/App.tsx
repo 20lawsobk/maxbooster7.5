@@ -504,7 +504,9 @@ function AppWithKeyboardShortcuts() {
           </p>
         </main>
       ) : (
-        <Router />
+        <ErrorBoundary key={location}>
+          <Router />
+        </ErrorBoundary>
       )}
     </>
   );

@@ -176,6 +176,15 @@ const localPdimReady = new Promise<void>((resolve, reject) => {
     () => {
       httpServer.off("error", onListenError);
       log(`serving on port ${_earlyPort} (early listen — full init in progress)`);
+      // Notify the cluster primary explicitly: Node.js does not emit cluster
+      // "listening" events for SO_REUSEPORT ({ reusePort: true }) worker sockets.
+      if (typeof process.send === "function") {
+        try {
+          process.send({ type: "worker:listening", port: _earlyPort });
+        } catch {
+          /* IPC channel may already be closed during shutdown */
+        }
+      }
       try {
         // In clustered deployments the primary owns PDIM before forking; a
         // worker must use that authority rather than start a second owner.

@@ -142,8 +142,8 @@ router.get("/", async (req: Request, res: Response) => {
       );
     }
 
-    const reader = dbRead ?? db;
-    const userNotifications = await reader
+    // Read from primary DB for read-your-writes consistency after mark-read/delete/clear-all
+    const userNotifications = await db
       .select()
       .from(notifications)
       .where(and(...conditions))
@@ -1163,8 +1163,7 @@ router.get(
     }
 
     try {
-      const reader = dbRead ?? db;
-      const result = await reader
+      const result = await db
         .select({ count: sql<number>`count(*)` })
         .from(notifications)
         .where(
@@ -1174,7 +1173,7 @@ router.get(
           ),
         );
 
-      const count = result[0]?.count || 0;
+      const count = Number(result[0]?.count ?? 0) || 0;
 
       return res.json({ count });
     } catch (error) {

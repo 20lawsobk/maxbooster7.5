@@ -137,6 +137,7 @@ export function NotificationPreferences() {
   const { data: preferences = defaultPreferences, isLoading } =
     useQuery<NotificationPreferencesType>({
       queryKey: ["/api/notifications/preferences"],
+      enabled: !!user,
     });
 
   useEffect(() => {
@@ -162,10 +163,14 @@ export function NotificationPreferences() {
         description: "Your notification preferences have been updated.",
       });
     },
-    onError: () => {
+    onError: (err: unknown) => {
+      const description =
+        err instanceof Error && err.message
+          ? err.message
+          : "Failed to save preferences. Please try again.";
       toast({
         title: "Error",
-        description: "Failed to save preferences. Please try again.",
+        description,
         variant: "destructive",
       });
     },
@@ -173,7 +178,9 @@ export function NotificationPreferences() {
 
   const { data: pushKeyData } = useQuery<{ publicKey: string }>({
     queryKey: ["/api/notifications/push-key"],
+    enabled: !!user,
     retry: false,
+    meta: { silentError: true },
   });
 
   const registerPushSubscription = useMutation({

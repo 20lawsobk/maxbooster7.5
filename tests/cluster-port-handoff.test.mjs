@@ -6,11 +6,15 @@ import { releasePrimaryPortWhenWorkersListen } from "../server/clusterPortHandof
 function setup(workerCount = 2, primaryPort = 5000) {
   const cluster = new EventEmitter();
   let closeCount = 0;
+  let closeIdleCount = 0;
   let releasedCount = 0;
   const primaryServer = {
     close(callback) {
       closeCount++;
       callback?.();
+    },
+    closeIdleConnections() {
+      closeIdleCount++;
     },
   };
   releasePrimaryPortWhenWorkersListen(
@@ -23,6 +27,7 @@ function setup(workerCount = 2, primaryPort = 5000) {
   return {
     cluster,
     get closeCount() { return closeCount; },
+    get closeIdleCount() { return closeIdleCount; },
     get releasedCount() { return releasedCount; },
   };
 }
@@ -67,4 +72,24 @@ test("primary port release rejects a non-positive worker count", () => {
     () => releasePrimaryPortWhenWorkersListen(cluster, { close() {} }, 0, 5000, () => {}),
     /workerCount must be a positive integer/,
   );
+});
+
+test("primary port releases via worker:listening IPC when reusePort skips cluster listening events", () => {
+  const state = setup(2, 5000);
+  const w1 = { id: 1 };
+  const w2 = { id: 2 };
+
+  // Unrelated messages and wrong ports must be ignored
+  state.cluster.emit("message", w1, { type: "other", port: 5000 });
+  state.cluster.emit("message", w1, { type: "worker:listening", port: 8090 });
+  assert.equal(state.closeCount, 0);
+
+  state.cluster.emit("message", w1, { type: "worker:listening", port: 5000 });
+  state.cluster.emit("message", w1, { type: "worker:listening", port: 5000 });
+  assert.equal(state.closeCount, 0, "duplicate IPC from one worker counts once");
+
+  state.cluster.emit("message", w2, { type: "worker:listening", port: 5000 });
+  assert.equal(state.closeCount, 1);
+  assert.equal(state.closeIdleCount, 1, "idle keep-alive sockets must be closed on handoff");
+  assert.equal(state.releasedCount, 1);
 });

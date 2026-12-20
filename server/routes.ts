@@ -8095,15 +8095,25 @@ export async function registerRoutes(
       try {
         const errorData = req.body;
         if (typeof errorData === "object" && errorData !== null) {
-          const safeError = {
-            message: String(errorData.message || "").substring(0, 500),
-            stack: String(errorData.stack || "").substring(0, 1000),
-            url: String(errorData.url || "").substring(0, 200),
-            timestamp: new Date().toISOString(),
-          };
-          logger.info(
-            `[Client Error] ${safeError.message} | stack: ${safeError.stack.split("\n")[0] || ""} | url: ${safeError.url}`,
-          );
+          const entries = Array.isArray(errorData.errors)
+            ? errorData.errors.slice(0, 10)
+            : [errorData];
+          for (const entry of entries) {
+            if (!entry || typeof entry !== "object") continue;
+            const ctx = (entry.context && typeof entry.context === "object" ? entry.context : {}) as Record<string, unknown>;
+            const meta = (ctx.metadata && typeof ctx.metadata === "object" ? ctx.metadata : {}) as Record<string, unknown>;
+            const safeError = {
+              message: String(entry.message || "").substring(0, 500),
+              category: String(entry.category || "").substring(0, 60),
+              action: String(ctx.action || "").substring(0, 80),
+              queryKey: String(meta.queryKey || "").substring(0, 200),
+              stack: String(entry.stack || entry.stackTrace || "").substring(0, 1000),
+              url: String(entry.url || ctx.url || "").substring(0, 200),
+            };
+            logger.info(
+              `[Client Error] ${safeError.message} | category: ${safeError.category} | action: ${safeError.action} | query: ${safeError.queryKey} | stack: ${safeError.stack.split("\n")[0] || ""} | url: ${safeError.url}`,
+            );
+          }
         }
       } catch {
         /* intentional: client error handler must always respond even if logging fails */

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { getNotificationAction } from "@/lib/notificationAction";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation, useRoute } from "wouter";
@@ -53,10 +53,22 @@ export default function NotificationDetail() {
     enabled: !!user && !!id,
   });
 
+  const markedIdRef = useRef<string | null>(null);
+
   const markAsReadMutation = useMutation({
     mutationFn: async () => apiRequest("PUT", `/api/notifications/${id}/read`),
+    onMutate: async () => {
+      if (!id) return;
+      queryClient.setQueryData<Notification>(["/api/notifications", id], (old) =>
+        old ? { ...old, isRead: true } : old,
+      );
+      queryClient.setQueryData<Notification[]>(["/api/notifications"], (old = []) =>
+        old.map((n) => (n.id === id ? { ...n, isRead: true } : n)),
+      );
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
     },
     onError: () =>
       toast({
@@ -70,6 +82,7 @@ export default function NotificationDetail() {
     mutationFn: async () => apiRequest("DELETE", `/api/notifications/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
       toast({ title: "Notification deleted" });
       navigate("/notifications");
     },
@@ -82,7 +95,8 @@ export default function NotificationDetail() {
   });
 
   useEffect(() => {
-    if (notification && !notification.isRead) {
+    if (notification && !notification.isRead && markedIdRef.current !== notification.id) {
+      markedIdRef.current = notification.id;
       markAsReadMutation.mutate();
     }
   }, [notification?.id, notification?.isRead]);

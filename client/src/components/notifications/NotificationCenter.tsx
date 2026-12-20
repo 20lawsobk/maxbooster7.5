@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Bell, BellRing, CheckCheck, Settings, Trash2, Loader2, Shield, Music2, MessageSquare, ShoppingBag, DollarSign, Users, Megaphone, Trophy, LayoutDashboard, Heart, Flame, FileText, BarChart2, MapPin } from "lucide-react";
@@ -98,6 +98,28 @@ const defaultPreferences: NotificationPreferences = {
   },
 };
 
+function playNotificationChime(): void {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(660, ctx.currentTime + 0.14);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.19);
+    osc.onended = () => { void ctx.close().catch(() => {}); };
+  } catch {
+    // Audio playback blocked before user gesture — non-fatal
+  }
+}
+
 export function NotificationCenter() {
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<TabFilter>("all");
@@ -106,6 +128,17 @@ export function NotificationCenter() {
   const { toast } = useToast();
   const { user } = useAuth();
   const [, navigate] = useLocation();
+  const preferencesRef = useRef<NotificationPreferences>(defaultPreferences);
+
+  const { data: preferences = defaultPreferences } =
+    useQuery<NotificationPreferences>({
+      queryKey: ["/api/notifications/preferences"],
+      enabled: !!user,
+    });
+
+  useEffect(() => {
+    preferencesRef.current = preferences;
+  }, [preferences]);
 
   const { isConnected } = useWebSocket({
     userId: user?.id,
@@ -113,6 +146,12 @@ export function NotificationCenter() {
       if (message.type === "notification") {
         logger.info("📬 Real-time notification received:", message.data);
         queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
+
+        const currentPrefs = preferencesRef.current;
+        if (currentPrefs?.muteAll || currentPrefs?.inApp?.enabled === false) {
+          return;
+        }
 
         if (message.data?.title) {
           const notification = message.data as Notification;
@@ -121,19 +160,17 @@ export function NotificationCenter() {
           if (
             "Notification" in window &&
             Notification.permission === "granted" &&
-            preferences?.inApp?.desktop
+            currentPrefs?.inApp?.desktop
           ) {
             new window.Notification(notification.title, {
               body: notification.message || "",
-              icon: "/favicon.png",
+              icon: "/favicon-32.png",
               tag: notification.id,
             });
           }
 
-          if (preferences?.inApp?.sound) {
-            const audio = new Audio("/notification.mp3");
-            audio.volume = 0.3;
-            audio.play().catch(() => {});
+          if (currentPrefs?.inApp?.sound) {
+            playNotificationChime();
           }
         }
       }
@@ -151,12 +188,6 @@ export function NotificationCenter() {
     refetchInterval: isConnected ? false : 30000,
     enabled: !!user,
   });
-
-  const { data: preferences = defaultPreferences } =
-    useQuery<NotificationPreferences>({
-      queryKey: ["/api/notifications/preferences"],
-      enabled: !!user,
-    });
 
   const unreadCount = useMemo(
     () => notifications.filter((n) => !n.isRead).length,
@@ -249,16 +280,31 @@ export function NotificationCenter() {
   const markAllAsReadMutation = useMutation({
     mutationFn: async () =>
       apiRequest("PUT", "/api/notifications/mark-all-read"),
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: ["/api/notifications"] });
+      const previous = queryClient.getQueryData<Notification[]>(["/api/notifications"]);
+      queryClient.setQueryData<Notification[]>(["/api/notifications"], (old = []) =>
+        old.map((n) => ({ ...n, isRead: true })),
+      );
+      return { previous };
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
       toast({ title: "All notifications marked as read" });
     },
-    onError: () =>
+    onError: (_, __, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(["/api/notifications"], context.previous);
+      }
       toast({
         title: "Error",
         description: "Failed to mark all as read",
         variant: "destructive",
-      }),
+      });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
+    },
   });
 
   const deleteNotificationMutation = useMutation({
@@ -291,16 +337,29 @@ export function NotificationCenter() {
   const clearAllMutation = useMutation({
     mutationFn: async () =>
       apiRequest("DELETE", "/api/notifications/clear-all"),
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: ["/api/notifications"] });
+      const previous = queryClient.getQueryData<Notification[]>(["/api/notifications"]);
+      queryClient.setQueryData<Notification[]>(["/api/notifications"], []);
+      return { previous };
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
       toast({ title: "All notifications cleared" });
     },
-    onError: () =>
+    onError: (_, __, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(["/api/notifications"], context.previous);
+      }
       toast({
         title: "Error",
         description: "Failed to clear notifications",
         variant: "destructive",
-      }),
+      });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
+    },
   });
 
   const handleNavigate = useCallback(
@@ -355,7 +414,7 @@ export function NotificationCenter() {
           </Button>
         </PopoverTrigger>
 
-        <PopoverContent className="w-[420px] p-0" align="end" sideOffset={8}>
+        <PopoverContent className="w-[calc(100vw-1rem)] sm:w-[420px] max-w-[420px] p-0" align="end" sideOffset={8}>
           <div className="flex flex-col max-h-[550px]">
             <div className="flex items-center justify-between p-4 border-b">
               <div className="flex items-center gap-2">

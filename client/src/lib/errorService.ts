@@ -95,8 +95,9 @@ class ErrorService {
   }
 
   private setupGlobalHandlers() {
+    if (typeof window === "undefined") return;
     // Handle unhandled errors
-    window?.addEventListener("error", (event) => {
+    window.addEventListener("error", (event) => {
       const message = event?.message || "";
       if (message?.includes("ResizeObserver loop")) {
         return;

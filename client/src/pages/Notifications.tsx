@@ -152,16 +152,31 @@ export default function Notifications() {
   const markAllAsReadMutation = useMutation({
     mutationFn: async () =>
       apiRequest("PUT", "/api/notifications/mark-all-read"),
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: ["/api/notifications"] });
+      const previous = queryClient.getQueryData<Notification[]>(["/api/notifications"]);
+      queryClient.setQueryData<Notification[]>(["/api/notifications"], (old = []) =>
+        old.map((n) => ({ ...n, isRead: true })),
+      );
+      return { previous };
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
       toast({ title: "All notifications marked as read" });
     },
-    onError: () =>
+    onError: (_, __, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(["/api/notifications"], context.previous);
+      }
       toast({
         title: "Error",
         description: "Failed to mark all as read",
         variant: "destructive",
-      }),
+      });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
+    },
   });
 
   const deleteNotificationMutation = useMutation({
@@ -194,16 +209,29 @@ export default function Notifications() {
   const clearAllMutation = useMutation({
     mutationFn: async () =>
       apiRequest("DELETE", "/api/notifications/clear-all"),
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: ["/api/notifications"] });
+      const previous = queryClient.getQueryData<Notification[]>(["/api/notifications"]);
+      queryClient.setQueryData<Notification[]>(["/api/notifications"], []);
+      return { previous };
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
       toast({ title: "All notifications cleared" });
     },
-    onError: () =>
+    onError: (_, __, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(["/api/notifications"], context.previous);
+      }
       toast({
         title: "Error",
         description: "Failed to clear notifications",
         variant: "destructive",
-      }),
+      });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
+    },
   });
 
   const handleNavigate = useCallback(

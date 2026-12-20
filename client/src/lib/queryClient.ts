@@ -291,8 +291,9 @@ async function ensureCsrfToken(forceRefresh = false): Promise<string | null> {
       if (!response.ok) return getCsrfTokenFromCookie();
       const data = (await response.json().catch(() => ({}))) as { csrfToken?: unknown };
       return (
-        getCsrfTokenFromCookie() ??
-        (typeof data.csrfToken === "string" ? data.csrfToken : null)
+        (typeof data.csrfToken === "string" && data.csrfToken
+          ? data.csrfToken
+          : null) ?? getCsrfTokenFromCookie()
       );
     } catch {
       return getCsrfTokenFromCookie();
