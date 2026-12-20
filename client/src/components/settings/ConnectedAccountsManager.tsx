@@ -13,6 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { apiRequest } from "@/lib/queryClient";
+import { socialPlatformConnectId } from "@/lib/socialPlatformStatus";
 import {
   Dialog,
   DialogContent,
@@ -246,26 +247,40 @@ export function ConnectedAccountsManager() {
   const connectAccount = async (provider: string) => {
     setConnectingProvider(provider);
     try {
+      const providerId = socialPlatformConnectId(provider);
       const response = await apiRequest(
         "POST",
-        `/api/social/connect/${provider}`,
+        `/api/social/connect/${providerId}`,
       );
       const data = await response.json();
       if (data.authUrl) {
         const top = window.top || window;
         top.location.href = data.authUrl;
-      } else if (data.message) {
-        toast({
-          title: "Connection Issue",
-          description: data.message,
-          variant: "destructive",
-        });
-        setConnectingProvider(null);
+        return;
       }
+      toast({
+        title: "Connection Issue",
+        description:
+          data.message ||
+          data.error ||
+          "Could not start platform authorization.",
+        variant: "destructive",
+      });
+      setConnectingProvider(null);
     } catch (error) {
+      let message = "Failed to connect to platform. Please try again.";
+      if (error instanceof Error && error.message) {
+        const raw = error.message.replace(/^\d{3}:\s*/, "").trim();
+        try {
+          const parsed = JSON.parse(raw) as { message?: string; error?: string };
+          message = parsed?.message || parsed?.error || raw || message;
+        } catch {
+          message = raw || message;
+        }
+      }
       toast({
         title: "Connection Failed",
-        description: "Failed to connect to platform. Please try again.",
+        description: message,
         variant: "destructive",
       });
       setConnectingProvider(null);

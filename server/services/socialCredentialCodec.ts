@@ -2,9 +2,13 @@ import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
 const PREFIX = "social:v1:";
 function key(): Buffer {
-  const value = process.env.SOCIAL_CREDENTIAL_ENCRYPTION_KEY;
+  const value =
+    process.env.SOCIAL_CREDENTIAL_ENCRYPTION_KEY ||
+    process.env.TOKEN_ENCRYPTION_KEY;
   if (!value || !/^[0-9a-fA-F]{64}$/.test(value)) {
-    throw new Error("SOCIAL_CREDENTIAL_ENCRYPTION_KEY must be a persistent externally managed 32-byte hex key");
+    throw new Error(
+      "SOCIAL_CREDENTIAL_ENCRYPTION_KEY or TOKEN_ENCRYPTION_KEY must be a persistent externally managed 32-byte hex key",
+    );
   }
   return Buffer.from(value, "hex");
 }

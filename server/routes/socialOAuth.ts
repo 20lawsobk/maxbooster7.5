@@ -99,11 +99,15 @@ const PLATFORMS = {
     tokenUrl: "https://graph.facebook.com/v19.0/oauth/access_token",
     scope:
       "public_profile,email,pages_show_list,pages_read_engagement,pages_read_user_content,pages_manage_posts,pages_manage_engagement,business_management,instagram_basic,instagram_content_publish,instagram_manage_comments",
-    clientId: process.env.FACEBOOK_APP_ID,
-    clientSecret: process.env.FACEBOOK_APP_SECRET,
+    clientId: process.env.FACEBOOK_APP_ID || process.env.FACEBOOK_CLIENT_ID,
+    clientSecret:
+      process.env.FACEBOOK_APP_SECRET || process.env.FACEBOOK_CLIENT_SECRET,
     usePKCE: false,
     responseType: "code",
-    enabled: true,
+    enabled: !!(
+      (process.env.FACEBOOK_APP_ID || process.env.FACEBOOK_CLIENT_ID) &&
+      (process.env.FACEBOOK_APP_SECRET || process.env.FACEBOOK_CLIENT_SECRET)
+    ),
     multiPlatform: ["facebook", "instagram"],
   },
   threads: {
@@ -170,7 +174,7 @@ const PLATFORMS = {
     responseType: "code",
     accessType: "offline",
     prompt: "consent",
-    enabled: true,
+    enabled: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
   },
   youtube: {
     name: "YouTube",
@@ -184,7 +188,10 @@ const PLATFORMS = {
     responseType: "code",
     accessType: "offline",
     prompt: "consent",
-    enabled: true,
+    enabled: !!(
+      (env.YOUTUBE_CLIENT_ID || env.GOOGLE_CLIENT_ID) &&
+      (env.YOUTUBE_CLIENT_SECRET || env.GOOGLE_CLIENT_SECRET)
+    ),
   },
   googlebusiness: {
     name: "Google Business Profile",
@@ -198,7 +205,10 @@ const PLATFORMS = {
     responseType: "code",
     accessType: "offline",
     prompt: "consent",
-    enabled: true,
+    enabled: !!(
+      (env.GOOGLE_BUSINESS_CLIENT_ID || env.GOOGLE_CLIENT_ID) &&
+      (env.GOOGLE_BUSINESS_CLIENT_SECRET || env.GOOGLE_CLIENT_SECRET)
+    ),
   },
   linkedin: {
     name: "LinkedIn",
@@ -209,7 +219,9 @@ const PLATFORMS = {
     clientSecret: process.env.LINKEDIN_CLIENT_SECRET,
     usePKCE: false,
     responseType: "code",
-    enabled: true,
+    enabled: !!(
+      process.env.LINKEDIN_CLIENT_ID && process.env.LINKEDIN_CLIENT_SECRET
+    ),
   },
   twitter: {
     name: "Twitter/X",
@@ -222,7 +234,10 @@ const PLATFORMS = {
       process.env.TWITTER_CLIENT_SECRET || process.env.TWITTER_API_SECRET,
     usePKCE: true,
     responseType: "code",
-    enabled: !!(process.env.TWITTER_CLIENT_ID || process.env.TWITTER_API_KEY),
+    enabled: !!(
+      (process.env.TWITTER_CLIENT_ID || process.env.TWITTER_API_KEY) &&
+      (process.env.TWITTER_CLIENT_SECRET || process.env.TWITTER_API_SECRET)
+    ),
   },
   spotify: {
     name: "Spotify",
@@ -243,8 +258,26 @@ const PLATFORMS = {
 
 
 function getBaseUrl(): string {
-  return process.env.DOMAIN || process.env.APP_URL || "https://maxbooster.replit.app";
+  return (
+    process.env.DOMAIN ||
+    process.env.APP_URL ||
+    "https://maxbooster.replit.app"
+  ).replace(/\/+$/, "");
 }
+
+const CONNECT_PLATFORM_ALIASES: Record<string, string> = {
+  facebook: "meta",
+  instagram: "meta",
+  x: "twitter",
+  google_business: "googlebusiness",
+  "google-business": "googlebusiness",
+};
+
+const DISCONNECT_PLATFORM_ALIASES: Record<string, string> = {
+  x: "twitter",
+  google_business: "googlebusiness",
+  "google-business": "googlebusiness",
+};
 
 function buildOAuthUrl(
   baseUrl: string,
@@ -301,7 +334,8 @@ router.post(
   async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user!.id;
-      let platform = String(req.params.platform).toLowerCase();
+      const rawPlatform = String(req.params.platform).trim().toLowerCase();
+      const platform = CONNECT_PLATFORM_ALIASES[rawPlatform] || rawPlatform;
 
       const config = PLATFORMS[platform as keyof typeof PLATFORMS];
       if (!config) {
@@ -1106,7 +1140,8 @@ router.post(
   async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user!.id;
-      const platform = String(req.params.platform).toLowerCase();
+      const rawPlatform = String(req.params.platform).trim().toLowerCase();
+      const platform = DISCONNECT_PLATFORM_ALIASES[rawPlatform] || rawPlatform;
 
       const platformsToDisconnect =
         platform === "meta" ? ["facebook", "instagram"] : [platform];

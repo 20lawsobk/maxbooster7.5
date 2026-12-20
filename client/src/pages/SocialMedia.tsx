@@ -1739,8 +1739,30 @@ export default function SocialMedia() {
   // "Autopilot" tab below), which has its own status query and
   // configure/start/stop mutations against the same /api/autopilot/* routes.
 
+  const [connectingPlatform, setConnectingPlatform] = useState<string | null>(
+    null,
+  );
+  const [disconnectingPlatform, setDisconnectingPlatform] = useState<
+    string | null
+  >(null);
+
+  const extractApiErrorMessage = (error: unknown, fallback: string): string => {
+    if (!(error instanceof Error) || !error.message) return fallback;
+    const raw = error.message.replace(/^\d{3}:\s*/, "").trim();
+    try {
+      const parsed = JSON.parse(raw) as { message?: string; error?: string };
+      if (parsed?.message) return parsed.message;
+      if (parsed?.error) return parsed.error;
+    } catch {
+      /* not JSON */
+    }
+    return raw || fallback;
+  };
+
   // Handler Functions
   const handleConnectPlatform = async (platformId: string) => {
+    if (connectingPlatform) return;
+    setConnectingPlatform(platformId);
     try {
       // Cards use display ids; OAuth routes use provider ids.
       const providerId = socialPlatformConnectId(platformId);
@@ -1760,40 +1782,58 @@ export default function SocialMedia() {
         } else {
           window.location.href = data.authUrl;
         }
-      } else if (data.message || data.error) {
-        toast({
-          title: "Connection Issue",
-          description: data.message || data.error,
-          variant: "destructive",
-        });
+        return;
       }
+      toast({
+        title: "Connection Issue",
+        description:
+          data.message ||
+          data.error ||
+          "Could not start platform authorization.",
+        variant: "destructive",
+      });
+      setConnectingPlatform(null);
     } catch (error) {
       toast({
         title: "Connection Failed",
-        description: "Failed to connect to platform. Please try again.",
+        description: extractApiErrorMessage(
+          error,
+          "Failed to connect to platform. Please try again.",
+        ),
         variant: "destructive",
       });
+      setConnectingPlatform(null);
     }
   };
 
   const handleDisconnectPlatform = async (platformId: string) => {
+    if (disconnectingPlatform) return;
+    setDisconnectingPlatform(platformId);
     try {
-      const providerId = socialPlatformConnectId(platformId);
+      const disconnectId =
+        platformId === "x"
+          ? "twitter"
+          : platformId === "google_business"
+            ? "googlebusiness"
+            : platformId;
       const response = await apiRequest(
         "POST",
-        `/api/social/disconnect/${providerId}`,
+        `/api/social/disconnect/${disconnectId}`,
       );
       const data = await response.json();
       if (data.success) {
         toast({
           title: "Platform Disconnected",
-          description: `Successfully disconnected from ${platformId}`,
+          description: `Successfully disconnected from ${socialPlatformDisplayName(platformId)}`,
         });
         queryClient.invalidateQueries({
           queryKey: ["/api/social/platform-status"],
         });
         queryClient.invalidateQueries({
           queryKey: ["/api/social/connections"],
+        });
+        queryClient.invalidateQueries({
+          queryKey: ["/api/auth/connected-accounts"],
         });
       } else {
         toast({
@@ -1805,9 +1845,14 @@ export default function SocialMedia() {
     } catch (error) {
       toast({
         title: "Disconnection Failed",
-        description: "Failed to disconnect platform. Please try again.",
+        description: extractApiErrorMessage(
+          error,
+          "Failed to disconnect platform. Please try again.",
+        ),
         variant: "destructive",
       });
+    } finally {
+      setDisconnectingPlatform(null);
     }
   };
 
@@ -2286,9 +2331,28 @@ export default function SocialMedia() {
                                 <CheckCircle className="w-3 h-3 mr-1" />
                                 Connected
                               </Badge>
+                              {platform.needsReconnect && (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={connectingPlatform === platform.id}
+                                  className="h-6 px-2 text-xs text-amber-600 border-amber-300 hover:bg-amber-50"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleConnectPlatform(platform.id);
+                                  }}
+                                >
+                                  {connectingPlatform === platform.id
+                                    ? "Reconnecting..."
+                                    : "Reconnect"}
+                                </Button>
+                              )}
                               <Button
+                                type="button"
                                 variant="ghost"
                                 size="sm"
+                                disabled={disconnectingPlatform === platform.id}
                                 className="h-6 px-2 text-xs text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
                                 onClick={(e) => {
                                   e.stopPropagation();
@@ -2296,16 +2360,28 @@ export default function SocialMedia() {
                                 }}
                               >
                                 <XCircle className="w-3 h-3 mr-1" />
-                                Disconnect
+                                {disconnectingPlatform === platform.id
+                                  ? "Disconnecting..."
+                                  : "Disconnect"}
                               </Button>
                             </div>
                           ) : (
-                            <Badge
+                            <Button
+                              type="button"
                               variant="outline"
+                              size="sm"
+                              disabled={connectingPlatform === platform.id}
+                              className="h-7 px-3 text-xs rounded-full"
                               data-testid={`badge-status-${platform.id}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleConnectPlatform(platform.id);
+                              }}
                             >
-                              Connect
-                            </Badge>
+                              {connectingPlatform === platform.id
+                                ? "Connecting..."
+                                : "Connect"}
+                            </Button>
                           )}
                         </div>
                       </div>

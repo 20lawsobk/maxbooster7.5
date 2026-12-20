@@ -85,8 +85,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const user = !accountLocked && userData && userData.id ? userData : null;
   const adminOnlyMode = userData?.adminOnlyMode ?? null;
-  const sessionUnavailable = !accountLocked && (authFailed || authFailures > 0);
+  // Only show the unavailability banner once retries have failed — not during
+  // an automatic transient retry — and auto-recover when the tab regains focus
+  // or connectivity (e.g., returning from a mobile OAuth redirect).
+  const sessionUnavailable = !accountLocked && authFailed;
   const isLoading = (queryLoading && !isFetched) || (sessionUnavailable && !userData);
+  useEffect(() => {
+    if (!sessionUnavailable) return;
+    const recover = () => {
+      if (document.visibilityState === "visible" && navigator.onLine !== false) {
+        void retrySession();
+      }
+    };
+    window.addEventListener("online", recover);
+    window.addEventListener("focus", recover);
+    document.addEventListener("visibilitychange", recover);
+    return () => {
+      window.removeEventListener("online", recover);
+      window.removeEventListener("focus", recover);
+      document.removeEventListener("visibilitychange", recover);
+    };
+  }, [sessionUnavailable, retrySession]);
   const { data: accountPreferences, isSuccess: preferencesLoaded } = useQuery<{ theme?: string }>({
     queryKey: ["/api/auth/preferences"],
     enabled: !!user,
