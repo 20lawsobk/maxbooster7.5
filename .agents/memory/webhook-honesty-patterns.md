@@ -112,3 +112,23 @@ response. Test it with a real (unmocked) DB: prove the confirmed variant's
 row exists immediately with no poll loop, and prove it rejects on a genuine
 DB-level failure (e.g. a real FK violation), not just that a mock was
 called with the right arguments.
+
+## Stable guest fulfillment emails across webhook retries
+
+A provider-accepted receipt email can still be followed by a process crash
+before the local fulfillment marker commits. A webhook replay must resend the
+same recipient and byte-equivalent email content under the same provider
+idempotency key. Time-dependent signed URLs make otherwise-identical messages
+differ and can turn a safe retry into an idempotency conflict.
+
+**Rule:** persist the guest-link expiration before the send, derive both
+signed links from that stored expiration, and reuse the same order-scoped email
+idempotency key. Do not acknowledge a guest checkout webhook until the email
+provider returns an accepted receipt.
+
+**Why:** retries after ambiguous provider responses must neither duplicate a
+purchase email nor suppress fulfillment due to a changed message payload.
+
+**How to apply:** for any webhook-triggered email with signed links, check the
+provider's idempotency contract and make the message payload deterministic
+across the full retry window.

@@ -71,6 +71,7 @@ async function fixture(t, { authenticated = true, checkoutError, interactionErro
     eq: () => ({}),
   };
   app.post("/interaction", handler("/interaction", globals));
+  app.post("/checkout/initiate", handler("/checkout/initiate", globals));
   app.post("/purchase", handler("/purchase", globals));
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -136,10 +137,37 @@ test("failed checkout initiation does not emit a purchase signal", async t => {
   assert.equal(subject.events.length, 0);
 });
 
-test("unauthenticated interaction and purchase attempts cannot mutate signals or create sessions", async t => {
+test("unauthenticated visitors can start Stripe checkout without changing paid signals", async t => {
   const subject = await fixture(t, { authenticated: false });
   assert.equal((await subject.post("/interaction", { beatId, interactionType: "like" })).status, 401);
-  assert.equal((await subject.post("/purchase", { beatId, licenseType: "basic" })).status, 401);
+  const purchase = await subject.post("/purchase", { beatId, licenseType: "basic" });
+  assert.equal(purchase.status, 200);
+  assert.deepEqual(purchase.body, subject.session);
+  assert.deepEqual(subject.checkouts, [[null, beatId, "basic"]]);
   assert.equal(subject.events.length, 0);
-  assert.equal(subject.checkouts.length, 0);
+});
+
+test("canonical guest checkout endpoint accepts public beat purchase requests", async t => {
+  const subject = await fixture(t, { authenticated: false });
+  const response = await subject.post("/checkout/initiate", {
+    beatId,
+    licenseType: "premium",
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body, subject.session);
+  assert.deepEqual(subject.checkouts, [[null, beatId, "premium"]]);
+  assert.equal(subject.events.length, 0);
+});
+
+test("unpublished beat checkout errors remain unavailable to guests", async t => {
+  const subject = await fixture(t, {
+    authenticated: false,
+    checkoutError: new Error("Beat not found"),
+  });
+  const response = await subject.post("/checkout/initiate", {
+    beatId,
+    licenseType: "basic",
+  });
+  assert.equal(response.status, 404);
+  assert.equal(subject.events.length, 0);
 });

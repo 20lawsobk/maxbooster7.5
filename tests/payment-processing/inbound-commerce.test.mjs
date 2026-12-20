@@ -109,6 +109,112 @@ test("marketplace checkout freezes database pricing, metadata identity, and prov
   await assert.rejects(consumeMarketplaceCheckout({ ...paid, metadata: {} }, async () => {}), /reconciliation/);
 });
 
+test("guest marketplace checkout collects email and webhook binds it to the frozen order", async () => {
+  const order = {
+    id: "guest-order",
+    user_id: "guest:stable-random-id",
+    seller_id: "seller",
+    listing_id: "beat",
+    license_type: "premium",
+    amount: 19.99,
+    currency: "usd",
+    status: "pending",
+    created_at: new Date("2026-04-01"),
+    stripe_payment_intent_id: null,
+    metadata: {
+      amountCents: 1999,
+      checkoutKind: "marketplace-v1",
+      checkoutTitle: "Beat - Premium License",
+      isGuest: true,
+      settlementTerms: {
+        version: 2,
+        sellerId: "seller",
+        listingId: "beat",
+        grossCents: 1999,
+        feeCents: 100,
+      },
+    },
+  };
+  const pool = {
+    async connect() {
+      return {
+        async query(sql, params = []) {
+          if (sql.includes("SELECT * FROM orders")) return { rows: [order] };
+          return { rows: [] };
+        },
+        release() {},
+      };
+    },
+    async query(sql, params = []) {
+      if (sql.startsWith("SELECT * FROM orders")) return { rows: [order] };
+      if (sql.startsWith("UPDATE orders")) {
+        Object.assign(order.metadata, JSON.parse(params[1]));
+      }
+      return { rows: [] };
+    },
+  };
+  globalThis.__guestCheckoutPool = pool;
+  const { createMarketplaceCheckout, consumeMarketplaceCheckout } = await loadIsolated(
+    "server/services/commerce/marketplaceCheckout.ts",
+    {
+      "../../db": "export const pool=globalThis.__guestCheckoutPool;",
+      "./settlement": "export async function snapshotMarketplaceTerms(input){return {version:2,sellerId:input.sellerId,listingId:input.listingId,grossCents:input.metadata.amountCents,feeCents:100};}",
+      "./contract": "export function majorUnits(cents){return cents/100;}",
+    },
+  );
+  let checkoutPayload;
+  const stripe = { checkout: { sessions: {
+    async *list() {},
+    async retrieve() { throw new Error("Unexpected session lookup"); },
+    async create(payload) {
+      checkoutPayload = payload;
+      return { id: "cs_guest", status: "open", url: "https://checkout.invalid/guest" };
+    },
+  } } };
+  const checkout = await createMarketplaceCheckout(stripe, {
+    buyerId: order.user_id,
+    sellerId: order.seller_id,
+    beatId: order.listing_id,
+    licenseType: order.license_type,
+    amountCents: 1999,
+    licenseSnapshot: { licenseType: "premium" },
+    title: "Beat - Premium License",
+    successUrl: "https://app.invalid/marketplace/beat/beat?checkout=success&guest=1",
+    cancelUrl: "https://app.invalid/marketplace/beat/beat?checkout=canceled",
+    isGuest: true,
+  });
+
+  assert.equal(checkout.url, "https://checkout.invalid/guest");
+  assert.equal(checkoutPayload.customer_creation, "always");
+  assert.equal(checkoutPayload.metadata.isGuest, "true");
+  assert.deepEqual(checkoutPayload.metadata, checkoutPayload.payment_intent_data.metadata);
+
+  const paidSession = {
+    id: "cs_guest",
+    status: "complete",
+    payment_status: "paid",
+    amount_total: 1999,
+    currency: "usd",
+    payment_intent: "pi_guest",
+    customer_email: "buyer@example.test",
+    customer_details: { email: "buyer@example.test", name: "Guest Buyer" },
+    metadata: checkoutPayload.metadata,
+  };
+  const fulfilled = [];
+  await consumeMarketplaceCheckout(paidSession, async (...args) => fulfilled.push(args));
+  assert.deepEqual(fulfilled, [["guest-order", "pi_guest"]]);
+  assert.equal(order.metadata.guestEmail, "buyer@example.test");
+  assert.equal(order.metadata.guestName, "Guest Buyer");
+
+  await assert.rejects(
+    consumeMarketplaceCheckout(
+      { ...paidSession, metadata: { ...paidSession.metadata, isGuest: undefined } },
+      async () => assert.fail("Mismatched guest metadata cannot fulfill"),
+    ),
+    /match its frozen order/,
+  );
+});
+
 test("merchant checkout enforces buyer ownership, trusts reserved cents, and settles only paid matching sessions", async () => {
   const order = {
     id: "merchant-order", buyer_id: "buyer", seller_id: "seller", listing_id: "item",

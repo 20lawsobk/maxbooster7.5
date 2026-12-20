@@ -26,6 +26,12 @@ import { notificationService } from "./notificationService.js";
 import { advertisingAttributionService } from "./advertisingAttributionService.js";
 import { logger } from "../logger.js";
 import { getBaseUrl } from "../config/defaults.js";
+import {
+  buildGuestPurchaseEmail,
+  createGuestOrderToken,
+  GUEST_FULFILLMENT_TTL_SECONDS,
+  isGuestBuyerId,
+} from "./guestDownloadToken.js";
 
 // Initialize Stripe
 const stripeSecretKey = getStripeSecretKey();
@@ -816,6 +822,16 @@ export class MarketplaceService {
       // After claiming we must unconditionally update notifStatus — either to
       // 'sent' on success, or back to null on failure so retries can proceed.
       let delivered = false;
+      const buyerId =
+        (orderRow.userId as string) || (orderRow.buyerId as string);
+      const orderMetadata =
+        orderRow.metadata && typeof orderRow.metadata === "object"
+          ? (orderRow.metadata as Record<string, unknown>)
+          : {};
+      const isGuestOrder = Boolean(
+        orderMetadata.isGuest || isGuestBuyerId(buyerId),
+      );
+      let guestReceiptFailure = isGuestOrder;
       try {
         const listing = await this.getListing((orderRow.listingId as string) ?? "");
         const beatTitle = (listing?.title as string) ?? "Your beat";
@@ -824,18 +840,140 @@ export class MarketplaceService {
           (orderRow.amount as number) ?? ((orderRow.amountCents as number) || 0) / 100;
 
         if (orderRow.sellerId && notifAmount > 0) {
-          await notificationService.sendBeatSoldNotification(
-            orderRow.sellerId as string,
-            beatTitle,
-            licenseType,
-            notifAmount,
-            orderId,
-          );
+          try {
+            await notificationService.sendBeatSoldNotification(
+              orderRow.sellerId as string,
+              beatTitle,
+              licenseType,
+              notifAmount,
+              orderId,
+            );
+          } catch (sellerNotificationError) {
+            logger.warn(
+              { err: sellerNotificationError, orderId },
+              "[Marketplace] Seller sale notification failed",
+            );
+          }
         }
 
-        const buyerId =
-          (orderRow.userId as string) || (orderRow.buyerId as string);
-        if (buyerId) {
+        if (isGuestOrder) {
+          const guestEmail =
+            typeof orderMetadata.guestEmail === "string"
+              ? orderMetadata.guestEmail.trim()
+              : "";
+          if (!guestEmail) {
+            throw new Error(
+              `Guest order ${orderId} is missing the Stripe-collected buyer email`,
+            );
+          }
+          {
+            const seller = orderRow.sellerId
+              ? await storage.getUser(orderRow.sellerId as string)
+              : null;
+            const producerName =
+              seller?.username || seller?.firstName || "Producer";
+            const licenseTemplate =
+              DEFAULT_LICENSE_TEMPLATES[licenseType] ||
+              DEFAULT_LICENSE_TEMPLATES.basic;
+            const licenseSnapshot =
+              orderRow.licenseSnapshot &&
+              typeof orderRow.licenseSnapshot === "object"
+                ? (orderRow.licenseSnapshot as Record<string, unknown>)
+                : {};
+            const rawFileFormats = licenseSnapshot.fileFormats;
+            const fileFormats = Array.isArray(rawFileFormats)
+              ? rawFileFormats.filter(
+                  (format): format is string => typeof format === "string",
+                )
+              : typeof rawFileFormats === "string"
+                ? rawFileFormats
+                    .split(",")
+                    .map((format) => format.trim())
+                    .filter(Boolean)
+                : [];
+            const baseUrl = getBaseUrl().replace(/\/$/, "");
+            const storedExpiry =
+              typeof orderMetadata.guestFulfillmentExpiresAt === "string"
+                ? new Date(orderMetadata.guestFulfillmentExpiresAt)
+                : null;
+            const expiresAt =
+              storedExpiry && Number.isFinite(storedExpiry.getTime())
+                ? storedExpiry
+                : new Date(
+                    Date.now() + GUEST_FULFILLMENT_TTL_SECONDS * 1000,
+                  );
+            if (!storedExpiry || !Number.isFinite(storedExpiry.getTime())) {
+              orderMetadata.guestFulfillmentExpiresAt =
+                expiresAt.toISOString();
+              await updateCommerceOrder(orderId, {
+                metadata: {
+                  ...orderMetadata,
+                  guestFulfillmentExpiresAt: expiresAt.toISOString(),
+                },
+              });
+            }
+            const tokenIssuedAtMs =
+              expiresAt.getTime() - GUEST_FULFILLMENT_TTL_SECONDS * 1000;
+            const downloadToken = createGuestOrderToken({
+              orderId,
+              scope: "download",
+              ttlSeconds: GUEST_FULFILLMENT_TTL_SECONDS,
+              nowMs: tokenIssuedAtMs,
+            });
+            const licenseToken = createGuestOrderToken({
+              orderId,
+              scope: "license",
+              ttlSeconds: GUEST_FULFILLMENT_TTL_SECONDS,
+              nowMs: tokenIssuedAtMs,
+            });
+            const downloadUrl = `${baseUrl}/api/marketplace/guest/orders/${encodeURIComponent(orderId)}/download?token=${encodeURIComponent(downloadToken)}`;
+            const licenseUrl = `${baseUrl}/api/marketplace/guest/orders/${encodeURIComponent(orderId)}/license?token=${encodeURIComponent(licenseToken)}`;
+            const emailContent = buildGuestPurchaseEmail({
+              beatTitle,
+              producerName,
+              licenseType,
+              amount: notifAmount,
+              currency: (orderRow.currency as string) || "usd",
+              orderId,
+              downloadUrl,
+              licenseUrl,
+              features: [
+                ...(licenseTemplate?.features || []),
+                ...(fileFormats.length
+                  ? [`Included formats: ${fileFormats.join(", ")}`]
+                  : []),
+              ],
+              duration: licenseTemplate?.duration,
+              expiresDays: Math.round(GUEST_FULFILLMENT_TTL_SECONDS / 86400),
+            });
+            const fromEmail =
+              process.env.SENDGRID_FROM_EMAIL || "noreply@max-booster.com";
+            const { emailService } = await import("./emailService.js");
+            const sendResult = await emailService.sendOnce({
+              operationKey: `guest-beat-order:${orderId}`,
+              to: guestEmail,
+              from: fromEmail,
+              subject: emailContent.subject,
+              html: emailContent.html,
+              text: emailContent.text,
+            });
+            if (sendResult.status === "unknown") {
+              throw new Error(
+                `Guest receipt email status unknown for order ${orderId}: ${sendResult.error}`,
+              );
+            }
+            if (sendResult.status === "rejected") {
+              throw new Error(
+                `Guest receipt email was rejected for order ${orderId}: ${sendResult.error}`,
+              );
+            }
+            guestReceiptFailure = false;
+            logger.info(
+              { orderId, messageId: sendResult.messageId },
+              "[Marketplace] Guest receipt email accepted for delivery",
+            );
+          }
+        } else if (buyerId) {
           await notificationService.sendBeatPurchasedNotification(
             buyerId,
             beatTitle,
@@ -870,6 +1008,12 @@ export class MarketplaceService {
         { err: outerErr },
         "[Marketplace] _deliverSaleNotifications failed (non-fatal):",
       );
+      if (guestReceiptFailure) {
+        // A completed guest payment must not be acknowledged by the Stripe
+        // webhook until the receipt email has an accepted provider receipt.
+        // The completed-order replay path retries this idempotently.
+        throw outerErr;
+      }
     }
   }
 
@@ -1046,7 +1190,16 @@ export class MarketplaceService {
       }
 
       // Get buyer and seller details
-      const buyer = await storage.getUser(order?.userId || order?.buyerId || "");
+      const orderMetadata =
+        order?.metadata && typeof order.metadata === "object"
+          ? (order.metadata as Record<string, unknown>)
+          : {};
+      const isGuestOrder = Boolean(
+        orderMetadata.isGuest || isGuestBuyerId(order?.userId || order?.buyerId),
+      );
+      const buyer = isGuestOrder
+        ? null
+        : await storage.getUser(order?.userId || order?.buyerId || "");
       const seller = await storage.getUser(order?.sellerId || "");
 
       // Get license template based on license type
@@ -1056,6 +1209,30 @@ export class MarketplaceService {
         throw new Error(`Invalid license type: ${licenseType}`);
       }
 
+      const guestEmail =
+        typeof orderMetadata.guestEmail === "string"
+          ? orderMetadata.guestEmail
+          : undefined;
+      const guestName =
+        typeof orderMetadata.guestName === "string"
+          ? orderMetadata.guestName
+          : undefined;
+      const licenseSnapshot =
+        order?.licenseSnapshot && typeof order.licenseSnapshot === "object"
+          ? (order.licenseSnapshot as Record<string, unknown>)
+          : {};
+      const rawFileFormats = licenseSnapshot.fileFormats;
+      const fileFormats = Array.isArray(rawFileFormats)
+        ? rawFileFormats.filter(
+            (format): format is string => typeof format === "string",
+          )
+        : typeof rawFileFormats === "string"
+          ? rawFileFormats
+              .split(",")
+              .map((format) => format.trim())
+              .filter(Boolean)
+          : [];
+
       // Generate license document content
       const licenseContent = {
         orderId: order.id,
@@ -1063,11 +1240,14 @@ export class MarketplaceService {
         beatTitle: beat.title,
         beatId: beat.id,
         producer: {
-          name: seller!.username || seller?.firstName || "Producer",
+          name: seller?.username || seller?.firstName || "Producer",
           id: order.sellerId,
         },
         buyer: {
-          name: buyer!.username || buyer?.firstName || "Buyer",
+          name: isGuestOrder
+            ? guestName || guestEmail || "Guest Buyer"
+            : buyer?.username || buyer?.firstName || "Buyer",
+          ...(isGuestOrder && guestEmail ? { email: guestEmail } : {}),
           id: order.userId,
         },
         purchaseDate:
@@ -1084,7 +1264,9 @@ export class MarketplaceService {
           allowsProfit: licenseTemplate.allowsProfit,
           allowsSync: licenseTemplate.allowsSync,
           features: licenseTemplate.features,
+          ...(fileFormats.length ? { fileFormats } : {}),
         },
+        licenseSnapshot,
         isExclusive: licenseType === "exclusive",
         restrictions: this.getLicenseRestrictions(licenseType),
       };
@@ -1523,7 +1705,7 @@ export class MarketplaceService {
   }
 
   async initiatePurchase(
-    buyerId: string,
+    buyerId: string | null,
     beatId: string,
     licenseType: string,
   ): Promise<unknown> {
@@ -1537,6 +1719,9 @@ export class MarketplaceService {
         // Draft, hidden and deleted inventory is not purchasable by id.
         throw new Error("Beat not found");
       }
+
+      const isGuest = !buyerId;
+      const effectiveBuyerId = buyerId || `guest:${randomUUID()}`;
 
       let priceInCents: number;
       let licenseLabel = licenseType;
@@ -1586,11 +1771,20 @@ export class MarketplaceService {
         throw new Error("Invalid license price");
       }
 
+      const baseUrl = getBaseUrl().replace(/\/$/, "");
+      const successUrl = isGuest
+        ? `${baseUrl}/marketplace/beat/${encodeURIComponent(beatId)}?checkout=success&guest=1`
+        : `${baseUrl}/marketplace?success=true`;
+      const cancelUrl = isGuest
+        ? `${baseUrl}/marketplace/beat/${encodeURIComponent(beatId)}?checkout=canceled`
+        : `${baseUrl}/marketplace?canceled=true`;
+
       return createMarketplaceCheckout(stripe,{
-        buyerId,sellerId:beat.userId,beatId,licenseType,amountCents:priceInCents,licenseSnapshot,
+        buyerId:effectiveBuyerId,sellerId:beat.userId,beatId,licenseType,amountCents:priceInCents,licenseSnapshot,
         title:`${beat.title} - ${licenseLabel} License`,
-        successUrl:`${getBaseUrl()}/marketplace?success=true`,
-        cancelUrl:`${getBaseUrl()}/marketplace?canceled=true`,
+        successUrl,
+        cancelUrl,
+        ...(isGuest?{isGuest:true}:{}),
       });
     } catch (error: unknown) {
       logger.warn({ err: error }, "Error initiating purchase:");

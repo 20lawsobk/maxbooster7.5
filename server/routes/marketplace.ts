@@ -40,8 +40,152 @@ import { processUploadedBeat } from "../services/audioSeparatorService.js";
 import { distributedCache } from "../infrastructure/distributedCache.js";
 import { pythonAIService } from "../services/pythonAIService.js";
 import { absolutizeMaxcoreMediaUrls } from "../services/maxcoreConnector.js";
+import {
+  isGuestBuyerId,
+  verifyGuestOrderToken,
+} from "../services/guestDownloadToken.js";
 
 const router = Router();
+
+function extractAudioFileKey(audioUrl: string | null | undefined): string | null {
+  if (!audioUrl || typeof audioUrl !== "string") return null;
+  let pathname = audioUrl;
+  try {
+    pathname = new URL(audioUrl, "https://marketplace.invalid").pathname;
+  } catch {
+    pathname = audioUrl;
+  }
+  const prefix = "/api/marketplace/audio/";
+  if (!pathname.startsWith(prefix)) return null;
+  const key = pathname.slice(prefix.length);
+  if (!key || key.includes("..") || key.includes("\0") || key.startsWith("/")) {
+    return null;
+  }
+  return key;
+}
+
+router.get("/guest/orders/:orderId/download", async (req: Request, res: Response) => {
+  try {
+    const orderId = String(req.params.orderId || "");
+    const token = typeof req.query.token === "string" ? req.query.token : "";
+    if (!token) {
+      return res.status(401).json({ error: "Download token is required" });
+    }
+    const verified = verifyGuestOrderToken(token, orderId, "download");
+    if (!verified.valid) {
+      return res.status(403).json({ error: "Invalid or expired download link" });
+    }
+    const [order] = await db
+      .select()
+      .from(orders)
+      .where(eq(orders.id, orderId))
+      .limit(1);
+    const meta = (order?.metadata as Record<string, unknown> | null) || {};
+    const isGuestOrder = Boolean(meta.isGuest || isGuestBuyerId(order?.userId));
+    if (!order || !isGuestOrder) {
+      return res.status(404).json({ error: "Order not found" });
+    }
+    if (order.status !== "completed") {
+      return res
+        .status(403)
+        .json({ error: "Download is available after payment is completed" });
+    }
+    const [listing] = await db
+      .select({
+        id: listings.id,
+        title: listings.title,
+        audioUrl: listings.audioUrl,
+      })
+      .from(listings)
+      .where(eq(listings.id, order.listingId))
+      .limit(1);
+    const fileKey = extractAudioFileKey(listing?.audioUrl);
+    if (!listing || !fileKey) {
+      return res.status(404).json({ error: "Beat audio file not found" });
+    }
+    const exists = await storageService.fileExists(fileKey);
+    if (!exists) {
+      return res.status(404).json({ error: "Beat audio file not found" });
+    }
+    const fileBuffer = await storageService.downloadFile(fileKey);
+    const ext = path.extname(fileKey).toLowerCase() || ".wav";
+    const mimeByExt: Record<string, string> = {
+      ".mp3": "audio/mpeg",
+      ".wav": "audio/wav",
+      ".flac": "audio/flac",
+      ".ogg": "audio/ogg",
+      ".m4a": "audio/mp4",
+      ".aac": "audio/aac",
+      ".aiff": "audio/aiff",
+      ".webm": "audio/webm",
+    };
+    const safeTitle =
+      (listing.title || "beat")
+        .replace(/[^a-zA-Z0-9._-]+/g, "_")
+        .replace(/^_+|_+$/g, "")
+        .slice(0, 80) || "beat";
+    res.setHeader("Content-Type", mimeByExt[ext] || "application/octet-stream");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${safeTitle}${ext}"`,
+    );
+    res.setHeader("Content-Length", String(fileBuffer.length));
+    res.setHeader("Cache-Control", "private, no-store");
+    return res.send(fileBuffer);
+  } catch (error) {
+    logger.warn({ err: error }, "[Marketplace] guest order download error:");
+    return res.status(500).json({ error: "Failed to download beat audio" });
+  }
+});
+
+router.get("/guest/orders/:orderId/license", async (req: Request, res: Response) => {
+  try {
+    const orderId = String(req.params.orderId || "");
+    const token = typeof req.query.token === "string" ? req.query.token : "";
+    if (!token) {
+      return res.status(401).json({ error: "License token is required" });
+    }
+    const verified = verifyGuestOrderToken(token, orderId, "license");
+    if (!verified.valid) {
+      return res.status(403).json({ error: "Invalid or expired license link" });
+    }
+    const [order] = await db
+      .select()
+      .from(orders)
+      .where(eq(orders.id, orderId))
+      .limit(1);
+    const meta = (order?.metadata as Record<string, unknown> | null) || {};
+    const isGuestOrder = Boolean(meta.isGuest || isGuestBuyerId(order?.userId));
+    if (!order || !isGuestOrder) {
+      return res.status(404).json({ error: "License not found" });
+    }
+    if (order.status !== "completed") {
+      return res.status(403).json({ error: "License is not currently active" });
+    }
+    const content = meta.licenseContent;
+    if (!content) {
+      return res
+        .status(409)
+        .json({ error: "License fulfillment is still pending" });
+    }
+    const escaped = JSON.stringify(content, null, 2).replace(
+      /[&<>"]/g,
+      (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!,
+    );
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader(
+      "Content-Security-Policy",
+      "default-src 'none'; style-src 'unsafe-inline'",
+    );
+    res.setHeader("Cache-Control", "private, no-store");
+    return res.send(
+      `<!doctype html><html><head><title>Beat License Receipt</title><style>body{font:16px system-ui;max-width:900px;margin:40px auto;padding:20px}pre{white-space:pre-wrap;background:#f8fafc;padding:16px;border-radius:8px;border:1px solid #e2e8f0}</style></head><body><h1>Beat License Receipt</h1><p>Use your browser's print menu to save this license receipt as a PDF.</p><pre>${escaped}</pre></body></html>`,
+    );
+  } catch (error) {
+    logger.warn({ err: error }, "[Marketplace] guest order license error:");
+    return res.status(500).json({ error: "Could not load purchase license" });
+  }
+});
 router.get("/orders/:orderId/license",requireAuth,async (req,res)=>{
   try {
     const [order]=await db.select().from(orders).where(eq(orders.id,req.params.orderId)).limit(1);
@@ -1061,12 +1205,10 @@ router.post("/unfollow-producer", async (req: Request, res: Response) => {
 
 // POST /api/marketplace/checkout/initiate — Stripe Checkout Session initiation.
 // Accepts { beatId, licenseType } and returns { url } for the hosted checkout page.
-// This is the canonical front-end entry point for beat purchases.
+// Supports both authenticated buyers and unauthenticated guest buyers.
 router.post("/checkout/initiate", async (req: Request, res: Response) => {
   try {
-    if (!req.isAuthenticated()) {
-      return res.status(401).json({ error: "Unauthorized" });
-    }
+    const authenticatedUserId = req.isAuthenticated() ? req.user!.id : null;
     const parsed = purchaseSchema.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({ error: parsed.error.issues[0].message });
@@ -1078,16 +1220,18 @@ router.post("/checkout/initiate", async (req: Request, res: Response) => {
           "Escrow checkout is not available. Please use the standard checkout.",
       });
     }
-    const [listing] = await db
-      .select({ userId: listings.userId })
-      .from(listings)
-      .where(eq(listings.id, beatId))
-      .limit(1);
-    if (listing?.userId === req.user!.id) {
-      return res.status(403).json({ error: "Cannot purchase your own beat" });
+    if (authenticatedUserId) {
+      const [listing] = await db
+        .select({ userId: listings.userId })
+        .from(listings)
+        .where(eq(listings.id, beatId))
+        .limit(1);
+      if (listing?.userId === authenticatedUserId) {
+        return res.status(403).json({ error: "Cannot purchase your own beat" });
+      }
     }
     const result = await marketplaceService.initiatePurchase(
-      req.user!.id,
+      authenticatedUserId,
       beatId,
       licenseType,
     );
@@ -1107,9 +1251,7 @@ router.post("/checkout/initiate", async (req: Request, res: Response) => {
 
 router.post("/purchase", async (req: Request, res: Response) => {
   try {
-    if (!req.isAuthenticated()) {
-      return res.status(401).json({ error: "Unauthorized" });
-    }
+    const authenticatedUserId = req.isAuthenticated() ? req.user!.id : null;
 
     const parsed = purchaseSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -1122,17 +1264,19 @@ router.post("/purchase", async (req: Request, res: Response) => {
           "Escrow checkout is not available. Please use the standard checkout.",
       });
     }
-    const [listing] = await db
-      .select({ userId: listings.userId })
-      .from(listings)
-      .where(eq(listings.id, beatId))
-      .limit(1);
-    if (listing?.userId === req.user!.id) {
-      return res.status(403).json({ error: "Cannot purchase your own beat" });
+    if (authenticatedUserId) {
+      const [listing] = await db
+        .select({ userId: listings.userId })
+        .from(listings)
+        .where(eq(listings.id, beatId))
+        .limit(1);
+      if (listing?.userId === authenticatedUserId) {
+        return res.status(403).json({ error: "Cannot purchase your own beat" });
+      }
     }
 
     const result = await marketplaceService.initiatePurchase(
-      req.user!.id,
+      authenticatedUserId,
       beatId,
       licenseType,
     );

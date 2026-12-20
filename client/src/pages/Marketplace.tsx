@@ -575,6 +575,32 @@ function MarketplaceContent() {
   const blobUrlRef = useRef<string | null>(null);
   const isPickingFileRef = useRef(false);
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const checkoutStatus = params.get("checkout");
+    if (checkoutStatus === "success") {
+      toast({
+        title: "Payment received",
+        description:
+          "Your beat purchase is being completed. Check your email for the secure download link and license receipt.",
+      });
+    } else if (checkoutStatus === "canceled") {
+      toast({
+        title: "Checkout canceled",
+        description: "You were not charged. You can try again whenever you're ready.",
+      });
+    } else {
+      return;
+    }
+    params.delete("checkout");
+    params.delete("guest");
+    const query = params.toString();
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`,
+    );
+  }, [toast]);
+  useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
         setShowSuggestions(false);
@@ -2476,17 +2502,8 @@ function MarketplaceContent() {
       });
       return;
     }
-    // Anonymous ad clicks can now land directly on a beat's page
-    // (/marketplace/beat/:id is public). Checkout itself still requires an
-    // account, so send them to sign in first and bring them right back to
-    // this beat instead of letting the purchase call fail with an opaque
-    // "Purchase Failed" toast.
-    if (!user) {
-      navigate(
-        `/login?redirect=${encodeURIComponent(`/marketplace/beat/${beat.id}`)}`,
-      );
-      return;
-    }
+    // The marketplace checkout endpoint supports both account-bound checkout
+    // and Stripe-hosted email collection for guests.
     if (purchaseInFlightRef.current || purchaseBeatMutation.isPending) return;
     purchaseInFlightRef.current = true;
     purchaseBeatMutation.mutate(

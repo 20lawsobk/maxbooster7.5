@@ -100,7 +100,7 @@
 - [Drizzle sql undefined params](drizzle-sql-undefined-params.md) — ${undefined} in a sql template emits EMPTY SQL not NULL → syntax error; ?? null every optional
 - [SQLite per-op connection churn deadlock](sqlite-diskstore-conn-churn-deadlock.md) — connect/close per call across threads deadlocks libsqlite3's inode mutex; use one persistent conn; py-spy IS installable
 - [PDIM capsule build must flush before returning](pdim-capsule-flush-durability.md) — PocketDimension writes chunk blobs immediately but the index/metadata only persist on flush()/close(); same-process verification can pass off the in-memory cache while disk is empty
-- [Webhook honesty patterns](webhook-honesty-patterns.md) — stamp own id pre-call; discriminate multi-creator-path lookups; mocked-service tests hide no-write bugs; buffered audit-log calls aren't a durability guarantee
+- [Webhook honesty patterns](webhook-honesty-patterns.md) — stamp own id pre-call; discriminate webhook sources; test real writes; stable payloads are required for idempotent email retries
 - [PnPm hoisted copy reconciliation](pnpm-hoisted-copy-reconciliation.md) — a refreshed lock can coexist with stale top-level hoisted packages; verify runtime resolution and reify those generated copies
 - [Shared compute-sizing source](shared-compute-sizing.md) — server/computeSizing.ts is the ONE place that reads os.cpus()/freemem() for worker/lane sizing; cluster.ts, maxcoreLocalSupervisor.ts, and HyperGPU (via env) all derive from it
 - [Pocket-backed elastic compute](pocket-elastic-compute.md) — PocketFabric node lifecycles and MaxCore GPU lives are uncapped logical resources backed by compressed pocket state
