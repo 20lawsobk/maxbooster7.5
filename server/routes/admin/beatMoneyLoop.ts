@@ -130,6 +130,58 @@ router.post("/run-now", async (req, res) => {
   }
 });
 
+const settingsUpdateSchema = z.object({
+  reviewBeforePost: z.boolean().optional(),
+  fallbackBasePrice: z.number().min(9.99).max(500).optional(),
+  licenseMultipliers: z.object({
+    basic: z.number().min(0.5).max(5).optional(),
+    premium: z.number().min(1).max(20).optional(),
+    unlimited: z.number().min(1.5).max(50).optional(),
+    exclusive: z.number().min(2).max(100).optional(),
+  }).strict().optional(),
+}).strict();
+
+router.get("/settings", async (_req, res) => {
+  try {
+    const settings = await beatMoneyLoopService.getSettings();
+    res.json({ ok: true, settings });
+  } catch (err) {
+    logger.warn({ err }, "[BeatMoneyLoop] GET /settings failed");
+    res.status(500).json({ error: "Failed to load settings" });
+  }
+});
+
+router.patch("/settings", async (req, res) => {
+  const parsed = settingsUpdateSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    return res.status(400).json({ error: "Invalid Beat Money Loop settings", issues: parsed.error.issues });
+  }
+  try {
+    const updatedBy = (req as { user?: { id?: string } }).user?.id;
+    const settings = await beatMoneyLoopService.updateSettings(parsed.data, updatedBy);
+    res.json({ ok: true, settings });
+  } catch (err) {
+    logger.warn({ err }, "[BeatMoneyLoop] PATCH /settings failed");
+    res.status(500).json({ error: "Failed to save settings" });
+  }
+});
+
+router.post("/cycles/:cycleId/approve-post", async (req, res) => {
+  const cycleId = String(req.params.cycleId || "").trim();
+  if (!cycleId) {
+    return res.status(400).json({ error: "cycleId is required" });
+  }
+  try {
+    const result = await beatMoneyLoopService.approveAndPostCycle(cycleId);
+    res.status(result.ok ? 200 : 409).json(result);
+  } catch (err) {
+    const message = (err as Error).message || "Failed to approve and post cycle";
+    const statusCode = /not found/i.test(message) ? 404 : 500;
+    logger.warn({ err, cycleId }, "[BeatMoneyLoop] /approve-post failed");
+    res.status(statusCode).json({ ok: false, error: message });
+  }
+});
+
 router.get("/cycles", async (req, res) => {
   try {
     const limit = Math.min(

@@ -5,6 +5,7 @@ import { platformAPI } from "../platform-apis";
 import { adCampaigns, adCreatives, contentCalendar, socialAccounts } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { logger } from "../logger.js";
+import { notificationService } from "./notificationService.js";
 import { autopilotLearningService } from "./autopilotLearningService.js";
 import { measureAdDelivery, planAdDelivery } from "./advertisingEngineService.js";
 import {
@@ -12,6 +13,83 @@ import {
   getPublicTrackingOrigin,
   signTrackingToken,
 } from "./adTrackingToken.js";
+
+const SOCIAL_TOKEN_ALERT_COOLDOWN_MS = 6 * 60 * 60 * 1000; // 6 h per user+platform
+const recentSocialTokenAlerts = new Map<string, number>();
+
+const SOCIAL_TOKEN_ERROR_PATTERN =
+  /\b(token|expired|unauthorized|invalid_grant|revoked|reconnect|oauth|not connected|no connected|no social media accounts|permission|401|403)\b/i;
+
+export function isSocialTokenOrConnectionError(message: string | null | undefined): boolean {
+  if (!message || typeof message !== "string") return false;
+  return SOCIAL_TOKEN_ERROR_PATTERN.test(message);
+}
+
+export function resetSocialConnectionAlertCooldowns(): void {
+  recentSocialTokenAlerts.clear();
+}
+
+export async function notifySocialConnectionIssue(params: {
+  userId: string;
+  platforms: string[];
+  reason: string;
+  source: "beat_money_loop" | "advertising_dispatch";
+  campaignId?: string;
+}): Promise<boolean> {
+  const { userId, reason, source, campaignId } = params;
+  if (!userId) return false;
+  const normalizedPlatforms = Array.from(
+    new Set(
+      params.platforms
+        .map((p) => String(p || "").trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  );
+  const platformKey = normalizedPlatforms.length > 0 ? normalizedPlatforms.sort().join(",") : "all";
+  const dedupeKey = `${userId}:${platformKey}`;
+  const now = Date.now();
+  const lastSent = recentSocialTokenAlerts.get(dedupeKey) ?? 0;
+  if (now - lastSent < SOCIAL_TOKEN_ALERT_COOLDOWN_MS) {
+    return false;
+  }
+
+  const label =
+    normalizedPlatforms.length > 0
+      ? normalizedPlatforms
+          .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
+          .join(", ")
+      : "your social media accounts";
+  const title =
+    normalizedPlatforms.length === 1
+      ? `Reconnect ${label} to resume ad posting`
+      : "Reconnect social profiles to resume ad posting";
+  const message =
+    normalizedPlatforms.length > 0
+      ? `${source === "beat_money_loop" ? "Beat Money Loop" : "Organic ad dispatch"} could not post to ${label} (${reason.slice(0, 180)}). Reconnect your profile in Settings so campaigns can publish automatically.`
+      : `${source === "beat_money_loop" ? "Beat Money Loop" : "Organic ad dispatch"} has no active connected social profiles (${reason.slice(0, 180)}). Connect at least one account in Settings to enable automatic promotion.`;
+
+  recentSocialTokenAlerts.set(dedupeKey, now);
+  try {
+    await notificationService.send({
+      userId,
+      type: "system",
+      title,
+      message,
+      link: "/settings#social-connections",
+      metadata: {
+        kind: "social_token_alert",
+        source,
+        platforms: normalizedPlatforms,
+        ...(campaignId ? { campaignId } : {}),
+      },
+    });
+    return true;
+  } catch (err) {
+    recentSocialTokenAlerts.delete(dedupeKey);
+    logger.warn({ err, userId, platforms: normalizedPlatforms }, "Failed to send social connection alert notification");
+    return false;
+  }
+}
 
 /**
  * Advertising Dispatch Service
@@ -114,6 +192,14 @@ export class AdvertisingDispatchService {
       const connectedPlatforms = await this.getConnectedPlatforms(userId);
 
       if (connectedPlatforms?.length === 0) {
+        const isBml = meta?.source === "beat-money-loop";
+        await notifySocialConnectionIssue({
+          userId,
+          platforms: requestedPlatforms,
+          reason: "No social media accounts connected",
+          source: isBml ? "beat_money_loop" : "advertising_dispatch",
+          campaignId,
+        });
         return {
           success: false,
           message: "No social media accounts connected",
@@ -161,6 +247,14 @@ export class AdvertisingDispatchService {
       }
 
       if (platformsToUse?.length === 0) {
+        const isBml = meta?.source === "beat-money-loop";
+        await notifySocialConnectionIssue({
+          userId,
+          platforms: requestedPlatforms,
+          reason: `Campaign targets ${requestedPlatforms?.join(", ")} but none are connected`,
+          source: isBml ? "beat_money_loop" : "advertising_dispatch",
+          campaignId,
+        });
         return {
           success: false,
           message: "No connected platforms match campaign targets",
@@ -472,6 +566,16 @@ export class AdvertisingDispatchService {
             errors?.push(
               `${result?.platform}: ${result?.error || "Unknown error"}`,
             );
+            if (isSocialTokenOrConnectionError(result?.error)) {
+              const isBml = meta?.source === "beat-money-loop";
+              await notifySocialConnectionIssue({
+                userId,
+                platforms: result?.platform ? [result.platform] : [],
+                reason: result?.error || "OAuth token expired or invalid",
+                source: isBml ? "beat_money_loop" : "advertising_dispatch",
+                campaignId,
+              });
+            }
 
             // Record the failed delivery on its claimed row.
             try {

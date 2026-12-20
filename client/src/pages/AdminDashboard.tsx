@@ -22,6 +22,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Table,
   TableBody,
@@ -2123,6 +2125,16 @@ function BeatMoneyLoopTab() {
     totalRevenueCents: number;
     currentCadenceMs: number;
     msUntilNextRun: number | null;
+    settings?: {
+      reviewBeforePost: boolean;
+      fallbackBasePrice: number;
+      licenseMultipliers: {
+        basic: number;
+        premium: number;
+        unlimited: number;
+        exclusive: number;
+      };
+    };
     recentCycles: Array<{
       id: string;
       status: string;
@@ -2139,10 +2151,113 @@ function BeatMoneyLoopTab() {
       durationMs: number | null;
       startedAt: string;
       completedAt: string | null;
+      preview?: {
+        artworkUrl: string | null;
+        previewUrl: string | null;
+        videoUrl: string | null;
+        caption: string | null;
+        landingUrl: string | null;
+        reviewStatus: "pending_review" | "approved" | "posted" | null;
+        campaignStatus: string | null;
+      } | null;
     }>;
   }>({
     queryKey,
     refetchInterval: 15000,
+  });
+
+  const [reviewBeforePost, setReviewBeforePost] = useState(false);
+  const [fallbackBasePrice, setFallbackBasePrice] = useState("29.99");
+  const [multBasic, setMultBasic] = useState("1");
+  const [multPremium, setMultPremium] = useState("2.5");
+  const [multUnlimited, setMultUnlimited] = useState("5");
+  const [multExclusive, setMultExclusive] = useState("15");
+  const [settingsDirty, setSettingsDirty] = useState(false);
+  const [selectedCycleId, setSelectedCycleId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!status?.settings || settingsDirty) return;
+    setReviewBeforePost(Boolean(status.settings.reviewBeforePost));
+    setFallbackBasePrice(String(status.settings.fallbackBasePrice ?? 29.99));
+    setMultBasic(String(status.settings.licenseMultipliers?.basic ?? 1));
+    setMultPremium(String(status.settings.licenseMultipliers?.premium ?? 2.5));
+    setMultUnlimited(String(status.settings.licenseMultipliers?.unlimited ?? 5));
+    setMultExclusive(String(status.settings.licenseMultipliers?.exclusive ?? 15));
+  }, [status?.settings, settingsDirty]);
+
+  const saveSettingsMut = useMutation({
+    mutationFn: async (payload: {
+      reviewBeforePost?: boolean;
+      fallbackBasePrice?: number;
+      licenseMultipliers?: {
+        basic: number;
+        premium: number;
+        unlimited: number;
+        exclusive: number;
+      };
+    }) => {
+      const csrf = getCsrfTokenFromCookie();
+      const res = await fetch("/api/admin/beat-money-loop/settings", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          ...(csrf ? { "x-csrf-token": csrf } : {}),
+        },
+        credentials: "include",
+        body: JSON.stringify(payload),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(body.error || `Save settings failed (${res.status})`);
+      }
+      return body;
+    },
+    onSuccess: () => {
+      setSettingsDirty(false);
+      toast({ title: "Beat Money Loop settings saved" });
+      refetch();
+    },
+    onError: (e: Error) =>
+      toast({
+        title: "Could not save settings",
+        description: e.message,
+        variant: "destructive",
+      }),
+  });
+
+  const approvePostMut = useMutation({
+    mutationFn: async (cycleId: string) => {
+      const csrf = getCsrfTokenFromCookie();
+      const res = await fetch(
+        `/api/admin/beat-money-loop/cycles/${encodeURIComponent(cycleId)}/approve-post`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(csrf ? { "x-csrf-token": csrf } : {}),
+          },
+          credentials: "include",
+        },
+      );
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body.ok) {
+        throw new Error(body.message || body.error || `Approve & Post failed (${res.status})`);
+      }
+      return body;
+    },
+    onSuccess: (data: any) => {
+      toast({
+        title: "Social ad posted",
+        description: data.message || "Approved campaign dispatched to connected social accounts.",
+      });
+      refetch();
+    },
+    onError: (e: Error) =>
+      toast({
+        title: "Approve & Post failed",
+        description: e.message,
+        variant: "destructive",
+      }),
   });
 
   const callAction = async (action: "enable" | "disable" | "run-now") => {
@@ -2375,6 +2490,263 @@ function BeatMoneyLoopTab() {
 
       <Card>
         <CardHeader>
+          <CardTitle className="text-base">Review Mode &amp; Day-1 Pricing Tiers</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between gap-4 rounded-md border p-3">
+            <div>
+              <Label htmlFor="bml-review-before-post" className="font-medium">
+                Review before posting social ads
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                When enabled, each cycle lists the beat and renders the 30s preview ad video in pending-review mode so you can audition and approve it before posting.
+              </p>
+            </div>
+            <Switch
+              id="bml-review-before-post"
+              checked={reviewBeforePost}
+              onCheckedChange={(checked) => {
+                setReviewBeforePost(checked);
+                saveSettingsMut.mutate({ reviewBeforePost: checked });
+              }}
+              disabled={saveSettingsMut.isPending}
+              data-testid="switch-bml-review-before-post"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
+            <div>
+              <Label htmlFor="bml-base-price" className="text-xs">
+                Day-1 fallback base ($)
+              </Label>
+              <Input
+                id="bml-base-price"
+                type="number"
+                min={9.99}
+                max={500}
+                step="0.01"
+                value={fallbackBasePrice}
+                onChange={(e) => {
+                  setFallbackBasePrice(e.target.value);
+                  setSettingsDirty(true);
+                }}
+                data-testid="input-bml-base-price"
+              />
+            </div>
+            <div>
+              <Label htmlFor="bml-mult-basic" className="text-xs">
+                Basic MP3 (×)
+              </Label>
+              <Input
+                id="bml-mult-basic"
+                type="number"
+                min={0.5}
+                max={5}
+                step="0.1"
+                value={multBasic}
+                onChange={(e) => {
+                  setMultBasic(e.target.value);
+                  setSettingsDirty(true);
+                }}
+              />
+            </div>
+            <div>
+              <Label htmlFor="bml-mult-premium" className="text-xs">
+                Premium WAV (×)
+              </Label>
+              <Input
+                id="bml-mult-premium"
+                type="number"
+                min={1}
+                max={20}
+                step="0.1"
+                value={multPremium}
+                onChange={(e) => {
+                  setMultPremium(e.target.value);
+                  setSettingsDirty(true);
+                }}
+              />
+            </div>
+            <div>
+              <Label htmlFor="bml-mult-unlimited" className="text-xs">
+                Unlimited Stems (×)
+              </Label>
+              <Input
+                id="bml-mult-unlimited"
+                type="number"
+                min={1.5}
+                max={50}
+                step="0.5"
+                value={multUnlimited}
+                onChange={(e) => {
+                  setMultUnlimited(e.target.value);
+                  setSettingsDirty(true);
+                }}
+              />
+            </div>
+            <div>
+              <Label htmlFor="bml-mult-exclusive" className="text-xs">
+                Exclusive (×)
+              </Label>
+              <Input
+                id="bml-mult-exclusive"
+                type="number"
+                min={2}
+                max={100}
+                step="0.5"
+                value={multExclusive}
+                onChange={(e) => {
+                  setMultExclusive(e.target.value);
+                  setSettingsDirty(true);
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span>
+              Tier preview at ${Number(fallbackBasePrice || 29.99).toFixed(2)} base:{" "}
+              Basic ${(Math.max(9.99, Number(fallbackBasePrice || 29.99) * Number(multBasic || 1))).toFixed(2)} ·{" "}
+              WAV ${(Math.max(9.99, Number(fallbackBasePrice || 29.99) * Number(multPremium || 2.5))).toFixed(2)} ·{" "}
+              Stems ${(Math.max(9.99, Number(fallbackBasePrice || 29.99) * Number(multUnlimited || 5))).toFixed(2)} ·{" "}
+              Exclusive ${(Math.max(9.99, Number(fallbackBasePrice || 29.99) * Number(multExclusive || 15))).toFixed(2)}
+            </span>
+            <Button
+              size="sm"
+              onClick={() =>
+                saveSettingsMut.mutate({
+                  reviewBeforePost,
+                  fallbackBasePrice: Number(fallbackBasePrice) || 29.99,
+                  licenseMultipliers: {
+                    basic: Number(multBasic) || 1,
+                    premium: Number(multPremium) || 2.5,
+                    unlimited: Number(multUnlimited) || 5,
+                    exclusive: Number(multExclusive) || 15,
+                  },
+                })
+              }
+              disabled={saveSettingsMut.isPending}
+              data-testid="btn-bml-save-settings"
+            >
+              {saveSettingsMut.isPending ? "Saving…" : "Save pricing tiers"}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {selectedCycleId && (() => {
+        const selected = status.recentCycles.find((c) => c.id === selectedCycleId);
+        if (!selected) return null;
+        const p = selected.preview;
+        const isPendingReview = p?.reviewStatus === "pending_review";
+        const canApprovePost =
+          Boolean(selected.campaignId) &&
+          p?.reviewStatus !== "posted" &&
+          p?.campaignStatus !== "active";
+        return (
+          <Card data-testid="card-bml-cycle-preview">
+            <CardHeader>
+              <CardTitle className="flex items-center justify-between text-base">
+                <span>
+                  Cycle preview: {selected.beatTitle || selected.id.slice(0, 8)}
+                </span>
+                <div className="flex items-center gap-2">
+                  {canApprovePost && (
+                    <Button
+                      size="sm"
+                      onClick={() => approvePostMut.mutate(selected.id)}
+                      disabled={approvePostMut.isPending}
+                      data-testid="btn-bml-approve-post"
+                    >
+                      {approvePostMut.isPending
+                        ? "Posting…"
+                        : isPendingReview
+                          ? "Approve & Post"
+                          : "Post to Social"}
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setSelectedCycleId(null)}
+                  >
+                    Close
+                  </Button>
+                </div>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <div className="text-xs font-medium text-muted-foreground">Cover artwork</div>
+                {p?.artworkUrl ? (
+                  <img
+                    src={p.artworkUrl}
+                    alt={selected.beatTitle || "Beat cover artwork"}
+                    className="w-full max-w-[240px] aspect-square rounded-md border object-cover"
+                  />
+                ) : (
+                  <div className="w-full max-w-[240px] aspect-square rounded-md border flex items-center justify-center text-xs text-muted-foreground">
+                    No artwork recorded
+                  </div>
+                )}
+                {p?.previewUrl && (
+                  <div className="pt-1">
+                    <div className="text-xs font-medium text-muted-foreground mb-1">
+                      30s marketplace beat preview
+                    </div>
+                    <audio controls src={p.previewUrl} className="w-full max-w-[240px]" />
+                  </div>
+                )}
+              </div>
+              <div className="space-y-2">
+                <div className="text-xs font-medium text-muted-foreground">
+                  30s social ad video
+                </div>
+                {p?.videoUrl ? (
+                  <video
+                    controls
+                    src={p.videoUrl}
+                    poster={p.artworkUrl || undefined}
+                    className="w-full max-w-[280px] aspect-square rounded-md border bg-black"
+                  />
+                ) : (
+                  <div className="w-full max-w-[280px] aspect-square rounded-md border flex items-center justify-center text-xs text-muted-foreground">
+                    No ad video rendered
+                  </div>
+                )}
+              </div>
+              <div className="space-y-3">
+                <div>
+                  <div className="text-xs font-medium text-muted-foreground mb-1">
+                    Generated ad caption
+                  </div>
+                  <p className="text-xs whitespace-pre-wrap rounded-md border p-2.5 bg-muted/30 max-h-48 overflow-y-auto">
+                    {p?.caption || "No caption recorded"}
+                  </p>
+                </div>
+                {p?.landingUrl && (
+                  <div>
+                    <div className="text-xs font-medium text-muted-foreground mb-1">
+                      Buyer checkout link
+                    </div>
+                    <a
+                      href={p.landingUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs text-primary underline break-all"
+                    >
+                      {p.landingUrl}
+                    </a>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        );
+      })()}
+
+      <Card>
+        <CardHeader>
           <CardTitle>Recent cycles</CardTitle>
         </CardHeader>
         <CardContent>
@@ -2403,6 +2775,7 @@ function BeatMoneyLoopTab() {
                   <TableHead>Revenue</TableHead>
                   <TableHead>Duration</TableHead>
                   <TableHead>Cycle / promotion issue</TableHead>
+                  <TableHead>Preview / Review</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -2433,21 +2806,23 @@ function BeatMoneyLoopTab() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-xs">
-                      {c.errorMessage?.startsWith(
-                        "Social promotion not posted:",
-                      )
-                        ? "Not posted"
-                        : c.status === "completed"
-                          ? "Posted (historical)"
-                          : c.status === "listed"
-                            ? "Not posted (historical)"
-                          : c.status === "advertising"
-                            ? "In progress"
-                            : c.campaignId
-                              ? "Posted"
-                              : c.status === "failed"
-                                ? "Not confirmed"
-                                : "Pending"}
+                      {c.preview?.reviewStatus === "pending_review"
+                        ? "Pending review"
+                        : c.errorMessage?.startsWith(
+                              "Social promotion not posted:",
+                            )
+                          ? "Not posted"
+                          : c.status === "completed"
+                            ? "Posted (historical)"
+                            : c.status === "listed"
+                              ? "Not posted (historical)"
+                              : c.status === "advertising"
+                                ? "In progress"
+                                : c.campaignId
+                                  ? "Posted"
+                                  : c.status === "failed"
+                                    ? "Not confirmed"
+                                    : "Pending"}
                     </TableCell>
                     <TableCell className="text-xs">{c.triggeredBy}</TableCell>
                     <TableCell className="text-xs max-w-xs truncate">
@@ -2467,6 +2842,33 @@ function BeatMoneyLoopTab() {
                     </TableCell>
                     <TableCell className="text-xs text-red-500 max-w-xs truncate">
                       {c.errorMessage || ""}
+                    </TableCell>
+                    <TableCell>
+                      {c.campaignId ? (
+                        <div className="flex items-center gap-1">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setSelectedCycleId(c.id)}
+                            data-testid={`btn-bml-preview-${c.id}`}
+                          >
+                            <Eye className="h-3.5 w-3.5 mr-1" />
+                            Preview
+                          </Button>
+                          {c.preview?.reviewStatus === "pending_review" && (
+                            <Button
+                              size="sm"
+                              onClick={() => approvePostMut.mutate(c.id)}
+                              disabled={approvePostMut.isPending}
+                              data-testid={`btn-bml-quick-approve-${c.id}`}
+                            >
+                              Approve
+                            </Button>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}

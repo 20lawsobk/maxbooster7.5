@@ -37,6 +37,7 @@ import type { PoolClient } from "@neondatabase/serverless";
 import {
   beats,
   listings,
+  listingLicenseTiers,
   orders,
   commerceSources,
   commerceAllocations,
@@ -44,6 +45,7 @@ import {
   beatMoneyLoopCycles,
   adCampaigns,
   adCreatives,
+  systemSettings,
   users,
   royaltySplits,
   type BeatMoneyLoopState,
@@ -76,7 +78,11 @@ import {
 } from "@shared/maxcoreAudioBudget";
 import { getMaxcoreAudioSampleFrames } from "./maxcoreAudioCapabilities.js";
 import { recordGeneration } from "./adaptiveGenerationEngine.js";
-import { advertisingDispatchService } from "./advertisingDispatchService.js";
+import {
+  advertisingDispatchService,
+  isSocialTokenOrConnectionError,
+  notifySocialConnectionIssue,
+} from "./advertisingDispatchService.js";
 import path from "path";
 import fsPromises from "fs/promises";
 import os from "os";
@@ -95,7 +101,111 @@ const DEFAULT_CADENCE_MS = 4 * 60 * 60 * 1000; // 4 h
 const FAILURE_BACKOFF_CADENCE_MS = 12 * 60 * 60 * 1000; // 12 h after 2+ consecutive failures
 const FALLBACK_PRICE = 29.99;
 const PRICE_UNDERCUT_FACTOR = 0.95;
- // ~ 8 bars at 120 BPM — short preview-grade beat
+const SETTINGS_KEY = "beat_money_loop.settings";
+
+export interface BeatMoneyLoopLicenseMultipliers {
+  basic: number;
+  premium: number;
+  unlimited: number;
+  exclusive: number;
+}
+
+export interface BeatMoneyLoopSettings {
+  reviewBeforePost: boolean;
+  fallbackBasePrice: number;
+  licenseMultipliers: BeatMoneyLoopLicenseMultipliers;
+}
+
+export const DEFAULT_BML_SETTINGS: BeatMoneyLoopSettings = {
+  reviewBeforePost: false,
+  fallbackBasePrice: FALLBACK_PRICE,
+  licenseMultipliers: {
+    basic: 1.0,
+    premium: 2.5,
+    unlimited: 5.0,
+    exclusive: 15.0,
+  },
+};
+
+export interface BeatLicenseTierSpec {
+  licenseType: "basic" | "premium" | "unlimited" | "exclusive";
+  label: string;
+  price: number;
+  priceCents: number;
+  fileFormats: string[];
+}
+
+export function normalizeBeatMoneyLoopSettings(raw: unknown): BeatMoneyLoopSettings {
+  const obj = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const rawMult =
+    obj.licenseMultipliers && typeof obj.licenseMultipliers === "object"
+      ? (obj.licenseMultipliers as Record<string, unknown>)
+      : {};
+  const clamp = (val: unknown, fallback: number, min: number, max: number) => {
+    const n = Number(val);
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, +n.toFixed(2))) : fallback;
+  };
+  return {
+    reviewBeforePost:
+      typeof obj.reviewBeforePost === "boolean"
+        ? obj.reviewBeforePost
+        : DEFAULT_BML_SETTINGS.reviewBeforePost,
+    fallbackBasePrice: clamp(
+      obj.fallbackBasePrice,
+      DEFAULT_BML_SETTINGS.fallbackBasePrice,
+      9.99,
+      500,
+    ),
+    licenseMultipliers: {
+      basic: clamp(rawMult.basic, DEFAULT_BML_SETTINGS.licenseMultipliers.basic, 0.5, 5),
+      premium: clamp(rawMult.premium, DEFAULT_BML_SETTINGS.licenseMultipliers.premium, 1, 20),
+      unlimited: clamp(rawMult.unlimited, DEFAULT_BML_SETTINGS.licenseMultipliers.unlimited, 1.5, 50),
+      exclusive: clamp(rawMult.exclusive, DEFAULT_BML_SETTINGS.licenseMultipliers.exclusive, 2, 100),
+    },
+  };
+}
+
+export function buildBeatLicenseTiers(
+  basePrice: number,
+  multipliers: BeatMoneyLoopLicenseMultipliers = DEFAULT_BML_SETTINGS.licenseMultipliers,
+): BeatLicenseTierSpec[] {
+  const safeBase = Number.isFinite(basePrice) && basePrice >= 9.99 ? basePrice : FALLBACK_PRICE;
+  const priceFor = (mult: number) => Math.max(9.99, +(safeBase * mult).toFixed(2));
+  const basicPrice = priceFor(multipliers.basic);
+  const premiumPrice = Math.max(basicPrice, priceFor(multipliers.premium));
+  const unlimitedPrice = Math.max(premiumPrice, priceFor(multipliers.unlimited));
+  const exclusivePrice = Math.max(unlimitedPrice, priceFor(multipliers.exclusive));
+  return [
+    {
+      licenseType: "basic",
+      label: "Basic MP3 Lease",
+      price: basicPrice,
+      priceCents: Math.round(basicPrice * 100),
+      fileFormats: ["mp3"],
+    },
+    {
+      licenseType: "premium",
+      label: "Premium WAV + MP3",
+      price: premiumPrice,
+      priceCents: Math.round(premiumPrice * 100),
+      fileFormats: ["mp3", "wav"],
+    },
+    {
+      licenseType: "unlimited",
+      label: "Unlimited Trackout Stems",
+      price: unlimitedPrice,
+      priceCents: Math.round(unlimitedPrice * 100),
+      fileFormats: ["mp3", "wav", "stems"],
+    },
+    {
+      licenseType: "exclusive",
+      label: "Exclusive Rights",
+      price: exclusivePrice,
+      priceCents: Math.round(exclusivePrice * 100),
+      fileFormats: ["mp3", "wav", "stems"],
+    },
+  ];
+}
 
 const DEFAULT_GENRE_LABEL = "instrumental";
 const DEFAULT_MOOD_LABEL = "unspecified";
@@ -130,6 +240,20 @@ const PLATFORMS_FOR_CAMPAIGN = [
 
 // ── Public types ──────────────────────────────────────────────────────────────
 
+export interface BeatMoneyLoopCyclePreview {
+  artworkUrl: string | null;
+  previewUrl: string | null;
+  videoUrl: string | null;
+  caption: string | null;
+  landingUrl: string | null;
+  reviewStatus: "pending_review" | "approved" | "posted" | null;
+  campaignStatus: string | null;
+}
+
+export type BeatMoneyLoopCycleWithPreview = BeatMoneyLoopCycle & {
+  preview?: BeatMoneyLoopCyclePreview | null;
+};
+
 export interface BeatMoneyLoopStatus {
   enabled: boolean;
   nextRunAt: Date | null;
@@ -141,12 +265,14 @@ export interface BeatMoneyLoopStatus {
   totalRevenueCents: number;
   currentCadenceMs: number;
   msUntilNextRun: number | null;
-  recentCycles: BeatMoneyLoopCycle[];
+  settings: BeatMoneyLoopSettings;
+  recentCycles: BeatMoneyLoopCycleWithPreview[];
 }
 
 interface AdvertiseOutcome {
   campaignId: string | null;
   posted: boolean;
+  pendingReview?: boolean;
   reason: string;
 }
 
@@ -402,13 +528,250 @@ class BeatMoneyLoopService {
     return Boolean(updated);
   }
 
-  async getStatus(): Promise<BeatMoneyLoopStatus> {
-    const state = await this._ensureStateRow();
-    const recent = await db
+  async getSettings(): Promise<BeatMoneyLoopSettings> {
+    try {
+      const rows = await db
+        .select({ value: systemSettings.value })
+        .from(systemSettings)
+        .where(eq(systemSettings.key, SETTINGS_KEY))
+        .limit(1);
+      if (rows.length === 0) return { ...DEFAULT_BML_SETTINGS, licenseMultipliers: { ...DEFAULT_BML_SETTINGS.licenseMultipliers } };
+      return normalizeBeatMoneyLoopSettings(rows[0].value);
+    } catch {
+      return { ...DEFAULT_BML_SETTINGS, licenseMultipliers: { ...DEFAULT_BML_SETTINGS.licenseMultipliers } };
+    }
+  }
+
+  async updateSettings(
+    partial: Partial<{
+      reviewBeforePost: boolean;
+      fallbackBasePrice: number;
+      licenseMultipliers: Partial<BeatMoneyLoopLicenseMultipliers>;
+    }>,
+    updatedBy?: string,
+  ): Promise<BeatMoneyLoopSettings> {
+    const current = await this.getSettings();
+    const merged = normalizeBeatMoneyLoopSettings({
+      ...current,
+      ...partial,
+      licenseMultipliers: {
+        ...current.licenseMultipliers,
+        ...(partial.licenseMultipliers ?? {}),
+      },
+    });
+    await db
+      .insert(systemSettings)
+      .values({
+        key: SETTINGS_KEY,
+        value: merged as unknown as Record<string, unknown>,
+        description: "Beat Money Loop review-before-post and Day-1 pricing tier settings",
+        ...(updatedBy ? { updatedBy } : {}),
+        updatedAt: new Date(),
+      })
+      .onConflictDoUpdate({
+        target: systemSettings.key,
+        set: {
+          value: merged as unknown as Record<string, unknown>,
+          ...(updatedBy ? { updatedBy } : {}),
+          updatedAt: new Date(),
+        },
+      });
+    logger.info({ settings: merged }, "[BeatMoneyLoop] Updated settings");
+    return merged;
+  }
+
+  /**
+   * Approve a cycle whose social ad creative was held in pending_review mode
+   * and dispatch it to the owner's connected social profiles on demand.
+   */
+  async approveAndPostCycle(cycleId: string): Promise<{
+    ok: boolean;
+    cycleId: string;
+    campaignId: string;
+    posted: boolean;
+    platformsUsed: string[];
+    postsCreated: number;
+    message: string;
+  }> {
+    const adminId = await this._requireAdminId();
+    const [cycle] = await db
       .select()
       .from(beatMoneyLoopCycles)
-      .orderBy(desc(beatMoneyLoopCycles.startedAt))
-      .limit(20);
+      .where(eq(beatMoneyLoopCycles.id, cycleId))
+      .limit(1);
+    if (!cycle) {
+      throw new Error(`Cycle ${cycleId} not found`);
+    }
+    if (!cycle.campaignId) {
+      throw new Error(`Cycle ${cycleId} has no prepared ad campaign to post`);
+    }
+    const [campaign] = await db
+      .select()
+      .from(adCampaigns)
+      .where(and(eq(adCampaigns.id, cycle.campaignId), eq(adCampaigns.userId, adminId)))
+      .limit(1);
+    if (!campaign) {
+      throw new Error(`Ad campaign ${cycle.campaignId} not found for cycle ${cycleId}`);
+    }
+    if (campaign.status === "active" || campaign.status === "running") {
+      return {
+        ok: true,
+        cycleId,
+        campaignId: campaign.id,
+        posted: true,
+        platformsUsed: [],
+        postsCreated: 0,
+        message: "Campaign was already posted",
+      };
+    }
+
+    const existingMeta = (campaign.metadata as Record<string, unknown> | null) ?? {};
+    await db
+      .update(adCampaigns)
+      .set({
+        metadata: {
+          ...existingMeta,
+          reviewStatus: "approved",
+          approvedAt: new Date().toISOString(),
+        },
+      })
+      .where(eq(adCampaigns.id, campaign.id));
+
+    const result = await advertisingDispatchService.activateCampaign(campaign.id, adminId);
+    const postsCreated = result.results?.postsCreated ?? 0;
+    const platformsUsed = result.results?.platformsUsed ?? [];
+    if (result.success && postsCreated > 0) {
+      await db
+        .update(beatMoneyLoopCycles)
+        .set({ errorMessage: null })
+        .where(eq(beatMoneyLoopCycles.id, cycleId));
+      await db
+        .update(adCampaigns)
+        .set({
+          metadata: {
+            ...existingMeta,
+            reviewStatus: "posted",
+            approvedAt: new Date().toISOString(),
+          },
+        })
+        .where(eq(adCampaigns.id, campaign.id));
+      return {
+        ok: true,
+        cycleId,
+        campaignId: campaign.id,
+        posted: true,
+        platformsUsed,
+        postsCreated,
+        message: result.message || `Posted to ${platformsUsed.join(", ")}`,
+      };
+    }
+
+    const platformErrors = result.results?.errors ?? [];
+    const details = platformErrors.length
+      ? platformErrors.join("; ")
+      : result.error || result.message || "No social posts were created";
+    if (isSocialTokenOrConnectionError(details)) {
+      await notifySocialConnectionIssue({
+        userId: adminId,
+        platforms: result.requiredConnections ?? [...PLATFORMS_FOR_CAMPAIGN],
+        reason: details,
+        source: "beat_money_loop",
+        campaignId: campaign.id,
+      });
+    }
+    await db
+      .update(beatMoneyLoopCycles)
+      .set({ errorMessage: `Social promotion not posted: ${details}`.slice(0, 1000) })
+      .where(eq(beatMoneyLoopCycles.id, cycleId));
+    return {
+      ok: false,
+      cycleId,
+      campaignId: campaign.id,
+      posted: false,
+      platformsUsed,
+      postsCreated,
+      message: details,
+    };
+  }
+
+  async getStatus(): Promise<BeatMoneyLoopStatus> {
+    const [state, settings, recent] = await Promise.all([
+      this._ensureStateRow(),
+      this.getSettings(),
+      db
+        .select()
+        .from(beatMoneyLoopCycles)
+        .orderBy(desc(beatMoneyLoopCycles.startedAt))
+        .limit(20),
+    ]);
+
+    const campaignIds = Array.from(
+      new Set(recent.map((c) => c.campaignId).filter((id): id is string => Boolean(id))),
+    );
+    const previewByCampaign = new Map<string, BeatMoneyLoopCyclePreview>();
+    if (campaignIds.length > 0) {
+      try {
+        const [campRows, creativeRows] = await Promise.all([
+          db
+            .select({
+              id: adCampaigns.id,
+              status: adCampaigns.status,
+              metadata: adCampaigns.metadata,
+            })
+            .from(adCampaigns)
+            .where(inArray(adCampaigns.id, campaignIds)),
+          db
+            .select({
+              campaignId: adCreatives.campaignId,
+              description: adCreatives.description,
+              mediaUrl: adCreatives.mediaUrl,
+              thumbnailUrl: adCreatives.thumbnailUrl,
+              landingUrl: adCreatives.landingUrl,
+              variants: adCreatives.variants,
+            })
+            .from(adCreatives)
+            .where(inArray(adCreatives.campaignId, campaignIds)),
+        ]);
+        const campMap = new Map(campRows.map((row) => [row.id, row]));
+        const creativeMap = new Map(creativeRows.map((row) => [row.campaignId, row]));
+        for (const cid of campaignIds) {
+          const camp = campMap.get(cid);
+          const creative = creativeMap.get(cid);
+          const meta = (camp?.metadata as Record<string, unknown> | null) ?? {};
+          const variants = (creative?.variants as Record<string, unknown> | null) ?? {};
+          const rawReview = meta.reviewStatus;
+          const reviewStatus: BeatMoneyLoopCyclePreview["reviewStatus"] =
+            camp?.status === "active" || camp?.status === "running" || rawReview === "posted"
+              ? "posted"
+              : rawReview === "pending_review"
+                ? "pending_review"
+                : rawReview === "approved"
+                  ? "approved"
+                  : null;
+          previewByCampaign.set(cid, {
+            artworkUrl:
+              creative?.thumbnailUrl ??
+              (typeof meta.artworkUrl === "string" ? meta.artworkUrl : null),
+            previewUrl:
+              (typeof variants.previewUrl === "string" ? variants.previewUrl : null) ??
+              (typeof meta.previewUrl === "string" ? meta.previewUrl : null),
+            videoUrl: creative?.mediaUrl ?? null,
+            caption: creative?.description ?? null,
+            landingUrl: creative?.landingUrl ?? null,
+            reviewStatus,
+            campaignStatus: camp?.status ?? null,
+          });
+        }
+      } catch (err) {
+        logger.warn({ err }, "[BeatMoneyLoop] Failed to hydrate cycle previews (non-fatal)");
+      }
+    }
+
+    const recentCycles: BeatMoneyLoopCycleWithPreview[] = recent.map((c) => ({
+      ...c,
+      preview: c.campaignId ? previewByCampaign.get(c.campaignId) ?? null : null,
+    }));
+
     const msUntilNextRun = state.nextRunAt
       ? Math.max(0, state.nextRunAt.getTime() - Date.now())
       : null;
@@ -423,7 +786,8 @@ class BeatMoneyLoopService {
       totalRevenueCents: state.totalRevenueCents,
       currentCadenceMs: state.currentCadenceMs,
       msUntilNextRun,
-      recentCycles: recent,
+      settings,
+      recentCycles,
     };
   }
 
@@ -836,7 +1200,9 @@ class BeatMoneyLoopService {
           campaignId: ad.campaignId,
           errorMessage: ad.posted
             ? null
-            : `Social promotion not posted: ${ad.reason}`.slice(0, 1000),
+            : ad.pendingReview
+              ? "Pending admin review before social dispatch"
+              : `Social promotion not posted: ${ad.reason}`.slice(0, 1000),
           durationMs,
           completedAt: sql<Date | null>`CASE WHEN ${beatMoneyLoopCycles.status} = 'sold' THEN ${beatMoneyLoopCycles.completedAt} ELSE NULL END`,
         })
@@ -1662,6 +2028,8 @@ class BeatMoneyLoopService {
    *     with a $9.99 floor. Falls back to $29.99 if no comparable listings exist.
    */
   private async _competitivePrice(genre: string): Promise<number> {
+    const settings = await this.getSettings();
+    const fallbackPrice = settings.fallbackBasePrice;
     const loopListing = sql`NOT EXISTS (
       SELECT 1 FROM listings loop_listing
       WHERE loop_listing.metadata->>'beatId' = ${beats.id}
@@ -1673,12 +2041,12 @@ class BeatMoneyLoopService {
       .where(and(eq(beats.isPublished, true), eq(beats.genre, genre), loopListing))
       .orderBy(desc(beats.createdAt))
       .limit(50);
-    if (rows.length === 0) return FALLBACK_PRICE;
+    if (rows.length === 0) return fallbackPrice;
     const sorted = rows
       .map((r) => r.price)
       .filter((p) => p > 0)
       .sort((a, b) => a - b);
-    if (sorted.length === 0) return FALLBACK_PRICE;
+    if (sorted.length === 0) return fallbackPrice;
     const askingMedian = sorted[Math.floor(sorted.length / 2)];
 
     // Blend with actual settled clearing prices from completed marketplace orders.
@@ -1959,6 +2327,8 @@ class BeatMoneyLoopService {
     // leave an invisible beat or a chargeable listing with no booked owner.
     try {
       args.assertBeforePublish?.();
+      const settings = await this.getSettings();
+      const licenseTiers = buildBeatLicenseTiers(args.price, settings.licenseMultipliers);
       const created = await db.transaction(async (tx) => {
         const [created] = await tx
           .insert(beats)
@@ -2024,6 +2394,7 @@ class BeatMoneyLoopService {
                   ? Math.round(audioDurationSeconds)
                   : 0,
               licenseType: "basic",
+              licenseTiers,
               tags,
               // `beatId` is the payment flow's royalty lookup key; retain
               // sourceBeatId for existing marketplace queries/backfills.
@@ -2033,6 +2404,16 @@ class BeatMoneyLoopService {
             },
           })
           .returning({ id: listings.id });
+
+        await tx.insert(listingLicenseTiers).values(
+          licenseTiers.map((tier) => ({
+            listingId: listing.id,
+            licenseType: tier.licenseType,
+            label: tier.label,
+            priceCents: tier.priceCents,
+            fileFormats: tier.fileFormats,
+          })),
+        );
 
         if (args.cycleId) {
           await tx
@@ -2203,6 +2584,7 @@ class BeatMoneyLoopService {
     let campaignId: string | null = null;
     try {
       const adminId = await this._requireAdminId();
+      const settings = await this.getSettings();
       const hashtags = normalizeHashtags([], args.scan.genre, "instagram");
       const captionResult = await this._generateMaxCoreCaption(args, hashtags);
       const caption = captionResult.text;
@@ -2228,6 +2610,7 @@ class BeatMoneyLoopService {
             beatId: args.beatId,
             listingId: args.listingId,
             price: args.price,
+            reviewStatus: settings.reviewBeforePost ? "pending_review" : "approved",
             ...(args.previewUrl ? { previewUrl: args.previewUrl } : {}),
             ...(args.artworkUrl ? { artworkUrl: args.artworkUrl } : {}),
             fanOutPlatforms: [...PLATFORMS_FOR_CAMPAIGN],
@@ -2295,6 +2678,18 @@ class BeatMoneyLoopService {
         .update(adCampaigns)
         .set({ creativeIds: [creative.id] })
         .where(eq(adCampaigns.id, campaign.id));
+
+      if (settings.reviewBeforePost) {
+        logger.info(
+          `[BeatMoneyLoop] campaign ${campaign.id} held in pending_review (reviewBeforePost=true)`,
+        );
+        return {
+          campaignId: campaign.id,
+          posted: false,
+          pendingReview: true,
+          reason: "Pending admin review before social dispatch",
+        };
+      }
 
       // Provider and network failures are often transient. Retry the same
       // campaign while no post exists yet; a partial success is never retried.
