@@ -591,6 +591,9 @@ export default function SocialMedia() {
   const [generatedImageUrl, setGeneratedImageUrl] = useState<string | null>(
     null,
   );
+  const [generatedAudioUrl, setGeneratedAudioUrl] = useState<string | null>(
+    null,
+  );
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Calendar state
@@ -1038,10 +1041,25 @@ export default function SocialMedia() {
       }
       setUrlGeneratedContent(generatedContent);
       const first = generatedContent[0];
+      if (first.mediaUrl) {
+        if (outputModality === "audio") {
+          setGeneratedAudioUrl(first.mediaUrl);
+          setMediaPreviewUrl(first.mediaUrl);
+        } else if (outputModality === "image") {
+          setGeneratedImageUrl(first.mediaUrl);
+          setMediaPreviewUrl(first.mediaUrl);
+        } else if (outputModality === "video") {
+          setGeneratedVideoUrl(first.mediaUrl);
+          setGeneratedVideoPosterUrl(first.posterUrl);
+          setMediaPreviewUrl(first.mediaUrl);
+        }
+      }
       const fullContent = [first.hook, first.body, first.cta]
         .filter(Boolean)
         .join("\n\n");
-      setPostContent(fullContent || first.content || "");
+      if (fullContent || first.content) {
+        setPostContent(fullContent || first.content || "");
+      }
       const hasHashtags = generatedContent.some(
         (c) => c.hashtags && c.hashtags.length > 0,
       );
@@ -1904,7 +1922,8 @@ export default function SocialMedia() {
     const mediaUrl =
       regularContentFormat === "video" ? generatedVideoUrl
         : regularContentFormat === "image" ? generatedImageUrl
-          : uploadedMediaUrl;
+          : regularContentFormat === "audio" ? generatedAudioUrl
+            : uploadedMediaUrl;
     let deliveryMediaUrl: string | undefined;
     if (mediaUrl) {
       try {
@@ -1955,7 +1974,9 @@ export default function SocialMedia() {
       mediaType: deliveryMediaUrl
         ? regularContentFormat === "video" ? "video"
           : regularContentFormat === "image" ? "image"
-            : uploadedMedia?.type.startsWith("video/") ? "video" : "image"
+            : regularContentFormat === "audio" ? "audio"
+              : uploadedMedia?.type.startsWith("video/") ? "video"
+                : uploadedMedia?.type.startsWith("audio/") ? "audio" : "image"
         : undefined,
     });
   };
@@ -2779,7 +2800,7 @@ export default function SocialMedia() {
                           <input
                             ref={fileInputRef}
                             type="file"
-                            accept="image/*,video/*"
+                            accept="image/*,video/*,audio/*"
                             className="hidden"
                             onChange={(e) => {
                               const file = e.target.files?.[0];
@@ -2831,11 +2852,20 @@ export default function SocialMedia() {
                           </div>
                           {mediaPreviewUrl && (
                             <div className="mt-2 relative">
-                              {uploadedMedia?.type.startsWith("image/") ? (
+                              {uploadedMedia?.type.startsWith("image/") ||
+                              mediaPreviewUrl === generatedImageUrl ? (
                                 <img
                                   src={mediaPreviewUrl}
                                   alt="Preview"
                                   className="max-h-40 rounded-lg"
+                                />
+                              ) : uploadedMedia?.type.startsWith("audio/") ||
+                                mediaPreviewUrl === generatedAudioUrl ||
+                                regularContentFormat === "audio" ? (
+                                <audio
+                                  controls
+                                  src={mediaPreviewUrl}
+                                  className="w-full"
                                 />
                               ) : (
                                 <VideoPlayer
@@ -3666,10 +3696,29 @@ export default function SocialMedia() {
                                       </span>
                                     </div>
                                     <p className="text-xs text-muted-foreground mb-2">
-                                      The audio file didn't finish generating.
-                                      Select "Audio / Voice" format and click
-                                      Generate again to get your clip.
+                                      The audio clip did not finish rendering. Retry below to generate it with MaxCore.
                                     </p>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      disabled={isGeneratingContent}
+                                      onClick={() => {
+                                        setIsGeneratingContent(true);
+                                        generateContentMutation.mutate({
+                                          platforms: [item.platform || "instagram"],
+                                          tone: selectedTone,
+                                          format: "audio",
+                                          topic:
+                                            item.extractedTitle ||
+                                            item.content ||
+                                            postContent.trim() ||
+                                            "New music release promo",
+                                        });
+                                      }}
+                                    >
+                                      <RefreshCw className={cn("h-3 w-3 mr-1", isGeneratingContent && "animate-spin")} />
+                                      Retry Audio Generation
+                                    </Button>
                                   </div>
                                 ) : item.format === "video" && item.mediaUrl ? (
                                   <div className="mb-2">

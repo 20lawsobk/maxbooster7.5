@@ -36,12 +36,16 @@ class URLInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     url: str = Field(min_length=1, max_length=4096)
     user_id: str | None = None  # compatibility only; never trusted as identity
+    userId: str | None = None  # compatibility only; never trusted as identity
+    owner_id: str | None = None  # compatibility only; never trusted as identity
 
 
 class TextInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     text: str = Field(min_length=1, max_length=1_000_000)
     user_id: str | None = None  # compatibility only; never trusted as identity
+    userId: str | None = None  # compatibility only; never trusted as identity
+    owner_id: str | None = None  # compatibility only; never trusted as identity
 
 
 def _owner(x_maxcore_user_id: str | None = Header(None)) -> str:

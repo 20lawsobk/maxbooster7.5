@@ -466,11 +466,20 @@ async function proxyAnalysisJson(
   }
   const lifetime = proxyLifetime(req, res, 120_000);
   try {
+    // Native analysis Pydantic schemas enforce extra="forbid" and authenticate
+    // exclusively from the trusted X-MaxCore-User-Id header. Strip any untrusted
+    // owner keys from req.body instead of injecting userId/owner_id via modelOwnedBody.
+    const rawBody = req.body && typeof req.body === "object" && !Array.isArray(req.body)
+      ? { ...(req.body as Record<string, unknown>) }
+      : {};
+    for (const key of ["owner_id", "ownerId", "user_id", "userId", "trusted_owner", "trustedOwner", "_owner", "_auth", "auth_context"]) {
+      delete rawBody[key];
+    }
     const upstream = await undiciRequest(`${MODEL_API_BASE}/api/analysis/${endpoint}`, {
       method: "POST",
       dispatcher: _keepAlivePool,
       headers,
-      body: JSON.stringify(modelOwnedBody(req.body ?? {}, headers)),
+      body: JSON.stringify(rawBody),
       headersTimeout: 30_000,
       bodyTimeout: 120_000,
       signal: lifetime.signal,

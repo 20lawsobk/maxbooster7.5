@@ -5733,10 +5733,16 @@ router.post(
       if (description && description !== topic) contextParts.push(description);
       const enrichedTopic = contextParts.filter(Boolean).join(" — ");
 
-      const requestedPlatform =
+      const rawPlatform =
         typeof platform === "string" && platform.trim()
-          ? platform.trim()
+          ? platform.trim().toLowerCase()
           : "instagram";
+      const requestedPlatform =
+        rawPlatform === "googlebusiness"
+          ? "google_business"
+          : rawPlatform === "x"
+            ? "twitter"
+            : rawPlatform;
       if (
         !CONTENT_ALL_PLATFORMS.includes(
           requestedPlatform as ContentSupportedPlatform,
