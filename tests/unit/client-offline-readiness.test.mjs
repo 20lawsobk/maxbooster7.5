@@ -22,6 +22,43 @@ test("worker never intercepts private GETs; legacy replay and uncoordinated upgr
   events.sync({ tag: "offline-sync", waitUntil() { throw Error("legacy queue replay"); } });
 });
 
+test("worker navigate handler calls fetch(request) without a second RequestInit argument", async () => {
+  const events = {};
+  const fetchCalls = [];
+  const context = {
+    self: {
+      location: { hostname: "app.example.com", origin: "https://app.example.com" },
+      addEventListener: (name, fn) => { events[name] = fn; },
+    },
+    URL,
+    Response,
+    AbortSignal,
+    caches: { match: async () => undefined },
+    fetch: async (...args) => {
+      fetchCalls.push(args);
+      // Browsers throw TypeError if a non-empty init is passed with a navigate Request.
+      if (args[0]?.mode === "navigate" && args.length > 1 && args[1] !== undefined) {
+        throw new TypeError("Cannot construct a Request with a navigate Request and init");
+      }
+      return new Response("<html>ok</html>", { status: 200 });
+    },
+    setInterval() {},
+    console,
+  };
+  vm.runInNewContext(await fs.readFile("client/public/sw.js", "utf8"), context);
+
+  let responsePromise;
+  const navRequest = { url: "https://app.example.com/dashboard", method: "GET", mode: "navigate" };
+  events.fetch({
+    request: navRequest,
+    respondWith(p) { responsePromise = p; },
+  });
+  const res = await responsePromise;
+  assert.equal(res.status, 200);
+  assert.equal(fetchCalls.length, 1);
+  assert.equal(fetchCalls[0].length, 1, "navigate fetch must not pass a second init argument");
+});
+
 test("theme boot agrees with provider default and handles unavailable localStorage", async () => {
   const source = await fs.readFile("client/public/js/theme-init.js", "utf8");
   for (const [saved, darkSystem, expected] of [[null, false, "dark"], ["system", false, "light"], ["light", true, "light"], ["invalid", true, "dark"], ["throws", false, "dark"]]) {

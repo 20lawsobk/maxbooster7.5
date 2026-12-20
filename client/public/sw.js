@@ -36,7 +36,7 @@ const IS_DEV =
   self.location.hostname.endsWith(".replit.dev") ||
   self.location.hostname.endsWith(".picard.replit.dev");
 
-const CACHE_VER = "v15";
+const CACHE_VER = "v16";
 const STATIC_CACHE = "max-booster-static-" + CACHE_VER;
 const DYNAMIC_CACHE = "max-booster-dynamic-" + CACHE_VER;
 const API_CACHE = "max-booster-api-" + CACHE_VER;
@@ -144,13 +144,10 @@ self.addEventListener("fetch", (event) => {
       HASHED_PUBLIC_ASSET.test(url.pathname));
   if (!publicAsset) {
     if (request.mode === "navigate") {
+      // Never pass a second `init` object to fetch(request) when request.mode === "navigate":
+      // per the Fetch spec, passing `init` with a navigate Request throws TypeError in browsers.
       event.respondWith(
-        fetch(request, {
-          signal:
-            typeof AbortSignal !== "undefined" && AbortSignal.timeout
-              ? AbortSignal.timeout(12000)
-              : undefined,
-        }).catch(async () =>
+        fetch(request).catch(async () =>
           (await caches.match("/offline.html")) ||
           new Response("You are offline. Reconnect to open this page.", { status: 503, headers: { "Content-Type": "text/plain" } }),
         ),
