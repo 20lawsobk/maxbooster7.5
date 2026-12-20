@@ -49,6 +49,48 @@ export function createVideoJobPollHandler(repository: SocialMediaJobRepository) 
   };
 }
 
+export function createLatestVideoJobHandler(repository: SocialMediaJobRepository) {
+  return async (req: Request, res: Response) => {
+    try {
+      if (!req.user?.id) return res.status(401).json({ success: false, message: "Authentication required" });
+      const job = await repository.getLatest("video", req.user.id);
+      if (!job) return res.json({ job: null });
+      if (job.status === "processing") {
+        return res.json({ job: { id: job.id, status: "processing", progress: 50 } });
+      }
+      if (job.status === "done" && job.result) {
+        const result = job.result;
+        const url = mediaJobAssetUrl(result);
+        if (!url) {
+          return res.json({
+            job: {
+              id: job.id,
+              status: "error",
+              error: "Video was generated but no file URL was returned. Please try again.",
+            },
+          });
+        }
+        return res.json({
+          job: {
+            ...result,
+            id: job.id,
+            status: "completed",
+            url,
+            video_url: url,
+            thumbnail_url: result.thumbnail_url ?? result.thumbnailUrl ?? null,
+            metadata: result.metadata ?? {},
+          },
+        });
+      }
+      return res.json({
+        job: { id: job.id, status: "error", error: job.error || "Video generation failed" },
+      });
+    } catch {
+      return res.status(503).json({ success: false, message: "Job status is temporarily unavailable" });
+    }
+  };
+}
+
 export function createMusicVideoJobPollHandler(repository: SocialMediaJobRepository) {
   return async (req: Request, res: Response) => {
     try {

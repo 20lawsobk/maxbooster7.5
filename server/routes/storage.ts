@@ -1086,6 +1086,7 @@ router.get(
       const totalLength = buffer.length;
       const range = req.headers.range;
       res.setHeader("Content-Type", contentType);
+      res.setHeader("Cache-Control", "private, no-store");
       res.setHeader("X-Storage-Tier", metadata?.tier || "unknown");
       res.setHeader("Accept-Ranges", "bytes");
 
@@ -1119,6 +1120,9 @@ router.get(
       res.send(buffer);
     } catch (error) {
       logger.warn({ err: error }, "[HybridStorage] Download failed:");
+      if (error instanceof Error && error.message.startsWith("Access denied:")) {
+        return res.status(403).json({ error: "Access denied" });
+      }
       res.status(404).json({ error: "File not found" });
     }
   },

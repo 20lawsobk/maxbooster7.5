@@ -28,6 +28,7 @@ import {
 } from "../services/socialMediaJobRepository.js";
 import {
   createVideoJobPollHandler,
+  createLatestVideoJobHandler,
   createMusicVideoJobPollHandler,
   rejectInvalidMusicVideoSceneRequest,
 } from "./socialMediaJobHandlers.js";
@@ -4523,6 +4524,12 @@ router.post(
         .json({ success: false, message: "Video generation failed" });
     }
   },
+);
+
+router.get(
+  "/video-jobs/latest",
+  requireAuthOnly,
+  createLatestVideoJobHandler(mediaJobs),
 );
 
 router.get(

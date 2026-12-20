@@ -91,6 +91,28 @@ export class SocialMediaJobRepository {
       ...(row.result ? { result: row.result as Record<string, unknown> } : {}),
       ...(row.error ? { error: String(row.error) } : {}) };
   }
+
+  async getLatest(
+    family: SocialMediaJobFamily,
+    ownerId: string,
+  ): Promise<(SocialMediaJob & { id: string }) | undefined> {
+    await this.database.query(`UPDATE social_media_jobs SET status='error',
+      error='The render worker stopped before completion. Please generate again.',
+      updated_at=clock_timestamp(),lease_expires_at=NULL
+      WHERE family=$1 AND owner_id=$2 AND status='processing'
+      AND lease_expires_at<=clock_timestamp()`, [family, ownerId]);
+    const { rows } = await this.database.query(`SELECT id,status,result,error FROM social_media_jobs
+      WHERE family=$1 AND owner_id=$2
+      ORDER BY created_at DESC, id DESC LIMIT 1`, [family, ownerId]);
+    const row = rows[0];
+    if (!row) return undefined;
+    return {
+      id: String(row.id),
+      status: row.status as SocialMediaJob["status"],
+      ...(row.result ? { result: row.result as Record<string, unknown> } : {}),
+      ...(row.error ? { error: String(row.error) } : {}),
+    };
+  }
 }
 
 /** A failed heartbeat cannot grant ownership. The row will expire, and finish

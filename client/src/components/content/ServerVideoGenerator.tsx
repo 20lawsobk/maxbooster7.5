@@ -378,6 +378,7 @@ export function ServerVideoGenerator({
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [posterUrl, setPosterUrl] = useState<string | null>(null);
   const [videoInfo, setVideoInfo] = useState<VideoInfo | null>(null);
+  const [generationError, setGenerationError] = useState<string | null>(null);
 
   const [renderProgress, setRenderProgress] = useState<number>(0);
   const blobUrlRef = useRef<string | null>(null); // tracks current blob URL so we can revoke on unmount
@@ -387,6 +388,8 @@ export function ServerVideoGenerator({
   const studioAudioInputRef = useRef<HTMLInputElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const userCancelledRef = useRef(false);
+  const inFlightSubmitRef = useRef(false);
+  const lastFailedPayloadRef = useRef<Record<string, unknown> | null>(null);
   const [generatingElapsed, setGeneratingElapsed] = useState(0);
   // Persists the active job ID so the visibilitychange handler can resume polling
   const activeJobIdRef = useRef<string | null>(null);
@@ -449,6 +452,67 @@ export function ServerVideoGenerator({
     // Mount-only: active job identity and cancellation are read from refs.
   }, []);
 
+  // Restore durable job state and completed output across page reloads from the
+  // authenticated owner's latest server-persisted video job.
+  useEffect(() => {
+    if (autoStart || endpoint !== "/api/social/generate-video") return;
+    const restoreController = new AbortController();
+    let active = true;
+    (async () => {
+      try {
+        const response = await fetch("/api/social/video-jobs/latest", {
+          credentials: "include",
+          signal: restoreController.signal,
+        });
+        if (!response.ok || !active) return;
+        const payload = (await response.json()) as {
+          job?: (VideoJobData & { id?: string }) | null;
+        };
+        const job = payload?.job;
+        if (!job || !active || inFlightSubmitRef.current) return;
+        const restoredUrl = job.url || job.video_url;
+        if ((job.status === "completed" || job.status === "done") && restoredUrl) {
+          applyVideoResult({ ...job, success: true, url: restoredUrl }, job.id, { notifyParent: false });
+          return;
+        }
+        if (job.status === "processing" && job.id) {
+          inFlightSubmitRef.current = true;
+          userCancelledRef.current = false;
+          abortControllerRef.current = restoreController;
+          setIsGenerating(true);
+          setGeneratingStage("Resuming render…");
+          try {
+            const completed = await pollJobUntilDone(job.id);
+            if (!active || restoreController.signal.aborted || userCancelledRef.current) return;
+            if (completed.success && completed.url) {
+              applyVideoResult(completed, job.id);
+            }
+          } catch (err) {
+            if (active && errName(err) !== "AbortError") {
+              setGenerationError(errMessage(err) || "Video generation failed");
+            }
+          } finally {
+            if (active) {
+              inFlightSubmitRef.current = false;
+              activeJobIdRef.current = null;
+              abortControllerRef.current = null;
+              setIsGenerating(false);
+              setGeneratingStage("");
+              setGeneratingElapsed(0);
+            }
+          }
+        }
+      } catch {
+        /* ignore reload probe errors — user can still generate normally */
+      }
+    })();
+    return () => {
+      active = false;
+      restoreController.abort();
+    };
+    // Mount-only: restores durable server job state after reload.
+  }, []);
+
   // Clean up image preview URL on unmount
   useEffect(() => {
     return () => {
@@ -468,10 +532,16 @@ export function ServerVideoGenerator({
     };
   }, []);
 
-  const applyVideoResult = (data: VideoJobData, jobId?: string) => {
+  const applyVideoResult = (
+    data: VideoJobData,
+    jobId?: string,
+    options: { notifyParent?: boolean } = {},
+  ) => {
     if (jobId && completedJobIdRef.current === jobId) return;
     if (jobId) completedJobIdRef.current = jobId;
     const finalUrl = data.url ?? data.video_url ?? "";
+    setGenerationError(null);
+    lastFailedPayloadRef.current = null;
     setVideoUrl(finalUrl || null);
     setPosterUrl(data.thumbnail_url ?? null);
     setVideoInfo({
@@ -491,7 +561,9 @@ export function ServerVideoGenerator({
       sentimentScore: data.sentiment_score ?? null,
       sentimentLabel: data.sentiment_label ?? null,
     });
-    if (finalUrl) onVideoGenerated(finalUrl, data.thumbnail_url ?? undefined);
+    if (finalUrl && options.notifyParent !== false) {
+      onVideoGenerated(finalUrl, data.thumbnail_url ?? undefined);
+    }
   };
 
   const pollJobUntilDone = async (jobId: string): Promise<VideoJobData> => {
@@ -521,8 +593,11 @@ export function ServerVideoGenerator({
   };
 
   const callGenerateVideo = async (payload: Record<string, unknown>) => {
+    if (inFlightSubmitRef.current) return;
+    inFlightSubmitRef.current = true;
     setIsGenerating(true);
     setGeneratingStage("Starting…");
+    setGenerationError(null);
     setVideoUrl(null);
     setVideoInfo(null);
 
@@ -628,6 +703,8 @@ export function ServerVideoGenerator({
             description: "Video generation was cancelled.",
           });
         } else {
+          lastFailedPayloadRef.current = payload;
+          setGenerationError("The server didn't respond in time. Please try again.");
           toast({
             title: "Generation Timed Out",
             description: "The server didn't respond in time. Please try again.",
@@ -636,6 +713,8 @@ export function ServerVideoGenerator({
         }
       } else {
         const isRestartError = message.includes("restarted");
+        lastFailedPayloadRef.current = payload;
+        setGenerationError(message || "Could not generate video");
         toast({
           title: isRestartError ? "Server Restarted" : "Generation Failed",
           description: message || "Could not generate video",
@@ -652,6 +731,7 @@ export function ServerVideoGenerator({
       abortControllerRef.current = null;
       userCancelledRef.current = false;
       activeJobIdRef.current = null;
+      inFlightSubmitRef.current = false;
       setIsGenerating(false);
       setGeneratingStage("");
       setGeneratingElapsed(0);
@@ -931,7 +1011,7 @@ export function ServerVideoGenerator({
   };
 
   const handleGenerateMusicVideo = async () => {
-    if (!studioAudioFile) return;
+    if (!studioAudioFile || inFlightSubmitRef.current) return;
     if (!studioHook.trim()) {
       toast({
         title: "Add a video hook",
@@ -940,7 +1020,10 @@ export function ServerVideoGenerator({
       });
       return;
     }
+    inFlightSubmitRef.current = true;
+    lastFailedPayloadRef.current = null;
     setIsGenerating(true);
+    setGenerationError(null);
     setGeneratingStage("Analyzing beats…");
     setRenderProgress(0);
     userCancelledRef.current = false;
@@ -1009,12 +1092,15 @@ export function ServerVideoGenerator({
         toast({ title: `Viral Score: ${r.viralScore}/100`, description: (r.viralRecommendation as string) || undefined });
       }
     } catch (err) {
-      toast({ title: "Music Video Failed", description: errMessage(err), variant: "destructive" });
+      const msg = errMessage(err) || "Music video generation failed";
+      setGenerationError(msg);
+      toast({ title: "Music Video Failed", description: msg, variant: "destructive" });
     } finally {
       clearTimeout(timeoutId);
       abortControllerRef.current = null;
       activeJobIdRef.current = null;
       userCancelledRef.current = false;
+      inFlightSubmitRef.current = false;
       setIsGenerating(false);
       setGeneratingStage("");
       setGeneratingElapsed(0);
@@ -1024,8 +1110,10 @@ export function ServerVideoGenerator({
   // ── Mode can be reset ─────────────────────────────────────────────────────────
 
   const resetVideo = () => {
+    lastFailedPayloadRef.current = null;
     setVideoUrl(null);
     setVideoInfo(null);
+    setGenerationError(null);
   };
 
   const inputModes: { id: InputMode; label: string; icon: React.ReactNode }[] =
@@ -1928,6 +2016,31 @@ export function ServerVideoGenerator({
                     </div>
                   );
                 })()}
+
+              {/* Failure alert & retry */}
+              {generationError && !isGenerating && !videoUrl && (
+                <div
+                  role="alert"
+                  data-testid="video-generation-error"
+                  className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 flex items-center justify-between gap-3 text-sm text-destructive"
+                >
+                  <span>{generationError}</span>
+                  {lastFailedPayloadRef.current && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      data-testid="button-retry-video-generation"
+                      onClick={() => {
+                        const retryPayload = lastFailedPayloadRef.current;
+                        if (retryPayload) return callGenerateVideo(retryPayload);
+                      }}
+                    >
+                      Retry
+                    </Button>
+                  )}
+                </div>
+              )}
 
               {/* Result */}
               {videoUrl && (

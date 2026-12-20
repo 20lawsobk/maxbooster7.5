@@ -281,7 +281,7 @@ async function cacheVideoLocally(
           filename,
           buffer,
           "video/mp4",
-          { folder: "videos", isPublic: true },
+          { folder: "videos", isPublic: false },
         );
         const pdimUrl = await hybridStorageService.getDownloadUrl(userId, upload.key);
         logger.info(
@@ -574,7 +574,7 @@ export async function generateAndStorePosterThumbnail(
       path.basename(localPosterPath),
       jpegBuffer,
       "image/jpeg",
-      { folder: "videos", isPublic: true },
+      { folder: "videos", isPublic: false },
     );
     return await hybridStorageService.getDownloadUrl(userId, upload.key);
   } catch (err) {
