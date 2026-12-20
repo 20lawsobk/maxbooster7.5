@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { StepProgress } from "@/components/ui/loading-states";
 import { LocalMediaRenderer } from "./LocalMediaRenderer";
 import {
   Image,
@@ -195,6 +196,7 @@ export function AIImageGenerator({
   const [selectedStyle, setSelectedStyle] = useState<ImageStyle>("modern");
   const [selectedTone, setSelectedTone] = useState<ImageTone>(tone);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [generationStep, setGenerationStep] = useState<number | null>(null);
   const [result, setResult] = useState<GeneratedImage | null>(null);
   const [copied, setCopied] = useState(false);
   const [creationMode, setCreationMode] = useState<"artwork" | "poster">("artwork");
@@ -214,6 +216,7 @@ export function AIImageGenerator({
     }
 
     setIsGenerating(true);
+    setGenerationStep(0);
     setResult(null);
     setGenerationError(null);
 
@@ -237,6 +240,7 @@ export function AIImageGenerator({
           throw new Error(`Image generation is not supported for ${platform}.`);
         }
         const resolvedPlatform = mmPlatform;
+        setGenerationStep(1);
         const response = await apiRequest("POST", apiEndpoint, {
           input: {
             modality: "text",
@@ -247,6 +251,7 @@ export function AIImageGenerator({
           constraints: { outputModality: "image", styleTags: [selectedStyle, selectedTone] },
         });
         const mmData = await response.json();
+        setGenerationStep(2);
         const imageAsset = (mmData.assets || []).find(
           (a: Record<string, unknown>) => a.modality === "image",
         );
@@ -260,6 +265,7 @@ export function AIImageGenerator({
         data = readGeneratedImageFile({ ...(imageAsset.metadata || {}), kind: imageAsset.kind ?? imageAsset.metadata?.kind,
           url: imageAsset.payload, platform });
       } else {
+        setGenerationStep(1);
         const response = await apiRequest("POST", apiEndpoint, {
           topic,
           platform,
@@ -269,6 +275,7 @@ export function AIImageGenerator({
           style: selectedStyle,
         });
         data = await response.json();
+        setGenerationStep(2);
         if (!data.success)
           throw new Error(
             data.message || data.error || "Image generation failed",
@@ -290,6 +297,7 @@ export function AIImageGenerator({
         description: "Your AI-generated image file is ready.",
       });
     } catch (error: unknown) {
+      setGenerationStep(null);
       const msg =
         error instanceof Error ? error.message : "Image generation failed";
       setGenerationError(msg);
@@ -300,6 +308,7 @@ export function AIImageGenerator({
       });
     } finally {
       setIsGenerating(false);
+      setGenerationStep(null);
     }
   };
 
@@ -425,6 +434,15 @@ export function AIImageGenerator({
             </Button>
           </div>
         </div>
+
+        {isGenerating && generationStep !== null && (
+          <StepProgress
+            currentStep={generationStep + 1}
+            totalSteps={3}
+            labels={["Preparing request", "Rendering image", "Finalizing image"]}
+            className="pt-2"
+          />
+        )}
 
         {generationError && <p role="alert" className="text-sm text-destructive">{generationError}</p>}
 

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { StepProgress } from "@/components/ui/loading-states";
 import { apiRequest } from "@/lib/queryClient";
 
 export type LocalMediaKind = "image" | "audio" | "video";
@@ -186,13 +187,14 @@ export function LocalMediaRenderer({ kind, initialHeadline = "", initialBpm = 12
   const [color1, setColor1] = useState("#1a1a2e");
   const [color2, setColor2] = useState("#16213e");
   const [busy, setBusy] = useState(false);
+  const [generationStep, setGenerationStep] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<LocalMediaResult | null>(null);
   const active = useRef<AbortController | null>(null);
   useEffect(() => { setHeadline(initialHeadline); }, [initialHeadline]);
   useEffect(() => { setBpm(initialBpm); }, [initialBpm]);
   useEffect(() => {
-    setResult(null); setError(null); setBusy(false);
+    setResult(null); setError(null); setBusy(false); setGenerationStep(null);
     return () => { active.current?.abort(); active.current = null; };
   }, [kind]);
 
@@ -201,14 +203,17 @@ export function LocalMediaRenderer({ kind, initialHeadline = "", initialBpm = 12
     const controller = new AbortController(); active.current = controller;
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 120_000);
-    setBusy(true); setError(null); setResult(null);
+    setBusy(true); setGenerationStep(0); setError(null); setResult(null);
     try {
       const request = buildLocalMediaRequest(kind, { headline, platform, aspect, colorScheme,
         durationSec, bpm, key, instrument, arrangement, background, color1, color2, storyboard, useAwarenessTempo, normalizeLoudness });
+      setGenerationStep(1);
       const response = await apiRequest("POST", request.endpoint, request.body, {
         signal: controller.signal, maxRetries: 0,
       });
-      const media = readLocalMediaResult(kind, await response.json());
+      const responseData = await response.json();
+      setGenerationStep(2);
+      const media = readLocalMediaResult(kind, responseData);
       if (active.current !== controller) return;
       setResult(media); onGenerated?.(media);
     } catch (failure) {
@@ -217,7 +222,11 @@ export function LocalMediaRenderer({ kind, initialHeadline = "", initialBpm = 12
         ? failure.userMessage : failure instanceof Error ? failure.message : "Unable to create media. Please retry.");
     } finally {
       clearTimeout(timer);
-      if (active.current === controller) { active.current = null; setBusy(false); }
+      if (active.current === controller) {
+        active.current = null;
+        setBusy(false);
+        setGenerationStep(null);
+      }
     }
   }
 
@@ -283,6 +292,16 @@ export function LocalMediaRenderer({ kind, initialHeadline = "", initialBpm = 12
     <Button type="button" onClick={() => void generate()} disabled={busy} aria-busy={busy}>
       {busy ? "Creating…" : error ? "Retry" : title.action}
     </Button>
+    {busy && generationStep !== null && <StepProgress
+      currentStep={generationStep + 1}
+      totalSteps={3}
+      labels={[
+        "Preparing request",
+        kind === "image" ? "Rendering poster" : kind === "audio" ? "Synthesizing audio" : "Rendering scenes",
+        "Finalizing asset",
+      ]}
+      className="max-w-xl"
+    />}
     {result && <div className="space-y-2" aria-label="Created media">
       {result.audioFinishing && <p className="text-sm text-muted-foreground">
         Measured audio: {result.audioFinishing.integratedLufs.toFixed(1)} LUFS

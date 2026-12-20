@@ -162,6 +162,115 @@ interface GeneratedContent {
   accent_color?: string;
 }
 
+interface ContentGenerationProgressState {
+  format: string;
+  steps: string[];
+  currentStep: number;
+  platforms: string[];
+  status: "running" | "error";
+  error?: string;
+}
+
+function ContentGenerationProgress({
+  state,
+  testId,
+}: {
+  state: ContentGenerationProgressState | null;
+  testId: string;
+}) {
+  if (!state) return null;
+
+  const formatLabel =
+    state.format === "text"
+      ? "platform copy"
+      : state.format === "audio"
+        ? "audio"
+        : state.format === "video"
+          ? "video"
+          : "image";
+  const progress =
+    (state.currentStep / Math.max(state.steps.length, 1)) * 100;
+
+  return (
+    <div
+      className={`rounded-lg border p-3 space-y-3 ${
+        state.status === "error"
+          ? "border-destructive/40 bg-destructive/5"
+          : "border-primary/20 bg-muted/30"
+      }`}
+      role={state.status === "error" ? "alert" : "status"}
+      aria-live={state.status === "error" ? "assertive" : "polite"}
+      data-testid={testId}
+    >
+      <div className="flex items-center gap-2">
+        {state.status === "error" ? (
+          <AlertTriangle className="h-4 w-4 text-destructive shrink-0" aria-hidden="true" />
+        ) : (
+          <Loader2 className="h-4 w-4 animate-spin text-primary shrink-0" aria-hidden="true" />
+        )}
+        <div className="min-w-0">
+          <p className="text-sm font-medium">
+            {state.status === "error"
+              ? `${formatLabel} generation needs attention`
+              : `Creating ${formatLabel}`}
+          </p>
+          {state.platforms.length > 0 && (
+            <p className="text-xs text-muted-foreground truncate">
+              For {state.platforms.join(", ")}
+            </p>
+          )}
+        </div>
+      </div>
+      {state.status === "running" ? (
+        <>
+          <div
+            role="progressbar"
+            aria-valuenow={state.currentStep}
+            aria-valuemin={0}
+            aria-valuemax={state.steps.length}
+            aria-valuetext={`${state.steps[state.currentStep]} (${state.currentStep + 1} of ${state.steps.length})`}
+          >
+            <Progress value={progress} className="h-1.5" />
+          </div>
+          <ol className="grid gap-1 sm:grid-cols-2">
+            {state.steps.map((step, index) => (
+              <li
+                key={step}
+                className={`flex items-center gap-2 text-xs ${
+                  index === state.currentStep
+                    ? "font-medium text-foreground"
+                    : index < state.currentStep
+                      ? "text-muted-foreground"
+                      : "text-muted-foreground/70"
+                }`}
+                aria-current={index === state.currentStep ? "step" : undefined}
+              >
+                {index < state.currentStep ? (
+                  <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
+                ) : (
+                  <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full border text-[9px] shrink-0" aria-hidden="true">
+                    {index + 1}
+                  </span>
+                )}
+                <span>{step}</span>
+              </li>
+            ))}
+          </ol>
+        </>
+      ) : (
+        <div className="space-y-2">
+          <p className="text-sm text-destructive">
+            {state.error || "Generation failed. Check your request and try again."}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Your composer is ready. Correct the request if needed, then retry generation.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 interface AssetMetadata {
   caption?: string;
   hook?: string;
@@ -513,6 +622,10 @@ export default function SocialMedia() {
   const [postContent, setPostContent] = useState("");
   const [scheduledTime, setScheduledTime] = useState("");
   const [isGeneratingContent, setIsGeneratingContent] = useState(false);
+  const [manualGenerationProgress, setManualGenerationProgress] =
+    useState<ContentGenerationProgressState | null>(null);
+  const [urlGenerationProgress, setUrlGenerationProgress] =
+    useState<ContentGenerationProgressState | null>(null);
   const [pendingDeleteCalendarPostId, setPendingDeleteCalendarPostId] =
     useState<string | null>(null);
   const [selectedTone, setSelectedTone] = useState("professional");
@@ -994,6 +1107,9 @@ export default function SocialMedia() {
       const topic =
         data.topic?.trim() || `Generate ${data.tone} social media content`;
       if (outputModality === "text") {
+        setManualGenerationProgress((progress) =>
+          progress ? { ...progress, currentStep: 1 } : progress,
+        );
         const socialPlatforms = mappedPlatforms.map((platform) =>
           platform === "google_business" ? "googlebusiness" : platform,
         );
@@ -1014,8 +1130,14 @@ export default function SocialMedia() {
             awareness: data.awareness,
           },
         );
+        setManualGenerationProgress((progress) =>
+          progress ? { ...progress, currentStep: 2 } : progress,
+        );
         return response.json();
       }
+      setManualGenerationProgress((progress) =>
+        progress ? { ...progress, currentStep: 1 } : progress,
+      );
       const response = await apiRequest("POST", "/api/multimodal/generate", {
         input: {
           modality: "text",
@@ -1036,6 +1158,9 @@ export default function SocialMedia() {
           callToActionStrength: ctaStrength || undefined,
         },
       });
+      setManualGenerationProgress((progress) =>
+        progress ? { ...progress, currentStep: 2 } : progress,
+      );
       return response.json();
     },
     onSuccess: (data) => {
@@ -1049,6 +1174,22 @@ export default function SocialMedia() {
         handleContentGenerationFailed(
           "The AI service returned no usable content. Please try again.",
         );
+        setManualGenerationProgress({
+          format: outputModality,
+          steps: [
+            "Preparing request",
+            outputModality === "text"
+              ? "Writing platform copy"
+              : `Rendering ${outputModality}`,
+            "Finalizing assets",
+          ],
+          currentStep: 2,
+          platforms: selectedPlatforms.map(
+            (id) => findSocialPlatform(id)?.name || id,
+          ),
+          status: "error",
+          error: "The AI service returned no usable content. Please try again.",
+        });
         setIsGeneratingContent(false);
         return;
       }
@@ -1096,12 +1237,30 @@ export default function SocialMedia() {
         );
       }
       setIsGeneratingContent(false);
+      setManualGenerationProgress(null);
     },
     onError: (error: Error) => {
+      const format = regularContentFormat || "text";
       handleContentGenerationFailed(
         error.message ||
           "Failed to generate content. The AI service may be temporarily unavailable.",
       );
+      setManualGenerationProgress({
+        format,
+        steps: [
+          "Preparing request",
+          format === "text" ? "Writing platform copy" : `Rendering ${format}`,
+          "Finalizing assets",
+        ],
+        currentStep: 1,
+        platforms: selectedPlatforms.map(
+          (id) => findSocialPlatform(id)?.name || id,
+        ),
+        status: "error",
+        error:
+          error.message ||
+          "Generation failed. The AI service may be temporarily unavailable.",
+      });
       setIsGeneratingContent(false);
     },
   });
@@ -1249,6 +1408,9 @@ export default function SocialMedia() {
           Array.isArray(socialResult.generatedContent) &&
           socialResult.generatedContent.length > 0
         ) {
+          setUrlGenerationProgress((progress) =>
+            progress ? { ...progress, currentStep: 1 } : progress,
+          );
           await apiRequest("POST", "/api/social/url-content-jobs", {
             url: socialResult.url || data.url,
             format: "text",
@@ -1259,6 +1421,9 @@ export default function SocialMedia() {
         return socialResult;
       }
 
+      setUrlGenerationProgress((progress) =>
+        progress ? { ...progress, currentStep: 1 } : progress,
+      );
       // The social endpoint generates source-grounded platform copy. Rendered
       // image/audio/video assets come from the existing MaxCore multimodal
       // workers; never label a caption as media unless a real asset URL exists.
@@ -1335,6 +1500,9 @@ export default function SocialMedia() {
         },
       });
       const mediaResult = await mediaResponse.json();
+      setUrlGenerationProgress((progress) =>
+        progress ? { ...progress, currentStep: 2 } : progress,
+      );
       const mediaItems = mapAssetsToGeneratedContent(
         Array.isArray(mediaResult.assets) ? mediaResult.assets : [],
         outputModality,
@@ -1404,13 +1572,16 @@ export default function SocialMedia() {
 
       if (generatedContent.length === 0) {
         setUrlGeneratedContent([]);
-        setUrlGenerationError(
-          "The AI service returned no usable content. Please try again.",
+        const message = "The AI service returned no usable content. Please try again.";
+        setUrlGenerationError(message);
+        setUrlGenerationProgress((progress) =>
+          progress
+            ? { ...progress, status: "error", error: message }
+            : progress,
         );
         toast({
           title: "Generation Failed",
-          description:
-            "The AI service returned no usable content. Please try again.",
+          description: message,
           variant: "destructive",
         });
         return;
@@ -1419,6 +1590,7 @@ export default function SocialMedia() {
       setUrlGenerationError(null);
       lastFailedUrlRequestRef.current = null;
       setUrlGeneratedContent(generatedContent);
+      setUrlGenerationProgress(null);
       const failedPlatforms = Array.isArray(data.failedPlatforms)
         ? data.failedPlatforms
         : [];
@@ -1435,10 +1607,13 @@ export default function SocialMedia() {
       });
     },
     onError: (error: Error) => {
-      setUrlGeneratedContent([]);
-      setUrlGenerationError(
+      const message =
         error.message ||
-          "Failed to generate content from URL. Please check the URL and try again.",
+        "Failed to generate content from URL. Please check the URL and try again.";
+      setUrlGeneratedContent([]);
+      setUrlGenerationError(message);
+      setUrlGenerationProgress((progress) =>
+        progress ? { ...progress, status: "error", error: message } : progress,
       );
       toast({
         title: "Generation Failed",
@@ -1898,6 +2073,20 @@ export default function SocialMedia() {
       return;
     }
     setIsGeneratingContent(true);
+    const format = regularContentFormat || "text";
+    setManualGenerationProgress({
+      format,
+      steps: [
+        "Preparing request",
+        format === "text" ? "Writing platform copy" : `Rendering ${format}`,
+        "Finalizing assets",
+      ],
+      currentStep: 0,
+      platforms: selectedPlatforms.map(
+        (id) => findSocialPlatform(id)?.name || id,
+      ),
+      status: "running",
+    });
     generateContentMutation.mutate({
       platforms: selectedPlatforms,
       tone: selectedTone,
@@ -2006,6 +2195,24 @@ export default function SocialMedia() {
     lastFailedUrlRequestRef.current = payload;
     setIsGeneratingFromUrl(true);
     setUrlGenerationError(null);
+    const format = payload.format || "text";
+    const steps =
+      format === "text"
+        ? ["Read URL and draft platform copy", "Save generated content"]
+        : [
+            "Read URL and draft platform copy",
+            `Render ${format}`,
+            "Save generated assets",
+          ];
+    setUrlGenerationProgress({
+      format,
+      steps,
+      currentStep: 0,
+      platforms: payload.platforms.map(
+        (id) => findSocialPlatform(id)?.name || id,
+      ),
+      status: "running",
+    });
     setUrlGeneratedContent([]);
     generateFromUrlMutation.mutate(payload);
   };
@@ -2648,7 +2855,9 @@ export default function SocialMedia() {
                       <Label>Content Format</Label>
                       <Select
                         value={regularContentFormat}
+                        disabled={isGeneratingContent}
                         onValueChange={(value) => {
+                          setManualGenerationProgress(null);
                           setRegularContentFormat(value);
                           if (value !== "video") {
                             setGeneratedVideoUrl(null);
@@ -2935,6 +3144,10 @@ export default function SocialMedia() {
                             Schedule
                           </Button>
                         </div>
+                        <ContentGenerationProgress
+                          state={manualGenerationProgress}
+                          testId="manual-generation-progress"
+                        />
                         {regularContentFormat === "text" && (
                           <Button
                             variant="secondary"
@@ -3350,7 +3563,11 @@ export default function SocialMedia() {
                         <Label>Content Format</Label>
                         <Select
                           value={contentFormat}
-                          onValueChange={setContentFormat}
+                          disabled={isGeneratingFromUrl}
+                          onValueChange={(value) => {
+                            setUrlGenerationProgress(null);
+                            setContentFormat(value);
+                          }}
                         >
                           <SelectTrigger data-testid="select-content-format">
                             <SelectValue />
@@ -3519,13 +3736,20 @@ export default function SocialMedia() {
                         )}
                       </Button>
 
+                      <ContentGenerationProgress
+                        state={urlGenerationProgress}
+                        testId="url-generation-progress"
+                      />
+
                       {urlGenerationError && !isGeneratingFromUrl && (
                         <div
                           role="alert"
                           data-testid="url-generation-error"
                           className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 flex items-center justify-between gap-3 text-sm text-destructive"
                         >
-                          <span>{urlGenerationError}</span>
+                          {!urlGenerationProgress && (
+                            <span>{urlGenerationError}</span>
+                          )}
                           {lastFailedUrlRequestRef.current && (
                             <Button
                               type="button"
