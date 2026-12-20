@@ -3,7 +3,7 @@ from copy import deepcopy
 import math
 import unicodedata
 
-MAX_AUDIO_SAMPLE_FRAMES = 44100 * 120
+MAX_AUDIO_SAMPLE_FRAMES = 44100 * 180
 MAX_VIDEO_PIXEL_FRAMES = 1920 * 1080 * 30 * 60
 MAX_SOURCE_IMAGE_PIXELS = 4096 * 4096
 

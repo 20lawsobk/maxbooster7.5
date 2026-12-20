@@ -9,17 +9,17 @@ import {
 } from "../../shared/maxcoreAudioBudget";
 
 describe("MaxCore audio sample budget", () => {
-  it("matches the 120 second budget at 44.1 kHz", () => {
-    expect(MAX_AUDIO_SAMPLE_FRAMES).toBe(5_292_000);
-    expect(maxAudioDurationSeconds()).toBe(120);
-    expect(audioSampleFrames(120)).toBe(MAX_AUDIO_SAMPLE_FRAMES);
+  it("matches the 180 second chart-topper budget at 44.1 kHz", () => {
+    expect(MAX_AUDIO_SAMPLE_FRAMES).toBe(7_938_000);
+    expect(maxAudioDurationSeconds()).toBe(180);
+    expect(audioSampleFrames(180)).toBe(MAX_AUDIO_SAMPLE_FRAMES);
   });
 
-  it("keeps the three-minute chart-topper target and clamps its render", () => {
+  it("supports the full three-minute chart-topper target and clamps above it", () => {
     expect(CHART_TOPPER_TARGET_DURATION_SECONDS).toBe(180);
-    expect(clampBeatDurationSeconds(CHART_TOPPER_TARGET_DURATION_SECONDS)).toBe(120);
-    expect(clampBeatDurationSeconds(300)).toBe(120);
-    expect(clampBeatDurationSeconds(Number.NaN)).toBe(120);
+    expect(clampBeatDurationSeconds(CHART_TOPPER_TARGET_DURATION_SECONDS)).toBe(180);
+    expect(clampBeatDurationSeconds(300)).toBe(180);
+    expect(clampBeatDurationSeconds(Number.NaN)).toBe(180);
   });
 
   it("keeps valid lengths and the minimum loop length", () => {
@@ -29,8 +29,8 @@ describe("MaxCore audio sample budget", () => {
   });
 
   it("reduces the maximum at higher sample rates", () => {
-    expect(maxAudioDurationSeconds(48_000)).toBe(110);
-    expect(audioSampleFrames(111, 48_000)).toBeGreaterThan(
+    expect(maxAudioDurationSeconds(48_000)).toBe(165);
+    expect(audioSampleFrames(166, 48_000)).toBeGreaterThan(
       MAX_AUDIO_SAMPLE_FRAMES,
     );
   });

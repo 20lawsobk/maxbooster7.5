@@ -1651,13 +1651,15 @@ class BeatMoneyLoopService {
   }
 
   /**
-   * Median price of the 50 most-recent published beats in the same genre × 0.95.
-   * Falls back to $29.99 if no comparable listings.
-   *
-   * The loop's own listings are excluded. Including them made every cycle
-   * undercut the previous cycle's price, so the catalog ratcheted toward the
-   * $9.99 floor with no market evidence behind the drop. The reference set is
-   * external inventory only.
+   * Economy-based competitive pricing for a genre:
+   *  1. Anchor on external marketplace supply (median asking price of the 50
+   *     most-recent non-loop published beats in the same genre).
+   *  2. Blend with actual settled clearing prices (60% sold median / 40% asking
+   *     median) whenever at least 3 completed marketplace orders exist for the
+   *     genre in the last 60 days so pricing reflects what buyers actually paid.
+   *  3. Adjust for genre demand-to-supply sell-through and Beat Money Loop's
+   *     own 60-day play/download conversion elasticity, bounded to [0.80, 1.20]
+   *     with a $9.99 floor. Falls back to $29.99 if no comparable listings exist.
    */
   private async _competitivePrice(genre: string): Promise<number> {
     const loopListing = sql`NOT EXISTS (
@@ -1677,37 +1679,72 @@ class BeatMoneyLoopService {
       .filter((p) => p > 0)
       .sort((a, b) => a - b);
     if (sorted.length === 0) return FALLBACK_PRICE;
-    const median = sorted[Math.floor(sorted.length / 2)];
+    const askingMedian = sorted[Math.floor(sorted.length / 2)];
 
-    // ── Self-optimization: adapt the price factor to real demand ──────────
-    // Genres with actual downloads can bear a higher price (up to +15% over
-    // median); genres with 3+ listings and zero downloads discount to move
-    // inventory. Falls back to the static undercut factor when history is
-    // thin or the lookup fails.
+    // Blend with actual settled clearing prices from completed marketplace orders.
+    let anchorPrice = askingMedian;
+    let soldMedian: number | null = null;
+    let completedSalesCount = 0;
+    try {
+      const sixtyDaysAgo = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000);
+      const settledRows = await db
+        .select({ amount: orders.amount })
+        .from(orders)
+        .innerJoin(listings, eq(orders.listingId, listings.id))
+        .where(
+          and(
+            eq(orders.status, "completed"),
+            eq(listings.category, genre),
+            gte(orders.createdAt, sixtyDaysAgo),
+            sql`COALESCE(${listings.metadata}->>'source', '') <> 'beat-money-loop'`,
+          ),
+        )
+        .orderBy(desc(orders.createdAt))
+        .limit(50);
+      const settledPrices = settledRows
+        .map((r) => Number(r.amount))
+        .filter((p) => Number.isFinite(p) && p > 0)
+        .sort((a, b) => a - b);
+      completedSalesCount = settledPrices.length;
+      if (completedSalesCount >= 3) {
+        soldMedian = settledPrices[Math.floor(settledPrices.length / 2)];
+        anchorPrice = 0.6 * soldMedian + 0.4 * askingMedian;
+      }
+    } catch {
+      /* keep askingMedian anchor if settled-order lookup is unavailable */
+    }
+
+    // ── Self-optimization: adapt the price factor to real economy signals ─
     let factor = PRICE_UNDERCUT_FACTOR;
+    const sellThrough = sorted.length > 0 ? completedSalesCount / sorted.length : 0;
+    if (completedSalesCount >= 3 && sellThrough >= 0.25) {
+      factor += 0.05;
+    } else if (completedSalesCount === 0 && sorted.length >= 10) {
+      factor -= 0.05;
+    }
+
     try {
       const perf = await this._genrePerformance();
       const stats = perf.get(this._genreKey(genre));
       if (stats) {
         if (stats.downloads > 0) {
-          factor = Math.min(
-            1.15,
-            PRICE_UNDERCUT_FACTOR + 0.05 * Math.min(4, stats.downloads),
-          );
-        } else if (stats.cycles >= 3) {
-          factor = 0.85;
-        }
-        if (factor !== PRICE_UNDERCUT_FACTOR) {
-          logger.info(
-            `[BeatMoneyLoop] price self-opt: genre=${genre} cycles=${stats.cycles} downloads=${stats.downloads} → factor ${factor.toFixed(2)} (base ${PRICE_UNDERCUT_FACTOR})`,
-          );
+          factor += 0.05 * Math.min(4, stats.downloads);
+        } else if (stats.cycles >= 3 || stats.plays >= 20) {
+          // Unsold inventory or high audition plays with zero conversions signals price resistance.
+          factor = Math.min(factor, 0.85);
         }
       }
     } catch {
-      /* keep static factor */
+      /* keep supply/demand factor */
     }
 
-    const competitive = Math.max(9.99, +(median * factor).toFixed(2));
+    factor = Math.min(1.2, Math.max(0.8, +factor.toFixed(2)));
+    const competitive = Math.max(9.99, +(anchorPrice * factor).toFixed(2));
+    if (factor !== PRICE_UNDERCUT_FACTOR || soldMedian !== null) {
+      logger.info(
+        `[BeatMoneyLoop] economy pricing: genre=${genre} askingMedian=$${askingMedian.toFixed(2)} soldMedian=${soldMedian !== null ? `$${soldMedian.toFixed(2)}` : "n/a"} sales60d=${completedSalesCount}/${sorted.length} factor=${factor.toFixed(2)} → $${competitive.toFixed(2)}`,
+      );
+    }
     return competitive;
   }
 

@@ -6,7 +6,7 @@
  * budget. Callers must clamp before they call /generate/audio; the renderer
  * returns HTTP 422 otherwise.
  */
-export const MAX_AUDIO_SAMPLE_FRAMES = 44_100 * 120;
+export const MAX_AUDIO_SAMPLE_FRAMES = 44_100 * 180;
 export const DEFAULT_BEAT_AUDIO_SAMPLE_RATE = 44_100;
 
 /**
