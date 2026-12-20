@@ -3247,10 +3247,22 @@ const audioWorker = {
       semantic?.genre ??
       (req.constraints as Record<string, unknown> | undefined)?.genre ??
       undefined;
-    const duration =
+    const rawDuration =
       audioRules?.maxDurationSec ??
       (step.params as Record<string, unknown> | undefined)?.maxDurationSec ??
       30;
+    const duration = Math.min(
+      180,
+      Math.max(
+        10,
+        typeof rawDuration === "number" && Number.isFinite(rawDuration) ? rawDuration : 30,
+      ),
+    );
+    const mood =
+      (normalized as Record<string, unknown>)?.mood ??
+      semantic?.mood ??
+      (req.constraints as Record<string, unknown> | undefined)?.mood ??
+      undefined;
 
     // 1. Try MaxCore remote audio generation first
     try {
@@ -3262,8 +3274,20 @@ const audioWorker = {
         // but without these top-level values MaxCore silently uses its generic
         // "music"/30s defaults.
         ...(genre ? { genre } : {}),
+        ...(typeof mood === "string" && mood.trim() ? { mood: mood.trim() } : {}),
         duration,
+        instrument: "ensemble",
+        format: "wav",
         platform,
+        dedicated_controls: {
+          duration_sec: duration,
+          instrument: "ensemble",
+          arrangement: "structured",
+          sample_rate: 44_100,
+          mastering: "streaming",
+          ...(typeof genre === "string" && genre.trim() ? { genre: genre.trim() } : {}),
+          ...(typeof mood === "string" && mood.trim() ? { mood: mood.trim() } : {}),
+        },
         prompt: req.input.modality === "text" ? req.input.payload
           : typeof semantic?.topic === "string" ? semantic.topic : undefined,
         ...(req.input.modality === "text" ? { instruction: req.input.payload } : {}),
