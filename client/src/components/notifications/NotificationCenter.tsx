@@ -155,7 +155,11 @@ export function NotificationCenter() {
 
         if (message.data?.title) {
           const notification = message.data as Notification;
-          setToastQueue((prev) => [...prev, notification]);
+          setToastQueue((prev) =>
+            notification.id && prev.some((n) => n.id === notification.id)
+              ? prev
+              : [...prev, notification],
+          );
 
           if (
             "Notification" in window &&
@@ -185,13 +189,22 @@ export function NotificationCenter() {
     isLoading,
   } = useQuery<Notification[]>({
     queryKey: ["/api/notifications"],
-    refetchInterval: isConnected ? false : 30000,
+    refetchInterval: isConnected ? 60000 : 30000,
+    enabled: !!user,
+  });
+
+  const { data: unreadCountData } = useQuery<{ count: number }>({
+    queryKey: ["/api/notifications/unread-count"],
+    refetchInterval: isConnected ? 60000 : 30000,
     enabled: !!user,
   });
 
   const unreadCount = useMemo(
-    () => notifications.filter((n) => !n.isRead).length,
-    [notifications],
+    () =>
+      typeof unreadCountData?.count === "number"
+        ? unreadCountData.count
+        : notifications.filter((n) => !n.isRead).length,
+    [unreadCountData?.count, notifications],
   );
 
   const urgentCount = useMemo(
@@ -255,26 +268,42 @@ export function NotificationCenter() {
       apiRequest("PUT", `/api/notifications/${id}/read`),
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: ["/api/notifications"] });
+      await queryClient.cancelQueries({ queryKey: ["/api/notifications/unread-count"] });
       const previous = queryClient.getQueryData<Notification[]>([
         "/api/notifications",
       ]);
+      const previousUnread = queryClient.getQueryData<{ count: number }>([
+        "/api/notifications/unread-count",
+      ]);
+      const wasUnread = previous?.some((n) => n.id === id && !n.isRead);
       queryClient.setQueryData<Notification[]>(
         ["/api/notifications"],
         (old = []) =>
           old.map((n) => (n.id === id ? { ...n, isRead: true } : n)),
       );
-      return { previous };
+      if (wasUnread && typeof previousUnread?.count === "number") {
+        queryClient.setQueryData<{ count: number }>(
+          ["/api/notifications/unread-count"],
+          { count: Math.max(0, previousUnread.count - 1) },
+        );
+      }
+      return { previous, previousUnread };
     },
     onError: (_, __, context) => {
       queryClient.setQueryData(["/api/notifications"], context?.previous);
+      if (context?.previousUnread) {
+        queryClient.setQueryData(["/api/notifications/unread-count"], context.previousUnread);
+      }
       toast({
         title: "Error",
         description: "Failed to mark as read",
         variant: "destructive",
       });
     },
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] }),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
+    },
   });
 
   const markAllAsReadMutation = useMutation({
@@ -282,11 +311,14 @@ export function NotificationCenter() {
       apiRequest("PUT", "/api/notifications/mark-all-read"),
     onMutate: async () => {
       await queryClient.cancelQueries({ queryKey: ["/api/notifications"] });
+      await queryClient.cancelQueries({ queryKey: ["/api/notifications/unread-count"] });
       const previous = queryClient.getQueryData<Notification[]>(["/api/notifications"]);
+      const previousUnread = queryClient.getQueryData<{ count: number }>(["/api/notifications/unread-count"]);
       queryClient.setQueryData<Notification[]>(["/api/notifications"], (old = []) =>
         old.map((n) => ({ ...n, isRead: true })),
       );
-      return { previous };
+      queryClient.setQueryData<{ count: number }>(["/api/notifications/unread-count"], { count: 0 });
+      return { previous, previousUnread };
     },
     onSuccess: () => {
       toast({ title: "All notifications marked as read" });
@@ -294,6 +326,9 @@ export function NotificationCenter() {
     onError: (_, __, context) => {
       if (context?.previous) {
         queryClient.setQueryData(["/api/notifications"], context.previous);
+      }
+      if (context?.previousUnread) {
+        queryClient.setQueryData(["/api/notifications/unread-count"], context.previousUnread);
       }
       toast({
         title: "Error",
@@ -312,26 +347,42 @@ export function NotificationCenter() {
       apiRequest("DELETE", `/api/notifications/${id}`),
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: ["/api/notifications"] });
+      await queryClient.cancelQueries({ queryKey: ["/api/notifications/unread-count"] });
       const previous = queryClient.getQueryData<Notification[]>([
         "/api/notifications",
       ]);
+      const previousUnread = queryClient.getQueryData<{ count: number }>([
+        "/api/notifications/unread-count",
+      ]);
+      const wasUnread = previous?.some((n) => n.id === id && !n.isRead);
       queryClient.setQueryData<Notification[]>(
         ["/api/notifications"],
         (old = []) => old.filter((n) => n.id !== id),
       );
-      return { previous };
+      if (wasUnread && typeof previousUnread?.count === "number") {
+        queryClient.setQueryData<{ count: number }>(
+          ["/api/notifications/unread-count"],
+          { count: Math.max(0, previousUnread.count - 1) },
+        );
+      }
+      return { previous, previousUnread };
     },
     onSuccess: () => toast({ title: "Notification deleted" }),
     onError: (_, __, context) => {
       queryClient.setQueryData(["/api/notifications"], context?.previous);
+      if (context?.previousUnread) {
+        queryClient.setQueryData(["/api/notifications/unread-count"], context.previousUnread);
+      }
       toast({
         title: "Error",
         description: "Failed to delete notification",
         variant: "destructive",
       });
     },
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] }),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
+    },
   });
 
   const clearAllMutation = useMutation({
@@ -339,9 +390,12 @@ export function NotificationCenter() {
       apiRequest("DELETE", "/api/notifications/clear-all"),
     onMutate: async () => {
       await queryClient.cancelQueries({ queryKey: ["/api/notifications"] });
+      await queryClient.cancelQueries({ queryKey: ["/api/notifications/unread-count"] });
       const previous = queryClient.getQueryData<Notification[]>(["/api/notifications"]);
+      const previousUnread = queryClient.getQueryData<{ count: number }>(["/api/notifications/unread-count"]);
       queryClient.setQueryData<Notification[]>(["/api/notifications"], []);
-      return { previous };
+      queryClient.setQueryData<{ count: number }>(["/api/notifications/unread-count"], { count: 0 });
+      return { previous, previousUnread };
     },
     onSuccess: () => {
       toast({ title: "All notifications cleared" });
@@ -349,6 +403,9 @@ export function NotificationCenter() {
     onError: (_, __, context) => {
       if (context?.previous) {
         queryClient.setQueryData(["/api/notifications"], context.previous);
+      }
+      if (context?.previousUnread) {
+        queryClient.setQueryData(["/api/notifications/unread-count"], context.previousUnread);
       }
       toast({
         title: "Error",
@@ -464,12 +521,12 @@ export function NotificationCenter() {
               onValueChange={(v) => setActiveTab(v as TabFilter)}
               className="flex-1 flex flex-col min-h-0"
             >
-              <div className="border-b px-2">
-                <TabsList className="h-10 w-full justify-start bg-transparent gap-1">
-                  <TabsTrigger value="all" className="text-xs px-2">
+              <div className="border-b px-2 overflow-x-auto">
+                <TabsList className="h-10 w-max min-w-full justify-start bg-transparent gap-1 flex-nowrap">
+                  <TabsTrigger value="all" className="text-xs px-2 shrink-0">
                     All
                   </TabsTrigger>
-                  <TabsTrigger value="unread" className="text-xs px-2">
+                  <TabsTrigger value="unread" className="text-xs px-2 shrink-0">
                     Unread
                     {unreadCount > 0 && (
                       <Badge
@@ -494,7 +551,9 @@ export function NotificationCenter() {
                         <TabsTrigger
                           key={cat}
                           value={cat}
-                          className={`text-xs px-2 ${cat === "platform_admin" ? "text-orange-600 dark:text-orange-400" : ""}`}
+                          title={categoryConfig[cat]?.label || cat}
+                          aria-label={categoryConfig[cat]?.label || cat}
+                          className={`text-xs px-2 shrink-0 ${cat === "platform_admin" ? "text-orange-600 dark:text-orange-400" : ""}`}
                         >
                           <Icon className="h-3 w-3 mr-1" />
                           {catCount > 0 && (

@@ -1,8 +1,10 @@
+import { randomUUID } from "crypto";
 import Redis from "ioredis";
 import { logger } from "../logger.js";
 import { isPdimConfigured, getPdimClient } from "../lib/pdimClient.js";
 import { env } from "../config/env.js";
 
+const INSTANCE_ID = randomUUID();
 const CHANNEL_USER = "ws:user:notify";
 const CHANNEL_BROADCAST = "ws:broadcast";
 
@@ -47,6 +49,7 @@ export async function initRedisPubSub(): Promise<void> {
         const [channel, message] = args as [string, string];
         try {
           const payload = JSON.parse(message);
+          if (payload?.origin === INSTANCE_ID) return;
           if (channel === CHANNEL_USER && onUserNotify) {
             onUserNotify(payload?.userId, payload?.notification);
           } else if (channel === CHANNEL_BROADCAST && onBroadcast) {
@@ -94,6 +97,7 @@ export async function initRedisPubSub(): Promise<void> {
       const [channel, message] = args as [string, string];
       try {
         const payload = JSON.parse(message);
+        if (payload?.origin === INSTANCE_ID) return;
         if (channel === CHANNEL_USER && onUserNotify) {
           onUserNotify(payload?.userId, payload?.notification);
         } else if (channel === CHANNEL_BROADCAST && onBroadcast) {
@@ -131,7 +135,7 @@ export async function publishUserNotification(
   try {
     await publisher?.publish(
       CHANNEL_USER,
-      JSON.stringify({ userId, notification }),
+      JSON.stringify({ userId, notification, origin: INSTANCE_ID }),
     );
   } catch (err) {
     _ready = false;
@@ -146,7 +150,7 @@ export async function publishBroadcast(notification: object): Promise<void> {
   try {
     await publisher?.publish(
       CHANNEL_BROADCAST,
-      JSON.stringify({ notification }),
+      JSON.stringify({ notification, origin: INSTANCE_ID }),
     );
   } catch (err) {
     _ready = false;

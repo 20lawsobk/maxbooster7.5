@@ -145,8 +145,10 @@ export default function Notifications() {
         variant: "destructive",
       });
     },
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] }),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
+    },
   });
 
   const markAllAsReadMutation = useMutation({
@@ -202,8 +204,10 @@ export default function Notifications() {
         variant: "destructive",
       });
     },
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] }),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
+    },
   });
 
   const clearAllMutation = useMutation({
@@ -319,7 +323,11 @@ export default function Notifications() {
                 </Badge>
               )}
             </TabsTrigger>
-            {(Object.keys(categoryConfig) as NotificationCategory[]).map(
+            {(Object.keys(categoryConfig) as NotificationCategory[])
+              .filter(
+                (cat) => cat !== "platform_admin" || user?.role === "admin",
+              )
+              .map(
               (cat) => {
                 const Icon = categoryIcons[cat];
                 const catCount = groupedByCategory[cat].filter(

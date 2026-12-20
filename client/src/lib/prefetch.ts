@@ -245,7 +245,9 @@ export async function bootstrapUserData(qc: QueryClient): Promise<void> {
       );
     }
     if (Array.isArray(data?.notifications)) {
-      qc?.setQueryData(["/api/notifications"], data?.notifications, fresh);
+      // /api/bootstrap returns only up to 20 unread raw rows without mapped
+      // category/priority fields; never overwrite ["/api/notifications"] or it
+      // truncates the bell badge to 20 and hides read notifications.
       qc?.setQueryData(["/api/notifications/unread"], data?.notifications, fresh);
     }
     if (Array.isArray(data?.releases)) {
