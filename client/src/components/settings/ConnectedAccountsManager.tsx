@@ -331,8 +331,6 @@ export function ConnectedAccountsManager() {
     "tiktok",
     "threads",
     "linkedin",
-    "spotify",
-    "soundcloud",
     "googlebusiness",
   ];
   const connectedProviders = new Set(accounts.map((a) => a.provider));

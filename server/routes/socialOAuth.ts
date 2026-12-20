@@ -242,20 +242,6 @@ const PLATFORMS = {
       (process.env.TWITTER_CLIENT_SECRET || process.env.TWITTER_API_SECRET)
     ),
   },
-  spotify: {
-    name: "Spotify",
-    authUrl: "https://accounts.spotify.com/authorize",
-    tokenUrl: "https://accounts.spotify.com/api/token",
-    scope:
-      "user-read-private user-read-email user-top-read user-read-recently-played user-library-read playlist-read-private user-read-playback-state user-read-currently-playing",
-    clientId: process.env.SPOTIFY_CLIENT_ID,
-    clientSecret: process.env.SPOTIFY_CLIENT_SECRET,
-    usePKCE: false,
-    responseType: "code",
-    enabled: !!(
-      process.env.SPOTIFY_CLIENT_ID && process.env.SPOTIFY_CLIENT_SECRET
-    ),
-  },
 };
 
 
@@ -305,7 +291,6 @@ const CALLBACK_PATHS: Record<string, string> = {
   googlebusiness: "/auth/google-business/callback",
   linkedin: "/auth/linkedin/callback",
   twitter: "/auth/twitter/callback",
-  spotify: "/auth/spotify/callback",
 };
 
 function getCallbackUrl(platform: string): string {
@@ -580,11 +565,6 @@ router.get("/callback/:platform", async (req: Request, res: Response) => {
             `/social-media?error=token_exchange_failed&platform=twitter&detail=${encodeURIComponent(e.message ?? "Twitter authentication failed")}`,
           );
         }
-      } else if (platform === "spotify") {
-        const basicAuth = Buffer.from(
-          `${config.clientId}:${config.clientSecret}`,
-        ).toString("base64");
-        headers["Authorization"] = `Basic ${basicAuth}`;
       } else if (platform === "tiktok") {
         tokenParams.set("client_key", config.clientId!);
         tokenParams.set("client_secret", config.clientSecret!);
@@ -1003,41 +983,6 @@ router.get("/callback/:platform", async (req: Request, res: Response) => {
           logger.warn(
             { error: safeOAuthError(threadsErr) },
             "Failed to fetch Threads user info",
-          );
-        }
-      } else if (platform === "spotify") {
-        username = "Spotify User";
-        try {
-          const userResponse = await timedFetch(
-            "https://api.spotify.com/v1/me",
-            {
-              headers: { Authorization: `Bearer ${tokenData.access_token}` },
-            },
-          );
-          const userData = await userResponse.json();
-          if (userResponse.ok && userData?.id) {
-            username = userData.display_name || userData.id || "Spotify User";
-            platformUserId = userData.id;
-            profileUrl =
-              userData.external_urls?.spotify ||
-              `https://open.spotify.com/user/${userData.id}`;
-            followerCount = userData.followers?.total || 0;
-            metadata = {
-              email: userData.email,
-              product: userData.product,
-              country: userData.country,
-              imageUrl: userData.images?.[0]?.url || "",
-            };
-          } else {
-            logger.warn(
-              { status: userResponse.status },
-              "Spotify /v1/me returned non-OK response",
-            );
-          }
-        } catch (spotifyErr) {
-          logger.warn(
-            { error: safeOAuthError(spotifyErr) },
-            "Failed to fetch Spotify user info",
           );
         }
       } else if (platform === "google" || platform === "googlebusiness") {

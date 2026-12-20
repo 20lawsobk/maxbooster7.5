@@ -12,10 +12,9 @@ const TOKEN_REFRESH_BUFFER_MS = 5 * 60 * 1000; // Refresh 5 minutes before expir
 const TOKEN_REFRESH_CHECK_INTERVAL_MS = 60 * 1000; // Check every minute
 const ENCRYPTION_KEY_SETTING = "social_oauth_encryption_key";
 
-// These are the eight provider cards in the social connections inventory.
-// `google` is intentionally not included: it is the application's sign-in
-// provider, not a social connection. Meta is represented by the two account
-// rows it creates (Facebook and Instagram).
+// These are the seven OAuth providers covering the eight social media platforms
+// (Meta connects both Facebook and Instagram). `google` is the sign-in provider
+// and Spotify distribution is handled by Too Lost, so neither is a social OAuth provider.
 export const SOCIAL_PROVIDER_IDS = [
   "meta",
   "twitter",
@@ -24,11 +23,10 @@ export const SOCIAL_PROVIDER_IDS = [
   "linkedin",
   "threads",
   "googlebusiness",
-  "spotify",
 ] as const;
 
-// These are the account records returned by getConnectedPlatforms. Meta's
-// combined provider creates separate Facebook and Instagram rows.
+// These are the eight social account records returned by getConnectedPlatforms.
+// Meta's combined provider creates separate Facebook and Instagram rows.
 export const CONNECTED_PLATFORM_IDS = [
   "facebook",
   "instagram",
@@ -38,7 +36,6 @@ export const CONNECTED_PLATFORM_IDS = [
   "googlebusiness",
   "threads",
   "tiktok",
-  "spotify",
 ] as const;
 
 /**
@@ -562,27 +559,6 @@ export class SocialOAuthService {
       scopes: tiktokScopesStr.split(","),
       redirectUri: tiktokRedirectUri,
     });
-
-    // Keep Spotify in the service registry as well as routes/socialOAuth.ts.
-    // This prevents callers of this service from treating a supported provider
-    // as unconfigured.
-    this.oauthConfigs.set("spotify", {
-      clientId: process.env.SPOTIFY_CLIENT_ID || "",
-      clientSecret: process.env.SPOTIFY_CLIENT_SECRET || "",
-      authUrl: "https://accounts.spotify.com/authorize",
-      tokenUrl: "https://accounts.spotify.com/api/token",
-      scopes: [
-        "user-read-private",
-        "user-read-email",
-        "user-top-read",
-        "user-read-recently-played",
-        "user-library-read",
-        "playlist-read-private",
-        "user-read-playback-state",
-        "user-read-currently-playing",
-      ],
-      redirectUri: `${getOAuthDomain()}/auth/spotify/callback`,
-    });
   }
 
   /**
@@ -737,7 +713,7 @@ export class SocialOAuthService {
         "Content-Type": "application/x-www-form-urlencoded",
       };
 
-      if (platform === "twitter" || platform === "spotify") {
+      if (platform === "twitter") {
         const credentials = Buffer?.from(
           `${config?.clientId}:${config?.clientSecret}`,
         ).toString("base64");

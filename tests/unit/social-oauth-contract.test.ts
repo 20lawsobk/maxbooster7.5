@@ -60,27 +60,20 @@ describe("social OAuth provider contracts", () => {
     expect(routeSource).toContain('message: "Token refreshed successfully"');
   });
 
-  it("keeps Spotify configured in the shared OAuth service and uses Basic refresh auth", () => {
-    expect(serviceSource).toContain('this.oauthConfigs.set("spotify"');
-    expect(serviceSource).toContain(
-      'platform === "twitter" || platform === "spotify"',
-    );
-    expect(serviceSource).toContain('"spotify",\n] as const');
-    expect(routeSource).toContain("process.env.SPOTIFY_CLIENT_SECRET");
-    expect(routeSource).toContain(
-      "process.env.SPOTIFY_CLIENT_ID && process.env.SPOTIFY_CLIENT_SECRET",
-    );
+  it("excludes Spotify OAuth (distribution is handled by Too Lost)", () => {
+    expect(serviceSource).not.toContain('this.oauthConfigs.set("spotify"');
+    expect(routeSource).not.toContain("SPOTIFY_CLIENT_SECRET");
   });
 
-  it("returns Spotify when it is the connected provider", async () => {
+  it("returns connected social platforms from the 8-platform inventory", async () => {
     const { collectConnectedPlatforms, socialOAuth } = await import(
       "../../server/services/socialOAuthService.js"
     );
     const connected = await collectConnectedPlatforms(
-      async (platform) => platform === "spotify",
+      async (platform) => platform === "facebook" || platform === "youtube",
     );
 
-    expect(connected).toEqual(["spotify"]);
+    expect(connected).toEqual(["facebook", "youtube"]);
 
     // The service starts a periodic refresh monitor at module load. Stop it
     // so this focused test does not leave a timer behind.
@@ -90,7 +83,7 @@ describe("social OAuth provider contracts", () => {
     if (interval) clearInterval(interval);
   });
 
-  it("keeps the eight social-provider inventory distinct from Google sign-in", async () => {
+  it("keeps the 7 social OAuth providers covering the 8 social platforms (excluding Google sign-in and Spotify)", async () => {
     const { SOCIAL_PROVIDER_IDS, CONNECTED_PLATFORM_IDS } = await import(
       "../../server/services/socialOAuthService.js"
     );
@@ -102,10 +95,11 @@ describe("social OAuth provider contracts", () => {
       "linkedin",
       "threads",
       "googlebusiness",
-      "spotify",
     ]);
+    expect(CONNECTED_PLATFORM_IDS).toHaveLength(8);
     expect(SOCIAL_PROVIDER_IDS).not.toContain("google");
-    expect(CONNECTED_PLATFORM_IDS).toContain("spotify");
+    expect(SOCIAL_PROVIDER_IDS).not.toContain("spotify");
+    expect(CONNECTED_PLATFORM_IDS).not.toContain("spotify");
   });
 
   it("supports refresh for tokens stored by the live callback", () => {
