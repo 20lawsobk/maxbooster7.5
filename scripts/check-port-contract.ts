@@ -266,6 +266,22 @@ if (discoverableInternal) {
   fail(`Port table enables exposeLocalhost for internal-only localPort ${discoverableInternal.localPort}; set exposeLocalhost = false`);
 }
 
+// 6. Authoritative DNS sidecar must bind to loopback unless public bind is explicitly enabled.
+const rawDnsBindHost = process.env.DNS_BIND_HOST?.trim();
+const allowPublicDnsBind =
+  process.env.DNS_ALLOW_PUBLIC_BIND === "1" ||
+  process.env.DNS_ALLOW_PUBLIC_BIND?.toLowerCase() === "true";
+if (
+  rawDnsBindHost &&
+  !["127.0.0.1", "localhost", "::1"].includes(rawDnsBindHost.toLowerCase()) &&
+  !allowPublicDnsBind
+) {
+  fail(
+    `DNS_BIND_HOST=${rawDnsBindHost} binds internal DNS authority (port ${runtimePorts.dnsAuthority}) ` +
+      "outside loopback without DNS_ALLOW_PUBLIC_BIND=1; private sidecars must bind to 127.0.0.1 by default",
+  );
+}
+
 console.log(
   `[PortContract] ✅ port table exposes only the app listener ` +
     `(localPort ${publicMapping.localPort} → externalPort ${REPLIT_DEFAULT_EXTERNAL_PORT})`,

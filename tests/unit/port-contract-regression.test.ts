@@ -335,4 +335,34 @@ externalPort = 3000
 
     expectPublicMappingRejected(result, 5556, 3000);
   });
+
+  it("rejects non-loopback DNS_BIND_HOST without explicit DNS_ALLOW_PUBLIC_BIND=1", () => {
+    const config = `
+[[ports]]
+localPort = 5000
+externalPort = 80
+
+[[ports]]
+localPort = 1053
+`;
+    const blocked = checkPortConfig(config, {
+      DNS_AUTHORITY_PORT: "1053",
+      DNS_BIND_HOST: "0.0.0.0",
+    });
+    expect(blocked.status).toBe(1);
+    expect(blocked.stderr).toContain("DNS_ALLOW_PUBLIC_BIND=1");
+
+    const loopback = checkPortConfig(config, {
+      DNS_AUTHORITY_PORT: "1053",
+      DNS_BIND_HOST: "127.0.0.1",
+    });
+    expect(loopback.status).toBe(0);
+
+    const optedIn = checkPortConfig(config, {
+      DNS_AUTHORITY_PORT: "1053",
+      DNS_BIND_HOST: "0.0.0.0",
+      DNS_ALLOW_PUBLIC_BIND: "1",
+    });
+    expect(optedIn.status).toBe(0);
+  });
 });

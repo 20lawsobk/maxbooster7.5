@@ -71,6 +71,30 @@ const BASE_DOMAIN = (
 ).toLowerCase();
 const DNS_SERVER_IP = process.env.DNS_SERVER_IP || "34.111.179.208";
 const DNS_PORT = runtimePorts.dnsAuthority;
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
+
+/**
+ * Resolve the interface address for the internal authoritative DNS listener.
+ * Private sidecar listeners bind to 127.0.0.1 by default; binding to a
+ * wildcard or non-loopback interface requires explicit DNS_ALLOW_PUBLIC_BIND=1.
+ */
+export function resolveDnsBindHost(
+  env: NodeJS.ProcessEnv = process.env,
+): string {
+  const allowPublic =
+    env.DNS_ALLOW_PUBLIC_BIND === "1" ||
+    env.DNS_ALLOW_PUBLIC_BIND?.toLowerCase() === "true";
+  const rawHost = env.DNS_BIND_HOST?.trim();
+  if (!rawHost) {
+    return allowPublic ? "0.0.0.0" : "127.0.0.1";
+  }
+  const lower = rawHost.toLowerCase();
+  if (LOOPBACK_HOSTS.has(lower)) {
+    return lower === "localhost" ? "127.0.0.1" : rawHost;
+  }
+  return allowPublic ? rawHost : "127.0.0.1";
+}
+
 const UPSTREAM_DNS = process.env.UPSTREAM_DNS || "8.8.8.8";
 
 // DoH upstream used when outbound UDP port 53 is blocked (e?.g. in sandboxed envs)
@@ -623,11 +647,13 @@ let running = false;
 export async function startDNSServer(): Promise<void> {
   if (running) return;
 
+  const bindHost = resolveDnsBindHost();
+
   // Pre-check: can we bind this port at all?
-  const portAvailable = await checkPortAvailable(DNS_PORT);
+  const portAvailable = await checkPortAvailable(DNS_PORT, bindHost);
   if (!portAvailable) {
     logger.info(
-      `[DNS] Port ${DNS_PORT} unavailable (EACCES or already in use) — DNS server not started. In development, set DNS_AUTHORITY_PORT to an available unprivileged port.`,
+      `[DNS] Port ${bindHost}:${DNS_PORT} unavailable (EACCES or already in use) — DNS server not started. In development, set DNS_AUTHORITY_PORT to an available unprivileged port.`,
     );
     return;
   }
@@ -678,14 +704,14 @@ export async function startDNSServer(): Promise<void> {
 
       server
         .listen({
-          udp: { port: DNS_PORT, address: "0.0.0.0" },
-          tcp: { port: DNS_PORT, address: "0.0.0.0" },
+          udp: { port: DNS_PORT, address: bindHost },
+          tcp: { port: DNS_PORT, address: bindHost },
         })
         .then(async () => {
           dnsServer = server;
           running = true;
           logger.info(
-            `[DNS] ✅ Authoritative nameserver online — ${BASE_DOMAIN} → ${DNS_SERVER_IP} (UDP+TCP :${DNS_PORT})`,
+            `[DNS] ✅ Authoritative nameserver online — ${BASE_DOMAIN} → ${DNS_SERVER_IP} (UDP+TCP ${bindHost}:${DNS_PORT})`,
           );
           logger.info(
             `[DNS] 📋 NS records: ${PLATFORM_NS} + ${PLATFORM_NS2} → ${DNS_SERVER_IP}`,
@@ -710,7 +736,7 @@ export async function startDNSServer(): Promise<void> {
  * Quick TCP probe: attempt to bind the port. Returns true if bindable, false if EACCES/EADDRINUSE.
  * Uses a raw net.Server so we can test without starting the real DNS server.
  */
-async function checkPortAvailable(port: number): Promise<boolean> {
+async function checkPortAvailable(port: number, host = "127.0.0.1"): Promise<boolean> {
   const { createServer: tcpCreate } = await import("net");
   return new Promise<boolean>((resolve) => {
     const probe = tcpCreate();
@@ -718,7 +744,7 @@ async function checkPortAvailable(port: number): Promise<boolean> {
       probe.removeAllListeners();
       resolve(false);
     });
-    probe.listen(port, "0.0.0.0", () => {
+    probe.listen(port, host, () => {
       probe.close(() => resolve(true));
     });
   });
@@ -744,6 +770,7 @@ export function getDNSInfo() {
     running,
     baseDomain: BASE_DOMAIN,
     serverIp: DNS_SERVER_IP,
+    bindHost: resolveDnsBindHost(),
     port: DNS_PORT,
     upstream: UPSTREAM_DNS,
     nameservers: [`ns1.${BASE_DOMAIN}`, `ns2.${BASE_DOMAIN}`],

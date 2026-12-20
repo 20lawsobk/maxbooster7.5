@@ -17,7 +17,11 @@ vi.mock("../../server/services/geoDns.js", () => ({
 }));
 
 import dns2 from "dns2";
-import { handleDnsRequest } from "../../server/services/dnsServer.js";
+import {
+  getDNSInfo,
+  handleDnsRequest,
+  resolveDnsBindHost,
+} from "../../server/services/dnsServer.js";
 
 const Packet = (dns2 as any).Packet;
 const BASE_DOMAIN = process.env.BASE_DOMAIN || "max-booster.com";
@@ -169,5 +173,20 @@ describe("authoritative DNS configured records", () => {
     );
     expect(unavailable.header.rcode).toBe(2);
     expect(unavailable.answers).toHaveLength(0);
+  });
+
+  it("restricts authoritative DNS bind host to 127.0.0.1 by default and gates public bind behind DNS_ALLOW_PUBLIC_BIND=1", () => {
+    expect(resolveDnsBindHost({})).toBe("127.0.0.1");
+    expect(resolveDnsBindHost({ DNS_BIND_HOST: "localhost" })).toBe("127.0.0.1");
+    expect(resolveDnsBindHost({ DNS_BIND_HOST: "::1" })).toBe("::1");
+    // Fail closed when wildcard/non-loopback bind is requested without opt-in
+    expect(resolveDnsBindHost({ DNS_BIND_HOST: "0.0.0.0" })).toBe("127.0.0.1");
+    expect(resolveDnsBindHost({ DNS_BIND_HOST: "192.0.2.10" })).toBe("127.0.0.1");
+    // Explicit opt-in allows wildcard or specific interface bind
+    expect(resolveDnsBindHost({ DNS_ALLOW_PUBLIC_BIND: "1" })).toBe("0.0.0.0");
+    expect(
+      resolveDnsBindHost({ DNS_ALLOW_PUBLIC_BIND: "true", DNS_BIND_HOST: "192.0.2.10" }),
+    ).toBe("192.0.2.10");
+    expect(getDNSInfo().bindHost).toBe("127.0.0.1");
   });
 });
