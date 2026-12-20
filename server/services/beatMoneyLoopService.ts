@@ -745,7 +745,7 @@ class BeatMoneyLoopService {
 
       // 4. UPLOAD (persist beat record + upload bytes to hybrid storage)
       assertCycleLock();
-      const { beatId, listingId } = await this._createBeatRecord({
+      const { beatId, listingId, artworkAbsPath } = await this._createBeatRecord({
         scan: concreteScan,
         price,
         audioAbsPath,
@@ -804,7 +804,8 @@ class BeatMoneyLoopService {
           scan: concreteScan,
           price,
           title,
-          audioAbsPath,
+          previewAbsPath,
+          artworkAbsPath,
         });
       } catch (err) {
         ad = {
@@ -1784,6 +1785,7 @@ class BeatMoneyLoopService {
   }): Promise<{
     beatId: string;
     listingId: string;
+    artworkAbsPath: string | null;
   }> {
     const adminId = await this._requireAdminId();
     const keyDisplay = args.musicalKey || null;
@@ -1849,6 +1851,7 @@ class BeatMoneyLoopService {
 
     // Optional artwork uses the same fresh awareness and listing owner as audio.
     let artworkUrl: string | null = null;
+    let artworkAbsPath: string | null = null;
     let createdArtworkKey: string | null = null;
     try {
       const base = getMaxcoreOriginOrDefault();
@@ -1880,9 +1883,16 @@ class BeatMoneyLoopService {
         saved.format === "jpg" ? "image/jpeg" : `image/${saved.format}`);
       if (!(await storageService.downloadFile(createdArtworkKey)).equals(image)) throw new Error("Beat artwork read-back mismatch");
       artworkUrl = `/api/storage/public/${encodeURIComponent(createdArtworkKey)}`;
+      const localCoverPath = path.join(
+        path.dirname(args.previewAbsPath || args.audioAbsPath),
+        `cover-${randomBytes(4).toString("hex")}.${saved.format}`,
+      );
+      await fsPromises.writeFile(localCoverPath, image);
+      artworkAbsPath = localCoverPath;
     } catch (artErr) {
       if (createdArtworkKey) await storageService.deleteFile(createdArtworkKey).catch(() => {});
       createdArtworkKey = null;
+      artworkAbsPath = null;
       logger.warn({ err: artErr }, "[BeatMoneyLoop] Artwork generation skipped (non-fatal)");
     }
 
@@ -2000,7 +2010,7 @@ class BeatMoneyLoopService {
         `[BeatMoneyLoop] Marketplace listing ${listingId} and 100% royalty split created for beat ${beatId}`,
       );
 
-      return { beatId, listingId };
+      return { beatId, listingId, artworkAbsPath };
     } catch (createErr) {
       await Promise.allSettled([
         storageService.deleteFile(storageKey),
@@ -2013,49 +2023,94 @@ class BeatMoneyLoopService {
     }
   }
 
-  /** Render the beat itself as postable video for connected social platforms. */
+  /**
+   * Render the marketplace storefront preview clip (and cover artwork when
+   * available) as postable 30 s video for connected social platforms. Never
+   * expose the full-length master audio in social ads.
+   */
   private async _renderAdVideo(
-    audioAbsPath: string,
+    previewAbsPath: string,
     ownerId: string,
+    artworkAbsPath?: string | null,
   ): Promise<{ absPath: string; storageUrl: string }> {
     const { execFile } = await import("child_process");
     const { promisify } = await import("util");
     const run = promisify(execFile);
-    const outDir = path.dirname(audioAbsPath);
+    const outDir = path.dirname(previewAbsPath);
     const filename = `beat_ad_${Date.now()}_${randomBytes(6).toString("hex")}.mp4`;
     const absPath = path.join(outDir, filename);
 
-    await run(
-      requireMediaBinary("ffmpeg"),
-      [
-        "-y",
-        "-i",
-        audioAbsPath,
-        "-filter_complex",
-        "color=c=0x0e0e16:s=720x720:d=45[bg];" +
-          "[0:a]showwaves=s=720x600:mode=cline:colors=0x8b5cf6|0x22d3ee[w];" +
-          "[bg][w]overlay=(W-w)/2:(H-h)/2[v]",
-        "-map",
-        "[v]",
-        "-map",
-        "0:a",
-        "-t",
-        "45",
-        "-c:v",
-        "libx264",
-        "-preset",
-        "veryfast",
-        "-pix_fmt",
-        "yuv420p",
-        "-c:a",
-        "aac",
-        "-b:a",
-        "192k",
-        "-shortest",
-        absPath,
-      ],
-      { timeout: 120_000 },
-    );
+    let hasArtwork = false;
+    if (artworkAbsPath) {
+      try {
+        const artStat = await fsPromises.stat(artworkAbsPath);
+        hasArtwork = artStat.isFile() && artStat.size > 0;
+      } catch {
+        hasArtwork = false;
+      }
+    }
+
+    const ffmpegArgs = hasArtwork && artworkAbsPath
+      ? [
+          "-y",
+          "-loop",
+          "1",
+          "-i",
+          artworkAbsPath,
+          "-i",
+          previewAbsPath,
+          "-filter_complex",
+          "[0:v]scale=720:720:force_original_aspect_ratio=increase,crop=720:720,eq=brightness=-0.12:contrast=1.08[bg];" +
+            "[1:a]showwaves=s=720x220:mode=cline:colors=0x8b5cf6|0x22d3ee[w];" +
+            "[bg][w]overlay=0:H-h-24:shortest=1[v]",
+          "-map",
+          "[v]",
+          "-map",
+          "1:a",
+          "-t",
+          "30",
+          "-c:v",
+          "libx264",
+          "-preset",
+          "veryfast",
+          "-pix_fmt",
+          "yuv420p",
+          "-c:a",
+          "aac",
+          "-b:a",
+          "192k",
+          "-shortest",
+          absPath,
+        ]
+      : [
+          "-y",
+          "-i",
+          previewAbsPath,
+          "-filter_complex",
+          "color=c=0x0e0e16:s=720x720:d=30[bg];" +
+            "[0:a]showwaves=s=720x600:mode=cline:colors=0x8b5cf6|0x22d3ee[w];" +
+            "[bg][w]overlay=(W-w)/2:(H-h)/2[v]",
+          "-map",
+          "[v]",
+          "-map",
+          "0:a",
+          "-t",
+          "30",
+          "-c:v",
+          "libx264",
+          "-preset",
+          "veryfast",
+          "-pix_fmt",
+          "yuv420p",
+          "-c:a",
+          "aac",
+          "-b:a",
+          "192k",
+          "-shortest",
+          absPath,
+        ];
+
+    await run(requireMediaBinary("ffmpeg"), ffmpegArgs, { timeout: 120_000 });
 
     const st = await fsPromises.stat(absPath);
     if (st.size < 10_240) {
@@ -2096,7 +2151,10 @@ class BeatMoneyLoopService {
     scan: { genre: string; mood: string; tempo: number; hooks: string[] };
     price: number;
     title: string;
-    audioAbsPath: string;
+    previewAbsPath?: string;
+    artworkAbsPath?: string | null;
+    /** @deprecated Kept for legacy unit-test callers; production always passes previewAbsPath. */
+    audioAbsPath?: string;
   }): Promise<AdvertiseOutcome> {
     let campaignId: string | null = null;
     try {
@@ -2140,7 +2198,15 @@ class BeatMoneyLoopService {
 
       let video: { absPath: string; storageUrl: string };
       try {
-        video = await this._renderAdVideo(args.audioAbsPath, adminId);
+        const previewAudioPath = args.previewAbsPath || args.audioAbsPath;
+        if (!previewAudioPath) {
+          throw new Error("Beat preview audio path is missing");
+        }
+        video = await this._renderAdVideo(
+          previewAudioPath,
+          adminId,
+          args.artworkAbsPath,
+        );
       } catch (err) {
         // Do not post a raw WAV or a text-only substitute when the intended
         // creative is the beat itself.
