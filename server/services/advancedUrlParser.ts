@@ -1720,6 +1720,20 @@ async function tryTikTokOembed(pageUrl: string): Promise<OEmbedResult> {
   } catch { return {}; }
 }
 
+async function tryYouTubeOembed(pageUrl: string): Promise<OEmbedResult> {
+  try {
+    const res = await fetch(
+      `https://www.youtube.com/oembed?url=${encodeURIComponent(pageUrl)}&format=json`,
+      { headers: { "User-Agent": "MaxBooster/3.0", Accept: "application/json" }, signal: AbortSignal.timeout(8_000) },
+    );
+    if (!res.ok) return {};
+    if (!isJsonResponse(res)) return {};
+    const d = JSON.parse(await res.text()) as { title?: string; author_name?: string; thumbnail_url?: string; html?: string };
+    const embedMatch = d.html?.match(/src=["']([^"']+)["']/i);
+    return { title: d.title, authorName: d.author_name, thumbnailUrl: d.thumbnail_url, embedUrl: embedMatch?.[1] };
+  } catch { return {}; }
+}
+
 // ── Per-platform URL-slug enrichment ─────────────────────────────────────────
 
 function enrichAppleMusic(ids: ParsedUrlIds): { title: string | null; artist: string | null } {
@@ -1957,14 +1971,23 @@ export async function parseUrl(
       }
     }
 
-    // YOUTUBE: may be bot-walled — use noembed.com
-    const isGenericYouTube = !meta.title || /^youtube\b/i.test(meta.title.trim());
+    // YOUTUBE: watch HTML often exceeds maxContentLength or returns "- YouTube" — use official YouTube oEmbed first, then noembed
+    const isGenericYouTube = !meta.title || /^-?\s*youtube\b/i.test(meta.title.trim());
     if (platform === "youtube" && ids.youtube && isGenericYouTube) {
-      const oe = await tryNoEmbed(u.href);
+      const canonicalYtUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(ids.youtube)}`;
+      let oe = await tryYouTubeOembed(canonicalYtUrl);
+      if (!oe.title) oe = await tryNoEmbed(canonicalYtUrl);
       if (oe.title) {
         meta.title = oe.title;
-        if (oe.authorName) meta.h1 = oe.authorName;
+        if (oe.authorName) {
+          meta.h1 = oe.authorName;
+          if (!meta.author) meta.author = oe.authorName;
+          if (!preArtist) preArtist = oe.authorName;
+        }
         meta.siteName = "YouTube";
+        if (meta.description && /^enjoy the videos and music you love/i.test(meta.description.trim())) {
+          meta.description = `${oe.title}${oe.authorName ? ` by ${oe.authorName}` : ""} on YouTube`;
+        }
         if (oe.thumbnailUrl && !meta.image) meta.image = oe.thumbnailUrl;
         if (oe.embedUrl && !meta.embedUrl) meta.embedUrl = oe.embedUrl;
         fetched = true;
