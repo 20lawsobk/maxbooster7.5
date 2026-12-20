@@ -131,7 +131,82 @@ class SceneConfig:
     reference_b64: Optional[str] = None  # base64 PNG; used as SDEdit prior for diffusion
 
 
+_DRAWTEXT_AVAILABLE: Optional[bool] = None
+
+
+def _ffmpeg_has_drawtext() -> bool:
+    """Detect once whether the system ffmpeg binary was compiled with drawtext."""
+    global _DRAWTEXT_AVAILABLE
+    if _DRAWTEXT_AVAILABLE is not None:
+        return _DRAWTEXT_AVAILABLE
+    try:
+        proc = subprocess.run(
+            ["ffmpeg", "-hide_banner", "-filters"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        _DRAWTEXT_AVAILABLE = " drawtext " in (proc.stdout or "")
+    except Exception:
+        _DRAWTEXT_AVAILABLE = False
+    return _DRAWTEXT_AVAILABLE
+
+
+def _draw_pil_texts(img, texts: List[TextElement], width: int, height: int):
+    """Render TextElement overlays onto a PIL Image when ffmpeg lacks drawtext."""
+    from PIL import ImageDraw, ImageFont
+
+    draw = ImageDraw.Draw(img)
+    total = len(texts)
+    for idx, te in enumerate(texts):
+        raw_text = te.text
+        if not raw_text and te.text_file and os.path.exists(te.text_file):
+            try:
+                with open(te.text_file, "r", encoding="utf-8") as fh:
+                    raw_text = fh.read()
+            except OSError:
+                raw_text = ""
+        wrapped = _wrap(raw_text or "", te.max_chars)
+        if not wrapped.strip():
+            continue
+        font_size = max(12, int(te.size or 32))
+        font = None
+        if te.font and os.path.exists(te.font):
+            try:
+                font = ImageFont.truetype(te.font, font_size)
+            except Exception:
+                font = None
+        if font is None:
+            try:
+                font = ImageFont.load_default(size=font_size)
+            except TypeError:
+                font = ImageFont.load_default()
+        try:
+            bbox = draw.multiline_textbbox((0, 0), wrapped, font=font, align="center")
+            tw = bbox[2] - bbox[0]
+            th = bbox[3] - bbox[1]
+        except Exception:
+            tw, th = width // 2, font_size
+        x = max(12, (width - tw) // 2)
+        if total == 1:
+            y = max(12, (height - th) // 2)
+        else:
+            band = height / (total + 1)
+            y = max(12, int(band * (idx + 1) - th / 2))
+        try:
+            fill = _parse_hex_color(te.color) if te.color.startswith(("#", "0x", "0X")) else te.color
+        except Exception:
+            fill = (255, 255, 255)
+        if te.shadow:
+            off = int(te.shadow_offset or 2)
+            draw.multiline_text((x + off, y + off), wrapped, font=font, fill=(0, 0, 0), align="center")
+        draw.multiline_text((x, y), wrapped, font=font, fill=fill, align="center")
+    return img
+
+
 def _build_text_filter(te: TextElement, scene_dur: float) -> List[str]:
+    if not _ffmpeg_has_drawtext():
+        return []
     wrapped = _esc(_wrap(te.text, te.max_chars))
     # Internal text files preserve apostrophes and percent signs without
     # interpreting authored copy as FFmpeg filter expressions.
@@ -349,8 +424,11 @@ def _pil_bg_frame(scene: SceneConfig, width: int, height: int) -> tuple:
 
     # ── Step 5: Encode to PNG bytes (in-memory) and save once ─────────────────
     try:
+        img = Image.fromarray(arr)
+        if scene.texts and not _ffmpeg_has_drawtext():
+            img = _draw_pil_texts(img, scene.texts, width, height)
         buf = io.BytesIO()
-        Image.fromarray(arr).save(buf, format="PNG")
+        img.save(buf, format="PNG")
         png_bytes = buf.getvalue()
         # Write to disk only as fallback for ffmpeg -i path
         with open(bg_path, "wb") as _f:
