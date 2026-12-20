@@ -358,8 +358,11 @@ export function clampGenerationBody(
         }
       }
       if (Math.abs(duration - originalDuration) > 0.0005) {
-        target.duration_sec = duration;
+        if (controls) {
+          target.duration_sec = duration;
+        }
         if (body.duration_sec !== undefined) body.duration_sec = duration;
+        if (body.duration !== undefined) body.duration = duration;
         changes.push(`video duration ${originalDuration}s→${duration}s`);
       }
     }
@@ -398,7 +401,7 @@ export function clampGenerationBody(
     }
   }
 
-  if (Object.keys(target).length > 0) body.dedicated_controls = target;
+  if (controls && Object.keys(target).length > 0) body.dedicated_controls = target;
   return { body, changes };
 }
 

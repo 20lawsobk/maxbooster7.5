@@ -5317,10 +5317,15 @@ def _planned_generation(modality, *, specification=False, deterministic_planner=
                     if not any(request_data.get(name) is not None for name in ("subject", "reference", "style")):
                         _raw_dur = getattr(req, "duration", None)
                         try:
-                            _dur = float(_raw_dur) if _raw_dur is not None and float(_raw_dur) > 0 else 10.0
+                            _dur = float(_raw_dur) if _raw_dur is not None and float(_raw_dur) > 0 else 9.0
                         except (TypeError, ValueError):
-                            _dur = 10.0
-                        _dur = max(1.0, min(_dur, 60.0))
+                            _dur = 9.0
+                        # Platform maxDurationSec ceilings (e.g. 60s) should render crisp
+                        # multi-scene social clips (9s) rather than 60s static holds.
+                        if _dur > 15.0:
+                            _dur = 9.0
+                        _dur = max(3.0, min(_dur, 60.0))
+                        _fps = 24
                         _ratio = str(getattr(req, "aspect_ratio", "") or "").strip()
                         _dim_map = {
                             "9:16": (360, 640),
@@ -5330,18 +5335,79 @@ def _planned_generation(modality, *, specification=False, deterministic_planner=
                             "16:9": (640, 360),
                         }
                         _w, _h = _dim_map.get(_ratio, (640, 360))
-                        _headline_src = (
-                            getattr(req, "hook", None)
-                            or getattr(req, "topic", None)
-                            or getattr(req, "idea", None)
-                            or ""
-                        )
-                        controls = {
-                            "duration_sec": _dur,
-                            "width": _w,
-                            "height": _h,
-                            "headline": str(_headline_src).strip()[:280],
-                        }
+
+                        def _clean_scene_text(val) -> str:
+                            txt = str(val or "").strip()
+                            if not txt:
+                                return ""
+                            # Strip prompt wrapper lines if a raw prompt leaked through
+                            lines = [
+                                ln.strip() for ln in txt.splitlines()
+                                if ln.strip()
+                                and not ln.strip().lower().startswith("create a video social media asset")
+                                and not ln.strip().lower().startswith("source url:")
+                                and not ln.strip().lower().startswith("target audience:")
+                                and not ln.strip().lower().startswith("platform:")
+                            ]
+                            cleaned = " ".join(lines).strip()
+                            for prefix in ("Source title:", "Hook:", "Copy:", "Caption:", "Call to action:", "Source description:"):
+                                if cleaned.lower().startswith(prefix.lower()):
+                                    cleaned = cleaned[len(prefix):].strip()
+                            return cleaned[:280].strip()
+
+                        _scene_texts = []
+                        for _cand in (
+                            getattr(req, "hook", None) or getattr(req, "topic", None) or getattr(req, "idea", None),
+                            getattr(req, "body", None),
+                            getattr(req, "cta", None),
+                        ):
+                            _ct = _clean_scene_text(_cand)
+                            if _ct and _ct not in _scene_texts:
+                                _scene_texts.append(_ct)
+                        if not _scene_texts:
+                            _scene_texts = ["New Release"]
+
+                        # Compute exact frame-aligned scene durations matching validate_production
+                        _n = len(_scene_texts)
+                        _total_frames = int(round(_dur * _fps))
+                        _base_f, _rem_f = divmod(_total_frames, _n)
+                        _scenes = [
+                            {
+                                "text": _txt,
+                                "duration_sec": (_base_f + (1 if _i < _rem_f else 0)) / _fps,
+                            }
+                            for _i, _txt in enumerate(_scene_texts)
+                        ]
+                        _tone_l = str(getattr(req, "tone", "") or "").lower()
+                        _bpm = 126 if any(k in _tone_l for k in ("energ", "hype", "bold", "excit")) else 108
+                        _key = "C major" if any(k in _tone_l for k in ("upbeat", "happy", "warm", "casual")) else "A minor"
+                        if request_data.get("user_audio_path") is not None:
+                            controls = {
+                                "duration_sec": _total_frames / _fps,
+                                "width": _w,
+                                "height": _h,
+                                "fps": _fps,
+                                "headline": _scene_texts[0],
+                            }
+                        else:
+                            controls = {
+                                "duration_sec": _total_frames / _fps,
+                                "width": _w,
+                                "height": _h,
+                                "fps": _fps,
+                                "production": {
+                                    "version": 1,
+                                    "transition": "fade",
+                                    "color_grade": "cinematic",
+                                    "scenes": _scenes,
+                                    "music": {
+                                        "bpm": _bpm,
+                                        "key": _key,
+                                        "instrument": "ensemble",
+                                        "arrangement": "structured",
+                                    },
+                                },
+                            }
                 if controls is not None:
                     # Never drop unsupported semantic controls simply because
                     # the caller put them outside the dedicated control object.

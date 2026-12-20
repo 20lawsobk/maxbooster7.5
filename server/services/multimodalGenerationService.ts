@@ -3388,8 +3388,45 @@ const videoWorker = {
     ) {
       throw new AIUnavailableError("multimodal video generation platform");
     }
+
+    // Extract clean per-platform copy (Source title / Hook / Copy / Call to action)
+    // when the caller supplied a structured URL-to-media prompt so MaxCore renders
+    // real extracted link copy instead of generic prompt wrapper text.
+    const rawTextPayload =
+      req.input.modality === "text" && typeof req.input.payload === "string"
+        ? req.input.payload
+        : topicCandidate;
+    const extractStructuredVideoCopy = (text: string, plat: string) => {
+      const normalizedPlat = plat.trim().toLowerCase();
+      const aliasSet = new Set([
+        normalizedPlat,
+        normalizedPlat === "google_business" ? "googlebusiness" : normalizedPlat,
+        normalizedPlat === "twitter" ? "x" : normalizedPlat,
+      ]);
+      const globalTitle = text.match(/^Source title:\s*(.+)$/im)?.[1]?.trim();
+      const globalDesc = text.match(/^Source description:\s*(.+)$/im)?.[1]?.trim();
+      const blocks = text.split(/\n(?=Platform:\s*)/i);
+      const matchedBlock =
+        blocks.find((b) => {
+          const m = b.match(/^Platform:\s*([^\n]+)/i);
+          return m ? aliasSet.has(m[1].trim().toLowerCase()) : false;
+        }) ?? blocks.find((b) => /^Platform:\s*/i.test(b));
+      const pick = (block: string | undefined, label: string) =>
+        block?.match(new RegExp(`^${label}:\\s*(.+)$`, "im"))?.[1]?.trim();
+      const hook = pick(matchedBlock, "Hook");
+      const body = pick(matchedBlock, "Copy") ?? pick(matchedBlock, "Caption");
+      const cta = pick(matchedBlock, "Call to action");
+      const title = pick(matchedBlock, "Source title") ?? globalTitle;
+      const cleanTopic = title || hook || globalDesc || topicCandidate.trim();
+      return { cleanTopic, hook, body, cta };
+    };
+    const extracted = extractStructuredVideoCopy(rawTextPayload, platformCandidate);
+
     const result = await renderVideo({
-      topic: topicCandidate.trim(),
+      topic: extracted.cleanTopic,
+      hook: extracted.hook,
+      body: extracted.body,
+      cta: extracted.cta,
       platform: platformCandidate,
       aspect_ratio:
         typeof params.aspectRatio === "string" ? params.aspectRatio : undefined,
