@@ -14,13 +14,19 @@ vi.mock("../../server/db.js", () => ({
 vi.mock("../../server/services/geoDns.js", () => ({
   resolveGeoIP: mocks.resolveGeoIP,
   getGeoDnsStatus: () => ({ enabled: false, regionMap: {} }),
+  lookupGeo: async () => null,
 }));
 
+import net from "node:net";
 import dns2 from "dns2";
 import {
   getDNSInfo,
   handleDnsRequest,
+  isDNSRunning,
   resolveDnsBindHost,
+  resolveDnsUdpOptions,
+  startDNSServer,
+  stopDNSServer,
 } from "../../server/services/dnsServer.js";
 
 const Packet = (dns2 as any).Packet;
@@ -188,5 +194,58 @@ describe("authoritative DNS configured records", () => {
       resolveDnsBindHost({ DNS_ALLOW_PUBLIC_BIND: "true", DNS_BIND_HOST: "192.0.2.10" }),
     ).toBe("192.0.2.10");
     expect(getDNSInfo().bindHost).toBe("127.0.0.1");
+  });
+
+  it("binds both UDP and TCP sockets cleanly on 127.0.0.1 and ::1 (when IPv6 loopback is available)", async () => {
+    // Deterministic check: IPv6 hosts select udp6, IPv4 hosts keep default udp4
+    expect(resolveDnsUdpOptions("::1")).toEqual({ type: "udp6" });
+    expect(resolveDnsUdpOptions("fe80::1")).toEqual({ type: "udp6" });
+    expect(resolveDnsUdpOptions("127.0.0.1")).toBe(true);
+    expect(resolveDnsUdpOptions("0.0.0.0")).toBe(true);
+
+    const pickEphemeralPort = (host: string): Promise<number | null> =>
+      new Promise((resolve) => {
+        const probe = net.createServer();
+        probe.once("error", () => resolve(null));
+        probe.listen(0, host, () => {
+          const addr = probe.address();
+          const port = typeof addr === "object" && addr ? addr.port : null;
+          probe.close(() => resolve(port));
+        });
+      });
+
+    const { UDPClient, TCPClient } = dns2 as any;
+
+    // 1. IPv4 loopback (127.0.0.1) — always required
+    const ipv4Port = await pickEphemeralPort("127.0.0.1");
+    expect(ipv4Port).toBeGreaterThan(1024);
+    try {
+      await startDNSServer(ipv4Port!, "127.0.0.1");
+      expect(isDNSRunning()).toBe(true);
+      const udp4Res = await UDPClient({ dns: "127.0.0.1", port: ipv4Port! })(BASE_DOMAIN, "A");
+      const tcp4Res = await TCPClient({ dns: "127.0.0.1", port: ipv4Port! })(BASE_DOMAIN, "A");
+      expect(udp4Res.answers.length).toBeGreaterThan(0);
+      expect(tcp4Res.answers.length).toBeGreaterThan(0);
+    } finally {
+      await stopDNSServer();
+    }
+
+    // 2. IPv6 loopback (::1) — exercises udp6 + tcp6 when host supports IPv6 loopback
+    const ipv6Port = await pickEphemeralPort("::1");
+    if (ipv6Port) {
+      try {
+        await startDNSServer(ipv6Port, "::1");
+        expect(isDNSRunning()).toBe(true);
+        const udp6Res = await UDPClient({ dns: "::1", port: ipv6Port, socketType: "udp6" })(
+          BASE_DOMAIN,
+          "A",
+        );
+        const tcp6Res = await TCPClient({ dns: "::1", port: ipv6Port })(BASE_DOMAIN, "A");
+        expect(udp6Res.answers.length).toBeGreaterThan(0);
+        expect(tcp6Res.answers.length).toBeGreaterThan(0);
+      } finally {
+        await stopDNSServer();
+      }
+    }
   });
 });

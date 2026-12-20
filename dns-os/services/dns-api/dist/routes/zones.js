@@ -1,4 +1,4 @@
-import { pool } from "../db/pool.js";
+import { pool, schema } from "../db/pool.js";
 export default async function zonesRoutes(app) {
     app.post("/", {
         schema: {
@@ -14,14 +14,14 @@ export default async function zonesRoutes(app) {
     }, async (req, reply) => {
         const { tenant_id, name } = req.body;
         const normalised = name.toLowerCase().replace(/\.$/, "");
-        const { rows } = await pool.query(`INSERT INTO zones (tenant_id, name)
+        const { rows } = await pool.query(`INSERT INTO ${schema}.zones (tenant_id, name)
        VALUES ($1, $2)
        RETURNING id, tenant_id, name, status, serial, created_at`, [tenant_id, normalised]);
         return reply.code(201).send(rows[0]);
     });
     app.get("/:id", async (req, reply) => {
         const { rows } = await pool.query(`SELECT id, tenant_id, name, status, serial, created_at, updated_at
-       FROM zones WHERE id = $1`, [req.params.id]);
+       FROM ${schema}.zones WHERE id = $1`, [req.params.id]);
         if (!rows[0])
             return reply.code(404).send({ error: "not_found" });
         return reply.send(rows[0]);
@@ -29,21 +29,21 @@ export default async function zonesRoutes(app) {
     app.get("/", async (req, reply) => {
         const { tenant_id } = req.query;
         const { rows } = tenant_id
-            ? await pool.query(`SELECT id, tenant_id, name, status, serial FROM zones WHERE tenant_id = $1 ORDER BY name`, [tenant_id])
-            : await pool.query(`SELECT id, tenant_id, name, status, serial FROM zones ORDER BY name`);
+            ? await pool.query(`SELECT id, tenant_id, name, status, serial FROM ${schema}.zones WHERE tenant_id = $1 ORDER BY name`, [tenant_id])
+            : await pool.query(`SELECT id, tenant_id, name, status, serial FROM ${schema}.zones ORDER BY name`);
         return reply.send(rows);
     });
     app.patch("/:id", async (req, reply) => {
         const { status } = req.body;
         if (!status)
             return reply.code(400).send({ error: "nothing_to_update" });
-        const { rows } = await pool.query(`UPDATE zones SET status = $1, updated_at = now() WHERE id = $2 RETURNING *`, [status, req.params.id]);
+        const { rows } = await pool.query(`UPDATE ${schema}.zones SET status = $1, updated_at = now() WHERE id = $2 RETURNING *`, [status, req.params.id]);
         if (!rows[0])
             return reply.code(404).send({ error: "not_found" });
         return reply.send(rows[0]);
     });
     app.delete("/:id", async (req, reply) => {
-        const { rowCount } = await pool.query(`DELETE FROM zones WHERE id = $1`, [
+        const { rowCount } = await pool.query(`DELETE FROM ${schema}.zones WHERE id = $1`, [
             req.params.id,
         ]);
         if (!rowCount)

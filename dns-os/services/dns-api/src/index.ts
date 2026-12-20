@@ -10,6 +10,29 @@ import recordsRoutes from "./routes/records.js";
 
 const API_TOKEN = process.env.DNS_API_TOKEN || "";
 const READY_TABLES = ["tenants", "zones", "records", "audit_log"] as const;
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
+
+/**
+ * Resolve the interface address for the internal DNS API service.
+ * Private sidecar listeners bind to 127.0.0.1 by default; binding to a
+ * wildcard or non-loopback interface requires explicit DNS_API_ALLOW_PUBLIC_BIND=1.
+ */
+export function resolveDnsApiBindHost(
+  env: NodeJS.ProcessEnv = process.env,
+): string {
+  const allowPublic =
+    env.DNS_API_ALLOW_PUBLIC_BIND === "1" ||
+    env.DNS_API_ALLOW_PUBLIC_BIND?.toLowerCase() === "true";
+  const rawHost = env.DNS_API_HOST?.trim();
+  if (!rawHost) {
+    return allowPublic ? "0.0.0.0" : "127.0.0.1";
+  }
+  const lower = rawHost.toLowerCase();
+  if (LOOPBACK_HOSTS.has(lower)) {
+    return lower === "localhost" ? "127.0.0.1" : rawHost;
+  }
+  return allowPublic ? rawHost : "127.0.0.1";
+}
 
 function tokenMatches(candidate: string, expected: string): boolean {
   const actualBytes = Buffer.from(candidate);
@@ -103,7 +126,7 @@ export async function startDnsApi() {
     }
     await app.listen({
       port,
-      host: process.env.DNS_API_HOST || "0.0.0.0",
+      host: resolveDnsApiBindHost(),
     });
     return app;
   } catch (error) {

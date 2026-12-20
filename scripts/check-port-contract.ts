@@ -266,19 +266,35 @@ if (discoverableInternal) {
   fail(`Port table enables exposeLocalhost for internal-only localPort ${discoverableInternal.localPort}; set exposeLocalhost = false`);
 }
 
-// 6. Authoritative DNS sidecar must bind to loopback unless public bind is explicitly enabled.
+// 6. Authoritative DNS and DNS API sidecars must bind to loopback unless public bind is explicitly enabled.
+const LOOPBACK_BIND_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
 const rawDnsBindHost = process.env.DNS_BIND_HOST?.trim();
 const allowPublicDnsBind =
   process.env.DNS_ALLOW_PUBLIC_BIND === "1" ||
   process.env.DNS_ALLOW_PUBLIC_BIND?.toLowerCase() === "true";
 if (
   rawDnsBindHost &&
-  !["127.0.0.1", "localhost", "::1"].includes(rawDnsBindHost.toLowerCase()) &&
+  !LOOPBACK_BIND_HOSTS.has(rawDnsBindHost.toLowerCase()) &&
   !allowPublicDnsBind
 ) {
   fail(
     `DNS_BIND_HOST=${rawDnsBindHost} binds internal DNS authority (port ${runtimePorts.dnsAuthority}) ` +
       "outside loopback without DNS_ALLOW_PUBLIC_BIND=1; private sidecars must bind to 127.0.0.1 by default",
+  );
+}
+
+const rawDnsApiHost = process.env.DNS_API_HOST?.trim();
+const allowPublicDnsApiBind =
+  process.env.DNS_API_ALLOW_PUBLIC_BIND === "1" ||
+  process.env.DNS_API_ALLOW_PUBLIC_BIND?.toLowerCase() === "true";
+if (
+  rawDnsApiHost &&
+  !LOOPBACK_BIND_HOSTS.has(rawDnsApiHost.toLowerCase()) &&
+  !allowPublicDnsApiBind
+) {
+  fail(
+    `DNS_API_HOST=${rawDnsApiHost} binds internal DNS API (port ${runtimePorts.dnsApi}) ` +
+      "outside loopback without DNS_API_ALLOW_PUBLIC_BIND=1; private sidecars must bind to 127.0.0.1 by default",
   );
 }
 

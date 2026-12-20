@@ -95,6 +95,14 @@ export function resolveDnsBindHost(
   return allowPublic ? rawHost : "127.0.0.1";
 }
 
+/**
+ * Select the dns2 UDP socket configuration for the chosen bind host.
+ * IPv6 addresses (such as ::1) require udp6 because dns2 defaults to udp4.
+ */
+export function resolveDnsUdpOptions(bindHost: string): true | { type: "udp6" } {
+  return isIP(bindHost) === 6 ? { type: "udp6" } : true;
+}
+
 const UPSTREAM_DNS = process.env.UPSTREAM_DNS || "8.8.8.8";
 
 // DoH upstream used when outbound UDP port 53 is blocked (e?.g. in sandboxed envs)
@@ -644,16 +652,17 @@ let running = false;
  * On EACCES (port < 1024 without privilege), logs a clear warning and skips.
  * On the production VM, port 53 works fine.
  */
-export async function startDNSServer(): Promise<void> {
+export async function startDNSServer(
+  port: number = DNS_PORT,
+  bindHost: string = resolveDnsBindHost(),
+): Promise<void> {
   if (running) return;
 
-  const bindHost = resolveDnsBindHost();
-
   // Pre-check: can we bind this port at all?
-  const portAvailable = await checkPortAvailable(DNS_PORT, bindHost);
+  const portAvailable = await checkPortAvailable(port, bindHost);
   if (!portAvailable) {
     logger.info(
-      `[DNS] Port ${bindHost}:${DNS_PORT} unavailable (EACCES or already in use) — DNS server not started. In development, set DNS_AUTHORITY_PORT to an available unprivileged port.`,
+      `[DNS] Port ${bindHost}:${port} unavailable (EACCES or already in use) — DNS server not started. In development, set DNS_AUTHORITY_PORT to an available unprivileged port.`,
     );
     return;
   }
@@ -661,7 +670,7 @@ export async function startDNSServer(): Promise<void> {
   return new Promise<void>((resolve) => {
     try {
       const server = (createServer as any)({
-        udp: true,
+        udp: resolveDnsUdpOptions(bindHost),
         tcp: true,
         handle: handleDnsRequest,
       });
@@ -687,12 +696,12 @@ export async function startDNSServer(): Promise<void> {
         if (code === "EACCES") {
           settle(
             false,
-            `[DNS] ⚠️  Port ${DNS_PORT} requires elevated privileges (${proto || "unknown"}). DNS server not started.`,
+            `[DNS] ⚠️  Port ${port} requires elevated privileges (${proto || "unknown"}). DNS server not started.`,
           );
         } else if (code === "EADDRINUSE") {
           settle(
             false,
-            `[DNS] ⚠️  Port ${DNS_PORT} already in use (${proto || "unknown"}). DNS server not started.`,
+            `[DNS] ⚠️  Port ${port} already in use (${proto || "unknown"}). DNS server not started.`,
           );
         } else {
           settle(
@@ -704,14 +713,14 @@ export async function startDNSServer(): Promise<void> {
 
       server
         .listen({
-          udp: { port: DNS_PORT, address: bindHost },
-          tcp: { port: DNS_PORT, address: bindHost },
+          udp: { port, address: bindHost },
+          tcp: { port, address: bindHost },
         })
         .then(async () => {
           dnsServer = server;
           running = true;
           logger.info(
-            `[DNS] ✅ Authoritative nameserver online — ${BASE_DOMAIN} → ${DNS_SERVER_IP} (UDP+TCP ${bindHost}:${DNS_PORT})`,
+            `[DNS] ✅ Authoritative nameserver online — ${BASE_DOMAIN} → ${DNS_SERVER_IP} (UDP+TCP ${bindHost}:${port})`,
           );
           logger.info(
             `[DNS] 📋 NS records: ${PLATFORM_NS} + ${PLATFORM_NS2} → ${DNS_SERVER_IP}`,
@@ -753,7 +762,8 @@ async function checkPortAvailable(port: number, host = "127.0.0.1"): Promise<boo
 export async function stopDNSServer(): Promise<void> {
   if (!running || !dnsServer) return;
   try {
-    (dnsServer.close as any)();
+    await (dnsServer.close as any)();
+    dnsServer = null;
     running = false;
     logger.info("[DNS] Nameserver stopped.");
   } catch (err) {

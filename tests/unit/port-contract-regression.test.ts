@@ -365,4 +365,49 @@ localPort = 1053
     });
     expect(optedIn.status).toBe(0);
   });
+
+  it("rejects non-loopback DNS_API_HOST without explicit DNS_API_ALLOW_PUBLIC_BIND=1 and defaults built dns-api to 127.0.0.1", async () => {
+    const config = `
+[[ports]]
+localPort = 5000
+externalPort = 80
+
+[[ports]]
+localPort = 8080
+`;
+    const blocked = checkPortConfig(config, {
+      DNS_API_PORT: "8080",
+      DNS_API_HOST: "0.0.0.0",
+    });
+    expect(blocked.status).toBe(1);
+    expect(blocked.stderr).toContain("DNS_API_ALLOW_PUBLIC_BIND=1");
+
+    const loopback = checkPortConfig(config, {
+      DNS_API_PORT: "8080",
+      DNS_API_HOST: "127.0.0.1",
+    });
+    expect(loopback.status).toBe(0);
+
+    const optedIn = checkPortConfig(config, {
+      DNS_API_PORT: "8080",
+      DNS_API_HOST: "0.0.0.0",
+      DNS_API_ALLOW_PUBLIC_BIND: "1",
+    });
+    expect(optedIn.status).toBe(0);
+
+    const builtDnsApi = await import("../../dns-os/services/dns-api/dist/index.js");
+    expect(builtDnsApi.resolveDnsApiBindHost({})).toBe("127.0.0.1");
+    expect(builtDnsApi.resolveDnsApiBindHost({ DNS_API_HOST: "localhost" })).toBe("127.0.0.1");
+    expect(builtDnsApi.resolveDnsApiBindHost({ DNS_API_HOST: "::1" })).toBe("::1");
+    expect(builtDnsApi.resolveDnsApiBindHost({ DNS_API_HOST: "0.0.0.0" })).toBe("127.0.0.1");
+    expect(
+      builtDnsApi.resolveDnsApiBindHost({ DNS_API_ALLOW_PUBLIC_BIND: "1" }),
+    ).toBe("0.0.0.0");
+    expect(
+      builtDnsApi.resolveDnsApiBindHost({
+        DNS_API_ALLOW_PUBLIC_BIND: "true",
+        DNS_API_HOST: "192.0.2.25",
+      }),
+    ).toBe("192.0.2.25");
+  });
 });

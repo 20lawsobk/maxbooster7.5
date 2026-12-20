@@ -426,3 +426,193 @@ test("mock-vm.sh refuses to run without a built image", () => {
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /no built image|namespaces/);
 });
+
+// ── Task #23: Precompressed web assets & incomplete app_remainder restore ────
+
+function populateRestoredSentinels(root) {
+  const list = fs.readFileSync(path.join(deployDir, "required-restored-artifacts.txt"), "utf8")
+    .split("\n").filter((line) => line && !line.startsWith("#"));
+  for (const artifact of list) {
+    const target = path.join(root, artifact);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    if (!fs.existsSync(target) || fs.statSync(target).size === 0) {
+      fs.writeFileSync(target, "restored fixture\n");
+    }
+  }
+}
+
+test("check-artifacts.sh restored fails when dist/public/assets is missing, partial, or empty", () => {
+  const runCheck = (root) =>
+    spawnSync("bash", [path.join(root, "deploy/check-artifacts.sh"), "restored"], {
+      encoding: "utf8",
+    });
+
+  // Baseline with both non-empty .br and .gz passes
+  const baseline = fakeImage();
+  populateRestoredSentinels(baseline.root);
+  assert.equal(runCheck(baseline.root).status, 0);
+
+  // Missing dist/public/assets directory
+  const noAssetsDir = fakeImage();
+  populateRestoredSentinels(noAssetsDir.root);
+  fs.rmSync(path.join(noAssetsDir.root, "dist/public/assets"), { recursive: true, force: true });
+  const missingDir = runCheck(noAssetsDir.root);
+  assert.notEqual(missingDir.status, 0);
+  assert.match(missingDir.stderr, /dist\/public\/assets/);
+
+  // Only .br exists (missing .gz)
+  const onlyBr = fakeImage();
+  populateRestoredSentinels(onlyBr.root);
+  fs.rmSync(path.join(onlyBr.root, "dist/public/assets/test.js.gz"));
+  const missingGz = runCheck(onlyBr.root);
+  assert.notEqual(missingGz.status, 0);
+  assert.match(missingGz.stderr, /\*\.gz/);
+
+  // Only .gz exists (missing .br)
+  const onlyGz = fakeImage();
+  populateRestoredSentinels(onlyGz.root);
+  fs.rmSync(path.join(onlyGz.root, "dist/public/assets/test.js.br"));
+  const missingBr = runCheck(onlyGz.root);
+  assert.notEqual(missingBr.status, 0);
+  assert.match(missingBr.stderr, /\*\.br/);
+
+  // Empty 0-byte .br variant
+  const emptyBr = fakeImage();
+  populateRestoredSentinels(emptyBr.root);
+  fs.writeFileSync(path.join(emptyBr.root, "dist/public/assets/test.js.br"), "");
+  const zeroBr = runCheck(emptyBr.root);
+  assert.notEqual(zeroBr.status, 0);
+  assert.match(zeroBr.stderr, /\*\.br/);
+
+  // Empty 0-byte .gz variant
+  const emptyGz = fakeImage();
+  populateRestoredSentinels(emptyGz.root);
+  fs.writeFileSync(path.join(emptyGz.root, "dist/public/assets/test.js.gz"), "");
+  const zeroGz = runCheck(emptyGz.root);
+  assert.notEqual(zeroGz.status, 0);
+  assert.match(zeroGz.stderr, /\*\.gz/);
+});
+
+test("start.sh refuses to launch dist/cluster.mjs when app_remainder restore succeeds without required restored assets", () => {
+  // Baseline with all restored artifacts present launches dist/cluster.mjs
+  const baseline = fakeImage();
+  populateRestoredSentinels(baseline.root);
+  const ok = runStart(baseline, goodEnv);
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(ok.stdout, /^ARGS=dist\/cluster\.mjs$/m);
+
+  // Removing precompressed .br asset blocks cluster launch even after restore succeeds
+  const missingBrImage = fakeImage();
+  populateRestoredSentinels(missingBrImage.root);
+  fs.rmSync(path.join(missingBrImage.root, "dist/public/assets/test.js.br"));
+  const missingBr = runStart(missingBrImage, goodEnv);
+  assert.notEqual(missingBr.status, 0);
+  assert.match(missingBr.stderr, /\*\.br/);
+  assert.match(missingBr.stderr, /capsule restore did not produce all required artifacts/);
+  assert.doesNotMatch(missingBr.stdout, /^ARGS=dist\/cluster\.mjs$/m);
+
+  // Removing a required restored app_remainder artifact (dist/public/index.html) also blocks cluster launch
+  const missingIndexImage = fakeImage();
+  populateRestoredSentinels(missingIndexImage.root);
+  fs.rmSync(path.join(missingIndexImage.root, "dist/public/index.html"));
+  const missingIndex = runStart(missingIndexImage, goodEnv);
+  assert.notEqual(missingIndex.status, 0);
+  assert.match(missingIndex.stderr, /dist\/public\/index\.html/);
+  assert.match(missingIndex.stderr, /capsule restore did not produce all required artifacts/);
+  assert.doesNotMatch(missingIndex.stdout, /^ARGS=dist\/cluster\.mjs$/m);
+});
+
+// ── Task #24: /api/ready parsing in mock-vm.sh ─────────────────────────────
+
+test("mock-vm.sh summarize and is_core_ready_external_awareness_only classify /api/ready payloads accurately", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mock-vm-ready-"));
+  const writeBody = (name, content) => {
+    const file = path.join(dir, name);
+    fs.writeFileSync(file, typeof content === "string" ? content : JSON.stringify(content));
+    return file;
+  };
+
+  // 1. Full ready
+  const fullReady = writeBody("full-ready.json", {
+    status: "ready",
+    coreServing: { ready: true },
+    externalAwareness: { ready: true, degradedOnly: false },
+    subsystems: [
+      { name: "db", status: "ok" },
+      { name: "maxcore", status: "ok" },
+    ],
+  });
+  const sumFull = withMockFunction("summarize", `summarize "${fullReady}"`);
+  assert.equal(sumFull.status, 0, sumFull.stderr);
+  assert.equal(sumFull.stdout.trim(), "status=ready coreServing=true externalAwareness=true");
+  const coreOnlyFull = withMockFunction(
+    "is_core_ready_external_awareness_only",
+    `is_core_ready_external_awareness_only "${fullReady}"`,
+  );
+  assert.equal(coreOnlyFull.status, 1, "full ready has degradedOnly=false");
+
+  // 2. Core ready with external awareness degraded
+  const awarenessDegraded = writeBody("awareness-degraded.json", {
+    status: "degraded",
+    coreServing: { ready: true },
+    externalAwareness: { ready: false, degradedOnly: true },
+    subsystems: [
+      { name: "db", status: "ok" },
+      { name: "external-awareness", status: "degraded" },
+    ],
+  });
+  const sumDegraded = withMockFunction("summarize", `summarize "${awarenessDegraded}"`);
+  assert.equal(sumDegraded.status, 0, sumDegraded.stderr);
+  assert.equal(
+    sumDegraded.stdout.trim(),
+    "status=degraded coreServing=true externalAwareness=false [external-awareness=degraded]",
+  );
+  const coreOnlyDegraded = withMockFunction(
+    "is_core_ready_external_awareness_only",
+    `is_core_ready_external_awareness_only "${awarenessDegraded}"`,
+  );
+  assert.equal(coreOnlyDegraded.status, 0);
+
+  // 3. Core unhealthy (even if externalAwareness.degradedOnly were true)
+  const coreUnhealthy = writeBody("core-unhealthy.json", {
+    status: "unhealthy",
+    coreServing: { ready: false },
+    externalAwareness: { ready: false, degradedOnly: true },
+    subsystems: [
+      { name: "db", status: "error" },
+      { name: "pdim", status: "degraded" },
+    ],
+  });
+  const sumUnhealthy = withMockFunction("summarize", `summarize "${coreUnhealthy}"`);
+  assert.equal(sumUnhealthy.status, 0, sumUnhealthy.stderr);
+  assert.equal(
+    sumUnhealthy.stdout.trim(),
+    "status=unhealthy coreServing=false externalAwareness=false [db=error, pdim=degraded]",
+  );
+  const coreOnlyUnhealthy = withMockFunction(
+    "is_core_ready_external_awareness_only",
+    `is_core_ready_external_awareness_only "${coreUnhealthy}"`,
+  );
+  assert.equal(coreOnlyUnhealthy.status, 1);
+
+  // 4. Unreadable / malformed JSON body and missing file
+  const malformed = writeBody("malformed.json", "{not valid json");
+  const sumMalformed = withMockFunction("summarize", `summarize "${malformed}"`);
+  assert.equal(sumMalformed.status, 0, sumMalformed.stderr);
+  assert.equal(sumMalformed.stdout.trim(), "unreadable body");
+  const coreOnlyMalformed = withMockFunction(
+    "is_core_ready_external_awareness_only",
+    `is_core_ready_external_awareness_only "${malformed}"`,
+  );
+  assert.equal(coreOnlyMalformed.status, 1);
+
+  const missingFile = path.join(dir, "does-not-exist.json");
+  const sumMissing = withMockFunction("summarize", `summarize "${missingFile}"`);
+  assert.equal(sumMissing.status, 0, sumMissing.stderr);
+  assert.equal(sumMissing.stdout.trim(), "unreadable body");
+  const coreOnlyMissing = withMockFunction(
+    "is_core_ready_external_awareness_only",
+    `is_core_ready_external_awareness_only "${missingFile}"`,
+  );
+  assert.equal(coreOnlyMissing.status, 1);
+});
