@@ -170,7 +170,9 @@ export function buildBeatLicenseTiers(
   multipliers: BeatMoneyLoopLicenseMultipliers = DEFAULT_BML_SETTINGS.licenseMultipliers,
 ): BeatLicenseTierSpec[] {
   const safeBase = Number.isFinite(basePrice) && basePrice >= 9.99 ? basePrice : FALLBACK_PRICE;
-  const priceFor = (mult: number) => Math.max(9.99, +(safeBase * mult).toFixed(2));
+  const baseCents = Math.round(safeBase * 100);
+  const priceFor = (mult: number) =>
+    Math.max(9.99, Math.round(baseCents * mult) / 100);
   const basicPrice = priceFor(multipliers.basic);
   const premiumPrice = Math.max(basicPrice, priceFor(multipliers.premium));
   const unlimitedPrice = Math.max(premiumPrice, priceFor(multipliers.unlimited));
@@ -529,17 +531,18 @@ class BeatMoneyLoopService {
   }
 
   async getSettings(): Promise<BeatMoneyLoopSettings> {
-    try {
-      const rows = await db
-        .select({ value: systemSettings.value })
-        .from(systemSettings)
-        .where(eq(systemSettings.key, SETTINGS_KEY))
-        .limit(1);
-      if (rows.length === 0) return { ...DEFAULT_BML_SETTINGS, licenseMultipliers: { ...DEFAULT_BML_SETTINGS.licenseMultipliers } };
-      return normalizeBeatMoneyLoopSettings(rows[0].value);
-    } catch {
-      return { ...DEFAULT_BML_SETTINGS, licenseMultipliers: { ...DEFAULT_BML_SETTINGS.licenseMultipliers } };
+    const rows = await db
+      .select({ value: systemSettings.value })
+      .from(systemSettings)
+      .where(eq(systemSettings.key, SETTINGS_KEY))
+      .limit(1);
+    if (rows.length === 0) {
+      return {
+        ...DEFAULT_BML_SETTINGS,
+        licenseMultipliers: { ...DEFAULT_BML_SETTINGS.licenseMultipliers },
+      };
     }
+    return normalizeBeatMoneyLoopSettings(rows[0].value);
   }
 
   async updateSettings(
@@ -613,6 +616,17 @@ class BeatMoneyLoopService {
     if (!campaign) {
       throw new Error(`Ad campaign ${cycle.campaignId} not found for cycle ${cycleId}`);
     }
+    const existingMeta =
+      (campaign.metadata as Record<string, unknown> | null) ?? {};
+    if (
+      existingMeta.source !== "beat-money-loop" ||
+      existingMeta.cycleId !== cycleId ||
+      !["pending_review", "approved"].includes(
+        String(existingMeta.reviewStatus ?? ""),
+      )
+    ) {
+      throw new Error(`Cycle ${cycleId} has no campaign pending admin review`);
+    }
     if (campaign.status === "active" || campaign.status === "running") {
       return {
         ok: true,
@@ -625,7 +639,6 @@ class BeatMoneyLoopService {
       };
     }
 
-    const existingMeta = (campaign.metadata as Record<string, unknown> | null) ?? {};
     await db
       .update(adCampaigns)
       .set({
@@ -2406,12 +2419,13 @@ class BeatMoneyLoopService {
           .returning({ id: listings.id });
 
         await tx.insert(listingLicenseTiers).values(
-          licenseTiers.map((tier) => ({
+          licenseTiers.map((tier, sortOrder) => ({
             listingId: listing.id,
             licenseType: tier.licenseType,
             label: tier.label,
             priceCents: tier.priceCents,
             fileFormats: tier.fileFormats,
+            sortOrder,
           })),
         );
 
@@ -2610,7 +2624,9 @@ class BeatMoneyLoopService {
             beatId: args.beatId,
             listingId: args.listingId,
             price: args.price,
-            reviewStatus: settings.reviewBeforePost ? "pending_review" : "approved",
+          reviewStatus: settings.reviewBeforePost
+            ? "pending_review"
+            : "not_required",
             ...(args.previewUrl ? { previewUrl: args.previewUrl } : {}),
             ...(args.artworkUrl ? { artworkUrl: args.artworkUrl } : {}),
             fanOutPlatforms: [...PLATFORMS_FOR_CAMPAIGN],

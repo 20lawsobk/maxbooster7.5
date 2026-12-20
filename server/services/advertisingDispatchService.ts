@@ -2,8 +2,14 @@
 import { db } from "../db";
 import { storage } from "../storage";
 import { platformAPI } from "../platform-apis";
-import { adCampaigns, adCreatives, contentCalendar, socialAccounts } from "@shared/schema";
-import { eq, and, sql } from "drizzle-orm";
+import {
+  adCampaigns,
+  adCreatives,
+  contentCalendar,
+  notifications,
+  socialAccounts,
+} from "@shared/schema";
+import { eq, and, gte, sql } from "drizzle-orm";
 import { logger } from "../logger.js";
 import { notificationService } from "./notificationService.js";
 import { autopilotLearningService } from "./autopilotLearningService.js";
@@ -52,6 +58,34 @@ export async function notifySocialConnectionIssue(params: {
   if (now - lastSent < SOCIAL_TOKEN_ALERT_COOLDOWN_MS) {
     return false;
   }
+  const durableDedupeKey = `social_token_alert:${dedupeKey}`;
+  try {
+    const recentNotification = await db
+      .select({ id: notifications.id })
+      .from(notifications)
+      .where(
+        and(
+          eq(notifications.userId, userId),
+          eq(notifications.type, "system"),
+          eq(notifications.actionUrl, "/settings#social-connections"),
+          gte(
+            notifications.createdAt,
+            new Date(now - SOCIAL_TOKEN_ALERT_COOLDOWN_MS),
+          ),
+          sql`${notifications.metadata}->>'dedupeKey' = ${durableDedupeKey}`,
+        ),
+      )
+      .limit(1);
+    if (recentNotification.length > 0) {
+      recentSocialTokenAlerts.set(dedupeKey, now);
+      return false;
+    }
+  } catch (err) {
+    logger.warn(
+      { err, userId, platforms: normalizedPlatforms },
+      "Could not check durable social connection alert deduplication",
+    );
+  }
 
   const label =
     normalizedPlatforms.length > 0
@@ -78,6 +112,7 @@ export async function notifySocialConnectionIssue(params: {
       link: "/settings#social-connections",
       metadata: {
         kind: "social_token_alert",
+        dedupeKey: durableDedupeKey,
         source,
         platforms: normalizedPlatforms,
         ...(campaignId ? { campaignId } : {}),

@@ -24,12 +24,14 @@ vi.mock("../../server/db.js", () => {
   ]);
   chain.set = vi.fn(() => chain);
   chain.where = vi.fn(() => chain);
+  chain.limit = vi.fn(async () => []);
   chain.then = (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) =>
     Promise.resolve([]).then(resolve, reject);
   return {
     db: {
       insert: vi.fn(() => chain),
       update: vi.fn(() => chain),
+      select: vi.fn(() => chain),
     },
     pool: {
       connect: vi.fn(async () => ({

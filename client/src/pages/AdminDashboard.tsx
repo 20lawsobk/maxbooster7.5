@@ -2641,7 +2641,8 @@ function BeatMoneyLoopTab() {
         const isPendingReview = p?.reviewStatus === "pending_review";
         const canApprovePost =
           Boolean(selected.campaignId) &&
-          p?.reviewStatus !== "posted" &&
+          (p?.reviewStatus === "pending_review" ||
+            p?.reviewStatus === "approved") &&
           p?.campaignStatus !== "active";
         return (
           <Card data-testid="card-bml-cycle-preview">
