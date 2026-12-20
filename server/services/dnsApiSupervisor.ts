@@ -59,6 +59,7 @@ function childEnvironment(token: string): NodeJS.ProcessEnv {
     DNS_API_HOST: config.dnsApi.host,
     DNS_API_PORT: String(config.dnsApi.port),
     DNS_API_TOKEN: token,
+    DNS_API_AUTO_MIGRATE: inherited.DNS_API_AUTO_MIGRATE ?? "1",
   };
   for (const name of ["NODE_OPTIONS", "TMPDIR", "TMP", "TEMP", "LANG", "TZ"] as const) {
     if (inherited[name]) env[name] = inherited[name];

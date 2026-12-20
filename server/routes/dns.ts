@@ -1,4 +1,7 @@
+import fs from "node:fs";
+import path from "node:path";
 import { Router, raw as expressRaw } from "express";
+import { config } from "../config/index.js";
 import { db, pool } from "../db";
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
@@ -1073,6 +1076,49 @@ router.get("/zone/:domain", async (req, res) => {
       [domain],
     );
     if (!(zoneRes as any).rows[0]) {
+      const localDomain = config.dnsNodeLocal.domain.toLowerCase();
+      if (domain.toLowerCase() === localDomain) {
+        const baselinePath = path.resolve(process.cwd(), "dns-node/data/zone.json");
+        try {
+          if (fs.existsSync(baselinePath)) {
+            const parsed = JSON.parse(fs.readFileSync(baselinePath, "utf8")) as {
+              domain?: unknown;
+              serial?: unknown;
+              records?: unknown;
+            };
+            if (
+              typeof parsed.domain === "string" &&
+              parsed.domain.toLowerCase() === localDomain &&
+              typeof parsed.serial === "number" &&
+              Number.isSafeInteger(parsed.serial) &&
+              Array.isArray(parsed.records)
+            ) {
+              res.set("Cache-Control", "no-store");
+              return res.json(parsed);
+            }
+          }
+        } catch (baselineErr) {
+          logger.warn(
+            { err: baselineErr },
+            "[dns/zone-sync] Failed to read local baseline zone file",
+          );
+        }
+        res.set("Cache-Control", "no-store");
+        return res.json({
+          domain: localDomain,
+          serial: 1,
+          records: [
+            {
+              type: "SOA",
+              name: "@",
+              value: `ns1.${localDomain} hostmaster.${localDomain} 1 3600 900 604800 300`,
+              ttl: 3600,
+            },
+            { type: "NS", name: "@", value: `ns1.${localDomain}`, ttl: 3600 },
+            { type: "NS", name: "@", value: `ns2.${localDomain}`, ttl: 3600 },
+          ],
+        });
+      }
       return res
         .status(404)
         .json({ error: `Zone '${domain}' not found or inactive` });

@@ -5,6 +5,73 @@ import {
   getLivenessProbe,
   getReadinessProbe,
 } from "../lib/cachedHealthCheck.js";
+import type { SubsystemHealth } from "../lib/healthRegistry.js";
+
+const REQUIRED_CORE_SUBSYSTEMS = ["database", "redis", "routes"] as const;
+
+export interface ReadinessClassification {
+  coreServing: {
+    ready: boolean;
+    degradedSubsystems: string[];
+    downSubsystems: string[];
+  };
+  externalAwareness: {
+    ready: boolean;
+    degradedOnly: boolean;
+  };
+}
+
+/**
+ * Separates core local serving readiness (database, PDIM Redis, registered
+ * routes, and local subsystems) from optional external awareness readiness.
+ *
+ * Full `/api/ready` HTTP 200 still requires both core serving and live
+ * awareness so strict production readiness checks are never weakened, while
+ * offline or isolated rehearsals can explicitly verify core serving readiness
+ * without conflating missing external awareness feeds with broken local services.
+ */
+export function classifyReadiness(
+  subsystems: ReadonlyArray<Pick<SubsystemHealth, "name" | "status">>,
+  unifiedAwareness?: { ready?: unknown } | null,
+): ReadinessClassification {
+  const byName = new Map(subsystems.map((s) => [s.name, s.status]));
+  const degradedSubsystems = subsystems
+    .filter((s) => s.status === "degraded")
+    .map((s) => s.name);
+  const downSubsystems = subsystems
+    .filter((s) => s.status === "down")
+    .map((s) => s.name);
+
+  const requiredCoreOk = REQUIRED_CORE_SUBSYSTEMS.every(
+    (name) => byName.get(name) === "ok",
+  );
+  const nonMaxcoreHealthy = subsystems
+    .filter((s) => s.name !== "maxcore")
+    .every((s) => s.status === "ok" || s.status === "unknown");
+  const coreServingReady = requiredCoreOk && nonMaxcoreHealthy;
+
+  const externalAwarenessReady = unifiedAwareness?.ready === true;
+  const maxcoreStatus = byName.get("maxcore");
+  const maxcoreNotDown =
+    maxcoreStatus === undefined || maxcoreStatus !== "down";
+  const externalAwarenessDegradedOnly =
+    coreServingReady &&
+    !externalAwarenessReady &&
+    downSubsystems.length === 0 &&
+    maxcoreNotDown;
+
+  return {
+    coreServing: {
+      ready: coreServingReady,
+      degradedSubsystems,
+      downSubsystems,
+    },
+    externalAwareness: {
+      ready: externalAwarenessReady,
+      degradedOnly: externalAwarenessDegradedOnly,
+    },
+  };
+}
 
 interface HealthStatus {
   status: "healthy" | "degraded" | "unhealthy";

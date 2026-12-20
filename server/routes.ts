@@ -8172,13 +8172,17 @@ export async function registerRoutes(
           p99Ms: Math.round(e.p99),
           samples: e.count,
         }));
-      const awarenessReady = unifiedAwareness.ready === true;
+      const { classifyReadiness } = await import("./middleware/healthCheck.js");
+      const readiness = classifyReadiness(result.subsystems, unifiedAwareness);
+      const awarenessReady = readiness.externalAwareness.ready;
       const code = result.status === "ok" && awarenessReady ? 200 : 503;
       res.status(code).json({
-        status: awarenessReady ? result.status : "degraded",
+        status: awarenessReady ? result.status : (result.status === "down" ? "down" : "degraded"),
         timestamp: new Date().toISOString(),
         buildId: BUILD_ID,
         subsystems: result.subsystems,
+        coreServing: readiness.coreServing,
+        externalAwareness: readiness.externalAwareness,
         unifiedAwareness,
         latency: {
           avgMs:   Math.round(rtStats.avg),

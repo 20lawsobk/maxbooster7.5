@@ -52,6 +52,8 @@ PY
   cd "$root"
   env PATH="$alias/tools/node_modules/.bin:$PATH" NODE_PATH="$alias/tools/node_modules" \
     "$node" "$alias/tools/node_modules/drizzle-kit/bin.cjs" push --force > "$alias/schema.log" 2>&1
+  psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$root/migrations/0096_fabric_deletion_journals.sql" >> "$alias/schema.log" 2>&1
+  env NODE_PATH="$alias/tools/node_modules" "$node" "$root/scripts/migrate-dns-api-schema.mjs" >> "$alias/schema.log" 2>&1
   cleanup_dev_modules
   rmdir "$alias/tools/node_modules" "$alias/tools"
   readlink /proc/self/ns/net > "$alias/runtime-network-namespace"

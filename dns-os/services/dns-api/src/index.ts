@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import Fastify from "fastify";
 import { hasDnsApiDatabaseConfiguration, pool, schema } from "./db/pool.js";
+import { ensureDnsApiSchemaReady } from "./db/schema.js";
 import tenantsRoutes from "./routes/tenants.js";
 import zonesRoutes from "./routes/zones.js";
 import recordsRoutes from "./routes/records.js";
@@ -84,8 +85,17 @@ export function createDnsApiApp({
 export async function startDnsApi() {
   const app = createDnsApiApp();
   try {
-    if (!await dnsApiDatabaseReady()) {
-      throw new Error("DNS API schema is not ready; run npm run dns-api:migrate");
+    let ready = await dnsApiDatabaseReady();
+    if (!ready && process.env.DNS_API_AUTO_MIGRATE === "1" && schema !== "public") {
+      await ensureDnsApiSchemaReady({ pool, schema });
+      ready = await dnsApiDatabaseReady();
+    }
+    if (!ready) {
+      const err = new Error(
+        "DNS API schema is not ready; run npm run dns-api:migrate",
+      ) as NodeJS.ErrnoException;
+      err.code = "DNS_API_SCHEMA_NOT_READY";
+      throw err;
     }
     const port = Number(process.env.DNS_API_PORT || process.env.PORT || 8080);
     if (!Number.isInteger(port) || port < 1 || port > 65_535) {

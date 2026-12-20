@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Mock Replit Reserved VM for Max Booster.
 #
-#   deploy/mock-vm.sh image   export the source, run deploy/build.sh in a clean
-#                             "build container", gate the image size
-#   deploy/mock-vm.sh run     boot the built image with deploy/start.sh as a
-#                             deployment, probe it, then SIGTERM it
-#   deploy/mock-vm.sh all     image, then run
-#   deploy/mock-vm.sh clean   delete the mock's files
+#   deploy/mock-vm.sh image         export the source, run deploy/build.sh in a clean
+#                                   "build container", gate the image size
+#   deploy/mock-vm.sh run           boot the built image with deploy/start.sh as a
+#                                   deployment, probe it, then SIGTERM it
+#   deploy/mock-vm.sh run-isolated  boot the built image against a disposable local
+#                                   PostgreSQL fixture (Drizzle + Fabric 0096 + dns_os)
+#   deploy/mock-vm.sh all           image, then run
+#   deploy/mock-vm.sh clean         delete the mock's files
 #
 # How it imitates a deployment (unprivileged Linux namespaces, no Docker):
 #   - The image is a fresh copy of the source (git-tracked plus untracked,
@@ -86,6 +88,9 @@ enter() {
   if [[ $MOCK_VM_MODE == run ]]; then
     extra+=(REPLIT_DEPLOYMENT=1)
     [[ -z ${MOCK_VM_PORT:-} ]] || extra+=("PORT=$MOCK_VM_PORT")
+    [[ -z ${MOCK_VM_ALLOW_EXTERNAL_AWARENESS_DEGRADED:-} ]] ||
+      extra+=("MOCK_VM_ALLOW_EXTERNAL_AWARENESS_DEGRADED=$MOCK_VM_ALLOW_EXTERNAL_AWARENESS_DEGRADED")
+    [[ -z ${MOCK_VM_OFFLINE:-} ]] || extra+=("MOCK_VM_OFFLINE=$MOCK_VM_OFFLINE")
   elif [[ $MOCK_VM_MODE == build ]]; then
     # The image is a disposable copy, so it may run the guarded destructive
     # capsule step without touching the editor checkout.
@@ -143,7 +148,68 @@ image_size_gate() {
   echo "mock-vm: image size gate PASS"
 }
 
+# Boot a disposable local PostgreSQL instance with its Unix socket under
+# /dev/shm (which stays visible inside the mock's mount namespace), push the
+# Drizzle schema baseline, apply Fabric migration 0096, and migrate dns_os.
+bootstrap_isolated_pg() {
+  local pg_dir=$1
+  local tool
+  for tool in initdb pg_ctl psql; do
+    command -v "$tool" >/dev/null 2>&1 || die "isolated fixture requires '$tool' on PATH"
+  done
+  mkdir -p "$pg_dir/data" "$pg_dir/socket"
+  initdb -D "$pg_dir/data" -U mockvm --auth=trust --no-locale --encoding=UTF8 >"$pg_dir/initdb.log" 2>&1
+  pg_ctl -D "$pg_dir/data" -l "$pg_dir/postgres.log" \
+    -o "-h '' -k $pg_dir/socket -c shared_buffers=32MB -c max_connections=64" -w start >"$pg_dir/pg_ctl.log" 2>&1
+  local db_url="postgresql://mockvm@/postgres?host=$pg_dir/socket"
+  echo "mock-vm: initializing isolated PostgreSQL schema (Drizzle + Fabric 0096 + dns_os)"
+  (
+    cd "$REPO"
+    DATABASE_URL="$db_url" NEON_PRIMARY_URL="$db_url" NEON_DATABASE_URL="$db_url" \
+      node node_modules/drizzle-kit/bin.cjs push --force >"$pg_dir/drizzle.log" 2>&1
+    psql "$db_url" -v ON_ERROR_STOP=1 \
+      -f "$REPO/migrations/0096_fabric_deletion_journals.sql" >"$pg_dir/fabric-0096.log" 2>&1
+    DATABASE_URL="$db_url" NEON_PRIMARY_URL="$db_url" NEON_DATABASE_URL="$db_url" \
+      node "$REPO/scripts/migrate-dns-api-schema.mjs" >"$pg_dir/dns-api-migrate.log" 2>&1
+  )
+}
+
+cmd_run_isolated() {
+  preflight
+  [[ -f $MOCK/image/deploy/start.sh ]] || die "no built image; run: deploy/mock-vm.sh image"
+  local pg_dir
+  pg_dir=$(mktemp -d /dev/shm/mock-vm-pg.XXXXXX)
+  local status=0
+  cleanup_isolated_pg() {
+    if [[ -d $pg_dir/data ]]; then
+      if pg_ctl -D "$pg_dir/data" status >/dev/null 2>&1; then
+        pg_ctl -D "$pg_dir/data" -m immediate -w stop >/dev/null 2>&1
+      fi
+    fi
+    rm -rf "$pg_dir"
+  }
+  trap cleanup_isolated_pg EXIT
+  bootstrap_isolated_pg "$pg_dir"
+  local db_url="postgresql://mockvm@/postgres?host=$pg_dir/socket"
+  local allow_awareness=${MOCK_VM_ALLOW_EXTERNAL_AWARENESS_DEGRADED:-1}
+  if DATABASE_URL="$db_url" NEON_PRIMARY_URL="$db_url" NEON_DATABASE_URL="$db_url" \
+     SESSION_SECRET="${SESSION_SECRET:-mock-vm-isolated-session-secret-not-for-production}" \
+     MOCK_VM_ALLOW_EXTERNAL_AWARENESS_DEGRADED="$allow_awareness" \
+     cmd_run; then
+    status=0
+  else
+    status=$?
+  fi
+  cleanup_isolated_pg
+  trap - EXIT
+  return "$status"
+}
+
 cmd_run() {
+  if [[ ${MOCK_VM_ISOLATED_PG:-0} == 1 ]]; then
+    MOCK_VM_ISOLATED_PG=0 cmd_run_isolated
+    return $?
+  fi
   preflight
   [[ -f $MOCK/image/deploy/start.sh ]] || die "no built image; run: deploy/mock-vm.sh image"
   # Boot the current deploy/ scripts against the built image.
@@ -214,8 +280,29 @@ summarize() {
     try {
       const b = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
       const bad = (b.subsystems || []).filter((s) => s.status !== "ok").map((s) => `${s.name}=${s.status}`);
-      console.log(`status=${b.status}` + (bad.length ? ` [${bad.join(", ")}]` : ""));
+      const parts = [`status=${b.status}`];
+      if (b.coreServing && typeof b.coreServing.ready === "boolean") {
+        parts.push(`coreServing=${b.coreServing.ready}`);
+      }
+      if (b.externalAwareness && typeof b.externalAwareness.ready === "boolean") {
+        parts.push(`externalAwareness=${b.externalAwareness.ready}`);
+      }
+      if (bad.length) parts.push(`[${bad.join(", ")}]`);
+      console.log(parts.join(" "));
     } catch { console.log("unreadable body"); }' "$1"
+}
+
+# Exit 0 iff /api/ready reports core serving healthy and only optional external
+# awareness degraded (used in offline/isolated rehearsals).
+is_core_ready_external_awareness_only() {
+  node -e '
+    try {
+      const b = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+      process.exit(
+        b.coreServing?.ready === true &&
+        b.externalAwareness?.degradedOnly === true ? 0 : 1
+      );
+    } catch { process.exit(1); }' "$1"
 }
 
 drive() {
@@ -275,7 +362,11 @@ drive() {
   fi
 
   # 2. Readiness, watching for the primary releasing the port before workers bind.
-  local ready=-1 ready_code=000 ready_body=/tmp/ready.body mem_max=0 mem
+  local ready=-1 ready_mode="" ready_code=000 ready_body=/tmp/ready.body mem_max=0 mem
+  local allow_awareness_degraded=0
+  if [[ ${MOCK_VM_ALLOW_EXTERNAL_AWARENESS_DEGRADED:-0} == 1 || ${MOCK_VM_OFFLINE:-0} == 1 ]]; then
+    allow_awareness_degraded=1
+  fi
   local max_gap=0 gap_start=-1
   while (( SECONDS - t0 < READY_SECONDS )); do
     if ! kill -0 "$app" 2>/dev/null; then
@@ -298,13 +389,24 @@ drive() {
     if (( mem > mem_max )); then mem_max=$mem; fi
     if [[ $ready_code == 200 ]]; then
       ready=$((SECONDS - t0))
+      ready_mode="full"
+      break
+    fi
+    if (( allow_awareness_degraded == 1 )) && [[ $ready_code == 503 ]] &&
+       is_core_ready_external_awareness_only "$ready_body"; then
+      ready=$((SECONDS - t0))
+      ready_mode="core-only"
       break
     fi
     sleep 2
   done
   if (( gap_start >= 0 && SECONDS - gap_start > max_gap )); then max_gap=$((SECONDS - gap_start)); fi
   if (( ready >= 0 )); then
-    check PASS "readiness: /api/ready 200 after ${ready}s"
+    if [[ $ready_mode == full ]]; then
+      check PASS "readiness: /api/ready 200 after ${ready}s"
+    else
+      check PASS "readiness: core serving ready after ${ready}s (/api/ready 503 due only to optional external awareness degradation)"
+    fi
   else
     check FAIL "readiness: /api/ready still $ready_code after ${READY_SECONDS}s: $(summarize "$ready_body")"
     tail_log
@@ -398,9 +500,10 @@ drive() {
 case ${1:-} in
   image) cmd_image ;;
   run) cmd_run ;;
+  run-isolated) cmd_run_isolated ;;
   all) cmd_image; cmd_run ;;
   clean) rm -rf "$MOCK" ;;
   _enter) shift; enter "$@" ;;
   _drive) drive ;;
-  *) sed -n '2,10p' "$SELF" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,12p' "$SELF" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

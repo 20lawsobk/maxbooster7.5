@@ -1187,6 +1187,13 @@ app.use((req: Request, res: Response, next: NextFunction) => {
     }
   }
   _routesReady = true;
+  const { setRoutesReady: _setRoutesReady } = await import(
+    "./lib/bootState.js"
+  );
+  _setRoutesReady();
+  logger.info(
+    "[Boot] Routes registered — boot stubs deactivated, real handlers active",
+  );
   if (isBgWorker && !recoveryTestMode) {
     void import("./services/dnsNodeLocalSupervisor.js")
       .then(({ startDnsNodeLocal }) => startDnsNodeLocal())
@@ -1195,13 +1202,6 @@ app.use((req: Request, res: Response, next: NextFunction) => {
       .then(({ startDnsApi }) => startDnsApi())
       .catch((err) => logger.error({ err }, "[DnsApi] failed to start supervisor"));
   }
-  const { setRoutesReady: _setRoutesReady } = await import(
-    "./lib/bootState.js"
-  );
-  _setRoutesReady();
-  logger.info(
-    "[Boot] Routes registered — boot stubs deactivated, real handlers active",
-  );
 
   // Register Swagger/OpenAPI docs (/api-docs, /api-docs.json) now that the real
   // routes are live, but before setupVite()/serveStatic() mount their catch-all
