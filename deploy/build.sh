@@ -55,6 +55,23 @@ install_subsystem() {
   (cd "$subsystem" && pnpm install --frozen-lockfile --prod=false --ignore-scripts)
 }
 
+# npm ci --ignore-scripts skips ffmpeg-static's postinstall binary download.
+# Install and verify the bundled static ffmpeg binary before packing node_modules.
+install_bundled_ffmpeg() {
+  local installer="node_modules/ffmpeg-static/install.js"
+  local binary="node_modules/ffmpeg-static/ffmpeg"
+  if [[ ! -f $installer ]]; then
+    return 0
+  fi
+  if [[ ! -x $binary ]]; then
+    node "$installer"
+  fi
+  if [[ ! -x $binary ]]; then
+    echo "build: bundled ffmpeg binary missing or not executable at $binary" >&2
+    return 1
+  fi
+}
+
 remove_capsule_cache() {
   if [[ -e .deployment-capsule-cache || -L .deployment-capsule-cache ]]; then
     rm -rf -- .deployment-capsule-cache
@@ -98,6 +115,7 @@ export CI=1
 # --include=dev: vite, esbuild and tsx compile the app, even if the platform
 # exports NODE_ENV=production during builds.
 run_step "Install root dependencies" npm ci --include=dev --ignore-scripts --no-audit --no-fund
+run_step "Install bundled ffmpeg binary" install_bundled_ffmpeg
 
 for subsystem in external/maxcore external/pdim; do
   run_step "Install $subsystem dependencies" install_subsystem "$subsystem"

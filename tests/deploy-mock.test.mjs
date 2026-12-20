@@ -717,3 +717,22 @@ test("pdim-restore tolerates only GNU tar overlayfs Directory renamed warnings o
   assert.match(restoreSrc, /child\.once\("close"/);
   assert.doesNotMatch(restoreSrc, /child\.on\("exit"/);
 });
+
+test("deploy/build.sh installs and verifies bundled ffmpeg-static binary after npm ci --ignore-scripts", () => {
+  const buildSrc = fs.readFileSync(path.join(repo, "deploy/build.sh"), "utf8");
+  const npmCiIdx = buildSrc.indexOf("npm ci --include=dev --ignore-scripts");
+  const ffmpegIdx = buildSrc.indexOf("install_bundled_ffmpeg");
+  const compileIdx = buildSrc.indexOf("node deploy/compile.mjs");
+  assert.ok(npmCiIdx > 0, "build.sh must run npm ci --ignore-scripts");
+  assert.ok(ffmpegIdx > 0, "build.sh must define/call install_bundled_ffmpeg");
+  assert.ok(
+    buildSrc.indexOf('run_step "Install bundled ffmpeg binary" install_bundled_ffmpeg') > npmCiIdx,
+    "bundled ffmpeg install must run after npm ci --ignore-scripts",
+  );
+  assert.ok(
+    buildSrc.indexOf('run_step "Install bundled ffmpeg binary" install_bundled_ffmpeg') < compileIdx,
+    "bundled ffmpeg install must run before packing capsules",
+  );
+  assert.match(buildSrc, /node_modules\/ffmpeg-static\/install\.js/);
+  assert.match(buildSrc, /node_modules\/ffmpeg-static\/ffmpeg/);
+});
