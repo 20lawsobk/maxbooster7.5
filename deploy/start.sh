@@ -13,11 +13,6 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 die() { echo "start: $*" >&2; exit 1; }
 
 command -v node >/dev/null 2>&1 || die "node is not on PATH"
-bash deploy/check-artifacts.sh image || die "compressed build output is incomplete; run deploy/build.sh first"
-
-[[ -n ${SESSION_SECRET:-} ]] || die "SESSION_SECRET is not set"
-[[ -n ${NEON_PRIMARY_URL:-}${NEON_DATABASE_URL:-}${DATABASE_URL:-} ]] ||
-  die "no database URL: set NEON_PRIMARY_URL, NEON_DATABASE_URL or DATABASE_URL"
 
 export NODE_ENV=production
 
@@ -150,7 +145,14 @@ stop_stub() {
   echo "start: liveness stub stopped; handing port $PORT to the cluster"
 }
 
+# Bind the liveness port first so the platform's startup healthcheck gets 200
+# immediately; if any preflight check below fails, cleanup() stops the stub.
 start_stub
+bash deploy/check-artifacts.sh image || die "compressed build output is incomplete; run deploy/build.sh first"
+[[ -n ${SESSION_SECRET:-} ]] || die "SESSION_SECRET is not set"
+[[ -n ${NEON_PRIMARY_URL:-}${NEON_DATABASE_URL:-}${DATABASE_URL:-} ]] ||
+  die "no database URL: set NEON_PRIMARY_URL, NEON_DATABASE_URL or DATABASE_URL"
+
 bash deploy/restore-runtime.sh &
 RESTORE_PID=$!
 CHILD_PIDS+=("$RESTORE_PID")

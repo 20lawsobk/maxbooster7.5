@@ -33,10 +33,9 @@ import { releasePrimaryPortWhenWorkersListen } from "./clusterPortHandoff.js";
 ensureDnsSyncSecret();
 
 // ── Boosterstate sidecar startup ──────────────────────────────────────────────
-// Previously handled by start?.sh. Moved here so the run command can be a plain
-// `node dist/cluster?.cjs` — which Replit's pid1 resolves without needing npm or
-// any PATH manipulation.
-(function startBoosterstate() {
+// Runs asynchronously AFTER primaryHealthServer binds port 5000 so the 2-second
+// sidecar warmup never leaves the public port unbound after boot-stub handoff.
+async function startBoosterstate(): Promise<void> {
   // Ensure production env vars are set regardless of how the process was launched.
   // Use computed keys so esbuild's "define" substitution doesn't turn the assignments
   // into a no-op literal assignment (e.g. "production" = ...).
@@ -73,14 +72,6 @@ ensureDnsSyncSecret();
     return;
   }
 
-  // Probe whether the binary can actually execute BEFORE daemon-spawning.
-  // When the ELF interpreter path embedded in the binary doesn't exist on the
-  // current host (common in Replit deployment VMs that use a different NixOS
-  // configuration than the workspace), spawn() fails with ENOENT — but only
-  // asynchronously, AFTER the synchronous Atomics?.wait(2000) has already
-  // blocked startup for 2 seconds.  spawnSync returns ENOENT immediately
-  // (no timeout reached) when the interpreter is missing, so we can detect
-  // this case cheaply and skip both the daemon spawn and the 2-second wait.
   const probe = spawnSync(bin, ["--version"], {
     timeout: 300, // killed after 300 ms if binary starts (server mode)
     stdio: "ignore",
@@ -117,9 +108,10 @@ ensureDnsSyncSecret();
   });
   proc.unref();
   console.log("[Cluster] boosterstate sidecar started — waiting 2 s for init");
-  // Synchronous 2-second wait so workers don't race against boosterstate init.
-  Atomics?.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2000);
-})();
+  // Non-blocking 2-second wait so primaryHealthServer continues serving
+  // healthchecks on :5000 while boosterstate initializes.
+  await new Promise((resolve) => setTimeout(resolve, 2000));
+}
 
 // Precompressed static variants are generated during the production build and
 // included in dist/build-complete.json. Runtime startup must not mutate the
@@ -148,6 +140,7 @@ const DISABLE_CLUSTER = process.env.DISABLE_CLUSTER === "true";
 if (!ENABLE_CLUSTER || DISABLE_CLUSTER) {
   // Single-process mode: IDE dev environment, DISABLE_CLUSTER=true, or non-deployment run.
   // Use dynamic import — index?.mjs is ESM and cannot be loaded with require().
+  await startBoosterstate();
   const appEntry = path?.join(__dirname, "index.mjs");
   import(appEntry).catch((err: unknown) => {
     console.error("[Cluster] Failed to load server entry:", err);
@@ -330,6 +323,10 @@ if (!ENABLE_CLUSTER || DISABLE_CLUSTER) {
       );
     },
   );
+
+  // Start boosterstate AFTER primaryHealthServer is already listening on :5000
+  // so healthchecks receive 200 immediately during sidecar initialization.
+  await startBoosterstate();
 
   // This primary is the single owner of both the local PDIM listener and the
   // retained-recovery coordinator. The health socket is asked to bind first so
