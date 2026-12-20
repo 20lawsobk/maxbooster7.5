@@ -9493,7 +9493,7 @@ def _api_model_state(domain: str) -> dict:
 # -- Content Generation --------------------------------------------------------
 
 @app.post("/api/generate/content")
-@_planned_generation("content")
+@_planned_generation("content", live_awareness_text=True)
 async def api_generate_content(req: ApiGenerateContentRequest, _key=Depends(require_scope("generate"))):
     """Captions, hooks, CTAs for social posts with artist context."""
     start    = time.time()
@@ -9565,14 +9565,20 @@ async def api_generate_content(req: ApiGenerateContentRequest, _key=Depends(requ
         # prompt-engineering instructions the parser would quote verbatim.
         _merged_awareness = _effective_awareness(_plat, _ctx.awareness)
 
-        if not (_model_ready and _script_agent):
+        live_awareness_mode = _is_live_awareness_text_request()
+        if not _script_agent or (not live_awareness_mode and not _model_ready):
             raise HTTPException(status_code=503, detail="Content model unavailable")
         from ai_model.agents.script_agent import ScriptRequest
         _variants_want = min(10, max(1, int(req.variants or 1)))
+        script_runner = (
+            _script_agent.run_live_awareness
+            if live_awareness_mode
+            else _script_agent.run
+        )
         scripts = []
         for idx in range(_variants_want):
             try:
-                sr = _script_agent.run(ScriptRequest(
+                sr = script_runner(ScriptRequest(
                     idea=topic, platform=_plat, goal=goal, tone=brief.tone,
                     awareness=_merged_awareness, variant_idx=idx,
                     genre=req.genre or "", target_audience=req.target_audience or "",
