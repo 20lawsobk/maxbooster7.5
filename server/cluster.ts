@@ -315,16 +315,21 @@ if (!ENABLE_CLUSTER || DISABLE_CLUSTER) {
       );
     }
   });
-  primaryHealthServer?.listen(
-    { port: primaryPort, host: "0.0.0.0", reusePort: true },
-    () => {
-      console.log(
-        `[Cluster] Primary health server on :${primaryPort} (pid=${process.pid}) — workers starting`,
-      );
-    },
-  );
+  await new Promise<void>((resolve, reject) => {
+    primaryHealthServer.once("error", reject);
+    primaryHealthServer.listen(
+      { port: primaryPort, host: "0.0.0.0", reusePort: true },
+      () => {
+        primaryHealthServer.off("error", reject);
+        console.log(
+          `[Cluster] Primary health server on :${primaryPort} (pid=${process.pid}) — workers starting`,
+        );
+        resolve();
+      },
+    );
+  });
 
-  // Start boosterstate AFTER primaryHealthServer is already listening on :5000
+  // Start boosterstate AFTER primaryHealthServer is bound and listening on :5000
   // so healthchecks receive 200 immediately during sidecar initialization.
   await startBoosterstate();
 
