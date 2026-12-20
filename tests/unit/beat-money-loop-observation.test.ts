@@ -70,6 +70,7 @@ const PRIVATES = [
   "_competitivePrice",
   "_createBeatRecord",
   "_launchCampaign",
+  "getSettings",
   "_requireAdminId",
   "_generateMaxCoreCaption",
   "_renderAdVideo",
@@ -137,6 +138,16 @@ describe("Beat Money Loop — MaxCore observation propagation", () => {
         reason: "Posted to connected social accounts",
       };
     });
+    svc.getSettings = vi.fn(async () => ({
+      reviewBeforePost: false,
+      fallbackBasePrice: 29.99,
+      licenseMultipliers: {
+        basic: 1,
+        premium: 2.5,
+        unlimited: 5,
+        exclusive: 15,
+      },
+    }));
     svc._computeNextCadenceMs = vi.fn(() => 3_600_000);
     svc._updateStateAfterCycle = vi.fn(async () => undefined);
     svc.analyseRecentCycles = vi.fn(async () => undefined);

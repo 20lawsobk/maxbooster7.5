@@ -9,7 +9,7 @@ import {
   notifications,
   socialAccounts,
 } from "@shared/schema";
-import { eq, and, gte, sql } from "drizzle-orm";
+import { eq, and, gte, inArray, lte, sql } from "drizzle-orm";
 import { logger } from "../logger.js";
 import { notificationService } from "./notificationService.js";
 import { autopilotLearningService } from "./autopilotLearningService.js";
@@ -225,16 +225,33 @@ export class AdvertisingDispatchService {
 
       // 5. Verify user has connected social accounts
       const connectedPlatforms = await this.getConnectedPlatforms(userId);
+      const expiredPlatforms = await this.getExpiredConnectedPlatforms(
+        userId,
+        requestedPlatforms,
+      );
+      if (expiredPlatforms.length > 0) {
+        await notifySocialConnectionIssue({
+          userId,
+          platforms: expiredPlatforms,
+          reason: "OAuth access token expired; reconnect the affected profiles",
+          source: meta?.source === "beat-money-loop"
+            ? "beat_money_loop"
+            : "advertising_dispatch",
+          campaignId,
+        });
+      }
 
       if (connectedPlatforms?.length === 0) {
         const isBml = meta?.source === "beat-money-loop";
-        await notifySocialConnectionIssue({
-          userId,
-          platforms: requestedPlatforms,
-          reason: "No social media accounts connected",
-          source: isBml ? "beat_money_loop" : "advertising_dispatch",
-          campaignId,
-        });
+        if (expiredPlatforms.length === 0) {
+          await notifySocialConnectionIssue({
+            userId,
+            platforms: requestedPlatforms,
+            reason: "No social media accounts connected",
+            source: isBml ? "beat_money_loop" : "advertising_dispatch",
+            campaignId,
+          });
+        }
         return {
           success: false,
           message: "No social media accounts connected",
@@ -283,13 +300,15 @@ export class AdvertisingDispatchService {
 
       if (platformsToUse?.length === 0) {
         const isBml = meta?.source === "beat-money-loop";
-        await notifySocialConnectionIssue({
-          userId,
-          platforms: requestedPlatforms,
-          reason: `Campaign targets ${requestedPlatforms?.join(", ")} but none are connected`,
-          source: isBml ? "beat_money_loop" : "advertising_dispatch",
-          campaignId,
-        });
+        if (expiredPlatforms.length === 0) {
+          await notifySocialConnectionIssue({
+            userId,
+            platforms: requestedPlatforms,
+            reason: `Campaign targets ${requestedPlatforms?.join(", ")} but none are connected`,
+            source: isBml ? "beat_money_loop" : "advertising_dispatch",
+            campaignId,
+          });
+        }
         return {
           success: false,
           message: "No connected platforms match campaign targets",
@@ -1064,6 +1083,25 @@ export class AdvertisingDispatchService {
         ),
       );
     return rows.map((r) => r.platform.toLowerCase());
+  }
+
+  private async getExpiredConnectedPlatforms(
+    userId: string,
+    requestedPlatforms: string[],
+  ): Promise<string[]> {
+    if (requestedPlatforms.length === 0) return [];
+    const rows = await db
+      .select({ platform: socialAccounts.platform })
+      .from(socialAccounts)
+      .where(
+        and(
+          eq(socialAccounts.userId, userId),
+          eq(socialAccounts.isActive, true),
+          inArray(socialAccounts.platform, requestedPlatforms),
+          lte(socialAccounts.tokenExpiresAt, new Date()),
+        ),
+      );
+    return Array.from(new Set(rows.map((row) => row.platform.toLowerCase())));
   }
 
   /** Per-campaign daily cap from metadata, clamped to a production range. */

@@ -176,7 +176,11 @@ router.post("/cycles/:cycleId/approve-post", async (req, res) => {
     res.status(result.ok ? 200 : 409).json(result);
   } catch (err) {
     const message = (err as Error).message || "Failed to approve and post cycle";
-    const statusCode = /not found/i.test(message) ? 404 : 500;
+    const statusCode = /not found/i.test(message)
+      ? 404
+      : /pending admin review/i.test(message)
+        ? 409
+        : 500;
     logger.warn({ err, cycleId }, "[BeatMoneyLoop] /approve-post failed");
     res.status(statusCode).json({ ok: false, error: message });
   }

@@ -78,6 +78,7 @@ import {
 } from "@shared/maxcoreAudioBudget";
 import { getMaxcoreAudioSampleFrames } from "./maxcoreAudioCapabilities.js";
 import { recordGeneration } from "./adaptiveGenerationEngine.js";
+import { processUploadedBeat } from "./audioSeparatorService.js";
 import {
   advertisingDispatchService,
   isSocialTokenOrConnectionError,
@@ -2446,6 +2447,20 @@ class BeatMoneyLoopService {
       logger.info(
         `[BeatMoneyLoop] Marketplace listing ${listingId} and 100% royalty split created for beat ${beatId}`,
       );
+      setImmediate(() => {
+        void processUploadedBeat(listingId, adminId, storageKey, "exclusive")
+          .then((result) => {
+            logger.info(
+              `[BeatMoneyLoop] Deliverables processed for listing ${listingId}: mp3=${Boolean(result.mp3Url)} stems=${result.stemsAvailable}`,
+            );
+          })
+          .catch((err) => {
+            logger.warn(
+              { err, listingId },
+              "[BeatMoneyLoop] Async license deliverable processing failed",
+            );
+          });
+      });
 
       return { beatId, listingId, previewUrl, artworkUrl, artworkAbsPath };
     } catch (createErr) {

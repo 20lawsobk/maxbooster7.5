@@ -112,6 +112,50 @@ describe("Beat Money Loop — Review mode, Day-1 pricing tiers & token alerts", 
     expect(clamped.licenseMultipliers.exclusive).toBe(100);
   });
 
+  it("persists settings and uses the configured base price when no market history exists", async () => {
+    const svc = beatMoneyLoopService as any;
+    const originalGetSettings = svc.getSettings;
+    const settings = {
+      ...DEFAULT_BML_SETTINGS,
+      fallbackBasePrice: 18.5,
+      licenseMultipliers: { ...DEFAULT_BML_SETTINGS.licenseMultipliers },
+    };
+    svc.getSettings = vi.fn(async () => settings);
+
+    try {
+      const price = await svc._competitivePrice("trap");
+      expect(price).toBe(18.5);
+    } finally {
+      svc.getSettings = originalGetSettings;
+    }
+
+    const saved = await svc.updateSettings({
+      fallbackBasePrice: 18.5,
+      licenseMultipliers: {
+        basic: 1,
+        premium: 3,
+        unlimited: 7,
+        exclusive: 20,
+      },
+    });
+    expect(saved.fallbackBasePrice).toBe(18.5);
+    expect(saved.licenseMultipliers).toEqual({
+      basic: 1,
+      premium: 3,
+      unlimited: 7,
+      exclusive: 20,
+    });
+    expect(insertValuesSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        key: "beat_money_loop.settings",
+        value: expect.objectContaining({
+          fallbackBasePrice: 18.5,
+          licenseMultipliers: saved.licenseMultipliers,
+        }),
+      }),
+    );
+  });
+
   it("builds monotonic 4-tier license options from Day-1 base price and multipliers", () => {
     const tiers = buildBeatLicenseTiers(19.99, {
       basic: 1,

@@ -2856,16 +2856,6 @@ function BeatMoneyLoopTab() {
                             <Eye className="h-3.5 w-3.5 mr-1" />
                             Preview
                           </Button>
-                          {c.preview?.reviewStatus === "pending_review" && (
-                            <Button
-                              size="sm"
-                              onClick={() => approvePostMut.mutate(c.id)}
-                              disabled={approvePostMut.isPending}
-                              data-testid={`btn-bml-quick-approve-${c.id}`}
-                            >
-                              Approve
-                            </Button>
-                          )}
                         </div>
                       ) : (
                         <span className="text-xs text-muted-foreground">—</span>
