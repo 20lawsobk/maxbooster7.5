@@ -473,6 +473,19 @@ const SOCIAL_PLATFORMS: SocialPlatform[] = [
   },
 ];
 
+function findSocialPlatform(platformId: string | undefined | null): SocialPlatform | undefined {
+  if (!platformId) return undefined;
+  const normalized = platformId.trim().toLowerCase();
+  const aliasMap: Record<string, string> = {
+    googlebusiness: "google_business",
+    google: "google_business",
+    x: "twitter",
+    meta: "facebook",
+  };
+  const targetId = aliasMap[normalized] ?? normalized;
+  return SOCIAL_PLATFORMS.find((p) => p.id === targetId);
+}
+
 export default function SocialMedia() {
   const { user, isLoading } = useRequireSubscription();
   const userDisplayName = (user as { displayName?: string } | null)
@@ -2032,7 +2045,7 @@ export default function SocialMedia() {
     format?: string,
   ) => {
     const platformName =
-      SOCIAL_PLATFORMS.find((p) => p.id === platform)?.name || platform;
+      findSocialPlatform(platform)?.name || platform;
     const currentFormat = format || contentFormat;
 
     if (currentFormat === "text") {
@@ -2090,7 +2103,7 @@ export default function SocialMedia() {
 
     urlGeneratedContent.forEach((item, index) => {
       const platformName =
-        SOCIAL_PLATFORMS.find((p) => p.id === item.platform)?.name ||
+        findSocialPlatform(item.platform)?.name ||
         item.platform;
       allContent += `Platform ${index + 1}: ${platformName}\n`;
       allContent += `${"-".repeat(60)}\n`;
@@ -2991,9 +3004,7 @@ export default function SocialMedia() {
                     <CardContent>
                       <div className="space-y-4 max-h-[500px] overflow-y-auto">
                         {urlGeneratedContent.map((item, index) => {
-                          const platform = SOCIAL_PLATFORMS.find(
-                            (p) => p.id === item.platform,
-                          );
+                          const platform = findSocialPlatform(item.platform);
                           const IconComponent = platform?.icon;
                           const hasStructured =
                             item.hook || item.body || item.cta;
@@ -3008,11 +3019,11 @@ export default function SocialMedia() {
                                   {IconComponent && (
                                     <IconComponent
                                       className="w-4 h-4"
-                                      style={{ color: platform.color }}
+                                      style={{ color: platform?.color }}
                                     />
                                   )}
                                   <span className="font-medium">
-                                    {platform?.name}
+                                    {platform?.name || item.platform}
                                   </span>
                                   {item.optimalPostTime && (
                                     <span className="text-xs text-muted-foreground">
@@ -3555,10 +3566,8 @@ export default function SocialMedia() {
                           data-testid="generated-content-display"
                         >
                           {urlGeneratedContent.map((item, index) => {
-                            const platform = SOCIAL_PLATFORMS.find(
-                              (p) => p.id === item.platform,
-                            );
-                            const IconComponent = platform.icon;
+                            const platform = findSocialPlatform(item.platform);
+                            const IconComponent = platform?.icon;
                             const itemKey = `${item.platform}-${(item.extractedTitle || item.content || "").slice(0, 20)}-${index}`;
                             return (
                               <div
@@ -3570,11 +3579,11 @@ export default function SocialMedia() {
                                     {IconComponent && (
                                       <IconComponent
                                         className="w-4 h-4"
-                                        style={{ color: platform.color }}
+                                        style={{ color: platform?.color }}
                                       />
                                     )}
                                     <span className="font-medium">
-                                      {platform.name}
+                                      {platform?.name || item.platform}
                                     </span>
                                   </div>
                                   <div className="flex space-x-1">
@@ -5072,8 +5081,8 @@ export default function SocialMedia() {
                               platform: string;
                               rate: number;
                             }) => {
-                              const platform = platforms.find(
-                                (p) => p.id === platformData.platform,
+                              const platform = findSocialPlatform(
+                                platformData.platform,
                               );
                               const IconComponent = platform?.icon;
                               return (
@@ -5086,7 +5095,7 @@ export default function SocialMedia() {
                                       {IconComponent && (
                                         <IconComponent
                                           className="w-4 h-4"
-                                          style={{ color: platform.color }}
+                                          style={{ color: platform?.color }}
                                         />
                                       )}
                                       <span className="text-sm font-medium">
