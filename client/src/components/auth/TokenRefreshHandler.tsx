@@ -39,14 +39,16 @@ export function TokenRefreshHandler({
   const { user } = useAuth();
   const { toast } = useToast();
   useQueryClient();
-  // Use a ref so changing this never causes the callback or effect to re-run
+  // Use refs so identity never changes between renders
   const isRefreshingRef = useRef(false);
+  const lastRefreshAtRef = useRef<number>(0);
   const [_lastRefresh, setLastRefresh] = useState<Date | null>(null);
+  const userId = user?.id ?? null;
 
-  // Stable callback — no state in deps, so identity never changes between renders
+  // Stable callback — keyed on userId so object-reference updates never trigger redundant refreshes
   const handleTokenRefresh =
     useCallback(async (): Promise<TokenRefreshResult> => {
-      if (!user || isRefreshingRef.current) {
+      if (!userId || isRefreshingRef.current) {
         return { success: true, outcome: "session_valid" };
       }
 
@@ -57,6 +59,7 @@ export function TokenRefreshHandler({
         const data = await response.json();
 
         if (data.success) {
+          lastRefreshAtRef.current = Date.now();
           setLastRefresh(new Date());
           if (data.sessionToken) {
             setAuthToken(data.sessionToken);
@@ -117,30 +120,33 @@ export function TokenRefreshHandler({
       }
       // Intentionally omit isRefreshingRef — refs are stable and don't need listing.
       // onRefresh*/onReauth*/silentRefresh/toast/queryClient are safe to omit since
-      // they are either stable refs or the effect only cares about user/refreshInterval.
+      // they are either stable refs or the effect only cares about userId/refreshInterval.
        
-    }, [user]);
+    }, [userId]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
 
     handleTokenRefresh();
 
     const id = setInterval(handleTokenRefresh, refreshInterval);
     return () => clearInterval(id);
-  }, [user, refreshInterval, handleTokenRefresh]);
+  }, [userId, refreshInterval, handleTokenRefresh]);
 
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible" && user) {
-        handleTokenRefresh();
+      if (document.visibilityState === "visible" && userId) {
+        // Avoid redundant refresh storms when quickly switching tabs (< 60s since last refresh)
+        if (Date.now() - lastRefreshAtRef.current >= 60_000) {
+          handleTokenRefresh();
+        }
       }
     };
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
     return () =>
       document.removeEventListener("visibilitychange", handleVisibilityChange);
-  }, [user, handleTokenRefresh]);
+  }, [userId, handleTokenRefresh]);
 
   return null;
 }

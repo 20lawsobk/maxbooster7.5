@@ -172,7 +172,36 @@ export class ErrorBoundary extends Component<Props, State> {
     return messages[category] || messages.unknown;
   }
 
+  private static isStaleChunkError(error: Error): boolean {
+    const msg = (error?.message || "").toLowerCase();
+    const name = (error?.name || "").toLowerCase();
+    return (
+      name.includes("chunkloaderror") ||
+      msg.includes("failed to fetch dynamically imported module") ||
+      msg.includes("importing a module script failed") ||
+      msg.includes("loading chunk") ||
+      msg.includes("loading css chunk")
+    );
+  }
+
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    // After a new publish, open tabs may try to lazy-load a removed hashed chunk.
+    // Reload once (with a 30s sessionStorage guard to prevent reload loops) to fetch
+    // the fresh index.html and asset manifest cleanly.
+    if (ErrorBoundary.isStaleChunkError(error) && typeof window !== "undefined") {
+      try {
+        const key = "mb:chunk-reload-at";
+        const lastReload = Number(window.sessionStorage.getItem(key) || "0");
+        if (Date.now() - lastReload > 30_000) {
+          window.sessionStorage.setItem(key, String(Date.now()));
+          window.location.reload();
+          return;
+        }
+      } catch {
+        // sessionStorage unavailable (private mode) — fall through to normal error UI
+      }
+    }
+
     if (!this.state.hasReportedError) {
       errorService.handleError(
         error,

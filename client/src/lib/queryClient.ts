@@ -269,6 +269,40 @@ export function getCsrfTokenFromCookie(): string | null {
 
 const CSRF_SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS", "TRACE"]);
 
+let _pendingCsrfFetch: Promise<string | null> | null = null;
+
+/**
+ * Ensures the double-submit `csrf-token` cookie exists before a mutating request.
+ * Deduplicates concurrent callers so simultaneous POSTs share one `/api/csrf-token` fetch.
+ */
+async function ensureCsrfToken(forceRefresh = false): Promise<string | null> {
+  if (!forceRefresh) {
+    const existing = getCsrfTokenFromCookie();
+    if (existing) return existing;
+  }
+  if (_pendingCsrfFetch) return _pendingCsrfFetch;
+  _pendingCsrfFetch = (async () => {
+    try {
+      const response = await fetch("/api/csrf-token", {
+        credentials: "include",
+        cache: "no-store",
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!response.ok) return getCsrfTokenFromCookie();
+      const data = (await response.json().catch(() => ({}))) as { csrfToken?: unknown };
+      return (
+        getCsrfTokenFromCookie() ??
+        (typeof data.csrfToken === "string" ? data.csrfToken : null)
+      );
+    } catch {
+      return getCsrfTokenFromCookie();
+    } finally {
+      _pendingCsrfFetch = null;
+    }
+  })();
+  return _pendingCsrfFetch;
+}
+
 let rateLimitState: {
   isRateLimited: boolean;
   retryAfter: number | null;
@@ -395,21 +429,40 @@ export async function apiRequest(
       headers["Authorization"] = `Bearer ${authToken}`;
     }
 
-    // Include the CSRF double-submit token for every state-mutating request
-    if (!CSRF_SAFE_METHODS?.has(method?.toUpperCase())) {
-      const csrfToken = getCsrfTokenFromCookie();
+    // Include the CSRF double-submit token for every state-mutating request.
+    // Bootstrap it automatically if the cookie hasn't been issued yet.
+    const isMutating = !CSRF_SAFE_METHODS?.has(method?.toUpperCase());
+    if (isMutating && !headers["x-csrf-token"] && !headers["X-CSRF-Token"]) {
+      const csrfToken = await ensureCsrfToken(false);
       if (csrfToken) {
         headers["x-csrf-token"] = csrfToken;
       }
     }
 
-    const res = await fetch(url, {
-      method,
-      headers,
-      body: isFormData ? data : data ? JSON.stringify(data) : undefined,
-      credentials: "include",
-      signal,
-    });
+    const doFetch = () =>
+      fetch(url, {
+        method,
+        headers,
+        body: isFormData ? data : data ? JSON.stringify(data) : undefined,
+        credentials: "include",
+        signal,
+      });
+
+    let res = await doFetch();
+
+    // If a stale CSRF cookie caused a 403, refresh the token once and retry
+    // (skip FormData retries since streams/files may not be replayable, and
+    // never retry login/csrf endpoints in a loop).
+    if (res.status === 403 && isMutating && !isFormData && !url.includes("/api/csrf-token")) {
+      const bodyPreview = await res.clone().text().catch(() => "");
+      if (/csrf/i.test(bodyPreview)) {
+        const freshToken = await ensureCsrfToken(true);
+        if (freshToken) {
+          headers["x-csrf-token"] = freshToken;
+          res = await doFetch();
+        }
+      }
+    }
 
     controllerWithCleanup?.cleanup();
     await throwIfResNotOk(res);
@@ -476,7 +529,11 @@ export async function uploadWithProgress(
     xhr.withCredentials = true;
     xhr.timeout = timeoutMs;
 
-    // Include the CSRF double-submit token (POST is a mutating method)
+    // Include the in-memory JWT fallback token and CSRF double-submit token
+    const authToken = getAuthToken();
+    if (authToken) {
+      xhr?.setRequestHeader("Authorization", `Bearer ${authToken}`);
+    }
     const csrfToken = getCsrfTokenFromCookie();
     if (csrfToken) {
       xhr?.setRequestHeader("x-csrf-token", csrfToken);
@@ -597,8 +654,15 @@ export const getQueryFn: <T>(options: {
         queryKey: url,
       });
 
+      const headers: Record<string, string> = {};
+      const authToken = getAuthToken();
+      if (authToken) {
+        headers["Authorization"] = `Bearer ${authToken}`;
+      }
+
       const res = await fetch(url, {
         credentials: "include",
+        headers,
         signal: abortSignal,
       });
 
@@ -723,7 +787,20 @@ export const queryClient = new QueryClient({
       // Keep data in memory for 1 hour — navigating back to a visited page
       // is instant because the data is still alive in the cache.
       gcTime: 60 * 60 * 1000,
-      retry: false,
+      // Retry transient network/5xx/429 failures up to 2 times with backoff;
+      // never retry deterministic 4xx client errors (400/401/403/404/422).
+      retry: (failureCount: number, error: unknown) => {
+        if (failureCount >= 2) return false;
+        if (error instanceof ApiError) {
+          return error.retryable === true;
+        }
+        const status = (error as { status?: number } | null)?.status;
+        if (typeof status === "number" && status >= 400 && status < 500 && status !== 429) {
+          return false;
+        }
+        return true;
+      },
+      retryDelay: (attemptIndex: number) => Math.min(500 * 2 ** attemptIndex, 4000),
       // Show previous page data while new data loads — eliminates the
       // "blank/skeleton flash" when switching between routes.
       placeholderData: (previousData: unknown) => previousData,

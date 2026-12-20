@@ -172,15 +172,17 @@ export const requireAuthOnly = async (
   if (enforceAssurance(req, res)) next();
 };
 
-export const requireAdmin = (
+export const requireAdmin = async (
   req: Request,
   res: Response,
   next: NextFunction,
 ) => {
+  await resolveJwtUser(req);
+
   if (!req.isAuthenticated || !req.isAuthenticated()) {
     return res.status(401).json({ error: "Authentication required" });
   }
-  if (req.user.role === "admin") {
+  if (req.user?.role === "admin") {
     if (enforceAssurance(req, res)) return next();
     return;
   }
