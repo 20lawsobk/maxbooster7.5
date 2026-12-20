@@ -2016,6 +2016,7 @@ class BeatMoneyLoopService {
   /** Render the beat itself as postable video for connected social platforms. */
   private async _renderAdVideo(
     audioAbsPath: string,
+    ownerId: string,
   ): Promise<{ absPath: string; storageUrl: string }> {
     const { execFile } = await import("child_process");
     const { promisify } = await import("util");
@@ -2061,14 +2062,24 @@ class BeatMoneyLoopService {
       throw new Error(`rendered ad video too small (${st.size} bytes)`);
     }
 
-    // PDIM is the durable media store. The local file is used only for this
-    // synchronous dispatch; runCycle removes the containing scratch directory.
-    const storageKey = await storageService.uploadFile(
-      await fsPromises.readFile(absPath),
+    // PDIM is the durable media store. Store under the owning admin's private
+    // prefix with read-back verification so foreign accounts cannot fetch it.
+    const videoBuf = await fsPromises.readFile(absPath);
+    const storageKey = await storageService.uploadGeneratedFile(
+      videoBuf,
+      ownerId,
       "beat-ad-videos",
       filename,
       "video/mp4",
     );
+    try {
+      if (!(await storageService.downloadFile(storageKey)).equals(videoBuf)) {
+        throw new Error("Beat ad video read-back mismatch");
+      }
+    } catch (err) {
+      await storageService.deleteFile(storageKey).catch(() => {});
+      throw err;
+    }
     const publicUrl =
       getPublicAppOrigin() + (await storageService.getDownloadUrl(storageKey));
     return { absPath, storageUrl: publicUrl };
@@ -2129,7 +2140,7 @@ class BeatMoneyLoopService {
 
       let video: { absPath: string; storageUrl: string };
       try {
-        video = await this._renderAdVideo(args.audioAbsPath);
+        video = await this._renderAdVideo(args.audioAbsPath, adminId);
       } catch (err) {
         // Do not post a raw WAV or a text-only substitute when the intended
         // creative is the beat itself.

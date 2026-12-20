@@ -133,14 +133,9 @@ router.get(
   },
 );
 
-const EMAIL_CLICK_FALLBACK = "https://maxbooster.ai/dashboard";
+const EMAIL_CLICK_FALLBACK = "https://maxbooster.replit.app/dashboard";
 const ALLOWED_REDIRECT_HOSTS = new Set([
   "maxbooster.replit.app",
-  "maxbooster.ai",
-  "www.maxbooster.ai",
-  "max-booster.com",
-  "www.max-booster.com",
-  "app.maxbooster.ai",
 ]);
 
 function sanitizeEmailRedirect(raw: unknown): string {

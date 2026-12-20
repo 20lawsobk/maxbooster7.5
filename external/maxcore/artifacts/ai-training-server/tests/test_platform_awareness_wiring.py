@@ -61,8 +61,16 @@ class PlatformAwarenessWiringTests(unittest.TestCase):
             node.name: node for node in ast.walk(tree)
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
         }
-        for name in ("api_generate_image", "api_generate_audio",
-                     "_start_video_job", "api_video_extend", "api_video_generate_ai"):
+        for name in (
+            "platform_social_generate",
+            "platform_video_generate",
+            "maxcore_generate_video",
+            "api_generate_image",
+            "api_generate_audio",
+            "_start_video_job",
+            "api_video_extend",
+            "api_video_generate_ai",
+        ):
             with self.subTest(route=name):
                 calls = [
                     node for node in ast.walk(functions[name])
@@ -71,14 +79,44 @@ class PlatformAwarenessWiringTests(unittest.TestCase):
                     and node.func.id == "_effective_awareness"
                 ]
                 self.assertTrue(calls)
+        content_calls = [
+            node for node in ast.walk(functions["api_generate_content"])
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "_platform_optimization_awareness"
+        ]
+        self.assertTrue(content_calls)
 
-    def test_audio_and_video_job_poll_responses_expose_profile_revision(self):
+    def test_all_8_suite_platforms_produce_distinct_optimization_blocks(self):
+        suite_inputs = {
+            "facebook": "facebook",
+            "instagram": "instagram",
+            "twitter": "x",
+            "youtube": "youtube",
+            "tiktok": "tiktok",
+            "linkedin": "linkedin",
+            "threads": "threads",
+            "google_business": "google_business",
+            "googlebusiness": "google_business",
+        }
+        seen_blocks = {}
+        for incoming, canonical in suite_inputs.items():
+            with self.subTest(incoming=incoming):
+                block = append_platform_optimization("", incoming)
+                self.assertIn(f"[PLATFORM_OPTIMIZATION platform={canonical} revision=2026-11-08.1]", block)
+                self.assertEqual(platform_optimization_revision(incoming), "2026-11-08.1")
+                seen_blocks[canonical] = block
+        # All 8 canonical platforms must have distinct optimization profiles
+        self.assertEqual(len(seen_blocks), 8)
+        self.assertEqual(len(set(seen_blocks.values())), 8)
+
+    def test_social_audio_and_video_responses_expose_profile_revision(self):
         tree = ast.parse(SERVER_PATH.read_text())
         functions = {
             node.name: node for node in ast.walk(tree)
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
         }
-        for name in ("api_poll_audio_job", "api_poll_video_job"):
+        for name in ("platform_social_generate", "api_poll_audio_job", "api_poll_video_job"):
             with self.subTest(route=name):
                 keys = [
                     node.value for node in ast.walk(functions[name])

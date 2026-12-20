@@ -40,7 +40,8 @@ export type ImagePlatform =
   | "facebook"
   | "twitter"
   | "linkedin"
-  | "threads";
+  | "threads"
+  | "google_business";
 
 export type ImageStyle =
   | "modern"
@@ -177,6 +178,7 @@ const PLATFORM_LABELS: Record<ImagePlatform, string> = {
   twitter: "Twitter/X (16:9)",
   linkedin: "LinkedIn (1.91:1)",
   threads: "Threads (1:1)",
+  google_business: "Google Business (4:3)",
 };
 
 export function AIImageGenerator({

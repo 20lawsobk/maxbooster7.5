@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { getCsrfTokenFromCookie } from "@/lib/queryClient";
 import {
@@ -2188,6 +2188,7 @@ function BeatMoneyLoopTab() {
         variant: "destructive",
       }),
   });
+  const runNowInFlightRef = useRef(false);
   const runNowMut = useMutation({
     mutationFn: () => callAction("run-now"),
     onSuccess: (data: any) => {
@@ -2294,7 +2295,15 @@ function BeatMoneyLoopTab() {
               )}
               <Button
                 variant="secondary"
-                onClick={() => runNowMut.mutate()}
+                onClick={() => {
+                  if (runNowInFlightRef.current || runNowMut.isPending) return;
+                  runNowInFlightRef.current = true;
+                  runNowMut.mutate(undefined, {
+                    onSettled: () => {
+                      runNowInFlightRef.current = false;
+                    },
+                  });
+                }}
                 disabled={runNowMut.isPending}
                 data-testid="btn-bml-run-now"
               >

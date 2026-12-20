@@ -5,7 +5,7 @@ import { AIUnavailableError } from "../lib/aiSource.js";
 import { MaxCoreControlError } from "../services/maxcoreControlTransport.js";
 import { logger } from "../logger.js";
 import { handleGeneration } from "../services/multimodalGenerationService.js";
-import { assertPublicHttpUrl } from "../services/safeUrlFetch.js";
+import { normalizePublicUserUrl } from "../services/safeUrlFetch.js";
 import {
   type GenerationRequest,
   type Platform,
@@ -30,9 +30,6 @@ const VALID_PLATFORMS = new Set<Platform>([
 const VALID_PACKS = new Set<PackId>(Object.keys(PACK_DEFINITIONS) as PackId[]);
 const VALID_INPUT_MODALITIES = new Set(["text", "url", "image", "audio", "video"]);
 const VALID_OUTPUT_MODALITIES = new Set(["text", "image", "audio", "video"]);
-
-const SPOTIFY_URI_RE =
-  /^spotify:(?:track|album|artist|playlist):[A-Za-z0-9]+$/i;
 
 // POST /api/multimodal/generate
 // Full multimodal content generation: normalise → plan → workers → package
@@ -126,19 +123,15 @@ router.post(
             error: "input.payload URL is too long (max 2048 characters)",
           });
         }
-        inputPayload = payload;
-        if (!SPOTIFY_URI_RE.test(payload)) {
-          try {
-            // This is the shared URL contract used by the outbound fetcher.
-            // It rejects non-http(s), credentials and literal reserved hosts;
-            // safeFetchText() performs the authoritative DNS and redirect
-            // checks when metadata is fetched.
-            inputPayload = assertPublicHttpUrl(payload).href;
-          } catch {
-            return res.status(400).json({
-              error: "input.payload must target a public external URL",
-            });
-          }
+        try {
+          // Shared public-URL normalizer + SSRF contract: supports any public
+          // domain, bare domains without scheme, and spotify: URIs while
+          // rejecting non-http(s), credentials, and reserved/private hosts.
+          inputPayload = normalizePublicUserUrl(payload);
+        } catch {
+          return res.status(400).json({
+            error: "input.payload must target a public external URL",
+          });
         }
         if (inputPayload.length > 2048) {
           return res.status(400).json({

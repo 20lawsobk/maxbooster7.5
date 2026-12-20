@@ -412,7 +412,7 @@ export class StorefrontService {
         .returning();
 
       logger.info(
-        `Created storefront ${storefront.id} for user ${input.userId} at ${autoSubdomain}.maxbooster.app`,
+        `Created storefront ${storefront.id} for user ${input.userId} at https://maxbooster.replit.app/storefront/${storefront.slug}`,
       );
       return storefront;
     } catch (error: unknown) {

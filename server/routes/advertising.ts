@@ -59,6 +59,54 @@ interface AuthenticatedRequest extends Request {
   user?: { id: string };
 }
 
+export function validateOwnedStorageMediaUrl(
+  rawUrl: string,
+  userId: string,
+  fieldName: string,
+): { ok: true } | { ok: false; status: 400 | 403; error: string } {
+  if (!rawUrl.startsWith("/api/storage/file/") && !rawUrl.startsWith("/api/storage/hybrid/file/")) {
+    return {
+      ok: false,
+      status: 400,
+      error: `${fieldName} must be a Pocket Dimension storage URL returned by the upload or generation service`,
+    };
+  }
+  let decodedPath: string;
+  try {
+    const parsed = new URL(rawUrl, "https://maxbooster.invalid");
+    decodedPath = decodeURIComponent(parsed.pathname);
+  } catch {
+    return { ok: false, status: 400, error: `Invalid ${fieldName}` };
+  }
+  if (
+    rawUrl.includes("..") ||
+    decodedPath.includes("..") ||
+    decodedPath.includes("\\") ||
+    decodedPath.includes("\0")
+  ) {
+    return { ok: false, status: 400, error: `Invalid ${fieldName}` };
+  }
+  if (decodedPath.startsWith("/api/storage/file/")) {
+    const suffix = decodedPath.slice("/api/storage/file/".length);
+    if (!suffix.startsWith(`users/${userId}/`)) {
+      return { ok: false, status: 403, error: "Access denied" };
+    }
+    return { ok: true };
+  }
+  if (decodedPath.startsWith("/api/storage/hybrid/file/")) {
+    const suffix = decodedPath.slice("/api/storage/hybrid/file/".length);
+    if (!suffix.startsWith(`${userId}/`)) {
+      return { ok: false, status: 403, error: "Access denied" };
+    }
+    return { ok: true };
+  }
+  return {
+    ok: false,
+    status: 400,
+    error: `${fieldName} must be a Pocket Dimension storage URL returned by the upload or generation service`,
+  };
+}
+
 const router = Router();
 
 export interface AdOptimizationCampaign {
@@ -846,14 +894,15 @@ router.post(
       if (campaignEndDate && campaignEndDate <= campaignStartDate) {
         return res.status(400).json({ error: "endDate must be after startDate" });
       }
-      if (
-        creativeMediaUrl &&
-        !creativeMediaUrl.startsWith("/api/storage/file/")
-      ) {
-        return res.status(400).json({
-          error:
-            "creativeMediaUrl must be a Pocket Dimension storage URL returned by the upload or generation service",
-        });
+      if (creativeMediaUrl) {
+        const mediaCheck = validateOwnedStorageMediaUrl(
+          creativeMediaUrl,
+          userId,
+          "creativeMediaUrl",
+        );
+        if (!mediaCheck.ok) {
+          return res.status(mediaCheck.status).json({ error: mediaCheck.error });
+        }
       }
 
       if (selectedCreativeIds.length > 0) {
@@ -1152,22 +1201,25 @@ router.post(
           .status(400)
           .json({ error: "type must be 'image' or 'video'" });
       }
-      if (!mediaUrl.startsWith("/api/storage/file/")) {
-        return res.status(400).json({
-          error:
-            "mediaUrl must be a Pocket Dimension storage URL returned by the upload or generation service",
-        });
+      const mediaCheck = validateOwnedStorageMediaUrl(mediaUrl, userId, "mediaUrl");
+      if (!mediaCheck.ok) {
+        return res.status(mediaCheck.status).json({ error: mediaCheck.error });
       }
-      if (
-        thumbnailUrl !== undefined &&
-        thumbnailUrl !== null &&
-        (typeof thumbnailUrl !== "string" ||
-          !thumbnailUrl.startsWith("/api/storage/file/"))
-      ) {
-        return res.status(400).json({
-          error:
-            "thumbnailUrl must be a Pocket Dimension storage URL returned by the upload or generation service",
-        });
+      if (thumbnailUrl !== undefined && thumbnailUrl !== null) {
+        if (typeof thumbnailUrl !== "string") {
+          return res.status(400).json({
+            error:
+              "thumbnailUrl must be a Pocket Dimension storage URL returned by the upload or generation service",
+          });
+        }
+        const thumbCheck = validateOwnedStorageMediaUrl(
+          thumbnailUrl,
+          userId,
+          "thumbnailUrl",
+        );
+        if (!thumbCheck.ok) {
+          return res.status(thumbCheck.status).json({ error: thumbCheck.error });
+        }
       }
 
       const [creative] = await db

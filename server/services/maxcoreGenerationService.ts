@@ -556,8 +556,9 @@ interface SocialUrlMaxCoreResponse {
 }
 
 const PLATFORM_ALIASES: Record<string, string> = {
-  threads: "instagram",
-  googlebusiness: "facebook",
+  googlebusiness: "google_business",
+  "google-business": "google_business",
+  "google business": "google_business",
 };
 
 /**
@@ -570,8 +571,9 @@ const PLATFORM_ALIASES: Record<string, string> = {
 export function buildSocialUrlMaxCoreRequest(
   options: SocialUrlGenerationOptions,
 ): Record<string, unknown> {
+  const normalizedPlatform = options.platform.trim().toLowerCase();
   const platform =
-    PLATFORM_ALIASES[options.platform] ?? options.platform;
+    PLATFORM_ALIASES[normalizedPlatform] ?? normalizedPlatform;
   const body: Record<string, unknown> = {
     user_id: options.userId,
     topic: options.topic?.trim() || options.url.trim(),

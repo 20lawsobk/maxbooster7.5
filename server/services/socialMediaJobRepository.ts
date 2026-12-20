@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-export type SocialMediaJobFamily = "video" | "music-video";
+export type SocialMediaJobFamily = "video" | "music-video" | "url-content";
 export interface SocialMediaJob {
   status: "processing" | "done" | "error";
   result?: Record<string, unknown>;
@@ -61,8 +61,25 @@ export class SocialMediaJobRepository {
 
   async finish(lease: MediaJobLease, job: TerminalMediaJob): Promise<boolean> {
     if (job.status !== "done" && job.status !== "error") throw new Error("A terminal media status is required");
-    if (job.status === "done" && !mediaJobAssetUrl(job.result)) {
-      throw new Error("A completed media job requires a durable asset URL");
+    if (job.status === "done") {
+      if (lease.family === "url-content") {
+        const items = job.result?.generatedContent;
+        if (!Array.isArray(items) || items.length === 0) {
+          throw new Error("A completed URL content job requires generated content items");
+        }
+        for (const item of items) {
+          if (!item || typeof item !== "object") {
+            throw new Error("Invalid generated URL content item");
+          }
+          const record = item as Record<string, unknown>;
+          const format = typeof record.format === "string" ? record.format : "text";
+          if (format !== "text" && !mediaJobAssetUrl({ url: record.mediaUrl })) {
+            throw new Error("A completed media URL content item requires a durable asset URL");
+          }
+        }
+      } else if (!mediaJobAssetUrl(job.result)) {
+        throw new Error("A completed media job requires a durable asset URL");
+      }
     }
     const serialized = job.result ? JSON.stringify(job.result) : null;
     if (serialized && Buffer.byteLength(serialized) > 1_048_576) throw new Error("Media job result is too large");

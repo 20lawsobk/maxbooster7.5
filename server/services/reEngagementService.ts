@@ -132,7 +132,7 @@ class ReEngagementService {
             if (settings?.emailMarketing === false) continue;
 
             const displayName = firstName ?? email?.split("@")[0];
-            const appUrl = process.env.APP_URL ?? "https://maxbooster.app";
+            const appUrl = process.env.APP_URL ?? "https://maxbooster.replit.app";
             const html = buildReEngagementHtml(
               displayName,
               daysSinceLastLogin ?? 10,

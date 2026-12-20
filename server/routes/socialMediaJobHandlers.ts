@@ -91,6 +91,114 @@ export function createLatestVideoJobHandler(repository: SocialMediaJobRepository
   };
 }
 
+export function createSaveUrlContentJobHandler(repository: SocialMediaJobRepository) {
+  return async (req: Request, res: Response) => {
+    try {
+      if (!req.user?.id) {
+        return res.status(401).json({ success: false, message: "Authentication required" });
+      }
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const url = typeof body.url === "string" ? body.url.trim() : "";
+      const format = typeof body.format === "string" ? body.format.trim() : "text";
+      const generatedContent = Array.isArray(body.generatedContent) ? body.generatedContent : [];
+      if (!url || url.length > 2048) {
+        return res.status(400).json({ success: false, message: "A valid source URL is required" });
+      }
+      if (!["text", "image", "audio", "video"].includes(format)) {
+        return res.status(400).json({ success: false, message: "format must be text, image, audio, or video" });
+      }
+      if (generatedContent.length === 0) {
+        return res.status(400).json({ success: false, message: "generatedContent must not be empty" });
+      }
+      for (const item of generatedContent) {
+        if (!item || typeof item !== "object") {
+          return res.status(400).json({ success: false, message: "Invalid generated content item" });
+        }
+        const record = item as Record<string, unknown>;
+        const itemFormat = typeof record.format === "string" ? record.format.trim() : format;
+        const rawMediaUrl = typeof record.mediaUrl === "string" ? record.mediaUrl.trim() : "";
+        if (format !== "text" || itemFormat !== "text" || rawMediaUrl) {
+          if (!mediaJobAssetUrl({ url: rawMediaUrl })) {
+            return res.status(400).json({ success: false, message: "Media items require a valid asset URL" });
+          }
+          let decodedPath: string;
+          try {
+            const parsed = new URL(rawMediaUrl, "https://maxbooster.invalid");
+            decodedPath = decodeURIComponent(parsed.pathname);
+          } catch {
+            return res.status(400).json({ success: false, message: "Invalid media asset URL" });
+          }
+          if (
+            decodedPath.includes("..") ||
+            decodedPath.includes("\\") ||
+            decodedPath.includes("\0")
+          ) {
+            return res.status(400).json({ success: false, message: "Invalid media asset URL" });
+          }
+          if (decodedPath.startsWith("/api/storage/file/")) {
+            const suffix = decodedPath.slice("/api/storage/file/".length);
+            if (!suffix.startsWith(`users/${req.user.id}/`)) {
+              return res.status(403).json({ success: false, message: "Access denied" });
+            }
+          } else if (decodedPath.startsWith("/api/storage/hybrid/file/")) {
+            const suffix = decodedPath.slice("/api/storage/hybrid/file/".length);
+            if (!suffix.startsWith(`${req.user.id}/`)) {
+              return res.status(403).json({ success: false, message: "Access denied" });
+            }
+          }
+        }
+      }
+      const id = `urlcontent_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const lease = await repository.create("url-content", id, req.user.id);
+      const saved = await repository.finish(lease, {
+        status: "done",
+        result: {
+          url,
+          format,
+          generatedContent,
+          metadata: body.metadata && typeof body.metadata === "object" ? body.metadata : {},
+        },
+      });
+      if (!saved) {
+        return res.status(503).json({ success: false, message: "Unable to save generated content" });
+      }
+      return res.json({ success: true, id });
+    } catch {
+      return res.status(503).json({ success: false, message: "Unable to save generated content" });
+    }
+  };
+}
+
+export function createLatestUrlContentJobHandler(repository: SocialMediaJobRepository) {
+  return async (req: Request, res: Response) => {
+    try {
+      if (!req.user?.id) {
+        return res.status(401).json({ success: false, message: "Authentication required" });
+      }
+      const job = await repository.getLatest("url-content", req.user.id);
+      if (!job || job.status !== "done" || !job.result) {
+        return res.json({ job: null });
+      }
+      const items = Array.isArray(job.result.generatedContent) ? job.result.generatedContent : [];
+      if (items.length === 0) {
+        return res.json({ job: null });
+      }
+      return res.json({
+        job: {
+          id: job.id,
+          status: "completed",
+          url: typeof job.result.url === "string" ? job.result.url : "",
+          format: typeof job.result.format === "string" ? job.result.format : "text",
+          generatedContent: items,
+          metadata: job.result.metadata ?? {},
+        },
+      });
+    } catch {
+      return res.status(503).json({ success: false, message: "Job status is temporarily unavailable" });
+    }
+  };
+}
+
 export function createMusicVideoJobPollHandler(repository: SocialMediaJobRepository) {
   return async (req: Request, res: Response) => {
     try {

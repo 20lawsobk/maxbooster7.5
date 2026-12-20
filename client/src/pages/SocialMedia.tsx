@@ -509,7 +509,70 @@ export default function SocialMedia() {
     GeneratedContent[]
   >([]);
   const [isGeneratingFromUrl, setIsGeneratingFromUrl] = useState(false);
+  const [urlGenerationError, setUrlGenerationError] = useState<string | null>(
+    null,
+  );
+  const urlGenInFlightRef = useRef(false);
+  const lastFailedUrlRequestRef = useRef<{
+    url: string;
+    platforms: string[];
+    targetAudience: string;
+    format: string;
+    tone: string;
+  } | null>(null);
   const [contentFormat, setContentFormat] = useState("text");
+
+  // Restore the authenticated user's latest persisted URL-to-content output on reload.
+  useEffect(() => {
+    if (!user?.id) return;
+    const controller = new AbortController();
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch("/api/social/url-content-jobs/latest", {
+          credentials: "include",
+          signal: controller.signal,
+        });
+        if (!res.ok || !active) return;
+        const payload = (await res.json()) as {
+          job?: {
+            url?: string;
+            format?: string;
+            generatedContent?: GeneratedContent[];
+          } | null;
+        };
+        const job = payload?.job;
+        if (
+          !job ||
+          !active ||
+          urlGenInFlightRef.current ||
+          !Array.isArray(job.generatedContent) ||
+          job.generatedContent.length === 0
+        ) {
+          return;
+        }
+        setUrlGeneratedContent((prev) => {
+          if (prev.length > 0) return prev;
+          if (typeof job.url === "string" && job.url) {
+            setContentUrl((prevUrl) => prevUrl || job.url!);
+          }
+          if (
+            typeof job.format === "string" &&
+            ["text", "image", "audio", "video"].includes(job.format)
+          ) {
+            setContentFormat(job.format);
+          }
+          return job.generatedContent!;
+        });
+      } catch {
+        /* ignore reload probe errors — user can still generate normally */
+      }
+    })();
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [user?.id]);
   const [regularContentFormat, setRegularContentFormat] = useState("text");
   // Self-Evolution content-shaping knobs, now user-controllable instead of
   // only ever being set internally by the autopilot/self-evolution engines.
@@ -753,9 +816,10 @@ export default function SocialMedia() {
       "twitter",
       "linkedin",
       "threads",
+      "google_business",
     ];
     if (id === "meta") return "instagram";
-    if (id === "google_business") return "facebook";
+    if (id === "googlebusiness" || id === "google_business") return "google_business";
     if (id === "x") return "twitter";
     return (supported as string[]).includes(id)
       ? (id as AIImagePlatform)
@@ -1150,6 +1214,17 @@ export default function SocialMedia() {
       const socialResult = await response.json();
       const outputModality = data.format || "text";
       if (outputModality === "text") {
+        if (
+          Array.isArray(socialResult.generatedContent) &&
+          socialResult.generatedContent.length > 0
+        ) {
+          await apiRequest("POST", "/api/social/url-content-jobs", {
+            url: socialResult.url || data.url,
+            format: "text",
+            generatedContent: socialResult.generatedContent,
+            metadata: socialResult.metadata ?? {},
+          });
+        }
         return socialResult;
       }
 
@@ -1280,6 +1355,12 @@ export default function SocialMedia() {
       if (generatedContent.length === 0) {
         throw new Error(`MaxCore did not render any ${outputModality} assets`);
       }
+      await apiRequest("POST", "/api/social/url-content-jobs", {
+        url: socialResult.url || data.url,
+        format: outputModality,
+        generatedContent,
+        metadata: socialResult.metadata ?? {},
+      });
       return { ...socialResult, generatedContent, failedPlatforms };
     },
     onSuccess: (data) => {
@@ -1292,16 +1373,20 @@ export default function SocialMedia() {
 
       if (generatedContent.length === 0) {
         setUrlGeneratedContent([]);
+        setUrlGenerationError(
+          "The AI service returned no usable content. Please try again.",
+        );
         toast({
           title: "Generation Failed",
           description:
             "The AI service returned no usable content. Please try again.",
           variant: "destructive",
         });
-        setIsGeneratingFromUrl(false);
         return;
       }
 
+      setUrlGenerationError(null);
+      lastFailedUrlRequestRef.current = null;
       setUrlGeneratedContent(generatedContent);
       const failedPlatforms = Array.isArray(data.failedPlatforms)
         ? data.failedPlatforms
@@ -1317,9 +1402,13 @@ export default function SocialMedia() {
             : `MaxCore created ${outputModality} content for your selected platforms.`,
         variant: failedPlatforms.length > 0 ? "destructive" : "default",
       });
-      setIsGeneratingFromUrl(false);
     },
     onError: (error: Error) => {
+      setUrlGeneratedContent([]);
+      setUrlGenerationError(
+        error.message ||
+          "Failed to generate content from URL. Please check the URL and try again.",
+      );
       toast({
         title: "Generation Failed",
         description:
@@ -1327,6 +1416,9 @@ export default function SocialMedia() {
           "Failed to generate content from URL. Please check the URL and try again.",
         variant: "destructive",
       });
+    },
+    onSettled: () => {
+      urlGenInFlightRef.current = false;
       setIsGeneratingFromUrl(false);
     },
   });
@@ -1823,7 +1915,24 @@ export default function SocialMedia() {
     });
   };
 
+  const submitUrlGeneration = (payload: {
+    url: string;
+    platforms: string[];
+    targetAudience: string;
+    format: string;
+    tone: string;
+  }) => {
+    if (urlGenInFlightRef.current) return;
+    urlGenInFlightRef.current = true;
+    lastFailedUrlRequestRef.current = payload;
+    setIsGeneratingFromUrl(true);
+    setUrlGenerationError(null);
+    setUrlGeneratedContent([]);
+    generateFromUrlMutation.mutate(payload);
+  };
+
   const handleGenerateFromUrl = () => {
+    if (urlGenInFlightRef.current) return;
     if (!contentUrl.trim()) {
       toast({
         title: "URL Required",
@@ -1840,8 +1949,7 @@ export default function SocialMedia() {
       });
       return;
     }
-    setIsGeneratingFromUrl(true);
-    generateFromUrlMutation.mutate({
+    submitUrlGeneration({
       url: contentUrl,
       platforms: selectedPlatforms,
       targetAudience: targetAudience,
@@ -3293,6 +3401,31 @@ export default function SocialMedia() {
                           </>
                         )}
                       </Button>
+
+                      {urlGenerationError && !isGeneratingFromUrl && (
+                        <div
+                          role="alert"
+                          data-testid="url-generation-error"
+                          className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 flex items-center justify-between gap-3 text-sm text-destructive"
+                        >
+                          <span>{urlGenerationError}</span>
+                          {lastFailedUrlRequestRef.current && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              data-testid="button-retry-url-generation"
+                              onClick={() => {
+                                const retryReq =
+                                  lastFailedUrlRequestRef.current;
+                                if (retryReq) submitUrlGeneration(retryReq);
+                              }}
+                            >
+                              Retry
+                            </Button>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     <div className="space-y-4">

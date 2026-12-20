@@ -104,6 +104,40 @@ const BROWSER_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
   "(KHTML, like Gecko) Chrome/124.0 Safari/537.36 MaxBooster/1.0";
 
+const SPOTIFY_URI_RE =
+  /^spotify:(track|album|artist|playlist):([A-Za-z0-9]+)$/i;
+
+/**
+ * Normalize a user-supplied public URL without restricting domains, TLDs,
+ * paths, or content categories:
+ * - Converts spotify:<type>:<id> URIs to https://open.spotify.com/<type>/<id>
+ * - Prepends https:// when the user omitted the scheme (e.g. "example.com/page")
+ * - Leaves explicit non-http(s) schemes (javascript:, file:, data:, etc.)
+ *   untouched so assertPublicHttpUrl rejects them fail-closed
+ * - Validates the resulting URL through assertPublicHttpUrl (SSRF guard)
+ */
+export function normalizePublicUserUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    throw new Error("URL is required");
+  }
+  const spotifyMatch = SPOTIFY_URI_RE.exec(trimmed);
+  if (spotifyMatch) {
+    const [, kind, id] = spotifyMatch;
+    return assertPublicHttpUrl(
+      `https://open.spotify.com/${kind.toLowerCase()}/${id}`,
+    ).href;
+  }
+  const looksLikeHostPort = /^[a-z0-9.-]+:\d+(?:[/?#]|$)/i.test(trimmed);
+  const hasExplicitScheme =
+    !looksLikeHostPort && /^[a-z][a-z\d+.-]*:/i.test(trimmed);
+  const candidate =
+    hasExplicitScheme || trimmed.startsWith("//")
+      ? trimmed
+      : `https://${trimmed}`;
+  return assertPublicHttpUrl(candidate).href;
+}
+
 /**
  * Validate that a string is a fetchable PUBLIC http(s) URL. Throws on any
  * non-http(s) scheme, embedded credentials, or a literal private/reserved host.

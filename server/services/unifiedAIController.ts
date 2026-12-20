@@ -320,13 +320,15 @@ export class UnifiedAIController {
 
     try {
       const platformAliases: Record<string, string> = {
-        threads: "instagram",
-        googlebusiness: "facebook",
+        googlebusiness: "google_business",
+        "google-business": "google_business",
+        "google business": "google_business",
       };
+      const normalizedPlatform = options?.platform?.trim().toLowerCase() || "";
       const mappedPlatform =
-        options?.platform && platformAliases[options?.platform]
-          ? platformAliases[options?.platform]
-          : options?.platform || "instagram";
+        normalizedPlatform && platformAliases[normalizedPlatform]
+          ? platformAliases[normalizedPlatform]
+          : normalizedPlatform || "instagram";
 
       // Self-Evolution posting_optimization: bias contentType / objective from
       // the live registry (keyed by the artist-facing platform, not the alias)

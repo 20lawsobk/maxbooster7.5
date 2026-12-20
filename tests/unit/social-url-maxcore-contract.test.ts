@@ -53,7 +53,7 @@ describe("social URL to MaxCore transport contract", () => {
     ).toEqual({
       user_id: "user-42",
       topic: "https://artist.example/releases/night-drive?ref=social",
-      platform: "instagram",
+      platform: "threads",
       tone: "inspirational",
       output_format: "video",
       num_variants: 1,

@@ -129,7 +129,7 @@ export function StreamingEmptyState({ onUpload }: { onUpload?: () => void }) {
         label: "Learn More",
         onClick: () =>
           window.open(
-            "https://support.maxbooster.app/analytics",
+            "https://maxbooster.replit.app/help",
             "_blank",
             "noopener,noreferrer",
           ),

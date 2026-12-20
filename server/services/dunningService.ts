@@ -260,7 +260,7 @@ class DunningService {
 
     const { email, firstName } = userRows[0];
     const displayName = firstName ?? email?.split("@")[0];
-    const updateCardUrl = `${process.env.APP_URL ?? "https://maxbooster.app"}/settings/billing?utm_source=dunning&utm_step=${step}`;
+    const updateCardUrl = `${process.env.APP_URL ?? "https://maxbooster.replit.app"}/settings/billing?utm_source=dunning&utm_step=${step}`;
 
     const html = buildDunningEmailHtml(displayName, step, updateCardUrl);
 

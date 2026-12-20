@@ -1297,6 +1297,7 @@ function MarketplaceContent() {
     staleTime: 5 * 60 * 1000,
   });
 
+  const purchaseInFlightRef = useRef(false);
   const purchaseBeatMutation = useMutation({
     mutationFn: async (data: {
       beatId: string;
@@ -1310,10 +1311,11 @@ function MarketplaceContent() {
       );
       return response.json();
     },
-    onSuccess: (data: { url?: string }) => {
-      if (data.url) {
-        window.location.href = data.url;
-      } else {
+    onSuccess: (data: { url?: string; checkoutUrl?: string; completed?: boolean }) => {
+      const redirectUrl = data.url || data.checkoutUrl;
+      if (redirectUrl) {
+        window.location.href = redirectUrl;
+      } else if (data.completed === true) {
         toast({
           title: "Purchase Successful!",
           description: `You've successfully purchased the beat. Download link sent to your email.`,
@@ -1322,6 +1324,12 @@ function MarketplaceContent() {
           queryKey: ["/api/marketplace/purchases"],
         });
         invalidateOnMarketplaceChange();
+      } else {
+        toast({
+          title: "Checkout unavailable",
+          description: "No payment link was returned. Please try again.",
+          variant: "destructive",
+        });
       }
     },
     onError: (error: Error) => {
@@ -2479,7 +2487,16 @@ function MarketplaceContent() {
       );
       return;
     }
-    purchaseBeatMutation.mutate({ beatId: beat.id, licenseType, useEscrow });
+    if (purchaseInFlightRef.current || purchaseBeatMutation.isPending) return;
+    purchaseInFlightRef.current = true;
+    purchaseBeatMutation.mutate(
+      { beatId: beat.id, licenseType, useEscrow },
+      {
+        onSettled: () => {
+          purchaseInFlightRef.current = false;
+        },
+      },
+    );
   };
 
   const handleShare = (beat: Beat) => {

@@ -3937,7 +3937,7 @@ class ArtistProfileService {
     const jsonLd: Record<string, unknown> = {
       "@context": "https://schema.org",
       "@type": "MusicGroup",
-      "@id": `https://maxbooster.app/artist/${profileId}`,
+      "@id": `https://maxbooster.replit.app/artist/${profileId}`,
       name: profile.artistName,
       genre: profile.genres ?? [],
       image: profile.profileImageUrl,

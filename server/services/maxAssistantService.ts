@@ -907,7 +907,7 @@ Your advance eligibility is calculated using our AI revenue forecasting model, w
 1. Go to **Marketplace** in the sidebar
 2. Click **"Create Storefront"**
 3. Customize: display name, bio, logo, colors, banner image
-4. Get your custom URL: \`yourname.maxbooster.app\`
+4. Get your custom URL: \`https://maxbooster.replit.app/storefront/yourname\`
 5. Connect Stripe Connect for payment processing (one-time setup, takes 2 minutes)
 
 **Uploading Products:**
@@ -1015,7 +1015,7 @@ Your advance eligibility is calculated using our AI revenue forecasting model, w
     answer: `Your Max Booster Storefront is your own professional beat/music store.
 
 **Storefront Customization:**
-• **URL:** \`yourartistname.maxbooster.app\` — fully custom, branded
+• **URL:** \`https://maxbooster.replit.app/storefront/yourartistname\` — fully custom, branded
 • **Logo:** Upload your logo (PNG with transparency recommended)
 • **Banner:** 1920×400px header image
 • **Color Scheme:** Pick primary, accent, and background colors
@@ -1581,7 +1581,7 @@ The Coach adapts to your stage:
 3. Upload professional photos
 4. Select which tracks to feature
 5. Your streaming stats populate automatically from your analytics
-6. Publish — you get a shareable link: \`maxbooster.app/epk/yourname\`
+6. Publish — you get a shareable link: \`https://maxbooster.replit.app/epk/yourname\`
 
 **EPK Analytics:**
 • See who viewed your EPK and for how long

@@ -16,7 +16,7 @@
  */
 
 import { logger } from "../logger";
-import { safeFetchText, assertPublicHttpUrl } from "./safeUrlFetch";
+import { safeFetchText, assertPublicHttpUrl, normalizePublicUserUrl } from "./safeUrlFetch";
 
 // ── Platform & category types ─────────────────────────────────────────────────
 
@@ -1831,7 +1831,7 @@ function buildSuggestedTopic(
 export async function parseUrl(
   rawUrl: string, opts: ParseUrlOptions = {},
 ): Promise<ParsedUrl> {
-  const u = assertPublicHttpUrl(rawUrl);
+  const u = assertPublicHttpUrl(normalizePublicUserUrl(rawUrl));
   const cacheKey = `${u.href}|${opts.skipFetch ? "nofetch" : "fetch"}`;
   const cached = cacheGet(cacheKey);
   if (cached) return cached;
@@ -1893,6 +1893,25 @@ export async function parseUrl(
       if (res.status < 400 && /html|xml|text/i.test(res.contentType)) {
         meta = parseMeta(res.body);
         fetched = true;
+      } else if (res.status < 400 && /json/i.test(res.contentType)) {
+        try {
+          const parsedJson = JSON.parse(res.body) as Record<string, unknown>;
+          const pickStr = (...keys: string[]): string | null => {
+            for (const key of keys) {
+              const val = parsedJson?.[key];
+              if (typeof val === "string" && val.trim()) return val.trim();
+            }
+            return null;
+          };
+          meta.title = pickStr("title", "name", "headline", "subject");
+          meta.description = pickStr("description", "summary", "tagline", "excerpt", "subtitle");
+          meta.image = pickStr("image", "thumbnail_url", "thumbnailUrl", "image_url", "cover");
+          meta.author = pickStr("author", "author_name", "creator");
+          meta.siteName = pickStr("provider_name", "site_name", "siteName");
+          if (meta.title || meta.description) fetched = true;
+        } catch {
+          /* ignore non-object or invalid JSON bodies */
+        }
       }
     } catch (err) {
       logger.warn(
@@ -2142,7 +2161,7 @@ export async function parseUrl(
   const summary = description ?? (title ? `${title} (${platform})` : `${platform} ${category}`);
 
   const parsed: ParsedUrl = {
-    url: rawUrl, finalUrl: u.href, host, platform, category, ids,
+    url: u.href, finalUrl: u.href, host, platform, category, ids,
     title, description, imageUrl: meta.image, siteName: meta.siteName,
     language: meta.language, canonical: meta.canonical, embedUrl,
     artist, track, album, genre: genre ?? null, releaseType,

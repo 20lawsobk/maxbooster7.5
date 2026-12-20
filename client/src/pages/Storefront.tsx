@@ -481,6 +481,7 @@ export default function Storefront() {
     }
   }, [storefront?.name, toast]);
 
+  const subscribeInFlightRef = useRef(false);
   const subscribeMutation = useMutation({
     mutationFn: async (tierId: string) => {
       const response = await apiRequest(
@@ -490,10 +491,10 @@ export default function Storefront() {
       );
       return response.json();
     },
-    onSuccess: (data) => {
+    onSuccess: (data: { checkoutUrl?: string; completed?: boolean }) => {
       if (data.checkoutUrl) {
         window.location.href = data.checkoutUrl;
-      } else {
+      } else if (data.completed === true) {
         toast({
           title: "Subscription Successful!",
           description: "Welcome to the membership tier!",
@@ -502,6 +503,13 @@ export default function Storefront() {
           queryKey: [
             `/api/storefront/${storefront?.id}/membership-tiers/public`,
           ],
+        });
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Checkout unavailable",
+          description:
+            "No payment link was returned. Please try again.",
         });
       }
     },
@@ -577,9 +585,15 @@ export default function Storefront() {
     },
   });
 
+  const checkoutInFlightRef = useRef(false);
   const handleCheckout = useCallback(() => {
-    if (cart.length === 0) return;
-    checkoutMutation.mutate();
+    if (cart.length === 0 || checkoutInFlightRef.current || checkoutMutation.isPending) return;
+    checkoutInFlightRef.current = true;
+    checkoutMutation.mutate(undefined, {
+      onSettled: () => {
+        checkoutInFlightRef.current = false;
+      },
+    });
   }, [cart, checkoutMutation]);
 
   const addToCart = (listingId: string) => {
@@ -1108,8 +1122,16 @@ export default function Storefront() {
                             <Button
                               className="w-full"
                               size="lg"
-                              disabled={isLimited}
-                              onClick={() => subscribeMutation.mutate(tier.id)}
+                              disabled={isLimited || subscribeMutation.isPending}
+                              onClick={() => {
+                                if (subscribeInFlightRef.current || subscribeMutation.isPending) return;
+                                subscribeInFlightRef.current = true;
+                                subscribeMutation.mutate(tier.id, {
+                                  onSettled: () => {
+                                    subscribeInFlightRef.current = false;
+                                  },
+                                });
+                              }}
                               style={{
                                 backgroundColor: primaryColor,
                                 color: "#FFFFFF",

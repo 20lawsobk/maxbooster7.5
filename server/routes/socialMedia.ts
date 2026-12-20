@@ -29,9 +29,12 @@ import {
 import {
   createVideoJobPollHandler,
   createLatestVideoJobHandler,
+  createSaveUrlContentJobHandler,
+  createLatestUrlContentJobHandler,
   createMusicVideoJobPollHandler,
   rejectInvalidMusicVideoSceneRequest,
 } from "./socialMediaJobHandlers.js";
+import { normalizePublicUserUrl } from "../services/safeUrlFetch.js";
 import { socialInboxMessages, socialReplyTemplates, socialAccounts, posts, storefronts, listings, socialAutopilotContent, artistProfiles, campaigns, contentCalendar, users, workspaceMembers } from "@shared/schema";
 import { eq, and, desc, gte, inArray, isNull, or } from "drizzle-orm";
 import { syncPlatformData } from "../services/socialSyncService";
@@ -3106,12 +3109,14 @@ router.post(
       const validPlatforms = [
         "instagram",
         "twitter",
+        "x",
         "facebook",
         "tiktok",
         "youtube",
         "linkedin",
         "threads",
         "googlebusiness",
+        "google_business",
       ];
       const validTones = ["professional", "casual", "energetic", "promotional"];
       const contentTypeMap: Record<string, string> = {
@@ -3495,11 +3500,15 @@ const MANUAL_SOCIAL_PLATFORMS = new Set([
 ]);
 
 function maxCoreSocialPlatform(platform: string): string {
-  if (platform === "threads") return "instagram";
-  if (platform === "googlebusiness" || platform === "google_business") {
-    return "facebook";
+  const normalized = platform.trim().toLowerCase();
+  if (
+    normalized === "googlebusiness" ||
+    normalized === "google-business" ||
+    normalized === "google business"
+  ) {
+    return "google_business";
   }
-  return platform;
+  return normalized;
 }
 
 router.post(
@@ -3754,14 +3763,16 @@ router.post(
         awareness,
       } = parsedRequest.data;
 
-      const normalizedUrl = url.trim();
+      let normalizedUrl = url.trim();
       const firstPartySource = resolveFirstPartySocialSource(normalizedUrl);
 
       // The narrowly-resolved first-party route uses internal checkout data and
-      // never fetches the submitted URL. Every other URL keeps the existing
-      // SSRF guard and safe parser path.
+      // never fetches the submitted URL. Every other URL uses the shared
+      // public-URL normalizer (no domain/TLD allowlist; accepts bare domains
+      // and spotify: URIs) plus the fail-closed SSRF guard.
       if (!firstPartySource) {
         try {
+          normalizedUrl = normalizePublicUserUrl(normalizedUrl);
           assertSafeExternalUrl(normalizedUrl);
         } catch (ssrfErr) {
           return res
@@ -3842,12 +3853,14 @@ router.post(
       const validPlatforms = [
         "instagram",
         "twitter",
+        "x",
         "facebook",
         "tiktok",
         "youtube",
         "linkedin",
         "threads",
         "googlebusiness",
+        "google_business",
       ];
       const requestedPlatforms = [
         ...new Set(
@@ -4524,6 +4537,18 @@ router.post(
         .json({ success: false, message: "Video generation failed" });
     }
   },
+);
+
+router.post(
+  "/url-content-jobs",
+  requireAuthOnly,
+  createSaveUrlContentJobHandler(mediaJobs),
+);
+
+router.get(
+  "/url-content-jobs/latest",
+  requireAuthOnly,
+  createLatestUrlContentJobHandler(mediaJobs),
 );
 
 router.get(
@@ -5788,7 +5813,7 @@ router.post(
         });
       }
 
-      const normalizedUrl = url.trim();
+      let normalizedUrl = url.trim();
       const firstPartySource = resolveFirstPartySocialSource(normalizedUrl);
       let analysis: any;
       if (firstPartySource) {
@@ -5839,8 +5864,10 @@ router.post(
           sourceProvenance: firstPartySource.provenance,
         };
       } else {
-        // All other URLs retain the fail-closed SSRF guard before parsing.
+        // All other URLs normalize via the shared public-URL normalizer and
+        // retain the fail-closed SSRF guard before parsing.
         try {
+          normalizedUrl = normalizePublicUserUrl(normalizedUrl);
           assertSafeExternalUrl(normalizedUrl);
         } catch (ssrfErr) {
           return res

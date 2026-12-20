@@ -1020,7 +1020,7 @@ export class WorkspaceService {
   }> {
     try {
       const token = crypto?.randomBytes(16).toString("hex");
-      const baseUrl = process.env.BASE_URL || "https://maxbooster.app";
+      const baseUrl = process.env.BASE_URL || "https://maxbooster.replit.app";
 
       let expiresAt = null;
       if (params?.expirationDays) {

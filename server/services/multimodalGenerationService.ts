@@ -394,11 +394,7 @@ function classifyUrl(url: string): UrlContext {
     // ("Worth reading", "check this out") rather than generic "link in bio".
     if (
       host === "maxbooster.replit.app" ||
-      host === "max-booster.com" ||
-      host.endsWith(".max-booster.com") ||
       host.endsWith(".maxbooster.replit.app") ||
-      host === "maxbooster.app" ||
-      host.endsWith(".maxbooster.app") ||
       host === "localhost" ||
       host === "127.0.0.1"
     ) {
@@ -1023,8 +1019,6 @@ const MAXBOOSTER_ROUTE_META: Record<string, PageMeta> = {
 // Plain hostnames (no regex chars) — checked with Set.has() or endsWith()
 const MAXBOOSTER_HOSTS = new Set([
   "maxbooster.replit.app",
-  "max-booster.com", // legacy custom-domain storefront host
-  "maxbooster.app",
   "localhost",
   "127.0.0.1",
 ]);
@@ -1047,9 +1041,7 @@ function getMaxBoosterRouteMeta(url: string): PageMeta | null {
     const host = u.hostname.split(":")[0].toLowerCase();
     const isOwnApp =
       MAXBOOSTER_HOSTS.has(host) ||
-      host.endsWith(".max-booster.com") ||
       host.endsWith(".maxbooster.replit.app") ||
-      host.endsWith(".maxbooster.app") ||
       isReplitDevHost(host); // dev previews of this very app
     if (!isOwnApp) return null;
 

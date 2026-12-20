@@ -808,6 +808,7 @@ export default function Advertisement() {
     },
   });
 
+  const createCampaignInFlightRef = useRef(false);
   const createCampaignMutation = useMutation({
     mutationFn: async (campaignData: unknown) => {
       const response = await apiRequest(
@@ -854,6 +855,7 @@ export default function Advertisement() {
     },
   });
 
+  const activateCampaignInFlightRef = useRef(false);
   const activateCampaignMutation = useMutation({
     mutationFn: async (id: string) => {
       const response = await apiRequest(
@@ -942,7 +944,13 @@ export default function Advertisement() {
 
   const handleTogglePause = (campaign: AdCampaign) => {
     if (campaign.status !== "active") {
-      activateCampaignMutation.mutate(campaign.id);
+      if (activateCampaignInFlightRef.current || activateCampaignMutation.isPending) return;
+      activateCampaignInFlightRef.current = true;
+      activateCampaignMutation.mutate(campaign.id, {
+        onSettled: () => {
+          activateCampaignInFlightRef.current = false;
+        },
+      });
       return;
     }
     const nextStatus = "paused";
@@ -1135,10 +1143,19 @@ export default function Advertisement() {
       });
       return;
     }
-    createCampaignMutation.mutate({
-      ...campaignForm,
-      creativeMediaUrl: imagePreviewUrl || undefined,
-    });
+    if (createCampaignInFlightRef.current || createCampaignMutation.isPending) return;
+    createCampaignInFlightRef.current = true;
+    createCampaignMutation.mutate(
+      {
+        ...campaignForm,
+        creativeMediaUrl: imagePreviewUrl || undefined,
+      },
+      {
+        onSettled: () => {
+          createCampaignInFlightRef.current = false;
+        },
+      },
+    );
   };
 
   const totalImpressions = campaigns.reduce(

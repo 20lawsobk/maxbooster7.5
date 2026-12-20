@@ -6198,6 +6198,7 @@ async def platform_social_generate(req: PlatformSocialRequest, _key = Depends(re
         "success": True,
         "user_id": req.user_id,
         "platform": platform,
+        "platform_optimization_revision": _platform_optimization_revision(platform),
         "topic": _social_topic,
         "input_resolution": _input_resolution,
         "personalized_tone": personalized_tone,
