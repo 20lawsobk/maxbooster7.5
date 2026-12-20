@@ -5240,14 +5240,13 @@ def _planned_generation(modality, *, specification=False, deterministic_planner=
                 )
                 live_text_generation = (
                     live_release and not _model_ready
-                    and not specification
                     and (
                         # Preserve the established text endpoints whose
                         # request explicitly selects real content generation.
-                        (modality == "text"
+                        (not specification
+                         and modality == "text"
                          and getattr(req, "mode", None) == "content")
-                        # Some native text paths (for example social copy)
-                        # have no mode field and opt in at their route.
+                        # Native text/ad routes that opt in explicitly.
                         or (live_awareness_text and modality in {"text", "content", "campaign"})
                     )
                 )
@@ -7591,7 +7590,8 @@ async def _generate_ad_creative(
     # Run the dedicated script agent, not its awareness-only internal composer.
     # An awareness-composed fallback is not a model-generated ad.
     from ai_model.agents.script_agent import ScriptRequest
-    if not (_model_ready and _script_agent):
+    live_awareness_mode = _is_live_awareness_text_request()
+    if not _script_agent or (not live_awareness_mode and not _model_ready):
         raise HTTPException(status_code=503, detail="Ad script model is unavailable")
     safe_curriculum_tags = [
         " ".join(tag.split())[:64]
@@ -7610,18 +7610,19 @@ async def _generate_ad_creative(
         tone=type_spec["copy_tone"], awareness=awareness,
         variant_idx=variant_idx,
     )
+    script_runner = (
+        _script_agent.run_live_awareness
+        if live_awareness_mode
+        else _script_agent.run
+    )
     try:
-        script = await _in_thread(lambda: _script_agent.run(_sreq))
+        script = await _in_thread(lambda: script_runner(_sreq))
     except Exception as exc:
         raise HTTPException(status_code=503, detail=f"Ad script generation failed: {exc}") from exc
     if not script or not all(isinstance(getattr(script, part, None), str) and
                              getattr(script, part).strip() for part in ("hook", "body", "cta")):
         raise HTTPException(status_code=503, detail="Ad script generation returned incomplete copy")
-    if str(getattr(script, "source", "")).lower() not in ("model", "ai_model", "model_composed"):
-        raise HTTPException(
-            status_code=503,
-            detail=f"Ad script did not produce model output (source={getattr(script, 'source', 'unknown')})",
-        )
+    _require_model_script(script)
     hook, body, base_cta = script.hook, script.body, script.cta
     headline = script.cta[:50]
     source = str(getattr(script, "source", "") or "unknown")
@@ -7834,7 +7835,7 @@ async def ads_capabilities(_key = Depends(verify_api_key)):
 
 
 @app.post("/platform/ads/generate")
-@_planned_generation("content", specification=True)
+@_planned_generation("content", live_awareness_text=True)
 async def ads_generate(req: AdGenerateRequest, _key = Depends(require_scope("generate"))):
     """
     Generate model-written ad copy with subtype-specific placement briefs.
@@ -8005,7 +8006,7 @@ async def ads_generate(req: AdGenerateRequest, _key = Depends(require_scope("gen
 
 
 @app.post("/platform/ads/autopilot")
-@_planned_generation("content", specification=True)
+@_planned_generation("content", specification=True, live_awareness_text=True)
 async def ads_autopilot(req: AdAutopilotRequest, _key = Depends(require_scope("generate"))):
     """
     Full ad autopilot.
@@ -8048,11 +8049,17 @@ async def ads_autopilot(req: AdAutopilotRequest, _key = Depends(require_scope("g
         hook = ""
         cta  = AD_CTAS_BY_GOAL.get(req.goal, ["Learn More"])[0]
 
-        if _model_ready and _script_agent:
+        live_awareness_mode = _is_live_awareness_text_request()
+        if _script_agent and (live_awareness_mode or _model_ready):
             try:
                 from ai_model.agents.script_agent import ScriptRequest
+                script_runner = (
+                    _script_agent.run_live_awareness
+                    if live_awareness_mode
+                    else _script_agent.run
+                )
                 # No timeout — guaranteed-completion policy.
-                script = await _in_thread(lambda p=plat, a=ad_idea: _script_agent.run(ScriptRequest(
+                script = await _in_thread(lambda p=plat, a=ad_idea: script_runner(ScriptRequest(
                     idea=a, platform=p, goal=req.goal, tone="direct",
                     awareness=_effective_awareness(p, _merged_awareness_for(req)),
                 )))
@@ -8131,7 +8138,7 @@ async def ads_autopilot(req: AdAutopilotRequest, _key = Depends(require_scope("g
 
 
 @app.post("/platform/ads/audience")
-@_planned_generation("content", specification=True)
+@_planned_generation("content", specification=True, live_awareness_text=True)
 async def ads_audience(req: AdAudienceRequest, _key = Depends(require_scope("generate"))):
     """
     Organic audience guidance for the account's connected profiles.
@@ -8223,7 +8230,7 @@ async def ads_performance(user_id: str, platform: Optional[str] = None,
 
 
 @app.post("/platform/ads/optimize")
-@_planned_generation("content", specification=True)
+@_planned_generation("content", specification=True, live_awareness_text=True)
 async def ads_optimize(
     body: dict,
     _key = Depends(require_scope("generate")),
@@ -8292,11 +8299,17 @@ async def ads_optimize(
 
         # Generate a replacement hook when the current angle is not landing.
         new_hook = None
-        if action == "REFRESH" and _model_ready and _script_agent:
+        live_awareness_mode = _is_live_awareness_text_request()
+        if action == "REFRESH" and _script_agent and (live_awareness_mode or _model_ready):
             try:
                 from ai_model.agents.script_agent import ScriptRequest
                 product_hint = camp.get('product', 'music')
-                s = await _in_thread(lambda ph=product_hint: _script_agent.run(ScriptRequest(
+                script_runner = (
+                    _script_agent.run_live_awareness
+                    if live_awareness_mode
+                    else _script_agent.run
+                )
+                s = await _in_thread(lambda ph=product_hint: script_runner(ScriptRequest(
                     idea=f"new angle for {ph} ad",
                     platform=platform, goal="conversions", tone="direct",
                     awareness=_effective_awareness(platform, _request_awareness),
@@ -9835,7 +9848,7 @@ _CAMPAIGN_LAYOUT_BY_PLATFORM: dict[str, str] = {
 
 
 @app.post("/api/generate/campaign")
-@_planned_generation("campaign")
+@_planned_generation("campaign", live_awareness_text=True)
 async def api_generate_campaign(req: ApiGenerateCampaignRequest, _key=Depends(require_scope("generate"))):
     """Turn one release into a full rollout campaign.
 
@@ -9942,6 +9955,13 @@ async def api_generate_campaign(req: ApiGenerateCampaignRequest, _key=Depends(re
     _campaign_platform = normalize_platform(
         next((p for p in (req.platforms or []) if p), "instagram"))
 
+    live_awareness_mode = _is_live_awareness_text_request()
+    campaign_script_fn = (
+        _script_agent.run_live_awareness
+        if live_awareness_mode
+        else _script_agent.run
+    )
+
     def _build():
         return build_campaign(
             artist=artist,
@@ -9958,7 +9978,7 @@ async def api_generate_campaign(req: ApiGenerateCampaignRequest, _key=Depends(re
             release_date=req.release_date,
             hashtag_fn=_api_hashtags,
             normalize_platform_fn=normalize_platform,
-            script_fn=_script_agent.run,
+            script_fn=campaign_script_fn,
             image_fn=image_fn,
             teaser_fn=teaser_fn,
             seed=abs(hash(f"{artist}|{req.title}")) % 100000,

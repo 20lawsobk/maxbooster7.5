@@ -150,9 +150,15 @@ def build_campaign(
             request.awareness = ensure_context_once(awareness, platform, "text")
             generated = script_fn(request)
             check_inference_budget()
+            from .plan import live_awareness_generation
             source = getattr(generated, "source", None)
             fields = [getattr(generated, name, None) for name in ("hook", "body", "cta")]
-            if source not in {"model", "ai_model", "model_composed"} or not all(
+            allowed_sources = (
+                {"model", "ai_model", "model_composed", "live_awareness"}
+                if live_awareness_generation.get()
+                else {"model", "ai_model", "model_composed"}
+            )
+            if source not in allowed_sources or not all(
                     isinstance(value, str) and value.strip() for value in fields):
                 raise RuntimeError("Campaign script backend returned no validated model copy")
             hook, body, cta = (value.strip() for value in fields)
