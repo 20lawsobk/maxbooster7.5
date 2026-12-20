@@ -745,16 +745,17 @@ class BeatMoneyLoopService {
 
       // 4. UPLOAD (persist beat record + upload bytes to hybrid storage)
       assertCycleLock();
-      const { beatId, listingId, artworkAbsPath } = await this._createBeatRecord({
-        scan: concreteScan,
-        price,
-        audioAbsPath,
-        previewAbsPath,
-        title,
-        musicalKey,
-        cycleId,
-        assertBeforePublish: assertCycleLock,
-      });
+      const { beatId, listingId, previewUrl, artworkUrl, artworkAbsPath } =
+        await this._createBeatRecord({
+          scan: concreteScan,
+          price,
+          audioAbsPath,
+          previewAbsPath,
+          title,
+          musicalKey,
+          cycleId,
+          assertBeforePublish: assertCycleLock,
+        });
       listedBeatId = beatId;
       // The cycle link is written in the same transaction as the listing. A
       // crash can no longer leave a purchasable beat that no cycle references.
@@ -805,6 +806,8 @@ class BeatMoneyLoopService {
           price,
           title,
           previewAbsPath,
+          previewUrl,
+          artworkUrl,
           artworkAbsPath,
         });
       } catch (err) {
@@ -1785,6 +1788,8 @@ class BeatMoneyLoopService {
   }): Promise<{
     beatId: string;
     listingId: string;
+    previewUrl: string;
+    artworkUrl: string | null;
     artworkAbsPath: string | null;
   }> {
     const adminId = await this._requireAdminId();
@@ -2010,7 +2015,7 @@ class BeatMoneyLoopService {
         `[BeatMoneyLoop] Marketplace listing ${listingId} and 100% royalty split created for beat ${beatId}`,
       );
 
-      return { beatId, listingId, artworkAbsPath };
+      return { beatId, listingId, previewUrl, artworkUrl, artworkAbsPath };
     } catch (createErr) {
       await Promise.allSettled([
         storageService.deleteFile(storageKey),
@@ -2152,6 +2157,8 @@ class BeatMoneyLoopService {
     price: number;
     title: string;
     previewAbsPath?: string;
+    previewUrl?: string;
+    artworkUrl?: string | null;
     artworkAbsPath?: string | null;
     /** @deprecated Kept for legacy unit-test callers; production always passes previewAbsPath. */
     audioAbsPath?: string;
@@ -2184,6 +2191,8 @@ class BeatMoneyLoopService {
             beatId: args.beatId,
             listingId: args.listingId,
             price: args.price,
+            ...(args.previewUrl ? { previewUrl: args.previewUrl } : {}),
+            ...(args.artworkUrl ? { artworkUrl: args.artworkUrl } : {}),
             fanOutPlatforms: [...PLATFORMS_FOR_CAMPAIGN],
             captionSource: captionResult.source,
             promotionAttempts: 0,
@@ -2233,12 +2242,15 @@ class BeatMoneyLoopService {
           headline: args.title,
           description: caption,
           mediaUrl,
+          ...(args.artworkUrl ? { thumbnailUrl: args.artworkUrl } : {}),
           callToAction: "License This Beat",
           landingUrl: getBeatLandingUrl(args.listingId),
           status: "active",
           variants: {
             localMediaPath: mediaLocalPath,
             kind: "beat-audio-video",
+            mediaType: "video",
+            ...(args.previewUrl ? { previewUrl: args.previewUrl } : {}),
           },
         })
         .returning({ id: adCreatives.id });
