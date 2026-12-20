@@ -41,6 +41,67 @@ export function tarFlagsForCompression(compression) {
   return ["-xzf"];
 }
 
+const OVERLAYFS_RENAME_RE =
+  /^tar:\s+.+:\s+Directory renamed before its status could be extracted$/;
+const TAR_EXIT_SUMMARY_RE =
+  /^tar:\s+Exiting with failure status due to previous errors$/;
+
+/**
+ * Incremental line-by-line classifier for GNU tar stderr. Processes every line
+ * as chunks arrive without retaining unbounded memory, so >64 KiB bursts of
+ * overlayfs rename warnings never corrupt line boundaries or evict earlier
+ * real errors, while keeping a bounded tail snippet for error diagnostics.
+ */
+export function createTarStderrTracker(maxTailBytes = 16384) {
+  let pending = "";
+  let tail = "";
+  let sawRenameWarning = false;
+  let sawOtherError = false;
+
+  const classifyLine = (rawLine) => {
+    const line = rawLine.trim();
+    if (!line) return;
+    if (OVERLAYFS_RENAME_RE.test(line)) {
+      sawRenameWarning = true;
+      return;
+    }
+    if (TAR_EXIT_SUMMARY_RE.test(line)) {
+      return;
+    }
+    sawOtherError = true;
+  };
+
+  return {
+    push(chunk) {
+      const text = String(chunk || "");
+      tail = (tail + text).slice(-maxTailBytes);
+      const combined = pending + text;
+      const parts = combined.split(/\r?\n/);
+      pending = parts.pop() || "";
+      for (const line of parts) classifyLine(line);
+    },
+    finish() {
+      if (pending) {
+        classifyLine(pending);
+        pending = "";
+      }
+      return {
+        overlayfsRenameOnly: sawRenameWarning && !sawOtherError,
+        tail,
+      };
+    },
+  };
+}
+
+/**
+ * Convenience wrapper for classifying a complete GNU tar stderr string.
+ */
+export function isOverlayfsRenameWarningOnly(stderrText) {
+  const tracker = createTarStderrTracker();
+  tracker.push(stderrText);
+  return tracker.finish().overlayfsRenameOnly;
+}
+
 // Scattered source/application members must merge into the destination: a
 // directory replacement would delete unrelated siblings such as existing tests.
 // Build reentry may opt to preserve later edits and skip a runtime sentinel;
@@ -75,16 +136,36 @@ export async function restoreAppRemainderCapsule(
     if (marker && existsSync(marker) &&
         readFileSync(marker, "utf8").trim() === manifest.sha256) return true;
     stage = mkdtempSync(resolve(ROOT, ".remainder-stage-"));
+    const bsdtarBin = resolveBsdtar();
     await new Promise((accept, reject) => {
-      const child = spawn("tar", [...tarFlagsForCompression(manifest.compression), archive, "-C", stage],
-        { stdio: ["ignore", "ignore", "pipe"] });
-      let errorText = "";
+      const child = bsdtarBin
+        ? spawn(bsdtarBin, ["-x", "-f", archive, "-C", stage],
+            { stdio: ["ignore", "ignore", "pipe"] })
+        : spawn(
+            "tar",
+            [
+              "--no-same-owner",
+              "--no-delay-directory-restore",
+              ...tarFlagsForCompression(manifest.compression),
+              archive,
+              "-C",
+              stage,
+            ],
+            { stdio: ["ignore", "ignore", "pipe"] },
+          );
+      const stderrTracker = createTarStderrTracker();
       const timer = setTimeout(() => child.kill("SIGKILL"), 900000);
-      child.stderr.on("data", chunk => { errorText = (errorText + chunk).slice(-65536); });
+      child.stderr.on("data", chunk => { stderrTracker.push(chunk); });
       child.once("error", error => { clearTimeout(timer); reject(error); });
       child.once("close", code => {
         clearTimeout(timer);
-        code === 0 ? accept() : reject(new Error(`Remainder extraction failed (${code}): ${errorText}`));
+        const { overlayfsRenameOnly: isRenameOnly, tail } = stderrTracker.finish();
+        const overlayfsRenameOnly = !bsdtarBin && code === 2 && isRenameOnly;
+        if (code === 0 || (!bsdtarBin && code === 1) || overlayfsRenameOnly) {
+          accept();
+        } else {
+          reject(new Error(`Remainder extraction failed (${code}): ${tail}`));
+        }
       });
     });
     const members = [];
@@ -425,19 +506,30 @@ export async function restoreCapsule(capsuleName, manifestName, targetDir, senti
       ? spawn(bsdtarBin, ["-x", "-f", "-", "-C", scratchDir], {
           stdio: ["pipe", "inherit", "pipe"],
         })
-      : spawn("tar", [...tarFlags, "-", "-C", scratchDir], {
-          stdio: ["pipe", "inherit", "pipe"],
-        });
+      : spawn(
+          "tar",
+          [
+            "--no-same-owner",
+            "--no-delay-directory-restore",
+            ...tarFlags,
+            "-",
+            "-C",
+            scratchDir,
+          ],
+          {
+            stdio: ["pipe", "inherit", "pipe"],
+          },
+        );
     if (usingBsdtar) {
       console.log(`[pdim-restore] Using bsdtar (libarchive, atomic extraction) for ${capsuleName}`);
     } else {
       console.log(`[pdim-restore] bsdtar not found — falling back to GNU tar for ${capsuleName}`);
     }
 
-    let stderrBuf = "";
+    const stderrTracker = createTarStderrTracker();
     child.stderr.on("data", (chunk) => {
       const text = chunk.toString();
-      stderrBuf += text;
+      stderrTracker.push(text);
       process.stderr.write(text);
     });
 
@@ -466,37 +558,23 @@ export async function restoreCapsule(capsuleName, manifestName, targetDir, senti
       fail(`tar spawn failed: ${err.message}`);
     });
 
-    child.on("exit", (code) => {
+    // Wait for "close" (not "exit") so child.stderr is guaranteed completely
+    // drained before classifying GNU tar warnings.
+    child.once("close", (code) => {
       clearTimeout(timer);
       if (sourceErrored) return; // already handled by source's error path
 
-      // GNU tar's own documented exit-status contract (see `man tar`,
-      // RETURN VALUE): 0 = success, 1 = "some files differ" (non-fatal
-      // warnings were printed but the archive was otherwise processed),
-      // 2 = fatal error. This is the standard, well-established way tooling
-      // distinguishes the two (e.g. rsync/tar wrappers across CI systems
-      // treat exit 1 as warn-and-continue) — it's tar itself telling us
-      // which class of outcome this was, not a guess based on matching
-      // specific message text. Real production logs from THIS app show
-      // exactly this: the overlayfs kernel race that renames a just-created
-      // directory out from under tar mid-extraction (documented in RHEL
-      // solution 3449271, Ubuntu kernel bug #1728489, moby/moby #19647 for
-      // this identical message on large nested node_modules-style trees)
-      // only ever produces exit 1 — the archive content is fully written,
-      // just missing a final metadata touch-up on the affected dirs. A
-      // genuinely fatal problem (truncated archive, disk full, permission
-      // denial) exits >=2. We still verify the resulting tree size below
-      // rather than trusting exit 1 blindly.
-      if (code === 2 || (code !== 0 && code !== 1)) {
+      const { overlayfsRenameOnly: isRenameOnly } = stderrTracker.finish();
+      const gnuTarWarnOnly = !usingBsdtar && code === 1;
+      const overlayfsRenameOnly = !usingBsdtar && code === 2 && isRenameOnly;
+      if (code !== 0 && !gnuTarWarnOnly && !overlayfsRenameOnly) {
         return fail(`tar exited with fatal code ${code}`);
       }
-      if (code === 1) {
+      if (gnuTarWarnOnly || overlayfsRenameOnly) {
         console.error(
-          `[pdim-restore] WARN: tar exited 1 (warnings only, per its own ` +
-            `exit-status contract) while extracting ${capsuleName} — likely ` +
-            `the known overlayfs "Directory renamed" kernel race; content is ` +
-            `still written, only trailing dir metadata touch-up was skipped. ` +
-            `Continuing; verifying tree size below.`,
+          `[pdim-restore] WARN: tar exited ${code} (${overlayfsRenameOnly ? "overlayfs Directory renamed metadata-only warnings" : "warnings only"}) ` +
+            `while extracting ${capsuleName} — content is still written, only trailing dir metadata touch-up was skipped. ` +
+            `Continuing; verifying checksum and tree size below.`,
         );
       }
 

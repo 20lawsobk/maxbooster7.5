@@ -121,7 +121,7 @@ start_stub() {
   STUB_LOG=$(mktemp)
   node scripts/boot-stub-server.mjs >"$STUB_LOG" 2>&1 &
   STUB_PID=$!
-  for _ in {1..50}; do
+  for _ in {1..150}; do
     if grep -Fq "[boot-stub] listening on 0.0.0.0:$PORT " "$STUB_LOG"; then
       cat "$STUB_LOG"
       return 0
@@ -133,7 +133,7 @@ start_stub() {
     sleep 0.1
   done
   cat "$STUB_LOG" >&2
-  die "boot-stub liveness server did not bind port $PORT within 5 seconds"
+  die "boot-stub liveness server did not bind port $PORT within 15 seconds"
 }
 
 stop_stub() {

@@ -659,3 +659,61 @@ test("mock-vm.sh summarize and is_core_ready_external_awareness_only classify /a
   );
   assert.equal(coreOnlyMissing.status, 1);
 });
+
+test("pdim-restore tolerates only GNU tar overlayfs Directory renamed warnings on exit 2 and rejects real errors", async () => {
+  const { createTarStderrTracker, isOverlayfsRenameWarningOnly } = await import(
+    pathToFileURL(path.join(repo, "dist/pdim-restore.mjs"))
+  );
+
+  // Real production stderr shape from Reserved VM overlayfs fallback
+  const overlayfsOnly = [
+    "tar: external/pdim/node_modules/.pnpm/wasmoon@1.16.0/node_modules: Directory renamed before its status could be extracted",
+    "tar: external/pdim/node_modules/.pnpm/busboy@1.6.0: Directory renamed before its status could be extracted",
+    "tar: Exiting with failure status due to previous errors",
+  ].join("\n");
+  assert.equal(isOverlayfsRenameWarningOnly(overlayfsOnly), true);
+
+  // Must fail closed on empty stderr, real I/O errors, or mixed stderr
+  assert.equal(isOverlayfsRenameWarningOnly(""), false);
+  assert.equal(
+    isOverlayfsRenameWarningOnly("tar: Exiting with failure status due to previous errors"),
+    false,
+  );
+  assert.equal(
+    isOverlayfsRenameWarningOnly("tar: Cannot write: No space left on device\ntar: Exiting with failure status due to previous errors"),
+    false,
+  );
+  assert.equal(
+    isOverlayfsRenameWarningOnly(
+      `${overlayfsOnly}\ntar: Unexpected EOF in archive`,
+    ),
+    false,
+  );
+
+  // >100 KiB chunked burst (split mid-line) of pure overlayfs warnings must still return true
+  const bigWarningLine =
+    "tar: external/pdim/node_modules/.pnpm/@radix-ui+react-presence@1.1.5/node_modules: Directory renamed before its status could be extracted\n";
+  const hugeBurst = bigWarningLine.repeat(1000) + "tar: Exiting with failure status due to previous errors\n";
+  assert.ok(hugeBurst.length > 100_000);
+  const pureTracker = createTarStderrTracker();
+  for (let i = 0; i < hugeBurst.length; i += 4099) {
+    pureTracker.push(hugeBurst.slice(i, i + 4099));
+  }
+  assert.equal(pureTracker.finish().overlayfsRenameOnly, true);
+
+  // An early fatal error followed by >100 KiB of overlayfs warnings must NEVER be evicted/accepted
+  const mixedTracker = createTarStderrTracker();
+  mixedTracker.push("tar: Cannot write: No space left on device\n");
+  for (let i = 0; i < hugeBurst.length; i += 4099) {
+    mixedTracker.push(hugeBurst.slice(i, i + 4099));
+  }
+  assert.equal(mixedTracker.finish().overlayfsRenameOnly, false);
+
+  // Confirm GNU tar fallback passes --no-same-owner and --no-delay-directory-restore
+  // and restoreCapsule waits for child "close" rather than "exit"
+  const restoreSrc = fs.readFileSync(path.join(repo, "dist/pdim-restore.mjs"), "utf8");
+  assert.match(restoreSrc, /"--no-same-owner"/);
+  assert.match(restoreSrc, /"--no-delay-directory-restore"/);
+  assert.match(restoreSrc, /child\.once\("close"/);
+  assert.doesNotMatch(restoreSrc, /child\.on\("exit"/);
+});
