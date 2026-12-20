@@ -92,12 +92,21 @@ function _cbState(): "closed" | "open" | "half-open" {
 
 // ─── Per-route rate limiters ─────────────────────────────────────────────────
 // Tighter limits for expensive or security-sensitive routes.
-// The global 300 req/min limiter in app.ts still applies on top.
+// Authenticated loopback requests from the co-located Max Booster server are
+// already rate-limited per user by Max Booster's aiRateLimiter; exempting them
+// prevents an 8-platform fan-out from tripping IP-based 127.0.0.1 limits.
+function isTrustedLoopbackRequest(req: Request): boolean {
+  const peer = req.socket.remoteAddress ?? "";
+  const isLoopback = peer === "127.0.0.1" || peer === "::1" || peer === "::ffff:127.0.0.1";
+  if (!isLoopback) return false;
+  return Boolean(modelAuthHeaders(req.headers, peer));
+}
 
 /** 10 req/min — generation endpoints (expensive AI inference). */
 const _generationLimiter = rateLimit({
   windowMs: 60_000,
   limit: 10,
+  skip: isTrustedLoopbackRequest,
   standardHeaders: "draft-8",
   legacyHeaders: false,
 
@@ -108,6 +117,7 @@ const _generationLimiter = rateLimit({
 const _audioLimiter = rateLimit({
   windowMs: 60_000,
   limit: 5,
+  skip: isTrustedLoopbackRequest,
   standardHeaders: "draft-8",
   legacyHeaders: false,
 
@@ -118,6 +128,7 @@ const _audioLimiter = rateLimit({
 const _readLimiter = rateLimit({
   windowMs: 60_000,
   limit: 120,
+  skip: isTrustedLoopbackRequest,
   standardHeaders: "draft-8",
   legacyHeaders: false,
 

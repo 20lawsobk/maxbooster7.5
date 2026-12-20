@@ -231,6 +231,22 @@ async function cacheVideoLocally(
   rawUrl: string,
   userId: string,
 ): Promise<{ videoUrl: string; posterUrl: string | null }> {
+  if (rawUrl.startsWith("/api/storage/file/")) {
+    const key = decodeURIComponent(rawUrl.slice("/api/storage/file/".length));
+    if (
+      !userId ||
+      !key.startsWith(`users/${userId}/`) ||
+      /[\\\0]/.test(key) ||
+      key.split("/").some((part) => part === "." || part === "..")
+    ) {
+      throw new AIUnavailableError("Generated media ownership mismatch");
+    }
+    logger.info(
+      `[AdvancedVideoRenderer] Video already committed in PDIM storage: ${rawUrl}`,
+    );
+    return { videoUrl: rawUrl, posterUrl: null };
+  }
+
   const filename = path?.basename(rawUrl?.split("?")[0]);
 
   // Retain the source URL for diagnostics only; it is never served to clients.
