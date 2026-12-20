@@ -67,6 +67,9 @@ case "\${1:-}" in
       mkdir -p dist/public/assets
       printf 'compressed fixture\\n' > dist/public/assets/test.js.br
       printf 'compressed fixture\\n' > dist/public/assets/test.js.gz
+      if [[ -n \${OMIT_RESTORE_ARTIFACT:-} ]]; then
+        rm -f -- "\$OMIT_RESTORE_ARTIFACT"
+      fi
     fi
     printf 'verified\\n' > "$target/$sentinel"
     ;;
@@ -473,6 +476,11 @@ function populateRestoredSentinels(root) {
       fs.writeFileSync(target, "restored fixture\n");
     }
   }
+  for (const suffix of ["br", "gz"]) {
+    const asset = path.join(root, `dist/public/assets/test.js.${suffix}`);
+    fs.mkdirSync(path.dirname(asset), { recursive: true });
+    fs.writeFileSync(asset, "compressed fixture\n");
+  }
 }
 
 test("check-artifacts.sh restored fails when dist/public/assets is missing, partial, or empty", () => {
@@ -530,16 +538,16 @@ test("check-artifacts.sh restored fails when dist/public/assets is missing, part
 test("start.sh refuses to launch dist/cluster.mjs when app_remainder restore succeeds without required restored assets", () => {
   // Baseline with all restored artifacts present launches dist/cluster.mjs
   const baseline = fakeImage();
-  populateRestoredSentinels(baseline.root);
   const ok = runStart(baseline, goodEnv);
   assert.equal(ok.status, 0, ok.stderr);
   assert.match(ok.stdout, /^ARGS=dist\/cluster\.mjs$/m);
 
-  // Removing precompressed .br asset blocks cluster launch even after restore succeeds
+  // Removing precompressed .br asset during app_remainder restore blocks cluster launch
   const missingBrImage = fakeImage();
-  populateRestoredSentinels(missingBrImage.root);
-  fs.rmSync(path.join(missingBrImage.root, "dist/public/assets/test.js.br"));
-  const missingBr = runStart(missingBrImage, goodEnv);
+  const missingBr = runStart(missingBrImage, {
+    ...goodEnv,
+    OMIT_RESTORE_ARTIFACT: "dist/public/assets/test.js.br",
+  });
   assert.notEqual(missingBr.status, 0);
   assert.match(missingBr.stderr, /\*\.br/);
   assert.match(missingBr.stderr, /capsule restore did not produce all required artifacts/);
@@ -547,9 +555,10 @@ test("start.sh refuses to launch dist/cluster.mjs when app_remainder restore suc
 
   // Removing a required restored app_remainder artifact (dist/public/index.html) also blocks cluster launch
   const missingIndexImage = fakeImage();
-  populateRestoredSentinels(missingIndexImage.root);
-  fs.rmSync(path.join(missingIndexImage.root, "dist/public/index.html"));
-  const missingIndex = runStart(missingIndexImage, goodEnv);
+  const missingIndex = runStart(missingIndexImage, {
+    ...goodEnv,
+    OMIT_RESTORE_ARTIFACT: "dist/public/index.html",
+  });
   assert.notEqual(missingIndex.status, 0);
   assert.match(missingIndex.stderr, /dist\/public\/index\.html/);
   assert.match(missingIndex.stderr, /capsule restore did not produce all required artifacts/);

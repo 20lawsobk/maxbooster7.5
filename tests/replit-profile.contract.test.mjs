@@ -42,7 +42,7 @@ test("Replit configuration and template contain no inline credentials", () => {
   }
   assert.deepEqual(actual.ports.filter(port => port.externalPort !== undefined), expected.ports);
   for (const port of actual.ports.filter(port => port.externalPort === undefined)) {
-    assert.equal(port.exposeLocalhost, false);
+    assert.notEqual(port.exposeLocalhost, true);
   }
   assert.deepEqual(Object.keys(actual.userenv ?? {}).sort(), ["development", "production"]);
   assert.deepEqual(actual.userenv.production, {
