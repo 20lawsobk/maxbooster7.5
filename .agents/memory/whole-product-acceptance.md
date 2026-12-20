@@ -21,6 +21,24 @@ The owner wants functionality evaluated from the perspective of using Max Booste
 
 **How to apply:** start with the user's end-to-end goal, make every step and next action discoverable, show truthful progress and completion, and ensure failures explain how to recover. Verify the complete journey across connected modules before claiming it works.
 
+The user wants repository-wide testing organized as a product-first reverse
+tournament roster: #1 is Max Booster as a whole, then the roster decomposes into
+measurable journeys, modules, pages, services, contracts, and exact test cases.
+Every repository target remains in scope and needs an appropriate validation
+receipt or an explicit blocked or unverified status. Do not exclude a path
+because it is documentation, generated output, an archive, a report, or an asset.
+
+**Why:** the user asked to start at the whole product and break the repository
+down into manageable mini-suites until every part is checked for full
+functionality.
+
+**How to apply:** build the roster top-down, run bounded leaf suites one at a
+time, bind each result to current source identity, and roll up a parent as
+`PASS` only when all required children pass. Do not use coverage percentages or
+partial success to hide missing behavior. Keep every repository path in scope
+and select a type-appropriate integrity, provenance, link, build, consumer, or
+behavior check rather than marking a path not applicable.
+
 MaxCore's owner-defined MVP also requires persistent project/system memory, project awareness, a knowledge graph, multi-agent runtime, permissioned tools, context retrieval, event-driven operations, bounded auto-expansion, vector search, telemetry, and a canonical cognitive-entity API for users, projects, goals, tasks, agents, departments, memories, knowledge, tools, workflows, events, and relationships. The initial deployment target is 8 CPU, 32 GB RAM, and 500 GB SSD.
 
 **Why:** the owner supplied explicit MaxCore system and API data-model specifications; these are acceptance requirements, not evidence that similar-sounding application modules satisfy them.

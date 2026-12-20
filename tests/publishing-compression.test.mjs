@@ -8,7 +8,12 @@ import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { buildSync } from "esbuild";
 import { inspectArtifacts } from "../scripts/verify-runtime-artifacts.mjs";
-import { computeRemainingAppMembers } from "../script/lib/dockerignoreScan.ts";
+import { tsImport } from "tsx/esm/api";
+
+const { computeRemainingAppMembers } = await tsImport(
+  "../script/lib/dockerignoreScan.ts",
+  import.meta.url,
+);
 
 function setup(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "publish-zstd-"));

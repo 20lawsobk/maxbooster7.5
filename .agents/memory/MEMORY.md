@@ -12,7 +12,7 @@
 - [Live-awareness serving readiness](live-awareness-serving-readiness.md) — serve current awareness before a trained checkpoint, while reporting checkpoint status separately.
 - [Provider error logging](provider-error-logging.md) — do not log raw provider messages; they can embed unlabelled credentials that generic redaction cannot reliably identify.
 - [Weave rebase build conflicts](weave-rebase-build-conflicts.md) — generated `dist` conflicts can retain markers; restore clean target-branch output or rebuild.
-- [Whole-product acceptance](whole-product-acceptance.md) — cover every role and journey; MaxCore also has owner-defined memory, graph, agent, tool, expansion, and data-model requirements.
+- [Whole-product acceptance](whole-product-acceptance.md) — start at Max Booster #1, keep every repository path in scope, and use type-appropriate evidence with strict roll-up.
 - [Publishing SIGTERM boundary](publishing-sigterm-boundary.md) — honor supervisor termination; a deployment log may not identify its source, and application code cannot prevent an external stop.
 - [Release acceptance history](release-acceptance-history.md) — the owner reports no successful deployment since August 2026; local rehearsal is not publish evidence.
 - [Automation side-effect serialization](automation-side-effect-serialization.md) — serialize workflow steps and lifecycle transitions; retries of external actions need durable idempotency evidence.

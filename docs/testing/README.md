@@ -71,6 +71,13 @@ sampling a few areas. [Launch gates](global-launch-readiness.md), [release rehea
 and the [migration procedure](storage-release-runbook.md) distinguish source
 verification from deployment and global-capacity evidence.
 
+Start with the [Max Booster reverse-tournament roster](reverse-tournament-roster.md):
+the #1 scope is the whole product, then user journeys break down into measurable
+page, control, route, service, and subsystem leaves. Use the
+[functional user-journey test template](functional-journey-template.md) for
+each leaf. Parent status stays open until every required child has current,
+exact evidence.
+
 ## Bounded repository verification
 
 `npm run dev` first runs the bounded `dev` mode in
@@ -585,8 +592,10 @@ retained only where dependency downloads need them.
 `orchestration/source-inputs.json` hashes the Git-visible source/configuration
 inputs, including new files. The controller compares these after execution and
 fails if they changed; a dirty checkout's commitSHA alone cannot identify the
-tested source. Generated assets, documentation and evidence are excluded from
-that comparison.
+tested source. Generated assets, documentation and evidence remain in the
+product-wide roster and use their own producer, consumer, integrity, provenance,
+or link checks. They are omitted only from the behavior-source digest, so
+non-runtime evidence churn does not masquerade as changed application behavior.
 Coverage-provider parse exclusions also fail the evidence gate, even if the
 provider exits zero. The actual subprocess exit remains recorded separately.
 Fix invalid imports or transformation failures rather than excluding the file.
