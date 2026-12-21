@@ -2,8 +2,13 @@
 import { Router, Request, Response } from "express";
 import {
   canAccessBeatMoneyLoopSourceAudio,
+  getMarketplaceAudioFileKey,
   getDistinctBeatMoneyLoopPreviewUrl,
 } from "../services/beatMoneyLoopAudioAccess.js";
+import {
+  getMarketplaceAudioContentType,
+  parseMarketplaceAudioRange,
+} from "../services/marketplaceAudioDelivery.js";
 import { createHardenedUpload } from "../middleware/uploadHandler.js";
 import path from "path";
 import crypto from "crypto";
@@ -2103,24 +2108,20 @@ router.get("/audio/*path", async (req: Request, res: Response) => {
       return res.status(400).json({ error: "Invalid audio path" });
     }
 
+    const requestedFileKey = fileKey;
     if (fileKey?.startsWith("uploads/")) {
       fileKey = fileKey?.substring("uploads/".length);
     }
 
-    if (await stemAssetAccess(fileKey, req.user?.id) === false) {
+    const stemAccessResults = await Promise.all(
+      [...new Set([requestedFileKey, fileKey])].map((key) =>
+        stemAssetAccess(key, req.user?.id),
+      ),
+    );
+    if (stemAccessResults.some((access) => access === false)) {
       return res.status(req.user ? 403 : 401).json({ error: "Purchase required to access stems" });
     }
-    const ext = path?.extname(fileKey).toLowerCase();
-    const mimeTypes: Record<string, string> = {
-      ".mp3": "audio/mpeg",
-      ".wav": "audio/wav",
-      ".flac": "audio/flac",
-      ".aiff": "audio/aiff",
-      ".m4a": "audio/mp4",
-      ".ogg": "audio/ogg",
-      ".aac": "audio/aac",
-    };
-    const contentType = mimeTypes[ext] || "audio/mpeg";
+    const contentType = getMarketplaceAudioContentType(fileKey);
 
     // CORS headers for audio playback
     res.setHeader("Access-Control-Allow-Origin", "*");
@@ -2138,6 +2139,27 @@ router.get("/audio/*path", async (req: Request, res: Response) => {
     // separately stored preview remains public; equality is deliberately not
     // enough to make a URL public because older rows may have used the source
     // URL as a preview after a failed trim/upload.
+    const protectedAudioKeys = [...new Set([requestedFileKey, fileKey])];
+    const normalizedListingAudioKey = sql`regexp_replace(
+      regexp_replace(
+        regexp_replace(
+          split_part(split_part(${listings.audioUrl}, '#', 1), '?', 1),
+          '^https?://[^/]+',
+          '',
+          'i'
+        ),
+        '^/api/marketplace/audio/',
+        ''
+      ),
+      '%2[fF]',
+      '/',
+      'gi'
+    )`;
+    const normalizedStoredFileKey = sql`regexp_replace(
+      ${normalizedListingAudioKey},
+      '^uploads/',
+      ''
+    )`;
     const [protectedBeatAsset] = await db
       .select({
         id: listings.id,
@@ -2148,35 +2170,27 @@ router.get("/audio/*path", async (req: Request, res: Response) => {
       .from(listings)
       .where(
         and(
-          eq(listings.audioUrl, `/api/marketplace/audio/${fileKey}`),
           sql`${listings.metadata}->>'source' = 'beat-money-loop'`,
+          or(
+            ...protectedAudioKeys.map(
+              (key) => sql`${normalizedStoredFileKey} = ${key}`,
+            ),
+          ),
         ),
       )
       .limit(1);
 
     if (protectedBeatAsset) {
-      let previewKey: string | null = null;
-      if (protectedBeatAsset.previewUrl) {
-        try {
-          const previewPath = new URL(
-            protectedBeatAsset.previewUrl,
-            "https://marketplace.invalid",
-          ).pathname;
-          const previewPrefix = "/api/marketplace/audio/";
-          if (previewPath.startsWith(previewPrefix)) {
-            previewKey = previewPath.slice(previewPrefix.length);
-          }
-        } catch {
-          previewKey = null;
-        }
-      }
       const publicPreviewUrl = getDistinctBeatMoneyLoopPreviewUrl(
         "beat-money-loop",
         protectedBeatAsset.audioUrl,
         protectedBeatAsset.previewUrl,
       );
+      const previewKey = getMarketplaceAudioFileKey(publicPreviewUrl);
       const isPublicPreview =
-        publicPreviewUrl !== null && previewKey === fileKey;
+        publicPreviewUrl !== null &&
+        previewKey !== null &&
+        (previewKey === requestedFileKey || previewKey === fileKey);
 
       if (!isPublicPreview) {
         const viewerId = req.user?.id;
@@ -2232,18 +2246,12 @@ router.get("/audio/*path", async (req: Request, res: Response) => {
     res.setHeader("Accept-Ranges", "bytes");
 
     if (range) {
-      const rangeMatch = /^bytes=(\d+)-(\d*)$/.exec(range);
-      if (!rangeMatch) {
-        res.setHeader("Content-Range", `bytes */${fileSize}`);
-        return res.status(416).json({ error: "Invalid byte range" });
-      }
-      const start = Number(rangeMatch[1]);
-      const requestedEnd = rangeMatch[2] ? Number(rangeMatch[2]) : fileSize - 1;
-      const end = Math.min(requestedEnd, fileSize - 1);
-      if (start >= fileSize || start > end) {
+      const parsedRange = parseMarketplaceAudioRange(range, fileSize);
+      if (!parsedRange.valid) {
         res.setHeader("Content-Range", `bytes */${fileSize}`);
         return res.status(416).json({ error: "Requested range not satisfiable" });
       }
+      const { start, end } = parsedRange;
       const chunkSize = end - start + 1;
 
       res.status(206);

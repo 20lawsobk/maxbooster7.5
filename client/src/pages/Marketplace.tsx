@@ -78,6 +78,11 @@ import { PayoutDashboard } from "@/components/marketplace/PayoutDashboard";
 import StorefrontBuilder from "@/components/marketplace/StorefrontBuilder";
 import { BeatCard } from "@/components/marketplace/BeatCard";
 import { MarketplaceBeatCard } from "@/components/marketplace/MarketplaceBeatCard";
+import {
+  handleMarketplaceAudioLoadFailure,
+  resolveMarketplaceAudioSource,
+  selectMarketplacePreviewUrl,
+} from "@/lib/marketplaceAudio";
 import type {
   MarketplaceBeatCardBeat,
   LicenseTierInfo,
@@ -2299,8 +2304,7 @@ function MarketplaceContent() {
     const beat =
       beats.find((b) => b.id === beatId) ||
       myBeats.find((b) => b.id === beatId);
-    let audioUrl =
-      beatUrl || beat?.previewUrl || beat?.audioUrl || beat?.fullUrl;
+    let audioUrl = selectMarketplacePreviewUrl(beatUrl, beat);
 
     if (!audioUrl) {
       toast({
@@ -2311,42 +2315,20 @@ function MarketplaceContent() {
       return;
     }
 
-    // Convert relative URL to absolute URL with proper API endpoint
-    if (!audioUrl.startsWith("http")) {
-      // Handle URLs without leading slash (e.g., "uploads/...")
-      if (!audioUrl.startsWith("/")) {
-        audioUrl = `/api/marketplace/audio/${audioUrl}`;
-      } else if (!audioUrl.startsWith("/api/")) {
-        // Has leading slash but not going through API. Normalize it into the
-        // wildcard audio route with exactly one separator.
-        audioUrl = `/api/marketplace/audio/${audioUrl.replace(/^\/+/, "")}`;
-      }
-      audioUrl = `${window.location.origin}${audioUrl}`;
-    }
+    const audioSource = resolveMarketplaceAudioSource(
+      audioUrl,
+      window.location.origin,
+    );
+    audioUrl = audioSource.url;
 
     setIsLoadingAudio(true);
     setCurrentBeat(beat || null);
     setShowPreviewPlayer(true);
 
-    // Detect audio format from URL extension
-    const urlLower = audioUrl.toLowerCase();
-    let formats: string[] = ["mp3"]; // default
-    if (urlLower.endsWith(".wav")) {
-      formats = ["wav"];
-    } else if (urlLower.endsWith(".ogg")) {
-      formats = ["ogg"];
-    } else if (urlLower.endsWith(".webm")) {
-      formats = ["webm"];
-    } else if (urlLower.endsWith(".flac")) {
-      formats = ["flac"];
-    } else if (urlLower.endsWith(".m4a") || urlLower.endsWith(".aac")) {
-      formats = ["m4a", "aac"];
-    }
-
     // Use Howler.js with streaming - starts playing immediately without downloading entire file
     const howl = new Howl({
       src: [audioUrl],
-      format: formats,
+      ...(audioSource.formats ? { format: audioSource.formats } : {}),
       html5: true, // Required for streaming - uses HTML5 Audio element
       volume: volume / 100,
       xhr: {
@@ -2373,16 +2355,25 @@ function MarketplaceContent() {
         setCurrentTime(0);
       },
       onloaderror: (_id, error) => {
-        logger.error("Howler load error:", error);
-        toast({
-          title: "Audio Unavailable",
-          description:
-            "This beat\u2019s audio file could not be loaded. It may have been moved or removed \u2014 try re-uploading it from My Beats.",
-          variant: "destructive",
+        if (howlRef.current !== howl) return;
+        handleMarketplaceAudioLoadFailure(error, {
+          cleanupPlayer: () => {
+            howl.unload();
+            howlRef.current = null;
+          },
+          reportError: (loadError) =>
+            logger.error("Howler load error:", loadError),
+          showUnavailable: () =>
+            toast({
+              title: "Audio Unavailable",
+              description:
+                "This beat\u2019s audio file could not be loaded. It may have been moved or removed \u2014 try re-uploading it from My Beats.",
+              variant: "destructive",
+            }),
+          setIsPlaying,
+          setIsLoadingAudio,
+          setShowPreviewPlayer,
         });
-        setIsPlaying(null);
-        setIsLoadingAudio(false);
-        setShowPreviewPlayer(false);
       },
       onplayerror: (_id, error) => {
         logger.error("Howler play error:", error);
