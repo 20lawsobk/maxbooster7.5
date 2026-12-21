@@ -7,6 +7,13 @@ describe("client page access policy", () => {
       expect(isPublicPageRoute(path)).toBe(true);
     }
   });
+  it("allows the direct live-demo entry without making dashboard routes public", () => {
+    expect(isPublicPageRoute("/live-demo")).toBe(true);
+    expect(isPublicPageRoute("/live-demo?source=share")).toBe(true);
+    for (const path of ["/dashboard", "/settings", "/admin", "/projects"]) {
+      expect(isPublicPageRoute(path)).toBe(false);
+    }
+  });
 
   it("allows anonymous published EPKs and storefront shortlinks", () => {
     for (const path of ["/epk/artist-kit", "/s/producer", "/store/producer", "/storefront/producer", "/marketplace/beat/beat-1", "/marketplace/producer/producer-1"]) {

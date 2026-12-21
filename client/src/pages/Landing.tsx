@@ -1,11 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Logo } from "@/components/ui/Logo";
-import { getCsrfTokenFromCookie } from "@/lib/queryClient";
 import {
   Sheet,
   SheetContent,
@@ -136,27 +134,6 @@ const plans = [
   },
 ];
 
-async function getRequiredCsrfToken(signal: AbortSignal): Promise<string> {
-  const existingToken = getCsrfTokenFromCookie();
-  if (existingToken) {
-    return existingToken;
-  }
-
-  const response = await fetch("/api/csrf-token", {
-    credentials: "include",
-    signal,
-  });
-  const body = (await response.json()) as { csrfToken?: unknown };
-
-  if (!response.ok || typeof body.csrfToken !== "string" || !body.csrfToken) {
-    throw new Error(
-      "Unable to establish the security token required to sign in. Please refresh the page and try again.",
-    );
-  }
-
-  return body.csrfToken;
-}
-
 function useScrollReveal() {
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -261,12 +238,9 @@ function ParticleField() {
 }
 
 export default function Landing() {
-  const { toast } = useToast();
-  const { user, isLoading, authenticate } = useAuth();
+  const { user, isLoading } = useAuth();
   const [, navigate] = useLocation();
-  const demoPending = useRef(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isDemoLoading, setIsDemoLoading] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
   useScrollReveal();
@@ -277,64 +251,9 @@ export default function Landing() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const startDemo = async () => {
-    if (demoPending.current || isLoading) return;
-    if (user) {
-      navigate("/dashboard");
-      return;
-    }
-    demoPending.current = true;
-    setIsDemoLoading(true);
-    try {
-      const signal = AbortSignal.timeout(30_000);
-      const { response, data } = await authenticate(async () => {
-        const csrfToken = await getRequiredCsrfToken(signal);
-        const response = await fetch("/api/auth/demo", {
-          method: "POST",
-          credentials: "include",
-          signal,
-          headers: {
-            "Content-Type": "application/json",
-            "x-csrf-token": csrfToken,
-          },
-        });
-        const data = await response.json().catch(() => null);
-        if (!data || typeof data !== "object" || Array.isArray(data)) {
-          throw new Error("The demo returned an invalid response. Please try again.");
-        }
-        return { response, data: data as Record<string, unknown> };
-      });
-      if (response.ok) {
-        navigate("/dashboard");
-      } else if (response.status === 429) {
-        toast({
-          title: "Too many requests",
-          description: "Please try again later.",
-          variant: "destructive",
-        });
-      } else {
-        toast({
-          title: "Unable to start demo",
-          description:
-            (typeof data.message === "string" ? data.message : null) ??
-            (typeof data.error === "string" ? data.error : null) ??
-            "The demo account could not be started. Please try again.",
-          variant: "destructive",
-        });
-      }
-    } catch (error) {
-      toast({
-        title: "Unable to start demo",
-        description:
-          error instanceof Error
-            ? error.message
-            : "A network error prevented the demo from starting. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      demoPending.current = false;
-      setIsDemoLoading(false);
-    }
+  const startDemo = () => {
+    if (isLoading) return;
+    navigate(user ? "/dashboard" : "/live-demo");
   };
 
   return (
@@ -494,20 +413,11 @@ export default function Landing() {
               size="lg"
               className="landing-secondary-btn"
               onClick={startDemo}
-              disabled={isDemoLoading || isLoading}
+              disabled={isLoading}
               data-testid="button-watch-demo"
             >
-              {isDemoLoading ? (
-                <>
-                  <div className="mr-2 h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  Starting Demo…
-                </>
-              ) : (
-                <>
-                  <Play className="mr-2 h-5 w-5" />
-                  Try Live Demo
-                </>
-              )}
+              <Play className="mr-2 h-5 w-5" />
+              Try Live Demo
             </Button>
           </div>
 

@@ -29,6 +29,10 @@ function pageHarness(
   const cache: any[][] = [];
   const tokens: unknown[] = [];
   const authenticationCalls: { exchange?: { response: Response; data: Record<string, unknown> } }[] = [];
+  const effects: (() => void)[] = [];
+  let startDemo: (...args: any[]) => Promise<unknown> = async () => {
+    throw new Error("Unexpected demo start in auth page unit test");
+  };
   let insideAuthentication = false;
   let authenticationError: Error | undefined;
   const authenticate = async (operation: () => Promise<{ response: Response; data: Record<string, unknown> }>) => {
@@ -62,8 +66,9 @@ function pageHarness(
       if (!(index in slots)) slots[index] = { current: initial };
       return slots[index];
     },
+    useCallback: (fn: (...args: any[]) => unknown) => fn,
     useMemo: (fn: () => unknown) => fn(),
-    useEffect: () => {},
+    useEffect: (fn: () => void) => { effects.push(fn); },
   };
   const exports: Record<string, any> = {};
   const context = {
@@ -90,6 +95,7 @@ function pageHarness(
         useQueryClient: () => ({ setQueryData: (...args: any[]) => cache.push(args) }),
       };
       if (id.endsWith("/useAuth")) return { useAuth: () => ({ user, isLoading: authLoading, authenticate }) };
+      if (id.endsWith("/demoSession")) return { startDemoSession: (...args: any[]) => startDemo(...args) };
       if (id.endsWith("/use-toast")) return { useToast: () => ({ toast: (value: unknown) => toasts.push(value) }) };
       if (id.endsWith("/queryClient")) return {
         getCsrfTokenFromCookie: () => csrfToken, setAuthToken: (value: unknown) => tokens.push(value),
@@ -130,6 +136,8 @@ function pageHarness(
     render, all: () => all(tree), find, input, submit, calls, cache, tokens, navigations, toasts, authenticationCalls,
     location: context.window.location,
     transport(fn: typeof request) { request = fn; },
+    startDemo(fn: (...args: any[]) => Promise<unknown>) { startDemo = fn; },
+    runEffects() { for (const effect of effects) effect(); },
     csrf(value: string | null) { csrfToken = value; },
     failAuthentication(error: Error) { authenticationError = error; },
     elapseCooldown() { for (let i = 0; i < 60; i++) tick?.(); render(); },
@@ -151,23 +159,18 @@ function deferred() {
   const promise = new Promise<Response>(done => { resolve = done; });
   return { promise, resolve };
 }
+async function flushPageAsyncWork() {
+  await Promise.resolve();
+  await Promise.resolve();
+  await new Promise(resolve => setTimeout(resolve, 0));
+}
 
 describe("Landing page demo authentication", () => {
-  it("uses the provider boundary and prevents duplicate demo exchanges", async () => {
+  it("sends signed-out visitors to the public live-demo entry", async () => {
     const h = pageHarness("Landing");
-    const pending = deferred();
-    h.transport(() => pending.promise);
-    const start = h.find("data-testid", "button-watch-demo").props.onClick;
-    const first = start();
-    await start();
-    await Promise.resolve();
-    expect(h.calls).toHaveLength(1);
-    expect(h.authenticationCalls).toHaveLength(1);
-    expect(h.calls[0][1].signal).toBeInstanceOf(AbortSignal);
-    pending.resolve(json({ id: "demo-user", isDemo: true }));
-    await first;
-    expect(h.navigations).toEqual(["/dashboard"]);
-    expect(h.tokens).toEqual([]);
+    await h.find("data-testid", "button-watch-demo").props.onClick();
+    expect(h.calls).toEqual([]);
+    expect(h.navigations).toEqual(["/live-demo"]);
   });
 
   it("keeps an existing account instead of replacing it with a demo session", async () => {
@@ -176,31 +179,49 @@ describe("Landing page demo authentication", () => {
     expect(h.calls).toEqual([]);
     expect(h.navigations).toEqual(["/dashboard"]);
   });
+});
 
-  it("does not navigate when authoritative session verification fails", async () => {
-    const h = pageHarness("Landing");
-    h.transport(async () => json({ id: "demo-user", isDemo: true }));
-    h.failAuthentication(new Error("The active session could not be verified"));
-    await h.find("data-testid", "button-watch-demo").props.onClick();
-    h.render();
-    expect(h.navigations).toEqual([]);
-    expect(h.toasts[0].description).toContain("could not be verified");
-    expect(h.find("data-testid", "button-watch-demo").props.disabled).toBe(false);
+describe("Direct live-demo page", () => {
+  it("starts the shared demo session and opens the dashboard", async () => {
+    const h = pageHarness("LiveDemo");
+    let attempts = 0;
+    h.startDemo(async () => {
+      attempts += 1;
+      return { response: { ok: true }, data: { id: "shared-demo", isDemo: true } };
+    });
+
+    expect(h.all().some(node => node.props?.role === "status")).toBe(true);
+    h.runEffects();
+    await flushPageAsyncWork();
+
+    expect(attempts).toBe(1);
+    expect(h.navigations).toEqual(["/dashboard"]);
   });
 
-  it("releases controls on malformed responses and waits for initial authentication", async () => {
-    const loading = pageHarness("Landing", "", true);
-    await loading.find("data-testid", "button-watch-demo").props.onClick();
-    expect(loading.calls).toEqual([]);
-    const h = pageHarness("Landing");
-    h.transport(async () => new Response("not-json"));
-    await h.find("data-testid", "button-watch-demo").props.onClick();
+  it("shows a useful setup error and retries when the visitor asks", async () => {
+    const h = pageHarness("LiveDemo");
+    let attempts = 0;
+    h.startDemo(async () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error("Demo session setup failed");
+      return { response: { ok: true }, data: { id: "shared-demo", isDemo: true } };
+    });
+
+    h.runEffects();
+    await flushPageAsyncWork();
     h.render();
-    expect(h.navigations).toEqual([]);
-    expect(h.find("data-testid", "button-watch-demo").props.disabled).toBe(false);
-    expect(h.toasts[0].description).toContain("invalid response");
-    expect(h.all().some(node => node.props?.href === "/api-docs")).toBe(true);
-    expect(h.all().some(node => node.props?.href === "/api")).toBe(false);
+    expect(h.all().some(node =>
+      node.props?.role === "alert" &&
+      node.props?.children === "Demo session setup failed",
+    )).toBe(true);
+
+    const retry = h.all().find(node => node.props?.children === "Try again");
+    expect(retry).toBeDefined();
+    await retry!.props.onClick();
+    await flushPageAsyncWork();
+
+    expect(attempts).toBe(2);
+    expect(h.navigations).toEqual(["/dashboard"]);
   });
 });
 

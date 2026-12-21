@@ -25,6 +25,7 @@ import {
 } from "@/lib/prefetch";
 
 const Landing = lazy(() => import("@/pages/Landing"));
+const LiveDemo = lazy(() => import("@/pages/LiveDemo"));
 
 // ── Deferred global UI ──────────────────────────────────────────────────────
 // These components are never visible on first paint (they open on keypress,
@@ -205,6 +206,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Landing} />
+      <Route path="/live-demo" component={LiveDemo} />
       <Route path="/login" component={Login} />
       <Route path="/forgot-password" component={ForgotPassword} />
       <Route path="/reset-password" component={ResetPassword} />
