@@ -32,6 +32,12 @@ vi.mock("../../server/db.js", () => {
       insert: vi.fn(() => chain),
       update: vi.fn(() => chain),
       select: vi.fn(() => chain),
+      transaction: vi.fn(async (callback: (tx: any) => unknown) =>
+        callback({
+          insert: vi.fn(() => chain),
+          update: vi.fn(() => chain),
+        }),
+      ),
     },
     pool: {
       connect: vi.fn(async () => ({
@@ -98,12 +104,14 @@ describe("Beat Money Loop — MaxCore observation propagation", () => {
   let priceGenre: string | undefined;
   let recordScan: any;
   let campaignArgs: any;
+  let stateUpdates: any[];
 
   beforeEach(() => {
     for (const m of PRIVATES) orig[m] = svc[m];
     priceGenre = undefined;
     recordScan = undefined;
     campaignArgs = undefined;
+    stateUpdates = [];
 
     // MaxCore pre-warm: pretend it is already awake.
     vi.stubGlobal(
@@ -135,6 +143,7 @@ describe("Beat Money Loop — MaxCore observation propagation", () => {
       return {
         campaignId: "campaign-1",
         posted: true,
+        creativeReady: true,
         reason: "Posted to connected social accounts",
       };
     });
@@ -149,7 +158,9 @@ describe("Beat Money Loop — MaxCore observation propagation", () => {
       },
     }));
     svc._computeNextCadenceMs = vi.fn(() => 3_600_000);
-    svc._updateStateAfterCycle = vi.fn(async () => undefined);
+    svc._updateStateAfterCycle = vi.fn(async (args: any) => {
+      stateUpdates.push(args);
+    });
     svc.analyseRecentCycles = vi.fn(async () => undefined);
   });
 
@@ -195,6 +206,8 @@ describe("Beat Money Loop — MaxCore observation propagation", () => {
     svc._launchCampaign = vi.fn(async () => ({
       campaignId: "campaign-2",
       posted: false,
+      creativeReady: true,
+      failureStage: "social_dispatch",
       reason: "No connected social accounts",
     }));
 
@@ -209,10 +222,42 @@ describe("Beat Money Loop — MaxCore observation propagation", () => {
     svc._generateBeat = vi.fn(async () => { throw new Error("Generation rejected"); });
     const result = await svc.runCycle("manual", {});
     expect(result.status).toBe("failed");
-    expect(result.error).toBe("Generation rejected");
+    expect(result.stage).toBe("beat_generation");
+    expect(result.error).toContain("Beat generation failed: Generation rejected");
     const { db } = await import("../../server/db.js");
-    const update = vi.mocked(db.update).mock.results.at(-1)!.value;
-    expect(update.returning).toHaveBeenCalledWith({ status: expect.anything() });
+    const errorUpdates = vi.mocked(db.update).mock.results
+      .flatMap((entry) => entry.value.set.mock.calls)
+      .map(([values]) => values)
+      .filter((values) => typeof values.errorMessage === "string");
+    expect(errorUpdates.at(-1).errorMessage).toContain("Beat generation failed");
+  });
+
+  it("reports upload/listing failures separately from MaxCore generation failures", async () => {
+    svc._createBeatRecord = vi.fn(async () => {
+      throw new Error("Beat audio read-back mismatch");
+    });
+
+    const result = await svc.runCycle("manual", {});
+    expect(result.status).toBe("failed");
+    expect(result.stage).toBe("upload_listing");
+    expect(result.error).toContain("Upload/listing failed: Beat audio read-back mismatch");
+    expect(stateUpdates.at(-1)).toMatchObject({ success: false });
+  });
+
+  it("keeps a playable listing awaiting sale but records failed promotion-creative generation", async () => {
+    svc._launchCampaign = vi.fn(async () => ({
+      campaignId: null,
+      posted: false,
+      creativeReady: false,
+      failureStage: "creative_generation",
+      reason: "Beat ad video render failed",
+    }));
+
+    const result = await svc.runCycle("manual", {});
+    expect(result.status).toBe("awaiting_sale");
+    expect(result.stage).toBe("promotion_creative");
+    expect(result.error).toContain("Promotion creative generation failed");
+    expect(stateUpdates.at(-1)).toMatchObject({ success: false });
   });
 
   it("preserves a concurrently completed sale when campaign work fails", async () => {
@@ -226,7 +271,8 @@ describe("Beat Money Loop — MaxCore observation propagation", () => {
     expect(result.status).toBe("sold");
     expect(result.beatId).toBe("beat-1");
     expect(result.advertised).toBe(false);
-    expect(result.note).toBe("Promotion rejected");
+    expect(result.note).toBe("Promotion creative generation failed: Promotion rejected");
+    expect(stateUpdates.at(-1)).toMatchObject({ success: false });
   });
 
   it("dispatches the real BML campaign path and confirms posting only after posts exist", async () => {
@@ -332,7 +378,9 @@ describe("Beat Money Loop — marketplace sale completion", () => {
     expect(runCycle).toContain("this._launchCampaign");
     expect(runCycle).toContain("status: sql<string>`CASE WHEN ${beatMoneyLoopCycles.status} = 'sold' THEN 'sold' ELSE 'awaiting_sale' END`");
     expect(campaign).toContain("advertisingDispatchService.activateCampaign");
-    expect(campaign).not.toMatch(/\bbudget\s*:/);
+    expect(campaign).toContain("budget: 0");
+    expect(campaign).toContain("dailyBudget: 0");
+    expect(campaign).toContain("organicOnly: true");
     expect(campaign).toContain("postsCreated > 0");
     expect(runCycle).toContain("awaiting_sale");
     expect(failureHandler).toContain("listedBeatId ? \"awaiting_sale\" : \"failed\"");

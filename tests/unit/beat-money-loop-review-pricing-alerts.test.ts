@@ -57,6 +57,12 @@ vi.mock("../../server/db.js", () => {
           orderBy: vi.fn(() => ({ limit: vi.fn(async () => []) })),
         })),
       })),
+      transaction: vi.fn(async (callback: (tx: any) => unknown) =>
+        callback({
+          insert: vi.fn(() => makeInsertChain()),
+          update: vi.fn(() => makeUpdateChain()),
+        }),
+      ),
     },
     pool: { connect: vi.fn() },
   };

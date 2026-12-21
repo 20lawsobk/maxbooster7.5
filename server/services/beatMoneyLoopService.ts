@@ -275,7 +275,9 @@ export interface BeatMoneyLoopStatus {
 interface AdvertiseOutcome {
   campaignId: string | null;
   posted: boolean;
+  creativeReady: boolean;
   pendingReview?: boolean;
+  failureStage?: "creative_generation" | "social_dispatch";
   reason: string;
 }
 
@@ -290,6 +292,13 @@ export interface RunCycleResult {
   note?: string;
   durationMs: number;
   error?: string;
+  stage?:
+    | "beat_generation"
+    | "pricing"
+    | "upload_listing"
+    | "promotion_creative"
+    | "social_dispatch"
+    | "cycle_finalization";
 }
 
 // ── Service ───────────────────────────────────────────────────────────────────
@@ -978,6 +987,13 @@ class BeatMoneyLoopService {
     let cycleId = "";
     let listedBeatId: string | null = null;
     let promotionOutcome: AdvertiseOutcome | null = null;
+    let failureStage:
+      | "beat_generation"
+      | "pricing"
+      | "upload_listing"
+      | "promotion_creative"
+      | "social_dispatch"
+      | "cycle_finalization" = "beat_generation";
     let lockClient: PoolClient | null = null;
     let databaseLockAcquired = false;
     let databaseLockHealthy = true;
@@ -1089,6 +1105,7 @@ class BeatMoneyLoopService {
 
       // 2b. GENERATE
       const generated = await this._generateBeat(scan);
+      failureStage = "pricing";
       Object.assign(scan, generated.observation);
       // Resolve concrete values now that MaxCore's observations are in: any
       // field the caller left unspecified was decided at generation time, so
@@ -1122,6 +1139,7 @@ class BeatMoneyLoopService {
       const price = await this._competitivePrice(concreteScan.genre);
 
       // 4. UPLOAD (persist beat record + upload bytes to hybrid storage)
+      failureStage = "upload_listing";
       assertCycleLock();
       const { beatId, listingId, previewUrl, artworkUrl, artworkAbsPath } =
         await this._createBeatRecord({
@@ -1135,6 +1153,7 @@ class BeatMoneyLoopService {
           assertBeforePublish: assertCycleLock,
         });
       listedBeatId = beatId;
+      failureStage = "promotion_creative";
       // The cycle link is written in the same transaction as the listing. A
       // crash can no longer leave a purchasable beat that no cycle references.
       logger.info(
@@ -1172,6 +1191,8 @@ class BeatMoneyLoopService {
       let ad: AdvertiseOutcome = {
         campaignId: null,
         posted: false,
+        creativeReady: false,
+        failureStage: "creative_generation",
         reason: "Social promotion was not attempted",
       };
       try {
@@ -1192,18 +1213,26 @@ class BeatMoneyLoopService {
         ad = {
           campaignId: null,
           posted: false,
+          creativeReady: false,
+          failureStage: "creative_generation",
           reason: (err as Error).message || "Social promotion failed",
         };
         logger.warn({ err }, `[BeatMoneyLoop] ${cycleId} promotion step failed`);
       }
       promotionOutcome = ad;
+      failureStage =
+        ad.failureStage === "creative_generation"
+          ? "promotion_creative"
+          : ad.failureStage === "social_dispatch"
+            ? "social_dispatch"
+            : "cycle_finalization";
 
       // 6. Record sale state and promotion outcome independently. A post can
       // advertise the listing; only the marketplace order hook can mark sold.
       const durationMs = Date.now() - startedAt;
       const nextCadence = this._computeNextCadenceMs(
         scan,
-        /* failed */ false,
+        /* failed */ !ad.creativeReady,
         /* state */ null,
       );
       const nextRunAt = new Date(Date.now() + nextCadence);
@@ -1212,11 +1241,13 @@ class BeatMoneyLoopService {
         .set({
           status: sql<string>`CASE WHEN ${beatMoneyLoopCycles.status} = 'sold' THEN 'sold' ELSE 'awaiting_sale' END`,
           campaignId: ad.campaignId,
-          errorMessage: ad.posted
-            ? null
-            : ad.pendingReview
-              ? "Pending admin review before social dispatch"
-              : `Social promotion not posted: ${ad.reason}`.slice(0, 1000),
+          errorMessage: ad.failureStage === "creative_generation"
+            ? `Promotion creative generation failed: ${ad.reason}`.slice(0, 1000)
+            : ad.posted
+              ? null
+              : ad.pendingReview
+                ? "Promotion creative is ready; pending admin review before social dispatch"
+                : `Social promotion not posted: ${ad.reason}`.slice(0, 1000),
           durationMs,
           completedAt: sql<Date | null>`CASE WHEN ${beatMoneyLoopCycles.status} = 'sold' THEN ${beatMoneyLoopCycles.completedAt} ELSE NULL END`,
         })
@@ -1229,14 +1260,19 @@ class BeatMoneyLoopService {
       }
       const finalStatus = recordedCycle.status as "awaiting_sale" | "sold";
       // The marketplace listing is live regardless of whether it has sold yet,
-      // so it advances cadence without being misreported as a completed sale.
+      // so it remains available for sale even if promotion creative failed.
+      // A cycle is counted successful only after the creative was persisted;
+      // a dispatch failure still counts as creation success because its draft
+      // campaign remains available to the bounded retry worker.
       await this._updateStateAfterCycle({
-        success: true,
+        success: ad.creativeReady,
         nextRunAt,
-        cadence: nextCadence,
+        cadence: ad.creativeReady
+          ? nextCadence
+          : this._computeNextCadenceMs(null, /* failed */ true, null),
       });
       logger.info(
-        `[BeatMoneyLoop] Cycle ${cycleId} ${finalStatus}; social promotion ${ad.posted ? "posted" : `not posted: ${ad.reason}`} in ${durationMs}ms — next in ${Math.round(nextCadence / 60000)} min`,
+        `[BeatMoneyLoop] Cycle ${cycleId} ${finalStatus}; promotion creative ${ad.creativeReady ? "ready" : "failed"}; social promotion ${ad.posted ? "posted" : `not posted: ${ad.reason}`} in ${durationMs}ms`,
       );
 
       // Backfill revenue metrics on this cycle immediately so the dashboard
@@ -1251,11 +1287,37 @@ class BeatMoneyLoopService {
         beatId,
         campaignId: ad.campaignId ?? undefined,
         advertised: ad.posted,
-        note: ad.posted ? undefined : ad.reason,
+        note: ad.posted
+          ? undefined
+          : ad.failureStage === "creative_generation"
+            ? `Promotion creative generation failed: ${ad.reason}`
+            : ad.reason,
         durationMs,
+        ...(ad.failureStage
+          ? {
+              stage:
+                ad.failureStage === "creative_generation"
+                  ? "promotion_creative" as const
+                  : "social_dispatch" as const,
+            }
+          : {}),
+        ...(!ad.creativeReady ? { error: `Promotion creative generation failed: ${ad.reason}` } : {}),
       };
     } catch (err) {
-      const msg = (err as Error).message ?? String(err);
+      const rawMessage = (err as Error).message ?? String(err);
+      const stageLabel =
+        failureStage === "beat_generation"
+          ? "Beat generation failed"
+          : failureStage === "pricing"
+            ? "Beat pricing failed"
+          : failureStage === "upload_listing"
+            ? "Upload/listing failed"
+            : failureStage === "promotion_creative"
+              ? "Promotion creative generation failed"
+              : failureStage === "social_dispatch"
+                ? "Social dispatch failed"
+                : "Cycle finalization failed";
+      const msg = `${stageLabel}: ${rawMessage}`;
       // No durable cycle exists to update when lock acquisition or the initial
       // row insert failed. Propagate that infrastructure error after finally
       // releases the locks instead of inventing a cycle result.
@@ -1289,12 +1351,13 @@ class BeatMoneyLoopService {
             ? { campaignId: promotionOutcome.campaignId }
             : {}),
           errorMessage: listedBeatId
-            ? promotionOutcome?.posted
-              ? msg.slice(0, 1000)
-              : `Social promotion not posted: ${promotionOutcome?.reason || msg}`.slice(
-                  0,
-                  1000,
-                )
+            ? promotionOutcome?.failureStage === "creative_generation"
+              ? `Promotion creative generation failed: ${promotionOutcome.reason}`.slice(0, 1000)
+              : promotionOutcome?.posted
+                ? msg.slice(0, 1000)
+                : promotionOutcome
+                  ? `Social promotion not posted: ${promotionOutcome.reason || msg}`.slice(0, 1000)
+                  : msg.slice(0, 1000)
             : msg.slice(0, 1000),
           durationMs,
           completedAt: sql<Date | null>`CASE WHEN ${beatMoneyLoopCycles.status} = 'sold' THEN ${beatMoneyLoopCycles.completedAt} ELSE ${listedBeatId ? null : new Date()} END`,
@@ -1308,7 +1371,7 @@ class BeatMoneyLoopService {
             ? "awaiting_sale"
             : "failed";
       await this._updateStateAfterCycle({
-        success: listedBeatId !== null,
+        success: listedBeatId !== null && promotionOutcome?.creativeReady === true,
         nextRunAt,
         cadence: nextCadence,
       });
@@ -1329,6 +1392,7 @@ class BeatMoneyLoopService {
           : {}),
         durationMs,
         error: msg,
+        stage: failureStage,
       };
     } finally {
       if (scratchDir) {
@@ -1453,7 +1517,7 @@ class BeatMoneyLoopService {
               promotionAttempts: attempts + 1,
               lastPromotionAttemptAt: new Date().toISOString(),
               lastPromotionResult:
-                created > 0
+                result.success && created > 0
                   ? "posted"
                   : String(result.error ?? result.message ?? "no_posts").slice(
                       0,
@@ -1462,7 +1526,7 @@ class BeatMoneyLoopService {
             },
           })
           .where(eq(adCampaigns.id, row.campaignId));
-        if (created > 0) {
+        if (result.success && created > 0) {
           posted++;
           // The cycle's error slot described the missing promotion; clear it
           // now that a real post exists.
@@ -2611,50 +2675,15 @@ class BeatMoneyLoopService {
     audioAbsPath?: string;
   }): Promise<AdvertiseOutcome> {
     let campaignId: string | null = null;
+    let creativeReady = false;
+    let failureStage: "creative_generation" | "social_dispatch" =
+      "creative_generation";
     try {
       const adminId = await this._requireAdminId();
       const settings = await this.getSettings();
       const hashtags = normalizeHashtags([], args.scan.genre, "instagram");
       const captionResult = await this._generateMaxCoreCaption(args, hashtags);
       const caption = captionResult.text;
-
-      const [campaign] = await db
-        .insert(adCampaigns)
-        .values({
-          userId: adminId,
-          name: `[BML] ${args.title}`,
-          platform: PLATFORMS_FOR_CAMPAIGN[0],
-          objective: "beat_sales",
-          status: "draft",
-          targetAudience: {
-            genre: args.scan.genre,
-            mood: args.scan.mood,
-            tempo: args.scan.tempo,
-            niche: "producers, artists, rappers, content creators",
-            hooks: args.scan.hooks,
-          },
-          metadata: {
-            source: "beat-money-loop",
-            cycleId: args.cycleId,
-            beatId: args.beatId,
-            listingId: args.listingId,
-            price: args.price,
-          reviewStatus: settings.reviewBeforePost
-            ? "pending_review"
-            : "not_required",
-            ...(args.previewUrl ? { previewUrl: args.previewUrl } : {}),
-            ...(args.artworkUrl ? { artworkUrl: args.artworkUrl } : {}),
-            fanOutPlatforms: [...PLATFORMS_FOR_CAMPAIGN],
-            captionSource: captionResult.source,
-            promotionAttempts: 0,
-          },
-        })
-        .returning({ id: adCampaigns.id });
-      campaignId = campaign.id;
-      await db
-        .update(beatMoneyLoopCycles)
-        .set({ campaignId: campaign.id })
-        .where(eq(beatMoneyLoopCycles.id, args.cycleId));
 
       let video: { absPath: string; storageUrl: string };
       try {
@@ -2670,45 +2699,90 @@ class BeatMoneyLoopService {
       } catch (err) {
         // Do not post a raw WAV or a text-only substitute when the intended
         // creative is the beat itself.
-        await db
-          .update(adCampaigns)
-          .set({ status: "paused" })
-          .where(eq(adCampaigns.id, campaign.id));
         return {
-          campaignId: campaign.id,
+          campaignId: null,
           posted: false,
+          creativeReady: false,
+          failureStage: "creative_generation",
           reason: `Ad video render failed; social dispatch skipped: ${(err as Error).message}`,
         };
       }
       const mediaUrl = video.storageUrl;
       const mediaLocalPath = video.absPath;
 
-      const [creative] = await db
-        .insert(adCreatives)
-        .values({
-          userId: adminId,
-          campaignId: campaign.id,
-          name: `[BML] ${args.title}`,
-          type: "social_post",
-          headline: args.title,
-          description: caption,
-          mediaUrl,
-          ...(args.artworkUrl ? { thumbnailUrl: args.artworkUrl } : {}),
-          callToAction: "License This Beat",
-          landingUrl: getBeatLandingUrl(args.listingId),
-          status: "active",
-          variants: {
-            localMediaPath: mediaLocalPath,
-            kind: "beat-audio-video",
-            mediaType: "video",
-            ...(args.previewUrl ? { previewUrl: args.previewUrl } : {}),
-          },
-        })
-        .returning({ id: adCreatives.id });
-      await db
-        .update(adCampaigns)
-        .set({ creativeIds: [creative.id] })
-        .where(eq(adCampaigns.id, campaign.id));
+      // Persist the campaign, its usable creative, and the cycle link together.
+      // A failed render never leaves an incomplete campaign that looks ready
+      // for the dispatch retry worker.
+      const campaign = await db.transaction(async (tx) => {
+        const [createdCampaign] = await tx
+          .insert(adCampaigns)
+          .values({
+            userId: adminId,
+            name: `[BML] ${args.title}`,
+            platform: PLATFORMS_FOR_CAMPAIGN[0],
+            objective: "beat_sales",
+            budget: 0,
+            dailyBudget: 0,
+            status: "draft",
+            targetAudience: {
+              genre: args.scan.genre,
+              mood: args.scan.mood,
+              tempo: args.scan.tempo,
+              niche: "producers, artists, rappers, content creators",
+              hooks: args.scan.hooks,
+            },
+            metadata: {
+              source: "beat-money-loop",
+              organicOnly: true,
+              cycleId: args.cycleId,
+              beatId: args.beatId,
+              listingId: args.listingId,
+              price: args.price,
+              reviewStatus: settings.reviewBeforePost
+                ? "pending_review"
+                : "not_required",
+              ...(args.previewUrl ? { previewUrl: args.previewUrl } : {}),
+              ...(args.artworkUrl ? { artworkUrl: args.artworkUrl } : {}),
+              fanOutPlatforms: [...PLATFORMS_FOR_CAMPAIGN],
+              captionSource: captionResult.source,
+              promotionAttempts: 0,
+            },
+          })
+          .returning({ id: adCampaigns.id });
+        const [creative] = await tx
+          .insert(adCreatives)
+          .values({
+            userId: adminId,
+            campaignId: createdCampaign.id,
+            name: `[BML] ${args.title}`,
+            type: "social_post",
+            headline: args.title,
+            description: caption,
+            mediaUrl,
+            ...(args.artworkUrl ? { thumbnailUrl: args.artworkUrl } : {}),
+            callToAction: "License This Beat",
+            landingUrl: getBeatLandingUrl(args.listingId),
+            status: "active",
+            variants: {
+              localMediaPath: mediaLocalPath,
+              kind: "beat-audio-video",
+              mediaType: "video",
+              ...(args.previewUrl ? { previewUrl: args.previewUrl } : {}),
+            },
+          })
+          .returning({ id: adCreatives.id });
+        await tx
+          .update(adCampaigns)
+          .set({ creativeIds: [creative.id] })
+          .where(eq(adCampaigns.id, createdCampaign.id));
+        await tx
+          .update(beatMoneyLoopCycles)
+          .set({ campaignId: createdCampaign.id })
+          .where(eq(beatMoneyLoopCycles.id, args.cycleId));
+        return { id: createdCampaign.id };
+      });
+      campaignId = campaign.id;
+      creativeReady = true;
 
       if (settings.reviewBeforePost) {
         logger.info(
@@ -2717,6 +2791,7 @@ class BeatMoneyLoopService {
         return {
           campaignId: campaign.id,
           posted: false,
+          creativeReady: true,
           pendingReview: true,
           reason: "Pending admin review before social dispatch",
         };
@@ -2724,6 +2799,7 @@ class BeatMoneyLoopService {
 
       // Provider and network failures are often transient. Retry the same
       // campaign while no post exists yet; a partial success is never retried.
+      failureStage = "social_dispatch";
       let result = await advertisingDispatchService.activateCampaign(
         campaign.id,
         adminId,
@@ -2747,6 +2823,7 @@ class BeatMoneyLoopService {
         return {
           campaignId: campaign.id,
           posted: true,
+          creativeReady: true,
           reason: result.message,
         };
       }
@@ -2759,11 +2836,23 @@ class BeatMoneyLoopService {
       logger.warn(
         `[BeatMoneyLoop] campaign ${campaign.id} was not posted: ${reason}`,
       );
-      return { campaignId: campaign.id, posted: false, reason };
+      return {
+        campaignId: campaign.id,
+        posted: false,
+        creativeReady: true,
+        failureStage: "social_dispatch",
+        reason,
+      };
     } catch (err) {
       const reason = (err as Error).message || String(err);
       logger.warn({ err }, "[BeatMoneyLoop] advertise step failed");
-      return { campaignId, posted: false, reason };
+      return {
+        campaignId,
+        posted: false,
+        creativeReady,
+        failureStage,
+        reason,
+      };
     }
   }
 
@@ -2919,10 +3008,14 @@ class BeatMoneyLoopService {
       "instagram",
     ).join(" ");
 
-    return [cleaned.hook, cleaned.body, cleaned.cta, tagStr]
+    const caption = [cleaned.hook, cleaned.body, cleaned.cta, tagStr]
       .filter(Boolean)
       .join("\n")
       .trim();
+    if (!caption) {
+      throw new Error("MaxCore caption contained no usable text after validation");
+    }
+    return caption;
   }
 
   /** Describe applied controls and requested direction without inferred quality claims. */

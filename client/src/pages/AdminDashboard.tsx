@@ -2775,7 +2775,7 @@ function BeatMoneyLoopTab() {
                   <TableHead>Marketplace plays / DLs</TableHead>
                   <TableHead>Revenue</TableHead>
                   <TableHead>Duration</TableHead>
-                  <TableHead>Cycle / promotion issue</TableHead>
+                  <TableHead>Stage result / issue</TableHead>
                   <TableHead>Preview / Review</TableHead>
                 </TableRow>
               </TableHeader>
@@ -2807,23 +2807,32 @@ function BeatMoneyLoopTab() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-xs">
-                      {c.preview?.reviewStatus === "pending_review"
-                        ? "Pending review"
-                        : c.errorMessage?.startsWith(
-                              "Social promotion not posted:",
-                            )
-                          ? "Not posted"
-                          : c.status === "completed"
-                            ? "Posted (historical)"
-                            : c.status === "listed"
-                              ? "Not posted (historical)"
-                              : c.status === "advertising"
-                                ? "In progress"
-                                : c.campaignId
-                                  ? "Posted"
-                                  : c.status === "failed"
-                                    ? "Not confirmed"
-                                    : "Pending"}
+                      {(() => {
+                        if (c.preview?.reviewStatus === "pending_review") {
+                          return "Pending review";
+                        }
+                        if (
+                          c.errorMessage?.startsWith(
+                            "Promotion creative generation failed:",
+                          )
+                        ) {
+                          return "Creative generation failed";
+                        }
+                        if (
+                          c.errorMessage?.startsWith(
+                            "Social promotion not posted:",
+                          )
+                        ) {
+                          return "Not posted";
+                        }
+                        if (c.preview?.reviewStatus === "posted") return "Posted";
+                        if (c.status === "completed") return "Posted (historical)";
+                        if (c.status === "listed") return "Not posted (historical)";
+                        if (c.status === "advertising") return "In progress";
+                        if (c.campaignId) return "Creative ready — not posted";
+                        if (c.status === "failed") return "Not confirmed";
+                        return "Pending";
+                      })()}
                     </TableCell>
                     <TableCell className="text-xs">{c.triggeredBy}</TableCell>
                     <TableCell className="text-xs max-w-xs truncate">
@@ -2841,7 +2850,14 @@ function BeatMoneyLoopTab() {
                         ? `${Math.round(c.durationMs / 1000)}s`
                         : "—"}
                     </TableCell>
-                    <TableCell className="text-xs text-red-500 max-w-xs truncate">
+                    <TableCell
+                      className={`text-xs max-w-xs truncate ${
+                        c.errorMessage?.includes("failed") ||
+                        c.errorMessage?.includes("not posted")
+                          ? "text-red-500"
+                          : "text-muted-foreground"
+                      }`}
+                    >
                       {c.errorMessage || ""}
                     </TableCell>
                     <TableCell>

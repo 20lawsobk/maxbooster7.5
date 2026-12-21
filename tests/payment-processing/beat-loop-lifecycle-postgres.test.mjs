@@ -47,7 +47,8 @@ test('Beat Money Loop lifecycle on a disposable PostgreSQL database', { timeout:
     await pg.pool.query(await readFile(path.join('migrations', file), 'utf8'));
   }
   const assets = new Map(); const requests = []; let failAudio = false; let postsCreated = 1;
-  let blockAudio; let silentAudio = false;
+  let blockAudio; let silentAudio = false; let missingAudio = false; let invalidAudio = false;
+  let failAudioUpload = false; const dispatchResponses = [];
   const wav = Buffer.alloc(160044);
   wav.write('RIFF'); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8);
   wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
@@ -59,7 +60,10 @@ test('Beat Money Loop lifecycle on a disposable PostgreSQL database', { timeout:
   const fixture = globalThis.__beatLoopFixture = {
     db: drizzle(pg.pool), pool: pg.pool,
     storage: {
-      async uploadFile(bytes, category, filename) { const key = `${category}/${filename}`; assets.set(key, Buffer.from(bytes)); return key; },
+      async uploadFile(bytes, category, filename) {
+        if (failAudioUpload && category === 'beats') throw new Error('fixture audio storage unavailable');
+        const key = `${category}/${filename}`; assets.set(key, Buffer.from(bytes)); return key;
+      },
       async uploadGeneratedFile(bytes, owner, category, filename) { const key = `users/${owner}/${category}/${filename}`; assets.set(key, Buffer.from(bytes)); return key; },
       async downloadFile(key) {
         if (assets.has(key)) return assets.get(key);
@@ -84,7 +88,17 @@ test('Beat Money Loop lifecycle on a disposable PostgreSQL database', { timeout:
       return { ...body, awareness: { snapshot_id: 'public-fixture-scan', awareness: 'Current public music signals', expires_at: Date.now() / 1000 + 60 } };
     },
     async infer() { return { hook: 'Find your next sound.', body: 'Preview this original beat and explore the license.', cta: 'License this beat.' }; },
-    async dispatch() { return { success: true, message: 'Fixture dispatch', results: { postsCreated, platformsUsed: postsCreated ? ['instagram'] : [], errors: [] } }; },
+    async dispatch(campaignId) {
+      const result = dispatchResponses.shift() ?? {
+        success: postsCreated > 0,
+        message: 'Fixture dispatch',
+        results: { postsCreated, platformsUsed: postsCreated ? ['instagram'] : [], errors: [] },
+      };
+      if (result.success && (result.results?.postsCreated ?? 0) > 0) {
+        await pg.pool.query("UPDATE ad_campaigns SET status='active' WHERE id=$1", [campaignId]);
+      }
+      return result;
+    },
   };
   globalThis.fetch = async (url, init) => {
     const value = String(url);
@@ -102,6 +116,8 @@ test('Beat Money Loop lifecycle on a disposable PostgreSQL database', { timeout:
       assert.equal(body.awareness.snapshot_id, 'public-fixture-scan');
       assert.equal(body.dedicated_controls.duration_sec, 10); assert.equal(body.dedicated_controls.instrument, 'ensemble');
       assert.equal(body.style, undefined); assert.equal(body.context.semantic_style_applied, false);
+      if (missingAudio) return Response.json({ backend: 'fixture-audio' });
+      if (invalidAudio) return Response.json({ wav_b64: Buffer.from('not-a-wav').toString('base64') });
       return failAudio ? Response.json({ error: 'Renderer unavailable' }, { status: 503 }) : Response.json({ wav_b64: (silentAudio ? Buffer.concat([wav.subarray(0,44), Buffer.alloc(wav.length - 44)]) : wav).toString('base64'), backend: 'fixture-audio', bpm: 128, key: 'D minor', genre: 'house', mood: 'bright' });
     }
     if (value.endsWith('/api/generate/image')) {
@@ -123,7 +139,7 @@ test('Beat Money Loop lifecycle on a disposable PostgreSQL database', { timeout:
     './awarenessContext.js': 'export async function getAwarenessContext(){return {contextString:"Public fixture signals"};}',
     './generationAwareness.js': 'export const prepareGenerationAwareness=(...args)=>globalThis.__beatLoopFixture.prepare(...args);',
     './adaptiveGenerationEngine.js': 'export async function recordGeneration(){}',
-    './advertisingDispatchService.js': 'export const advertisingDispatchService={activateCampaign:(...args)=>globalThis.__beatLoopFixture.dispatch(...args)};',
+    './advertisingDispatchService.js': 'export const advertisingDispatchService={activateCampaign:(...args)=>globalThis.__beatLoopFixture.dispatch(...args)};export const isSocialTokenOrConnectionError=()=>false;export async function notifySocialConnectionIssue(){}',
     '../instrument.js': 'export function captureSentryException(){}',
     './maxcoreConnector.js': 'export const getMaxcoreOrigin=()=>globalThis.__beatLoopFixture.actualOrigin||"http://maxcore.fixture";export const getMaxcoreOriginOrDefault=getMaxcoreOrigin;export const getMaxcoreGenerationKey=()=>globalThis.__beatLoopFixture.privateKey||"fixture-private-channel";export const getMaxcoreGenerationHeaders=()=>({Authorization:`Bearer ${getMaxcoreGenerationKey()}`});export const isAllowedMaxcoreMediaPath=p=>/^\\/uploads\\//.test(p);',
   })).beatMoneyLoopService;
@@ -150,7 +166,64 @@ test('Beat Money Loop lifecycle on a disposable PostgreSQL database', { timeout:
     assert(full.length > preview.length && preview.length > 1024);
     assert.equal((await pg.pool.query('SELECT percentage FROM royalty_splits WHERE release_id=$1', [first.beatId])).rows[0].percentage, 100);
     assert(requests.some(r => r.endpoint === '/api/generate/image'));
+    const cycle = (await pg.pool.query('SELECT campaign_id FROM beat_money_loop_cycles WHERE id=$1', [first.cycleId])).rows[0];
+    assert(cycle.campaign_id, 'cycle must retain its promotion campaign');
+    const campaign = (await pg.pool.query('SELECT budget,objective,metadata,creative_ids,status FROM ad_campaigns WHERE id=$1', [cycle.campaign_id])).rows[0];
+    assert.equal(campaign.budget, 0, 'organic promotion must not create paid-ad spend');
+    assert.equal(campaign.objective, 'beat_sales');
+    assert.equal(campaign.metadata.source, 'beat-money-loop');
+    assert.equal(campaign.metadata.organicOnly, true);
+    const creative = (await pg.pool.query('SELECT * FROM ad_creatives WHERE campaign_id=$1', [cycle.campaign_id])).rows[0];
+    assert(creative, 'a persisted creative must be attached to the campaign');
+    assert(campaign.creative_ids.includes(creative.id));
+    assert(creative.description.includes('Preview this original beat'));
+    assert(creative.media_url.startsWith('https://fixture.invalid/'));
+    assert(creative.landing_url.includes('/marketplace/beat/'));
     assert.equal((await service.getStatus()).nextRunAt, null, 'manual run must not reschedule a paused loop');
+  });
+  await t.test('missing or invalid MaxCore audio is reported as beat-generation failure', async () => {
+    const before = Number((await pg.pool.query('SELECT count(*) AS n FROM listings')).rows[0].n);
+    missingAudio = true;
+    const missing = await service.runCycle('manual');
+    missingAudio = false;
+    assert.equal(missing.status, 'failed');
+    assert.equal(missing.stage, 'beat_generation');
+    assert.match(missing.error, /Beat generation failed:.*MaxCore returned no wav_b64/);
+
+    invalidAudio = true;
+    const invalid = await service.runCycle('manual');
+    invalidAudio = false;
+    assert.equal(invalid.status, 'failed');
+    assert.equal(invalid.stage, 'beat_generation');
+    assert.match(invalid.error, /MaxCore audio payload size is invalid/);
+    assert.equal(Number((await pg.pool.query('SELECT count(*) AS n FROM listings')).rows[0].n), before);
+  });
+  await t.test('audio storage failure is reported as upload/listing failure without a listing', async () => {
+    const before = await pg.pool.query('SELECT (SELECT count(*) FROM beats)::int AS beats,(SELECT count(*) FROM listings)::int AS listings');
+    failAudioUpload = true;
+    const result = await service.runCycle('manual');
+    failAudioUpload = false;
+    assert.equal(result.status, 'failed');
+    assert.equal(result.stage, 'upload_listing');
+    assert.match(result.error, /Upload\/listing failed: fixture audio storage unavailable/);
+    const after = await pg.pool.query('SELECT (SELECT count(*) FROM beats)::int AS beats,(SELECT count(*) FROM listings)::int AS listings');
+    assert.deepEqual(after.rows[0], before.rows[0]);
+  });
+  await t.test('failed ad rendering keeps the listing but creates no incomplete campaign', async () => {
+    const before = Number((await pg.pool.query('SELECT count(*) AS n FROM ad_campaigns')).rows[0].n);
+    const render = service._renderAdVideo;
+    service._renderAdVideo = async () => { throw new Error('fixture renderer unavailable'); };
+    let result;
+    try { result = await service.runCycle('manual'); }
+    finally { service._renderAdVideo = render; }
+    assert.equal(result.status, 'awaiting_sale');
+    assert.equal(result.stage, 'promotion_creative');
+    assert.match(result.error, /Promotion creative generation failed: Ad video render failed/);
+    const cycle = (await pg.pool.query('SELECT status,campaign_id,error_message FROM beat_money_loop_cycles WHERE id=$1', [result.cycleId])).rows[0];
+    assert.equal(cycle.status, 'awaiting_sale');
+    assert.equal(cycle.campaign_id, null);
+    assert.match(cycle.error_message, /^Promotion creative generation failed:/);
+    assert.equal(Number((await pg.pool.query('SELECT count(*) AS n FROM ad_campaigns')).rows[0].n), before);
   });
   await t.test('a second replica cannot run or orphan an active cycle while its database lock is held', async () => {
     const lock = await pg.pool.connect();
@@ -186,6 +259,33 @@ test('Beat Money Loop lifecycle on a disposable PostgreSQL database', { timeout:
     postsCreated = 0;
     const result = await service.runCycle('manual');
     assert.equal(result.status, 'awaiting_sale'); assert.equal(result.advertised, false); assert.match(result.note, /No social posts/);
+    assert.equal(result.stage, 'social_dispatch');
+    assert.match((await pg.pool.query('SELECT error_message FROM beat_money_loop_cycles WHERE id=$1', [result.cycleId])).rows[0].error_message, /Social promotion not posted/);
+  });
+  await t.test('promotion retries do not mark posts applied without provider success', async () => {
+    const [cycle] = (await pg.pool.query("SELECT id,campaign_id FROM beat_money_loop_cycles WHERE status='awaiting_sale' AND campaign_id IS NOT NULL ORDER BY started_at DESC LIMIT 1")).rows;
+    dispatchResponses.push({
+      success: false,
+      message: 'provider reported an error after creating a result',
+      error: 'dispatch not confirmed',
+      results: { postsCreated: 1, platformsUsed: ['instagram'], errors: [] },
+    });
+    const failed = await service.retryUnpostedPromotions(1);
+    assert.deepEqual(failed, { retried: 1, posted: 0 });
+    let state = (await pg.pool.query('SELECT error_message FROM beat_money_loop_cycles WHERE id=$1', [cycle.id])).rows[0];
+    assert.match(state.error_message, /Social promotion not posted/);
+    const metadata = (await pg.pool.query('SELECT metadata FROM ad_campaigns WHERE id=$1', [cycle.campaign_id])).rows[0].metadata;
+    assert.notEqual(metadata.lastPromotionResult, 'posted');
+
+    dispatchResponses.push({
+      success: true,
+      message: 'Fixture retry posted',
+      results: { postsCreated: 1, platformsUsed: ['instagram'], errors: [] },
+    });
+    const recovered = await service.retryUnpostedPromotions(1);
+    assert.deepEqual(recovered, { retried: 1, posted: 1 });
+    state = (await pg.pool.query('SELECT error_message FROM beat_money_loop_cycles WHERE id=$1', [cycle.id])).rows[0];
+    assert.equal(state.error_message, null);
   });
   await t.test('concurrent manual requests cannot overlap and pause clears queued cycles', async () => {
     let release;
@@ -220,10 +320,12 @@ test('Beat Money Loop lifecycle on a disposable PostgreSQL database', { timeout:
   });
   await t.test('renderer failure lists nothing, releases the slot and records backoff', async () => {
     failAudio = true;
+    const failuresBefore = (await service.getStatus()).failedCycles;
     const before = Number((await pg.pool.query('SELECT count(*) AS n FROM listings')).rows[0].n);
     const result = await service.runCycle('manual'); assert.equal(result.status, 'failed'); assert.equal(service.isCycleInFlight(), false);
     assert.equal(Number((await pg.pool.query('SELECT count(*) AS n FROM listings')).rows[0].n), before);
-    const status = await service.getStatus(); assert.equal(status.failedCycles, 3); assert.equal(status.currentCadenceMs, 12 * 60 * 60 * 1000);
+    const status = await service.getStatus();
+    assert.equal(status.failedCycles, failuresBefore + 1); assert.equal(status.currentCadenceMs, 12 * 60 * 60 * 1000);
     await service.disable(); assert.equal((await service.tick()).reason, 'disabled');
   });
   await t.test('real Python ASGI synthesizes and delivers beat audio and poster into the SQL listing without a checkpoint', { timeout: 120000 }, async () => {
