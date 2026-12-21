@@ -30,3 +30,9 @@ The owner reports that their Stripe account already has a Too Lost contract. Thi
 **Why:** the owner stated this while clarifying the requested Too Lost signup and payout integration.
 
 **How to apply:** Retain the relationship as context, but verify the provider's technical contract before wiring account creation, settlement, or payouts.
+
+The attached public Too Lost API reference documents OAuth 2.0 Authorization Code with PKCE, authenticated user lookup, releases, preferences, sales, analytics, lookup, and publishing operations. It describes `/sales/overview` as a monthly earnings overview and lists sales detail endpoints by track, release, artist, channel, and territory. It does not list user-account creation, wallet/balance, payout, payout-history, or royalty-statement endpoints.
+
+**Why:** the owner supplied the official reference while clarifying account provisioning and payout integration.
+
+**How to apply:** Treat the sales API as reporting, not lifetime earnings or withdrawable funds. Do not implement account creation or payout calls without a separate documented and authorized contract; use only documented response schemas for financial totals.

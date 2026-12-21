@@ -64,10 +64,9 @@ interface RoyaltyStatement {
 }
 
 interface TooLostEarningsSummary {
-  totalEarnings: number;
+  reportedTotal: number;
   currency: string;
   source: "toolost";
-  detailAvailable: false;
 }
 
 export function EarningsReconciliation() {
@@ -253,8 +252,9 @@ export function EarningsReconciliation() {
               Earnings Reconciliation
             </CardTitle>
             <CardDescription>
-              View Too Lost lifetime totals and store user-exported CSV summaries.
-              Too Lost controls payout requests and payout history.
+              View Too Lost&apos;s reported monthly sales overview and store
+              user-exported CSV summaries. This UI cannot request or inspect
+              Too Lost payouts through the documented API.
             </CardDescription>
           </div>
           <div className="flex items-center gap-2">
@@ -269,34 +269,36 @@ export function EarningsReconciliation() {
         <Alert>
           <Info className="h-4 w-4" />
           <AlertDescription>
-            Too Lost exposes lifetime sales totals, but no statement, line-item
-            reconciliation, payout request, or payout-history endpoint. CSV
-            imports are user-provided summaries and never trigger a payout.
+            Too Lost documents a monthly sales overview and sales details by
+            track, release, artist, channel, and territory. Its public API does
+            not document account creation, payout balances, payout requests, or
+            payout history. CSV imports are user-provided summaries and never
+            trigger a payout.
           </AlertDescription>
         </Alert>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card className="p-4">
             <div>
-              <p className="text-sm text-muted-foreground">Too Lost Lifetime Sales</p>
+              <p className="text-sm text-muted-foreground">Too Lost Sales Overview</p>
               <p className="text-2xl font-bold">
                 {summaryLoading
                   ? "Loading…"
                   : summary
-                    ? formatCurrency(summary.totalEarnings, summary.currency)
+                    ? formatCurrency(summary.reportedTotal, summary.currency)
                     : "Unavailable"}
               </p>
             </div>
           </Card>
           <Card className="p-4">
             <div>
-              <p className="text-sm text-muted-foreground">Available with Too Lost</p>
-              <p className="text-2xl font-bold">Not exposed by API</p>
+              <p className="text-sm text-muted-foreground">Withdrawable via Too Lost</p>
+              <p className="text-2xl font-bold">Not exposed by documented API</p>
             </div>
           </Card>
           <Card className="p-4">
             <div>
-              <p className="text-sm text-muted-foreground">Pending at Too Lost</p>
-              <p className="text-2xl font-bold">Not exposed by API</p>
+              <p className="text-sm text-muted-foreground">Pending with Too Lost</p>
+              <p className="text-2xl font-bold">Not exposed by documented API</p>
             </div>
           </Card>
         </div>

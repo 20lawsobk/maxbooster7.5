@@ -796,7 +796,7 @@ describe("Too Lost release transport", () => {
     ).rejects.toThrow("response was malformed");
   });
 
-  it("accepts a legitimate empty royalty row list and normalizes currency", async () => {
+  it("does not infer zero from an empty sales overview without an explicit total", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
@@ -809,8 +809,24 @@ describe("Too Lost release transport", () => {
 
     await expect(
       toolostService.forUser("user-1").getRoyaltySummary(),
+    ).rejects.toThrow("no rows or explicit total");
+  });
+
+  it("returns an explicit Too Lost sales overview total without calling it lifetime earnings", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({ data: { totalRevenue: 42.5, currency: "USD" } }),
+      ),
+    );
+    const { toolostService } = await import(
+      "../../server/services/toolost-service"
+    );
+
+    await expect(
+      toolostService.forUser("user-1").getRoyaltySummary(),
     ).resolves.toEqual({
-      lifetime: 0,
+      reportedTotal: 42.5,
       currency: "USD",
     });
   });

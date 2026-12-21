@@ -229,7 +229,7 @@ export interface ToolostContentRevenue {
 }
 
 export interface ToolostRoyaltySummary {
-  lifetime: number;
+  reportedTotal: number;
   currency: string;
 }
 
@@ -1740,9 +1740,9 @@ class ToolostService {
   }
 
   /**
-   * Too Lost's confirmed API surface exposes lifetime sales totals from
-   * /sales/overview, but no account-balance or wallet endpoint. Do not add
-   * unsupported pending/available values to this response.
+   * Too Lost documents /sales/overview as a monthly earnings overview.
+   * Preserve its reported total without relabeling it as lifetime earnings or
+   * a withdrawable balance. The documented API has no wallet endpoint.
    */
   async getRoyaltySummary(): Promise<ToolostRoyaltySummary> {
     this.logApiCall("GET", "/sales/overview");
@@ -1760,6 +1760,11 @@ class ToolostService {
         "Too Lost royalty summary response was malformed: expected sales rows or an explicit total.",
       );
     }
+    if (rows.length === 0 && !hasSummaryTotal) {
+      throw new Error(
+        "Too Lost sales overview contained no rows or explicit total; a zero cannot be inferred.",
+      );
+    }
     const currencies = new Set(
       [
         ToolostService.normalizedCurrency(summaryObj.currency),
@@ -1774,7 +1779,7 @@ class ToolostService {
           : "Too Lost royalty summary contains multiple currencies; totals cannot be summed without authoritative conversion data.",
       );
     }
-    const lifetimeFromRows = rows.reduce(
+    const reportedTotalFromRows = rows.reduce(
       (sum, row) =>
         sum +
         ToolostService.readFiniteNumber(
@@ -1785,8 +1790,8 @@ class ToolostService {
         ),
       0,
     );
-    const lifetime = rows.length > 0
-      ? lifetimeFromRows
+    const reportedTotal = rows.length > 0
+      ? reportedTotalFromRows
       : hasSummaryTotal
         ? ToolostService.readFiniteNumber(
             summaryObj,
@@ -1796,30 +1801,27 @@ class ToolostService {
           )
         : 0;
     return {
-      lifetime,
+      reportedTotal,
       currency: [...currencies][0],
     };
   }
 
   /**
-   * Too Lost's confirmed API surface has no statements/invoices endpoint at
-   * all (Releases/Tracks/Lookup/Sales/Analytics/Preferences only) — a
-   * "statement" implies an official period-closed accounting document,
-   * categorically different from raw sales numbers, so this is not
-   * synthesized from /sales data. Genuine capability gap vs LabelGrid.
+   * The documented Too Lost API includes sales analytics but no royalty
+   * statement or invoice endpoint. Do not synthesize statements from /sales.
    */
   async getRoyaltyStatements(_year?: number): Promise<ToolostRoyaltyStatement[]> {
     throw new Error(
       "Too Lost does not expose a royalty-statements endpoint — there is no real API to call. " +
-        "Use getRoyaltySummary for real lifetime sales totals instead.",
+        "Use getRoyaltySummary for the reported sales overview total instead.",
     );
   }
 
-  /** No payout-request endpoint on Too Lost's confirmed API surface — parity with LabelGrid's own honest gap. */
+  /** The documented Too Lost API has no payout-request endpoint. */
   async requestPayout(_amount: number, _method?: "paypal" | "bank"): Promise<ToolostPayoutRequest> {
     throw new Error(
-      "Too Lost payout requests are not available: Too Lost's API has no payout-request endpoint — " +
-        "payouts are handled directly by Too Lost's linked payout provider outside this app.",
+      "Too Lost's documented API does not expose a payout request endpoint. " +
+        "No payout was submitted.",
     );
   }
 

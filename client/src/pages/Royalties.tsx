@@ -136,10 +136,9 @@ interface PublishingStats {
 }
 
 interface ToolostEarningsSummary {
-  totalEarnings: number;
+  reportedTotal: number;
   currency: string;
   source: "toolost";
-  detailAvailable: false;
 }
 
 function TooLostDistributorEarningsCard() {
@@ -158,11 +157,11 @@ function TooLostDistributorEarningsCard() {
   return (
     <Card data-testid="card-toolost-lifetime-earnings">
       <CardHeader>
-        <CardTitle>Too Lost distributor earnings</CardTitle>
+        <CardTitle>Too Lost sales overview</CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
         {isLoading ? (
-          <p role="status">Loading lifetime earnings from Too Lost…</p>
+          <p role="status">Loading Too Lost sales overview…</p>
         ) : error ? (
           <div className="space-y-3" role="alert">
             <p>
@@ -190,13 +189,13 @@ function TooLostDistributorEarningsCard() {
           </div>
         ) : data ? (
           <>
-            <p className="text-2xl font-semibold" data-testid="text-toolost-lifetime-earnings">
-              {data.currency} {data.totalEarnings.toFixed(2)}
+            <p className="text-2xl font-semibold" data-testid="text-toolost-sales-overview">
+              {data.currency} {data.reportedTotal.toFixed(2)}
             </p>
             <p className="text-sm text-muted-foreground">
-              Lifetime sales reported by Too Lost. This API does not provide
-              statement detail or a withdrawable balance in Max Booster; those
-              funds are separate from the Max Booster ledger below.
+              Reported by Too Lost&apos;s monthly sales overview API. This is
+              not a withdrawable balance in Max Booster; marketplace and ledger
+              funds below are separate.
             </p>
           </>
         ) : (

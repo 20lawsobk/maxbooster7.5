@@ -1474,11 +1474,9 @@ const GENRES = [
   "Lo-Fi",
 ];
 
-// Too Lost currently exposes a lifetime sales summary only. Until a data
-// source exists that can verify stream trends, per-platform / per-track
-// earnings, and territory breakdowns, the detailed analytics blocks in the
-// tabs below stay parked (rendered nowhere, kept in source). Flip this on
-// when that data lands.
+// Too Lost documents a monthly sales overview and sales detail endpoints.
+// This UI has not integrated their response contracts yet, so detailed
+// analytics stay disabled rather than substituting local or estimated values.
 const SHOW_DETAILED_ANALYTICS = false;
 
 export default function Distribution() {
@@ -1627,10 +1625,9 @@ export default function Distribution() {
     isLoading: toolostEarningsLoading,
     isError: toolostEarningsError,
   } = useQuery<{
-    totalEarnings: number;
+    reportedTotal: number;
     currency: string;
     source: "toolost";
-    detailAvailable: false;
   }>({
     queryKey: ["/api/distribution/earnings/summary"],
     enabled: !!user,
@@ -2382,7 +2379,7 @@ export default function Distribution() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm font-medium text-green-700 dark:text-green-300">
-                      Too Lost Lifetime Sales
+                      Too Lost Sales Overview
                     </p>
                     <p className="text-3xl font-bold text-green-900 dark:text-green-100">
                       {toolostEarningsLoading
@@ -2391,13 +2388,13 @@ export default function Distribution() {
                           ? new Intl.NumberFormat("en-US", {
                               style: "currency",
                               currency: toolostEarningsSummary.currency,
-                            }).format(toolostEarningsSummary.totalEarnings)
+                            }).format(toolostEarningsSummary.reportedTotal)
                           : "Unavailable"}
                     </p>
                     <p className="text-xs text-green-600 dark:text-green-400 mt-1">
                       {toolostEarningsError
                         ? "Provider summary unavailable"
-                        : "Lifetime summary from Too Lost"}
+                        : "Reported overview; not a payout balance"}
                     </p>
                   </div>
                   <div className="p-3 bg-green-200 dark:bg-green-800 rounded-full">
@@ -3027,11 +3024,10 @@ export default function Distribution() {
             <TabsContent value="analytics" className="space-y-6">
               <Alert>
                 <AlertDescription>
-                  Too Lost currently exposes a lifetime sales summary only; this
-                  app cannot verify historical stream trends, earnings by
-                  platform, track earnings, or territory breakdowns. Open
-                  Earnings for the confirmed Too Lost total and user-exported
-                  CSV summaries.
+                  Too Lost documents monthly sales overview and detailed sales
+                  endpoints, but Max Booster has not integrated those detail
+                  response contracts. Open Earnings for the reported overview
+                  and user-exported CSV summaries.
                 </AlertDescription>
               </Alert>
               {SHOW_DETAILED_ANALYTICS && (

@@ -6066,7 +6066,7 @@ router.post(
   },
 );
 
-// GET /api/distribution/earnings/summary - Get Too Lost's actual lifetime sales totals
+// GET /api/distribution/earnings/summary - Get Too Lost's reported sales overview total
 router.get(
   "/earnings/summary",
   requireAuth,
@@ -6082,10 +6082,9 @@ router.get(
       }
       const summary = await ownedToolost.getRoyaltySummary();
       return res.json({
-        totalEarnings: summary.lifetime,
+        reportedTotal: summary.reportedTotal,
         currency: summary.currency,
         source: "toolost",
-        detailAvailable: false,
       });
     } catch (error: unknown) {
       logger.warn({ err: error }, "Error fetching earnings summary:");
