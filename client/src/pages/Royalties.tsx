@@ -95,6 +95,22 @@ interface PayoutSettings {
   taxId: string | null;
 }
 
+interface RoyaltyPayoutBalance {
+  availableBalance: number;
+  reservedBalance: number;
+  paidBalance: number;
+  currency: string;
+  account: {
+    verified: boolean;
+    requiresOnboarding?: boolean;
+    error?: string;
+    missingCapabilities?: string[];
+    requirementsDue?: string[];
+    pendingVerification?: string[];
+    disabledReason?: string | null;
+  };
+}
+
 interface PublishingWork {
   id: string;
   trackTitle: string;
@@ -133,6 +149,8 @@ export default function Royalties() {
           "Stripe will confirm your account is eligible for payouts after onboarding is complete.",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/payouts/verify"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/royalties/payout-balance"] });
       window.history.replaceState({}, "", window.location.pathname);
     } else if (setupStatus === "refresh") {
       toast({
@@ -141,6 +159,8 @@ export default function Royalties() {
           "Your bank account setup was not completed. Please try again.",
         variant: "destructive",
       });
+      queryClient.invalidateQueries({ queryKey: ["/api/payouts/verify"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/royalties/payout-balance"] });
       window.history.replaceState({}, "", window.location.pathname);
     }
   }, [toast]);
@@ -161,6 +181,24 @@ export default function Royalties() {
   const [newCollaboratorRole, setNewCollaboratorRole] = useState("");
   const [newCollaboratorPercentage, setNewCollaboratorPercentage] =
     useState("");
+  const payoutIntentStorageKey = user?.id
+    ? `royalty-payout-intent:${user.id}`
+    : null;
+  const [hasPendingPayoutIntent, setHasPendingPayoutIntent] = useState(false);
+  useEffect(() => {
+    if (!payoutIntentStorageKey) {
+      setHasPendingPayoutIntent(false);
+      return;
+    }
+    setHasPendingPayoutIntent(Boolean(window.localStorage.getItem(payoutIntentStorageKey)));
+  }, [payoutIntentStorageKey]);
+
+  const { data: royaltyPayoutBalance, isLoading: royaltyPayoutBalanceLoading } =
+    useQuery<RoyaltyPayoutBalance>({
+      queryKey: ["/api/royalties/payout-balance"],
+      enabled: !!user,
+      staleTime: 30_000,
+    });
 
   // Fetch royalties data
   const { data: royaltiesResponse, isLoading, error: royaltiesResponseReadError, refetch: refetchRoyaltiesResponse } = useQuery<{
@@ -221,7 +259,7 @@ export default function Royalties() {
 
   const { data: payoutHistoryData, isLoading: payoutHistoryLoading, error: payoutHistoryDataReadError, refetch: refetchPayoutHistoryData } =
     useQuery<{ payouts: PayoutHistoryItem[] }>({
-      queryKey: ["/api/payouts/history"],
+      queryKey: ["/api/payouts/history", { sourceKind: "royalty" }],
       enabled: !!user,
       staleTime: 5 * 60 * 1000,
     });
@@ -325,34 +363,56 @@ export default function Royalties() {
     },
   });
 
-  const payoutIntentStorageKey = user?.id
-    ? `royalty-payout-intent:${user.id}`
-    : null;
   const requestPayoutMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (requestedAmountCents: number) => {
       if (!payoutIntentStorageKey) {
         throw new Error("Sign in again before requesting a payout");
       }
-      let idempotencyKey = window.localStorage.getItem(
-        payoutIntentStorageKey,
-      );
-      if (!idempotencyKey) {
-        idempotencyKey = window.crypto.randomUUID();
-        window.localStorage.setItem(payoutIntentStorageKey, idempotencyKey);
+      let intent: { key: string; amountCents: number } | null = null;
+      const storedIntent = window.localStorage.getItem(payoutIntentStorageKey);
+      if (storedIntent) {
+        try {
+          const parsed = JSON.parse(storedIntent);
+          if (
+            typeof parsed?.key === "string" &&
+            Number.isSafeInteger(parsed?.amountCents) &&
+            parsed.amountCents > 0
+          ) {
+            intent = parsed;
+          }
+        } catch {
+          // Previous versions stored only the key; retain it and bind the
+          // current eligible amount once rather than replacing the key.
+          if (storedIntent.length <= 180) {
+            intent = { key: storedIntent, amountCents: requestedAmountCents };
+          }
+        }
       }
+      if (!intent) {
+        intent = { key: window.crypto.randomUUID(), amountCents: requestedAmountCents };
+      }
+      if (!Number.isSafeInteger(intent.amountCents) || intent.amountCents <= 0) {
+        throw new Error("No settled royalty balance is available to withdraw");
+      }
+      window.localStorage.setItem(payoutIntentStorageKey, JSON.stringify(intent));
+      setHasPendingPayoutIntent(true);
       const response = await apiRequest(
         "POST",
         "/api/royalties/request-payout",
-        {},
-        { headers: { "Idempotency-Key": idempotencyKey } },
+        { amountCents: intent.amountCents },
+        { headers: { "Idempotency-Key": intent.key } },
       );
-      return { ...(await response.json()), idempotencyKey };
+      return { ...(await response.json()), idempotencyKey: intent.key };
     },
     onSuccess: (result) => {
       if (!result?.success || !result?.payoutId) {
+        if (result?.terminal && payoutIntentStorageKey) {
+          window.localStorage.removeItem(payoutIntentStorageKey);
+          setHasPendingPayoutIntent(false);
+        }
         toast({
           variant: "destructive",
-          title: "Payout not confirmed",
+          title: result?.terminal ? "Payout could not be completed" : "Payout not confirmed",
           description:
             result?.message || "The payout service did not confirm this request.",
         });
@@ -361,12 +421,13 @@ export default function Royalties() {
       if (payoutIntentStorageKey) {
         window.localStorage.removeItem(payoutIntentStorageKey);
       }
+      setHasPendingPayoutIntent(false);
       toast({
         title: "Payout Requested",
-        description: "Your payout request has been submitted",
+        description: result.message || "Your royalty payout request has been submitted",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/royalties"] });
-      invalidateOnRevenueChange();
+      queryClient.invalidateQueries({ queryKey: ["/api/royalties/payout-balance"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/payouts/history"] });
     },
     onError: (error: Error) => {
       toast({
@@ -468,9 +529,11 @@ export default function Royalties() {
         window.location.href = data.url; // Redirect to Stripe onboarding
       } else {
         toast({
-          title: "Bank Account Connected",
-          description: "Your bank account is already connected",
+          title: "Stripe Connect ready",
+          description: "Your Stripe Connect account is already set up",
         });
+        queryClient.invalidateQueries({ queryKey: ["/api/payouts/verify"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/royalties/payout-balance"] });
       }
     },
     onError: (error: Error) => {
@@ -890,7 +953,7 @@ export default function Royalties() {
                   : "Export Report"}
               </Button>
 
-              {!user?.stripeConnectedAccountId && (
+              {!royaltyPayoutBalance?.account?.verified && (
                 <Button
                   variant="outline"
                   data-testid="button-connect-bank-account"
@@ -900,24 +963,80 @@ export default function Royalties() {
                   <DollarSign className="w-4 h-4 mr-2" />
                   {connectStripeMutation.isPending
                     ? "Connecting..."
-                    : "Connect Bank Account"}
+                    : "Complete Stripe Connect"}
                 </Button>
               )}
 
               <Button
                 data-testid="button-request-payout"
-                onClick={() => requestPayoutMutation.mutate()}
+                onClick={() => requestPayoutMutation.mutate(
+                  Math.round((royaltyPayoutBalance?.availableBalance ?? 0) * 100),
+                )}
                 disabled={
-                  requestPayoutMutation.isPending || totalEarnings === 0
+                  requestPayoutMutation.isPending ||
+                  !royaltyPayoutBalance?.account?.verified ||
+                  ((royaltyPayoutBalance?.availableBalance ?? 0) <= 0 && !hasPendingPayoutIntent)
                 }
               >
                 <DollarSign className="w-4 h-4 mr-2" />
                 {requestPayoutMutation.isPending
                   ? "Requesting..."
-                  : "Request Payout"}
+                  : hasPendingPayoutIntent
+                    ? "Retry Payout Request"
+                    : "Withdraw Settled Royalties"}
               </Button>
             </div>
           </div>
+
+          <Card data-testid="card-royalty-payout-readiness">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Wallet className="h-5 w-5" />
+                Settled royalty funds
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div>
+                  <p className="text-sm text-muted-foreground">Available to withdraw</p>
+                  <p className="text-2xl font-semibold">
+                    {royaltyPayoutBalanceLoading
+                      ? "Loading…"
+                      : `$${(royaltyPayoutBalance?.availableBalance ?? 0).toFixed(2)}`}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Reserved payouts</p>
+                  <p className="text-xl font-medium">
+                    ${((royaltyPayoutBalance?.reservedBalance ?? 0)).toFixed(2)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Paid out</p>
+                  <p className="text-xl font-medium">
+                    ${((royaltyPayoutBalance?.paidBalance ?? 0)).toFixed(2)}
+                  </p>
+                </div>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Only settled and funded royalty statements count here. Estimated streaming earnings and historical payout records are not withdrawable funds.
+              </p>
+              {!royaltyPayoutBalance?.account?.verified && royaltyPayoutBalance?.account?.error && (
+                <div className="text-sm text-muted-foreground" role="status">
+                  <p>{royaltyPayoutBalance.account.error}</p>
+                  {!!royaltyPayoutBalance.account.missingCapabilities?.length && (
+                    <p>Missing Stripe capabilities: {royaltyPayoutBalance.account.missingCapabilities.join(", ")}.</p>
+                  )}
+                  {!!royaltyPayoutBalance.account.requirementsDue?.length && (
+                    <p>Stripe still needs: {royaltyPayoutBalance.account.requirementsDue.join(", ")}.</p>
+                  )}
+                  {!!royaltyPayoutBalance.account.pendingVerification?.length && (
+                    <p>Under review by Stripe: {royaltyPayoutBalance.account.pendingVerification.join(", ")}.</p>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
 
           {/* Earnings Overview */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">

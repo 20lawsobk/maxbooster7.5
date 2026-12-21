@@ -1,22 +1,32 @@
 import { pool } from "../../db";
 import { commerceRepository, commerceEngine, commerceStripe } from "./runtime";
 import { minorUnits, majorUnits } from "./contract";
+import { getStripeConnectReadiness } from "./connectReadiness";
 import type Stripe from "stripe";
-export async function requestCommercePayout(userId:string,amount:number,currency="usd",key?:string) {
+export async function requestCommercePayout(userId:string,amount:number,currency="usd",key?:string,sourceKind:"marketplace"|"royalty"="marketplace") {
   if(!key) throw new Error("An Idempotency-Key is required for a payout");
   currency=currency.toLowerCase();
   const user=(await pool.query("SELECT stripe_connected_account_id FROM users WHERE id=$1",[userId])).rows[0];
   if(!user?.stripe_connected_account_id) throw new Error("Complete Stripe Connect onboarding before withdrawing");
   const account=await commerceStripe().accounts.retrieve(user.stripe_connected_account_id);
-  if(!account.payouts_enabled || account.capabilities?.transfers!=="active") throw new Error("Stripe Connect verification or payout capability is incomplete");
-  const op=await commerceRepository.reserve(userId,minorUnits(amount,currency),currency,key,user.stripe_connected_account_id);
+  const readiness=getStripeConnectReadiness(account);
+  if(!readiness.verified) throw new Error(readiness.error||"Stripe Connect is not ready for payouts");
+  const op=await commerceRepository.reserve(userId,minorUnits(amount,currency),currency,key,user.stripe_connected_account_id,sourceKind);
   // Reservation is a durable request. Provider outages leave the operation queued.
   if(op.state==="pending") {
     try { await commerceEngine().execute(op.id); }
     catch { /* persisted retry with visible error; scheduler resumes the same ID */ }
   }
   const current=await commerceRepository.get(op.id);
-  return {success:true,payoutId:op.id,stripePayoutId:current?.provider_id,amount,state:current?.state,error:current?.error||undefined};
+  const terminal=current?.state==="cancelled"||current?.state==="failed";
+  return {
+    success:!terminal,
+    payoutId:op.id,
+    stripePayoutId:current?.provider_id,
+    amount,
+    state:current?.state,
+    error:current?.error||(terminal?"Stripe could not complete this payout":undefined),
+  };
 }
 export function payoutView(op:any) {
   return {id:op.id,userId:op.user_id,amount:majorUnits(op.amount_cents,op.currency),netAmount:majorUnits(op.amount_cents,op.currency),grossAmount:majorUnits(op.amount_cents,op.currency),

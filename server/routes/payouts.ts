@@ -173,6 +173,16 @@ router.post("/instant", async (req, res) => {
       idempotencyKey,
     );
 
+    if (result.payoutId && (result.state === "cancelled" || result.state === "failed")) {
+      return res.json({
+        success: true,
+        payoutId: result.payoutId,
+        state: result.state,
+        providerError: result.error,
+        message: "Stripe could not complete this withdrawal. Review payout history before starting another request.",
+      });
+    }
+
     if (!result.success) {
       return res.status(400).json({
         error: result.error,
@@ -226,10 +236,17 @@ router.get("/history", async (req, res) => {
       Math.max(parseInt(req.query.offset as string) || 0, 0),
       100_000,
     );
+    const parsedSourceKind = typeof req.query.sourceKind === "string"
+      ? z.enum(["marketplace", "royalty"]).safeParse(req.query.sourceKind)
+      : undefined;
+    if (parsedSourceKind && !parsedSourceKind.success) {
+      return res.status(400).json({ error: "Unsupported payout source" });
+    }
+    const sourceKind = parsedSourceKind?.success ? parsedSourceKind.data : undefined;
 
     const [payouts, total, reconciliation] = await Promise.all([
-      instantPayoutService.getPayoutHistory(req.user.id, limit, offset),
-      commerceRepository.countHistory(req.user.id),
+      instantPayoutService.getPayoutHistory(req.user.id, limit, offset, sourceKind),
+      commerceRepository.countHistory(req.user.id, sourceKind),
       legacyReconciliation(req.user.id),
     ]);
 
@@ -327,31 +344,14 @@ router.get("/verify", async (req, res) => {
       return res.status(401).json({ error: "Unauthorized" });
     }
 
-    const user = req.user as Record<string, unknown>;
-    const prefs =
-      ((user?.preferences as Record<string, unknown> | undefined)?.payout as
-        | Record<string, unknown>
-        | undefined) ?? {};
-    const methods: string[] = [];
-
-    if (prefs?.paypalEmail) methods?.push("paypal");
-
     const stripeVerification = await instantPayoutService?.verifyStripeAccount(
       req.user.id,
     );
-    if (stripeVerification?.verified) methods?.push("stripe");
-
-    if (methods?.length > 0) {
-      return res.json({
-        verified: true,
-        requiresOnboarding: false,
-        methods,
-        primaryMethod: methods[0],
-        message: `Payout methods configured: ${methods?.join(", ")}`,
-      });
-    }
-
-    res.json(stripeVerification);
+    return res.json({
+      ...stripeVerification,
+      methods: stripeVerification?.verified ? ["stripe"] : [],
+      primaryMethod: stripeVerification?.verified ? "stripe" : null,
+    });
   } catch (error: unknown) {
     logger.warn({ err: error }, "Error verifying payout account:");
     const message =

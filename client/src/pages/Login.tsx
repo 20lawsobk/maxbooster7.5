@@ -16,6 +16,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { Logo } from "@/components/ui/Logo";
 import { getCsrfTokenFromCookie } from "@/lib/queryClient";
+import { getPostLoginRedirect, getSafeLoginRedirect } from "@/lib/authRedirect";
 import { isPublicRegistrationEnabled } from "@/lib/authPolicy";
 import {
   Eye,
@@ -87,16 +88,6 @@ const OAUTH_ERROR_MESSAGES: Record<
 
 type AuthResponse = Record<string, unknown>;
 
-function getSafeLoginRedirect(value: string | null): string {
-  // Reject network-path URLs and browser-normalized backslashes/control chars.
-  return value &&
-    value.startsWith("/") &&
-    !value.startsWith("//") &&
-    !/[\\\u0000-\u0020\u007f]/.test(value)
-    ? value
-    : "/dashboard";
-}
-
 async function getRequiredCsrfToken(): Promise<string> {
   const existingToken = getCsrfTokenFromCookie();
   if (existingToken) {
@@ -161,15 +152,19 @@ export default function Login() {
   const [_location, navigate] = useLocation();
   const { toast } = useToast();
 
-  const redirectAfterLogin = (() => {
+  const requestedRedirect = (() => {
     const urlParams = new URLSearchParams(window.location.search);
     const r = urlParams.get("redirect");
     return getSafeLoginRedirect(r);
   })();
+  const authenticatedRedirect = getPostLoginRedirect(
+    authenticatedUser?.onboardingCompleted,
+    requestedRedirect,
+  );
 
   useEffect(() => {
-    if (!authLoading && authenticatedUser) navigate(redirectAfterLogin);
-  }, [authenticatedUser, authLoading, navigate, redirectAfterLogin]);
+    if (!authLoading && authenticatedUser) navigate(authenticatedRedirect);
+  }, [authenticatedUser, authLoading, navigate, authenticatedRedirect]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -397,7 +392,7 @@ export default function Login() {
         title: "Welcome back!",
         description: "You've successfully signed in.",
       });
-      navigate(redirectAfterLogin);
+      navigate(getPostLoginRedirect(data.onboardingCompleted, requestedRedirect));
     } catch (error: unknown) {
       toast({
         title: "Login Error",
@@ -471,7 +466,7 @@ export default function Login() {
         title: "Welcome to Demo Mode!",
         description: "Explore all Max Booster features with sample data.",
       });
-      navigate(redirectAfterLogin);
+      navigate(requestedRedirect);
     } catch (error: unknown) {
       toast({
         title: "Demo Login Error",

@@ -2453,13 +2453,13 @@ router.post("/connect-stripe", async (req: Request, res: Response) => {
     const returnUrl = `${baseUrl}/marketplace?tab=payouts&setup=complete`;
     const refreshUrl = `${baseUrl}/marketplace?tab=payouts&setup=refresh`;
 
-    const result = await marketplaceService.setupStripeConnect(
+    const { instantPayoutService } = await import("../services/instantPayoutService");
+    const url = await instantPayoutService.createAccountLink(
       req.user!.id,
-      returnUrl,
       refreshUrl,
+      returnUrl,
     );
-
-    res.json(result);
+    res.json({ url });
   } catch (error) {
     logger.warn({ err: error }, "Error connecting Stripe:");
     res.status(500).json({ error: "Failed to connect Stripe account" });

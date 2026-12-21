@@ -78,7 +78,8 @@ export async function initializeAdmin() {
     if (admin) {
       logger.info(`✅ Admin account exists: ${adminEmail}`);
 
-      // Sync password, role, subscription, and ensure onboarding is complete
+      // Sync admin access and subscription without overriding the user's
+      // onboarding state; the admin must complete the same setup as other users.
       const hashedPassword = await bcrypt?.hash(adminPassword, 12);
       await db
         .update(users)
@@ -87,17 +88,10 @@ export async function initializeAdmin() {
           role: "admin",
           subscriptionTier: "lifetime",
           subscriptionStatus: billingAccountStatus("active"),
-          onboardingCompleted: true,
-          onboardingStep: 100,
           emailVerified: true,
           artistName: "B-Lawz",
           firstName: "B-Lawz",
           lastName: "Music",
-          onboardingData: {
-            completedAt: new Date().toISOString(),
-            skipped: false,
-            source: "admin_init",
-          },
         })
         .where(eq(users.id, admin?.id));
       logger.info("✅ Admin credentials and subscription synced");
@@ -126,7 +120,7 @@ export async function initializeAdmin() {
         lastName: "Music",
       });
 
-      // Mark onboarding as complete and email as verified for new admin
+      // Keep onboarding at the schema defaults so the new admin sees setup.
       await db
         .update(users)
         .set({
@@ -134,14 +128,7 @@ export async function initializeAdmin() {
           subscriptionTier: "lifetime",
           subscriptionStatus: "active",
           trialEndsAt: null,
-          onboardingCompleted: true,
-          onboardingStep: 100,
           emailVerified: true,
-          onboardingData: {
-            completedAt: new Date().toISOString(),
-            skipped: false,
-            source: "admin_init",
-          },
         })
         .where(eq(users.id, admin?.id));
 

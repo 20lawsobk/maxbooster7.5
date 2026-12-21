@@ -368,15 +368,16 @@ describe("instantPayoutService.handleAccountWebhook", () => {
     ).rejects.toThrow(/No user found/);
   });
 
-  it("inserts a success notification once payouts and charges are both enabled", async () => {
+  it("inserts a success notification once transfers and payouts are enabled", async () => {
     limitMock.mockResolvedValueOnce([user]);
 
     await expect(
       instantPayoutService.handleAccountWebhook(
         makeEvent("account.updated", {
           id: "acct_1",
-          charges_enabled: true,
+          charges_enabled: false,
           payouts_enabled: true,
+          capabilities: { transfers: "active" },
           details_submitted: true,
         }),
       ),
@@ -413,6 +414,7 @@ describe("instantPayoutService.handleAccountWebhook", () => {
           id: "acct_1",
           charges_enabled: true,
           payouts_enabled: false, // still pending Stripe review
+          capabilities: { transfers: "active" },
           details_submitted: true,
         }),
       ),
@@ -431,6 +433,59 @@ describe("instantPayoutService.handleAccountWebhook", () => {
       }),
     );
     expect(audit).not.toHaveBeenCalled();
+  });
+
+  it("keeps payout readiness pending when the transfers capability is not active", async () => {
+    limitMock.mockResolvedValueOnce([user]);
+
+    await expect(
+      instantPayoutService.handleAccountWebhook(
+        makeEvent("account.updated", {
+          id: "acct_1",
+          charges_enabled: true,
+          payouts_enabled: true,
+          capabilities: { transfers: "pending" },
+          details_submitted: true,
+        }),
+      ),
+    ).resolves.toBeUndefined();
+
+    expect(valuesMock).not.toHaveBeenCalled();
+    expect(auditConfirmed).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "stripe_connect_account_pending_capabilities",
+        details: expect.objectContaining({ missingCapabilities: ["transfers"] }),
+      }),
+    );
+  });
+
+  it("does not announce readiness while Stripe still requires account details", async () => {
+    limitMock.mockResolvedValueOnce([user]);
+
+    await expect(
+      instantPayoutService.handleAccountWebhook(
+        makeEvent("account.updated", {
+          id: "acct_1",
+          charges_enabled: false,
+          payouts_enabled: true,
+          capabilities: { transfers: "active" },
+          details_submitted: true,
+          requirements: {
+            currently_due: ["external_account"],
+            pending_verification: [],
+            disabled_reason: null,
+          },
+        }),
+      ),
+    ).resolves.toBeUndefined();
+
+    expect(valuesMock).not.toHaveBeenCalled();
+    expect(auditConfirmed).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "stripe_connect_account_pending_capabilities",
+        details: expect.objectContaining({ requirementsDue: ["external_account"] }),
+      }),
+    );
   });
 
   it("rejects (does not report success) when the pending-capabilities audit write fails to persist", async () => {

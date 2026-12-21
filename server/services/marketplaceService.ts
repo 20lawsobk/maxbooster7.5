@@ -1402,39 +1402,14 @@ export class MarketplaceService {
     refreshUrl: string,
   ): Promise<{ url: string }> {
     try {
-      if (!stripe) {
-        throw new Error("Stripe not configured");
-      }
-
-      // Check if user already has a Connect account
-      const user = await storage.getUser(userId);
-      if (!user) {
-        throw new Error("User not found");
-      }
-
-      let accountId = user?.stripeCustomerId;
-
-      if (!accountId) {
-        // Create new Connect account
-        const account = await stripe?.accounts.create({
-          type: "express",
-          email: user.email,
-        });
-        accountId = account?.id;
-
-        // Update user with account ID
-        await storage.updateUser(userId, { stripeCustomerId: accountId });
-      }
-
-      // Create account link for onboarding
-      const accountLink = await stripe?.accountLinks.create({
-        account: accountId,
-        refresh_url: refreshUrl,
-        return_url: returnUrl,
-        type: "account_onboarding",
-      });
-
-      return { url: accountLink.url };
+      const { instantPayoutService } = await import("./instantPayoutService");
+      return {
+        url: await instantPayoutService.createAccountLink(
+          userId,
+          refreshUrl,
+          returnUrl,
+        ),
+      };
     } catch (error: unknown) {
       logger.warn({ err: error }, "Error setting up Stripe Connect:");
       throw new Error("Failed to setup Stripe Connect");

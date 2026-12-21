@@ -2500,7 +2500,11 @@ export async function registerRoutes(
           reauthenticatedAt: Date.now(), reauthenticatedUserId: user.id });
         await sessionSave(req);
         logger.info("[Google OAuth] User logged in");
-        return res.redirect("/dashboard");
+        return res.redirect(
+          currentUser.onboardingCompleted === false
+            ? "/onboarding"
+            : "/dashboard",
+        );
       } catch (sessionErr) {
         logger.warn(
           { err: sessionErr },
@@ -6591,6 +6595,30 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/royalties/payout-balance", async (req: Request, res: Response) => {
+    if (!req.user) return res.status(401).json({ message: "Not authenticated" });
+    try {
+      const [{ commerceRepository }, { instantPayoutService }] = await Promise.all([
+        import("./services/commerce/runtime"),
+        import("./services/instantPayoutService"),
+      ]);
+      const [balance, account] = await Promise.all([
+        commerceRepository.balance(req.user.id, "usd", "royalty"),
+        instantPayoutService.verifyStripeAccount(req.user.id),
+      ]);
+      return res.json({
+        availableBalance: balance.available / 100,
+        reservedBalance: balance.reserved / 100,
+        paidBalance: balance.paid / 100,
+        currency: "usd",
+        account,
+      });
+    } catch (error) {
+      logger.warn({ err: error }, "Get royalty payout balance error");
+      return res.status(500).json({ message: "Failed to load settled royalty payout balance" });
+    }
+  });
+
   app.post(
     "/api/royalties/request-payout",
     async (req: Request, res: Response) => {
@@ -6598,6 +6626,10 @@ export async function registerRoutes(
         return res.status(401).json({ message: "Not authenticated" });
       }
       try {
+        const amountCents = req.body?.amountCents;
+        if (!Number.isSafeInteger(amountCents) || amountCents <= 0 || amountCents > 10_000_000) {
+          return res.status(400).json({ message: "A settled royalty payout must be between $0.01 and $100,000" });
+        }
         const idempotencyKey = req.get("Idempotency-Key")?.trim();
         if (
           !idempotencyKey ||
@@ -6608,25 +6640,31 @@ export async function registerRoutes(
             message: "A valid Idempotency-Key header is required for payouts",
           });
         }
-        const { instantPayoutService } = await import(
-          "./services/instantPayoutService"
+        const { requestCommercePayout } = await import(
+          "./services/commerce/payouts"
         );
-        const balance = await instantPayoutService.calculateAvailableBalance(
+        const result = await requestCommercePayout(
           req.user.id,
-        );
-        const availableAmount = balance.availableBalance;
-        if (availableAmount <= 0) {
-          return res
-            .status(400)
-            .json({ message: "No available balance for payout" });
-        }
-        const result = await instantPayoutService.requestInstantPayout(
-          req.user.id,
-          availableAmount,
-          balance.currency,
+          amountCents / 100,
+          "usd",
           idempotencyKey,
+          "royalty",
         );
-        if (!result.success || !result.payoutId) {
+        if (!result.payoutId) {
+          return res.status(400).json({
+            message: result.error || "Payout request could not be submitted",
+          });
+        }
+        if (result.state === "cancelled" || result.state === "failed") {
+          return res.json({
+            success: false,
+            terminal: true,
+            payoutId: result.payoutId,
+            state: result.state,
+            message: result.error || "Stripe could not complete this payout. You can start a new request.",
+          });
+        }
+        if (!result.success) {
           return res.status(400).json({
             message: result.error || "Payout request could not be submitted",
           });
@@ -6634,16 +6672,21 @@ export async function registerRoutes(
         return res.json({
           success: true,
           payoutId: result.payoutId,
-          message: "Payout request submitted",
-          amount: result.amount ?? availableAmount,
+          state: result.state,
+          message: result.error
+            ? "Payout is reserved and will retry after the provider error is resolved"
+            : "Royalty payout request submitted",
+          amount: result.amount ?? amountCents / 100,
+          providerError: result.error,
         });
       } catch (error) {
         logger.warn({ err: error }, "Request payout error");
         return res
-          .status(500)
+          .status(400)
           .json({
-            message:
-              "Failed to request payout. Please ensure your payment method is configured.",
+            message: error instanceof Error
+              ? error.message
+              : "Failed to request payout. Please ensure your Stripe Connect account is ready.",
           });
       }
     },

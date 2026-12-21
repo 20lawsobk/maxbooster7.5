@@ -131,19 +131,22 @@ export class CommerceRepository {
       if(initial) await this.compensateInTransaction(c,sale.id,initial.refunded,initial.disputed,initial.pendingRefund);
     });
   }
-  async balance(userId:string,currency="usd") {
-    const rows=(await this.pool.query(`SELECT e.account, COALESCE(sum(e.amount_cents),0)::text AS cents
-      FROM commerce_entries e JOIN commerce_journals j ON j.id=e.journal_id
-      WHERE e.user_id=$1 AND j.currency=$2 GROUP BY e.account`,[userId,currency])).rows;
-    const value=(account:string)=>Number(rows.find(r=>r.account===account)?.cents||0);
+  async balance(userId:string,currency="usd",sourceKind="marketplace") {
+    if(!["marketplace","royalty"].includes(sourceKind)) throw new Error("Unsupported payout source");
     const eligible=(await this.pool.query(`SELECT COALESCE(sum(GREATEST(a.amount_cents-a.reversed_cents-a.drawn_cents,0)),0)::text AS cents
-      FROM commerce_allocations a WHERE a.user_id=$1 AND a.currency=$2 AND NOT EXISTS(
+      FROM commerce_allocations a JOIN commerce_sources s ON s.id=a.source_id
+      WHERE a.user_id=$1 AND a.currency=$2 AND s.kind=$3 AND NOT EXISTS(
         SELECT 1 FROM commerce_operations o WHERE o.kind='refund' AND o.payload->>'orderId'=a.source_id
-        AND o.state NOT IN ('completed','failed','cancelled'))`,[userId,currency])).rows[0];
-    return {available:Math.min(value("payable"),Number(eligible.cents)),reserved:value("reserved"),paid:value("disbursed")};
+        AND o.state NOT IN ('completed','failed','cancelled'))`,[userId,currency,sourceKind])).rows[0];
+    const operations=(await this.pool.query(`SELECT
+        COALESCE(sum(amount_cents) FILTER(WHERE state NOT IN ('completed','failed','cancelled')),0)::text AS reserved,
+        COALESCE(sum(amount_cents) FILTER(WHERE state='completed'),0)::text AS paid
+      FROM commerce_operations WHERE user_id=$1 AND currency=$2 AND kind='withdrawal'
+        AND payload->>'sourceKind'=$3`,[userId,currency,sourceKind])).rows[0];
+    return {available:Number(eligible.cents),reserved:Number(operations?.reserved||0),paid:Number(operations?.paid||0)};
   }
-  async reserve(userId:string,cents:number,currency:string,key:string,accountId:string) {
-    if(!Number.isSafeInteger(cents)||cents<=0||!accountId||!key||key.length>180) throw new Error("Invalid payout request");
+  async reserve(userId:string,cents:number,currency:string,key:string,accountId:string,sourceKind="marketplace") {
+    if(!Number.isSafeInteger(cents)||cents<=0||!accountId||!key||key.length>180||!["marketplace","royalty"].includes(sourceKind)) throw new Error("Invalid payout request");
     const id=`wd_${createHash("sha256").update(`${userId}:${key}`).digest("hex")}`;
     return this.tx(async c=>{
       await this.lock(c,`wallet:${userId}:${currency}`);
@@ -154,16 +157,21 @@ export class CommerceRepository {
         // Legacy rows without an account binding fail closed instead of being
         // silently replayed against a newly connected account.
         if(prior.payload?.accountId!==accountId) throw new Error("Idempotency key reused with different payout account");
+        if(prior.payload?.sourceKind!==sourceKind) throw new Error("Idempotency key reused with different payout source");
         return this.operation(prior);
       }
-      const balance=(await c.query(`SELECT COALESCE(sum(e.amount_cents),0)::text AS cents FROM commerce_entries e
-        JOIN commerce_journals j ON j.id=e.journal_id WHERE e.user_id=$1 AND e.account='payable' AND j.currency=$2`,[userId,currency])).rows[0];
+      const balance=(await c.query(`SELECT COALESCE(sum(GREATEST(a.amount_cents-a.reversed_cents-a.drawn_cents,0)),0)::text AS cents
+        FROM commerce_allocations a JOIN commerce_sources s ON s.id=a.source_id
+        WHERE a.user_id=$1 AND a.currency=$2 AND s.kind=$3 AND NOT EXISTS(
+          SELECT 1 FROM commerce_operations o WHERE o.kind='refund' AND o.payload->>'orderId'=a.source_id
+          AND o.state NOT IN ('completed','failed','cancelled'))`,[userId,currency,sourceKind])).rows[0];
       if(Number(balance.cents)<cents) throw new Error("Insufficient funded unreserved balance");
       const activity=(await c.query(`SELECT count(*) FILTER(WHERE created_at>=now()-interval '1 day')::int AS daily_count,
         COALESCE(sum(amount_cents) FILTER(WHERE created_at>=now()-interval '1 day'),0)::text AS daily,
         COALESCE(sum(amount_cents),0)::text AS weekly FROM commerce_operations
-        WHERE user_id=$1 AND currency=$2 AND kind='withdrawal' AND state NOT IN ('cancelled','failed')
-        AND created_at>=now()-interval '7 days'`,[userId,currency])).rows[0];
+        WHERE user_id=$1 AND currency=$2 AND kind='withdrawal' AND payload->>'sourceKind'=$3
+        AND state NOT IN ('cancelled','failed')
+        AND created_at>=now()-interval '7 days'`,[userId,currency,sourceKind])).rows[0];
       const actor=(await c.query("SELECT created_at FROM users WHERE id=$1",[userId])).rows[0];
       if(!actor?.created_at) throw new Error("Payout account age cannot be verified");
       const age=(Date.now()-new Date(actor.created_at).getTime())/86400000;
@@ -174,14 +182,15 @@ export class CommerceRepository {
       if(majorUnits(cents,currency)>2000) risk+=10;
       if(cents>Number(balance.cents)*0.9) risk+=15;
       const disputes=(await c.query(`SELECT count(*)::int AS count FROM commerce_allocations a JOIN commerce_sources s ON s.id=a.source_id
-        WHERE a.user_id=$1 AND s.disputed_cents>0`,[userId])).rows[0];
+        WHERE a.user_id=$1 AND s.kind=$2 AND s.disputed_cents>0`,[userId,sourceKind])).rows[0];
       if(Number(disputes.count)>0) risk+=60;
       if(risk>=60) throw new Error(`Payout requires risk review (score ${risk}); no money was reserved or sent`);
-      await c.query("INSERT INTO commerce_operations(id,kind,user_id,currency,amount_cents,payload) VALUES($1,'withdrawal',$2,$3,$4,$5)",[id,userId,currency,cents,JSON.stringify({accountId})]);
-      const allocations=(await c.query(`SELECT a.* FROM commerce_allocations a WHERE user_id=$1 AND currency=$2
-        AND amount_cents-reversed_cents-drawn_cents>0 AND NOT EXISTS(
+      await c.query("INSERT INTO commerce_operations(id,kind,user_id,currency,amount_cents,payload) VALUES($1,'withdrawal',$2,$3,$4,$5)",[id,userId,currency,cents,JSON.stringify({accountId,sourceKind})]);
+      const allocations=(await c.query(`SELECT a.* FROM commerce_allocations a JOIN commerce_sources s ON s.id=a.source_id
+        WHERE a.user_id=$1 AND a.currency=$2 AND s.kind=$3
+        AND a.amount_cents-a.reversed_cents-a.drawn_cents>0 AND NOT EXISTS(
           SELECT 1 FROM commerce_operations o WHERE o.kind='refund' AND o.payload->>'orderId'=a.source_id
-          AND o.state NOT IN ('completed','failed','cancelled')) ORDER BY created_at,id FOR UPDATE`,[userId,currency])).rows;
+          AND o.state NOT IN ('completed','failed','cancelled')) ORDER BY a.created_at,a.id FOR UPDATE OF a`,[userId,currency,sourceKind])).rows;
       let remaining=cents;
       for(const a of allocations) {
         const amount=Math.min(remaining,Number(a.amount_cents)-Number(a.reversed_cents)-Number(a.drawn_cents));
@@ -201,11 +210,17 @@ export class CommerceRepository {
     const row=(await this.pool.query("SELECT * FROM commerce_operations WHERE id=$1",[id])).rows[0];
     return row ? this.operation(row) : undefined;
   }
-  async history(userId:string,limit=100,offset=0) {
-    return (await this.pool.query("SELECT * FROM commerce_operations WHERE user_id=$1 AND kind='withdrawal' ORDER BY created_at DESC LIMIT $2 OFFSET $3",[userId,limit,offset])).rows.map(r=>this.operation(r));
+  async history(userId:string,limit=100,offset=0,sourceKind?:string) {
+    if(sourceKind && !["marketplace","royalty"].includes(sourceKind)) throw new Error("Unsupported payout source");
+    return (await this.pool.query(`SELECT * FROM commerce_operations WHERE user_id=$1 AND kind='withdrawal'
+      AND ($4::text IS NULL OR payload->>'sourceKind'=$4) ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
+      [userId,limit,offset,sourceKind||null])).rows.map(r=>this.operation(r));
   }
-  async countHistory(userId:string) {
-    return Number((await this.pool.query("SELECT count(*) AS total FROM commerce_operations WHERE user_id=$1 AND kind='withdrawal'",[userId])).rows[0].total);
+  async countHistory(userId:string,sourceKind?:string) {
+    if(sourceKind && !["marketplace","royalty"].includes(sourceKind)) throw new Error("Unsupported payout source");
+    return Number((await this.pool.query(`SELECT count(*) AS total FROM commerce_operations WHERE user_id=$1
+      AND kind='withdrawal' AND ($2::text IS NULL OR payload->>'sourceKind'=$2)`,
+      [userId,sourceKind||null])).rows[0].total);
   }
   async statement(userId:string,currency:string,start:Date,end:Date) {
     if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start) throw new Error("Invalid statement period");

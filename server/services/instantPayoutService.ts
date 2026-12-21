@@ -3,12 +3,13 @@ import Stripe from "stripe";
 import { createStripeClient, getStripeSecretKey } from "../lib/stripeClient";
 import { db } from "../db";
 import { users, instantPayouts, notifications, ledgerEntries, splitPayments } from "@shared/schema";
-import { eq, and, sql, desc } from "drizzle-orm";
+import { eq, and, isNull, sql, desc } from "drizzle-orm";
 import { logger } from "../logger.js";
 import { auditConfirmed } from "../safety/auditLogger";
 import { commerceRepository, commerceEngine } from "./commerce/runtime";
 import { requestCommercePayout, payOrderBeneficiaries } from "./commerce/payouts";
 import { legacyReconciliation, withdrawalView, commercePayoutReport } from "./commerce/readModels";
+import { getStripeConnectReadiness } from "./commerce/connectReadiness";
 
 // Initialize Stripe
 const stripeSecretKey = getStripeSecretKey();
@@ -245,7 +246,7 @@ export class InstantPayoutService {
    * Calculate user's available balance from completed marketplace orders
    */
   async calculateAvailableBalance(userId: string): Promise<PayoutBalance> {
-    const balance=await commerceRepository.balance(userId,"usd");
+    const balance=await commerceRepository.balance(userId,"usd","marketplace");
     return {availableBalance:Math.max(0,balance.available)/100,pendingBalance:balance.reserved/100,
       totalEarnings:(balance.available+balance.reserved+balance.paid)/100,currency:"usd",
       reconciliation:await legacyReconciliation(userId)};
@@ -273,6 +274,10 @@ export class InstantPayoutService {
     accountId?: string;
     requiresOnboarding?: boolean;
     error?: string;
+    missingCapabilities?: string[];
+    requirementsDue?: string[];
+    pendingVerification?: string[];
+    disabledReason?: string | null;
   }> {
     try {
       if (!stripe) {
@@ -296,6 +301,7 @@ export class InstantPayoutService {
           verified: false,
           requiresOnboarding: true,
           error: "No Stripe account connected",
+          missingCapabilities: ["transfers", "payouts"],
         };
       }
 
@@ -303,24 +309,11 @@ export class InstantPayoutService {
       const account = await stripe.accounts.retrieve(
         user.stripeConnectedAccountId,
       );
-
-      // Check if account is verified and can receive payouts
-      const canReceivePayouts =
-        account.payouts_enabled && account.charges_enabled;
-
-      if (!canReceivePayouts) {
-        return {
-          verified: false,
-          accountId: user.stripeConnectedAccountId,
-          requiresOnboarding: !account.details_submitted,
-          error: "Account verification incomplete",
-        };
-      }
-
+      const readiness = getStripeConnectReadiness(account);
       return {
-        verified: true,
+        ...readiness,
         accountId: user.stripeConnectedAccountId,
-        requiresOnboarding: false,
+        requiresOnboarding: !account.details_submitted,
       };
     } catch (error: unknown) {
       logger.warn({ err: error }, "Error verifying Stripe account:");
@@ -362,7 +355,7 @@ export class InstantPayoutService {
 
       // Create account if it doesn't exist
       if (!accountId) {
-        const account = await stripe?.accounts.create({
+        const account = await stripe.accounts.create({
           type: "express",
           email: user.email,
           capabilities: {
@@ -376,29 +369,42 @@ export class InstantPayoutService {
               },
             },
           },
-        });
+        }, { idempotencyKey: `connect-account:${userId}` });
 
-        accountId = account?.id;
+        accountId = account.id;
 
-        // Save account ID to database
-        await db
+        // Concurrent onboarding starts use the same Stripe idempotency key.
+        // Persist only to the user's Connect field, never the customer field.
+        const saved = await db
           .update(users)
           .set({
             stripeConnectedAccountId: accountId,
             updatedAt: new Date(),
           })
-          .where(eq(users.id, userId));
+          .where(and(eq(users.id, userId), isNull(users.stripeConnectedAccountId)))
+          .returning({ stripeConnectedAccountId: users.stripeConnectedAccountId });
+        if (!saved.length) {
+          const [current] = await db
+            .select({ stripeConnectedAccountId: users.stripeConnectedAccountId })
+            .from(users)
+            .where(eq(users.id, userId))
+            .limit(1);
+          if (!current?.stripeConnectedAccountId) {
+            throw new Error("Could not save Stripe Connect account");
+          }
+          accountId = current.stripeConnectedAccountId;
+        }
       }
 
       // Create account link for onboarding
-      const accountLink = await stripe?.accountLinks.create({
+      const accountLink = await stripe.accountLinks.create({
         account: accountId,
         refresh_url: refreshUrl,
         return_url: returnUrl,
         type: "account_onboarding",
       });
 
-      return accountLink?.url;
+      return accountLink.url;
     } catch (error: unknown) {
       logger.warn({ err: error }, "Error creating account link:");
       throw new Error((error as any)?.message || "Failed to create account link");
@@ -469,8 +475,9 @@ export class InstantPayoutService {
     userId: string,
     limit: number = 50,
     offset: number = 0,
+    sourceKind?: "marketplace" | "royalty",
   ) {
-    return (await commerceRepository.history(userId,limit,offset)).map(withdrawalView);
+    return (await commerceRepository.history(userId,limit,offset,sourceKind)).map(withdrawalView);
   }
 
   /**
@@ -828,21 +835,21 @@ export class InstantPayoutService {
 
       switch (event?.type) {
         case "account.updated": {
-          // Check if account is now verified and can receive payouts
-          const canReceivePayouts =
-            account?.payouts_enabled && account?.charges_enabled;
+          // Platform charges are not made on the connected account. Outbound
+          // transfers and Stripe payouts are the capabilities this product needs.
+          const readiness = getStripeConnectReadiness(account);
 
-          if (canReceivePayouts && account?.details_submitted) {
+          if (readiness.verified) {
             // Send success notification
             await db.insert(notifications).values({
               userId: user.id,
               type: "account",
-              title: "Bank Account Connected!",
-              message: `Your bank account has been successfully connected. You can now receive instant payouts when you sell beats.`,
+              title: "Stripe payouts enabled",
+              message: "Your Stripe account is ready to receive payouts from eligible earnings.",
               metadata: {
                 accountId: account.id,
                 payoutsEnabled: account.payouts_enabled,
-                chargesEnabled: account.charges_enabled,
+                transfersEnabled: account.capabilities?.transfers === "active",
               },
             });
           } else if (!account?.details_submitted) {
@@ -858,7 +865,8 @@ export class InstantPayoutService {
               },
             });
           } else {
-            // details_submitted but payouts/charges aren't both enabled yet
+            // Details are submitted but the required transfer or payout
+            // capability is not active yet (for example, Stripe review).
             // (e.g. pending Stripe review). No user-facing notification is
             // warranted for every intermediate ping, but the event must
             // still leave a persisted reconciliation record rather than
@@ -874,8 +882,9 @@ export class InstantPayoutService {
               targetId: account.id,
               targetType: "stripe_connect_account",
               details: {
-                payoutsEnabled: !!account?.payouts_enabled,
-                chargesEnabled: !!account?.charges_enabled,
+                missingCapabilities: readiness.missingCapabilities,
+                requirementsDue: readiness.requirementsDue,
+                disabledReason: readiness.disabledReason,
                 detailsSubmitted: !!account?.details_submitted,
               },
               success: true,

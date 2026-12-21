@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -62,6 +62,10 @@ interface AccountVerification {
   accountId?: string;
   requiresOnboarding?: boolean;
   error?: string;
+  missingCapabilities?: string[];
+  requirementsDue?: string[];
+  pendingVerification?: string[];
+  disabledReason?: string | null;
 }
 
 export function PayoutDashboard() {
@@ -69,6 +73,30 @@ export function PayoutDashboard() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [payoutAmount, setPayoutAmount] = useState("");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const setupStatus = params.get("setup");
+    if (!setupStatus) return;
+    if (setupStatus === "complete") {
+      toast({
+        title: "Stripe onboarding returned",
+        description: "We are checking your payout capabilities. You can resume onboarding if Stripe still needs information.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/payouts/verify"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/payouts/balance"] });
+    } else if (setupStatus === "refresh") {
+      toast({
+        title: "Stripe onboarding incomplete",
+        description: "Finish the remaining Stripe steps to enable payouts.",
+        variant: "destructive",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/payouts/verify"] });
+    }
+    params.delete("setup");
+    const query = params.toString();
+    window.history.replaceState({}, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
+  }, [queryClient, toast]);
 
   // Fetch payout balance
   const {
@@ -85,7 +113,7 @@ export function PayoutDashboard() {
   const { data: payoutHistory, isLoading: historyLoading } = useQuery<{
     payouts: Payout[];
   }>({
-    queryKey: ["/api/payouts/history"],
+    queryKey: ["/api/payouts/history", { sourceKind: "marketplace" }],
     enabled: !!user,
     staleTime: 60000, // 1 minute
   });
@@ -136,11 +164,11 @@ export function PayoutDashboard() {
       });
     },
     onSuccess: (data) => {
-      const responseData = data as { message?: string };
+      const responseData = data as { message?: string; state?: string; providerError?: string };
+      const terminalFailure = responseData.state === "cancelled" || responseData.state === "failed";
       toast({
-        title: "Payout Initiated!",
-        description:
-          responseData.message ||
+        title: terminalFailure ? "Payout could not be completed" : "Payout Initiated",
+        description: responseData.providerError || responseData.message ||
           "Your payout has been initiated successfully.",
       });
       setPayoutAmount("");
@@ -225,10 +253,10 @@ export function PayoutDashboard() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <DollarSign className="w-5 h-5" />
-            Setup Bank Payouts
+            Setup Stripe Payouts
           </CardTitle>
           <CardDescription>
-            Connect your bank account to receive standard payouts from
+            Connect your Stripe account to receive standard payouts from
             marketplace sales
           </CardDescription>
         </CardHeader>
@@ -238,7 +266,7 @@ export function PayoutDashboard() {
               <Info className="w-5 h-5 text-blue-600 mt-0.5" />
               <div className="space-y-2">
                 <h4 className="font-semibold text-blue-900">
-                  Bank Payouts with Stripe Express
+                  Stripe Connect payouts
                 </h4>
                 <p className="text-sm text-blue-700">
                   Withdraw settled marketplace earnings by standard bank payout.
@@ -267,15 +295,26 @@ export function PayoutDashboard() {
               </>
             ) : (
               <>
-                Connect Bank Account
+                Connect Stripe Account
                 <ArrowRight className="w-4 h-4 ml-2" />
               </>
             )}
           </Button>
 
           <p className="text-xs text-muted-foreground text-center">
-            You'll be redirected to Stripe to securely connect your bank account
+            You'll be redirected to Stripe to securely finish Connect onboarding
           </p>
+          {verification.error && verification.error !== "No Stripe account connected" && (
+            <div className="text-sm text-muted-foreground space-y-1" role="status">
+              <p>{verification.error}</p>
+              {!!verification.missingCapabilities?.length && (
+                <p>Missing capabilities: {verification.missingCapabilities.join(", ")}.</p>
+              )}
+              {!!verification.requirementsDue?.length && (
+                <p>Stripe still needs: {verification.requirementsDue.join(", ")}.</p>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
     );
@@ -293,6 +332,21 @@ export function PayoutDashboard() {
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-muted-foreground">{verification.error}</p>
+          {!!verification.missingCapabilities?.length && (
+            <p className="text-sm text-muted-foreground">
+              Missing Stripe capabilities: {verification.missingCapabilities.join(", ")}.
+            </p>
+          )}
+          {!!verification.requirementsDue?.length && (
+            <p className="text-sm text-muted-foreground">
+              Stripe still needs: {verification.requirementsDue.join(", ")}.
+            </p>
+          )}
+          {!!verification.pendingVerification?.length && (
+            <p className="text-sm text-muted-foreground">
+              Under review by Stripe: {verification.pendingVerification.join(", ")}.
+            </p>
+          )}
           <Button
             onClick={() => setupStripeMutation.mutate()}
             disabled={setupStripeMutation.isPending}
