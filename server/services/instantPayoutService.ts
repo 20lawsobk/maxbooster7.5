@@ -10,7 +10,10 @@ import { commerceRepository, commerceEngine } from "./commerce/runtime";
 import { requestCommercePayout, payOrderBeneficiaries } from "./commerce/payouts";
 import { legacyReconciliation, withdrawalView, commercePayoutReport } from "./commerce/readModels";
 import { getStripeConnectReadiness } from "./commerce/connectReadiness";
-import { normalizeStripeConnectSetupError } from "./commerce/stripeConnectSetupErrors";
+import {
+  normalizeStripeConnectSetupError,
+  type StripeConnectSetupStage,
+} from "./commerce/stripeConnectSetupErrors";
 
 // Initialize Stripe
 const stripeSecretKey = getStripeSecretKey();
@@ -333,12 +336,14 @@ export class InstantPayoutService {
     refreshUrl: string,
     returnUrl: string,
   ): Promise<string> {
+    let setupStage: StripeConnectSetupStage = "configuration";
     try {
       if (!stripe) {
         throw new Error("Stripe not configured");
       }
 
       // Get or create Stripe Connected Account
+      setupStage = "load_user";
       const [user] = await db
         .select({
           stripeConnectedAccountId: users.stripeConnectedAccountId,
@@ -356,6 +361,7 @@ export class InstantPayoutService {
 
       // Create account if it doesn't exist
       if (!accountId) {
+        setupStage = "create_account";
         const account = await stripe.accounts.create({
           type: "express",
           email: user.email,
@@ -376,6 +382,7 @@ export class InstantPayoutService {
 
         // Concurrent onboarding starts use the same Stripe idempotency key.
         // Persist only to the user's Connect field, never the customer field.
+        setupStage = "persist_account";
         const saved = await db
           .update(users)
           .set({
@@ -398,6 +405,7 @@ export class InstantPayoutService {
       }
 
       // Create account link for onboarding
+      setupStage = "create_account_link";
       const accountLink = await stripe.accountLinks.create({
         account: accountId,
         refresh_url: refreshUrl,
@@ -407,7 +415,7 @@ export class InstantPayoutService {
 
       return accountLink.url;
     } catch (error: unknown) {
-      throw normalizeStripeConnectSetupError(error);
+      throw normalizeStripeConnectSetupError(error, setupStage);
     }
   }
 

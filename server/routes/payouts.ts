@@ -24,6 +24,7 @@ import { commerceRepository } from "../services/commerce/runtime";
 import { legacyReconciliation } from "../services/commerce/readModels";
 import {
   normalizeStripeConnectSetupError,
+  stripeConnectSetupFailureLogFields,
   stripeConnectSetupFailureBody,
 } from "../services/commerce/stripeConnectSetupErrors";
 
@@ -332,10 +333,10 @@ router.post("/setup", async (req, res) => {
     res.json({ url: accountLinkUrl });
   } catch (error: unknown) {
     const failure = normalizeStripeConnectSetupError(error);
-    logger.warn({
-      errorCategory: failure.category,
-      providerStatusCode: failure.providerStatusCode,
-    }, "Stripe Connect payout setup failed");
+    logger.error(
+      stripeConnectSetupFailureLogFields(failure),
+      "Stripe Connect payout setup failed",
+    );
     res.status(503).json(stripeConnectSetupFailureBody(failure));
   }
 });

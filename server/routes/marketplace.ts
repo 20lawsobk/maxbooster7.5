@@ -42,6 +42,7 @@ import { eq, and, gte, sql, desc, asc, or, inArray } from "drizzle-orm";
 import { getBaseUrl } from "../config/defaults.js";
 import {
   normalizeStripeConnectSetupError,
+  stripeConnectSetupFailureLogFields,
   stripeConnectSetupFailureBody,
 } from "../services/commerce/stripeConnectSetupErrors";
 import { requireAuth } from "../middleware/auth.js";
@@ -2466,10 +2467,10 @@ router.post("/connect-stripe", async (req: Request, res: Response) => {
     res.json({ url });
   } catch (error) {
     const failure = normalizeStripeConnectSetupError(error);
-    logger.warn({
-      errorCategory: failure.category,
-      providerStatusCode: failure.providerStatusCode,
-    }, "Stripe Connect payout setup failed");
+    logger.error(
+      stripeConnectSetupFailureLogFields(failure),
+      "Stripe Connect payout setup failed",
+    );
     res.status(503).json(stripeConnectSetupFailureBody(failure));
   }
 });
