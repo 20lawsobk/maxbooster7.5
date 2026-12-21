@@ -22,6 +22,10 @@ import { fundRoyaltyStatement } from "../services/commerce/statements";
 import { majorUnits } from "../services/commerce/contract";
 import { commerceRepository } from "../services/commerce/runtime";
 import { legacyReconciliation } from "../services/commerce/readModels";
+import {
+  normalizeStripeConnectSetupError,
+  stripeConnectSetupFailureBody,
+} from "../services/commerce/stripeConnectSetupErrors";
 
 const router = Router();
 router.get("/settlement-statement",requireAuth,async(req,res)=>{
@@ -327,10 +331,12 @@ router.post("/setup", async (req, res) => {
 
     res.json({ url: accountLinkUrl });
   } catch (error: unknown) {
-    logger.warn({ err: error }, "Error setting up payout account:");
-    const message =
-      error instanceof Error ? error?.message : "Failed to setup payout account";
-    res.status(500).json({ error: message });
+    const failure = normalizeStripeConnectSetupError(error);
+    logger.warn({
+      errorCategory: failure.category,
+      providerStatusCode: failure.providerStatusCode,
+    }, "Stripe Connect payout setup failed");
+    res.status(503).json(stripeConnectSetupFailureBody(failure));
   }
 });
 

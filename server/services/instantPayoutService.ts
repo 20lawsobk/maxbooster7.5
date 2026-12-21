@@ -10,6 +10,7 @@ import { commerceRepository, commerceEngine } from "./commerce/runtime";
 import { requestCommercePayout, payOrderBeneficiaries } from "./commerce/payouts";
 import { legacyReconciliation, withdrawalView, commercePayoutReport } from "./commerce/readModels";
 import { getStripeConnectReadiness } from "./commerce/connectReadiness";
+import { normalizeStripeConnectSetupError } from "./commerce/stripeConnectSetupErrors";
 
 // Initialize Stripe
 const stripeSecretKey = getStripeSecretKey();
@@ -406,8 +407,7 @@ export class InstantPayoutService {
 
       return accountLink.url;
     } catch (error: unknown) {
-      logger.warn({ err: error }, "Error creating account link:");
-      throw new Error((error as any)?.message || "Failed to create account link");
+      throw normalizeStripeConnectSetupError(error);
     }
   }
 

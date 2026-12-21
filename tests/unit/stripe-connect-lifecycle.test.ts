@@ -174,5 +174,9 @@ describe("shared Stripe Connect onboarding lifecycle", () => {
     expect(apiRoutes).toContain('"royalty",');
     expect(marketplaceRoutes).toContain("instantPayoutService.createAccountLink");
     expect(payoutRoutes).toContain("createAccountLink(");
+    for (const source of [apiRoutes, marketplaceRoutes, payoutRoutes]) {
+      expect(source).toContain("normalizeStripeConnectSetupError(error)");
+      expect(source).toContain("stripeConnectSetupFailureBody(failure)");
+    }
   });
 });

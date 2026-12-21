@@ -49,6 +49,10 @@ import {
 } from "./services/subscriptionCheckoutService.js";
 import { getBaseUrl } from "./config/defaults.js";
 import {
+  normalizeStripeConnectSetupError,
+  stripeConnectSetupFailureBody,
+} from "./services/commerce/stripeConnectSetupErrors.js";
+import {
   loginRateLimiter,
   registerRateLimiter,
   forgotPasswordRateLimiter,
@@ -6823,24 +6827,12 @@ export async function registerRoutes(
         );
         return res.json({ success: true, url });
       } catch (error: unknown) {
-        logger.warn({ err: error }, "Connect Stripe error");
-        if (
-          error instanceof Error &&
-          (("type" in error && error.type === "StripeInvalidRequestError") ||
-            ("rawType" in error && error.rawType === "invalid_request_error") ||
-            error.message.toLowerCase().includes("connect"))
-        ) {
-          return res.status(400).json({
-            message:
-              "Stripe Connect payouts are not yet enabled on this account. Please contact support to enable direct payouts.",
-            code: "STRIPE_CONNECT_NOT_ENABLED",
-          });
-        }
-        return res
-          .status(500)
-          .json({
-            message: "Failed to connect bank account. Please try again.",
-          });
+        const failure = normalizeStripeConnectSetupError(error);
+        logger.warn({
+          errorCategory: failure.category,
+          providerStatusCode: failure.providerStatusCode,
+        }, "Stripe Connect payout setup failed");
+        return res.status(503).json(stripeConnectSetupFailureBody(failure));
       }
     },
   );
