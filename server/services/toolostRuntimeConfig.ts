@@ -6,7 +6,7 @@ import {
 interface ToolostRuntimeEnvironment extends NodeJS.ProcessEnv {
   TOOLOST_ENVIRONMENT?: string;
   TOOLOST_REDIRECT_URI?: string;
-  TOOLOST_SANDBOX_REDIRECT_URL?: string;
+  SANDBOX_TOOLOST_REDIRECT_URL?: string;
 }
 
 /** Shared authenticated distributor selection for HTTP and background callers.
@@ -47,7 +47,7 @@ export function getToolostRedirectUri(
   const environment: ToolostApiEnvironment = getToolostApiEnvironment(env);
   const variable =
     environment === "sandbox"
-      ? "TOOLOST_SANDBOX_REDIRECT_URL"
+      ? "SANDBOX_TOOLOST_REDIRECT_URL"
       : "TOOLOST_REDIRECT_URI";
   const configured = env[variable]?.trim();
 

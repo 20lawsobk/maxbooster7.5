@@ -9,7 +9,7 @@ describe("Too Lost runtime configuration", () => {
     expect(
       getToolostRedirectUri({
         TOOLOST_ENVIRONMENT: "sandbox",
-        TOOLOST_SANDBOX_REDIRECT_URL:
+        SANDBOX_TOOLOST_REDIRECT_URL:
           "https://dev.example/api/distribution/toolost/callback",
         TOOLOST_REDIRECT_URI: undefined,
       }),
@@ -20,17 +20,17 @@ describe("Too Lost runtime configuration", () => {
     expect(() =>
       getToolostRedirectUri({
         TOOLOST_ENVIRONMENT: "sandbox",
-        TOOLOST_SANDBOX_REDIRECT_URL: undefined,
+        SANDBOX_TOOLOST_REDIRECT_URL: undefined,
         TOOLOST_REDIRECT_URI: "https://production.example/callback",
       }),
-    ).toThrow("TOOLOST_SANDBOX_REDIRECT_URL");
+    ).toThrow("SANDBOX_TOOLOST_REDIRECT_URL");
   });
 
   it("rejects a sandbox callback that does not reach the registered Too Lost callback route", () => {
     expect(() =>
       getToolostRedirectUri({
         TOOLOST_ENVIRONMENT: "sandbox",
-        TOOLOST_SANDBOX_REDIRECT_URL: "https://dev.example/",
+        SANDBOX_TOOLOST_REDIRECT_URL: "https://dev.example/",
       }),
     ).toThrow("/api/distribution/toolost/callback");
   });
@@ -39,7 +39,7 @@ describe("Too Lost runtime configuration", () => {
     expect(
       getToolostRedirectUri({
         TOOLOST_ENVIRONMENT: "sandbox",
-        TOOLOST_SANDBOX_REDIRECT_URL:
+        SANDBOX_TOOLOST_REDIRECT_URL:
           "https://dev.example/api/distribution/toolost/callback?env=sandbox",
       }),
     ).toBe(

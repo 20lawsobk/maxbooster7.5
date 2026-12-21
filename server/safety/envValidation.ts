@@ -733,28 +733,28 @@ const ENV_REQUIREMENTS: EnvRequirement[] = [
   // readers remain for historical catalog migration, but its credentials are
   // not a startup dependency and must not be reported as missing live config.
   {
-    name: "TOOLOST_CLIENT_ID",
+    name: "TOOLOST_CLIENT_KEY",
     required: false,
     category: "distribution",
-    description: "Too Lost production OAuth client ID",
+    description: "Too Lost production OAuth client key",
   },
   {
-    name: "TOOLOST_CLIENT_SECRET",
+    name: "TOOLOST_SECRET_KEY",
     required: false,
     category: "distribution",
     description: "Too Lost production OAuth client secret",
   },
   {
-    name: "TOOLOST_SANDBOX_CLIENT_SECRET",
+    name: "SANDBOX_TOOLOST_CLIENT_KEY",
+    required: false,
+    category: "distribution",
+    description: "Too Lost sandbox OAuth client key",
+  },
+  {
+    name: "SANDBOX_TOOLOST_SECRET_KEY",
     required: false,
     category: "distribution",
     description: "Too Lost sandbox OAuth client secret",
-  },
-  {
-    name: "TOOLOST_SANDBOX_SECRET",
-    required: false,
-    category: "distribution",
-    description: "Too Lost sandbox OAuth client secret (alternate name)",
   },
   {
     name: "TOOLOST_ENVIRONMENT",
@@ -771,7 +771,7 @@ const ENV_REQUIREMENTS: EnvRequirement[] = [
     validator: (v) => v?.startsWith("http"),
   },
   {
-    name: "TOOLOST_SANDBOX_REDIRECT_URL",
+    name: "SANDBOX_TOOLOST_REDIRECT_URL",
     required: false,
     category: "distribution",
     description: "Too Lost sandbox OAuth callback URL",

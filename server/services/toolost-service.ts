@@ -7,12 +7,8 @@ import {
   type ToolostApiEnvironment,
 } from "./toolostEnvironment.js";
 
-function configuredEnvironmentValue(...names: string[]): string | undefined {
-  for (const name of names) {
-    const value = process.env[name]?.trim();
-    if (value) return value;
-  }
-  return undefined;
+function configuredEnvironmentValue(name: string): string | undefined {
+  return process.env[name]?.trim() || undefined;
 }
 
 /**
@@ -390,24 +386,11 @@ class ToolostService {
     this.userId = userId;
     this.environment = getToolostApiEnvironment();
     if (this.environment === "sandbox") {
-      this.clientId = configuredEnvironmentValue(
-        "TOOLOST_SANDBOX_CLIENT_ID",
-        "Sandbox_TooLost_client_Key",
-      );
-      this.clientSecret = configuredEnvironmentValue(
-        "TOOLOST_SANDBOX_SECRET",
-        "TOOLOST_SANDBOX_CLIENT_SECRET",
-        "Sandbox_TooLost_Secret_Key",
-      );
+      this.clientId = configuredEnvironmentValue("SANDBOX_TOOLOST_CLIENT_KEY");
+      this.clientSecret = configuredEnvironmentValue("SANDBOX_TOOLOST_SECRET_KEY");
     } else {
-      this.clientId = configuredEnvironmentValue(
-        "TOOLOST_CLIENT_ID",
-        "TooLost_Client_Key",
-      );
-      this.clientSecret = configuredEnvironmentValue(
-        "TOOLOST_CLIENT_SECRET",
-        "TooLost_Secret_Key",
-      );
+      this.clientId = configuredEnvironmentValue("TOOLOST_CLIENT_KEY");
+      this.clientSecret = configuredEnvironmentValue("TOOLOST_SECRET_KEY");
     }
     this.baseUrl =
       this.environment === "sandbox"
@@ -515,8 +498,8 @@ class ToolostService {
     if (this.clientId && this.clientSecret) return null;
     const variables =
       this.environment === "sandbox"
-        ? "TOOLOST_SANDBOX_CLIENT_ID (or Sandbox_TooLost_client_Key) / TOOLOST_SANDBOX_SECRET, TOOLOST_SANDBOX_CLIENT_SECRET, or Sandbox_TooLost_Secret_Key"
-        : "TOOLOST_CLIENT_ID (or TooLost_Client_Key) / TOOLOST_CLIENT_SECRET (or TooLost_Secret_Key)";
+        ? "SANDBOX_TOOLOST_CLIENT_KEY / SANDBOX_TOOLOST_SECRET_KEY"
+        : "TOOLOST_CLIENT_KEY / TOOLOST_SECRET_KEY";
     return `Too Lost OAuth app credentials are not configured for the ${this.environment} environment (${variables}).`;
   }
 
@@ -654,7 +637,7 @@ class ToolostService {
     }
     if (!this.clientId || !this.clientSecret) {
       throw new Error(
-        "Too Lost OAuth app credentials are not configured (TOOLOST_CLIENT_ID / TOOLOST_CLIENT_SECRET).",
+        "Too Lost OAuth app credentials are not configured (TOOLOST_CLIENT_KEY / TOOLOST_SECRET_KEY).",
       );
     }
 

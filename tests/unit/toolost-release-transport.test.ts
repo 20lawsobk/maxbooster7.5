@@ -20,8 +20,8 @@ describe("Too Lost release transport", () => {
   beforeEach(() => {
     vi.resetModules();
     vi.clearAllMocks();
-    process.env.TOOLOST_CLIENT_ID = "test-client";
-    process.env.TOOLOST_CLIENT_SECRET = "test-secret";
+    process.env.TOOLOST_CLIENT_KEY = "test-client";
+    process.env.TOOLOST_SECRET_KEY = "test-secret";
     process.env.TOOLOST_ENVIRONMENT = "production";
     getToolostConnection.mockResolvedValue({
       accessToken: "access-token",
@@ -54,11 +54,17 @@ describe("Too Lost release transport", () => {
   it("uses the sandbox client ID and secret instead of production credentials", async () => {
     const names = [
       "TOOLOST_ENVIRONMENT",
+      "TOOLOST_CLIENT_KEY",
+      "TOOLOST_SECRET_KEY",
+      "SANDBOX_TOOLOST_CLIENT_KEY",
+      "SANDBOX_TOOLOST_SECRET_KEY",
       "TOOLOST_CLIENT_ID",
       "TOOLOST_CLIENT_SECRET",
       "TOOLOST_SANDBOX_CLIENT_ID",
       "TOOLOST_SANDBOX_CLIENT_SECRET",
       "TOOLOST_SANDBOX_SECRET",
+      "TooLost_Client_Key",
+      "TooLost_Secret_Key",
       "Sandbox_TooLost_client_Key",
       "Sandbox_TooLost_Secret_Key",
     ];
@@ -66,12 +72,14 @@ describe("Too Lost release transport", () => {
 
     try {
       process.env.TOOLOST_ENVIRONMENT = "sandbox";
-      process.env.TOOLOST_CLIENT_ID = "production-client";
-      process.env.TOOLOST_CLIENT_SECRET = "production-secret";
-      delete process.env.TOOLOST_SANDBOX_CLIENT_ID;
-      process.env.TOOLOST_SANDBOX_CLIENT_SECRET = "older-sandbox-secret";
-      process.env.TOOLOST_SANDBOX_SECRET = "sandbox-secret";
-      process.env.Sandbox_TooLost_client_Key = "sandbox-client";
+      process.env.TOOLOST_CLIENT_KEY = "production-client";
+      process.env.TOOLOST_SECRET_KEY = "production-secret";
+      process.env.SANDBOX_TOOLOST_CLIENT_KEY = "sandbox-client";
+      process.env.SANDBOX_TOOLOST_SECRET_KEY = "sandbox-secret";
+      process.env.TOOLOST_SANDBOX_CLIENT_ID = "legacy-sandbox-client";
+      process.env.TOOLOST_SANDBOX_CLIENT_SECRET = "legacy-sandbox-secret";
+      process.env.TOOLOST_SANDBOX_SECRET = "legacy-sandbox-secret";
+      process.env.Sandbox_TooLost_client_Key = "legacy-sandbox-client";
       process.env.Sandbox_TooLost_Secret_Key = "legacy-sandbox-secret";
 
       const { toolostService } = await import(
@@ -92,6 +100,48 @@ describe("Too Lost release transport", () => {
           ),
         ).searchParams.get("client_id"),
       ).toBe("sandbox-client");
+    } finally {
+      for (const [name, value] of previous) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
+    }
+  });
+
+  it("does not accept removed production credential aliases", async () => {
+    const names = [
+      "TOOLOST_ENVIRONMENT",
+      "TOOLOST_CLIENT_KEY",
+      "TOOLOST_SECRET_KEY",
+      "TOOLOST_CLIENT_ID",
+      "TOOLOST_CLIENT_SECRET",
+      "TooLost_Client_Key",
+      "TooLost_Secret_Key",
+    ];
+    const previous = new Map(names.map((name) => [name, process.env[name]]));
+
+    try {
+      process.env.TOOLOST_ENVIRONMENT = "production";
+      delete process.env.TOOLOST_CLIENT_KEY;
+      delete process.env.TOOLOST_SECRET_KEY;
+      process.env.TOOLOST_CLIENT_ID = "legacy-client";
+      process.env.TOOLOST_CLIENT_SECRET = "legacy-secret";
+      process.env.TooLost_Client_Key = "legacy-client";
+      process.env.TooLost_Secret_Key = "legacy-secret";
+
+      const { toolostService } = await import(
+        "../../server/services/toolost-service"
+      );
+
+      expect(toolostService.getOAuthConfigurationError()).toContain(
+        "TOOLOST_CLIENT_KEY / TOOLOST_SECRET_KEY",
+      );
+      expect(() =>
+        toolostService.getOAuthAuthorizationUrl(
+          "https://example.com/callback",
+          "state",
+        ),
+      ).toThrow("TOOLOST_CLIENT_KEY / TOOLOST_SECRET_KEY");
     } finally {
       for (const [name, value] of previous) {
         if (value === undefined) delete process.env[name];
