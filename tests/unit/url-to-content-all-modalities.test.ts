@@ -18,6 +18,8 @@ import { SocialMediaJobRepository } from "../../server/services/socialMediaJobRe
 import {
   createLatestUrlContentJobHandler,
   createSaveUrlContentJobHandler,
+  createDeleteUrlContentJobItemHandler,
+  createReplaceUrlContentJobItemHandler,
 } from "../../server/routes/socialMediaJobHandlers.js";
 
 function createRealFixtures(dir: string): {
@@ -75,6 +77,7 @@ describe("URL-to-content generation: unrestricted public URLs and all 4 content 
   let hybridService: HybridStorageService;
   let jobRepo: SocialMediaJobRepository;
   let userObjectStore: Map<string, { bytes: Buffer; contentType: string }>;
+  let failMediaDeletion = false;
   let server: http.Server;
   let baseUrl: string;
 
@@ -87,6 +90,10 @@ describe("URL-to-content generation: unrestricted public URLs and all 4 content 
     await pgCluster.pool.query(
       "CREATE TABLE users(id varchar PRIMARY KEY); INSERT INTO users(id) VALUES('owner-user'),('foreign-user')",
     );
+    await pgCluster.pool.query(`
+      CREATE TABLE posts(id varchar PRIMARY KEY, user_id varchar NOT NULL, media_urls text[]);
+      CREATE TABLE content_calendar(id varchar PRIMARY KEY, user_id varchar NOT NULL, media_urls text[])
+    `);
     await pgCluster.pool.query(await readFile("migrations/0097_hybrid_storage_metadata.sql", "utf8"));
     await pgCluster.pool.query(await readFile("migrations/0098_social_media_jobs.sql", "utf8"));
 
@@ -139,6 +146,29 @@ describe("URL-to-content generation: unrestricted public URLs and all 4 content 
 
     app.post("/api/social/url-content-jobs", createSaveUrlContentJobHandler(jobRepo));
     app.get("/api/social/url-content-jobs/latest", createLatestUrlContentJobHandler(jobRepo));
+    failMediaDeletion = false;
+    app.delete(
+      "/api/social/url-content-jobs/:jobId/items/:itemId",
+      createDeleteUrlContentJobItemHandler(jobRepo, async (ownerId, mediaUrl, jobId, itemId) => {
+        if (failMediaDeletion) throw new Error("Storage is unavailable");
+        if (await jobRepo.isGeneratedMediaReferenced(ownerId, mediaUrl, jobId, itemId)) {
+          return;
+        }
+        const parsed = new URL(mediaUrl, "https://maxbooster.invalid");
+        const prefix = "/api/storage/file/";
+        if (parsed.pathname.startsWith(prefix)) {
+          const key = decodeURIComponent(parsed.pathname.slice(prefix.length));
+          if (!key.startsWith(`users/${ownerId}/`)) {
+            throw new Error("Access denied");
+          }
+          userObjectStore.delete(key);
+        }
+      }),
+    );
+    app.patch(
+      "/api/social/url-content-jobs/:jobId/items/:itemId",
+      createReplaceUrlContentJobItemHandler(jobRepo),
+    );
 
     // Mirror server/routes.ts GET /api/storage/file/*key (for users/<ownerId>/generated-images & generated-audio)
     app.get("/api/storage/file/*key", (req, res) => {
@@ -396,6 +426,193 @@ describe("URL-to-content generation: unrestricted public URLs and all 4 content 
     expect(malformedSave.status).toBe(400);
   }, 60_000);
 
+  it("deletes only an owner's saved result and media, preserves shared post media, and retains results on storage failure", async () => {
+    const mediaKey = "users/owner-user/generated-images/delete-me.png";
+    const mediaUrl = `/api/storage/file/${mediaKey}`;
+    userObjectStore.set(mediaKey, { bytes: fixtures.pngBytes, contentType: "image/png" });
+    const savedResponse = await fetch(`${baseUrl}/api/social/url-content-jobs`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-test-user": "owner-user" },
+      body: JSON.stringify({
+        url: "https://example.com/delete-test",
+        format: "text",
+        generatedContent: [
+          { platform: "instagram", format: "text", content: "Text draft" },
+          { platform: "tiktok", format: "image", content: "Image draft", mediaUrl },
+        ],
+      }),
+    });
+    expect(savedResponse.status).toBe(200);
+    const saved = await savedResponse.json() as {
+      id: string;
+      generatedContent: Array<{ id: string }>;
+    };
+    const textItemId = saved.generatedContent[0].id;
+    const mediaItemId = saved.generatedContent[1].id;
+
+    expect((await fetch(
+      `${baseUrl}/api/social/url-content-jobs/${saved.id}/items/${mediaItemId}`,
+      { method: "DELETE" },
+    )).status).toBe(401);
+
+    const foreignDelete = await fetch(
+      `${baseUrl}/api/social/url-content-jobs/${saved.id}/items/${mediaItemId}`,
+      { method: "DELETE", headers: { "x-test-user": "foreign-user" } },
+    );
+    expect(foreignDelete.status).toBe(404);
+    expect(userObjectStore.has(mediaKey)).toBe(true);
+
+    const mediaDelete = await fetch(
+      `${baseUrl}/api/social/url-content-jobs/${saved.id}/items/${mediaItemId}`,
+      { method: "DELETE", headers: { "x-test-user": "owner-user" } },
+    );
+    expect(mediaDelete.status).toBe(200);
+    expect(userObjectStore.has(mediaKey)).toBe(false);
+    const afterMediaDelete = await fetch(`${baseUrl}/api/social/url-content-jobs/latest`, {
+      headers: { "x-test-user": "owner-user" },
+    });
+    expect((await afterMediaDelete.json()).job.generatedContent.map((item: { id: string }) => item.id))
+      .toEqual([textItemId]);
+
+    expect((await fetch(
+      `${baseUrl}/api/social/url-content-jobs/${saved.id}/items/${mediaItemId}`,
+      { method: "DELETE", headers: { "x-test-user": "owner-user" } },
+    )).status).toBe(404);
+    expect((await fetch(
+      `${baseUrl}/api/social/url-content-jobs/${saved.id}/items/${textItemId}`,
+      { method: "DELETE", headers: { "x-test-user": "owner-user" } },
+    )).status).toBe(200);
+    const latestAfterEmptyJob = (await (await fetch(`${baseUrl}/api/social/url-content-jobs/latest`, {
+      headers: { "x-test-user": "owner-user" },
+    })).json()).job;
+    expect(latestAfterEmptyJob).toBeNull();
+
+    const retainedKey = "users/owner-user/generated-images/storage-error.png";
+    const retainedUrl = `/api/storage/file/${retainedKey}`;
+    userObjectStore.set(retainedKey, { bytes: fixtures.pngBytes, contentType: "image/png" });
+    const storageFailureSave = await fetch(`${baseUrl}/api/social/url-content-jobs`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-test-user": "owner-user" },
+      body: JSON.stringify({
+        url: "https://example.com/storage-failure",
+        format: "image",
+        generatedContent: [{ platform: "instagram", format: "image", content: "Keep me", mediaUrl: retainedUrl }],
+      }),
+    });
+    const failureJob = await storageFailureSave.json() as {
+      id: string;
+      generatedContent: Array<{ id: string }>;
+    };
+    failMediaDeletion = true;
+    const failedDelete = await fetch(
+      `${baseUrl}/api/social/url-content-jobs/${failureJob.id}/items/${failureJob.generatedContent[0].id}`,
+      { method: "DELETE", headers: { "x-test-user": "owner-user" } },
+    );
+    failMediaDeletion = false;
+    expect(failedDelete.status).toBe(503);
+    expect(userObjectStore.has(retainedKey)).toBe(true);
+    expect((await (await fetch(`${baseUrl}/api/social/url-content-jobs/latest`, {
+      headers: { "x-test-user": "owner-user" },
+    })).json()).job.generatedContent).toHaveLength(1);
+
+    const sharedKey = "users/owner-user/generated-images/used-by-post.png";
+    const sharedUrl = `/api/storage/file/${sharedKey}`;
+    userObjectStore.set(sharedKey, { bytes: fixtures.pngBytes, contentType: "image/png" });
+    const sharedSaveResponse = await fetch(`${baseUrl}/api/social/url-content-jobs`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-test-user": "owner-user" },
+      body: JSON.stringify({
+        url: "https://example.com/shared-media",
+        format: "image",
+        generatedContent: [{ platform: "instagram", format: "image", content: "Post media", mediaUrl: sharedUrl }],
+      }),
+    });
+    const sharedSave = await sharedSaveResponse.json() as {
+      id: string;
+      generatedContent: Array<{ id: string }>;
+    };
+    await pgCluster.pool.query(
+      "INSERT INTO posts(id,user_id,media_urls) VALUES($1,$2,$3)",
+      ["scheduled-post", "owner-user", [sharedUrl]],
+    );
+    const sharedDelete = await fetch(
+      `${baseUrl}/api/social/url-content-jobs/${sharedSave.id}/items/${sharedSave.generatedContent[0].id}`,
+      { method: "DELETE", headers: { "x-test-user": "owner-user" } },
+    );
+    expect(sharedDelete.status).toBe(200);
+    expect(userObjectStore.has(sharedKey)).toBe(true);
+    expect((await pgCluster.pool.query("SELECT id FROM posts WHERE id='scheduled-post'")).rows)
+      .toHaveLength(1);
+  });
+
+  it("regenerates a saved result in place without changing its owner, identity, or attached media", async () => {
+    const mediaUrl = "/api/storage/file/users/owner-user/generated-images/keep-this.png";
+    const savedResponse = await fetch(`${baseUrl}/api/social/url-content-jobs`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-test-user": "owner-user" },
+      body: JSON.stringify({
+        url: "https://example.com/regenerate-test",
+        format: "image",
+        generatedContent: [{
+          platform: "instagram",
+          format: "image",
+          content: "Original caption",
+          caption: "Original caption",
+          mediaUrl,
+        }],
+      }),
+    });
+    const saved = await savedResponse.json() as {
+      id: string;
+      generatedContent: Array<{ id: string }>;
+    };
+    const itemId = saved.generatedContent[0].id;
+    const path = `${baseUrl}/api/social/url-content-jobs/${saved.id}/items/${itemId}`;
+
+    expect((await fetch(path, { method: "PATCH" })).status).toBe(401);
+    expect((await fetch(path, {
+      method: "PATCH",
+      headers: { "x-test-user": "foreign-user", "Content-Type": "application/json" },
+      body: JSON.stringify({ platform: "instagram", content: "Foreign rewrite" }),
+    })).status).toBe(404);
+
+    const updatedResponse = await fetch(path, {
+      method: "PATCH",
+      headers: { "x-test-user": "owner-user", "Content-Type": "application/json" },
+      body: JSON.stringify({
+        platform: "instagram",
+        content: "Regenerated caption",
+        caption: "Regenerated caption",
+        hashtags: ["#FreshCopy"],
+      }),
+    });
+    expect(updatedResponse.status).toBe(200);
+    const updated = await updatedResponse.json() as {
+      generatedContent: {
+        id: string;
+        generationJobId: string;
+        generationItemId: string;
+        content: string;
+        mediaUrl: string;
+      };
+    };
+    expect(updated.generatedContent).toMatchObject({
+      id: itemId,
+      generationJobId: saved.id,
+      generationItemId: itemId,
+      content: "Regenerated caption",
+      mediaUrl,
+    });
+
+    const latest = await fetch(`${baseUrl}/api/social/url-content-jobs/latest`, {
+      headers: { "x-test-user": "owner-user" },
+    });
+    const latestItem = (await latest.json()).job.generatedContent[0];
+    expect(latestItem.id).toBe(itemId);
+    expect(latestItem.content).toBe("Regenerated caption");
+    expect(latestItem.mediaUrl).toBe(mediaUrl);
+  });
+
   it("rejects failed/empty URL-content payloads and enforces duplicate-submit, failure, retry, and reload UI wiring", async () => {
     // Missing mediaUrl for non-text modality must fail validation (never claim success)
     const badMediaSave = await fetch(`${baseUrl}/api/social/url-content-jobs`, {
@@ -429,5 +646,12 @@ describe("URL-to-content generation: unrestricted public URLs and all 4 content 
     expect(socialPageSource).toContain("/api/social/url-content-jobs");
     expect(socialPageSource).toContain('data-testid="url-generation-error"');
     expect(socialPageSource).toContain('data-testid="button-retry-url-generation"');
+    expect(socialPageSource).toContain('data-testid={`button-delete-generated-${item.generationItemId}`}');
+    expect(socialPageSource).toContain('data-testid={`button-regenerate-generated-${item.generationItemId}`}');
+    expect(socialPageSource).toContain('"/api/social/generate-from-url"');
+    expect(socialPageSource).toContain('"PATCH"');
+    expect(socialPageSource).toContain('setUrlGeneratedContent((previous) =>');
+    expect(socialPageSource).toContain("The result is still saved.");
+    expect(socialPageSource).toContain("Scheduled and published posts will not be changed.");
   });
 });

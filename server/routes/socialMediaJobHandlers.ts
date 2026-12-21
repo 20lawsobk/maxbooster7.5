@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { randomUUID } from "node:crypto";
 import type { SocialMediaJobRepository } from "../services/socialMediaJobRepository.js";
 import { mediaJobAssetUrl } from "../services/socialMediaJobRepository.js";
 import { cleanupMediaUploadFiles } from "../services/mediaUploadCleanup.js";
@@ -94,7 +95,8 @@ export function createLatestVideoJobHandler(repository: SocialMediaJobRepository
 export function createSaveUrlContentJobHandler(repository: SocialMediaJobRepository) {
   return async (req: Request, res: Response) => {
     try {
-      if (!req.user?.id) {
+      const ownerId = req.user?.id;
+      if (!ownerId) {
         return res.status(401).json({ success: false, message: "Authentication required" });
       }
       const body = (req.body ?? {}) as Record<string, unknown>;
@@ -110,60 +112,67 @@ export function createSaveUrlContentJobHandler(repository: SocialMediaJobReposit
       if (generatedContent.length === 0) {
         return res.status(400).json({ success: false, message: "generatedContent must not be empty" });
       }
-      for (const item of generatedContent) {
+      const identifiedContent = generatedContent.map((item) => {
         if (!item || typeof item !== "object") {
-          return res.status(400).json({ success: false, message: "Invalid generated content item" });
+          throw new TypeError("Invalid generated content item");
         }
         const record = item as Record<string, unknown>;
         const itemFormat = typeof record.format === "string" ? record.format.trim() : format;
         const rawMediaUrl = typeof record.mediaUrl === "string" ? record.mediaUrl.trim() : "";
         if (format !== "text" || itemFormat !== "text" || rawMediaUrl) {
           if (!mediaJobAssetUrl({ url: rawMediaUrl })) {
-            return res.status(400).json({ success: false, message: "Media items require a valid asset URL" });
+            throw new TypeError("Media items require a valid asset URL");
           }
           let decodedPath: string;
           try {
             const parsed = new URL(rawMediaUrl, "https://maxbooster.invalid");
             decodedPath = decodeURIComponent(parsed.pathname);
           } catch {
-            return res.status(400).json({ success: false, message: "Invalid media asset URL" });
+            throw new TypeError("Invalid media asset URL");
           }
           if (
             decodedPath.includes("..") ||
             decodedPath.includes("\\") ||
             decodedPath.includes("\0")
           ) {
-            return res.status(400).json({ success: false, message: "Invalid media asset URL" });
+            throw new TypeError("Invalid media asset URL");
           }
           if (decodedPath.startsWith("/api/storage/file/")) {
             const suffix = decodedPath.slice("/api/storage/file/".length);
-            if (!suffix.startsWith(`users/${req.user.id}/`)) {
-              return res.status(403).json({ success: false, message: "Access denied" });
+            if (!suffix.startsWith(`users/${ownerId}/`)) {
+              throw Object.assign(new Error("Access denied"), { statusCode: 403 });
             }
           } else if (decodedPath.startsWith("/api/storage/hybrid/file/")) {
             const suffix = decodedPath.slice("/api/storage/hybrid/file/".length);
-            if (!suffix.startsWith(`${req.user.id}/`)) {
-              return res.status(403).json({ success: false, message: "Access denied" });
+            if (!suffix.startsWith(`${ownerId}/`)) {
+              throw Object.assign(new Error("Access denied"), { statusCode: 403 });
             }
           }
         }
-      }
+        return { ...record, id: randomUUID(), sourceUrl: url };
+      });
       const id = `urlcontent_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-      const lease = await repository.create("url-content", id, req.user.id);
+      const lease = await repository.create("url-content", id, ownerId);
       const saved = await repository.finish(lease, {
         status: "done",
         result: {
           url,
           format,
-          generatedContent,
+          generatedContent: identifiedContent,
           metadata: body.metadata && typeof body.metadata === "object" ? body.metadata : {},
         },
       });
       if (!saved) {
         return res.status(503).json({ success: false, message: "Unable to save generated content" });
       }
-      return res.json({ success: true, id });
-    } catch {
+      return res.json({ success: true, id, generatedContent: identifiedContent });
+    } catch (error) {
+      if (error instanceof TypeError) {
+        return res.status(400).json({ success: false, message: error.message });
+      }
+      if (error && typeof error === "object" && "statusCode" in error && error.statusCode === 403) {
+        return res.status(403).json({ success: false, message: "Access denied" });
+      }
       return res.status(503).json({ success: false, message: "Unable to save generated content" });
     }
   };
@@ -183,18 +192,147 @@ export function createLatestUrlContentJobHandler(repository: SocialMediaJobRepos
       if (items.length === 0) {
         return res.json({ job: null });
       }
+      const sourceUrl = typeof job.result.url === "string" ? job.result.url : "";
       return res.json({
         job: {
           id: job.id,
           status: "completed",
           url: typeof job.result.url === "string" ? job.result.url : "",
           format: typeof job.result.format === "string" ? job.result.format : "text",
-          generatedContent: items,
+          generatedContent: items.map((item) => ({
+            ...item,
+            generationJobId: job.id,
+            generationItemId: typeof item.id === "string" ? item.id : undefined,
+            sourceUrl: typeof item.sourceUrl === "string" ? item.sourceUrl : sourceUrl,
+          })),
           metadata: job.result.metadata ?? {},
         },
       });
     } catch {
       return res.status(503).json({ success: false, message: "Job status is temporarily unavailable" });
+    }
+  };
+}
+
+export function createDeleteUrlContentJobItemHandler(
+  repository: SocialMediaJobRepository,
+  deleteOwnedMedia: (
+    ownerId: string,
+    mediaUrl: string,
+    jobId: string,
+    itemId: string,
+  ) => Promise<void>,
+) {
+  return async (req: Request, res: Response) => {
+    try {
+      const ownerId = req.user?.id;
+      if (!ownerId) {
+        return res.status(401).json({ success: false, message: "Authentication required" });
+      }
+      const jobId = String(req.params.jobId ?? "");
+      const itemId = String(req.params.itemId ?? "");
+      if (!jobId || !itemId) {
+        return res.status(400).json({ success: false, message: "A generation and result ID are required" });
+      }
+      const item = await repository.getUrlContentItem(jobId, itemId, ownerId);
+      if (!item) {
+        return res.status(404).json({ success: false, message: "Generated result not found" });
+      }
+      const mediaUrls = [...new Set(
+        [item.mediaUrl, item.posterUrl].filter(
+          (value): value is string => typeof value === "string" && value.length > 0,
+        ),
+      )];
+      for (const mediaUrl of mediaUrls) {
+        await deleteOwnedMedia(ownerId, mediaUrl, jobId, itemId);
+      }
+      const removed = await repository.deleteUrlContentItem(jobId, itemId, ownerId);
+      if (!removed) {
+        return res.status(404).json({ success: false, message: "Generated result not found" });
+      }
+      return res.json({ success: true, id: jobId, itemId });
+    } catch {
+      return res.status(503).json({
+        success: false,
+        message: "Unable to delete generated result. Please try again.",
+      });
+    }
+  };
+}
+
+export function createReplaceUrlContentJobItemHandler(
+  repository: SocialMediaJobRepository,
+) {
+  return async (req: Request, res: Response) => {
+    try {
+      const ownerId = req.user?.id;
+      if (!ownerId) {
+        return res.status(401).json({ success: false, message: "Authentication required" });
+      }
+      const jobId = String(req.params.jobId ?? "");
+      const itemId = String(req.params.itemId ?? "");
+      const incoming = req.body && typeof req.body === "object" && !Array.isArray(req.body)
+        ? req.body as Record<string, unknown>
+        : {};
+      const content = typeof incoming.content === "string" ? incoming.content.trim() : "";
+      if (!jobId || !itemId || !content || content.length > 10_000) {
+        return res.status(400).json({ success: false, message: "A valid regenerated result is required" });
+      }
+
+      const existing = await repository.getUrlContentItem(jobId, itemId, ownerId);
+      if (!existing) {
+        return res.status(404).json({ success: false, message: "Generated result not found" });
+      }
+      if (incoming.platform !== existing.platform) {
+        return res.status(400).json({ success: false, message: "The regenerated result must match the original platform" });
+      }
+
+      const replacement: Record<string, unknown> = { ...existing, id: itemId };
+      const regeneratedFields = [
+        "content",
+        "caption",
+        "hashtags",
+        "hook",
+        "body",
+        "cta",
+        "optimalPostTime",
+        "charCount",
+        "charLimit",
+        "wordCount",
+        "emojiCount",
+        "engagementScore",
+        "sentimentLabel",
+        "suggestions",
+      ];
+      for (const field of regeneratedFields) {
+        if (Object.hasOwn(incoming, field)) replacement[field] = incoming[field];
+        else delete replacement[field];
+      }
+      replacement.content = content;
+      if (typeof incoming.caption !== "string" || !incoming.caption.trim()) {
+        replacement.caption = content;
+      } else {
+        replacement.caption = incoming.caption.trim();
+      }
+
+      const saved = await repository.replaceUrlContentItem(jobId, itemId, ownerId, replacement);
+      if (!saved) {
+        return res.status(404).json({ success: false, message: "Generated result not found" });
+      }
+      return res.json({
+        success: true,
+        id: jobId,
+        generatedContent: {
+          ...saved,
+          generationJobId: jobId,
+          generationItemId: itemId,
+        },
+      });
+    } catch {
+      return res.status(503).json({
+        success: false,
+        message: "Unable to save regenerated result. The original result is unchanged.",
+      });
     }
   };
 }

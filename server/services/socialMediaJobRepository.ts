@@ -130,6 +130,159 @@ export class SocialMediaJobRepository {
       ...(row.error ? { error: String(row.error) } : {}),
     };
   }
+
+  async getUrlContentItem(
+    jobId: string,
+    itemId: string,
+    ownerId: string,
+  ): Promise<Record<string, unknown> | undefined> {
+    const { rows } = await this.database.query(
+      `SELECT item.value AS item
+       FROM social_media_jobs job
+       CROSS JOIN LATERAL jsonb_array_elements(
+         CASE
+           WHEN jsonb_typeof(job.result->'generatedContent') = 'array'
+           THEN job.result->'generatedContent'
+           ELSE '[]'::jsonb
+         END
+       ) AS item(value)
+       WHERE job.id=$1 AND job.family='url-content' AND job.owner_id=$2
+         AND job.status='done' AND item.value->>'id'=$3
+       LIMIT 1`,
+      [jobId, ownerId, itemId],
+    );
+    return rows[0]?.item as Record<string, unknown> | undefined;
+  }
+
+  async isGeneratedMediaReferenced(
+    ownerId: string,
+    mediaUrl: string,
+    excludingJobId: string,
+    excludingItemId: string,
+  ): Promise<boolean> {
+    const { rows } = await this.database.query(
+      `SELECT
+         EXISTS (
+           SELECT 1
+           FROM social_media_jobs job
+           CROSS JOIN LATERAL jsonb_array_elements(
+             CASE
+               WHEN jsonb_typeof(job.result->'generatedContent') = 'array'
+               THEN job.result->'generatedContent'
+               ELSE '[]'::jsonb
+             END
+           ) AS item(value)
+           WHERE job.owner_id=$1 AND job.family='url-content'
+             AND (
+               regexp_replace(COALESCE(item.value->>'mediaUrl',''), '[?#].*$', '') =
+                 regexp_replace($2, '[?#].*$', '')
+               OR regexp_replace(COALESCE(item.value->>'posterUrl',''), '[?#].*$', '') =
+                 regexp_replace($2, '[?#].*$', '')
+             )
+             AND NOT (job.id=$3 AND item.value->>'id'=$4)
+         )
+         OR EXISTS (
+           SELECT 1 FROM posts post
+           CROSS JOIN LATERAL unnest(COALESCE(post.media_urls, ARRAY[]::text[])) AS media(url)
+           WHERE post.user_id=$1
+             AND regexp_replace(media.url, '[?#].*$', '')=regexp_replace($2, '[?#].*$', '')
+         )
+         OR EXISTS (
+           SELECT 1 FROM content_calendar calendar
+           CROSS JOIN LATERAL unnest(COALESCE(calendar.media_urls, ARRAY[]::text[])) AS media(url)
+           WHERE calendar.user_id=$1
+             AND regexp_replace(media.url, '[?#].*$', '')=regexp_replace($2, '[?#].*$', '')
+         ) AS referenced`,
+      [ownerId, mediaUrl, excludingJobId, excludingItemId],
+    );
+    return rows[0]?.referenced === true;
+  }
+
+  async deleteUrlContentItem(
+    jobId: string,
+    itemId: string,
+    ownerId: string,
+  ): Promise<Record<string, unknown> | undefined> {
+    const { rows } = await this.database.query(
+      `WITH target AS MATERIALIZED (
+         SELECT id, result
+         FROM social_media_jobs
+         WHERE id=$1 AND family='url-content' AND owner_id=$2 AND status='done'
+           AND jsonb_typeof(result->'generatedContent')='array'
+         FOR UPDATE
+       ),
+       removed AS MATERIALIZED (
+         SELECT item.value
+         FROM target
+         CROSS JOIN LATERAL jsonb_array_elements(target.result->'generatedContent') AS item(value)
+         WHERE item.value->>'id'=$3
+         LIMIT 1
+       ),
+       remaining AS MATERIALIZED (
+         SELECT COALESCE(jsonb_agg(item.value ORDER BY item.ordinality), '[]'::jsonb) AS items,
+           COUNT(*) AS item_count
+         FROM target
+         CROSS JOIN LATERAL jsonb_array_elements(target.result->'generatedContent')
+           WITH ORDINALITY AS item(value, ordinality)
+         WHERE item.value->>'id'<>$3
+       ),
+       updated AS (
+         UPDATE social_media_jobs job
+         SET result=jsonb_set(job.result, '{generatedContent}', remaining.items),
+             updated_at=clock_timestamp()
+         FROM target, remaining
+         WHERE job.id=target.id AND EXISTS (SELECT 1 FROM removed)
+         RETURNING job.id
+       )
+       SELECT value AS item FROM removed`,
+      [jobId, ownerId, itemId],
+    );
+    return rows[0]?.item as Record<string, unknown> | undefined;
+  }
+
+  async replaceUrlContentItem(
+    jobId: string,
+    itemId: string,
+    ownerId: string,
+    replacement: Record<string, unknown>,
+  ): Promise<Record<string, unknown> | undefined> {
+    const { rows } = await this.database.query(
+      `WITH target AS MATERIALIZED (
+         SELECT id, result
+         FROM social_media_jobs
+         WHERE id=$1 AND family='url-content' AND owner_id=$2 AND status='done'
+           AND jsonb_typeof(result->'generatedContent')='array'
+         FOR UPDATE
+       ),
+       position AS MATERIALIZED (
+         SELECT item.ordinality - 1 AS index
+         FROM target
+         CROSS JOIN LATERAL jsonb_array_elements(target.result->'generatedContent')
+           WITH ORDINALITY AS item(value, ordinality)
+         WHERE item.value->>'id'=$3
+         LIMIT 1
+       ),
+       updated AS (
+         UPDATE social_media_jobs job
+         SET result=jsonb_set(
+               job.result,
+               ARRAY['generatedContent', position.index::text],
+               $4::jsonb
+             ),
+             updated_at=clock_timestamp()
+         FROM target, position
+         WHERE job.id=target.id
+         RETURNING job.result
+       )
+       SELECT item.value AS item
+       FROM updated
+       CROSS JOIN LATERAL jsonb_array_elements(updated.result->'generatedContent') AS item(value)
+       WHERE item.value->>'id'=$3
+       LIMIT 1`,
+      [jobId, ownerId, itemId, JSON.stringify(replacement)],
+    );
+    return rows[0]?.item as Record<string, unknown> | undefined;
+  }
 }
 
 /** A failed heartbeat cannot grant ownership. The row will expire, and finish

@@ -125,6 +125,11 @@ interface SocialPost {
 
 
 interface GeneratedContent {
+  id?: string;
+  generationJobId?: string;
+  generationItemId?: string;
+  sourceUrl?: string;
+  targetAudience?: string;
   platform: string;
   content: string;
   caption?: string;
@@ -628,6 +633,10 @@ export default function SocialMedia() {
     useState<ContentGenerationProgressState | null>(null);
   const [pendingDeleteCalendarPostId, setPendingDeleteCalendarPostId] =
     useState<string | null>(null);
+  const [pendingDeleteGeneratedItem, setPendingDeleteGeneratedItem] =
+    useState<GeneratedContent | null>(null);
+  const [regeneratingGeneratedItemId, setRegeneratingGeneratedItemId] =
+    useState<string | null>(null);
   const [selectedTone, setSelectedTone] = useState("professional");
   const [contentUrl, setContentUrl] = useState("");
   const [targetAudience, setTargetAudience] = useState("");
@@ -647,6 +656,116 @@ export default function SocialMedia() {
     tone: string;
   } | null>(null);
   const [contentFormat, setContentFormat] = useState("text");
+
+  const deleteGeneratedContentMutation = useMutation({
+    mutationFn: async (item: GeneratedContent) => {
+      if (!item.generationJobId || !item.generationItemId) {
+        throw new Error("This generated result is not saved and cannot be deleted.");
+      }
+      await apiRequest(
+        "DELETE",
+        `/api/social/url-content-jobs/${encodeURIComponent(item.generationJobId)}/items/${encodeURIComponent(item.generationItemId)}`,
+      );
+      return item;
+    },
+    onSuccess: (item) => {
+      setUrlGeneratedContent((previous) =>
+        previous.filter(
+          (candidate) =>
+            candidate.generationJobId !== item.generationJobId ||
+            candidate.generationItemId !== item.generationItemId,
+        ),
+      );
+      setPendingDeleteGeneratedItem(null);
+      toast({
+        title: "Generated result deleted",
+        description: "The saved result was removed.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Could not delete generated result",
+        description: error.message || "Please try again. The result is still saved.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const regenerateGeneratedContentMutation = useMutation({
+    mutationFn: async (item: GeneratedContent) => {
+      if (!item.generationJobId || !item.generationItemId) {
+        throw new Error("This generated result is not saved and cannot be regenerated.");
+      }
+      const sourceUrl = item.sourceUrl || contentUrl;
+      if (!sourceUrl) {
+        throw new Error("The original source URL is unavailable for this result.");
+      }
+      setRegeneratingGeneratedItemId(item.generationItemId);
+      try {
+        const platforms = [...new Set([item.platform].flatMap(expandPlatform))]
+          .map((platform) =>
+            platform === "google_business" ? "googlebusiness" : platform,
+          );
+        const generationResponse = await apiRequest(
+          "POST",
+          "/api/social/generate-from-url",
+          {
+            url: sourceUrl,
+            platforms,
+            targetAudience: item.targetAudience || targetAudience || "",
+            format: "text",
+            tone: selectedTone,
+            hashtagStrategy,
+            captionLength,
+            callToActionStrength: ctaStrength,
+          },
+        );
+        const generation = await generationResponse.json();
+        const generatedItem = Array.isArray(generation.generatedContent)
+          ? generation.generatedContent.find(
+              (candidate: GeneratedContent) =>
+                candidate.platform === item.platform,
+            ) || generation.generatedContent[0]
+          : undefined;
+        if (!generatedItem || typeof generatedItem.content !== "string" || !generatedItem.content.trim()) {
+          throw new Error("MaxCore returned no regenerated content for this platform.");
+        }
+        const saveResponse = await apiRequest(
+          "PATCH",
+          `/api/social/url-content-jobs/${encodeURIComponent(item.generationJobId)}/items/${encodeURIComponent(item.generationItemId)}`,
+          generatedItem,
+        );
+        const saved = await saveResponse.json();
+        if (!saved?.generatedContent) {
+          throw new Error("The regenerated content could not be saved.");
+        }
+        return { original: item, replacement: saved.generatedContent as GeneratedContent };
+      } finally {
+        setRegeneratingGeneratedItemId(null);
+      }
+    },
+    onSuccess: ({ original, replacement }) => {
+      setUrlGeneratedContent((previous) =>
+        previous.map((candidate) =>
+          candidate.generationJobId === original.generationJobId &&
+          candidate.generationItemId === original.generationItemId
+            ? replacement
+            : candidate,
+        ),
+      );
+      toast({
+        title: "Content regenerated",
+        description: `${findSocialPlatform(original.platform)?.name || original.platform} content was updated. Its existing media was kept.`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Could not regenerate content",
+        description: `${error.message || "Please try again."} The original result is unchanged.`,
+        variant: "destructive",
+      });
+    },
+  });
 
   // Restore the authenticated user's latest persisted URL-to-content output on reload.
   useEffect(() => {
@@ -1411,12 +1530,18 @@ export default function SocialMedia() {
           setUrlGenerationProgress((progress) =>
             progress ? { ...progress, currentStep: 1 } : progress,
           );
-          await apiRequest("POST", "/api/social/url-content-jobs", {
+          const saveResponse = await apiRequest("POST", "/api/social/url-content-jobs", {
             url: socialResult.url || data.url,
             format: "text",
             generatedContent: socialResult.generatedContent,
             metadata: socialResult.metadata ?? {},
           });
+          const saved = await saveResponse.json();
+          return {
+            ...socialResult,
+            id: saved.id,
+            generatedContent: saved.generatedContent ?? socialResult.generatedContent,
+          };
         }
         return socialResult;
       }
@@ -1554,13 +1679,19 @@ export default function SocialMedia() {
       if (generatedContent.length === 0) {
         throw new Error(`MaxCore did not render any ${outputModality} assets`);
       }
-      await apiRequest("POST", "/api/social/url-content-jobs", {
+      const saveResponse = await apiRequest("POST", "/api/social/url-content-jobs", {
         url: socialResult.url || data.url,
         format: outputModality,
         generatedContent,
         metadata: socialResult.metadata ?? {},
       });
-      return { ...socialResult, generatedContent, failedPlatforms };
+      const saved = await saveResponse.json();
+      return {
+        ...socialResult,
+        id: saved.id,
+        generatedContent: saved.generatedContent ?? generatedContent,
+        failedPlatforms,
+      };
     },
     onSuccess: (data) => {
       const outputModality = contentFormat || "text";
@@ -1589,7 +1720,13 @@ export default function SocialMedia() {
 
       setUrlGenerationError(null);
       lastFailedUrlRequestRef.current = null;
-      setUrlGeneratedContent(generatedContent);
+      setUrlGeneratedContent(
+        generatedContent.map((item) => ({
+          ...item,
+          generationJobId: item.generationJobId || data.id,
+          generationItemId: item.generationItemId || item.id,
+        })),
+      );
       setUrlGenerationProgress(null);
       const failedPlatforms = Array.isArray(data.failedPlatforms)
         ? data.failedPlatforms
@@ -3284,6 +3421,30 @@ export default function SocialMedia() {
                                   >
                                     <ArrowRight className="w-4 h-4" />
                                   </Button>
+                                  {item.generationJobId && item.generationItemId && (
+                                    <>
+                                      <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        aria-label={`Regenerate ${platform?.name || item.platform} content`}
+                                        data-testid={`button-regenerate-generated-${item.generationItemId}`}
+                                        disabled={regenerateGeneratedContentMutation.isPending}
+                                        onClick={() => regenerateGeneratedContentMutation.mutate(item)}
+                                      >
+                                        <RefreshCw className={`w-4 h-4 ${regeneratingGeneratedItemId === item.generationItemId ? "animate-spin" : ""}`} />
+                                      </Button>
+                                      <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        aria-label={`Delete generated ${platform?.name || item.platform} result`}
+                                        data-testid={`button-delete-generated-${item.generationItemId}`}
+                                        disabled={deleteGeneratedContentMutation.isPending}
+                                        onClick={() => setPendingDeleteGeneratedItem(item)}
+                                      >
+                                        <Trash2 className="w-4 h-4 text-destructive" />
+                                      </Button>
+                                    </>
+                                  )}
                                 </div>
                               </div>
 
@@ -3844,6 +4005,30 @@ export default function SocialMedia() {
                                     >
                                       <Download className="w-4 h-4" />
                                     </Button>
+                                    {item.generationJobId && item.generationItemId && (
+                                      <>
+                                        <Button
+                                          size="sm"
+                                          variant="ghost"
+                                          aria-label={`Regenerate ${platform?.name || item.platform} content`}
+                                          data-testid={`button-regenerate-generated-${item.generationItemId}`}
+                                          disabled={regenerateGeneratedContentMutation.isPending}
+                                          onClick={() => regenerateGeneratedContentMutation.mutate(item)}
+                                        >
+                                          <RefreshCw className={`w-4 h-4 ${regeneratingGeneratedItemId === item.generationItemId ? "animate-spin" : ""}`} />
+                                        </Button>
+                                        <Button
+                                          size="sm"
+                                          variant="ghost"
+                                          aria-label={`Delete generated ${platform?.name || item.platform} result`}
+                                          data-testid={`button-delete-generated-${item.generationItemId}`}
+                                          disabled={deleteGeneratedContentMutation.isPending}
+                                          onClick={() => setPendingDeleteGeneratedItem(item)}
+                                        >
+                                          <Trash2 className="w-4 h-4 text-destructive" />
+                                        </Button>
+                                      </>
+                                    )}
                                   </div>
                                 </div>
 
@@ -5641,6 +5826,40 @@ export default function SocialMedia() {
               }}
             >
               Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog
+        open={pendingDeleteGeneratedItem !== null}
+        onOpenChange={(open) => {
+          if (!open && !deleteGeneratedContentMutation.isPending) {
+            setPendingDeleteGeneratedItem(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete generated result?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This permanently removes this saved AI result and its unshared generated media. Scheduled and published posts will not be changed.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteGeneratedContentMutation.isPending}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={deleteGeneratedContentMutation.isPending}
+              onClick={(event) => {
+                event.preventDefault();
+                if (pendingDeleteGeneratedItem) {
+                  deleteGeneratedContentMutation.mutate(pendingDeleteGeneratedItem);
+                }
+              }}
+            >
+              {deleteGeneratedContentMutation.isPending ? "Deleting…" : "Delete result"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

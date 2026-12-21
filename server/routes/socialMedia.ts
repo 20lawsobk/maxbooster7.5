@@ -8,6 +8,7 @@ import {
 } from "../services/maxcoreConnector.js";
 import fsPromises from "fs/promises";
 import { storageService } from "../services/storageService.js";
+import { HybridStorageService } from "../services/hybridStorageService.js";
 import { cleanupMediaUploadFiles } from "../services/mediaUploadCleanup.js";
 import { pocketManager } from "../pocket-dimension/index.js";
 import { generateAndStorePosterThumbnail } from "../services/advancedVideoRendererService.js";
@@ -31,11 +32,13 @@ import {
   createLatestVideoJobHandler,
   createSaveUrlContentJobHandler,
   createLatestUrlContentJobHandler,
+  createDeleteUrlContentJobItemHandler,
+  createReplaceUrlContentJobItemHandler,
   createMusicVideoJobPollHandler,
   rejectInvalidMusicVideoSceneRequest,
 } from "./socialMediaJobHandlers.js";
 import { normalizePublicUserUrl } from "../services/safeUrlFetch.js";
-import { socialInboxMessages, socialReplyTemplates, socialAccounts, posts, storefronts, listings, socialAutopilotContent, artistProfiles, campaigns, contentCalendar, users, workspaceMembers } from "@shared/schema";
+import { socialInboxMessages, socialReplyTemplates, socialAccounts, posts, storefronts, listings, socialAutopilotContent, artistProfiles, campaigns, contentCalendar, users, workspaceMembers, userStorageFiles } from "@shared/schema";
 import { eq, and, desc, gte, inArray, isNull, or } from "drizzle-orm";
 import { syncPlatformData } from "../services/socialSyncService";
 import {
@@ -1504,6 +1507,12 @@ router.get(
         .json({ error: "Failed to get social listening keywords:" });
     }
   },
+);
+
+router.patch(
+  "/url-content-jobs/:jobId/items/:itemId",
+  requireAuthOnly,
+  createReplaceUrlContentJobItemHandler(mediaJobs),
 );
 
 router.get(
@@ -4586,6 +4595,72 @@ router.get(
   "/url-content-jobs/latest",
   requireAuthOnly,
   createLatestUrlContentJobHandler(mediaJobs),
+);
+
+router.delete(
+  "/url-content-jobs/:jobId/items/:itemId",
+  requireAuthOnly,
+  createDeleteUrlContentJobItemHandler(mediaJobs, async (ownerId, mediaUrl, jobId, itemId) => {
+    let parsed: URL;
+    try {
+      parsed = new URL(mediaUrl, "https://maxbooster.invalid");
+    } catch {
+      return;
+    }
+    if (parsed.origin !== "https://maxbooster.invalid") return;
+
+    const filePrefix = "/api/storage/file/";
+    const hybridPrefix = "/api/storage/hybrid/file/";
+    const prefix = parsed.pathname.startsWith(filePrefix)
+      ? filePrefix
+      : parsed.pathname.startsWith(hybridPrefix)
+        ? hybridPrefix
+        : undefined;
+    if (!prefix) return;
+    let key: string;
+    try {
+      key = decodeURIComponent(parsed.pathname.slice(prefix.length));
+    } catch {
+      throw new Error("Invalid generated media key");
+    }
+    if (
+      !key ||
+      key.includes("%") ||
+      key.includes("\\") ||
+      key.includes("\0") ||
+      key.startsWith("/") ||
+      key.split("/").includes("..")
+    ) {
+      throw new Error("Invalid generated media key");
+    }
+
+    const ownedKey = prefix === filePrefix
+      ? key.startsWith(`users/${ownerId}/`)
+      : key.startsWith(`${ownerId}/`);
+    if (!ownedKey) return;
+    if (await mediaJobs.isGeneratedMediaReferenced(ownerId, mediaUrl, jobId, itemId)) {
+      return;
+    }
+
+    if (prefix === filePrefix) {
+      const [tracked] = await db
+        .select({ id: userStorageFiles.id })
+        .from(userStorageFiles)
+        .where(and(
+          eq(userStorageFiles.fileKey, key),
+          eq(userStorageFiles.userId, ownerId),
+          isNull(userStorageFiles.deletedAt),
+        ))
+        .limit(1);
+      if (!tracked) throw new Error("Generated media ownership could not be verified");
+      await storageService.deleteFile(key);
+      await db.delete(userStorageFiles).where(eq(userStorageFiles.id, tracked.id));
+      return;
+    }
+
+    const deleted = await HybridStorageService.getInstance().delete(ownerId, key);
+    if (!deleted) throw new Error("Generated media could not be found");
+  }),
 );
 
 router.get(
