@@ -7,6 +7,7 @@ import {
 } from "../../shared/schema.js";
 import { eq, asc, and } from "drizzle-orm";
 import { logger } from "../logger.js";
+import { hasRequiredOnboardingProfile } from "../lib/onboardingProfile.js";
 
 export interface OnboardingProgress {
   userId: string;
@@ -221,13 +222,24 @@ class OnboardingService {
         .where(eq(userOnboarding.userId, userId));
 
       if (allCompleted) {
-        await db
-          .update(users)
-          .set({
-            onboardingCompleted: true,
-            onboardingStep: newCompletedSteps.length,
+        const [currentProfile] = await db
+          .select({
+            firstName: users.firstName,
+            lastName: users.lastName,
+            artistName: users.artistName,
+            onboardingData: users.onboardingData,
           })
-          .where(eq(users.id, userId));
+          .from(users)
+          .where(eq(users.id, userId))
+          .limit(1);
+        if (currentProfile && hasRequiredOnboardingProfile(currentProfile)) {
+          await db
+            .update(users)
+            .set({
+              onboardingCompleted: true,
+            })
+            .where(eq(users.id, userId));
+        }
       }
 
       return {
@@ -274,16 +286,10 @@ class OnboardingService {
           .where(eq(userOnboarding.userId, userId));
       }
 
-      await db
-        .update(users)
-        .set({
-          onboardingCompleted: true,
-        })
-        .where(eq(users.id, userId));
-
       return {
         success: true,
-        message: "Onboarding skipped. You can always complete tasks later!",
+        message:
+          "Optional setup tasks were skipped. Complete your core profile to finish account onboarding.",
       };
     } catch (error) {
       logger.warn({ err: error }, "Error skipping onboarding:");

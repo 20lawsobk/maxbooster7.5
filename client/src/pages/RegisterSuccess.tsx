@@ -53,7 +53,9 @@ export default function RegisterSuccess() {
 
     // If user is already logged in, redirect to dashboard
     if (user) {
-      navigate("/dashboard");
+      navigate(
+        user.onboardingCompleted === false ? "/onboarding" : "/dashboard",
+      );
       return;
     }
 
@@ -142,7 +144,7 @@ export default function RegisterSuccess() {
         title: "Welcome to Max Booster!",
         description: "Your account has been created and your sign-in verified.",
       });
-      navigate("/dashboard");
+      navigate("/onboarding");
     } catch (error) {
       const errorMessage =
         error instanceof Error

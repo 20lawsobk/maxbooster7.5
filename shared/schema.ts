@@ -82,6 +82,7 @@ export const insertUserSchema = createInsertSchema(users).pick({
   password: true,
   firstName: true,
   lastName: true,
+  artistName: true,
   googleId: true,
 });
 

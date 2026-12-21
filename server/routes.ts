@@ -8,6 +8,7 @@ import { createAwarenessReadinessHandler } from "./lib/awarenessReadiness.js";
 import { storage } from "./storage.js";
 import { db, pool } from "./db.js";
 import { onboardingUpdateSchema } from "./lib/onboardingUpdate.js";
+import { hasRequiredOnboardingProfile } from "./lib/onboardingProfile.js";
 import { createOwnedRoyaltySplit, updateOwnedRoyaltySplit, RoyaltySplitError } from "./services/royaltySplitOwnership.js";
 import { eq, and, desc, gte, lte, sql } from "drizzle-orm";
 import { analytics, userStorage, userStorageFiles, users, notifications, pushSubscriptions, royaltyTransactions, royaltySplits, taxForms, releases, royaltyStatements, projects, projectRoyaltySplits, posts } from "../shared/schema.js";
@@ -438,6 +439,8 @@ export async function registerRoutes(
             username: username || null,
             firstName: firstName || "",
             lastName: lastName || "",
+            artistName:
+              typeof artistName === "string" ? artistName.trim() : null,
           });
         } catch (createErr: unknown) {
           if (
@@ -806,6 +809,33 @@ export async function registerRoutes(
           return res.status(400).json({ message: "Invalid onboarding update", errors: parsed.error.issues });
         }
         const { step, completed, hasCompletedOnboarding, onboardingData } = parsed.data;
+        const requestsCompletion =
+          hasCompletedOnboarding === true || completed === true;
+        if (requestsCompletion) {
+          const [currentProfile] = await db
+            .select({
+              firstName: users.firstName,
+              lastName: users.lastName,
+              artistName: users.artistName,
+              onboardingData: users.onboardingData,
+              onboardingCompleted: users.onboardingCompleted,
+            })
+            .from(users)
+            .where(eq(users.id, req.user.id))
+            .limit(1);
+          if (!currentProfile) {
+            return res.status(404).json({ message: "Account not found" });
+          }
+          if (
+            !currentProfile.onboardingCompleted &&
+            !hasRequiredOnboardingProfile(currentProfile)
+          ) {
+            return res.status(409).json({
+              code: "ONBOARDING_PROFILE_REQUIRED",
+              message: "Complete your core account and artist profile first.",
+            });
+          }
+        }
 
         // Support both legacy format (step/completed) and new format (hasCompletedOnboarding/onboardingData)
         const updateData: Record<string, any> = {};
@@ -5754,11 +5784,34 @@ export async function registerRoutes(
         return res.status(401).json({ message: "Not authenticated" });
       }
       try {
+        const [currentProfile] = await db
+          .select({
+            firstName: users.firstName,
+            lastName: users.lastName,
+            artistName: users.artistName,
+            onboardingData: users.onboardingData,
+            onboardingCompleted: users.onboardingCompleted,
+          })
+          .from(users)
+          .where(eq(users.id, req.user.id))
+          .limit(1);
+        if (!currentProfile) {
+          return res.status(404).json({ message: "Account not found" });
+        }
+        if (
+          !currentProfile.onboardingCompleted &&
+          !hasRequiredOnboardingProfile(currentProfile)
+        ) {
+          return res.status(409).json({
+            code: "ONBOARDING_PROFILE_REQUIRED",
+            message: "Complete your core account and artist profile first.",
+          });
+        }
         await storage.updateUser(req.user.id, {
           onboardingCompleted: true,
           onboardingStep: 100,
           onboardingData: {
-            ...(req.user.onboardingData as Record<string, unknown> | null ?? {}),
+            ...(currentProfile.onboardingData as Record<string, unknown> | null ?? {}),
             completedAt: new Date().toISOString(),
           },
         });

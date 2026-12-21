@@ -5,6 +5,10 @@ import { users } from "../../shared/schema.js";
 import { eq } from "drizzle-orm";
 import { logger } from "../logger.js";
 import { requireAuth } from "../middleware/auth.js";
+import {
+  onboardingProfileSubmissionSchema,
+} from "../lib/onboardingProfile.js";
+import { saveOnboardingProfile } from "../services/onboardingProfileService.js";
 
 const router = Router();
 
@@ -148,6 +152,40 @@ router.post("/complete-welcome", requireAuth, async (req, res) => {
   } catch (error) {
     logger.warn({ err: error }, "Error completing welcome flow:");
     res.status(500).json({ error: "Failed to complete welcome flow" });
+  }
+});
+
+router.post("/complete-profile", requireAuth, async (req, res) => {
+  const parsed = onboardingProfileSubmissionSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: "Complete the required account and artist profile fields",
+      code: "ONBOARDING_PROFILE_INVALID",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    });
+  }
+
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ error: "User not authenticated" });
+    }
+
+    const saved = await saveOnboardingProfile(userId, parsed.data);
+    if (!saved) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    return res.json({
+      success: true,
+      onboardingCompleted: true,
+      message: "Your account and artist profile are ready.",
+    });
+  } catch (error) {
+    logger.warn({ err: error }, "Error saving onboarding profile");
+    return res.status(500).json({
+      error: "Unable to save your profile. Your progress is still available; try again.",
+    });
   }
 });
 

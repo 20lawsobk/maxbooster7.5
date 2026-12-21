@@ -25,8 +25,6 @@ export default function Onboarding() {
     setLocation("/dashboard");
   };
 
-  const handleSkip = handleComplete;
-
   if (isLoading || !user) {
     return (
       <AppLayout noPadding>
@@ -41,7 +39,7 @@ export default function Onboarding() {
 
   return (
     <AppLayout noPadding>
-      <OnboardingWizard onComplete={handleComplete} onSkip={handleSkip} />
+      <OnboardingWizard onComplete={handleComplete} />
     </AppLayout>
   );
 }

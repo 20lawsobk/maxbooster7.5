@@ -303,6 +303,7 @@ describe("dashboard and projects page regressions", () => {
   it("persists dashboard mode changes and uses the shared feature-selection handler", () => {
     expect(sources.dashboard).toContain("onUpgrade={handleUpgradeToFullMode}");
     expect(sources.dashboard).toContain("onExploreFeature={handleExploreFeature}");
-    expect(sources.dashboard).toContain("onSkip={handleOnboardingSkip}");
+    expect(sources.dashboard).not.toContain("onSkip={handleOnboardingSkip}");
+    expect(sources.dashboard).toContain("onComplete={handleOnboardingComplete}");
   });
 });

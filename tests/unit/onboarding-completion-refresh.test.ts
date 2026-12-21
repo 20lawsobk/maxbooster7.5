@@ -9,12 +9,12 @@ vi.mock("@/components/layout/AppLayout", () => ({ AppLayout: ({ children }: { ch
 vi.mock("@/components/onboarding/OnboardingWizard", () => ({ default: (props: Record<string, () => Promise<void>>) => { state.props = props; return null; } }));
 import Onboarding from "../../client/src/pages/Onboarding";
 
-it.each(["onComplete", "onSkip"])("refreshes account and onboarding state before %s navigates", async action => {
+it("refreshes account and onboarding state before completing setup navigates", async () => {
   state.navigate.mockReset(); state.invalidate.mockReset();
   let release: () => void = () => {};
   state.invalidate.mockReturnValue(new Promise<void>(resolve => { release = resolve; }));
   renderToStaticMarkup(React.createElement(Onboarding));
-  const completing = state.props[action]();
+  const completing = state.props.onComplete();
   expect(state.navigate).not.toHaveBeenCalled();
   expect(state.invalidate.mock.calls.map(call => call[0].queryKey[0])).toEqual(["/api/auth/me", "/api/auth/onboarding-status"]);
   release(); await completing;

@@ -3,9 +3,18 @@ import { useMutation } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
 import { apiRequest } from "@/lib/queryClient";
+import { useAuth } from "@/hooks/useAuth";
+import {
+  createLocalPreview,
+  revokeLocalPreview,
+  uploadImageFile,
+} from "@/lib/imageUpload";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import {
   Music,
@@ -30,6 +39,8 @@ import {
   Shield,
   Rocket,
   Gift,
+  Camera,
+  Upload,
 } from "lucide-react";
 
 type Persona = "artist" | "producer" | "label" | "manager";
@@ -44,42 +55,45 @@ type Goal =
   | "royalties";
 
 interface OnboardingData {
+  profile: {
+    firstName: string;
+    lastName: string;
+    artistName: string;
+    bio: string;
+    website: string;
+    location: string;
+    genres: string[];
+    avatarUrl: string | null;
+  };
   persona: Persona | null;
   experienceLevel: ExperienceLevel | null;
   goals: Goal[];
   preferSimplifiedView: boolean;
-  connectedPlatforms: string[];
-  completedSteps: string[];
 }
 
 interface OnboardingWizardProps {
   onComplete: (data: OnboardingData) => void;
-  onSkip: () => void;
 }
 
 export function buildOnboardingPersistencePayload(
   data: OnboardingData,
-  skippedAt?: string,
 ) {
-  const onboardingData = {
+  return {
+    firstName: data.profile.firstName,
+    lastName: data.profile.lastName,
+    artistName: data.profile.artistName,
+    bio: data.profile.bio,
+    website: data.profile.website,
+    location: data.profile.location,
+    genres: data.profile.genres,
     persona: data.persona,
-    accountType: data.persona,
     goals: data.goals,
     experienceLevel: data.experienceLevel,
-    userLevel: data.experienceLevel,
     preferSimplifiedView: data.experienceLevel === "beginner",
-    connectedPlatforms: data.connectedPlatforms,
-    completedSteps: data.completedSteps,
-    ...(skippedAt ? { skippedAt } : {}),
-  };
-
-  return {
-    hasCompletedOnboarding: true,
-    onboardingData,
   };
 }
 
-const STEP_XP = [150, 200, 100, 250];
+const STEP_XP = [150, 150, 200, 100, 250];
 const TOTAL_XP = STEP_XP.reduce((a, b) => a + b, 0);
 
 const RANKS = [
@@ -116,29 +130,36 @@ const RANKS = [
 const ACHIEVEMENTS = [
   {
     atStep: 0,
-    title: "Identity Confirmed",
-    desc: "You chose your path.",
+    title: "Profile Started",
+    desc: "Your account identity is ready.",
     icon: Star,
     color: "text-blue-400",
   },
   {
     atStep: 1,
-    title: "Goals Locked In",
-    desc: "Ambition documented.",
+    title: "Identity Confirmed",
+    desc: "You chose your place in music.",
     icon: Target,
     color: "text-purple-400",
   },
   {
     atStep: 2,
-    title: "Level Assessed",
-    desc: "We know your power.",
+    title: "Goals Locked In",
+    desc: "Your priorities are documented.",
     icon: Zap,
     color: "text-yellow-400",
   },
   {
     atStep: 3,
+    title: "Level Assessed",
+    desc: "Your experience level is saved.",
+    icon: Rocket,
+    color: "text-green-400",
+  },
+  {
+    atStep: 4,
     title: "Ready to Launch",
-    desc: "All systems go.",
+    desc: "Your profile is complete.",
     icon: Rocket,
     color: "text-green-400",
   },
@@ -246,6 +267,19 @@ const goals = [
   },
 ];
 
+const profileGenres = [
+  { value: "hip-hop", label: "Hip-Hop / Rap" },
+  { value: "pop", label: "Pop" },
+  { value: "rnb", label: "R&B / Soul" },
+  { value: "rock", label: "Rock" },
+  { value: "electronic", label: "Electronic" },
+  { value: "indie", label: "Indie" },
+  { value: "jazz", label: "Jazz" },
+  { value: "country", label: "Country" },
+  { value: "latin", label: "Latin" },
+  { value: "other", label: "Other" },
+];
+
 function getRank(xp: number) {
   return [...RANKS].reverse().find((r) => xp >= r.min) ?? RANKS[0];
 }
@@ -334,8 +368,8 @@ function XPGain({ amount }: { amount: number }) {
 
 export default function OnboardingWizard({
   onComplete,
-  onSkip,
 }: OnboardingWizardProps) {
+  const { user } = useAuth();
   const [step, setStep] = useState(0);
   const [xp, setXp] = useState(0);
   const [showXpGain, setShowXpGain] = useState(false);
@@ -345,21 +379,35 @@ export default function OnboardingWizard({
   >(null);
   const [done, setDone] = useState(false);
   const [data, setData] = useState<OnboardingData>({
+    profile: {
+      firstName: user?.firstName || "",
+      lastName: user?.lastName || "",
+      artistName: user?.artistName || "",
+      bio: user?.bio || "",
+      website: user?.website || "",
+      location: user?.location || "",
+      genres: [],
+      avatarUrl: user?.avatarUrl || user?.profileImageUrl || null,
+    },
     persona: null,
     experienceLevel: null,
     goals: [],
     preferSimplifiedView: false,
-    connectedPlatforms: [],
-    completedSteps: [],
   });
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(
+    user?.avatarUrl || user?.profileImageUrl || null,
+  );
+  const [avatarUploading, setAvatarUploading] = useState(false);
   const { toast } = useToast();
   const confettiRef = useRef(false);
 
   const completeMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest("POST", "/api/auth/update-onboarding", {
-        ...buildOnboardingPersistencePayload(data),
-      });
+      const response = await apiRequest(
+        "POST",
+        "/api/onboarding/complete-profile",
+        buildOnboardingPersistencePayload(data),
+      );
       return response.json();
     },
     onSuccess: () => {
@@ -406,26 +454,6 @@ export default function OnboardingWizard({
     },
   });
 
-  const skipMutation = useMutation({
-    mutationFn: async () => {
-      const response = await apiRequest("POST", "/api/auth/update-onboarding", {
-        ...buildOnboardingPersistencePayload(data, new Date().toISOString()),
-      });
-      return response.json();
-    },
-    onSuccess: onSkip,
-    onError: (error) => {
-      toast({
-        title: "Unable to skip setup",
-        description:
-          error instanceof Error
-            ? error.message
-            : "Unable to save your choice. Please try again.",
-        variant: "destructive",
-      });
-    },
-  });
-
   const awardXP = (amount: number, achievementIndex?: number) => {
     setXp((prev) => prev + amount);
     setGainAmount(amount);
@@ -437,9 +465,42 @@ export default function OnboardingWizard({
   };
 
   const canProceed = () => {
-    if (step === 0) return data.persona !== null;
-    if (step === 1) return data.goals.length > 0;
-    if (step === 2) return data.experienceLevel !== null;
+    if (step === 0) {
+      const { firstName, lastName, artistName, website, genres } = data.profile;
+      const normalizedWebsite = website.trim();
+      let validWebsite = !normalizedWebsite;
+      if (!validWebsite) {
+        try {
+          const parsed = new URL(normalizedWebsite);
+          validWebsite =
+            parsed.protocol === "https:" || parsed.protocol === "http:";
+        } catch {
+          validWebsite = false;
+        }
+      }
+      return Boolean(
+        firstName.trim() &&
+          lastName.trim() &&
+          artistName.trim() &&
+          genres.length > 0 &&
+          validWebsite &&
+          data.profile.bio.length <= 500,
+      );
+    }
+    if (step === 1) return data.persona !== null;
+    if (step === 2) return data.goals.length > 0;
+    if (step === 3) return data.experienceLevel !== null;
+    if (step === 4) {
+      return Boolean(
+        data.persona &&
+          data.experienceLevel &&
+          data.goals.length > 0 &&
+          data.profile.firstName.trim() &&
+          data.profile.lastName.trim() &&
+          data.profile.artistName.trim() &&
+          data.profile.genres.length > 0,
+      );
+    }
     return true;
   };
 
@@ -460,21 +521,90 @@ export default function OnboardingWizard({
     }));
   };
 
+  const toggleGenre = (genre: string) => {
+    setData((current) => ({
+      ...current,
+      profile: {
+        ...current.profile,
+        genres: current.profile.genres.includes(genre)
+          ? current.profile.genres.filter((item) => item !== genre)
+          : [...current.profile.genres, genre],
+      },
+    }));
+  };
+
+  const updateProfile = (
+    field:
+      | "firstName"
+      | "lastName"
+      | "artistName"
+      | "bio"
+      | "website"
+      | "location",
+    value: string,
+  ) => {
+    setData((current) => ({
+      ...current,
+      profile: { ...current.profile, [field]: value },
+    }));
+  };
+
+  const handleAvatarChange = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    if (!file || avatarUploading) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      toast({
+        title: "Choose an image file",
+        description: "Use a JPG, PNG, or WebP profile photo.",
+        variant: "destructive",
+      });
+      event.target.value = "";
+      return;
+    }
+
+    const previewUrl = createLocalPreview(file);
+    setAvatarPreview(previewUrl);
+    setAvatarUploading(true);
+    try {
+      const serverUrl = await uploadImageFile(file, "/api/auth/avatar", "avatar");
+      setAvatarPreview(serverUrl);
+      setData((current) => ({
+        ...current,
+        profile: { ...current.profile, avatarUrl: serverUrl },
+      }));
+      toast({ title: "Profile photo saved" });
+    } catch (error) {
+      setAvatarPreview(data.profile.avatarUrl);
+      toast({
+        title: "Photo upload failed",
+        description: error instanceof Error ? error.message : "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      revokeLocalPreview(previewUrl);
+      setAvatarUploading(false);
+      event.target.value = "";
+    }
+  };
+
   const rank = getRank(xp);
   const RankIcon = rank.icon;
-  Math.round((step / 4) * 100);
 
   const STEP_TITLES = [
+    "Build Your Profile",
     "Choose Your Class",
     "Set Your Goals",
     "Assess Your Level",
-    "Activate Your Arsenal",
+    "Review Your Setup",
   ];
   const STEP_SUBTITLES = [
+    "Add the details people will see on your account.",
     "Who are you in the music world?",
     "What do you want to achieve?",
     "How experienced are you?",
-    "Connect your platforms for max power",
+    "Social and payout connections can be added later.",
   ];
 
   if (done) {
@@ -542,7 +672,13 @@ export default function OnboardingWizard({
             transition={{ delay: 1 }}
           >
             <Button
-              onClick={() => onComplete(data)}
+              onClick={() =>
+                onComplete({
+                  ...data,
+                  preferSimplifiedView:
+                    data.experienceLevel === "beginner",
+                })
+              }
               size="lg"
               className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-bold text-lg py-6 rounded-2xl"
             >
@@ -582,14 +718,9 @@ export default function OnboardingWizard({
               </div>
               <span className="text-sm text-white/70">Max Booster Setup</span>
             </div>
-            <button
-              type="button"
-              onClick={() => skipMutation.mutate()}
-              disabled={skipMutation.isPending}
-              className="text-xs text-white/30 hover:text-white/60 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {skipMutation.isPending ? "Skipping setup…" : "Skip setup"}
-            </button>
+            <span className="text-xs text-white/40">
+              Your profile is saved when you finish.
+            </span>
           </div>
           <XPBar xp={xp} total={TOTAL_XP} />
           <div className="flex justify-between mt-3">
@@ -637,7 +768,7 @@ export default function OnboardingWizard({
                   variant="outline"
                   className="text-[10px] border-white/20 text-white/40 font-mono"
                 >
-                  STEP {step + 1} OF 4
+                  STEP {step + 1} OF 5
                 </Badge>
                 <Badge
                   variant="outline"
@@ -654,8 +785,195 @@ export default function OnboardingWizard({
               </p>
             </div>
 
-            {/* Step 0: Persona / Class Selection */}
+            {/* Step 0: Account and core artist profile */}
             {step === 0 && (
+              <div className="space-y-5">
+                <div className="rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-sm text-white/50">
+                  Account:{" "}
+                  <span className="text-white/75">
+                    {user?.email || user?.username || "Signed in"}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="onboarding-first-name" className="text-white/80">
+                      First name <span className="text-rose-400">*</span>
+                    </Label>
+                    <Input
+                      id="onboarding-first-name"
+                      autoComplete="given-name"
+                      value={data.profile.firstName}
+                      onChange={(event) =>
+                        updateProfile("firstName", event.target.value)
+                      }
+                      maxLength={80}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="onboarding-last-name" className="text-white/80">
+                      Last name <span className="text-rose-400">*</span>
+                    </Label>
+                    <Input
+                      id="onboarding-last-name"
+                      autoComplete="family-name"
+                      value={data.profile.lastName}
+                      onChange={(event) =>
+                        updateProfile("lastName", event.target.value)
+                      }
+                      maxLength={80}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="onboarding-artist-name" className="text-white/80">
+                    Artist or professional name{" "}
+                    <span className="text-rose-400">*</span>
+                  </Label>
+                  <Input
+                    id="onboarding-artist-name"
+                    autoComplete="nickname"
+                    placeholder="How people know your music"
+                    value={data.profile.artistName}
+                    onChange={(event) =>
+                      updateProfile("artistName", event.target.value)
+                    }
+                    maxLength={100}
+                    required
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="onboarding-website" className="text-white/80">
+                      Website <span className="text-white/40">(optional)</span>
+                    </Label>
+                    <Input
+                      id="onboarding-website"
+                      type="url"
+                      autoComplete="url"
+                      placeholder="https://example.com"
+                      value={data.profile.website}
+                      onChange={(event) =>
+                        updateProfile("website", event.target.value)
+                      }
+                      maxLength={2048}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="onboarding-location" className="text-white/80">
+                      Location <span className="text-white/40">(optional)</span>
+                    </Label>
+                    <Input
+                      id="onboarding-location"
+                      autoComplete="address-level2"
+                      placeholder="City, region"
+                      value={data.profile.location}
+                      onChange={(event) =>
+                        updateProfile("location", event.target.value)
+                      }
+                      maxLength={120}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="onboarding-bio" className="text-white/80">
+                    Short bio <span className="text-white/40">(optional)</span>
+                  </Label>
+                  <Textarea
+                    id="onboarding-bio"
+                    value={data.profile.bio}
+                    onChange={(event) =>
+                      updateProfile("bio", event.target.value)
+                    }
+                    maxLength={500}
+                    rows={3}
+                    placeholder="Tell people what you create and what sets you apart."
+                  />
+                  <p className="text-xs text-white/40 text-right">
+                    {data.profile.bio.length}/500
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-white/80">
+                    Choose your genres <span className="text-rose-400">*</span>
+                  </Label>
+                  <div className="flex flex-wrap gap-2" aria-label="Music genres">
+                    {profileGenres.map((genre) => {
+                      const selected = data.profile.genres.includes(genre.value);
+                      return (
+                        <button
+                          key={genre.value}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => toggleGenre(genre.value)}
+                          className={cn(
+                            "rounded-full border px-3 py-2 text-sm transition-colors",
+                            selected
+                              ? "border-purple-400 bg-purple-500/20 text-white"
+                              : "border-white/15 bg-white/[0.03] text-white/60 hover:border-white/30",
+                          )}
+                        >
+                          {genre.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-xs text-white/40">
+                    Select at least one to personalize your workspace.
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-white/10">
+                      {avatarPreview ? (
+                        <img
+                          src={avatarPreview}
+                          alt="Profile preview"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <Camera className="h-6 w-6 text-white/50" />
+                      )}
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-white/80">
+                        Profile photo
+                      </p>
+                      <p className="text-xs text-white/40">Optional</p>
+                    </div>
+                  </div>
+                  <div className="sm:ml-auto">
+                    <Label
+                      htmlFor="onboarding-avatar"
+                      className={cn(
+                        "inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-sm text-white/70 hover:bg-white/5",
+                        avatarUploading && "pointer-events-none opacity-50",
+                      )}
+                    >
+                      <Upload className="h-4 w-4" />
+                      {avatarUploading ? "Uploading…" : "Upload photo"}
+                    </Label>
+                    <input
+                      id="onboarding-avatar"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="sr-only"
+                      onChange={handleAvatarChange}
+                      disabled={avatarUploading}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Step 1: Persona / Class Selection */}
+            {step === 1 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {personas.map((p) => {
                   const Icon = p.icon;
@@ -715,8 +1033,8 @@ export default function OnboardingWizard({
               </div>
             )}
 
-            {/* Step 1: Goals */}
-            {step === 1 && (
+            {/* Step 2: Goals */}
+            {step === 2 && (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {goals.map((g) => {
                   const Icon = g.icon;
@@ -763,8 +1081,8 @@ export default function OnboardingWizard({
               </div>
             )}
 
-            {/* Step 2: Experience Level */}
-            {step === 2 && (
+            {/* Step 3: Experience Level */}
+            {step === 3 && (
               <div className="flex flex-col gap-3">
                 {experienceLevels.map((lvl) => {
                   const Icon = lvl.icon;
@@ -831,104 +1149,62 @@ export default function OnboardingWizard({
               </div>
             )}
 
-            {/* Step 3: Platform Connections */}
-            {step === 3 && (
-              <div>
-                <div className="grid grid-cols-2 gap-3 mb-4">
-                  {[
-                    {
-                      id: "streaming",
-                      label: "Streaming Platforms",
-                      icon: Music,
-                      desc: "Spotify, Apple Music, etc.",
-                      color: "text-green-400",
-                    },
-                    {
-                      id: "social",
-                      label: "Social Media",
-                      icon: Users,
-                      desc: "Instagram, TikTok, YouTube",
-                      color: "text-pink-400",
-                    },
-                    {
-                      id: "distribution",
-                      label: "Distribution",
-                      icon: Share2,
-                      desc: "DistroKid, TuneCore, etc.",
-                      color: "text-blue-400",
-                    },
-                    {
-                      id: "analytics",
-                      label: "Analytics",
-                      icon: BarChart3,
-                      desc: "Spotify for Artists, etc.",
-                      color: "text-purple-400",
-                    },
-                  ].map((platform) => {
-                    const Icon = platform.icon;
-                    const connected = data.connectedPlatforms.includes(
-                      platform.id,
-                    );
-                    return (
-                      <motion.button
-                        key={platform.id}
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={() =>
-                          setData((d) => ({
-                            ...d,
-                            connectedPlatforms: connected
-                              ? d.connectedPlatforms.filter(
-                                  (x) => x !== platform.id,
-                                )
-                              : [...d.connectedPlatforms, platform.id],
-                          }))
-                        }
-                        className={cn(
-                          "p-4 rounded-2xl border-2 text-left transition-all duration-200",
-                          connected
-                            ? "border-green-500/50 bg-green-500/10"
-                            : "border-white/10 bg-white/[0.02] hover:border-white/20",
-                        )}
+            {/* Step 4: Review and optional integrations */}
+            {step === 4 && (
+              <div className="space-y-4">
+                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-white/10">
+                      {avatarPreview ? (
+                        <img
+                          src={avatarPreview}
+                          alt=""
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <Camera className="h-7 w-7 text-white/40" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="truncate text-lg font-bold text-white">
+                        {data.profile.artistName}
+                      </h3>
+                      <p className="text-sm text-white/50">
+                        {[data.profile.firstName, data.profile.lastName]
+                          .filter(Boolean)
+                          .join(" ")}
+                      </p>
+                      <p className="mt-1 text-xs text-white/40">
+                        {personas.find((persona) => persona.value === data.persona)?.label}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {data.profile.genres.map((genre) => (
+                      <Badge
+                        key={genre}
+                        variant="outline"
+                        className="border-purple-400/30 text-purple-200"
                       >
-                        <div className="flex items-center justify-between mb-2">
-                          <Icon
-                            className={cn(
-                              "w-5 h-5",
-                              connected
-                                ? "text-green-400"
-                                : platform.color + "/60",
-                            )}
-                          />
-                          {connected && (
-                            <motion.span
-                              initial={{ scale: 0 }}
-                              animate={{ scale: 1 }}
-                              className="text-[10px] font-bold text-green-400"
-                            >
-                              ✓ NOTED
-                            </motion.span>
-                          )}
-                        </div>
-                        <p
-                          className={cn(
-                            "text-xs font-semibold",
-                            connected ? "text-white" : "text-white/60",
-                          )}
-                        >
-                          {platform.label}
-                        </p>
-                        <p className="text-[10px] text-white/30 mt-0.5">
-                          {platform.desc}
-                        </p>
-                      </motion.button>
-                    );
-                  })}
+                        {profileGenres.find((item) => item.value === genre)?.label ?? genre}
+                      </Badge>
+                    ))}
+                  </div>
+                  {data.profile.bio && (
+                    <p className="mt-4 text-sm leading-relaxed text-white/60">
+                      {data.profile.bio}
+                    </p>
+                  )}
                 </div>
-                <p className="text-xs text-center text-white/30">
-                  You can connect all accounts from Settings after setup — this
-                  just tells us your current setup.
-                </p>
+
+                <div className="rounded-2xl border border-blue-400/20 bg-blue-500/5 p-4">
+                  <p className="font-semibold text-blue-100">
+                    You can connect services later
+                  </p>
+                  <p className="mt-1 text-sm text-blue-100/60">
+                    Social accounts, music distributors, analytics, and Stripe payouts are optional and are not connected by this setup.
+                  </p>
+                </div>
               </div>
             )}
 
@@ -943,10 +1219,10 @@ export default function OnboardingWizard({
                 <ArrowLeft className="w-4 h-4 mr-1" /> Back
               </Button>
 
-              {step < 3 ? (
+              {step < 4 ? (
                 <Button
                   onClick={handleNext}
-                  disabled={!canProceed()}
+                  disabled={!canProceed() || avatarUploading}
                   className={cn(
                     "bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700",
                     "text-white font-bold px-6 rounded-xl disabled:opacity-30 disabled:cursor-not-allowed",
@@ -957,10 +1233,10 @@ export default function OnboardingWizard({
               ) : (
                 <Button
                   onClick={() => {
-                    awardXP(STEP_XP[3], 3);
+                    awardXP(STEP_XP[4], 4);
                     completeMutation.mutate();
                   }}
-                  disabled={completeMutation.isPending}
+                  disabled={completeMutation.isPending || avatarUploading}
                   className="bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-black font-black px-8 rounded-xl"
                 >
                   {completeMutation.isPending ? (

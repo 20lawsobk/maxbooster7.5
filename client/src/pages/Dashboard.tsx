@@ -522,13 +522,6 @@ function DashboardContent({ user }: { user: User }) {
     void queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
   };
 
-  const handleOnboardingSkip = () => {
-    setShowOnboarding(false);
-    setShowSimplified(false);
-    void queryClient.invalidateQueries({ queryKey: ["/api/auth/onboarding-status"] });
-    void queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
-  };
-
   const fullDashboardMutation = useMutation({
     mutationFn: async () => {
       const response = await apiRequest("POST", "/api/auth/update-onboarding", {
@@ -575,7 +568,6 @@ function DashboardContent({ user }: { user: User }) {
     return (
       <OnboardingWizard
         onComplete={handleOnboardingComplete}
-        onSkip={handleOnboardingSkip}
       />
     );
   }

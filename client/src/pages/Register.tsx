@@ -139,7 +139,13 @@ export default function Register() {
   const [termsAccepted, setTermsAccepted] = useState(false);
 
   useEffect(() => {
-    if (!authLoading && authenticatedUser) navigate("/dashboard");
+    if (!authLoading && authenticatedUser) {
+      navigate(
+        authenticatedUser.onboardingCompleted === false
+          ? "/onboarding"
+          : "/dashboard",
+      );
+    }
   }, [authenticatedUser, authLoading, navigate]);
 
   useEffect(() => {
@@ -315,7 +321,7 @@ export default function Register() {
         title: "Account created successfully!",
         description: "Welcome to Max Booster! Let's get started.",
       });
-      navigate("/dashboard");
+      navigate("/onboarding");
     } catch (error: unknown) {
       setError(
         error instanceof Error && error.message
