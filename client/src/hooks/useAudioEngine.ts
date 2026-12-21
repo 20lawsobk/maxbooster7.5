@@ -21,7 +21,7 @@ interface AudioEngineHook {
   meteringData: Map<string, MeteringData>;
 
   initialize: () => Promise<void>;
-  play: () => void;
+  play: () => Promise<boolean>;
   pause: () => void;
   stop: () => void;
   setPosition: (sample: number) => void;
@@ -136,7 +136,7 @@ export function useAudioEngine(): AudioEngineHook {
   }, [isInitialized]);
 
   const play = useCallback(() => {
-    audioWorkletEngine?.play();
+    return audioWorkletEngine?.play() ?? Promise.resolve(false);
   }, []);
 
   const pause = useCallback(() => {

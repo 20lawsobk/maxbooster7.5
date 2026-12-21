@@ -17,9 +17,43 @@ test("Studio playback processes saved inserts, edits, bypass, ordering and remov
   const chromium = findChromium();
   assert.ok(chromium, "Chromium is required for the actual lifecycle regression");
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), "media-renderer-"));
+  const fixtureFrames = 48000;
+  const fixtureWav = Buffer.alloc(44 + fixtureFrames * 2);
+  fixtureWav.write("RIFF", 0);
+  fixtureWav.writeUInt32LE(fixtureWav.length - 8, 4);
+  fixtureWav.write("WAVE", 8);
+  fixtureWav.write("fmt ", 12);
+  fixtureWav.writeUInt32LE(16, 16);
+  fixtureWav.writeUInt16LE(1, 20);
+  fixtureWav.writeUInt16LE(1, 22);
+  fixtureWav.writeUInt32LE(48000, 24);
+  fixtureWav.writeUInt32LE(96000, 28);
+  fixtureWav.writeUInt16LE(2, 32);
+  fixtureWav.writeUInt16LE(16, 34);
+  fixtureWav.write("data", 36);
+  fixtureWav.writeUInt32LE(fixtureFrames * 2, 40);
+  for (let frame = 0; frame < fixtureFrames; frame++) {
+    fixtureWav.writeInt16LE(
+      Math.round(Math.sin((2 * Math.PI * 440 * frame) / 48000) * 8000),
+      44 + frame * 2,
+    );
+  }
   const bundle = await build({
     stdin: { contents: `import {AudioWorkletEngine} from './client/src/lib/daw/AudioWorkletEngine.ts';
       window.fixtureReady=true;
+      window.playLocalFixture=async url=>{
+        const context=new OfflineAudioContext(2,48000,48000);const engine=new AudioWorkletEngine();
+        engine.audioContext=context;engine.masterGain=context.createGain();engine.masterGain.connect(context.destination);
+        engine.createTrack('fixture');engine.setTrackVolume('fixture',1);
+        engine.setTrackMute('fixture',true);engine.setTrackMute('fixture',false);
+        engine.setTrackSolo('fixture',true);engine.setTrackSolo('fixture',false);
+        const buffer=await engine.loadAudioFile(url);
+        engine.scheduleClipPlayback({id:'local-fixture',trackId:'fixture',buffer,startSample:0,durationSamples:48000,offsetSamples:0,gain:1,fadeInSamples:0,fadeOutSamples:0});
+        const output=(await context.startRendering()).getChannelData(0);let sum=0;
+        for(const sample of output)sum+=sample*sample;
+        engine.trackNodes.get('fixture').inserts.destroy();
+        return {rms:Math.sqrt(sum/output.length),duration:buffer.duration};
+      };
       window.renderPlugins=async(inserts,mutation,master)=>{
         const context=new OfflineAudioContext(1,48000,48000);const engine=new AudioWorkletEngine();
         engine.audioContext=context;engine.masterGain=context.createGain();engine.masterGain.connect(context.destination);
@@ -37,7 +71,8 @@ test("Studio playback processes saved inserts, edits, bypass, ordering and remov
     alias: {'@':path.join(root,'client/src'),'@plugins':path.join(root,'built-in plugins dsp')}, bundle:true,write:false,format:'iife',define:{'process.env.NODE_ENV':'"development"','import.meta.env.DEV':'false'},
   });
   const server = http.createServer((req, res) => {
-    if (req.url === "/fixture.js") { res.setHeader("Content-Type", "text/javascript"); res.end(bundle.outputFiles[0].text); }
+    if (req.url === "/fixture.wav") { res.setHeader("Content-Type", "audio/wav"); res.end(fixtureWav); }
+    else if (req.url === "/fixture.js") { res.setHeader("Content-Type", "text/javascript"); res.end(bundle.outputFiles[0].text); }
     else { res.setHeader("Content-Type", "text/html"); res.end('<div id="app"></div><script src="/fixture.js"></script>'); }
   });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -100,6 +135,9 @@ test("Studio playback processes saved inserts, edits, bypass, ordering and remov
     const removed=await render([eq],[]);assert(Math.abs(removed.rms-dry.rms)<1e-5,'Removing the last effect must reconnect the dry path');
     const edited=await render([eq],[{...eq,parameters:{mid:-12,midFreq:1000}}]);assert(edited.rms<dry.rms*.3,'Parameter edits must reach the live processor');
     const duplicate=await render([eq,{...eq,id:'eq-two'}]);assert(duplicate.rms>wet.rms*3.5,'Separate instances must each process audio');
+    const fixture=await evaluate(`window.playLocalFixture(location.origin+'/fixture.wav')`);
+    assert.equal(fixture.duration,1,'The real local WAV fixture must decode in Chromium');
+    assert(fixture.rms>0.1,'Imported audio must remain audible after track volume, mute and solo sync');
     const unknown=await render([{...eq,type:'native-vst3'}]);assert.deepEqual(unknown.unavailable,['eq-one']);assert(Math.abs(unknown.rms-dry.rms)<1e-5);
     for(const [type,parameters] of Object.entries({
       reverb:{size:50,decay:2,mix:40},delay:{time:30,feedback:20,mix:30},

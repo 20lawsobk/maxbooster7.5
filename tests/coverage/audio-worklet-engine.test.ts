@@ -86,6 +86,7 @@ class FakeBufferSource extends FakeAudioNode {
 class FakeAudioContext {
   static addModuleFailure: Error | null = null;
   static initialState: AudioContextState = "running";
+  static resumeFailure: Error | null = null;
 
   readonly options: AudioContextOptions;
   readonly sampleRate = 48000;
@@ -107,6 +108,9 @@ class FakeAudioContext {
   currentTime = 1;
   decodedBuffer: AudioBuffer = {} as AudioBuffer;
   resume = vi.fn(async () => {
+    if (FakeAudioContext.resumeFailure) {
+      throw FakeAudioContext.resumeFailure;
+    }
     this.state = "running";
   });
   close = vi.fn(async () => {
@@ -188,6 +192,7 @@ describe("AudioWorkletEngine", () => {
     nextFrameId = 1;
     FakeAudioContext.addModuleFailure = null;
     FakeAudioContext.initialState = "running";
+    FakeAudioContext.resumeFailure = null;
     mocks.chainInstances.length = 0;
     mocks.chainSync.mockReset().mockReturnValue([]);
     mocks.chainDestroy.mockReset();
@@ -306,9 +311,13 @@ describe("AudioWorkletEngine", () => {
     contexts[0].state = "suspended";
     await engine.initialize({ channels: 1 });
     expect(contexts).toHaveLength(1);
-    expect(contexts[0].resume).toHaveBeenCalledOnce();
+    expect(contexts[0].resume).not.toHaveBeenCalled();
     expect(events.filter((event: any) => event.type === "state-change"))
       .toHaveLength(2);
+    await expect(engine.play()).resolves.toBe(true);
+    expect(contexts[0].resume).toHaveBeenCalledOnce();
+    expect(events.filter((event: any) => event.type === "state-change"))
+      .toHaveLength(3);
   });
 
   it("resumes a newly created context that starts suspended", async () => {
@@ -318,8 +327,21 @@ describe("AudioWorkletEngine", () => {
     await engine.initialize();
 
     expect(contexts).toHaveLength(1);
+    expect(contexts[0].resume).not.toHaveBeenCalled();
+    await expect(engine.play()).resolves.toBe(true);
     expect(contexts[0].resume).toHaveBeenCalledOnce();
     expect(contexts[0].state).toBe("running");
+  });
+
+  it("keeps transport stopped when browser audio resumption is denied", async () => {
+    FakeAudioContext.initialState = "suspended";
+    FakeAudioContext.resumeFailure = new Error("user gesture required");
+    const engine = new AudioWorkletEngine();
+    await engine.initialize();
+
+    await expect(engine.play()).resolves.toBe(false);
+    expect(engine.getState().isPlaying).toBe(false);
+    engine.dispose();
   });
 
   it("propagates AudioContext construction failures and records the error", async () => {
@@ -438,6 +460,7 @@ describe("AudioWorkletEngine", () => {
     expect(leadGain.gain.value).toBe(0);
     engine.setTrackMute("lead", false);
     expect(leadGain.gain.value).toBe(1);
+    expect(mocks.chainDestroy).not.toHaveBeenCalled();
     engine.setMasterVolume(-1);
     expect(context.gains[0].gain.value).toBe(0);
 
@@ -544,7 +567,17 @@ describe("AudioWorkletEngine", () => {
     engine.createTrack("lead");
     engine.setLoop(true, 240, 2400);
     engine.play();
+    expect(engine.getState().isPlaying).toBe(true);
     engine.setPosition(480);
+    expect(engine.getState()).toMatchObject({
+      isPlaying: true,
+      currentSample: 480,
+      currentTime: 0.01,
+    });
+    engine.pause();
+    expect(engine.getState().isPlaying).toBe(false);
+    engine.play();
+    expect(engine.getState().isPlaying).toBe(true);
     engine.stop();
 
     const messages = workletNodes[0].port.postMessage.mock.calls.map(
@@ -602,8 +635,12 @@ describe("AudioWorkletEngine", () => {
     expect(fetchMock).toHaveBeenLastCalledWith(
       "/api/marketplace/audio/owned.wav",
     );
+    await engine.loadAudioFile("/uploads/audio/imported.wav");
+    expect(fetchMock).toHaveBeenLastCalledWith("/uploads/audio/imported.wav");
+    await engine.loadAudioFile("/samples/drums/snare.wav");
+    expect(fetchMock).toHaveBeenLastCalledWith("/samples/drums/snare.wav");
     await expect(engine.loadAudioBlob(new Blob(["audio"]))).resolves.toBe(decoded);
-    expect(context.decodeAudioData).toHaveBeenCalledTimes(4);
+    expect(context.decodeAudioData).toHaveBeenCalledTimes(6);
     engine.dispose();
   });
 

@@ -103,6 +103,7 @@ export class AudioWorkletEngine {
     latencyHint: "interactive",
   };
 
+  private initializationPromise: Promise<void> | null = null;
   private listeners: Set<(event: AudioEngineEvent) => void> = new Set();
   private animationFrameId: number | null = null;
   private lastScheduleTime: number = 0;
@@ -115,28 +116,33 @@ export class AudioWorkletEngine {
   private workletNode: AudioWorkletNode | null = null;
   private workletReady: boolean = false;
 
-  async initialize(config?: Partial<AudioEngineConfig>): Promise<void> {
+  initialize(config?: Partial<AudioEngineConfig>): Promise<void> {
     if (config) {
       this.config = { ...this.config, ...config };
     }
 
-    // Already initialized — just resume if suspended and re-emit state
-    if (this.audioContext !== null) {
-      if (this.audioContext.state === "suspended") {
-        await this.audioContext.resume().catch(() => {});
-      }
+    // Build the graph before requesting playback permission. Browsers can keep
+    // resume() pending until a user gesture, so initialization must not wait
+    // for it or let a concurrent caller mistake a partial graph for readiness.
+    if (this.audioContext !== null && this.masterGain !== null) {
       this.emit({ type: "state-change", data: { initialized: true } });
-      return;
+      return Promise.resolve();
     }
+    if (this.initializationPromise) return this.initializationPromise;
 
+    this.initializationPromise = this.initializeGraph().finally(() => {
+      this.initializationPromise = null;
+    });
+    return this.initializationPromise;
+  }
+
+  private async initializeGraph(): Promise<void> {
     try {
-      this.audioContext = new AudioContext({
-        sampleRate: this.config.sampleRate,
-        latencyHint: this.config.latencyHint,
-      });
-
-      if (this.audioContext.state === "suspended") {
-        await this.audioContext.resume();
+      if (!this.audioContext) {
+        this.audioContext = new AudioContext({
+          sampleRate: this.config.sampleRate,
+          latencyHint: this.config.latencyHint,
+        });
       }
 
       this.config.sampleRate = this.audioContext.sampleRate;
@@ -399,7 +405,6 @@ export class AudioWorkletEngine {
     const hasSolo = Array.from(this.trackNodes.values()).some((n) => n?.solo);
 
     this.trackNodes.forEach((nodes, _trackId) => {
-      nodes.inserts.destroy();
       let shouldMute = nodes?.muted;
 
       if (hasSolo && !nodes?.solo) {
@@ -566,13 +571,16 @@ export class AudioWorkletEngine {
     this.scheduledSources.clear();
   }
 
-  play(): void {
+  async play(): Promise<boolean> {
     if (!this.audioContext) {
       logger.warn("[AudioWorkletEngine] Not initialized");
-      return;
+      return false;
     }
 
     const doPlay = () => {
+      if (!this.audioContext || this.audioContext.state !== "running") {
+        return false;
+      }
       this.state.isPlaying = true;
       this.lastScheduleTime = this.audioContext!.currentTime;
 
@@ -583,16 +591,20 @@ export class AudioWorkletEngine {
       this.scheduleAllClips();
       this.startSchedulerLoop();
       this.emit({ type: "state-change", data: { isPlaying: true } });
+      return true;
     };
 
     if (this.audioContext.state === "suspended") {
-      this.audioContext
-        .resume()
-        .then(doPlay)
-        .catch(() => doPlay());
-    } else {
-      doPlay();
+      try {
+        await this.audioContext.resume();
+      } catch (error) {
+        this.state.isPlaying = false;
+        logger.warn("[AudioWorkletEngine] Could not resume audio output:", error);
+        this.emit({ type: "state-change", data: { isPlaying: false } });
+        return false;
+      }
     }
+    return doPlay();
   }
 
   pause(): void {
@@ -776,11 +788,13 @@ export class AudioWorkletEngine {
       throw new Error("AudioContext not initialized");
     }
 
-    // Normalize the URL to use proper API endpoint for audio files
+    // Keep absolute and root-relative URLs intact. Studio clips commonly use
+    // app routes such as /uploads/audio/... and /samples/...; treating those as
+    // marketplace storage keys silently turns valid paths into 404s.
     let normalizedUrl = url;
-    if (!url?.startsWith("http") && !url?.startsWith("/api/")) {
-      // Handle relative paths like "uploads/..." or "/uploads/..."
-      const cleanPath = url?.replace(/^\//, "");
+    if (!/^https?:\/\//i.test(url) && !url?.startsWith("/")) {
+      // Bare storage keys are served through the marketplace audio route.
+      const cleanPath = url;
       normalizedUrl = `/api/marketplace/audio/${cleanPath}`;
     }
 

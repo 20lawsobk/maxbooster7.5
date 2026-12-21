@@ -122,6 +122,8 @@ export function StudioOneDAW({ projectId }: StudioOneDAWProps) {
   const audioEngine = useAudioEngine();
   const audioInitializedRef = useRef(false);
   const loadedClipsRef = useRef<Set<string>>(new Set());
+  const reportedClipErrorsRef = useRef<Set<string>>(new Set());
+  const reportedAudioInitFailureRef = useRef(false);
   /** Maps clip.id → decoded buffer.duration so we can detect stale stored durations */
   const clipDecodedDurationsRef = useRef<Map<string, number>>(new Map());
   const loadedTracksRef = useRef<Set<string>>(new Set());
@@ -270,6 +272,7 @@ export function StudioOneDAW({ projectId }: StudioOneDAWProps) {
     if (projectId && projectId !== projectLoadedRef.current) {
       // Clear previous project's loaded clips/tracks refs
       loadedClipsRef.current.clear();
+      reportedClipErrorsRef.current.clear();
       loadedTracksRef.current.clear();
       // Clear version history for new project (will be loaded from localStorage in separate effect)
       setProjectVersions([]);
@@ -477,11 +480,9 @@ export function StudioOneDAW({ projectId }: StudioOneDAWProps) {
     dawActionsRef.current = {
       "studio.play-pause": () => {
         if (isPlayingRef.current) {
-          store.pause();
-          if (audioInitializedRef.current) audioEngine.pause();
+          handlePause();
         } else {
-          store.play();
-          if (audioInitializedRef.current) audioEngine.play();
+          void handlePlay();
         }
       },
       "studio.record": () => store.record(),
@@ -975,8 +976,18 @@ export function StudioOneDAW({ projectId }: StudioOneDAWProps) {
         try {
           await audioEngine.initialize();
           audioInitializedRef.current = true;
+          reportedAudioInitFailureRef.current = false;
         } catch (err) {
           logger.error("[DAW] Failed to initialize audio engine:", err);
+          if (!reportedAudioInitFailureRef.current) {
+            reportedAudioInitFailureRef.current = true;
+            toast({
+              title: "Studio audio is unavailable",
+              description:
+                "Check your browser’s audio permissions or output device, then try again.",
+              variant: "destructive",
+            });
+          }
           return;
         }
       }
@@ -1002,7 +1013,18 @@ export function StudioOneDAW({ projectId }: StudioOneDAWProps) {
           const clipUrl =
             clip.sourceUrl ||
             (clip as AudioClip & { filePath?: string }).filePath;
-          if (!clipUrl) continue;
+          const clipErrorKey = `${clip.id}:${clipUrl || "missing-source"}`;
+          if (!clipUrl) {
+            if (!reportedClipErrorsRef.current.has(clipErrorKey)) {
+              reportedClipErrorsRef.current.add(clipErrorKey);
+              toast({
+                title: "Audio clip has no source file",
+                description: `${clip.name || "This clip"} has no saved audio link. Re-import the audio file to restore playback.`,
+                variant: "destructive",
+              });
+            }
+            continue;
+          }
 
           const alreadyLoaded = loadedClipsRef.current.has(clip.id);
           const knownDuration = clipDecodedDurationsRef.current.get(clip.id);
@@ -1069,11 +1091,21 @@ export function StudioOneDAW({ projectId }: StudioOneDAWProps) {
             }
 
             loadedClipsRef.current.add(clip.id);
+            reportedClipErrorsRef.current.delete(clipErrorKey);
             logger.info(
               `[DAW] Loaded clip: ${clip.name} on track ${track.name}`,
             );
           } catch (err) {
             logger.error(`[DAW] Failed to load clip ${clip.name}:`, err);
+            if (!reportedClipErrorsRef.current.has(clipErrorKey)) {
+              reportedClipErrorsRef.current.add(clipErrorKey);
+              toast({
+                title: `Could not load ${clip.name || "audio clip"}`,
+                description:
+                  "Check that the audio file still exists and is accessible, then re-import it if needed.",
+                variant: "destructive",
+              });
+            }
           }
         }
       }
@@ -1082,7 +1114,7 @@ export function StudioOneDAW({ projectId }: StudioOneDAWProps) {
     if (tracks.length > 0) {
       initAndLoadAudio();
     }
-  }, [tracks, masterTrack, audioEngine]);
+  }, [tracks, masterTrack, audioEngine, toast]);
 
   const prevPositionRef = useRef(transport.position);
   useEffect(() => {
@@ -1181,17 +1213,34 @@ export function StudioOneDAW({ projectId }: StudioOneDAWProps) {
   );
 
   const handlePlay = useCallback(async () => {
-    store.play();
     if (!audioInitializedRef.current) {
       try {
         await audioEngine.initialize();
         audioInitializedRef.current = true;
-      } catch (_e) {
+        reportedAudioInitFailureRef.current = false;
+      } catch (error) {
+        logger.error("[DAW] Audio initialization failed on play:", error);
+        toast({
+          title: "Studio audio could not start",
+          description:
+            "Check your browser’s audio permissions or output device, then try again.",
+          variant: "destructive",
+        });
         return;
       }
     }
-    audioEngine.play();
-  }, [store, audioEngine]);
+    const started = await audioEngine.play();
+    if (!started) {
+      toast({
+        title: "Studio audio could not start",
+        description:
+          "Allow audio playback in your browser and check the selected output device, then try again.",
+        variant: "destructive",
+      });
+      return;
+    }
+    store.play();
+  }, [store, audioEngine, toast]);
 
   const handlePause = useCallback(() => {
     store.pause();
