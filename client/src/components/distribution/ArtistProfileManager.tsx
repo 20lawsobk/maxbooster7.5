@@ -115,7 +115,7 @@ export default function ArtistProfileManager({
         "POST",
         `/api/artist-profiles/${profileId}/auto-discover`,
         {
-          upc: upc.replace(/[^0-9]/g, "") || undefined,
+          upc: upc?.replace(/[^0-9]/g, "") || undefined,
         },
       );
       queryClient.invalidateQueries({ queryKey: ["/api/artist-profiles"] });
@@ -126,7 +126,12 @@ export default function ArtistProfileManager({
         queryKey: ["/api/distribution/releases"],
       });
     } catch {
-      // silently fail — user can retry from the hub
+      toast({
+        title: "Artist discovery failed",
+        description:
+          "The profile was saved, but streaming-platform discovery did not complete. Retry discovery from this profile.",
+        variant: "destructive",
+      });
     } finally {
       setDiscoveringId(null);
     }

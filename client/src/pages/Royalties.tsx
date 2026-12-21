@@ -28,6 +28,7 @@ import { useRequireSubscription } from "@/hooks/useRequireAuth";
 import { useToast } from "@/hooks/use-toast";
 import { useAnalyticsInvalidation } from "@/hooks/useAnalyticsInvalidation";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { requireStripeConnectAccountLinkUrl } from "@/lib/stripeConnectUrl";
 import {
   SplitVisualizationPieChart,
   PayoutHistoryTimeline,
@@ -522,19 +523,11 @@ export default function Royalties() {
         "/api/royalties/connect-stripe",
         {},
       );
-      return response.json();
+      const data = (await response.json()) as { url?: unknown } | null;
+      return { url: requireStripeConnectAccountLinkUrl(data?.url) };
     },
-    onSuccess: (data) => {
-      if (data.url) {
-        window.location.href = data.url; // Redirect to Stripe onboarding
-      } else {
-        toast({
-          title: "Stripe Connect ready",
-          description: "Your Stripe Connect account is already set up",
-        });
-        queryClient.invalidateQueries({ queryKey: ["/api/payouts/verify"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/royalties/payout-balance"] });
-      }
+    onSuccess: ({ url }) => {
+      window.location.assign(url);
     },
     onError: (error: Error) => {
       toast({

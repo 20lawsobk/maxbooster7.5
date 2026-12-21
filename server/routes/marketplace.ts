@@ -2455,8 +2455,8 @@ router.post("/connect-stripe", async (req: Request, res: Response) => {
 
     const baseUrl = getBaseUrl();
 
-    const returnUrl = `${baseUrl}/marketplace?tab=payouts&setup=complete`;
-    const refreshUrl = `${baseUrl}/marketplace?tab=payouts&setup=refresh`;
+    const returnUrl = `${baseUrl}/marketplace?tab=sales&setup=complete`;
+    const refreshUrl = `${baseUrl}/marketplace?tab=sales&setup=refresh`;
 
     const { instantPayoutService } = await import("../services/instantPayoutService");
     const url = await instantPayoutService.createAccountLink(

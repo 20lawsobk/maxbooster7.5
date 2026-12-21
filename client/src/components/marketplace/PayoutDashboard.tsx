@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { requestPersistedPayout, confirmNewPayout } from "@/lib/offline/payoutCommand";
+import { requireStripeConnectAccountLinkUrl } from "@/lib/stripeConnectUrl";
 import {
   DollarSign,
   TrendingUp,
@@ -130,13 +131,11 @@ export function PayoutDashboard() {
   const setupStripeMutation = useMutation({
     mutationFn: async () => {
       const response = await apiRequest("POST", "/api/payouts/setup", {});
-      return response.json();
+      const data = (await response.json()) as { url?: unknown } | null;
+      return { url: requireStripeConnectAccountLinkUrl(data?.url) };
     },
-    onSuccess: (data) => {
-      const responseData = data as { url?: string };
-      if (responseData.url) {
-        window.location.href = responseData.url;
-      }
+    onSuccess: ({ url }) => {
+      window.location.assign(url);
     },
     onError: (error: Error) => {
       const errorMessage =

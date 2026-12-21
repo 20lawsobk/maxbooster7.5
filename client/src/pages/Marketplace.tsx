@@ -65,6 +65,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
 import { useAnalyticsInvalidation } from "@/hooks/useAnalyticsInvalidation";
+import { getMarketplaceInitialTab } from "@/lib/marketplaceRouteState";
 import { apiRequest, uploadWithProgress } from "@/lib/queryClient";
 import {
   MARKETPLACE_CART_LIMIT,
@@ -559,7 +560,9 @@ function MarketplaceContent() {
   const queryClient = useQueryClient();
   const [, navigate] = useLocation();
   const { invalidateOnMarketplaceChange } = useAnalyticsInvalidation();
-  const [activeTab, setActiveTab] = useState("browse");
+  const [activeTab, setActiveTab] = useState(() =>
+    getMarketplaceInitialTab(window.location.search),
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [pendingDeleteProductId, setPendingDeleteProductId] = useState<
@@ -1367,29 +1370,6 @@ function MarketplaceContent() {
       toast({
         title: "Purchase Failed",
         description: error.message || "Failed to process purchase",
-        variant: "destructive",
-      });
-    },
-  });
-
-  useMutation({
-    mutationFn: async () => {
-      const response = await apiRequest(
-        "POST",
-        "/api/marketplace/connect-stripe",
-        {},
-      );
-      return response.json();
-    },
-    onSuccess: (data: { url?: string }) => {
-      if (data.url) {
-        window.location.href = data.url;
-      }
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Connection Failed",
-        description: error.message || "Failed to connect Stripe account",
         variant: "destructive",
       });
     },

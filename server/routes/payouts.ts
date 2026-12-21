@@ -320,11 +320,11 @@ router.post("/setup", async (req, res) => {
 
     const baseUrl = getBaseUrl();
 
-    const refreshUrl = `${baseUrl}/marketplace?tab=payouts&setup=refresh`;
-    const returnUrl = `${baseUrl}/marketplace?tab=payouts&setup=complete`;
+    const refreshUrl = `${baseUrl}/marketplace?tab=sales&setup=refresh`;
+    const returnUrl = `${baseUrl}/marketplace?tab=sales&setup=complete`;
 
     // Create Stripe account link
-    const accountLinkUrl = await instantPayoutService?.createAccountLink(
+    const accountLinkUrl = await instantPayoutService.createAccountLink(
       req.user.id,
       refreshUrl,
       returnUrl,

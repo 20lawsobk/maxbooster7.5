@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { requireStripeConnectAccountLinkUrl } from "../../client/src/lib/stripeConnectUrl";
+import { getMarketplaceInitialTab } from "../../client/src/lib/marketplaceRouteState";
+
+describe("Stripe Connect onboarding URL", () => {
+  it("accepts an HTTPS Stripe Connect account link", () => {
+    expect(
+      requireStripeConnectAccountLinkUrl(
+        "https://connect.stripe.com/setup/s/acct_test/secret",
+      ),
+    ).toBe("https://connect.stripe.com/setup/s/acct_test/secret");
+  });
+
+  it.each([
+    undefined,
+    null,
+    "",
+    "not a URL",
+    "http://connect.stripe.com/setup",
+    "https://example.com/setup",
+    "https://connect.stripe.com.evil.example/setup",
+    "https://user:pass@connect.stripe.com/setup",
+  ])("rejects an invalid or untrusted link: %s", (value) => {
+    expect(() => requireStripeConnectAccountLinkUrl(value)).toThrow(
+      "Stripe did not return a valid Connect onboarding link.",
+    );
+  });
+});
+
+describe("Marketplace Stripe return navigation", () => {
+  it.each(["complete", "refresh"])(
+    "opens Analytics after a Stripe %s return",
+    (setup) => {
+      expect(getMarketplaceInitialTab(`?tab=sales&setup=${setup}`)).toBe(
+        "sales",
+      );
+    },
+  );
+
+  it("honors the Analytics tab link and otherwise starts on browse", () => {
+    expect(getMarketplaceInitialTab("?tab=sales")).toBe("sales");
+    expect(getMarketplaceInitialTab("")).toBe("browse");
+  });
+});

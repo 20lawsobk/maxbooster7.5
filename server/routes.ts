@@ -51,6 +51,7 @@ import {
 import { getBaseUrl } from "./config/defaults.js";
 import {
   normalizeStripeConnectSetupError,
+  stripeConnectSetupFailureLogFields,
   stripeConnectSetupFailureBody,
 } from "./services/commerce/stripeConnectSetupErrors.js";
 import {
@@ -6881,10 +6882,10 @@ export async function registerRoutes(
         return res.json({ success: true, url });
       } catch (error: unknown) {
         const failure = normalizeStripeConnectSetupError(error);
-        logger.warn({
-          errorCategory: failure.category,
-          providerStatusCode: failure.providerStatusCode,
-        }, "Stripe Connect payout setup failed");
+        logger.error(
+          stripeConnectSetupFailureLogFields(failure),
+          "Stripe Connect royalty payout setup failed",
+        );
         return res.status(503).json(stripeConnectSetupFailureBody(failure));
       }
     },
