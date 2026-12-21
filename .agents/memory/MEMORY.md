@@ -153,7 +153,7 @@
 - [axios defaults.adapter wrapping gotcha](axios-adapter-wrapping-gotcha.md) — defaults.adapter is a resolution array/string in axios 1.x, not callable; resolving via config.adapter inside your own wrapper self-recurses infinitely
 - [CircuitBreaker.execute fallback masks real errors](circuit-breaker-fallback-masks-errors.md) — a fallback fires on ANY failure while CLOSED, not just OPEN state; omit it unless you want failures invisible
 - [LabelGrid real API surface](labelgrid-api-surface.md) — base path is /api/public not /v1; no cross-industry artist search, no artist-scoped release listing, native vs URL-only DSP id fields
-- [Too Lost OAuth credentials](toolost-oauth-credentials.md) — client-credentials tokens issue successfully but cannot access catalog/distribution; real calls require user-authorized OAuth tokens
+- [Too Lost OAuth credentials](toolost-oauth-credentials.md) — user-authorized OAuth is required for data calls; Too Lost also provides royalty-management data
 - [Workflow duplicate process trees](workflow-esbuild-duplicate-processes.md) — repeated restarts can orphan app/MaxCore trees, exhaust threads, and kill Vite's esbuild worker; clean-stop before restarting
 - [Artist discovery provider boundary](artist-discovery-provider-boundary.md) — artist IDs come from direct DSP searches; Too Lost handles authenticated distribution, not artist-roster discovery
 - [Artist sync scope](artist-sync-scope.md) — auto-reconciliation must use the selected artist profile's identities, not the user's shared platform-link map; namesake fallbacks fail closed

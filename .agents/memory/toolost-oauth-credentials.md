@@ -18,3 +18,9 @@ The per-user Too Lost service loads its OAuth row asynchronously. Real API metho
 **Why:** The artist catalog scanner created a fresh service instance for every request, so its immediate configuration check returned false even when a valid connection existed, causing the UI to show no live releases.
 
 **How to apply:** Resolve the effective connection before account-level catalog reads, instantiate the service for the connection owner, and let the real request path perform token loading/refresh.
+
+The owner confirms that Too Lost provides the backend for royalty management.
+
+**Why:** the owner stated this product architecture.
+
+**How to apply:** Use Too Lost's authorized API contract as the backend for royalty-management data.
