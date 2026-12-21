@@ -810,8 +810,6 @@ describe("Too Lost release transport", () => {
     await expect(
       toolostService.forUser("user-1").getRoyaltySummary(),
     ).resolves.toEqual({
-      pending: 0,
-      available: 0,
       lifetime: 0,
       currency: "USD",
     });

@@ -27,7 +27,7 @@ import { DollarSign, Download, TrendingUp, Clock, CheckCircle, AlertCircle, User
 import { useRequireSubscription } from "@/hooks/useRequireAuth";
 import { useToast } from "@/hooks/use-toast";
 import { useAnalyticsInvalidation } from "@/hooks/useAnalyticsInvalidation";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { ApiError, apiRequest, queryClient } from "@/lib/queryClient";
 import { requireStripeConnectAccountLinkUrl } from "@/lib/stripeConnectUrl";
 import {
   SplitVisualizationPieChart,
@@ -133,6 +133,78 @@ interface PublishingStats {
   pendingCount: number;
   avgPublishingSplit: number;
   confirmedCount: number;
+}
+
+interface ToolostEarningsSummary {
+  totalEarnings: number;
+  currency: string;
+  source: "toolost";
+  detailAvailable: false;
+}
+
+function TooLostDistributorEarningsCard() {
+  const {
+    data,
+    isLoading,
+    error,
+    refetch,
+  } = useQuery<ToolostEarningsSummary>({
+    queryKey: ["/api/distribution/earnings/summary"],
+    retry: false,
+    staleTime: 60_000,
+  });
+  const needsConnection = error instanceof ApiError && error.status === 409;
+
+  return (
+    <Card data-testid="card-toolost-lifetime-earnings">
+      <CardHeader>
+        <CardTitle>Too Lost distributor earnings</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        {isLoading ? (
+          <p role="status">Loading lifetime earnings from Too Lost…</p>
+        ) : error ? (
+          <div className="space-y-3" role="alert">
+            <p>
+              {needsConnection
+                ? "Connect your own Too Lost account to load distributor earnings. Shared account totals are not shown as your earnings."
+                : error instanceof ApiError
+                  ? error.userMessage
+                  : "Too Lost earnings could not be loaded. No value is shown."}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {needsConnection && (
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    window.location.assign("/api/distribution/toolost/connect")
+                  }
+                >
+                  Connect Too Lost
+                </Button>
+              )}
+              <Button variant="outline" onClick={() => void refetch()}>
+                Retry
+              </Button>
+            </div>
+          </div>
+        ) : data ? (
+          <>
+            <p className="text-2xl font-semibold" data-testid="text-toolost-lifetime-earnings">
+              {data.currency} {data.totalEarnings.toFixed(2)}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Lifetime sales reported by Too Lost. This API does not provide
+              statement detail or a withdrawable balance in Max Booster; those
+              funds are separate from the Max Booster ledger below.
+            </p>
+          </>
+        ) : (
+          <p role="alert">Too Lost returned no earnings summary.</p>
+        )}
+      </CardContent>
+    </Card>
+  );
 }
 
 export default function Royalties() {
@@ -869,15 +941,40 @@ export default function Royalties() {
     )
     .slice(0, 4);
 
+  const failedRoyaltySources = [
+    { source: "Royalty transaction totals", error: royaltiesResponseReadError },
+    { source: "Platform breakdown", error: platformBreakdownReadError },
+    { source: "Top tracks", error: topTracksReadError },
+    { source: "Payment methods", error: paymentMethodsReadError },
+    { source: "Payout settings", error: payoutSettingsReadError },
+    { source: "Collaborator splits", error: splitsReadError },
+    { source: "Payout history", error: payoutHistoryDataReadError },
+    { source: "Royalty statements", error: statementsDataReadError },
+    { source: "Disputes", error: disputesDataReadError },
+    { source: "Tax forms", error: taxFormsDataReadError },
+    { source: "Publishing works", error: publishingWorksReadError },
+    { source: "Publishing statistics", error: publishingStatsReadError },
+  ]
+    .filter((entry) => Boolean(entry.error))
+    .map((entry) => entry.source);
+
   if (!user) return null;
 
-  if ([royaltiesResponseReadError, platformBreakdownReadError, topTracksReadError, paymentMethodsReadError, payoutSettingsReadError, splitsReadError, payoutHistoryDataReadError, statementsDataReadError, disputesDataReadError, taxFormsDataReadError, publishingWorksReadError, publishingStatsReadError].some(Boolean)) {
+  if (failedRoyaltySources.length > 0) {
     return (
       <AppLayout>
         <section role="alert" className="mx-auto max-w-xl space-y-4 p-8">
-          <h1 className="text-xl font-semibold">Unable to load royalties</h1>
-          <p>Your saved data is temporarily unavailable. Please retry.</p>
+          <h1 className="text-xl font-semibold">Royalty data could not load</h1>
+          <p>
+            These Max Booster data sources failed. No values are substituted:
+          </p>
+          <ul className="list-disc pl-5">
+            {failedRoyaltySources.map((source) => (
+              <li key={source}>{source}</li>
+            ))}
+          </ul>
           <Button onClick={() => { void Promise.allSettled([refetchRoyaltiesResponse(), refetchPlatformBreakdown(), refetchTopTracks(), refetchPaymentMethods(), refetchPayoutSettings(), refetchSplits(), refetchPayoutHistoryData(), refetchStatementsData(), refetchDisputesData(), refetchTaxFormsData(), refetchPublishingWorks(), refetchPublishingStats()]); }}>Retry</Button>
+          <TooLostDistributorEarningsCard />
         </section>
       </AppLayout>
     );
@@ -985,7 +1082,7 @@ export default function Royalties() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Wallet className="h-5 w-5" />
-                Settled royalty funds
+                Max Booster settled royalty funds
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -1031,6 +1128,8 @@ export default function Royalties() {
             </CardContent>
           </Card>
 
+          <TooLostDistributorEarningsCard />
+
           {/* Earnings Overview */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
             <Card className="glassmorphism" data-testid="card-total-earnings">
@@ -1038,15 +1137,15 @@ export default function Royalties() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm font-medium text-muted-foreground">
-                      Total Earnings
+                      Max Booster ledger earnings
                     </p>
                     <p className="text-2xl font-bold">
                       ${totalEarnings.toFixed(2)}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {totalEarnings > 0
-                        ? "Total across all platforms"
-                        : "No earnings yet"}
+                        ? "Recorded in Max Booster"
+                        : "No ledger earnings"}
                     </p>
                   </div>
                   <div className="p-3 bg-primary/10 rounded-full">
@@ -1061,7 +1160,7 @@ export default function Royalties() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm font-medium text-muted-foreground">
-                      Pending Payouts
+                      Ledger payout requests
                     </p>
                     <p className="text-2xl font-bold">
                       ${totalPending.toFixed(2)}

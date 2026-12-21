@@ -2699,20 +2699,32 @@ export default function Distribution() {
                       <Music className="w-12 h-12 text-white" />
                     </div>
                     <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                      No Releases Yet
+                      No Synced Releases
                     </h3>
                     <p className="text-gray-600 dark:text-gray-400 mb-6 max-w-md mx-auto">
-                      Start your music distribution journey by uploading your
-                      first release and selecting supported delivery platforms.
+                      If you already have music on streaming services, link an
+                      artist profile to discover and sync those releases here.
+                      You can also upload a new release.
                     </p>
-                    <Button
-                      onClick={() => setIsUploadOpen(true)}
-                      className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 px-8 py-3"
-                      data-testid="button-upload-first-release-cta"
-                    >
-                      <Upload className="w-5 h-5 mr-2" />
-                      Upload Your First Release
-                    </Button>
+                    <div className="flex flex-wrap justify-center gap-3">
+                      <Button
+                        onClick={() => setActiveTab("artist-profiles")}
+                        variant="outline"
+                        className="px-8 py-3"
+                        data-testid="button-discover-existing-releases"
+                      >
+                        <Music2 className="w-5 h-5 mr-2" />
+                        Discover Existing Releases
+                      </Button>
+                      <Button
+                        onClick={() => setIsUploadOpen(true)}
+                        className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 px-8 py-3"
+                        data-testid="button-upload-first-release-cta"
+                      >
+                        <Upload className="w-5 h-5 mr-2" />
+                        Upload New Release
+                      </Button>
+                    </div>
                   </CardContent>
                 </Card>
               ) : (

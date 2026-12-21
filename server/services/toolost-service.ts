@@ -229,8 +229,6 @@ export interface ToolostContentRevenue {
 }
 
 export interface ToolostRoyaltySummary {
-  pending: number;
-  available: number;
   lifetime: number;
   currency: string;
 }
@@ -1742,12 +1740,9 @@ class ToolostService {
   }
 
   /**
-   * Too Lost's confirmed API surface has no account-balance/wallet endpoint
-   * distinct from raw sales data — payouts go directly through Too Lost's
-   * linked payout provider, with no Max-Booster-visible pending/available
-   * balance concept. `lifetime` is real (summed from /sales/overview);
-   * `pending`/`available` are honestly 0 rather than fabricated, since Too
-   * Lost has nothing to report there.
+   * Too Lost's confirmed API surface exposes lifetime sales totals from
+   * /sales/overview, but no account-balance or wallet endpoint. Do not add
+   * unsupported pending/available values to this response.
    */
   async getRoyaltySummary(): Promise<ToolostRoyaltySummary> {
     this.logApiCall("GET", "/sales/overview");
@@ -1801,8 +1796,6 @@ class ToolostService {
           )
         : 0;
     return {
-      pending: 0,
-      available: 0,
       lifetime,
       currency: [...currencies][0],
     };

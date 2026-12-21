@@ -24,3 +24,9 @@ The owner confirms that Too Lost provides the backend for royalty management.
 **Why:** the owner stated this product architecture.
 
 **How to apply:** Use Too Lost's authorized API contract as the backend for royalty-management data.
+
+The owner reports that their Stripe account already has a Too Lost contract. This confirms a commercial relationship, but not which API endpoints support Max Booster account provisioning or royalty settlement.
+
+**Why:** the owner stated this while clarifying the requested Too Lost signup and payout integration.
+
+**How to apply:** Retain the relationship as context, but verify the provider's technical contract before wiring account creation, settlement, or payouts.
