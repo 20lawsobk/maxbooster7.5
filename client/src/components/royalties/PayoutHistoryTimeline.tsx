@@ -19,7 +19,7 @@ export interface PayoutHistoryItem {
   id: string;
   amount: number;
   currency: string;
-  status: "pending" | "processing" | "completed" | "failed" | "cancelled";
+  status: "pending" | "processing" | "completed" | "failed" | "review" | "cancelled";
   type: "standard" | "instant";
   requestedAt: Date;
   completedAt?: Date;
@@ -102,6 +102,8 @@ export function PayoutHistoryTimeline({
         );
       case "pending":
         return <Clock className={`${iconClass} text-amber-500`} />;
+      case "review":
+        return <AlertCircle className={`${iconClass} text-amber-500`} />;
       case "failed":
       case "cancelled":
         return <XCircle className={`${iconClass} text-red-500`} />;
@@ -129,6 +131,11 @@ export function PayoutHistoryTimeline({
         className: "bg-amber-500/20 text-amber-500",
         icon: <Clock className="w-3 h-3" />,
         label: "Pending",
+      },
+      review: {
+        className: "bg-amber-500/20 text-amber-600 dark:text-amber-400",
+        icon: <AlertCircle className="w-3 h-3" />,
+        label: "Review hold",
       },
       failed: {
         className: "bg-red-500/20 text-red-500",
@@ -339,6 +346,16 @@ export function PayoutHistoryTimeline({
                             )}
                           </div>
                         </div>
+                      </div>
+                    )}
+                    {payout.status === "review" && (
+                      <div className="mt-3 flex items-start gap-2 border-t pt-3 text-sm text-amber-700 dark:text-amber-300">
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                        <p>
+                          A cash reconciliation review is underway. Do not retry
+                          this withdrawal; its status will update when the
+                          review is resolved.
+                        </p>
                       </div>
                     )}
                   </div>

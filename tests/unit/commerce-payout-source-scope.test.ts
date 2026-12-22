@@ -89,6 +89,7 @@ describe("commerce payout source separation", () => {
     ["completed", "completed"],
     ["failed", "failed"],
     ["cancelled", "cancelled"],
+    ["review", "review"],
   ])("exposes the durable %s withdrawal state as %s", (state, expectedStatus) => {
     const payout = withdrawalView({
       id: "withdrawal-1",

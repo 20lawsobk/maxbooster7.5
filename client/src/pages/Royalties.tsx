@@ -945,6 +945,13 @@ export default function Royalties() {
             Processing
           </Badge>
         );
+      case "review":
+        return (
+          <Badge className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300">
+            <AlertCircle className="w-3 h-3 mr-1" />
+            Review hold
+          </Badge>
+        );
       case "failed":
         return (
           <Badge className="bg-destructive/20 text-destructive">
@@ -1422,13 +1429,23 @@ export default function Royalties() {
                             className="flex items-center justify-between p-3 bg-muted/20 rounded"
                             data-testid={`payout-${index}`}
                           >
-                            <div>
+                            <div className="min-w-0">
                               <p className="font-medium">
                                 ${payout.amount.toLocaleString()}
                               </p>
                               <p className="text-sm text-muted-foreground">
                                 {payout.platform} • {payout.payoutDate}
                               </p>
+                              {payout.payoutStatus === "review" && (
+                                <p className="mt-1 flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-300">
+                                  <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                                  <span>
+                                    A cash reconciliation review is underway.
+                                    Do not retry this withdrawal; its status
+                                    will update when the review is resolved.
+                                  </span>
+                                </p>
+                              )}
                             </div>
                             <div className="flex items-center gap-2">
                               {getStatusBadge(payout.payoutStatus)}

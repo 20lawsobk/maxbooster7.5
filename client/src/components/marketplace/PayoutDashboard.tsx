@@ -91,6 +91,13 @@ export function MarketplacePayoutStatusBadge({ status }: { status: string }) {
           Pending
         </Badge>
       );
+    case "review":
+      return (
+        <Badge className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300">
+          <AlertCircle className="w-3 h-3 mr-1" />
+          Review hold
+        </Badge>
+      );
     case "failed":
     case "cancelled":
       return (
@@ -712,6 +719,16 @@ export function PayoutDashboard() {
                     {payout.status === "cancelled" && (
                       <p className="text-xs text-muted-foreground">
                         This withdrawal was cancelled and cannot be retried.
+                      </p>
+                    )}
+                    {payout.status === "review" && (
+                      <p className="flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-300">
+                        <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <span>
+                          A cash reconciliation review is underway. Do not retry
+                          this withdrawal; its status will update when the
+                          review is resolved.
+                        </span>
                       </p>
                     )}
                   </div>
