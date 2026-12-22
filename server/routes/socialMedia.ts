@@ -41,7 +41,7 @@ import {
 } from "./socialMediaJobHandlers.js";
 import { normalizePublicUserUrl } from "../services/safeUrlFetch.js";
 import { socialInboxMessages, socialReplyTemplates, socialAccounts, posts, storefronts, listings, socialAutopilotContent, artistProfiles, campaigns, contentCalendar, users, workspaceMembers, userStorageFiles } from "@shared/schema";
-import { eq, and, desc, gte, inArray, isNull, or } from "drizzle-orm";
+import { eq, and, desc, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import { syncPlatformData } from "../services/socialSyncService";
 import {
   listPromotableContent,
@@ -5902,6 +5902,35 @@ router.post(
       const raw = generatedImageUrl(imgData);
       if (!raw) throw new AIUnavailableError("Image generation did not return an image file");
       const media = await persistGeneratedImage(raw, req.user!.id);
+      const storageKey = decodeURIComponent(
+        media.url.slice("/api/storage/file/".length),
+      );
+      const generatedAt = new Date();
+      const [trackedReceipt] = await db
+        .update(userStorageFiles)
+        .set({
+          metadata: sql`COALESCE(${userStorageFiles.metadata}, '{}'::jsonb) || ${JSON.stringify({
+            socialImageReceipt: {
+              version: 1,
+              generatedAt: generatedAt.toISOString(),
+              platform: resolvedPlatform,
+              width: media.width,
+              height: media.height,
+              format: media.format,
+            },
+          })}::jsonb`,
+        })
+        .where(
+          and(
+            eq(userStorageFiles.fileKey, storageKey),
+            eq(userStorageFiles.userId, req.user!.id),
+            isNull(userStorageFiles.deletedAt),
+          ),
+        )
+        .returning({ id: userStorageFiles.id });
+      if (!trackedReceipt) {
+        throw new Error("Generated image receipt could not be saved");
+      }
       res.json({ success: true, ...media, image_url: media.url,
         platform: resolvedPlatform, tone: resolvedTone });
     } catch (error) {
@@ -5919,6 +5948,98 @@ router.post(
       res
         .status(500)
         .json({ success: false, message: "Image generation failed" });
+    }
+  },
+);
+
+router.get(
+  "/generate-image/latest",
+  requireAuthOnly,
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const ownerId = req.user!.id;
+      let offset = 0;
+      while (true) {
+        const candidates = await db
+          .select({
+            fileKey: userStorageFiles.fileKey,
+            metadata: userStorageFiles.metadata,
+          })
+          .from(userStorageFiles)
+          .where(
+            and(
+              eq(userStorageFiles.userId, ownerId),
+              isNull(userStorageFiles.deletedAt),
+              sql`${userStorageFiles.metadata} ? 'socialImageReceipt'`,
+            ),
+          )
+          .orderBy(
+            sql`(${userStorageFiles.metadata}->'socialImageReceipt'->>'generatedAt') DESC NULLS LAST`,
+          )
+          .limit(100)
+          .offset(offset);
+        if (candidates.length === 0) break;
+
+        for (const candidate of candidates) {
+          const expectedPrefix = `users/${ownerId}/`;
+          const keyParts = candidate.fileKey.split("/");
+          if (
+            !candidate.fileKey.startsWith(expectedPrefix) ||
+            /[\\\0%?#]/.test(candidate.fileKey) ||
+            keyParts.some((part) => !part || part === "." || part === "..") ||
+            !(await storageService.fileExists(candidate.fileKey))
+          ) {
+            continue;
+          }
+
+          const metadata =
+            candidate.metadata && typeof candidate.metadata === "object"
+              ? (candidate.metadata as Record<string, unknown>)
+              : {};
+          const receipt =
+            metadata.socialImageReceipt &&
+            typeof metadata.socialImageReceipt === "object"
+              ? (metadata.socialImageReceipt as Record<string, unknown>)
+              : null;
+          if (!receipt || receipt.version !== 1) continue;
+
+          res.json({
+            success: true,
+            image: {
+              url: `/api/storage/file/${encodeURIComponent(candidate.fileKey)}`,
+              width:
+                typeof receipt.width === "number" && receipt.width > 0
+                  ? receipt.width
+                  : undefined,
+              height:
+                typeof receipt.height === "number" && receipt.height > 0
+                  ? receipt.height
+                  : undefined,
+              format:
+                typeof receipt.format === "string" ? receipt.format : undefined,
+              platform:
+                typeof receipt.platform === "string"
+                  ? receipt.platform
+                  : undefined,
+              generatedAt:
+                typeof receipt.generatedAt === "string"
+                  ? receipt.generatedAt
+                  : undefined,
+            },
+          });
+          return;
+        }
+        if (candidates.length < 100) break;
+        offset += candidates.length;
+      }
+
+      res.json({ success: true, image: null });
+    } catch (error) {
+      logger.warn(
+        { errorType: error instanceof Error ? error.name : typeof error },
+        "Failed to restore latest social image",
+      );
+      res.status(500).json({ success: false, message: "Could not restore image" });
     }
   },
 );

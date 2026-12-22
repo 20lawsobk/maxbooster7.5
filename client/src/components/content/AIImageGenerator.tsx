@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Card,
   CardContent,
@@ -67,6 +67,13 @@ interface AIImageGeneratorProps {
   goal?: string;
   artistName?: string;
   endpoint?: string;
+  restoredImage?: {
+    url: string;
+    width?: number;
+    height?: number;
+    format?: string;
+  } | null;
+  onRestoredImageUnavailable?: () => void;
   onImageGenerated?: (url: string) => void;
   className?: string;
 }
@@ -189,6 +196,8 @@ export function AIImageGenerator({
   goal = "growth",
   artistName = "",
   endpoint,
+  restoredImage,
+  onRestoredImageUnavailable,
   onImageGenerated,
   className = "",
 }: AIImageGeneratorProps) {
@@ -201,6 +210,30 @@ export function AIImageGenerator({
   const [copied, setCopied] = useState(false);
   const [creationMode, setCreationMode] = useState<"artwork" | "poster">("artwork");
   const [generationError, setGenerationError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!restoredImage?.url) return;
+    setResult({
+      url: restoredImage.url,
+      width: restoredImage.width,
+      height: restoredImage.height,
+      format: restoredImage.format,
+      platform,
+      prompt_used: "",
+      color_scheme: {
+        primary: "#6366f1",
+        secondary: "#8b5cf6",
+        accent: "#a78bfa",
+        background: "#ffffff",
+      },
+    });
+  }, [
+    restoredImage?.url,
+    restoredImage?.width,
+    restoredImage?.height,
+    restoredImage?.format,
+    platform,
+  ]);
 
   const apiEndpoint = endpoint || "/api/social/generate-image";
   const isMultimodalEndpoint = apiEndpoint.includes("/multimodal/generate");
@@ -455,6 +488,12 @@ export function AIImageGenerator({
                     src={result.url}
                     alt="AI-generated creative"
                     className="w-full object-contain max-h-80"
+                    onError={() => {
+                      if (result.url === restoredImage?.url) {
+                        setResult(null);
+                        onRestoredImageUnavailable?.();
+                      }
+                    }}
                   />
                 </div>
                 <div className="flex flex-wrap gap-2">

@@ -1035,10 +1035,69 @@ export default function SocialMedia() {
   const [generatedImageUrl, setGeneratedImageUrl] = useState<string | null>(
     null,
   );
+  const [restoredGeneratedImage, setRestoredGeneratedImage] = useState<{
+    url: string;
+    width?: number;
+    height?: number;
+    format?: string;
+  } | null>(null);
   const [generatedAudioUrl, setGeneratedAudioUrl] = useState<string | null>(
     null,
   );
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Recover only an authenticated, owner-scoped image receipt. The server
+  // excludes soft-deleted files and verifies the stored object still exists.
+  useEffect(() => {
+    if (!user?.id) return;
+    const controller = new AbortController();
+    let active = true;
+    void (async () => {
+      try {
+        const response = await fetch("/api/social/generate-image/latest", {
+          credentials: "include",
+          signal: controller.signal,
+        });
+        if (!response.ok || !active) return;
+        const payload = await response.json();
+        const image = payload?.image;
+        if (
+          !payload?.success ||
+          !image ||
+          typeof image.url !== "string" ||
+          !/^\/api\/storage\/file\/[^?#]+$/.test(image.url) ||
+          !active ||
+          generatedImageUrl ||
+          uploadedMedia ||
+          uploadedMediaUrl
+        ) {
+          return;
+        }
+        const restored = {
+          url: image.url,
+          width:
+            typeof image.width === "number" && image.width > 0
+              ? image.width
+              : undefined,
+          height:
+            typeof image.height === "number" && image.height > 0
+              ? image.height
+              : undefined,
+          format: typeof image.format === "string" ? image.format : undefined,
+        };
+        setRestoredGeneratedImage(restored);
+        setGeneratedImageUrl(restored.url);
+        setMediaPreviewUrl(restored.url);
+        setRegularContentFormat("image");
+      } catch {
+        /* Recovery is best-effort; the user can still generate an image. */
+      }
+    })();
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [user?.id, generatedImageUrl, uploadedMedia, uploadedMediaUrl]);
 
   // Calendar state
   const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false);
@@ -3291,7 +3350,25 @@ export default function SocialMedia() {
                           goal="growth"
                           artistName={userDisplayName || user?.username || ""}
                           endpoint="/api/social/generate-image"
+                          restoredImage={restoredGeneratedImage}
+                          onRestoredImageUnavailable={() => {
+                            setRestoredGeneratedImage(null);
+                            setGeneratedImageUrl((current) =>
+                              current === restoredGeneratedImage?.url
+                                ? null
+                                : current,
+                            );
+                            setMediaPreviewUrl((current) =>
+                              current === restoredGeneratedImage?.url
+                                ? null
+                                : current,
+                            );
+                            setRegularContentFormat((current) =>
+                              current === "image" ? "text" : current,
+                            );
+                          }}
                           onImageGenerated={(url) => {
+                            setRestoredGeneratedImage(null);
                             setGeneratedImageUrl(url);
                             setMediaPreviewUrl(url);
                           }}
