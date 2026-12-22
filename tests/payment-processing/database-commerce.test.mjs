@@ -616,6 +616,249 @@ test("CommerceEngine executes production payout/refund/reversal workflows agains
   });
 });
 
+test("PostgreSQL preserves payout and refund accounting across both pending-withdrawal overlap windows", async (t) => {
+  async function createFundedWithdrawal(label) {
+    const sellerId = `refund-overlap-seller-${label}-${testRun}`;
+    const order = await seedMarketplaceOrder({
+      id: `refund-overlap-order-${label}-${testRun}`,
+      sellerId,
+      grossCents: 10_000,
+      splits: [[sellerId, 100]],
+    });
+    await settlement.bookMarketplace(order);
+    const withdrawal = await repository.reserve(
+      sellerId,
+      5_000,
+      "usd",
+      `refund-overlap-withdrawal-${label}-${testRun}`,
+      "acct-disposable",
+    );
+    return { sellerId, order, withdrawal };
+  }
+
+  await t.test("refund confirmation before transfer creation cancels and releases the draw", async () => {
+    const { sellerId, order, withdrawal } = await createFundedWithdrawal("before-transfer");
+    const providerCalls = [];
+    const engine = new CommerceEngine(repository, {
+      async transfer(op) {
+        providerCalls.push(["transfer", op.id]);
+        return `tr_${op.id}`;
+      },
+      async payout(op) {
+        providerCalls.push(["payout", op.id]);
+        return { id: `po_${op.id}`, status: "paid" };
+      },
+      async refund(op) {
+        providerCalls.push(["refund", op.id]);
+        return {
+          id: `re_${op.id}`,
+          status: "succeeded",
+          refundedCents: op.amount_cents,
+          pendingCents: 0,
+        };
+      },
+      async reverse(op) {
+        providerCalls.push(["reverse", op.id]);
+        return `trr_${op.id}`;
+      },
+    });
+
+    const refund = await repository.refundIntent(
+      order.id,
+      order.userId,
+      10_000,
+      `refund-overlap-refund-before-transfer-${testRun}`,
+    );
+    await pool.query("INSERT INTO refunds(id,status) VALUES($1,'pending')", [refund.id]);
+    assert.equal((await engine.execute(refund.id)).state, "completed");
+    const cancelled = await engine.execute(withdrawal.id);
+    assert.equal(cancelled.state, "cancelled");
+    assert.deepEqual(providerCalls.filter(([method]) => method !== "refund"), []);
+
+    const evidence = await pool.query(
+      `SELECT withdrawal.state AS withdrawal_state,withdrawal.transfer_id,
+          withdrawal.provider_id,source.refunded_cents,source.compensated_cents,
+          allocation.amount_cents,allocation.reversed_cents,allocation.drawn_cents,
+          draw.amount_cents AS draw_amount_cents
+       FROM commerce_operations withdrawal
+       JOIN commerce_draws draw ON draw.operation_id=withdrawal.id
+       JOIN commerce_allocations allocation ON allocation.id=draw.allocation_id
+       JOIN commerce_sources source ON source.id=allocation.source_id
+       WHERE withdrawal.id=$1 AND source.id=$2`,
+      [withdrawal.id, order.id],
+    );
+    assert.equal(evidence.rows.length, 1);
+    const row = evidence.rows[0];
+    assert.equal(row.withdrawal_state, "cancelled");
+    assert.equal(row.transfer_id, null);
+    assert.equal(row.provider_id, null);
+    assert.equal(Number(row.refunded_cents), 10_000);
+    assert.equal(Number(row.compensated_cents), 10_000);
+    assert.deepEqual(
+      [
+        Number(row.amount_cents),
+        Number(row.reversed_cents),
+        Number(row.drawn_cents),
+        Number(row.draw_amount_cents),
+      ],
+      [9_000, 9_000, 0, 5_000],
+    );
+    const balance = await repository.balance(sellerId, "usd", "marketplace");
+    assert.deepEqual(balance, { available: 0, reserved: 0, paid: 0 });
+    assert.equal(Math.max(0, -balance.available), 0, "the cancelled draw must not leave seller debt");
+  });
+
+  await t.test("refund after transfer creation waits for bank completion before recovery", async () => {
+    const { sellerId, order, withdrawal } = await createFundedWithdrawal("after-transfer");
+    const providerCalls = [];
+    let bankPayoutStatus = "pending";
+    const engine = new CommerceEngine(repository, {
+      async transfer(op) {
+        providerCalls.push(["transfer", op.id]);
+        return `tr_${op.id}`;
+      },
+      async payout(op) {
+        providerCalls.push(["payout", op.id]);
+        return { id: `po_${op.id}`, status: bankPayoutStatus };
+      },
+      async refund(op) {
+        providerCalls.push(["refund", op.id]);
+        return {
+          id: `re_${op.id}`,
+          status: "succeeded",
+          refundedCents: op.amount_cents,
+          pendingCents: 0,
+        };
+      },
+      async reverse(op) {
+        providerCalls.push(["reverse", op.id]);
+        return `trr_${op.id}`;
+      },
+    });
+
+    const waitingForBank = await engine.execute(withdrawal.id);
+    assert.equal(waitingForBank.state, "awaiting");
+    assert.ok(waitingForBank.transfer_id);
+    assert.ok(waitingForBank.provider_id);
+
+    const refund = await repository.refundIntent(
+      order.id,
+      order.userId,
+      10_000,
+      `refund-overlap-refund-after-transfer-${testRun}`,
+    );
+    await pool.query("INSERT INTO refunds(id,status) VALUES($1,'pending')", [refund.id]);
+    assert.equal((await engine.execute(refund.id)).state, "completed");
+
+    const duringPendingPayout = await pool.query(
+      `SELECT withdrawal.state AS withdrawal_state,withdrawal.transfer_id,
+          withdrawal.provider_id,source.refunded_cents,source.compensated_cents,
+          allocation.amount_cents,allocation.reversed_cents,allocation.drawn_cents,
+          draw.amount_cents AS draw_amount_cents
+       FROM commerce_operations withdrawal
+       JOIN commerce_draws draw ON draw.operation_id=withdrawal.id
+       JOIN commerce_allocations allocation ON allocation.id=draw.allocation_id
+       JOIN commerce_sources source ON source.id=allocation.source_id
+       WHERE withdrawal.id=$1 AND source.id=$2`,
+      [withdrawal.id, order.id],
+    );
+    assert.equal(duringPendingPayout.rows.length, 1);
+    const pendingRow = duringPendingPayout.rows[0];
+    assert.equal(pendingRow.withdrawal_state, "awaiting");
+    assert.ok(pendingRow.transfer_id);
+    assert.ok(pendingRow.provider_id);
+    assert.equal(Number(pendingRow.refunded_cents), 10_000);
+    assert.equal(Number(pendingRow.compensated_cents), 10_000);
+    assert.deepEqual(
+      [
+        Number(pendingRow.amount_cents),
+        Number(pendingRow.reversed_cents),
+        Number(pendingRow.drawn_cents),
+        Number(pendingRow.draw_amount_cents),
+      ],
+      [9_000, 9_000, 5_000, 5_000],
+    );
+    const interimBalance = await repository.balance(sellerId, "usd", "marketplace");
+    assert.deepEqual(interimBalance, { available: -5_000, reserved: 5_000, paid: 0 });
+    assert.equal(Math.max(0, -interimBalance.available), 5_000);
+    assert.equal(
+      (await pool.query(
+        "SELECT count(*)::int AS count FROM commerce_operations WHERE kind='reversal' AND payload->>'sourceId'=$1",
+        [order.id],
+      )).rows[0].count,
+      0,
+      "an uncompleted bank payout must not create a transfer recovery yet",
+    );
+    await assert.rejects(
+      repository.reserve(
+        sellerId,
+        1,
+        "usd",
+        `refund-overlap-no-eligible-funds-${testRun}`,
+        "acct-disposable",
+      ),
+      /Insufficient funded unreserved balance/,
+    );
+
+    bankPayoutStatus = "paid";
+    await pool.query(
+      "UPDATE commerce_operations SET lease_until=now()-interval '1 second' WHERE id=$1",
+      [withdrawal.id],
+    );
+    const paidWithdrawal = await engine.execute(withdrawal.id);
+    assert.equal(paidWithdrawal.state, "completed");
+
+    const recovery = await pool.query(
+      `SELECT id,state,amount_cents FROM commerce_operations
+       WHERE kind='reversal' AND payload->>'sourceId'=$1`,
+      [order.id],
+    );
+    assert.equal(recovery.rows.length, 1);
+    assert.equal(recovery.rows[0].state, "pending");
+    assert.equal(Number(recovery.rows[0].amount_cents), 5_000);
+    assert.equal((await engine.execute(recovery.rows[0].id)).state, "completed");
+    assert.equal(await engine.execute(recovery.rows[0].id), undefined);
+    assert.equal(providerCalls.filter(([method]) => method === "reverse").length, 1);
+
+    const finalEvidence = await pool.query(
+      `SELECT withdrawal.state AS withdrawal_state,withdrawal.transfer_id,
+          withdrawal.provider_id,source.refunded_cents,source.compensated_cents,
+          allocation.amount_cents,allocation.reversed_cents,allocation.drawn_cents,
+          draw.amount_cents AS draw_amount_cents,recovery.state AS recovery_state,
+          recovery.amount_cents AS recovery_amount_cents
+       FROM commerce_operations withdrawal
+       JOIN commerce_draws draw ON draw.operation_id=withdrawal.id
+       JOIN commerce_allocations allocation ON allocation.id=draw.allocation_id
+       JOIN commerce_sources source ON source.id=allocation.source_id
+       JOIN commerce_operations recovery ON recovery.kind='reversal'
+         AND recovery.payload->>'sourceId'=source.id
+       WHERE withdrawal.id=$1 AND source.id=$2`,
+      [withdrawal.id, order.id],
+    );
+    assert.equal(finalEvidence.rows.length, 1);
+    const finalRow = finalEvidence.rows[0];
+    assert.equal(finalRow.withdrawal_state, "completed");
+    assert.ok(finalRow.transfer_id);
+    assert.ok(finalRow.provider_id);
+    assert.equal(Number(finalRow.refunded_cents), 10_000);
+    assert.equal(Number(finalRow.compensated_cents), 10_000);
+    assert.deepEqual(
+      [
+        Number(finalRow.amount_cents),
+        Number(finalRow.reversed_cents),
+        Number(finalRow.drawn_cents),
+        Number(finalRow.draw_amount_cents),
+        Number(finalRow.recovery_amount_cents),
+      ],
+      [9_000, 9_000, 0, 5_000, 5_000],
+    );
+    assert.equal(finalRow.recovery_state, "completed");
+    const finalBalance = await repository.balance(sellerId, "usd", "marketplace");
+    assert.deepEqual(finalBalance, { available: 0, reserved: 0, paid: 5_000 });
+    assert.equal(Math.max(0, -finalBalance.available), 0, "the completed recovery must clear the temporary debt");
+  });
+});
+
 test("production commerce webhook inbox deduplicates concurrent duplicate events", async () => {
   const order = await seedMarketplaceOrder({
     id: `webhook-${testRun}`,
