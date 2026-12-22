@@ -1,0 +1,268 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-22",
+  "scope": "Current-source owner journey supplement for the /live-demo route. Static mapping and existing unit tests do not establish the shared demo account's server-side read-only boundary, durable session behavior, or production availability.",
+  "status": "UNVERIFIED",
+  "registerPath": "reports/test-verification/platform-register.json",
+  "sourceRegisterSha256": "e78ebd9fe7b95f7a177ee1cba23c751b1c8ad051627c747d829778adba55b2a3",
+  "sourceRevision": "2572e608cc620440518cb698a83c758bab598179",
+  "limits": [
+    "The isolated demo-session unit suite verifies the CSRF bootstrap, expected demo identity, and honest failure; it does not call the application server.",
+    "The page's helper uses an injected fetcher, so the general endpoint scanner previously missed its POST. The current scanner now records that exact caller and maps it to the registered backend route.",
+    "The handler can create or update a shared demo user and grant a Pro subscription. No live or shared database was used to exercise it in this task."
+  ],
+  "pages": [
+    {
+      "ordinal": 82,
+      "id": "page-7759ccbe5e0a5240",
+      "path": "/live-demo",
+      "component": "LiveDemo",
+      "source": {
+        "file": "client/src/pages/LiveDemo.tsx",
+        "line": 1
+      },
+      "registration": {
+        "file": "client/src/App.tsx",
+        "line": 209
+      },
+      "status": "UNVERIFIED",
+      "businessJourneyWork": "From the public demo link, establish an anonymous CSRF-protected session, accept only the server-confirmed demo identity, then navigate to the dashboard. An existing signed-in user must keep their identity. On failure, show an actionable error and permit a controlled retry.",
+      "routeSpecificWork": "Exercise direct navigation, auth loading, authenticated and anonymous visitors, duplicate start suppression, session establishment and reload, plus unavailable server and retry states for this exact public route.",
+      "businessSections": [
+        {
+          "id": "live-demo-session",
+          "name": "Anonymous read-only demo session",
+          "kind": "complete-module",
+          "status": "UNVERIFIED",
+          "sourceFiles": [
+            {
+              "file": "client/src/pages/LiveDemo.tsx",
+              "line": 7,
+              "endLine": 59
+            },
+            {
+              "file": "client/src/lib/demoSession.ts",
+              "line": 1,
+              "endLine": 73
+            },
+            {
+              "file": "server/routes.ts",
+              "line": 2066
+            }
+          ],
+          "interactionIds": [
+            "ui-a5715252498c0aa8",
+            "ui-f0c8bf28b542e9c7"
+          ],
+          "frontendContractIds": [
+            "call-7d73adef555805e7",
+            "call-14f2d38b54415e32",
+            "call-e11bde29a7158bb8"
+          ],
+          "backendRouteIds": [
+            "api-3bfeace5d4d38a5e",
+            "api-8754f4e3dd2ba538",
+            "api-ed9a4c8ff3de0a92"
+          ],
+          "frontendWork": [
+            "Load /live-demo as an anonymous visitor. Assert the auth-loading status, exactly one session attempt, and dashboard navigation only after authenticate() accepts a response with a nonempty id and isDemo=true.",
+            "Load as an existing signed-in user and assert the route navigates to the dashboard without replacing the account with the shared demo identity.",
+            "Force session bootstrap and server errors; assert no success navigation, useful visible error, duplicate-start suppression, and one retry after the user requests it."
+          ],
+          "backendWork": [
+            "Use a disposable application and database to verify GET /api/csrf-token, POST /api/auth/demo, response schema, session regeneration/save, and GET /api/auth/preferences session readback across a reload.",
+            "Prove repeated requests do not create duplicate demo accounts or regress a suspended/banned account into an active session. Verify every shared-demo mutation policy at the server boundary rather than relying on the route comment.",
+            "Verify the endpoint's anonymous access, CSRF, rate/resource limits, malformed requests, and failure behavior without bypassing authentication or returning a fabricated demo session."
+          ],
+          "validationPermissionsSecurity": [
+            "Keep normal authentication and CSRF protections enabled. Prove an ordinary authenticated identity remains unchanged and no session is issued when the server response is invalid or unsuccessful.",
+            "Use separate disposable identities to verify that shared-demo access cannot read or mutate another user's private resources; verify the actual read-only restriction for all applicable mutation routes."
+          ],
+          "durableProviderGenerationJourneys": [
+            "The route does not claim an external provider action. Verify demo-user provisioning and subscription state from a fresh database read and prove reload/restart session behavior using only disposable state.",
+            "Keep demo records and mutations isolated from administrator or customer data. Record the cleanup result and ensure retries remain idempotent."
+          ],
+          "failureAccessibilityMobileI18nPerformance": [
+            "Verify loading and error statuses are announced, the retry button has an accessible name, and keyboard activation works.",
+            "Exercise narrow viewport and zoom layouts plus timeout, aborted request, CSRF failure, invalid response and server-unavailable states."
+          ],
+          "evidenceNeeded": [
+            "Run the real route and backend in the isolated integration harness with disposable PostgreSQL, separate user identities, exact response/session assertions, reload readback, failure/retry and cleanup evidence.",
+            "Map exact passing cases and current test hashes to the page, frontend contract and backend checks. The existing unit tests are useful focused evidence but do not close the server journey."
+          ]
+        }
+      ],
+      "knownApiContracts": [
+        {
+          "id": "call-7d73adef555805e7",
+          "method": "GET",
+          "path": "/api/csrf-token",
+          "source": {
+            "file": "client/src/components/auth/AuthProvider.tsx",
+            "line": 44
+          },
+          "topologyStatus": "matched",
+          "backendRouteIds": [
+            "api-3bfeace5d4d38a5e"
+          ],
+          "status": "UNVERIFIED",
+          "backendSources": [
+            {
+              "id": "api-3bfeace5d4d38a5e",
+              "method": "GET",
+              "path": "/api/csrf-token",
+              "source": {
+                "file": "server/routes.ts",
+                "line": 302
+              },
+              "processScope": "main-app",
+              "mountResolved": true
+            }
+          ]
+        },
+        {
+          "id": "call-14f2d38b54415e32",
+          "method": "GET",
+          "path": "/api/auth/preferences",
+          "source": {
+            "file": "client/src/components/auth/AuthProvider.tsx",
+            "line": 109
+          },
+          "topologyStatus": "matched",
+          "backendRouteIds": [
+            "api-8754f4e3dd2ba538"
+          ],
+          "status": "UNVERIFIED",
+          "backendSources": [
+            {
+              "id": "api-8754f4e3dd2ba538",
+              "method": "GET",
+              "path": "/api/auth/preferences",
+              "source": {
+                "file": "server/routes.ts",
+                "line": 988
+              },
+              "processScope": "main-app",
+              "mountResolved": true
+            }
+          ]
+        },
+        {
+          "id": "call-e11bde29a7158bb8",
+          "method": "POST",
+          "path": "/api/auth/demo",
+          "source": {
+            "file": "client/src/lib/demoSession.ts",
+            "line": 47
+          },
+          "topologyStatus": "matched",
+          "backendRouteIds": [
+            "api-ed9a4c8ff3de0a92"
+          ],
+          "status": "UNVERIFIED",
+          "backendSources": [
+            {
+              "id": "api-ed9a4c8ff3de0a92",
+              "method": "POST",
+              "path": "/api/auth/demo",
+              "source": {
+                "file": "server/routes.ts",
+                "line": 2066
+              },
+              "processScope": "main-app",
+              "mountResolved": true
+            }
+          ]
+        }
+      ],
+      "allRegisteredInteractionIds": [
+        "ui-a5715252498c0aa8",
+        "ui-f0c8bf28b542e9c7"
+      ],
+      "allRegisteredFrontendContractIds": [
+        "call-14e7a921cb488164",
+        "call-14f2d38b54415e32",
+        "call-498df58f1eec57e6",
+        "call-51830f155a21a6ed",
+        "call-7d73adef555805e7",
+        "call-83aa4e758d806ca8",
+        "call-e11bde29a7158bb8",
+        "call-e8522d80c7b64747",
+        "call-f4d5de16a940565d"
+      ],
+      "allRegisteredBackendRouteIds": [
+        "api-2bc47d91358c2c72",
+        "api-3991f4e8249634c7",
+        "api-3bfeace5d4d38a5e",
+        "api-5cbb40e21ae9d36b",
+        "api-7c8878c0bdcf5f2f",
+        "api-8754f4e3dd2ba538",
+        "api-8e41e32685a3de6d",
+        "api-dcaaf4ba7a35aa5b",
+        "api-ed9a4c8ff3de0a92"
+      ],
+      "coverageOfSource": {
+        "inspectedJsxSourceFiles": [
+          {
+            "file": "client/src/pages/LiveDemo.tsx",
+            "lineCount": 59,
+            "sha256": "cccb4e36f796c4272a12421ab5849b29353faf25421e825dd03b00a00ad841a4"
+          },
+          {
+            "file": "client/src/lib/demoSession.ts",
+            "lineCount": 73,
+            "sha256": "c13a38e439844a467ffbd8f4293c6aed0eeaf2d4f782eb0a9b315690e6dd2448"
+          },
+          {
+            "file": "client/src/hooks/useAuth.ts",
+            "lineCount": 3,
+            "sha256": "a7d522c17ab5a5b1d5d3e93768e731e6b7e2f0cdabc1819bfd21cdfd9b30a023"
+          },
+          {
+            "file": "client/src/components/auth/AuthProvider.tsx",
+            "lineCount": 247,
+            "sha256": "820ad1aa51c2cc835ee1673122f88b5dfaee9b055eb109114e5729ed2f5c3884"
+          },
+          {
+            "file": "client/src/lib/authenticationBoundary.ts",
+            "lineCount": 40,
+            "sha256": "214c6c580a21f732b093abbdd9631bf9dc41a7d65eb1708cdb70ee0a76f18e70"
+          },
+          {
+            "file": "server/routes.ts",
+            "lineCount": 9027,
+            "sha256": "b25af8ae66d2ae2a99732902eb03c6c08155a6ddb5f11ab68833e13f4f097256"
+          }
+        ],
+        "sourceSectionsEnumerated": 1,
+        "sourceControlsEnumerated": 2,
+        "registeredReachableSourceFiles": [
+          "client/src/components/auth/AuthProvider.tsx",
+          "client/src/hooks/useAuth.ts",
+          "client/src/lib/authenticationBoundary.ts",
+          "client/src/lib/demoSession.ts",
+          "client/src/pages/LiveDemo.tsx",
+          "server/routes.ts"
+        ]
+      },
+      "evidenceReferences": [
+        {
+          "path": "tests/unit/demo-session.test.ts",
+          "status": "UNIT_ONLY_NOT_SERVER_ACCEPTANCE"
+        },
+        {
+          "path": "tests/unit/auth-page-contracts.test.ts",
+          "status": "UNIT_ONLY_NOT_SERVER_ACCEPTANCE"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "pageDeclarations": 1,
+    "businessSections": 1,
+    "controls": 2,
+    "frontendContracts": 3,
+    "backendRegistrations": 3,
+    "behaviorallyVerified": 0
+  }
+}

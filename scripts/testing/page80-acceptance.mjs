@@ -1,5 +1,5 @@
 // Run ONLY via:
-// Legacy filename retained: this suite now exercises all 81 registered routes.
+// Legacy filename retained: this suite now exercises all 82 registered routes.
 // env -i PATH="$PATH" HOME=/tmp node scripts/testing/page80-acceptance.mjs
 // Explicit HTTP-load-only mode (the only mode that skips Chromium):
 // env -i PATH="$PATH" HOME=/tmp node scripts/testing/page80-acceptance.mjs --http-load
@@ -780,17 +780,18 @@ async function runBrowserJourney(email, password, expectedUserId, browserEnv) {
     };
     if (!videoPrefillPassed) failures.push("video-generator deep-link prefill failed; see evidence");
     evidence.pageRoutes = { authenticated: authenticatedPages, administrator:adminPages };
-    if ([...authenticatedPages,...adminPages].some(page=>!page.pass)) failures.push("page81 authenticated/admin route acceptance failed; see evidence");
+    if ([...authenticatedPages,...adminPages].some(page=>!page.pass)) failures.push("authenticated/admin route acceptance failed; see evidence");
     const logoutResult=await browserApi('/api/auth/logout','POST');
     if(logoutResult.status!==200)throw Error('Browser logout failed: '+logoutResult.status);
     const afterLogout=await browserApi('/api/auth/me?acceptance-logout='+Date.now());
     if(afterLogout.status!==200||afterLogout.value!==null)throw Error('Browser logout did not revoke the session');
 
     const publicPages = await sweepRoutes([{"route":"/","path":"/","scenario":"normal-route-render"},{"route":"/login","path":"/login","scenario":"normal-route-render"},{"route":"/forgot-password","path":"/forgot-password","scenario":"normal-route-render"},{"route":"/reset-password","path":"/reset-password","scenario":"normal-route-render"},{"route":"/register","path":"/register","scenario":"normal-route-render"},{"route":"/register/payment/:tier","path":"/register/payment/monthly","scenario":"provider-configuration-state"},{"route":"/register/success","path":"/register/success","scenario":"invalid-payment-session-error-state"},{"route":"/desktop-app","path":"/desktop-app","scenario":"normal-route-render"},{"route":"/marketplace/beat/:beatId","path":"/marketplace/beat/page80-missing","scenario":"missing-resource-error-state"},{"route":"/marketplace/producer/:producerId","path":"/marketplace/producer/page80-missing","scenario":"missing-resource-error-state"},{"route":"/pricing","path":"/pricing","scenario":"normal-route-render"},{"route":"/features","path":"/features","scenario":"normal-route-render"},{"route":"/api-docs","path":"/api-docs","scenario":"normal-route-render"},{"route":"/documentation","path":"/documentation","scenario":"normal-route-render"},{"route":"/about","path":"/about","scenario":"normal-route-render"},{"route":"/blog","path":"/blog","scenario":"normal-route-render"},{"route":"/blog/:slug","path":"/blog/welcome-to-max-booster","scenario":"published-record-render"},{"route":"/solo-founder-story","path":"/solo-founder-story","scenario":"normal-route-render"},{"route":"/security","path":"/security","scenario":"normal-route-render"},{"route":"/dmca","path":"/dmca","scenario":"normal-route-render"},{"route":"/terms","path":"/terms","scenario":"normal-route-render"},{"route":"/privacy","path":"/privacy","scenario":"normal-route-render"},{"route":"/help","path":"/help","scenario":"normal-route-render"},{"route":"/storefront/:slug","path":`/storefront/${page80StorefrontSlug}`,"scenario":"seeded-public-storefront-render"},{"route":"/store/:slug","path":`/store/${page80StorefrontSlug}`,"scenario":"seeded-public-storefront-alias-render"},{"route":"/s/:label","path":"/s/page80-missing","scenario":"missing-resource-error-state"},{"route":"/epk/:slug","path":`/epk/${slug}`,"scenario":"published-record-render"}], false);
+    publicPages.push(...await sweepRoutes([{"route":"/live-demo","path":"/live-demo","scenario":"normal-route-render"}], false));
     evidence.pageRoutes.public = publicPages;
     const allPageRoutes = [...authenticatedPages, ...adminPages, ...publicPages];
-    if (allPageRoutes.length !== 81 || new Set(allPageRoutes.map(page => page.canonicalRoute)).size !== 81) {
-      failures.push(`page route acceptance set does not match all 81 unique declarations (${allPageRoutes.length} observations)`);
+    if (allPageRoutes.length !== 82 || new Set(allPageRoutes.map(page => page.canonicalRoute)).size !== 82) {
+      failures.push(`page route acceptance set does not match all 82 unique declarations (${allPageRoutes.length} observations)`);
     }
     if (publicPages.some(page => !page.pass)) failures.push("public browser route acceptance failed; see pageRoutes evidence");
     await command("Page.addScriptToEvaluateOnNewDocument", { source: "window.electronAPI = { isElectron: true };" });

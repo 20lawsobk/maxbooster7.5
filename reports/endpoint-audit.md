@@ -1,29 +1,29 @@
 # Static Frontend/Backend API Inventory
 
-Generated 2026-12-20T23:12:02.462Z without live requests.
+Generated 2026-12-22T23:01:58.722Z without live requests.
 
-- Backend route registrations: **2507** (2434 unique method/path pairs).
+- Backend route registrations: **2514** (2441 unique method/path pairs).
 - Mounted router files: **160**.
-- Frontend API call sites: **1190** (925 unique method/path pairs).
-- Matched: **925**; unmatched confirmed: **0**; method-unconfirmed: **0**.
-- Cache/comment/non-API references: **975**; external URL references: **46**; SPA URL references: **256**.
+- Frontend API call sites: **1222** (952 unique method/path pairs).
+- Matched: **952**; unmatched confirmed: **0**; method-unconfirmed: **0**.
+- Cache/comment/non-API references: **986**; external URL references: **47**; SPA URL references: **261**.
 - Dynamic frontend URLs unresolved: **16**.
 
 ## Confirmed matches
 
 Every entry below has a statically detected frontend transport and at least one mounted backend route with the same method and normalized path. The full occurrence and backend location inventory is in `endpoint-audit.json`.
 
-- `GET /api/storefront-domains/resolve/:param` via fetch — client/src/App.tsx:185 → server/routes/storefrontDomains.ts:88
-- `GET /api/pocket/list` via fetch — client/src/components/PocketDimensionDashboard.tsx:58 → server/routes.ts:5571
-- `GET /api/pocket/:param/stats` via fetch — client/src/components/PocketDimensionDashboard.tsx:72 → server/routes.ts:5627
-- `GET /api/pocket/:param/list` via fetch — client/src/components/PocketDimensionDashboard.tsx:73 → server/routes.ts:5656
-- `POST /api/pocket/create` via fetch — client/src/components/PocketDimensionDashboard.tsx:103 → server/routes.ts:5586
-- `POST /api/pocket/:param/write` via fetch — client/src/components/PocketDimensionDashboard.tsx:145 → server/routes.ts:5678
-- `GET /api/pocket/demo` via fetch — client/src/components/PocketDimensionDashboard.tsx:178 → server/routes.ts:5613
-- `POST /api/marketplace/listings/:param/stems` via uploadWithProgress — client/src/components/StemUploadDialog.tsx:58 → server/routes/marketplace.ts:3182
-- `GET /api/marketplace/listings/:param/stems` via fetch — client/src/components/StemsManager.tsx:88 → server/routes/marketplace.ts:3158
-- `DELETE /api/marketplace/stems/:param` via apiRequest — client/src/components/StemsManager.tsx:100 → server/routes/marketplace.ts:3256
-- `POST /api/marketplace/stems/:param/purchase` via apiRequest — client/src/components/StemsManager.tsx:129 → server/routes/marketplace.ts:3091
+- `GET /api/storefront-domains/resolve/:param` via fetch — client/src/App.tsx:186 → server/routes/storefrontDomains.ts:88
+- `GET /api/pocket/list` via fetch — client/src/components/PocketDimensionDashboard.tsx:58 → server/routes.ts:5610
+- `GET /api/pocket/:param/stats` via fetch — client/src/components/PocketDimensionDashboard.tsx:72 → server/routes.ts:5666
+- `GET /api/pocket/:param/list` via fetch — client/src/components/PocketDimensionDashboard.tsx:73 → server/routes.ts:5695
+- `POST /api/pocket/create` via fetch — client/src/components/PocketDimensionDashboard.tsx:103 → server/routes.ts:5625
+- `POST /api/pocket/:param/write` via fetch — client/src/components/PocketDimensionDashboard.tsx:145 → server/routes.ts:5717
+- `GET /api/pocket/demo` via fetch — client/src/components/PocketDimensionDashboard.tsx:178 → server/routes.ts:5652
+- `POST /api/marketplace/listings/:param/stems` via uploadWithProgress — client/src/components/StemUploadDialog.tsx:58 → server/routes/marketplace.ts:3199
+- `GET /api/marketplace/listings/:param/stems` via fetch — client/src/components/StemsManager.tsx:88 → server/routes/marketplace.ts:3175
+- `DELETE /api/marketplace/stems/:param` via apiRequest — client/src/components/StemsManager.tsx:100 → server/routes/marketplace.ts:3273
+- `POST /api/marketplace/stems/:param/purchase` via apiRequest — client/src/components/StemsManager.tsx:129 → server/routes/marketplace.ts:3108
 - `GET /api/achievements/user` via useQuery — client/src/components/achievements/AchievementGrid.tsx:42 → server/routes/achievements.ts:19
 - `GET /api/achievements/unnotified` via useQuery — client/src/components/achievements/AchievementNotification.tsx:59 → server/routes/achievements.ts:31
 - `POST /api/achievements/mark-notified/:param` via apiRequest — client/src/components/achievements/AchievementNotification.tsx:67 → server/routes/achievements.ts:48
@@ -45,28 +45,28 @@ Every entry below has a statically detected frontend transport and at least one 
 - `GET /api/advertising/campaigns` via useQuery — client/src/components/advertising/FirstPartyMeasurement.tsx:67 → server/routes/advertising.ts:384
 - `POST /api/advertising/experiments` via apiRequest — client/src/components/advertising/FirstPartyMeasurement.tsx:72 → server/routes/advertising.ts:1840
 - `POST /api/advertising/experiments/:param/decide` via apiRequest — client/src/components/advertising/FirstPartyMeasurement.tsx:97 → server/routes/advertising.ts:1855
-- `GET /api/analytics/collection-agent` via useQuery — client/src/components/analytics/AnalyticsCollectionAgent.tsx:53 → server/routes.ts:5291
-- `POST /api/analytics/collection-agent/consent` via apiRequest — client/src/components/analytics/AnalyticsCollectionAgent.tsx:62 → server/routes.ts:5312
-- `POST /api/analytics/collection-agent/run` via apiRequest — client/src/components/analytics/AnalyticsCollectionAgent.tsx:91 → server/routes.ts:5340
-- `GET /api/analytics/dashboard?range=:param` via fetch — client/src/components/analytics/DataDenseAnalytics.tsx:172 → server/routes.ts:4590
+- `GET /api/analytics/collection-agent` via useQuery — client/src/components/analytics/AnalyticsCollectionAgent.tsx:53 → server/routes.ts:5330
+- `POST /api/analytics/collection-agent/consent` via apiRequest — client/src/components/analytics/AnalyticsCollectionAgent.tsx:62 → server/routes.ts:5351
+- `POST /api/analytics/collection-agent/run` via apiRequest — client/src/components/analytics/AnalyticsCollectionAgent.tsx:91 → server/routes.ts:5379
+- `GET /api/analytics/dashboard?range=:param` via fetch — client/src/components/analytics/DataDenseAnalytics.tsx:172 → server/routes.ts:4629
 - `GET /api/ai/insights?range=:param` via fetch — client/src/components/analytics/DataDenseAnalytics.tsx:238 → server/routes/ai.ts:923
-- `GET /api/csrf-token` via fetch — client/src/components/auth/AuthProvider.tsx:44 → server/routes.ts:296
-- `GET /api/auth/preferences` via useQuery — client/src/components/auth/AuthProvider.tsx:110 → server/routes.ts:953
-- `POST /api/auth/login` via apiRequest — client/src/components/auth/AuthProvider.tsx:176 → server/routes.ts:547
-- `POST /api/auth/register` via apiRequest — client/src/components/auth/AuthProvider.tsx:194 → server/routes.ts:367
-- `POST /api/auth/logout` via fetch — client/src/components/auth/AuthProvider.tsx:205 → server/routes.ts:697
+- `GET /api/csrf-token` via fetch — client/src/components/auth/AuthProvider.tsx:44 → server/routes.ts:302
+- `GET /api/auth/preferences` via useQuery — client/src/components/auth/AuthProvider.tsx:109 → server/routes.ts:988
+- `POST /api/auth/login` via apiRequest — client/src/components/auth/AuthProvider.tsx:175 → server/routes.ts:555
+- `POST /api/auth/register` via apiRequest — client/src/components/auth/AuthProvider.tsx:193 → server/routes.ts:373
+- `POST /api/auth/logout` via fetch — client/src/components/auth/AuthProvider.tsx:204 → server/routes.ts:705
 - `GET /api/auth/session-status` via useQuery — client/src/components/auth/ConcurrentSessionAlert.tsx:66 → server/routes/auth.ts:293
 - `DELETE /api/auth/sessions/other` via apiRequest — client/src/components/auth/ConcurrentSessionAlert.tsx:81 → server/routes/auth.ts:154, server/routes/auth.ts:207
 - `GET /api/auth/sessions` via useQuery — client/src/components/auth/DeviceManagement.tsx:79 → server/routes/auth.ts:86
 - `DELETE /api/auth/sessions/:param` via apiRequest — client/src/components/auth/DeviceManagement.tsx:86 → server/routes/auth.ts:154, server/routes/auth.ts:207
 - `POST /api/auth/devices/trust` via apiRequest — client/src/components/auth/DeviceManagement.tsx:140 → server/routes/auth.ts:244
-- `POST /api/auth/heartbeat` via fetch — client/src/components/auth/InactivityManager.tsx:49 → server/routes.ts:713
+- `POST /api/auth/heartbeat` via fetch — client/src/components/auth/InactivityManager.tsx:49 → server/routes.ts:721
 - `POST /api/auth/social/:param/refresh` via apiRequest — client/src/components/auth/PlatformReconnectCard.tsx:112 → server/routes/auth.ts:425
 - `GET /api/auth/social-token-status` via useQuery — client/src/components/auth/PlatformReconnectCard.tsx:365 → server/routes/auth.ts:344
 - `GET /api/auth/security-alerts` via useQuery — client/src/components/auth/SecurityAlertBanner.tsx:137 → server/routes/auth.ts:481
 - `POST /api/auth/security-alerts/:param/dismiss` via apiRequest — client/src/components/auth/SecurityAlertBanner.tsx:146 → server/routes/auth.ts:640
 - `POST /api/auth/extend-session` via apiRequest — client/src/components/auth/SessionExpiryWarning.tsx:65 → server/routes/auth.ts:29
-- `POST /api/auth/refresh-token` via apiRequest — client/src/components/auth/TokenRefreshHandler.tsx:58 → server/routes.ts:723
+- `POST /api/auth/refresh-token` via apiRequest — client/src/components/auth/TokenRefreshHandler.tsx:58 → server/routes.ts:731
 - `PUT /api/custom-workflows/:param` via apiRequest — client/src/components/automations/CustomWorkflowBuilder.tsx:261 → server/routes/customWorkflows.ts:347
 - `POST /api/custom-workflows` via apiRequest — client/src/components/automations/CustomWorkflowBuilder.tsx:266 → server/routes/customWorkflows.ts:317
 - `POST /api/custom-workflows/:param/:param` via apiRequest — client/src/components/automations/CustomWorkflowBuilder.tsx:506 → server/routes/customWorkflows.ts:409, server/routes/customWorkflows.ts:429, server/routes/customWorkflows.ts:449
@@ -110,13 +110,13 @@ Every entry below has a statically detected frontend transport and at least one 
 - `POST /api/collaborations/projects/:param/leave` via apiRequest — client/src/components/collaboration/ProjectBoard.tsx:181 → server/routes/collaborations.ts:235
 - `GET /api/collaborations/suggestions?limit=:param` via fetch — client/src/components/collaboration/SuggestedCollaborators.tsx:25 → server/routes/collaborations.ts:138
 - `POST /api/content-analysis/:param` via apiRequest — client/src/components/content/ContentAnalyzer.tsx:169 → server/routes/content-analysis.ts:204, server/routes/content-analysis.ts:304, server/routes/content-analysis.ts:344, server/routes/content-analysis.ts:384, server/routes/content-analysis.ts:425, server/routes/content-analysis.ts:458, server/routes/content-analysis.ts:521
-- `GET /api/social/video-job/:param` via fetch — client/src/components/content/ServerVideoGenerator.tsx:424 → server/routes/socialMedia.ts:4597
-- `POST /api/social/analyze-audio` via fetch — client/src/components/content/ServerVideoGenerator.tsx:841 → server/routes/socialMedia.ts:6142
-- `POST /api/social/beat-analyze` via fetch — client/src/components/content/ServerVideoGenerator.tsx:996 → server/routes/socialMedia.ts:6573
-- `POST /api/social/generate-music-video` via fetch — client/src/components/content/ServerVideoGenerator.tsx:1049 → server/routes/socialMedia.ts:6618
+- `GET /api/social/video-job/:param` via fetch — client/src/components/content/ServerVideoGenerator.tsx:425 → server/routes/socialMedia.ts:4686
+- `POST /api/social/analyze-audio` via fetch — client/src/components/content/ServerVideoGenerator.tsx:850 → server/routes/socialMedia.ts:6352
+- `POST /api/social/beat-analyze` via fetch — client/src/components/content/ServerVideoGenerator.tsx:1005 → server/routes/socialMedia.ts:6783
+- `POST /api/social/generate-music-video` via fetch — client/src/components/content/ServerVideoGenerator.tsx:1058 → server/routes/socialMedia.ts:6828
 - `POST /api/contracts/validate` via fetch — client/src/components/contracts/ContractBuilder.tsx:73 → server/routes/contracts.ts:545
 - `POST /api/contracts/preview` via fetch — client/src/components/contracts/ContractBuilder.tsx:102 → server/routes/contracts.ts:586
-- `GET /api/auth/me` via useQuery — client/src/components/dashboard/AICareerCoach.tsx:248 → server/index.ts:427, server/routes.ts:320
+- `GET /api/auth/me` via useQuery — client/src/components/dashboard/AICareerCoach.tsx:248 → server/index.ts:427, server/routes.ts:326
 - `GET /api/career-coach/recommendations` via useQuery — client/src/components/dashboard/AICareerCoach.tsx:255 → server/routes/careerCoach.ts:30
 - `GET /api/career-coach/goals` via useQuery — client/src/components/dashboard/AICareerCoach.tsx:261 → server/routes/careerCoach.ts:142
 - `POST /api/career-coach/dismiss/:param` via apiRequest — client/src/components/dashboard/AICareerCoach.tsx:268 → server/routes/careerCoach.ts:70
@@ -125,16 +125,16 @@ Every entry below has a statically detected frontend transport and at least one 
 - `GET /api/artist-progress/dashboard` via useQuery — client/src/components/dashboard/ArtistProgressDashboard.tsx:487 → server/routes/artistProgress.ts:18
 - `GET /api/artist-progress/history` via useQuery — client/src/components/dashboard/ArtistProgressDashboard.tsx:494 → server/routes/artistProgress.ts:41
 - `GET /api/artist-progress/milestones` via useQuery — client/src/components/dashboard/ArtistProgressDashboard.tsx:501 → server/routes/artistProgress.ts:76
-- `POST /api/auth/change-password` via apiRequest — client/src/components/dialogs/ChangePasswordDialog.tsx:133 → server/routes.ts:1377
+- `POST /api/auth/change-password` via apiRequest — client/src/components/dialogs/ChangePasswordDialog.tsx:133 → server/routes.ts:1412
 - `POST /api/billing/update-payment` via apiRequest — client/src/components/dialogs/PaymentUpdateDialog.tsx:156 → server/routes/billing.ts:1172
-- `POST /api/auth/2fa/verify` via apiRequest — client/src/components/dialogs/TwoFactorSetupDialog.tsx:41 → server/routes.ts:1809
+- `POST /api/auth/2fa/verify` via apiRequest — client/src/components/dialogs/TwoFactorSetupDialog.tsx:41 → server/routes.ts:1844
 - `GET /api/artist-profiles/search?q=:param&platform=all` via apiRequest — client/src/components/distribution/ArtistLookerUpper.tsx:90 → server/routes/artistProfiles.ts:126, server/routes/artistProfiles.ts:189
 - `PATCH /api/artist-profiles/:param` via apiRequest — client/src/components/distribution/ArtistLookerUpper.tsx:107 → server/routes/artistProfiles.ts:208
 - `POST /api/artist-profiles/:param/fixer` via apiRequest — client/src/components/distribution/ArtistProfileFixer.tsx:56 → server/routes/artistProfiles.ts:257
 - `GET /api/artist-profiles` via apiRequest — client/src/components/distribution/ArtistProfileManager.tsx:107 → server/routes/artistProfiles.ts:56
 - `POST /api/artist-profiles/:param/auto-discover` via apiRequest — client/src/components/distribution/ArtistProfileManager.tsx:116 → server/routes/artistProfiles.ts:316
-- `POST /api/artist-profiles` via apiRequest — client/src/components/distribution/ArtistProfileManager.tsx:137 → server/routes/artistProfiles.ts:66
-- `DELETE /api/artist-profiles/:param` via apiRequest — client/src/components/distribution/ArtistProfileManager.tsx:170 → server/routes/artistProfiles.ts:238
+- `POST /api/artist-profiles` via apiRequest — client/src/components/distribution/ArtistProfileManager.tsx:142 → server/routes/artistProfiles.ts:66
+- `DELETE /api/artist-profiles/:param` via apiRequest — client/src/components/distribution/ArtistProfileManager.tsx:175 → server/routes/artistProfiles.ts:238
 - `GET /api/artist-profiles/:param/profile-hub` via apiRequest — client/src/components/distribution/AutoArtistSync.tsx:268 → server/routes/artistProfiles.ts:178, server/routes/artistProfiles.ts:296
 - `POST /api/artist-profiles/:param/auto-sync` via apiRequest — client/src/components/distribution/AutoArtistSync.tsx:296 → server/routes/artistProfiles.ts:347
 - `POST /api/artist-profiles/:param/dna-snapshot` via apiRequest — client/src/components/distribution/AutoArtistSync.tsx:317 → server/routes/artistProfiles.ts:613
@@ -153,35 +153,35 @@ Every entry below has a statically detected frontend transport and at least one 
 - `POST /api/artist-profiles/:param/distribute-release` via apiRequest — client/src/components/distribution/AutoArtistSync.tsx:659 → server/routes/artistProfiles.ts:974
 - `POST /api/artist-profiles/:param/watch` via apiRequest — client/src/components/distribution/AutoArtistSync.tsx:706 → server/routes/artistProfiles.ts:829
 - `GET /api/distribution/qc/:param` via useQuery — client/src/components/distribution/AutomatedQC.tsx:165 → server/routes/distribution.ts:3225, server/routes/distribution.ts:5242
-- `POST /api/distribution/qc/analyze` via apiRequest — client/src/components/distribution/AutomatedQC.tsx:188 → server/routes/distribution.ts:7856
-- `POST /api/distribution/qc/fix` via apiRequest — client/src/components/distribution/AutomatedQC.tsx:231 → server/routes/distribution.ts:8198
-- `POST /api/distribution/catalog-export` via apiRequest — client/src/components/distribution/CatalogMigration.tsx:432 → server/routes/distribution.ts:9004
-- `GET /api/distribution/releases/:param/content-id` via useQuery — client/src/components/distribution/ContentIDManager.tsx:97 → server/routes/distribution.ts:7188
-- `POST /api/distribution/content-id/generate` via apiRequest — client/src/components/distribution/ContentIDManager.tsx:104 → server/routes/distribution.ts:7250
-- `POST /api/distribution/content-id/generate-all` via apiRequest — client/src/components/distribution/ContentIDManager.tsx:135 → server/routes/distribution.ts:7354
-- `POST /api/distribution/content-id/resolve` via apiRequest — client/src/components/distribution/ContentIDManager.tsx:173 → server/routes/distribution.ts:7485
+- `POST /api/distribution/qc/analyze` via apiRequest — client/src/components/distribution/AutomatedQC.tsx:188 → server/routes/distribution.ts:7855
+- `POST /api/distribution/qc/fix` via apiRequest — client/src/components/distribution/AutomatedQC.tsx:231 → server/routes/distribution.ts:8197
+- `POST /api/distribution/catalog-export` via apiRequest — client/src/components/distribution/CatalogMigration.tsx:432 → server/routes/distribution.ts:9003
+- `GET /api/distribution/releases/:param/content-id` via useQuery — client/src/components/distribution/ContentIDManager.tsx:97 → server/routes/distribution.ts:7187
+- `POST /api/distribution/content-id/generate` via apiRequest — client/src/components/distribution/ContentIDManager.tsx:104 → server/routes/distribution.ts:7249
+- `POST /api/distribution/content-id/generate-all` via apiRequest — client/src/components/distribution/ContentIDManager.tsx:135 → server/routes/distribution.ts:7353
+- `POST /api/distribution/content-id/resolve` via apiRequest — client/src/components/distribution/ContentIDManager.tsx:173 → server/routes/distribution.ts:7484
 - `GET /api/distribution/platforms` via useQuery — client/src/components/distribution/DSPSelector.tsx:341 → server/routes/distribution.ts:1420
-- `GET /api/distribution/transfer/platforms` via useQuery — client/src/components/distribution/DataTransferWizard.tsx:165 → server/routes/distribution.ts:6392
-- `GET /api/distribution/profiles` via useQuery — client/src/components/distribution/DataTransferWizard.tsx:171 → server/routes/distribution.ts:6551
-- `GET /api/distribution/transfer/jobs` via useQuery — client/src/components/distribution/DataTransferWizard.tsx:177 → server/routes/distribution.ts:6478
-- `GET /api/distribution/migration/report` via useQuery — client/src/components/distribution/DataTransferWizard.tsx:181 → server/routes/distribution.ts:6787
-- `POST /api/distribution/profiles/link` via fetch — client/src/components/distribution/DataTransferWizard.tsx:201 → server/routes/distribution.ts:6516
-- `POST /api/distribution/profiles/:param/sync` via fetch — client/src/components/distribution/DataTransferWizard.tsx:232 → server/routes/distribution.ts:6564
-- `DELETE /api/distribution/profiles/:param` via fetch — client/src/components/distribution/DataTransferWizard.tsx:249 → server/routes/distribution.ts:6594
-- `POST /api/distribution/profiles/:param/import-catalog` via fetch — client/src/components/distribution/DataTransferWizard.tsx:273 → server/routes/distribution.ts:6654
-- `POST /api/distribution/profiles/:param/scan-releases` via fetch — client/src/components/distribution/DataTransferWizard.tsx:316 → server/routes/distribution.ts:6624
-- `GET /api/distribution/releases/:param/outcomes` via useQuery — client/src/components/distribution/DistributionOutcomeHandler.tsx:139 → server/routes/distribution.ts:7502
-- `POST /api/distribution/releases/:param/retry-outcome` via apiRequest — client/src/components/distribution/DistributionOutcomeHandler.tsx:153 → server/routes/distribution.ts:7723
-- `GET /api/distribution/earnings/statements` via useQuery — client/src/components/distribution/EarningsReconciliation.tsx:88 → server/routes/distribution.ts:5934
-- `GET /api/distribution/earnings/summary` via useQuery — client/src/components/distribution/EarningsReconciliation.tsx:98 → server/routes/distribution.ts:6070
-- `POST /api/distribution/earnings/import` via apiRequest — client/src/components/distribution/EarningsReconciliation.tsx:107 → server/routes/distribution.ts:8286
-- `POST /api/distribution/earnings/statements/:param/reconcile` via apiRequest — client/src/components/distribution/EarningsReconciliation.tsx:137 → server/routes/distribution.ts:6030
+- `GET /api/distribution/transfer/platforms` via useQuery — client/src/components/distribution/DataTransferWizard.tsx:165 → server/routes/distribution.ts:6391
+- `GET /api/distribution/profiles` via useQuery — client/src/components/distribution/DataTransferWizard.tsx:171 → server/routes/distribution.ts:6550
+- `GET /api/distribution/transfer/jobs` via useQuery — client/src/components/distribution/DataTransferWizard.tsx:177 → server/routes/distribution.ts:6477
+- `GET /api/distribution/migration/report` via useQuery — client/src/components/distribution/DataTransferWizard.tsx:181 → server/routes/distribution.ts:6786
+- `POST /api/distribution/profiles/link` via fetch — client/src/components/distribution/DataTransferWizard.tsx:201 → server/routes/distribution.ts:6515
+- `POST /api/distribution/profiles/:param/sync` via fetch — client/src/components/distribution/DataTransferWizard.tsx:232 → server/routes/distribution.ts:6563
+- `DELETE /api/distribution/profiles/:param` via fetch — client/src/components/distribution/DataTransferWizard.tsx:249 → server/routes/distribution.ts:6593
+- `POST /api/distribution/profiles/:param/import-catalog` via fetch — client/src/components/distribution/DataTransferWizard.tsx:273 → server/routes/distribution.ts:6653
+- `POST /api/distribution/profiles/:param/scan-releases` via fetch — client/src/components/distribution/DataTransferWizard.tsx:316 → server/routes/distribution.ts:6623
+- `GET /api/distribution/releases/:param/outcomes` via useQuery — client/src/components/distribution/DistributionOutcomeHandler.tsx:139 → server/routes/distribution.ts:7501
+- `POST /api/distribution/releases/:param/retry-outcome` via apiRequest — client/src/components/distribution/DistributionOutcomeHandler.tsx:153 → server/routes/distribution.ts:7722
+- `GET /api/distribution/earnings/statements` via useQuery — client/src/components/distribution/EarningsReconciliation.tsx:87 → server/routes/distribution.ts:5934
+- `GET /api/distribution/earnings/summary` via useQuery — client/src/components/distribution/EarningsReconciliation.tsx:97 → server/routes/distribution.ts:6070
+- `POST /api/distribution/earnings/import` via apiRequest — client/src/components/distribution/EarningsReconciliation.tsx:106 → server/routes/distribution.ts:8285
+- `POST /api/distribution/earnings/statements/:param/reconcile` via apiRequest — client/src/components/distribution/EarningsReconciliation.tsx:136 → server/routes/distribution.ts:6030
 - `GET /api/distribution/releases` via useQuery — client/src/components/distribution/EmbedCodeGenerator.tsx:706 → server/routes/distribution.ts:824
 - `GET /api/distribution/hyperfollow/:param` via useQuery — client/src/components/distribution/HyperFollowBuilder.tsx:179 → server/routes/distribution.ts:1975, server/routes/distribution.ts:2019, server/routes/distribution.ts:3225
 - `GET /api/distribution/codes/isrc` via useQuery — client/src/components/distribution/ISRCManager.tsx:111 → server/routes/distribution.ts:5775
 - `GET /api/distribution/codes/upc` via useQuery — client/src/components/distribution/ISRCManager.tsx:116 → server/routes/distribution.ts:5806
 - `GET /api/distribution/codes/stats` via useQuery — client/src/components/distribution/ISRCManager.tsx:123 → server/routes/distribution.ts:5743
-- `POST /api/distribution/codes/generate` via apiRequest — client/src/components/distribution/ISRCManager.tsx:130 → server/routes/distribution.ts:8428
+- `POST /api/distribution/codes/generate` via apiRequest — client/src/components/distribution/ISRCManager.tsx:130 → server/routes/distribution.ts:8427
 - `POST /api/distribution/codes/validate` via apiRequest — client/src/components/distribution/ISRCManager.tsx:177 → server/routes/distribution.ts:1380
 - `POST /api/distribution/codes/:param/assign` via apiRequest — client/src/components/distribution/ISRCManager.tsx:202 → server/routes/distribution.ts:5836
 - `POST /api/distribution/codes/:param/revoke` via apiRequest — client/src/components/distribution/ISRCManager.tsx:228 → server/routes/distribution.ts:5905
@@ -193,17 +193,17 @@ Every entry below has a statically detected frontend transport and at least one 
 - `PATCH /api/distribution/releases/:param/tracks/:param` via apiRequest — client/src/components/distribution/ReleaseWizard.tsx:214 → server/routes/distribution.ts:1183
 - `POST /api/distribution/releases/:param/tracks` via apiRequest — client/src/components/distribution/ReleaseWizard.tsx:240 → server/routes/distribution.ts:1103
 - `POST /api/distribution/releases/:param/artwork` via apiRequest — client/src/components/distribution/ReleaseWizard.tsx:249 → server/routes/distribution.ts:983
-- `GET /api/distribution/royalties/platforms` via useQuery — client/src/components/distribution/RoyaltyReconciliation.tsx:157 → server/routes/distribution.ts:6256
-- `GET /api/distribution/royalties/discrepancies` via useQuery — client/src/components/distribution/RoyaltyReconciliation.tsx:164 → server/routes/distribution.ts:6145
-- `GET /api/distribution/royalties/splits` via useQuery — client/src/components/distribution/RoyaltyReconciliation.tsx:170 → server/routes/distribution.ts:6317
-- `GET /api/distribution/royalties/tax-documents` via useQuery — client/src/components/distribution/RoyaltyReconciliation.tsx:176 → server/routes/distribution.ts:6349
-- `GET /api/distribution/royalties/payouts` via useQuery — client/src/components/distribution/RoyaltyReconciliation.tsx:182 → server/routes/distribution.ts:6211
-- `GET /api/distribution/royalties/currency-rates` via useQuery — client/src/components/distribution/RoyaltyReconciliation.tsx:188 → server/routes/distribution.ts:6111
-- `POST /api/distribution/royalties/payout` via apiRequest — client/src/components/distribution/RoyaltyReconciliation.tsx:195 → server/routes/distribution.ts:8502
-- `POST /api/distribution/royalties/tax-document` via apiRequest — client/src/components/distribution/RoyaltyReconciliation.tsx:223 → server/routes/distribution.ts:8542
-- `POST /api/distribution/royalties/discrepancies/:param/dispute` via apiRequest — client/src/components/distribution/RoyaltyReconciliation.tsx:244 → server/routes/distribution.ts:6167
-- `GET /api/distribution/releases/:param/submission-status` via useQuery — client/src/components/distribution/SubmissionStatusTracker.tsx:195 → server/routes/distribution.ts:6808
-- `POST /api/distribution/releases/:param/retry` via apiRequest — client/src/components/distribution/SubmissionStatusTracker.tsx:229 → server/routes/distribution.ts:6886
+- `GET /api/distribution/royalties/platforms` via useQuery — client/src/components/distribution/RoyaltyReconciliation.tsx:157 → server/routes/distribution.ts:6255
+- `GET /api/distribution/royalties/discrepancies` via useQuery — client/src/components/distribution/RoyaltyReconciliation.tsx:164 → server/routes/distribution.ts:6144
+- `GET /api/distribution/royalties/splits` via useQuery — client/src/components/distribution/RoyaltyReconciliation.tsx:170 → server/routes/distribution.ts:6316
+- `GET /api/distribution/royalties/tax-documents` via useQuery — client/src/components/distribution/RoyaltyReconciliation.tsx:176 → server/routes/distribution.ts:6348
+- `GET /api/distribution/royalties/payouts` via useQuery — client/src/components/distribution/RoyaltyReconciliation.tsx:182 → server/routes/distribution.ts:6210
+- `GET /api/distribution/royalties/currency-rates` via useQuery — client/src/components/distribution/RoyaltyReconciliation.tsx:188 → server/routes/distribution.ts:6110
+- `POST /api/distribution/royalties/payout` via apiRequest — client/src/components/distribution/RoyaltyReconciliation.tsx:195 → server/routes/distribution.ts:8501
+- `POST /api/distribution/royalties/tax-document` via apiRequest — client/src/components/distribution/RoyaltyReconciliation.tsx:223 → server/routes/distribution.ts:8541
+- `POST /api/distribution/royalties/discrepancies/:param/dispute` via apiRequest — client/src/components/distribution/RoyaltyReconciliation.tsx:244 → server/routes/distribution.ts:6166
+- `GET /api/distribution/releases/:param/submission-status` via useQuery — client/src/components/distribution/SubmissionStatusTracker.tsx:195 → server/routes/distribution.ts:6807
+- `POST /api/distribution/releases/:param/retry` via apiRequest — client/src/components/distribution/SubmissionStatusTracker.tsx:229 → server/routes/distribution.ts:6885
 - `GET /api/distribution/takedowns` via useQuery — client/src/components/distribution/TakedownManager.tsx:85 → server/routes/distribution.ts:5285
 - `GET /api/distribution/claims` via useQuery — client/src/components/distribution/TakedownManager.tsx:91 → server/routes/distribution.ts:5173
 - `GET /api/distribution/disputes` via useQuery — client/src/components/distribution/TakedownManager.tsx:97 → server/routes/distribution.ts:5192
@@ -234,19 +234,20 @@ Every entry below has a statically detected frontend transport and at least one 
 - `POST /api/dns/:param/templates` via apiRequest — client/src/components/marketplace/DNSZoneEditor.tsx:288 → server/routes/dns.ts:921
 - `POST /api/dns/:param/templates/:param/apply` via apiRequest — client/src/components/marketplace/DNSZoneEditor.tsx:318 → server/routes/dns.ts:973
 - `DELETE /api/dns/:param/templates/:param` via apiRequest — client/src/components/marketplace/DNSZoneEditor.tsx:346 → server/routes/dns.ts:949
-- `GET /api/marketplace/for-you` via apiRequest — client/src/components/marketplace/ForYouFeed.tsx:99 → server/routes/marketplace.ts:1030
-- `POST /api/marketplace/interaction` via apiRequest — client/src/components/marketplace/ForYouFeed.tsx:106 → server/routes/marketplace.ts:956
-- `POST /api/marketplace/beats/:param/like` via apiRequest — client/src/components/marketplace/ForYouFeed.tsx:126 → server/routes/marketplace.ts:2840
-- `GET /api/payouts/balance` via useQuery — client/src/components/marketplace/PayoutDashboard.tsx:79 → server/routes/payouts.ts:124
-- `GET /api/payouts/history` via useQuery — client/src/components/marketplace/PayoutDashboard.tsx:88 → server/routes/payouts.ts:214
-- `GET /api/payouts/verify` via useQuery — client/src/components/marketplace/PayoutDashboard.tsx:96 → server/routes/payouts.ts:324
-- `POST /api/payouts/setup` via apiRequest — client/src/components/marketplace/PayoutDashboard.tsx:104 → server/routes/payouts.ts:293
-- `POST /api/payouts/instant` via apiRequest — client/src/components/marketplace/PayoutDashboard.tsx:131 → server/routes/payouts.ts:146
-- `GET /api/marketplace/producer-analytics?timeRange=:param` via fetch — client/src/components/marketplace/ProducerAnalyticsDashboard.tsx:157 → server/routes/marketplace.ts:437
-- `GET /api/marketplace/producers/:param` via fetch — client/src/components/marketplace/ProducerProfile.tsx:65 → server/routes/marketplace.ts:2664
-- `GET /api/marketplace/producers/:param/follow-status` via fetch — client/src/components/marketplace/ProducerProfile.tsx:78 → server/routes/marketplace.ts:2773
-- `POST /api/marketplace/follow-producer` via apiRequest — client/src/components/marketplace/ProducerProfile.tsx:88 → server/routes/marketplace.ts:1162
-- `POST /api/marketplace/unfollow-producer` via apiRequest — client/src/components/marketplace/ProducerProfile.tsx:106 → server/routes/marketplace.ts:1184
+- `GET /api/marketplace/for-you` via apiRequest — client/src/components/marketplace/ForYouFeed.tsx:99 → server/routes/marketplace.ts:1040
+- `POST /api/marketplace/interaction` via apiRequest — client/src/components/marketplace/ForYouFeed.tsx:106 → server/routes/marketplace.ts:966
+- `POST /api/marketplace/beats/:param/like` via apiRequest — client/src/components/marketplace/ForYouFeed.tsx:126 → server/routes/marketplace.ts:2857
+- `GET /api/payouts/balance` via useQuery — client/src/components/marketplace/PayoutDashboard.tsx:126 → server/routes/payouts.ts:129
+- `GET /api/payouts/history` via useQuery — client/src/components/marketplace/PayoutDashboard.tsx:140 → server/routes/payouts.ts:229
+- `GET /api/payouts/verify` via useQuery — client/src/components/marketplace/PayoutDashboard.tsx:148 → server/routes/payouts.ts:348
+- `POST /api/payouts/setup` via apiRequest — client/src/components/marketplace/PayoutDashboard.tsx:156 → server/routes/payouts.ts:315
+- `GET /api/payouts/dashboard` via apiRequest — client/src/components/marketplace/PayoutDashboard.tsx:178 → server/routes/payouts.ts:451
+- `POST /api/payouts/instant` via apiRequest — client/src/components/marketplace/PayoutDashboard.tsx:231 → server/routes/payouts.ts:151
+- `GET /api/marketplace/producer-analytics?timeRange=:param` via fetch — client/src/components/marketplace/ProducerAnalyticsDashboard.tsx:157 → server/routes/marketplace.ts:447
+- `GET /api/marketplace/producers/:param` via fetch — client/src/components/marketplace/ProducerProfile.tsx:65 → server/routes/marketplace.ts:2681
+- `GET /api/marketplace/producers/:param/follow-status` via fetch — client/src/components/marketplace/ProducerProfile.tsx:78 → server/routes/marketplace.ts:2790
+- `POST /api/marketplace/follow-producer` via apiRequest — client/src/components/marketplace/ProducerProfile.tsx:88 → server/routes/marketplace.ts:1172
+- `POST /api/marketplace/unfollow-producer` via apiRequest — client/src/components/marketplace/ProducerProfile.tsx:106 → server/routes/marketplace.ts:1194
 - `POST /api/storefront/upload-asset` via uploadWithProgress — client/src/components/marketplace/StorefrontBuilder.tsx:355 → server/routes/storefront.ts:1300
 - `GET /api/storefront/:param/membership-tiers` via fetch — client/src/components/marketplace/StorefrontBuilder.tsx:470 → server/routes/storefront.ts:189, server/routes/storefront.ts:283, server/routes/storefront.ts:555, server/routes/storefront.ts:1032, server/routes/storefront.ts:1071
 - `GET /api/storefront-domains/storefront/:param` via fetch — client/src/components/marketplace/StorefrontBuilder.tsx:497 → server/routes/storefrontDomains.ts:285
@@ -255,7 +256,7 @@ Every entry below has a statically detected frontend transport and at least one 
 - `POST /api/storefront/:param/membership-tiers` via apiRequest — client/src/components/marketplace/StorefrontBuilder.tsx:566 → server/routes/storefront.ts:585, server/routes/storefront.ts:769
 - `PATCH /api/storefront/:param/publish` via apiRequest — client/src/components/marketplace/StorefrontBuilder.tsx:613 → server/routes/storefront.ts:471
 - `DELETE /api/storefront/:param` via apiRequest — client/src/components/marketplace/StorefrontBuilder.tsx:648 → server/routes/storefront.ts:524
-- `POST /api/social/veo-campaign/promote-storefront` via apiRequest — client/src/components/marketplace/StorefrontBuilder.tsx:682 → server/routes/socialMedia.ts:5443
+- `POST /api/social/veo-campaign/promote-storefront` via apiRequest — client/src/components/marketplace/StorefrontBuilder.tsx:682 → server/routes/socialMedia.ts:5532
 - `POST /api/storefront-domains/managed/reserve` via apiRequest — client/src/components/marketplace/StorefrontBuilder.tsx:717 → server/routes/storefrontDomains.ts:115
 - `GET /api/dns-manager/zones` via apiRequest — client/src/components/marketplace/StorefrontBuilder.tsx:766 → server/routes/dnsManager.ts:215
 - `POST /api/dns-manager/zones` via apiRequest — client/src/components/marketplace/StorefrontBuilder.tsx:772 → server/routes/dnsManager.ts:235
@@ -266,31 +267,32 @@ Every entry below has a statically detected frontend transport and at least one 
 - `GET /api/storefront/generate-slug?name=:param` via apiRequest — client/src/components/marketplace/StorefrontBuilder.tsx:924 → server/routes/storefront.ts:311, server/routes/storefront.ts:337
 - `GET /api/merch/store/:param` via useQuery — client/src/components/merch/MerchCheckout.tsx:11 → server/routes/merch.ts:15
 - `POST /api/merch/checkout` via apiRequest — client/src/components/merch/MerchCheckout.tsx:24 → server/routes/merch.ts:37
-- `GET /api/notifications/preferences` via useQuery — client/src/components/notifications/NotificationCenter.tsx:135 → server/routes.ts:3427
-- `GET /api/notifications` via useQuery — client/src/components/notifications/NotificationCenter.tsx:191 → server/routes.ts:3152
-- `GET /api/notifications/unread-count` via useQuery — client/src/components/notifications/NotificationCenter.tsx:197 → server/routes.ts:4237
-- `PUT /api/notifications/:param/read` via apiRequest — client/src/components/notifications/NotificationCenter.tsx:268 → server/routes.ts:3172
-- `PUT /api/notifications/mark-all-read` via apiRequest — client/src/components/notifications/NotificationCenter.tsx:311 → server/routes.ts:3199
-- `DELETE /api/notifications/:param` via apiRequest — client/src/components/notifications/NotificationCenter.tsx:347 → server/routes.ts:3216, server/routes.ts:3235, server/routes.ts:3270, server/routes.ts:3704
-- `DELETE /api/notifications/clear-all` via apiRequest — client/src/components/notifications/NotificationCenter.tsx:390 → server/routes.ts:3216, server/routes.ts:3270
-- `PUT /api/notifications/preferences` via apiRequest — client/src/components/notifications/NotificationPreferences.tsx:153 → server/routes.ts:3558
-- `POST /api/notifications/push-subscriptions` via apiRequest — client/src/components/notifications/NotificationPreferences.tsx:188 → server/routes.ts:3627
-- `POST /api/notifications/sms/verify` via apiRequest — client/src/components/notifications/NotificationPreferences.tsx:213 → server/routes.ts:3799
-- `POST /api/notifications/sms/confirm` via apiRequest — client/src/components/notifications/NotificationPreferences.tsx:251 → server/routes.ts:4002
-- `GET /api/onboarding/achievements` via useQuery — client/src/components/onboarding/AchievementUnlockToast.tsx:371 → server/routes/onboarding.ts:565
-- `GET /api/onboarding/progress` via useQuery — client/src/components/onboarding/ContextualFeatureHint.tsx:87 → server/routes/onboarding.ts:11
-- `GET /api/users/seen-features` via useQuery — client/src/components/onboarding/ContextualFeatureHint.tsx:92 → server/routes.ts:5768
-- `POST /api/users/mark-feature-seen` via apiRequest — client/src/components/onboarding/ContextualFeatureHint.tsx:100 → server/routes.ts:5782
-- `POST /api/onboarding/track-tutorial` via apiRequest — client/src/components/onboarding/FeatureDiscoveryTooltip.tsx:65 → server/routes/onboarding.ts:154
-- `POST /api/onboarding/mark-celebrated` via apiRequest — client/src/components/onboarding/FirstActionCelebration.tsx:160 → server/routes/onboarding.ts:299
-- `POST /api/onboarding/complete-step` via apiRequest — client/src/components/onboarding/FirstWeekSuccessPath.tsx:131 → server/routes/onboarding.ts:26
-- `POST /api/onboarding/skip` via apiRequest — client/src/components/onboarding/FirstWeekSuccessPath.tsx:166 → server/routes/onboarding.ts:46
-- `POST /api/auth/update-onboarding` via apiRequest — client/src/components/onboarding/OnboardingFlow.tsx:122 → server/routes.ts:793
-- `GET /api/onboarding/profile/completion` via useQuery — client/src/components/onboarding/ProfileSetupProgress.tsx:119 → server/routes/onboarding.ts:702
-- `POST /api/users/complete-onboarding` via fetch — client/src/components/onboarding/QuickStartWizard.tsx:95 → server/routes.ts:5742
-- `GET /api/dashboard/comprehensive` via useQuery — client/src/components/onboarding/SimplifiedDashboard.tsx:55 → server/routes.ts:2631
-- `POST /api/onboarding/complete-welcome` via apiRequest — client/src/components/onboarding/WelcomeFlow.tsx:166 → server/routes/onboarding.ts:116
-- `GET /api/onboarding/check-first-login` via useQuery — client/src/components/onboarding/WelcomeFlow.tsx:772 → server/routes/onboarding.ts:381
+- `GET /api/notifications/preferences` via useQuery — client/src/components/notifications/NotificationCenter.tsx:135 → server/routes.ts:3466
+- `GET /api/notifications` via useQuery — client/src/components/notifications/NotificationCenter.tsx:191 → server/routes.ts:3191
+- `GET /api/notifications/unread-count` via useQuery — client/src/components/notifications/NotificationCenter.tsx:197 → server/routes.ts:4276
+- `PUT /api/notifications/:param/read` via apiRequest — client/src/components/notifications/NotificationCenter.tsx:268 → server/routes.ts:3211
+- `PUT /api/notifications/mark-all-read` via apiRequest — client/src/components/notifications/NotificationCenter.tsx:311 → server/routes.ts:3238
+- `DELETE /api/notifications/:param` via apiRequest — client/src/components/notifications/NotificationCenter.tsx:347 → server/routes.ts:3255, server/routes.ts:3274, server/routes.ts:3309, server/routes.ts:3743
+- `DELETE /api/notifications/clear-all` via apiRequest — client/src/components/notifications/NotificationCenter.tsx:390 → server/routes.ts:3255, server/routes.ts:3309
+- `PUT /api/notifications/preferences` via apiRequest — client/src/components/notifications/NotificationPreferences.tsx:153 → server/routes.ts:3597
+- `POST /api/notifications/push-subscriptions` via apiRequest — client/src/components/notifications/NotificationPreferences.tsx:188 → server/routes.ts:3666
+- `POST /api/notifications/sms/verify` via apiRequest — client/src/components/notifications/NotificationPreferences.tsx:213 → server/routes.ts:3838
+- `POST /api/notifications/sms/confirm` via apiRequest — client/src/components/notifications/NotificationPreferences.tsx:251 → server/routes.ts:4041
+- `GET /api/onboarding/achievements` via useQuery — client/src/components/onboarding/AchievementUnlockToast.tsx:371 → server/routes/onboarding.ts:603
+- `GET /api/onboarding/progress` via useQuery — client/src/components/onboarding/ContextualFeatureHint.tsx:87 → server/routes/onboarding.ts:15
+- `GET /api/users/seen-features` via useQuery — client/src/components/onboarding/ContextualFeatureHint.tsx:92 → server/routes.ts:5830
+- `POST /api/users/mark-feature-seen` via apiRequest — client/src/components/onboarding/ContextualFeatureHint.tsx:100 → server/routes.ts:5844
+- `POST /api/onboarding/track-tutorial` via apiRequest — client/src/components/onboarding/FeatureDiscoveryTooltip.tsx:65 → server/routes/onboarding.ts:192
+- `POST /api/onboarding/mark-celebrated` via apiRequest — client/src/components/onboarding/FirstActionCelebration.tsx:160 → server/routes/onboarding.ts:337
+- `POST /api/onboarding/complete-step` via apiRequest — client/src/components/onboarding/FirstWeekSuccessPath.tsx:131 → server/routes/onboarding.ts:30
+- `POST /api/onboarding/skip` via apiRequest — client/src/components/onboarding/FirstWeekSuccessPath.tsx:166 → server/routes/onboarding.ts:50
+- `POST /api/auth/update-onboarding` via apiRequest — client/src/components/onboarding/OnboardingFlow.tsx:122 → server/routes.ts:801
+- `POST /api/onboarding/complete-profile` via apiRequest — client/src/components/onboarding/OnboardingWizard.tsx:408 → server/routes/onboarding.ts:158
+- `GET /api/onboarding/profile/completion` via useQuery — client/src/components/onboarding/ProfileSetupProgress.tsx:119 → server/routes/onboarding.ts:740
+- `POST /api/users/complete-onboarding` via fetch — client/src/components/onboarding/QuickStartWizard.tsx:95 → server/routes.ts:5781
+- `GET /api/dashboard/comprehensive` via useQuery — client/src/components/onboarding/SimplifiedDashboard.tsx:55 → server/routes.ts:2670
+- `POST /api/onboarding/complete-welcome` via apiRequest — client/src/components/onboarding/WelcomeFlow.tsx:166 → server/routes/onboarding.ts:120
+- `GET /api/onboarding/check-first-login` via useQuery — client/src/components/onboarding/WelcomeFlow.tsx:772 → server/routes/onboarding.ts:419
 - `GET /api/personalization/dashboard-layout` via useQuery — client/src/components/personalization/DashboardCustomizer.tsx:298 → server/routes/personalization.ts:73
 - `GET /api/personalization/layout-presets` via useQuery — client/src/components/personalization/DashboardCustomizer.tsx:303 → server/routes/personalization.ts:109
 - `PUT /api/personalization/dashboard-layout` via apiRequest — client/src/components/personalization/DashboardCustomizer.tsx:322 → server/routes/personalization.ts:89
@@ -303,7 +305,7 @@ Every entry below has a statically detected frontend transport and at least one 
 - `POST /api/personalization/complete-action/:param` via apiRequest — client/src/components/personalization/NextActionCard.tsx:116 → server/routes/personalization.ts:592
 - `POST /api/personalization/dismiss-action/:param` via apiRequest — client/src/components/personalization/NextActionCard.tsx:135 → server/routes/personalization.ts:606
 - `GET /api/personalization/recommendations` via useQuery — client/src/components/personalization/NextActionCard.tsx:418 → server/routes/personalization.ts:346
-- `GET /api/analytics/dashboard` via useQuery — client/src/components/personalization/PersonalizedDashboard.tsx:139 → server/routes.ts:4590
+- `GET /api/analytics/dashboard` via useQuery — client/src/components/personalization/PersonalizedDashboard.tsx:139 → server/routes.ts:4629
 - `GET /api/ai/insights` via apiRequest — client/src/components/personalization/PersonalizedDashboard.tsx:278 → server/routes/ai.ts:923
 - `GET /api/personalization/learning-state` via useQuery — client/src/components/personalization/PreferenceLearner.tsx:70 → server/routes/personalization.ts:440
 - `GET /api/personalization/learning-insights` via useQuery — client/src/components/personalization/PreferenceLearner.tsx:77 → server/routes/personalization.ts:454
@@ -344,7 +346,7 @@ Every entry below has a statically detected frontend transport and at least one 
 - `GET /api/search/unified?:param` via fetch — client/src/components/search/GlobalSearchDialog.tsx:185 → server/routes/search.ts:332
 - `POST /api/search/filter-presets` via fetch — client/src/components/search/SearchFilters.tsx:189 → server/routes/search.ts:832
 - `GET /api/search/suggestions?:param` via fetch — client/src/components/search/SearchSuggestions.tsx:87 → server/routes/search.ts:1099
-- `GET /api/social/hashtags/trending` via fetch — client/src/components/search/SearchSuggestions.tsx:125 → server/routes/socialMedia.ts:1509
+- `GET /api/social/hashtags/trending` via fetch — client/src/components/search/SearchSuggestions.tsx:125 → server/routes/socialMedia.ts:1520
 - `GET /api/search/autocomplete?q=:param&limit=5` via fetch — client/src/components/search/SearchSuggestions.tsx:383 → server/routes/search.ts:505
 - `GET /api/auth/api-keys` via useQuery — client/src/components/settings/ApiKeyManagement.tsx:114 → server/routes/apiKeys.ts:60
 - `GET /api/auth/api-keys/scopes` via useQuery — client/src/components/settings/ApiKeyManagement.tsx:117 → server/routes/apiKeys.ts:46
@@ -365,14 +367,14 @@ Every entry below has a statically detected frontend transport and at least one 
 - `GET /api/email-preferences` via useQuery — client/src/components/settings/EmailPreferences.tsx:73 → server/routes/emailPreferences.ts:7
 - `GET /api/email-preferences/preview` via useQuery — client/src/components/settings/EmailPreferences.tsx:78 → server/routes/emailPreferences.ts:86
 - `PATCH /api/email-preferences` via fetch — client/src/components/settings/EmailPreferences.tsx:85 → server/routes/emailPreferences.ts:23
-- `GET /api/auth/login-history` via useQuery — client/src/components/settings/LoginHistory.tsx:73 → server/routes.ts:1151
-- `POST /api/auth/sessions/terminate` via apiRequest — client/src/components/settings/LoginHistory.tsx:86 → server/routes.ts:1034
-- `POST /api/auth/sessions/terminate-all` via apiRequest — client/src/components/settings/LoginHistory.tsx:108 → server/routes.ts:1095
-- `GET /api/auth/privacy-settings` via useQuery — client/src/components/settings/PrivacySettings.tsx:57 → server/routes.ts:1230
-- `GET /api/auth/data-export-status` via useQuery — client/src/components/settings/PrivacySettings.tsx:61 → server/routes.ts:1346
-- `PUT /api/auth/privacy-settings` via apiRequest — client/src/components/settings/PrivacySettings.tsx:68 → server/routes.ts:1258
-- `POST /api/auth/request-data-export` via apiRequest — client/src/components/settings/PrivacySettings.tsx:93 → server/routes.ts:1311
-- `GET /api/auth/export-data` via fetch — client/src/components/settings/PrivacySettings.tsx:130 → server/routes.ts:1764
+- `GET /api/auth/login-history` via useQuery — client/src/components/settings/LoginHistory.tsx:73 → server/routes.ts:1186
+- `POST /api/auth/sessions/terminate` via apiRequest — client/src/components/settings/LoginHistory.tsx:86 → server/routes.ts:1069
+- `POST /api/auth/sessions/terminate-all` via apiRequest — client/src/components/settings/LoginHistory.tsx:108 → server/routes.ts:1130
+- `GET /api/auth/privacy-settings` via useQuery — client/src/components/settings/PrivacySettings.tsx:57 → server/routes.ts:1265
+- `GET /api/auth/data-export-status` via useQuery — client/src/components/settings/PrivacySettings.tsx:61 → server/routes.ts:1381
+- `PUT /api/auth/privacy-settings` via apiRequest — client/src/components/settings/PrivacySettings.tsx:68 → server/routes.ts:1293
+- `POST /api/auth/request-data-export` via apiRequest — client/src/components/settings/PrivacySettings.tsx:93 → server/routes.ts:1346
+- `GET /api/auth/export-data` via fetch — client/src/components/settings/PrivacySettings.tsx:130 → server/routes.ts:1799
 - `GET /api/auth/recovery-codes/status` via useQuery — client/src/components/settings/RecoveryCodes.tsx:70 → server/routes/recoveryCodes.ts:73
 - `POST /api/auth/recovery-codes/generate` via apiRequest — client/src/components/settings/RecoveryCodes.tsx:75 → server/routes/recoveryCodes.ts:101
 - `GET /api/preferences/security-alerts` via useQuery — client/src/components/settings/SecurityAlertsSettings.tsx:41 → server/routes/preferences.ts:38
@@ -389,10 +391,10 @@ Every entry below has a statically detected frontend transport and at least one 
 - `POST /api/social/bulk/validate` via fetch — client/src/components/social/BulkScheduler.tsx:132 → server/routes/socialBulk.ts:19
 - `POST /api/social/bulk/schedule` via fetch — client/src/components/social/BulkScheduler.tsx:166 → server/routes/socialBulk.ts:157
 - `DELETE /api/social/bulk/:param` via fetch — client/src/components/social/BulkScheduler.tsx:207 → server/routes/socialBulk.ts:404
-- `GET /api/social/benchmark/competitors` via useQuery — client/src/components/social/CompetitorBenchmark.tsx:168 → server/routes/socialMedia.ts:1752
-- `GET /api/social/benchmark/insights` via useQuery — client/src/components/social/CompetitorBenchmark.tsx:172 → server/routes/socialMedia.ts:1776
-- `GET /api/social/competitors` via useQuery — client/src/components/social/CompetitorBenchmarking.tsx:107 → server/routes/socialMedia.ts:1664
-- `GET /api/social/your-stats` via useQuery — client/src/components/social/CompetitorBenchmarking.tsx:111 → server/routes/socialMedia.ts:1736
+- `GET /api/social/benchmark/competitors` via useQuery — client/src/components/social/CompetitorBenchmark.tsx:168 → server/routes/socialMedia.ts:1763
+- `GET /api/social/benchmark/insights` via useQuery — client/src/components/social/CompetitorBenchmark.tsx:172 → server/routes/socialMedia.ts:1787
+- `GET /api/social/competitors` via useQuery — client/src/components/social/CompetitorBenchmarking.tsx:107 → server/routes/socialMedia.ts:1675
+- `GET /api/social/your-stats` via useQuery — client/src/components/social/CompetitorBenchmarking.tsx:111 → server/routes/socialMedia.ts:1747
 - `GET /api/social/ai-content/trending-topics` via apiRequest — client/src/components/social/ContentGenerator.tsx:394 → server/routes/socialAI.ts:908
 - `GET /api/social/ai-content/posting-times` via apiRequest — client/src/components/social/ContentGenerator.tsx:413 → server/routes/socialAI.ts:885
 - `GET /api/social/generate/context` via apiRequest — client/src/components/social/ContentGenerator.tsx:428 → server/routes/socialAI.ts:1039
@@ -401,24 +403,24 @@ Every entry below has a statically detected frontend transport and at least one 
 - `POST /api/social/generate` via apiRequest — client/src/components/social/ContentGenerator.tsx:500 → server/routes/socialAI.ts:1088
 - `POST /api/social/ai-content/optimize-hashtags` via apiRequest — client/src/components/social/ContentGenerator.tsx:526 → server/routes/socialAI.ts:851
 - `POST /api/social/ai-content/ab-variants` via apiRequest — client/src/components/social/ContentGenerator.tsx:544 → server/routes/socialAI.ts:722
-- `POST /api/social/generate-image` via apiRequest — client/src/components/social/ContentGenerator.tsx:583 → server/routes/socialMedia.ts:5727
-- `POST /api/multimodal/generate` via apiRequest — client/src/components/social/ContentGenerator.tsx:608 → server/routes/multimodal.ts:36
-- `GET /api/social/listening/keywords` via useQuery — client/src/components/social/SocialListening.tsx:139 → server/routes/socialMedia.ts:1491
-- `GET /api/social/listening/trending` via useQuery — client/src/components/social/SocialListening.tsx:147 → server/routes/socialMedia.ts:1605
-- `GET /api/social/listening/influencers` via useQuery — client/src/components/social/SocialListening.tsx:155 → server/routes/socialMedia.ts:1623
-- `GET /api/social/listening/alerts` via useQuery — client/src/components/social/SocialListening.tsx:163 → server/routes/socialMedia.ts:1644
-- `GET /api/social/unified-calendar/posts` via useQuery — client/src/components/social/UnifiedCalendar.tsx:186 → server/routes/socialMedia.ts:2824
-- `GET /api/social/unified-calendar/campaigns` via useQuery — client/src/components/social/UnifiedCalendar.tsx:195 → server/routes/socialMedia.ts:2935
-- `GET /api/social/unified-calendar/holidays` via useQuery — client/src/components/social/UnifiedCalendar.tsx:199 → server/routes/socialMedia.ts:3038
-- `GET /api/social/unified-calendar/queue` via useQuery — client/src/components/social/UnifiedCalendar.tsx:208 → server/routes/socialMedia.ts:3054
-- `GET /api/social/inbox` via useQuery — client/src/components/social/UnifiedInbox.tsx:161 → server/routes/socialMedia.ts:1837
-- `GET /api/social/inbox/templates` via useQuery — client/src/components/social/UnifiedInbox.tsx:165 → server/routes/socialMedia.ts:2566
-- `GET /api/social/inbox/team` via useQuery — client/src/components/social/UnifiedInbox.tsx:170 → server/routes/socialMedia.ts:2699
-- `POST /api/social/inbox/sync` via apiRequest — client/src/components/social/UnifiedInbox.tsx:183 → server/routes/socialMedia.ts:1916
-- `POST /api/social/inbox/:param/reply` via apiRequest — client/src/components/social/UnifiedInbox.tsx:213 → server/routes/socialMedia.ts:2159
-- `POST /api/social/inbox/:param/assign` via apiRequest — client/src/components/social/UnifiedInbox.tsx:272 → server/routes/socialMedia.ts:2434
-- `POST /api/social/inbox/:param/archive` via apiRequest — client/src/components/social/UnifiedInbox.tsx:297 → server/routes/socialMedia.ts:2066, server/routes/socialMedia.ts:2512
-- `GET /api/social/connections` via useQuery — client/src/components/social/platform-connections.tsx:69 → server/routes/socialMedia.ts:2759
+- `POST /api/social/generate-image` via apiRequest — client/src/components/social/ContentGenerator.tsx:583 → server/routes/socialMedia.ts:5816
+- `POST /api/multimodal/generate` via apiRequest — client/src/components/social/ContentGenerator.tsx:608 → server/routes/multimodal.ts:188
+- `GET /api/social/listening/keywords` via useQuery — client/src/components/social/SocialListening.tsx:139 → server/routes/socialMedia.ts:1496
+- `GET /api/social/listening/trending` via useQuery — client/src/components/social/SocialListening.tsx:147 → server/routes/socialMedia.ts:1616
+- `GET /api/social/listening/influencers` via useQuery — client/src/components/social/SocialListening.tsx:155 → server/routes/socialMedia.ts:1634
+- `GET /api/social/listening/alerts` via useQuery — client/src/components/social/SocialListening.tsx:163 → server/routes/socialMedia.ts:1655
+- `GET /api/social/unified-calendar/posts` via useQuery — client/src/components/social/UnifiedCalendar.tsx:186 → server/routes/socialMedia.ts:2835
+- `GET /api/social/unified-calendar/campaigns` via useQuery — client/src/components/social/UnifiedCalendar.tsx:195 → server/routes/socialMedia.ts:2946
+- `GET /api/social/unified-calendar/holidays` via useQuery — client/src/components/social/UnifiedCalendar.tsx:199 → server/routes/socialMedia.ts:3049
+- `GET /api/social/unified-calendar/queue` via useQuery — client/src/components/social/UnifiedCalendar.tsx:208 → server/routes/socialMedia.ts:3065
+- `GET /api/social/inbox` via useQuery — client/src/components/social/UnifiedInbox.tsx:161 → server/routes/socialMedia.ts:1848
+- `GET /api/social/inbox/templates` via useQuery — client/src/components/social/UnifiedInbox.tsx:165 → server/routes/socialMedia.ts:2577
+- `GET /api/social/inbox/team` via useQuery — client/src/components/social/UnifiedInbox.tsx:170 → server/routes/socialMedia.ts:2710
+- `POST /api/social/inbox/sync` via apiRequest — client/src/components/social/UnifiedInbox.tsx:183 → server/routes/socialMedia.ts:1927
+- `POST /api/social/inbox/:param/reply` via apiRequest — client/src/components/social/UnifiedInbox.tsx:213 → server/routes/socialMedia.ts:2170
+- `POST /api/social/inbox/:param/assign` via apiRequest — client/src/components/social/UnifiedInbox.tsx:272 → server/routes/socialMedia.ts:2445
+- `POST /api/social/inbox/:param/archive` via apiRequest — client/src/components/social/UnifiedInbox.tsx:297 → server/routes/socialMedia.ts:2077, server/routes/socialMedia.ts:2523
+- `GET /api/social/connections` via useQuery — client/src/components/social/platform-connections.tsx:69 → server/routes/socialMedia.ts:2770
 - `POST /api/social/disconnect/:param` via apiRequest — client/src/components/social/platform-connections.tsx:117 → server/routes/socialOAuth.ts:1176
 - `POST /api/social/sync/:param` via apiRequest — client/src/components/social/platform-connections.tsx:139 → server/routes/socialOAuth.ts:1253
 - `GET /api/storage/hybrid/analytics` via fetch — client/src/components/storage/HybridStorageStats.tsx:100 → server/routes/storage.ts:1195
@@ -430,23 +432,23 @@ Every entry below has a statically detected frontend transport and at least one 
 - `POST /api/studio/ai-music/apply-genre-preset` via apiRequest — client/src/components/studio/AIAssistantPanel.tsx:195 → server/routes/studio.ts:2856
 - `POST /api/studio/generation/text` via apiRequest — client/src/components/studio/AIMusicGenerator.tsx:283 → server/routes/studioGeneration.ts:411
 - `POST /api/studio/generation/pattern/arrangement` via apiRequest — client/src/components/studio/AIMusicGenerator.tsx:432 → server/routes/studioGeneration.ts:857
-- `POST /api/assets/upload` via uploadWithProgress — client/src/components/studio/AssetUploadDialog.tsx:40 → server/routes.ts:5522
+- `POST /api/assets/upload` via uploadWithProgress — client/src/components/studio/AssetUploadDialog.tsx:40 → server/routes.ts:5561
 - `GET /api/studio/tracks/:param/automation?parameter=:param` via fetch — client/src/components/studio/AutomationLane.tsx:213 → server/routes/studio.ts:2219
 - `PUT /api/studio/tracks/:param/automation` via fetch — client/src/components/studio/AutomationLane.tsx:247 → server/routes/studio.ts:2256
-- `GET /api/assets?assetType=sample` via fetch — client/src/components/studio/BrowserPanel.tsx:492 → server/routes.ts:5505
-- `GET /api/assets?assetType=plugin` via fetch — client/src/components/studio/BrowserPanel.tsx:505 → server/routes.ts:5505
+- `GET /api/assets?assetType=sample` via fetch — client/src/components/studio/BrowserPanel.tsx:492 → server/routes.ts:5544
+- `GET /api/assets?assetType=plugin` via fetch — client/src/components/studio/BrowserPanel.tsx:505 → server/routes.ts:5544
 - `GET /api/studio/plugins` via fetch — client/src/components/studio/BrowserPanel.tsx:522 → server/routes/studioPlugins.ts:63
 - `GET /api/studio/conversions?projectId=:param` via fetch — client/src/components/studio/ConversionDialog.tsx:114 → server/routes/studio.ts:2534
 - `POST /api/studio/conversions` via apiRequest — client/src/components/studio/ConversionDialog.tsx:138 → server/routes/studio.ts:2543
 - `POST /api/studio/conversions/:param/cancel` via apiRequest — client/src/components/studio/ConversionDialog.tsx:164 → server/routes/studio.ts:2566
 - `POST /api/studio/clips/audio` via apiRequest — client/src/components/studio/ConversionDialog.tsx:241 → server/routes/studio.ts:3229
-- `GET /api/distribution/packages/:param` via useQuery — client/src/components/studio/DistributionDialog.tsx:121 → server/routes/distribution.ts:3225, server/routes/distribution.ts:8621
-- `GET /api/distribution/packages/:param/tracks` via useQuery — client/src/components/studio/DistributionDialog.tsx:128 → server/routes/distribution.ts:8775
-- `POST /api/distribution/artwork/upload` via apiRequest — client/src/components/studio/DistributionDialog.tsx:161 → server/routes/distribution.ts:8573
-- `PUT /api/distribution/packages/:param` via apiRequest — client/src/components/studio/DistributionDialog.tsx:194 → server/routes/distribution.ts:8712
-- `POST /api/distribution/packages` via apiRequest — client/src/components/studio/DistributionDialog.tsx:198 → server/routes/distribution.ts:8660
-- `POST /api/distribution/packages/:param/tracks` via apiRequest — client/src/components/studio/DistributionDialog.tsx:238 → server/routes/distribution.ts:8810
-- `GET /api/distribution/packages/:param/export` via fetch — client/src/components/studio/DistributionDialog.tsx:274 → server/routes/distribution.ts:8861
+- `GET /api/distribution/packages/:param` via useQuery — client/src/components/studio/DistributionDialog.tsx:121 → server/routes/distribution.ts:3225, server/routes/distribution.ts:8620
+- `GET /api/distribution/packages/:param/tracks` via useQuery — client/src/components/studio/DistributionDialog.tsx:128 → server/routes/distribution.ts:8774
+- `POST /api/distribution/artwork/upload` via apiRequest — client/src/components/studio/DistributionDialog.tsx:161 → server/routes/distribution.ts:8572
+- `PUT /api/distribution/packages/:param` via apiRequest — client/src/components/studio/DistributionDialog.tsx:194 → server/routes/distribution.ts:8711
+- `POST /api/distribution/packages` via apiRequest — client/src/components/studio/DistributionDialog.tsx:198 → server/routes/distribution.ts:8659
+- `POST /api/distribution/packages/:param/tracks` via apiRequest — client/src/components/studio/DistributionDialog.tsx:238 → server/routes/distribution.ts:8809
+- `GET /api/distribution/packages/:param/export` via fetch — client/src/components/studio/DistributionDialog.tsx:274 → server/routes/distribution.ts:8860
 - `POST /api/studio/upload` via uploadWithProgress — client/src/components/studio/FileUploadZone.tsx:132 → server/routes/studio.ts:2915
 - `POST /api/studio/tracks` via fetch — client/src/components/studio/FlowStateAddTrack.tsx:108 → server/routes/studio.ts:1536
 - `GET /api/collaboration/rooms/:param` via fetch — client/src/components/studio/FlowStateCollaboration.tsx:85 → server/routes/collaborationRooms.ts:79
@@ -464,7 +466,7 @@ Every entry below has a statically detected frontend transport and at least one 
 - `GET /api/studio/samples` via apiRequest — client/src/components/studio/FlowStateSampleBrowser.tsx:292 → server/routes/studio.ts:680
 - `POST /api/studio/templates/:param/create-project` via fetch — client/src/components/studio/FlowStateTemplateDialog.tsx:80 → server/routes/studio.ts:5088
 - `PATCH /api/studio/projects/:param/tracks/:param/effects` via apiRequest — client/src/components/studio/MixerPanel.tsx:223 → server/routes/studio.ts:1764
-- `GET /api/projects` via useQuery — client/src/components/studio/ProjectSelector.tsx:42 → server/routes.ts:4263
+- `GET /api/projects` via useQuery — client/src/components/studio/ProjectSelector.tsx:42 → server/routes.ts:4302
 - `GET /api/studio/projects/:param` via fetch — client/src/components/studio/ProjectSettingsDialog.tsx:117 → server/routes/studio.ts:1088
 - `PATCH /api/studio/projects/:param` via fetch — client/src/components/studio/ProjectSettingsDialog.tsx:161 → server/routes/studio.ts:1112
 - `POST /api/studio/projects/:param/comping/groups` via apiRequest — client/src/components/studio/RecordingPanel.tsx:182 → server/routes/studioComping.ts:210
@@ -474,25 +476,25 @@ Every entry below has a statically detected frontend transport and at least one 
 - `POST /api/studio/projects` via fetch — client/src/components/studio/SaveAsDialog.tsx:48 → server/routes/studio.ts:192
 - `GET /api/studio/projects/:param/stems/status/:param` via apiRequest — client/src/components/studio/StemExportDialog.tsx:110 → server/routes/studioStems.ts:138
 - `POST /api/studio/projects/:param/stems/export` via apiRequest — client/src/components/studio/StemExportDialog.tsx:201 → server/routes/studioStems.ts:72
-- `PATCH /api/studio/tracks/:param` via apiRequest — client/src/components/studio/StudioOneDAW.tsx:1243 → server/routes/studio.ts:1806
-- `DELETE /api/studio/tracks/:param` via apiRequest — client/src/components/studio/StudioOneDAW.tsx:1273 → server/routes/studio.ts:1934
-- `POST /api/studio/ai-mix/:param` via apiRequest — client/src/components/studio/StudioOneDAW.tsx:1348 → server/routes/studio.ts:2736
-- `POST /api/studio/ai-master/:param` via apiRequest — client/src/components/studio/StudioOneDAW.tsx:1373 → server/routes/studio.ts:2674
-- `POST /api/studio/clips/:param/analyze` via apiRequest — client/src/components/studio/StudioOneDAW.tsx:1594 → server/routes/studio.ts:2161
-- `POST /api/studio/generation/pattern/chords` via apiRequest — client/src/components/studio/StudioOneDAW.tsx:1684 → server/routes/studioGeneration.ts:826
-- `GET /api/studio/projects/:param/mix-snapshots` via apiRequest — client/src/components/studio/StudioOneDAW.tsx:5482 → server/routes/studio.ts:3896
-- `POST /api/studio/projects/:param/mix-snapshots` via apiRequest — client/src/components/studio/StudioOneDAW.tsx:5495 → server/routes/studio.ts:3801
-- `POST /api/studio/projects/:param/mix-snapshots/:param/recall` via apiRequest — client/src/components/studio/StudioOneDAW.tsx:5511 → server/routes/studio.ts:3979
-- `DELETE /api/studio/projects/:param/mix-snapshots/:param` via apiRequest — client/src/components/studio/StudioOneDAW.tsx:5525 → server/routes/studio.ts:4152
-- `POST /api/uploads/chunk` via fetch — client/src/components/studio/StudioProjectDialog.tsx:122 → server/routes.ts:6890
-- `POST /api/uploads/assemble` via fetch — client/src/components/studio/StudioProjectDialog.tsx:163 → server/routes.ts:6957
+- `PATCH /api/studio/tracks/:param` via apiRequest — client/src/components/studio/StudioOneDAW.tsx:1328 → server/routes/studio.ts:1806
+- `DELETE /api/studio/tracks/:param` via apiRequest — client/src/components/studio/StudioOneDAW.tsx:1370 → server/routes/studio.ts:1934
+- `POST /api/studio/ai-mix/:param` via apiRequest — client/src/components/studio/StudioOneDAW.tsx:1445 → server/routes/studio.ts:2736
+- `POST /api/studio/ai-master/:param` via apiRequest — client/src/components/studio/StudioOneDAW.tsx:1470 → server/routes/studio.ts:2674
+- `POST /api/studio/clips/:param/analyze` via apiRequest — client/src/components/studio/StudioOneDAW.tsx:1691 → server/routes/studio.ts:2161
+- `POST /api/studio/generation/pattern/chords` via apiRequest — client/src/components/studio/StudioOneDAW.tsx:1781 → server/routes/studioGeneration.ts:826
+- `GET /api/studio/projects/:param/mix-snapshots` via apiRequest — client/src/components/studio/StudioOneDAW.tsx:5579 → server/routes/studio.ts:3896
+- `POST /api/studio/projects/:param/mix-snapshots` via apiRequest — client/src/components/studio/StudioOneDAW.tsx:5592 → server/routes/studio.ts:3801
+- `POST /api/studio/projects/:param/mix-snapshots/:param/recall` via apiRequest — client/src/components/studio/StudioOneDAW.tsx:5608 → server/routes/studio.ts:3979
+- `DELETE /api/studio/projects/:param/mix-snapshots/:param` via apiRequest — client/src/components/studio/StudioOneDAW.tsx:5622 → server/routes/studio.ts:4152
+- `POST /api/uploads/chunk` via fetch — client/src/components/studio/StudioProjectDialog.tsx:122 → server/routes.ts:6979
+- `POST /api/uploads/assemble` via fetch — client/src/components/studio/StudioProjectDialog.tsx:163 → server/routes.ts:7046
 - `POST /api/studio/upload-from-url` via fetch — client/src/components/studio/StudioProjectDialog.tsx:197 → server/routes/studio.ts:3026
 - `GET /api/studio/start-hub/summary` via useQuery — client/src/components/studio/StudioStartHub.tsx:180 → server/routes/studio.ts:4611
 - `PATCH /api/studio/projects/:param/favorite` via apiRequest — client/src/components/studio/StudioStartHub.tsx:193 → server/routes/studio.ts:4845
 - `PATCH /api/studio/projects/:param/opened` via apiRequest — client/src/components/studio/StudioStartHub.tsx:293 → server/routes/studio.ts:4877
-- `POST /api/user/preferences` via apiRequest — client/src/components/studio/StudioTutorial.tsx:91 → server/routes.ts:5406
-- `GET /api/user/preferences/studio` via apiRequest — client/src/components/studio/UICustomizer.tsx:553 → server/routes.ts:5426
-- `PUT /api/user/preferences/studio` via apiRequest — client/src/components/studio/UICustomizer.tsx:562 → server/routes.ts:5444
+- `POST /api/user/preferences` via apiRequest — client/src/components/studio/StudioTutorial.tsx:91 → server/routes.ts:5445
+- `GET /api/user/preferences/studio` via apiRequest — client/src/components/studio/UICustomizer.tsx:553 → server/routes.ts:5465
+- `PUT /api/user/preferences/studio` via apiRequest — client/src/components/studio/UICustomizer.tsx:562 → server/routes.ts:5483
 - `POST /api/studio/record/upload` via fetch — client/src/components/studio/UltimateDAW.tsx:547 → server/routes/studio.ts:898
 - `POST /api/assistant/chat` via fetch — client/src/components/support/AIAssistantPublic.tsx:49 → server/routes/assistant.ts:166
 - `POST /api/support/tickets` via fetch — client/src/components/support/CreateTicketDialog.tsx:61 → server/routes/support.ts:382
@@ -515,15 +517,15 @@ Every entry below has a statically detected frontend transport and at least one 
 - `GET /api/batch/progress/:param` via apiRequest — client/src/hooks/useBatchActions.ts:301 → server/routes/batch.ts:1238
 - `GET /api/personalization/behavior-analysis` via useQuery — client/src/hooks/useDashboardPersonalization.ts:54 → server/routes/personalization.ts:222
 - `POST /api/retention/feature-event` via fetch — client/src/hooks/useFeatureTracking.ts:34 → server/routes/retention.ts:121
-- `GET /api/health` via fetch — client/src/hooks/useOnlineStatus.ts:142 → server/routes.ts:8138
+- `GET /api/health` via fetch — client/src/hooks/useOnlineStatus.ts:142 → server/routes.ts:8227
 - `GET /api/personalization/optimal-schedule` via useQuery — client/src/hooks/usePersonalizedLayout.ts:195 → server/routes/personalization.ts:238
 - `POST /api/studio/projects/:param/save-daw-state` via fetch — client/src/hooks/useProjectSync.ts:440 → server/routes/studio.ts:1159
 - `GET /api/studio/projects/:param/daw-state` via fetch — client/src/hooks/useProjectSync.ts:493 → server/routes/studio.ts:1255
 - `GET /api/studio/projects/:param/tracks` via fetch — client/src/hooks/useProjectSync.ts:522 → server/routes/studio.ts:1636
-- `GET /api/notifications/push-key` via useQuery — client/src/hooks/usePushNotifications.ts:36 → server/routes.ts:3613
-- `GET /api/notifications/push-subscriptions/status` via useQuery — client/src/hooks/usePushNotifications.ts:45 → server/routes.ts:3740
-- `DELETE /api/notifications/push-subscriptions` via apiRequest — client/src/hooks/usePushNotifications.ts:119 → server/routes.ts:3270, server/routes.ts:3704
-- `POST /api/notifications/push-test` via apiRequest — client/src/hooks/usePushNotifications.ts:137 → server/routes.ts:3770
+- `GET /api/notifications/push-key` via useQuery — client/src/hooks/usePushNotifications.ts:36 → server/routes.ts:3652
+- `GET /api/notifications/push-subscriptions/status` via useQuery — client/src/hooks/usePushNotifications.ts:45 → server/routes.ts:3779
+- `DELETE /api/notifications/push-subscriptions` via apiRequest — client/src/hooks/usePushNotifications.ts:119 → server/routes.ts:3309, server/routes.ts:3743
+- `POST /api/notifications/push-test` via apiRequest — client/src/hooks/usePushNotifications.ts:137 → server/routes.ts:3809
 - `GET /api/preferences/recommendations` via useQuery — client/src/hooks/useRecommendations.ts:192 → server/routes/preferences.ts:172
 - `GET /api/shortcuts/user` via fetch — client/src/hooks/useShortcutCustomization.ts:25 → server/routes/shortcuts.ts:57
 - `PUT /api/shortcuts/user` via fetch — client/src/hooks/useShortcutCustomization.ts:39 → server/routes/shortcuts.ts:87
@@ -542,9 +544,10 @@ Every entry below has a statically detected frontend transport and at least one 
 - `POST /api/preferences/learn` via apiRequest — client/src/hooks/useUserPreferences.ts:109 → server/routes/preferences.ts:188
 - `GET /api/preferences/dashboard-layout` via useQuery — client/src/hooks/useUserPreferences.ts:144 → server/routes/preferences.ts:282
 - `PUT /api/preferences/dashboard-layout` via apiRequest — client/src/hooks/useUserPreferences.ts:152 → server/routes/preferences.ts:299
+- `POST /api/auth/demo` via fetcher — client/src/lib/demoSession.ts:47 → server/routes.ts:2066
 - `POST /api/sync/batch` via apiRequest — client/src/lib/offline/SyncManager.ts:298 → server/routes/sync.ts:357
 - `POST /api/sync/receipts` via apiRequest — client/src/lib/offline/SyncManager.ts:386 → server/routes/sync.ts:446
-- `PUT /api/auth/preferences` via apiRequest — client/src/lib/preferenceWrites.ts:14 → server/routes.ts:973
+- `PUT /api/auth/preferences` via apiRequest — client/src/lib/preferenceWrites.ts:14 → server/routes.ts:1008
 - `GET /api/bootstrap?account-check=:param` via fetch — client/src/lib/prefetch.ts:207 → server/routes/bootstrap.ts:32
 - `GET /api/studio/projects/:param/comping/groups` via fetch — client/src/lib/studioApi.ts:172 → server/routes/studioComping.ts:245
 - `GET /api/studio/projects/:param/comping/groups/:param` via fetch — client/src/lib/studioApi.ts:185 → server/routes/studioComping.ts:266
@@ -633,10 +636,10 @@ Every entry below has a statically detected frontend transport and at least one 
 - `GET /api/admin/webhooks/dead-letter` via useQuery — client/src/pages/AdminDashboard.tsx:1836 → server/routes/webhooks-admin.ts:20
 - `POST /api/admin/webhooks/:param/retry` via fetch — client/src/pages/AdminDashboard.tsx:1842 → server/routes/webhooks-admin.ts:41
 - `GET /api/logs/query` via useQuery — client/src/pages/AdminDashboard.tsx:1978 → server/routes/logs.ts:23
-- `PATCH /api/admin/beat-money-loop/settings` via fetch — client/src/pages/AdminDashboard.tsx:2200 → server/routes/admin/beatMoneyLoop.ts:154
-- `POST /api/admin/beat-money-loop/cycles/:param/approve-post` via fetch — client/src/pages/AdminDashboard.tsx:2232 → server/routes/admin/beatMoneyLoop.ts:169
-- `POST /api/admin/beat-money-loop/:param` via fetch — client/src/pages/AdminDashboard.tsx:2265 → server/routes/admin/beatMoneyLoop.ts:38, server/routes/admin/beatMoneyLoop.ts:48, server/routes/admin/beatMoneyLoop.ts:58
-- `GET /api/social/promotable-content?type=:param` via useQuery — client/src/pages/Advertisement.tsx:240 → server/routes/socialMedia.ts:5326
+- `PATCH /api/admin/beat-money-loop/settings` via fetch — client/src/pages/AdminDashboard.tsx:2206 → server/routes/admin/beatMoneyLoop.ts:154
+- `POST /api/admin/beat-money-loop/cycles/:param/approve-post` via fetch — client/src/pages/AdminDashboard.tsx:2238 → server/routes/admin/beatMoneyLoop.ts:169
+- `POST /api/admin/beat-money-loop/:param` via fetch — client/src/pages/AdminDashboard.tsx:2271 → server/routes/admin/beatMoneyLoop.ts:38, server/routes/admin/beatMoneyLoop.ts:48, server/routes/admin/beatMoneyLoop.ts:58
+- `GET /api/social/promotable-content?type=:param` via useQuery — client/src/pages/Advertisement.tsx:240 → server/routes/socialMedia.ts:5415
 - `POST /api/advertising/generate-campaign` via apiRequest — client/src/pages/Advertisement.tsx:248 → server/routes/advertising.ts:2164
 - `GET /api/advertising/audience-segments` via useQuery — client/src/pages/Advertisement.tsx:494 → server/routes/advertising.ts:421
 - `GET /api/advertising/creative-fatigue` via useQuery — client/src/pages/Advertisement.tsx:500 → server/routes/advertising.ts:436
@@ -645,22 +648,22 @@ Every entry below has a statically detected frontend transport and at least one 
 - `GET /api/advertising/competitor-insights` via useQuery — client/src/pages/Advertisement.tsx:516 → server/routes/advertising.ts:635
 - `GET /api/organic/metrics` via useQuery — client/src/pages/Advertisement.tsx:528 → server/routes/organic.ts:519
 - `GET /api/organic/recommendations` via useQuery — client/src/pages/Advertisement.tsx:540 → server/routes/organic.ts:539
-- `GET /api/social/platform-status` via useQuery — client/src/pages/Advertisement.tsx:658 → server/routes/socialMedia.ts:1203
+- `GET /api/social/platform-status` via useQuery — client/src/pages/Advertisement.tsx:658 → server/routes/socialMedia.ts:1208
 - `POST /api/advertising/upload-image` via uploadWithProgress — client/src/pages/Advertisement.tsx:669 → server/routes/advertising.ts:1249
 - `POST /api/advertising/lookalike-audiences` via apiRequest — client/src/pages/Advertisement.tsx:716 → server/routes/advertising.ts:537
 - `PATCH /api/advertising/lookalike-audiences/:param` via apiRequest — client/src/pages/Advertisement.tsx:753 → server/routes/advertising.ts:577
 - `PATCH /api/advertising/creatives/:param` via apiRequest — client/src/pages/Advertisement.tsx:787 → server/routes/advertising.ts:451
 - `POST /api/advertising/campaigns/:param/activate` via apiRequest — client/src/pages/Advertisement.tsx:863 → server/routes/advertising.ts:1020
 - `POST /api/advertising/creatives` via apiRequest — client/src/pages/Advertisement.tsx:1030 → server/routes/advertising.ts:1185
-- `GET /api/analytics/dashboard/:param` via useQuery — client/src/pages/Analytics.tsx:1610 → server/routes.ts:4590
-- `GET /api/analytics/anomalies?:param` via fetch — client/src/pages/Analytics.tsx:1705 → server/routes.ts:5115
-- `POST /api/analytics/anomalies/:param/acknowledge` via apiRequest — client/src/pages/Analytics.tsx:1721 → server/routes.ts:5189
+- `GET /api/analytics/dashboard/:param` via useQuery — client/src/pages/Analytics.tsx:1610 → server/routes.ts:4629
+- `GET /api/analytics/anomalies?:param` via fetch — client/src/pages/Analytics.tsx:1705 → server/routes.ts:5154
+- `POST /api/analytics/anomalies/:param/acknowledge` via apiRequest — client/src/pages/Analytics.tsx:1721 → server/routes.ts:5228
 - `GET /api/analytics-alerts/trigger-cities` via useQuery — client/src/pages/Analytics.tsx:1755 → server/routes/api/analyticsAlerts.ts:132
 - `GET /api/analytics-alerts/alerts` via useQuery — client/src/pages/Analytics.tsx:1765 → server/routes/api/analyticsAlerts.ts:19
 - `GET /api/analytics-alerts/alerts/summary` via useQuery — client/src/pages/Analytics.tsx:1771 → server/routes/api/analyticsAlerts.ts:47
 - `POST /api/analytics-alerts/alerts/:param/dismiss` via apiRequest — client/src/pages/Analytics.tsx:1780 → server/routes/api/analyticsAlerts.ts:109
 - `POST /api/analytics-alerts/playlist-changes/track` via apiRequest — client/src/pages/Analytics.tsx:1798 → server/routes/api/analyticsAlerts.ts:178
-- `POST /api/analytics/export` via apiRequest — client/src/pages/Analytics.tsx:1823 → server/routes.ts:4975
+- `POST /api/analytics/export` via apiRequest — client/src/pages/Analytics.tsx:1823 → server/routes.ts:5014
 - `GET /api/career-coach/insights` via useQuery — client/src/pages/CareerCoach.tsx:153 → server/routes/careerCoach.ts:390
 - `GET /api/assistant/history` via useQuery — client/src/pages/CareerCoach.tsx:162 → server/routes/assistant.ts:60
 - `DELETE /api/assistant/history` via apiRequest — client/src/pages/CareerCoach.tsx:254 → server/routes/assistant.ts:256
@@ -678,8 +681,8 @@ Every entry below has a statically detected frontend transport and at least one 
 - `POST /api/contracts/:param/decline` via fetch — client/src/pages/Contracts.tsx:436 → server/routes/contracts.ts:692
 - `POST /api/contracts/:param/void` via fetch — client/src/pages/Contracts.tsx:476 → server/routes/contracts.ts:726
 - `GET /api/contracts/:param/pdf` via fetch — client/src/pages/Contracts.tsx:513 → server/routes/contracts.ts:148, server/routes/contracts.ts:521, server/routes/contracts.ts:875, server/routes/contracts.ts:1097, server/routes/contracts.ts:1366, server/routes/contracts.ts:1721
-- `GET /api/social/posts` via apiRequest — client/src/pages/Dashboard.tsx:339 → server/routes/socialMedia.ts:237
-- `POST /api/ai/optimize-content` via apiRequest — client/src/pages/Dashboard.tsx:361 → server/routes.ts:7153
+- `GET /api/social/posts` via apiRequest — client/src/pages/Dashboard.tsx:339 → server/routes/socialMedia.ts:242
+- `POST /api/ai/optimize-content` via apiRequest — client/src/pages/Dashboard.tsx:361 → server/routes.ts:7242
 - `GET /api/downloads/latest` via fetch — client/src/pages/DesktopAppPageImpl.tsx:56 → server/routes/downloadsImpl.ts:286
 - `GET /api/developer/keys` via useQuery — client/src/pages/DeveloperApi.tsx:83 → server/routes/developerApi.ts:107
 - `GET /api/developer/usage` via useQuery — client/src/pages/DeveloperApi.tsx:94 → server/routes/developerApi.ts:203
@@ -697,25 +700,25 @@ Every entry below has a statically detected frontend transport and at least one 
 - `GET /api/sync-licensing` via useQuery — client/src/pages/Distribution.tsx:1269 → server/routes/syncLicensing.ts:28
 - `GET /api/sync-licensing/stats` via useQuery — client/src/pages/Distribution.tsx:1273 → server/routes/syncLicensing.ts:45, server/routes/syncLicensing.ts:98
 - `POST /api/sync-licensing` via apiRequest — client/src/pages/Distribution.tsx:1278 → server/routes/syncLicensing.ts:118
-- `GET /api/distribution/hyperfollow` via useQuery — client/src/pages/Distribution.tsx:1592 → server/routes/distribution.ts:1963
-- `GET /api/distribution/analytics/growth` via useQuery — client/src/pages/Distribution.tsx:1596 → server/routes/distribution.ts:4866
-- `GET /api/distribution/streaming-trends` via useQuery — client/src/pages/Distribution.tsx:1601 → server/routes/distribution.ts:4937
-- `GET /api/distribution/geographic` via useQuery — client/src/pages/Distribution.tsx:1606 → server/routes/distribution.ts:4976
-- `GET /api/distribution/earnings/breakdown` via useQuery — client/src/pages/Distribution.tsx:1611 → server/routes/distribution.ts:4988
-- `GET /api/distribution/platform-earnings` via useQuery — client/src/pages/Distribution.tsx:1616 → server/routes/distribution.ts:5093
-- `GET /api/distribution/payout-history` via useQuery — client/src/pages/Distribution.tsx:1621 → server/routes/distribution.ts:5153
-- `GET /api/distribution/hyperfollow/analytics` via useQuery — client/src/pages/Distribution.tsx:1640 → server/routes/distribution.ts:1975, server/routes/distribution.ts:2019
-- `GET /api/distribution/toolost/status` via useQuery — client/src/pages/Distribution.tsx:1664 → server/routes/distribution.ts:544
-- `POST /api/distribution/upload` via apiRequest — client/src/pages/Distribution.tsx:1747 → server/routes/distribution.ts:5443
-- `PATCH /api/distribution/releases/:param` via apiRequest — client/src/pages/Distribution.tsx:1808 → server/routes/distribution.ts:923
-- `POST /api/distribution/codes/isrc` via apiRequest — client/src/pages/Distribution.tsx:1875 → server/routes/distribution.ts:1268
-- `POST /api/distribution/codes/upc` via apiRequest — client/src/pages/Distribution.tsx:1901 → server/routes/distribution.ts:1328
-- `POST /api/distribution/platform/spotify` via apiRequest — client/src/pages/Distribution.tsx:1926 → server/routes/distribution.ts:8993
-- `POST /api/distribution/platform/apple` via apiRequest — client/src/pages/Distribution.tsx:1956 → server/routes/distribution.ts:8994
-- `POST /api/distribution/platform/youtube` via apiRequest — client/src/pages/Distribution.tsx:1986 → server/routes/distribution.ts:8995
-- `POST /api/distribution/export-report` via fetch — client/src/pages/Distribution.tsx:2093 → server/routes/distribution.ts:5643
-- `POST /api/distribution/releases/:param/ddex/preview` via apiRequest — client/src/pages/Distribution.tsx:2142 → server/routes/distribution.ts:2478
-- `GET /api/distribution/releases/:param/ddex/download` via fetch — client/src/pages/Distribution.tsx:2169 → server/routes/distribution.ts:2540
+- `GET /api/distribution/hyperfollow` via useQuery — client/src/pages/Distribution.tsx:1590 → server/routes/distribution.ts:1963
+- `GET /api/distribution/analytics/growth` via useQuery — client/src/pages/Distribution.tsx:1594 → server/routes/distribution.ts:4866
+- `GET /api/distribution/streaming-trends` via useQuery — client/src/pages/Distribution.tsx:1599 → server/routes/distribution.ts:4937
+- `GET /api/distribution/geographic` via useQuery — client/src/pages/Distribution.tsx:1604 → server/routes/distribution.ts:4976
+- `GET /api/distribution/earnings/breakdown` via useQuery — client/src/pages/Distribution.tsx:1609 → server/routes/distribution.ts:4988
+- `GET /api/distribution/platform-earnings` via useQuery — client/src/pages/Distribution.tsx:1614 → server/routes/distribution.ts:5093
+- `GET /api/distribution/payout-history` via useQuery — client/src/pages/Distribution.tsx:1619 → server/routes/distribution.ts:5153
+- `GET /api/distribution/hyperfollow/analytics` via useQuery — client/src/pages/Distribution.tsx:1637 → server/routes/distribution.ts:1975, server/routes/distribution.ts:2019
+- `GET /api/distribution/toolost/status` via useQuery — client/src/pages/Distribution.tsx:1661 → server/routes/distribution.ts:544
+- `POST /api/distribution/upload` via apiRequest — client/src/pages/Distribution.tsx:1744 → server/routes/distribution.ts:5443
+- `PATCH /api/distribution/releases/:param` via apiRequest — client/src/pages/Distribution.tsx:1805 → server/routes/distribution.ts:923
+- `POST /api/distribution/codes/isrc` via apiRequest — client/src/pages/Distribution.tsx:1872 → server/routes/distribution.ts:1268
+- `POST /api/distribution/codes/upc` via apiRequest — client/src/pages/Distribution.tsx:1898 → server/routes/distribution.ts:1328
+- `POST /api/distribution/platform/spotify` via apiRequest — client/src/pages/Distribution.tsx:1923 → server/routes/distribution.ts:8992
+- `POST /api/distribution/platform/apple` via apiRequest — client/src/pages/Distribution.tsx:1953 → server/routes/distribution.ts:8993
+- `POST /api/distribution/platform/youtube` via apiRequest — client/src/pages/Distribution.tsx:1983 → server/routes/distribution.ts:8994
+- `POST /api/distribution/export-report` via fetch — client/src/pages/Distribution.tsx:2090 → server/routes/distribution.ts:5643
+- `POST /api/distribution/releases/:param/ddex/preview` via apiRequest — client/src/pages/Distribution.tsx:2139 → server/routes/distribution.ts:2478
+- `GET /api/distribution/releases/:param/ddex/download` via fetch — client/src/pages/Distribution.tsx:2166 → server/routes/distribution.ts:2540
 - `GET /api/fan-hub/subscribers` via useQuery — client/src/pages/FanHub.tsx:140 → server/routes/fanHub.ts:90
 - `GET /api/fan-hub/stats` via useQuery — client/src/pages/FanHub.tsx:149 → server/routes/fanHub.ts:273
 - `GET /api/fan-hub/messages` via useQuery — client/src/pages/FanHub.tsx:159 → server/routes/fanHub.ts:351
@@ -735,20 +738,19 @@ Every entry below has a statically detected frontend transport and at least one 
 - `PUT /api/fan-memberships/tiers/:param` via apiRequest — client/src/pages/FanMemberships.tsx:463 → server/routes/fanMemberships.ts:138
 - `DELETE /api/fan-memberships/tiers/:param` via apiRequest — client/src/pages/FanMemberships.tsx:483 → server/routes/fanMemberships.ts:210
 - `PUT /api/fan-memberships/wallet-config` via apiRequest — client/src/pages/FanMemberships.tsx:499 → server/routes/fanMemberships.ts:434
-- `POST /api/auth/forgot-password` via fetch — client/src/pages/ForgotPassword.tsx:20 → server/routes.ts:2096
+- `POST /api/auth/forgot-password` via fetch — client/src/pages/ForgotPassword.tsx:20 → server/routes.ts:2131
 - `GET /api/invoices` via useQuery — client/src/pages/Invoices.tsx:107 → server/routes/invoices.ts:103
 - `POST /api/invoices` via fetch — client/src/pages/Invoices.tsx:114 → server/routes/invoices.ts:165
 - `POST /api/invoices/:param/send` via fetch — client/src/pages/Invoices.tsx:167 → server/routes/invoices.ts:328, server/routes/invoices.ts:479
 - `DELETE /api/invoices/:param` via fetch — client/src/pages/Invoices.tsx:197 → server/routes/invoices.ts:454
 - `GET /api/invoices/:param/pdf` via fetch — client/src/pages/Invoices.tsx:222 → server/routes/invoices.ts:389
-- `POST /api/auth/demo` via fetch — client/src/pages/Landing.tsx:292 → server/routes.ts:2031
-- `GET /api/auth/public-policy` via fetch — client/src/pages/Login.tsx:176 → server/routes.ts:299
-- `POST /api/merch` via apiRequest — client/src/pages/Marketplace.tsx:944 → server/routes/merch.ts:146
-- `DELETE /api/merch/:param` via apiRequest — client/src/pages/Marketplace.tsx:956 → server/routes/merch.ts:250
-- `PUT /api/marketplace/listings/:param` via apiRequest — client/src/pages/Marketplace.tsx:1063 → server/routes/marketplace.ts:2316
-- `PUT /api/storefront/_/listings/:param/discount` via apiRequest — client/src/pages/Marketplace.tsx:1075 → server/routes/storefront.ts:2041
-- `DELETE /api/storefront/_/listings/:param/discount` via apiRequest — client/src/pages/Marketplace.tsx:1088 → server/routes/storefront.ts:2100
-- `GET /api/marketplace/beats/:param` via fetch — client/src/pages/Marketplace.tsx:1119 → server/routes/marketplace.ts:2816
+- `GET /api/auth/public-policy` via fetch — client/src/pages/Login.tsx:171 → server/routes.ts:305
+- `POST /api/merch` via apiRequest — client/src/pages/Marketplace.tsx:959 → server/routes/merch.ts:146
+- `DELETE /api/merch/:param` via apiRequest — client/src/pages/Marketplace.tsx:971 → server/routes/merch.ts:250
+- `PUT /api/marketplace/listings/:param` via apiRequest — client/src/pages/Marketplace.tsx:1078 → server/routes/marketplace.ts:2329
+- `PUT /api/storefront/_/listings/:param/discount` via apiRequest — client/src/pages/Marketplace.tsx:1090 → server/routes/storefront.ts:2041
+- `DELETE /api/storefront/_/listings/:param/discount` via apiRequest — client/src/pages/Marketplace.tsx:1103 → server/routes/storefront.ts:2100
+- `GET /api/marketplace/beats/:param` via fetch — client/src/pages/Marketplace.tsx:1134 → server/routes/marketplace.ts:2833
 - `GET /api/merch` via useQuery — client/src/pages/MerchStore.tsx:128 → server/routes/merch.ts:127
 - `GET /api/merch/orders` via useQuery — client/src/pages/MerchStore.tsx:131 → server/routes/merch.ts:280, server/routes/merch.ts:454
 - `GET /api/merch/stats` via useQuery — client/src/pages/MerchStore.tsx:134 → server/routes/merch.ts:391, server/routes/merch.ts:454
@@ -760,7 +762,7 @@ Every entry below has a statically detected frontend transport and at least one 
 - `GET /api/music-workflow-automations/logs` via useQuery — client/src/pages/MusicWorkflowAutomations.tsx:673 → server/routes/musicWorkflowAutomations.ts:224
 - `GET /api/music-workflow-automations` via useQuery — client/src/pages/MusicWorkflowAutomations.tsx:939 → server/routes/musicWorkflowAutomations.ts:52
 - `GET /api/music-workflow-automations/stats` via useQuery — client/src/pages/MusicWorkflowAutomations.tsx:948 → server/routes/musicWorkflowAutomations.ts:212
-- `GET /api/notifications/:param` via apiRequest — client/src/pages/NotificationDetail.tsx:50 → server/routes.ts:3427, server/routes.ts:3613, server/routes.ts:4193, server/routes.ts:4237
+- `GET /api/notifications/:param` via apiRequest — client/src/pages/NotificationDetail.tsx:50 → server/routes.ts:3466, server/routes.ts:3652, server/routes.ts:4232, server/routes.ts:4276
 - `GET /api/outreach/campaigns` via apiRequest — client/src/pages/OutreachCRM.tsx:188 → server/routes/outreach.ts:31
 - `GET /api/outreach/campaigns/:param/pitches` via apiRequest — client/src/pages/OutreachCRM.tsx:202 → server/routes/outreach.ts:119
 - `GET /api/outreach/follow-ups` via apiRequest — client/src/pages/OutreachCRM.tsx:215 → server/routes/outreach.ts:394
@@ -774,11 +776,11 @@ Every entry below has a statically detected frontend transport and at least one 
 - `GET /api/press-kit` via useQuery — client/src/pages/PressKit.tsx:111 → server/routes/pressKit.ts:97
 - `PUT /api/press-kit` via apiRequest — client/src/pages/PressKit.tsx:116 → server/routes/pressKit.ts:111
 - `POST /api/storage/upload` via uploadWithProgress — client/src/pages/PressKit.tsx:172 → server/routes/storage.ts:175
-- `POST /api/marketplace/purchase` via apiRequest — client/src/pages/ProducerProfilePage.tsx:140 → server/routes/marketplace.ts:1252
-- `POST /api/marketplace/follow/:param` via apiRequest — client/src/pages/ProducerProfilePage.tsx:183 → server/routes/marketplace.ts:2461
-- `POST /api/marketplace/unfollow/:param` via apiRequest — client/src/pages/ProducerProfilePage.tsx:212 → server/routes/marketplace.ts:2795
-- `GET /api/marketplace/beats?producerId=:param` via apiRequest — client/src/pages/ProducerProfilePage.tsx:264 → server/routes/marketplace.ts:338
-- `GET /api/marketplace/producers` via apiRequest — client/src/pages/ProducerProfilePage.tsx:276 → server/routes/marketplace.ts:918
+- `POST /api/marketplace/purchase` via apiRequest — client/src/pages/ProducerProfilePage.tsx:140 → server/routes/marketplace.ts:1262
+- `POST /api/marketplace/follow/:param` via apiRequest — client/src/pages/ProducerProfilePage.tsx:183 → server/routes/marketplace.ts:2478
+- `POST /api/marketplace/unfollow/:param` via apiRequest — client/src/pages/ProducerProfilePage.tsx:212 → server/routes/marketplace.ts:2812
+- `GET /api/marketplace/beats?producerId=:param` via apiRequest — client/src/pages/ProducerProfilePage.tsx:264 → server/routes/marketplace.ts:348
+- `GET /api/marketplace/producers` via apiRequest — client/src/pages/ProducerProfilePage.tsx:276 → server/routes/marketplace.ts:928
 - `GET /api/songwriting` via apiRequest — client/src/pages/ProjectsPageImpl.tsx:934 → server/routes/songwriting.ts:28
 - `POST /api/songwriting` via apiRequest — client/src/pages/ProjectsPageImpl.tsx:942 → server/routes/songwriting.ts:147
 - `PUT /api/songwriting/:param` via apiRequest — client/src/pages/ProjectsPageImpl.tsx:977 → server/routes/songwriting.ts:175
@@ -790,47 +792,48 @@ Every entry below has a statically detected frontend transport and at least one 
 - `POST /api/publishing` via apiRequest — client/src/pages/Publishing.tsx:101 → server/routes/publishing.ts:91
 - `PUT /api/publishing/:param` via apiRequest — client/src/pages/Publishing.tsx:119 → server/routes/publishing.ts:125
 - `DELETE /api/publishing/:param` via apiRequest — client/src/pages/Publishing.tsx:134 → server/routes/publishing.ts:170
-- `POST /api/auth/google/signup` via fetch — client/src/pages/Register.tsx:353 → server/routes.ts:2285
-- `POST /api/verify-checkout-session` via apiRequest — client/src/pages/RegisterSuccess.tsx:69 → server/routes.ts:8401
-- `POST /api/auth/reset-password` via fetch — client/src/pages/ResetPassword.tsx:118 → server/routes.ts:2165
-- `GET /api/royalties` via useQuery — client/src/pages/Royalties.tsx:173 → server/routes.ts:5959
-- `GET /api/royalties/platform-breakdown` via useQuery — client/src/pages/Royalties.tsx:186 → server/routes.ts:6061
-- `GET /api/royalties/top-tracks` via useQuery — client/src/pages/Royalties.tsx:194 → server/routes.ts:6108
-- `GET /api/royalties/payment-methods` via useQuery — client/src/pages/Royalties.tsx:202 → server/routes.ts:6161
-- `GET /api/royalties/payout-settings` via useQuery — client/src/pages/Royalties.tsx:209 → server/routes.ts:6240
-- `GET /api/royalties/splits` via useQuery — client/src/pages/Royalties.tsx:217 → server/routes.ts:6399
-- `GET /api/payouts/statements` via useQuery — client/src/pages/Royalties.tsx:233 → server/routes/payouts.ts:853
-- `GET /api/payouts/disputes` via useQuery — client/src/pages/Royalties.tsx:242 → server/routes/payouts.ts:1009
-- `GET /api/payouts/tax-forms` via useQuery — client/src/pages/Royalties.tsx:255 → server/routes/payouts.ts:727
-- `POST /api/royalties/export` via apiRequest — client/src/pages/Royalties.tsx:306 → server/routes.ts:6532
-- `POST /api/royalties/request-payout` via apiRequest — client/src/pages/Royalties.tsx:345 → server/routes.ts:6594
-- `POST /api/royalties/payment-methods` via apiRequest — client/src/pages/Royalties.tsx:387 → server/routes.ts:6198
-- `PUT /api/royalties/payout-settings` via apiRequest — client/src/pages/Royalties.tsx:419 → server/routes.ts:6293
-- `PUT /api/royalties/tax-info` via apiRequest — client/src/pages/Royalties.tsx:440 → server/routes.ts:6343
-- `POST /api/royalties/connect-stripe` via apiRequest — client/src/pages/Royalties.tsx:461 → server/routes.ts:6763
-- `DELETE /api/royalties/splits/:param` via apiRequest — client/src/pages/Royalties.tsx:489 → server/routes.ts:6502
-- `POST /api/royalties/splits` via apiRequest — client/src/pages/Royalties.tsx:517 → server/routes.ts:6419
-- `PUT /api/royalties/splits/:param` via apiRequest — client/src/pages/Royalties.tsx:553 → server/routes.ts:6470
-- `POST /api/payouts/tax-form/submit` via apiRequest — client/src/pages/Royalties.tsx:581 → server/routes/payouts.ts:762
-- `POST /api/payouts/disputes` via apiRequest — client/src/pages/Royalties.tsx:609 → server/routes/payouts.ts:1078
-- `POST /api/payouts/disputes/:param/evidence` via apiRequest — client/src/pages/Royalties.tsx:638 → server/routes/payouts.ts:1129
-- `POST /api/payouts/disputes/:param/message` via apiRequest — client/src/pages/Royalties.tsx:666 → server/routes/payouts.ts:1210
-- `POST /api/payouts/statements/generate` via apiRequest — client/src/pages/Royalties.tsx:693 → server/routes/payouts.ts:893
-- `POST /api/payouts/retry/:param` via apiRequest — client/src/pages/Royalties.tsx:721 → server/routes/payouts.ts:1275
-- `GET /api/royalties/statements` via useQuery — client/src/pages/Royalties.tsx:2628 → server/routes.ts:6694
-- `GET /api/payouts` via useQuery — client/src/pages/Royalties.tsx:2631 → server/routes/payouts.ts:97
-- `GET /api/royalties/forecast` via useQuery — client/src/pages/Royalties.tsx:2637 → server/routes.ts:6712
-- `GET /api/auth/profile` via useQuery — client/src/pages/Settings.tsx:252 → server/routes.ts:839
-- `GET /api/auth/notifications` via useQuery — client/src/pages/Settings.tsx:260 → server/routes.ts:887
+- `POST /api/auth/google/signup` via fetch — client/src/pages/Register.tsx:359 → server/routes.ts:2320
+- `POST /api/verify-checkout-session` via apiRequest — client/src/pages/RegisterSuccess.tsx:71 → server/routes.ts:8490
+- `POST /api/auth/reset-password` via fetch — client/src/pages/ResetPassword.tsx:118 → server/routes.ts:2200
+- `GET /api/royalties/payout-balance` via useQuery — client/src/pages/Royalties.tsx:259 → server/routes.ts:6656
+- `GET /api/royalties` via useQuery — client/src/pages/Royalties.tsx:272 → server/routes.ts:6021
+- `GET /api/royalties/platform-breakdown` via useQuery — client/src/pages/Royalties.tsx:285 → server/routes.ts:6123
+- `GET /api/royalties/top-tracks` via useQuery — client/src/pages/Royalties.tsx:293 → server/routes.ts:6170
+- `GET /api/royalties/payment-methods` via useQuery — client/src/pages/Royalties.tsx:301 → server/routes.ts:6223
+- `GET /api/royalties/payout-settings` via useQuery — client/src/pages/Royalties.tsx:308 → server/routes.ts:6302
+- `GET /api/royalties/splits` via useQuery — client/src/pages/Royalties.tsx:316 → server/routes.ts:6461
+- `GET /api/payouts/statements` via useQuery — client/src/pages/Royalties.tsx:337 → server/routes/payouts.ts:860
+- `GET /api/payouts/disputes` via useQuery — client/src/pages/Royalties.tsx:346 → server/routes/payouts.ts:1016
+- `GET /api/payouts/tax-forms` via useQuery — client/src/pages/Royalties.tsx:359 → server/routes/payouts.ts:734
+- `POST /api/royalties/export` via apiRequest — client/src/pages/Royalties.tsx:410 → server/routes.ts:6594
+- `POST /api/royalties/request-payout` via apiRequest — client/src/pages/Royalties.tsx:467 → server/routes.ts:6680
+- `POST /api/royalties/payment-methods` via apiRequest — client/src/pages/Royalties.tsx:520 → server/routes.ts:6260
+- `PUT /api/royalties/payout-settings` via apiRequest — client/src/pages/Royalties.tsx:552 → server/routes.ts:6355
+- `PUT /api/royalties/tax-info` via apiRequest — client/src/pages/Royalties.tsx:573 → server/routes.ts:6405
+- `POST /api/royalties/connect-stripe` via apiRequest — client/src/pages/Royalties.tsx:594 → server/routes.ts:6864
+- `DELETE /api/royalties/splits/:param` via apiRequest — client/src/pages/Royalties.tsx:672 → server/routes.ts:6564
+- `POST /api/royalties/splits` via apiRequest — client/src/pages/Royalties.tsx:700 → server/routes.ts:6481
+- `PUT /api/royalties/splits/:param` via apiRequest — client/src/pages/Royalties.tsx:736 → server/routes.ts:6532
+- `POST /api/payouts/tax-form/submit` via apiRequest — client/src/pages/Royalties.tsx:764 → server/routes/payouts.ts:769
+- `POST /api/payouts/disputes` via apiRequest — client/src/pages/Royalties.tsx:792 → server/routes/payouts.ts:1085
+- `POST /api/payouts/disputes/:param/evidence` via apiRequest — client/src/pages/Royalties.tsx:821 → server/routes/payouts.ts:1136
+- `POST /api/payouts/disputes/:param/message` via apiRequest — client/src/pages/Royalties.tsx:849 → server/routes/payouts.ts:1217
+- `POST /api/payouts/statements/generate` via apiRequest — client/src/pages/Royalties.tsx:876 → server/routes/payouts.ts:900
+- `POST /api/payouts/retry/:param` via apiRequest — client/src/pages/Royalties.tsx:904 → server/routes/payouts.ts:1282
+- `GET /api/royalties/statements` via useQuery — client/src/pages/Royalties.tsx:2968 → server/routes.ts:6795
+- `GET /api/payouts` via useQuery — client/src/pages/Royalties.tsx:2971 → server/routes/payouts.ts:102
+- `GET /api/royalties/forecast` via useQuery — client/src/pages/Royalties.tsx:2977 → server/routes.ts:6813
+- `GET /api/auth/profile` via useQuery — client/src/pages/Settings.tsx:252 → server/routes.ts:874
+- `GET /api/auth/notifications` via useQuery — client/src/pages/Settings.tsx:260 → server/routes.ts:922
 - `GET /api/billing/subscription` via useQuery — client/src/pages/Settings.tsx:272 → server/routes/billing.ts:486
 - `GET /api/billing/payment-method` via useQuery — client/src/pages/Settings.tsx:283 → server/routes/billing.ts:708
 - `GET /api/billing/history` via useQuery — client/src/pages/Settings.tsx:295 → server/routes/billing.ts:775
 - `GET /api/billing/refunds` via useQuery — client/src/pages/Settings.tsx:307 → server/routes/billing.ts:2465
-- `PUT /api/auth/profile` via apiRequest — client/src/pages/Settings.tsx:389 → server/routes.ts:854
-- `PUT /api/auth/notifications` via apiRequest — client/src/pages/Settings.tsx:432 → server/routes.ts:910
-- `POST /api/auth/avatar` via apiRequest — client/src/pages/Settings.tsx:510 → server/routes.ts:1477
-- `DELETE /api/auth/avatar` via apiRequest — client/src/pages/Settings.tsx:551 → server/routes.ts:1574
-- `DELETE /api/auth/google-connection` via apiRequest — client/src/pages/Settings.tsx:582 → server/routes.ts:2518
+- `PUT /api/auth/profile` via apiRequest — client/src/pages/Settings.tsx:389 → server/routes.ts:889
+- `PUT /api/auth/notifications` via apiRequest — client/src/pages/Settings.tsx:432 → server/routes.ts:945
+- `POST /api/auth/avatar` via apiRequest — client/src/pages/Settings.tsx:510 → server/routes.ts:1512
+- `DELETE /api/auth/avatar` via apiRequest — client/src/pages/Settings.tsx:551 → server/routes.ts:1609
+- `DELETE /api/auth/google-connection` via apiRequest — client/src/pages/Settings.tsx:582 → server/routes.ts:2557
 - `POST /api/billing/cancel-subscription` via apiRequest — client/src/pages/Settings.tsx:600 → server/routes/billing.ts:835
 - `POST /api/billing/reactivate-subscription` via apiRequest — client/src/pages/Settings.tsx:643 → server/routes/billing.ts:967
 - `GET /api/billing/invoices/:param/download` via fetch — client/src/pages/Settings.tsx:750 → server/routes/billing.ts:1082
@@ -840,7 +843,31 @@ Every entry below has a statically detected frontend transport and at least one 
 - `DELETE /api/shows/:param` via apiRequest — client/src/pages/Shows.tsx:165 → server/routes/shows.ts:173
 - `DELETE /api/shows/setlists/:param` via apiRequest — client/src/pages/Shows.tsx:214 → server/routes/shows.ts:416
 - `PATCH /api/shows/:param` via apiRequest — client/src/pages/Shows.tsx:1121 → server/routes/shows.ts:149
-- `GET /api/auth/onboarding-status` via apiRequest — client/src/pages/SimplifiedDashboard.tsx:36 → server/routes.ts:782
+- `GET /api/auth/onboarding-status` via apiRequest — client/src/pages/SimplifiedDashboard.tsx:36 → server/routes.ts:790
+- `DELETE /api/social/url-content-jobs/:param/items/:param` via apiRequest — client/src/pages/SocialMedia.tsx:752 → server/routes/socialMedia.ts:4608
+- `POST /api/social/generate-from-url` via apiRequest — client/src/pages/SocialMedia.tsx:796 → server/routes/socialMedia.ts:3749
+- `PATCH /api/social/url-content-jobs/:param/items/:param` via apiRequest — client/src/pages/SocialMedia.tsx:820 → server/routes/socialMedia.ts:1514
+- `GET /api/social/url-content-jobs/latest` via fetch — client/src/pages/SocialMedia.tsx:867 → server/routes/socialMedia.ts:4596
+- `GET /api/social/url-content-jobs/:param/status` via fetch — client/src/pages/SocialMedia.tsx:1037 → server/routes/socialMedia.ts:4602
+- `GET /api/social/generate-image/latest` via fetch — client/src/pages/SocialMedia.tsx:1218 → server/routes/socialMedia.ts:5955
+- `GET /api/social/metrics` via useQuery — client/src/pages/SocialMedia.tsx:1408 → server/routes/socialMedia.ts:594
+- `GET /api/social/ai-insights` via useQuery — client/src/pages/SocialMedia.tsx:1414 → server/routes/socialMedia.ts:1185
+- `GET /api/social/activity` via useQuery — client/src/pages/SocialMedia.tsx:1422 → server/routes/socialMedia.ts:1135
+- `GET /api/social/weekly-stats` via useQuery — client/src/pages/SocialMedia.tsx:1428 → server/routes/socialMedia.ts:1151
+- `GET /api/social/calendar` via useQuery — client/src/pages/SocialMedia.tsx:1439 → server/routes/socialMedia.ts:626
+- `GET /api/social/calendar/stats` via useQuery — client/src/pages/SocialMedia.tsx:1448 → server/routes/socialMedia.ts:642
+- `POST /api/social/generate-content` via apiRequest — client/src/pages/SocialMedia.tsx:1656 → server/routes/socialMedia.ts:3524
+- `POST /api/social/generate-enhanced-content` via apiRequest — client/src/pages/SocialMedia.tsx:1825 → server/routes/socialMedia.ts:3665
+- `POST /api/social/schedule-post` via apiRequest — client/src/pages/SocialMedia.tsx:1874 → server/routes/socialMedia.ts:394
+- `POST /api/social/url-content-jobs` via apiRequest — client/src/pages/SocialMedia.tsx:1960 → server/routes/socialMedia.ts:4590
+- `DELETE /api/social/posts/:param` via apiRequest — client/src/pages/SocialMedia.tsx:2169 → server/routes/socialMedia.ts:309
+- `POST /api/social/calendar` via apiRequest — client/src/pages/SocialMedia.tsx:2227 → server/routes/socialMedia.ts:658
+- `PUT /api/social/calendar/:param` via apiRequest — client/src/pages/SocialMedia.tsx:2285 → server/routes/socialMedia.ts:803
+- `DELETE /api/social/calendar/:param` via apiRequest — client/src/pages/SocialMedia.tsx:2328 → server/routes/socialMedia.ts:1026, server/routes/socialMedia.ts:1087
+- `POST /api/social/calendar/:param/publish` via apiRequest — client/src/pages/SocialMedia.tsx:2356 → server/routes/socialMedia.ts:514, server/routes/socialMedia.ts:564
+- `PATCH /api/social/calendar/batch` via apiRequest — client/src/pages/SocialMedia.tsx:2390 → server/routes/socialMedia.ts:940
+- `DELETE /api/social/calendar/batch` via apiRequest — client/src/pages/SocialMedia.tsx:2421 → server/routes/socialMedia.ts:1026, server/routes/socialMedia.ts:1087
+- `POST /api/social/calendar/batch/publish` via apiRequest — client/src/pages/SocialMedia.tsx:2451 → server/routes/socialMedia.ts:514, server/routes/socialMedia.ts:564
 - `GET /api/storefront/:param/orders` via fetch — client/src/pages/Storefront.tsx:316 → server/routes/storefront.ts:189, server/routes/storefront.ts:283, server/routes/storefront.ts:1032, server/routes/storefront.ts:1071, server/routes/storefront.ts:1955
 - `GET /api/storefront/:param/membership-tiers/public` via fetch — client/src/pages/Storefront.tsx:330 → server/routes/storefront.ts:961
 - `POST /api/storefront/:param/checkout/preview` via apiRequest — client/src/pages/Storefront.tsx:398 → server/routes/storefront.ts:2767
@@ -849,7 +876,7 @@ Every entry below has a statically detected frontend transport and at least one 
 - `POST /api/storefront/:param/rate` via apiRequest — client/src/pages/Storefront.tsx:435 → server/routes/storefront.ts:769, server/routes/storefront.ts:1481
 - `POST /api/storefront/subscribe/:param` via apiRequest — client/src/pages/Storefront.tsx:489 → server/routes/storefront.ts:585, server/routes/storefront.ts:769, server/routes/storefront.ts:1215, server/routes/storefront.ts:1417, server/routes/storefront.ts:1449, server/routes/storefront.ts:1481, server/routes/storefront.ts:1534, server/routes/storefront.ts:2571
 - `POST /api/storefront/:param/checkout` via apiRequest — client/src/pages/Storefront.tsx:556 → server/routes/storefront.ts:769, server/routes/storefront.ts:1534
-- `POST /api/create-subscription` via apiRequest — client/src/pages/Subscribe.tsx:412 → server/routes.ts:6807
+- `POST /api/create-subscription` via apiRequest — client/src/pages/Subscribe.tsx:412 → server/routes.ts:6896
 - `GET /api/support/my/tickets/:param` via apiRequest — client/src/pages/SupportTicket.tsx:32 → server/routes/support.ts:14
 - `POST /api/support/my/tickets/:param/messages` via apiRequest — client/src/pages/SupportTicket.tsx:54 → server/routes/support.ts:38
 - `PUT /api/sync-licensing/:param` via apiRequest — client/src/pages/SyncLicensing.tsx:120 → server/routes/syncLicensing.ts:144
@@ -900,7 +927,7 @@ Every entry below has a statically detected frontend transport and at least one 
 - `GET /api/analytics/historical/trends` via useQuery — client/src/pages/analytics/HistoricalAnalyticsView.tsx:551 → server/routes/analytics-internal.ts:1172
 - `POST /api/analytics/natural-language-query` via fetch — client/src/pages/analytics/NaturalLanguageQuery.tsx:420 → server/routes/analytics-internal.ts:1428
 - `GET /api/analytics/playlist-journeys?range=:param` via fetch — client/src/pages/analytics/PlaylistJourneysVisualization.tsx:397 → server/routes/analytics-internal.ts:1895
-- `GET /api/analytics/dashboard?:param` via fetch — client/src/pages/analytics/RevenueAnalytics.tsx:197 → server/routes.ts:4590
+- `GET /api/analytics/dashboard?:param` via fetch — client/src/pages/analytics/RevenueAnalytics.tsx:197 → server/routes.ts:4629
 - `POST /api/advertising/start` via apiRequest:dynamic-source-trace — client/src/components/autonomous/autonomous-dashboard.tsx:243 → server/routes/advertising.ts:1333
 - `POST /api/advertising/stop` via apiRequest:dynamic-source-trace — client/src/components/autonomous/autonomous-dashboard.tsx:243 → server/routes/advertising.ts:1386
 - `POST /api/custom-workflows/:id/enable` via apiRequest:dynamic-source-trace — client/src/components/distribution/EmbedCodeGenerator.tsx:383 → server/routes/customWorkflows.ts:409
@@ -909,10 +936,10 @@ Every entry below has a statically detected frontend transport and at least one 
 - `PATCH /api/distribution/hyperfollow/:id` via apiRequest:dynamic-source-trace — client/src/components/distribution/HyperFollowBuilder.tsx:272 → server/routes/distribution.ts:2036
 - `POST /api/export/audio/:projectId` via apiRequest:dynamic-source-trace — client/src/components/export/ExportDialog.tsx:248 → server/routes/export.ts:242
 - `POST /api/export/data` via apiRequest:dynamic-source-trace — client/src/components/export/ExportDialog.tsx:248 → server/routes/export.ts:429
-- `POST /api/social/inbox/bulk/archive` via apiRequest:dynamic-source-trace — client/src/components/social/UnifiedInbox.tsx:327 → server/routes/socialMedia.ts:2066, server/routes/socialMedia.ts:2512
-- `POST /api/social/inbox/bulk/read` via apiRequest:dynamic-source-trace — client/src/components/social/UnifiedInbox.tsx:327 → server/routes/socialMedia.ts:2002, server/routes/socialMedia.ts:2129
-- `POST /api/social/inbox/bulk/unread` via apiRequest:dynamic-source-trace — client/src/components/social/UnifiedInbox.tsx:327 → server/routes/socialMedia.ts:2034
-- `POST /api/social/inbox/bulk/delete` via apiRequest:dynamic-source-trace — client/src/components/social/UnifiedInbox.tsx:327 → server/routes/socialMedia.ts:2098
+- `POST /api/social/inbox/bulk/archive` via apiRequest:dynamic-source-trace — client/src/components/social/UnifiedInbox.tsx:327 → server/routes/socialMedia.ts:2077, server/routes/socialMedia.ts:2523
+- `POST /api/social/inbox/bulk/read` via apiRequest:dynamic-source-trace — client/src/components/social/UnifiedInbox.tsx:327 → server/routes/socialMedia.ts:2013, server/routes/socialMedia.ts:2140
+- `POST /api/social/inbox/bulk/unread` via apiRequest:dynamic-source-trace — client/src/components/social/UnifiedInbox.tsx:327 → server/routes/socialMedia.ts:2045
+- `POST /api/social/inbox/bulk/delete` via apiRequest:dynamic-source-trace — client/src/components/social/UnifiedInbox.tsx:327 → server/routes/socialMedia.ts:2109
 - `POST /api/batch/releases/submit` via apiRequest:dynamic-source-trace — client/src/hooks/useBatchAction.ts:262 → server/routes/batch.ts:46
 - `POST /api/batch/releases/takedown` via apiRequest:dynamic-source-trace — client/src/hooks/useBatchAction.ts:262 → server/routes/batch.ts:92
 - `PUT /api/batch/releases/update` via apiRequest:dynamic-source-trace — client/src/hooks/useBatchAction.ts:262 → server/routes/batch.ts:138
@@ -950,7 +977,7 @@ None.
 ## Dynamic unresolved URLs and registrations
 
 - `GET developmentVerificationFilePath, (req, res, next) => {` — server/index.ts:237
-- `POST route, requireAuth, async (req: Request, res: Response) => {` — server/routes/distribution.ts:8912
+- `POST route, requireAuth, async (req: Request, res: Response) => {` — server/routes/distribution.ts:8911
 - `POST ["/audio/:projectId", "/audio/:projectId/stems"], requireAut` — server/routes/durableExports.ts:57
 - `POST ["/data", "/analytics"], requireAuth, handler(async (req, re` — server/routes/durableExports.ts:69
 - `GET ["/jobs/:jobId", "/status/:jobId"], requireAuth, handler(asy` — server/routes/durableExports.ts:76
@@ -964,7 +991,7 @@ None.
 - `apiRequest(method)` — client/src/hooks/useBulkAction.ts:218
 - `apiRequest(method)` — client/src/lib/queryClient.ts:395
 - `uploadWithProgress(url)` — client/src/lib/queryClient.ts:512
-- `apiRequest(path)` — client/src/pages/Marketplace.tsx:207
+- `apiRequest(path)` — client/src/pages/Marketplace.tsx:213
 
 ## Dynamically resolved frontend contracts
 
@@ -989,7 +1016,7 @@ Resolved source traces: **12**; generic/unverified call sites: **9**.
 - **Unverified:** `client/src/hooks/useBulkAction.ts:218` — Unused generic helper accepts an arbitrary resource string; no in-repository caller supplies a contract.
 - **Unverified:** `client/src/lib/queryClient.ts:395` — Generic transport primitive; endpoint contracts belong to its callers, not this implementation.
 - **Unverified:** `client/src/lib/queryClient.ts:512` — Generic transport primitive; endpoint contracts belong to its callers, not this implementation.
-- **Unverified:** `client/src/pages/Marketplace.tsx:207` — No finite in-repository value set could be established safely.
+- **Unverified:** `client/src/pages/Marketplace.tsx:213` — No finite in-repository value set could be established safely.
 
 ## Non-network and non-API references
 
@@ -1012,10 +1039,10 @@ Resolved source traces: **12**; generic/unverified call sites: **9**.
 - `cache-key: /api/advertising/campaigns` — client/src/components/advertising/FirstPartyMeasurement.tsx:108
 - `cache-key: /api/analytics/collection-agent` — client/src/components/analytics/AnalyticsCollectionAgent.tsx:69
 - `cache-key: /api/analytics/collection-agent` — client/src/components/analytics/AnalyticsCollectionAgent.tsx:98
-- `query-key-custom-fn: /api/auth/me` — client/src/components/auth/AuthProvider.tsx:74
-- `cache-key: /api/auth/me` — client/src/components/auth/AuthProvider.tsx:143
+- `query-key-custom-fn: /api/auth/me` — client/src/components/auth/AuthProvider.tsx:73
+- `cache-key: /api/auth/me` — client/src/components/auth/AuthProvider.tsx:142
+- `cache-key: /api/auth/me` — client/src/components/auth/AuthProvider.tsx:165
 - `cache-key: /api/auth/me` — client/src/components/auth/AuthProvider.tsx:166
-- `cache-key: /api/auth/me` — client/src/components/auth/AuthProvider.tsx:167
 - `cache-key: /api/auth/sessions` — client/src/components/auth/DeviceManagement.tsx:96
 - `cache-key: /api/auth/sessions` — client/src/components/auth/DeviceManagement.tsx:119
 - `cache-key: /api/auth/sessions` — client/src/components/auth/DeviceManagement.tsx:154
@@ -1065,7 +1092,7 @@ Resolved source traces: **12**; generic/unverified call sites: **9**.
 - `cache-key: /api/collaborations/projects` — client/src/components/collaboration/ProjectBoard.tsx:165
 - `cache-key: /api/collaborations/projects` — client/src/components/collaboration/ProjectBoard.tsx:188
 - `query-key-custom-fn: /api/collaborations/suggestions` — client/src/components/collaboration/SuggestedCollaborators.tsx:22
-- `not-api-reference: /api/social/generate-image` — client/src/components/content/AIImageGenerator.tsx:205
+- `not-api-reference: /api/social/generate-image` — client/src/components/content/AIImageGenerator.tsx:238
 - `not-api-reference: /api/audio/upload` — client/src/components/content/ContentAnalyzer.tsx:224
 - `not-api-reference: /api/content-analysis/assets?kind=${kind}` — client/src/components/content/ContentAnalyzer.tsx:225
 - `not-api-reference: /api/generate/image` — client/src/components/content/LocalMediaRenderer.tsx:86
@@ -1073,7 +1100,7 @@ Resolved source traces: **12**; generic/unverified call sites: **9**.
 - `not-api-reference: /api/generate-video` — client/src/components/content/LocalMediaRenderer.tsx:111
 - `comment: /api/social/generate-video` — client/src/components/content/ServerVideoGenerator.tsx:70
 - `comment: /api/social/video-job/:id` — client/src/components/content/ServerVideoGenerator.tsx:71
-- `not-api-reference: /api/social/generate-video` — client/src/components/content/ServerVideoGenerator.tsx:306
+- `not-api-reference: /api/social/generate-video` — client/src/components/content/ServerVideoGenerator.tsx:307
 - `not-api-reference: /api/generate-video` — client/src/components/content/productionWorkbenchModel.ts:215
 - `cache-key: /api/career-coach/recommendations` — client/src/components/dashboard/AICareerCoach.tsx:272
 - `cache-key: /api/career-coach/recommendations` — client/src/components/dashboard/AICareerCoach.tsx:287
@@ -1090,10 +1117,10 @@ Resolved source traces: **12**; generic/unverified call sites: **9**.
 - `cache-key: /api/artist-profiles` — client/src/components/distribution/ArtistProfileManager.tsx:121
 - `cache-key: /api/artist-profiles/${profileId}/profile-hub` — client/src/components/distribution/ArtistProfileManager.tsx:123
 - `cache-key: /api/distribution/releases` — client/src/components/distribution/ArtistProfileManager.tsx:126
-- `cache-key: /api/artist-profiles` — client/src/components/distribution/ArtistProfileManager.tsx:139
-- `cache-key: /api/artist-profiles` — client/src/components/distribution/ArtistProfileManager.tsx:149
-- `cache-key: /api/artist-profiles` — client/src/components/distribution/ArtistProfileManager.tsx:172
-- `cache-key: /api/artist-profiles` — client/src/components/distribution/ArtistProfileManager.tsx:470
+- `cache-key: /api/artist-profiles` — client/src/components/distribution/ArtistProfileManager.tsx:144
+- `cache-key: /api/artist-profiles` — client/src/components/distribution/ArtistProfileManager.tsx:154
+- `cache-key: /api/artist-profiles` — client/src/components/distribution/ArtistProfileManager.tsx:177
+- `cache-key: /api/artist-profiles` — client/src/components/distribution/ArtistProfileManager.tsx:475
 - `query-key-custom-fn: /api/artist-profiles/${profile.id}/profile-hub` — client/src/components/distribution/AutoArtistSync.tsx:266
 - `cache-key: /api/artist-profiles` — client/src/components/distribution/AutoArtistSync.tsx:279
 - `cache-key: /api/artist-profiles/${profile.id}/profile-hub` — client/src/components/distribution/AutoArtistSync.tsx:281
@@ -1138,8 +1165,8 @@ Resolved source traces: **12**; generic/unverified call sites: **9**.
 - `not-api-reference: /api/distribution/platform-earnings` — client/src/components/distribution/DataTransferWizard.tsx:142
 - `not-api-reference: /api/distribution/earnings/breakdown` — client/src/components/distribution/DataTransferWizard.tsx:143
 - `cache-key: /api/distribution/releases/${releaseId}/outcomes` — client/src/components/distribution/DistributionOutcomeHandler.tsx:164
-- `cache-key: /api/distribution/earnings/statements` — client/src/components/distribution/EarningsReconciliation.tsx:114
-- `cache-key: /api/distribution/earnings/statements` — client/src/components/distribution/EarningsReconciliation.tsx:143
+- `cache-key: /api/distribution/earnings/statements` — client/src/components/distribution/EarningsReconciliation.tsx:113
+- `cache-key: /api/distribution/earnings/statements` — client/src/components/distribution/EarningsReconciliation.tsx:142
 - `cache-key: /api/custom-workflows` — client/src/components/distribution/EmbedCodeGenerator.tsx:361
 - `cache-key: /api/custom-workflows/${wf.id}/disable` — client/src/components/distribution/EmbedCodeGenerator.tsx:380
 - `cache-key: /api/custom-workflows/${wf.id}/enable` — client/src/components/distribution/EmbedCodeGenerator.tsx:381
@@ -1178,9 +1205,11 @@ Resolved source traces: **12**; generic/unverified call sites: **9**.
 - `cache-key: /api/storefront/${storefrontId}/bogo-promotions/all` — client/src/components/marketplace/BogoPromotionsManager.tsx:184
 - `cache-key: /api/storefront/${storefrontId}/bogo-promotions/all` — client/src/components/marketplace/BogoPromotionsManager.tsx:205
 - `browser-navigation: /api/dns/${storefrontId}/export?domain=${encodeURIComponent(domain)}` — client/src/components/marketplace/DNSZoneEditor.tsx:396
-- `cache-key: /api/payouts/balance` — client/src/components/marketplace/PayoutDashboard.tsx:147
-- `cache-key: /api/payouts/history` — client/src/components/marketplace/PayoutDashboard.tsx:148
-- `cache-key: /api/payouts/history` — client/src/components/marketplace/PayoutDashboard.tsx:505
+- `browser-navigation: /api/payouts/verify` — client/src/components/marketplace/PayoutDashboard.tsx:213
+- `browser-navigation: /api/payouts/balance` — client/src/components/marketplace/PayoutDashboard.tsx:214
+- `cache-key: /api/payouts/verify` — client/src/components/marketplace/PayoutDashboard.tsx:222
+- `cache-key: /api/payouts/balance` — client/src/components/marketplace/PayoutDashboard.tsx:251
+- `cache-key: /api/payouts/history` — client/src/components/marketplace/PayoutDashboard.tsx:252
 - `query-key-custom-fn: /api/marketplace/producer-analytics` — client/src/components/marketplace/ProducerAnalyticsDashboard.tsx:154
 - `query-key-custom-fn: /api/storefront/my` — client/src/components/marketplace/StorefrontBuilder.tsx:418
 - `not-api-reference: /api/storefront/my` — client/src/components/marketplace/StorefrontBuilder.tsx:419
@@ -1277,6 +1306,7 @@ Resolved source traces: **12**; generic/unverified call sites: **9**.
 - `cache-key: /api/onboarding/progress` — client/src/components/onboarding/FirstWeekSuccessPath.tsx:170
 - `cache-key: /api/onboarding/progress` — client/src/components/onboarding/OnboardingChecklist.tsx:116
 - `cache-key: /api/onboarding/progress` — client/src/components/onboarding/OnboardingChecklist.tsx:150
+- `not-api-reference: /api/auth/avatar` — client/src/components/onboarding/OnboardingWizard.tsx:571
 - `cache-key: /api/users/seen-features` — client/src/components/onboarding/PowerFeatureSpotlight.tsx:113
 - `cache-key: /api/users/seen-features` — client/src/components/onboarding/PowerFeatureSpotlight.tsx:116
 - `cache-key: /api/users/seen-features` — client/src/components/onboarding/PowerFeatureSpotlight.tsx:119
@@ -1416,11 +1446,11 @@ Resolved source traces: **12**; generic/unverified call sites: **9**.
 - `cache-key: /api/studio/projects` — client/src/components/studio/StudioLoader.tsx:182
 - `cache-key: /api/studio/start-hub/summary` — client/src/components/studio/StudioLoader.tsx:185
 - `cache-key: /api/projects` — client/src/components/studio/StudioLoader.tsx:187
-- `cache-key: /api/projects` — client/src/components/studio/StudioOneDAW.tsx:1782
-- `cache-key: /api/studio/projects` — client/src/components/studio/StudioOneDAW.tsx:1784
-- `cache-key: /api/studio/start-hub/summary` — client/src/components/studio/StudioOneDAW.tsx:1787
-- `cache-key: /api/projects` — client/src/components/studio/StudioOneDAW.tsx:2742
-- `cache-key: /api/studio/projects` — client/src/components/studio/StudioOneDAW.tsx:2743
+- `cache-key: /api/projects` — client/src/components/studio/StudioOneDAW.tsx:1879
+- `cache-key: /api/studio/projects` — client/src/components/studio/StudioOneDAW.tsx:1881
+- `cache-key: /api/studio/start-hub/summary` — client/src/components/studio/StudioOneDAW.tsx:1884
+- `cache-key: /api/projects` — client/src/components/studio/StudioOneDAW.tsx:2839
+- `cache-key: /api/studio/projects` — client/src/components/studio/StudioOneDAW.tsx:2840
 - `not-api-reference: /api/studio/upload` — client/src/components/studio/StudioProjectDialog.tsx:221
 - `cache-key: /api/projects` — client/src/components/studio/StudioProjectDialog.tsx:490
 - `cache-key: /api/studio/projects` — client/src/components/studio/StudioProjectDialog.tsx:491
@@ -1593,8 +1623,7 @@ Resolved source traces: **12**; generic/unverified call sites: **9**.
 - `cache-key: /api/preferences/user` — client/src/hooks/useUserPreferences.ts:161
 - `not-api-reference: /api/` — client/src/lib/audioEngine.ts:765
 - `not-api-reference: /api/marketplace/audio/${cleanPath}` — client/src/lib/audioEngine.ts:768
-- `not-api-reference: /api/` — client/src/lib/daw/AudioWorkletEngine.ts:781
-- `not-api-reference: /api/marketplace/audio/${cleanPath}` — client/src/lib/daw/AudioWorkletEngine.ts:784
+- `not-api-reference: /api/marketplace/audio/${cleanPath}` — client/src/lib/daw/AudioWorkletEngine.ts:798
 - `not-api-reference: /api/storage/file/` — client/src/lib/generatedAssetDelivery.ts:10
 - `not-api-reference: /api/storage/file/` — client/src/lib/generatedAssetDelivery.ts:12
 - `not-api-reference: /api/auth/me` — client/src/lib/idbPersister.ts:85
@@ -1606,6 +1635,8 @@ Resolved source traces: **12**; generic/unverified call sites: **9**.
 - `not-api-reference: /api/auth/logout` — client/src/lib/installApiFetch.ts:112
 - `not-api-reference: /api/auth/me` — client/src/lib/installApiFetch.ts:142
 - `comment: /api/` — client/src/lib/installApiFetch.ts:196
+- `not-api-reference: /api/marketplace/audio/` — client/src/lib/marketplaceAudio.ts:1
+- `not-api-reference: /api/` — client/src/lib/marketplaceAudio.ts:77
 - `not-api-reference: /api/social/music-video-job/${encodeURIComponent(jobId)}` — client/src/lib/musicVideoJobs.ts:19
 - `not-api-reference: /api/` — client/src/lib/projectsPageContracts.ts:333
 - `not-api-reference: /api/marketplace/audio/${value.replace(/^\/+/, "")}` — client/src/lib/projectsPageContracts.ts:354
@@ -1695,10 +1726,8 @@ Resolved source traces: **12**; generic/unverified call sites: **9**.
 - `cache-key: /api/social/posts` — client/src/pages/Dashboard.tsx:372
 - `cache-key: /api/auth/onboarding-status` — client/src/pages/Dashboard.tsx:520
 - `cache-key: /api/auth/me` — client/src/pages/Dashboard.tsx:522
-- `cache-key: /api/auth/onboarding-status` — client/src/pages/Dashboard.tsx:528
-- `cache-key: /api/auth/me` — client/src/pages/Dashboard.tsx:529
-- `cache-key: /api/auth/me` — client/src/pages/Dashboard.tsx:548
-- `cache-key: /api/auth/onboarding-status` — client/src/pages/Dashboard.tsx:549
+- `cache-key: /api/auth/me` — client/src/pages/Dashboard.tsx:541
+- `cache-key: /api/auth/onboarding-status` — client/src/pages/Dashboard.tsx:542
 - `query-key-custom-fn: /api/downloads/latest` — client/src/pages/DesktopAppPageImpl.tsx:103
 - `cache-key: /api/developer/keys` — client/src/pages/DeveloperApi.tsx:119
 - `cache-key: /api/developer/keys` — client/src/pages/DeveloperApi.tsx:147
@@ -1711,19 +1740,19 @@ Resolved source traces: **12**; generic/unverified call sites: **9**.
 - `cache-key: /api/venues/stats` — client/src/pages/Distribution.tsx:1054
 - `cache-key: /api/sync-licensing` — client/src/pages/Distribution.tsx:1282
 - `cache-key: /api/sync-licensing/stats` — client/src/pages/Distribution.tsx:1284
-- `browser-navigation: /api/distribution/toolost/status` — client/src/pages/Distribution.tsx:1678
-- `browser-navigation: /api/distribution/platforms` — client/src/pages/Distribution.tsx:1681
-- `cache-key: /api/distribution/releases` — client/src/pages/Distribution.tsx:1785
-- `cache-key: /api/distribution/releases` — client/src/pages/Distribution.tsx:1821
-- `cache-key: /api/distribution/releases` — client/src/pages/Distribution.tsx:1850
-- `cache-key: /api/distribution/releases` — client/src/pages/Distribution.tsx:1940
-- `cache-key: /api/distribution/releases` — client/src/pages/Distribution.tsx:1970
-- `cache-key: /api/distribution/releases` — client/src/pages/Distribution.tsx:2000
-- `cache-key: /api/distribution/releases` — client/src/pages/Distribution.tsx:3004
-- `cache-key: /api/distribution/hyperfollow` — client/src/pages/Distribution.tsx:3795
-- `cache-key: /api/distribution/hyperfollow/analytics` — client/src/pages/Distribution.tsx:3798
-- `browser-navigation: /api/distribution/toolost/connect` — client/src/pages/Distribution.tsx:4174
-- `comment: /api/distribution/toolost/connect` — client/src/pages/Distribution.tsx:5029
+- `browser-navigation: /api/distribution/toolost/status` — client/src/pages/Distribution.tsx:1675
+- `browser-navigation: /api/distribution/platforms` — client/src/pages/Distribution.tsx:1678
+- `cache-key: /api/distribution/releases` — client/src/pages/Distribution.tsx:1782
+- `cache-key: /api/distribution/releases` — client/src/pages/Distribution.tsx:1818
+- `cache-key: /api/distribution/releases` — client/src/pages/Distribution.tsx:1847
+- `cache-key: /api/distribution/releases` — client/src/pages/Distribution.tsx:1937
+- `cache-key: /api/distribution/releases` — client/src/pages/Distribution.tsx:1967
+- `cache-key: /api/distribution/releases` — client/src/pages/Distribution.tsx:1997
+- `cache-key: /api/distribution/releases` — client/src/pages/Distribution.tsx:3013
+- `cache-key: /api/distribution/hyperfollow` — client/src/pages/Distribution.tsx:3803
+- `cache-key: /api/distribution/hyperfollow/analytics` — client/src/pages/Distribution.tsx:3806
+- `browser-navigation: /api/distribution/toolost/connect` — client/src/pages/Distribution.tsx:4182
+- `comment: /api/distribution/toolost/connect` — client/src/pages/Distribution.tsx:5037
 - `cache-key: /api/fan-hub/subscribers` — client/src/pages/FanHub.tsx:172
 - `cache-key: /api/fan-hub/stats` — client/src/pages/FanHub.tsx:173
 - `cache-key: /api/fan-hub/subscribers` — client/src/pages/FanHub.tsx:193
@@ -1736,22 +1765,22 @@ Resolved source traces: **12**; generic/unverified call sites: **9**.
 - `cache-key: /api/invoices` — client/src/pages/Invoices.tsx:140
 - `cache-key: /api/invoices` — client/src/pages/Invoices.tsx:179
 - `cache-key: /api/invoices` — client/src/pages/Invoices.tsx:208
-- `browser-navigation: /api/auth/google` — client/src/pages/Login.tsx:425
-- `query-key-custom-fn: /api/marketplace/producers` — client/src/pages/Marketplace.tsx:478
-- `not-api-reference: /api/storage/upload` — client/src/pages/Marketplace.tsx:798
-- `query-key-custom-fn: /api/merch` — client/src/pages/Marketplace.tsx:923
-- `not-api-reference: /api/merch` — client/src/pages/Marketplace.tsx:924
-- `query-key-custom-fn: /api/merch/orders` — client/src/pages/Marketplace.tsx:931
-- `not-api-reference: /api/merch/orders` — client/src/pages/Marketplace.tsx:932
-- `query-key-custom-fn: /api/merch/stats` — client/src/pages/Marketplace.tsx:937
-- `not-api-reference: /api/merch/stats` — client/src/pages/Marketplace.tsx:938
-- `cache-key: /api/merch` — client/src/pages/Marketplace.tsx:948
-- `cache-key: /api/merch/stats` — client/src/pages/Marketplace.tsx:949
-- `cache-key: /api/merch` — client/src/pages/Marketplace.tsx:959
-- `cache-key: /api/marketplace/my-beats` — client/src/pages/Marketplace.tsx:1103
-- `cache-key: /api/marketplace/beats` — client/src/pages/Marketplace.tsx:1117
-- `query-key-custom-fn: /api/marketplace/beats` — client/src/pages/Marketplace.tsx:1134
-- `not-api-reference: /api/marketplace/beats${params.toString() ? ` — client/src/pages/Marketplace.tsx:1147
+- `browser-navigation: /api/auth/google` — client/src/pages/Login.tsx:420
+- `query-key-custom-fn: /api/marketplace/producers` — client/src/pages/Marketplace.tsx:484
+- `not-api-reference: /api/storage/upload` — client/src/pages/Marketplace.tsx:813
+- `query-key-custom-fn: /api/merch` — client/src/pages/Marketplace.tsx:938
+- `not-api-reference: /api/merch` — client/src/pages/Marketplace.tsx:939
+- `query-key-custom-fn: /api/merch/orders` — client/src/pages/Marketplace.tsx:946
+- `not-api-reference: /api/merch/orders` — client/src/pages/Marketplace.tsx:947
+- `query-key-custom-fn: /api/merch/stats` — client/src/pages/Marketplace.tsx:952
+- `not-api-reference: /api/merch/stats` — client/src/pages/Marketplace.tsx:953
+- `cache-key: /api/merch` — client/src/pages/Marketplace.tsx:963
+- `cache-key: /api/merch/stats` — client/src/pages/Marketplace.tsx:964
+- `cache-key: /api/merch` — client/src/pages/Marketplace.tsx:974
+- `cache-key: /api/marketplace/my-beats` — client/src/pages/Marketplace.tsx:1118
+- `cache-key: /api/marketplace/beats` — client/src/pages/Marketplace.tsx:1132
+- `query-key-custom-fn: /api/marketplace/beats` — client/src/pages/Marketplace.tsx:1149
+- `not-api-reference: /api/marketplace/beats${params.toString() ? ` — client/src/pages/Marketplace.tsx:1162
 - `cache-key: /api/merch` — client/src/pages/MerchStore.tsx:143
 - `cache-key: /api/merch/stats` — client/src/pages/MerchStore.tsx:144
 - `cache-key: /api/merch` — client/src/pages/MerchStore.tsx:173
@@ -1827,28 +1856,34 @@ Resolved source traces: **12**; generic/unverified call sites: **9**.
 - `cache-key: /api/publishing/stats` — client/src/pages/Publishing.tsx:124
 - `cache-key: /api/publishing` — client/src/pages/Publishing.tsx:137
 - `cache-key: /api/publishing/stats` — client/src/pages/Publishing.tsx:138
-- `browser-navigation: /api/auth/google` — client/src/pages/Register.tsx:364
+- `browser-navigation: /api/auth/google` — client/src/pages/Register.tsx:370
 - `cache-key: /api/countdowns` — client/src/pages/ReleaseCountdown.tsx:198
 - `cache-key: /api/countdowns` — client/src/pages/ReleaseCountdown.tsx:233
 - `cache-key: /api/countdowns/${selectedRelease?.id}` — client/src/pages/ReleaseCountdown.tsx:235
-- `browser-navigation: /api/auth/me` — client/src/pages/Royalties.tsx:135
-- `cache-key: /api/publishing` — client/src/pages/Royalties.tsx:291
-- `cache-key: /api/publishing/stats` — client/src/pages/Royalties.tsx:292
-- `cache-key: /api/royalties` — client/src/pages/Royalties.tsx:368
-- `cache-key: /api/royalties/payment-methods` — client/src/pages/Royalties.tsx:400
-- `cache-key: /api/royalties/payout-settings` — client/src/pages/Royalties.tsx:433
-- `cache-key: /api/royalties/payout-settings` — client/src/pages/Royalties.tsx:452
-- `cache-key: /api/royalties/splits` — client/src/pages/Royalties.tsx:498
-- `cache-key: /api/royalties/splits` — client/src/pages/Royalties.tsx:525
-- `cache-key: /api/royalties/splits` — client/src/pages/Royalties.tsx:563
-- `cache-key: /api/payouts/tax-forms` — client/src/pages/Royalties.tsx:590
-- `cache-key: /api/payouts/disputes` — client/src/pages/Royalties.tsx:617
-- `cache-key: /api/payouts/disputes` — client/src/pages/Royalties.tsx:645
-- `cache-key: /api/payouts/disputes` — client/src/pages/Royalties.tsx:672
-- `cache-key: /api/payouts/statements` — client/src/pages/Royalties.tsx:703
-- `cache-key: /api/payouts/history` — client/src/pages/Royalties.tsx:731
-- `browser-navigation: /api/royalties/download-statement/${statementId}` — client/src/pages/Royalties.tsx:744
-- `browser-navigation: /api/payouts/status/${payoutId}` — client/src/pages/Royalties.tsx:1264
+- `browser-navigation: /api/distribution/toolost/connect` — client/src/pages/Royalties.tsx:186
+- `cache-key: /api/publishing` — client/src/pages/Royalties.tsx:395
+- `cache-key: /api/publishing/stats` — client/src/pages/Royalties.tsx:396
+- `cache-key: /api/royalties/payout-balance` — client/src/pages/Royalties.tsx:501
+- `cache-key: /api/payouts/history` — client/src/pages/Royalties.tsx:502
+- `cache-key: /api/royalties/payment-methods` — client/src/pages/Royalties.tsx:533
+- `cache-key: /api/royalties/payout-settings` — client/src/pages/Royalties.tsx:566
+- `cache-key: /api/royalties/payout-settings` — client/src/pages/Royalties.tsx:585
+- `browser-navigation: /api/auth/me` — client/src/pages/Royalties.tsx:649
+- `browser-navigation: /api/payouts/verify` — client/src/pages/Royalties.tsx:650
+- `browser-navigation: /api/royalties/payout-balance` — client/src/pages/Royalties.tsx:652
+- `cache-key: /api/payouts/verify` — client/src/pages/Royalties.tsx:661
+- `cache-key: /api/royalties/payout-balance` — client/src/pages/Royalties.tsx:663
+- `cache-key: /api/royalties/splits` — client/src/pages/Royalties.tsx:681
+- `cache-key: /api/royalties/splits` — client/src/pages/Royalties.tsx:708
+- `cache-key: /api/royalties/splits` — client/src/pages/Royalties.tsx:746
+- `cache-key: /api/payouts/tax-forms` — client/src/pages/Royalties.tsx:773
+- `cache-key: /api/payouts/disputes` — client/src/pages/Royalties.tsx:800
+- `cache-key: /api/payouts/disputes` — client/src/pages/Royalties.tsx:828
+- `cache-key: /api/payouts/disputes` — client/src/pages/Royalties.tsx:855
+- `cache-key: /api/payouts/statements` — client/src/pages/Royalties.tsx:886
+- `cache-key: /api/payouts/history` — client/src/pages/Royalties.tsx:914
+- `browser-navigation: /api/royalties/download-statement/${statementId}` — client/src/pages/Royalties.tsx:927
+- `browser-navigation: /api/payouts/status/${payoutId}` — client/src/pages/Royalties.tsx:1603
 - `cache-key: /api/auth/me` — client/src/pages/Settings.tsx:393
 - `cache-key: /api/auth/notifications` — client/src/pages/Settings.tsx:435
 - `cache-key: /api/auth/preferences` — client/src/pages/Settings.tsx:470
@@ -1881,27 +1916,30 @@ Resolved source traces: **12**; generic/unverified call sites: **9**.
 - `query-key-custom-fn: /api/auth/onboarding-status` — client/src/pages/SimplifiedDashboard.tsx:33
 - `cache-key: /api/auth/onboarding-status` — client/src/pages/SimplifiedDashboard.tsx:60
 - `cache-key: /api/auth/me` — client/src/pages/SimplifiedDashboard.tsx:62
-- `not-api-reference: /api/social/generate-image` — client/src/pages/SocialMedia.tsx:3878
-- `cache-key: /api/press-kit` — client/src/pages/SocialMedia.tsx:5693
-- `comment: /api/radio-pitches` — client/src/pages/SocialMedia.tsx:6092
-- `comment: /api/radio-pitches/stats` — client/src/pages/SocialMedia.tsx:6095
-- `comment: /api/radio-pitches` — client/src/pages/SocialMedia.tsx:6100
-- `comment: /api/radio-pitches` — client/src/pages/SocialMedia.tsx:6104
-- `comment: /api/radio-pitches/stats` — client/src/pages/SocialMedia.tsx:6105
-- `comment: /api/radio-pitches/${id}` — client/src/pages/SocialMedia.tsx:6131
-- `comment: /api/radio-pitches` — client/src/pages/SocialMedia.tsx:6139
-- `comment: /api/radio-pitches/stats` — client/src/pages/SocialMedia.tsx:6140
-- `comment: /api/fan-campaigns` — client/src/pages/SocialMedia.tsx:6500
-- `comment: /api/fan-campaigns/stats` — client/src/pages/SocialMedia.tsx:6503
-- `comment: /api/fan-campaigns` — client/src/pages/SocialMedia.tsx:6508
-- `comment: /api/fan-campaigns` — client/src/pages/SocialMedia.tsx:6512
-- `comment: /api/fan-campaigns/stats` — client/src/pages/SocialMedia.tsx:6513
-- `comment: /api/fan-campaigns/${id}/send` — client/src/pages/SocialMedia.tsx:6535
-- `comment: /api/fan-campaigns` — client/src/pages/SocialMedia.tsx:6541
-- `comment: /api/fan-campaigns/stats` — client/src/pages/SocialMedia.tsx:6542
-- `comment: /api/fan-campaigns/${id}` — client/src/pages/SocialMedia.tsx:6558
-- `comment: /api/fan-campaigns` — client/src/pages/SocialMedia.tsx:6563
-- `comment: /api/fan-campaigns/stats` — client/src/pages/SocialMedia.tsx:6564
+- `browser-navigation: /api/social/platform-status` — client/src/pages/SocialMedia.tsx:1295
+- `browser-navigation: /api/social/connections` — client/src/pages/SocialMedia.tsx:1297
+- `cache-key: /api/social/posts` — client/src/pages/SocialMedia.tsx:1898
+- `cache-key: /api/social/posts` — client/src/pages/SocialMedia.tsx:2178
+- `cache-key: /api/social/calendar` — client/src/pages/SocialMedia.tsx:2253
+- `cache-key: /api/social/calendar/stats` — client/src/pages/SocialMedia.tsx:2255
+- `cache-key: /api/social/posts` — client/src/pages/SocialMedia.tsx:2257
+- `cache-key: /api/social/calendar` — client/src/pages/SocialMedia.tsx:2307
+- `cache-key: /api/social/posts` — client/src/pages/SocialMedia.tsx:2308
+- `cache-key: /api/social/calendar/stats` — client/src/pages/SocialMedia.tsx:2310
+- `cache-key: /api/social/calendar` — client/src/pages/SocialMedia.tsx:2337
+- `cache-key: /api/social/calendar/stats` — client/src/pages/SocialMedia.tsx:2339
+- `cache-key: /api/social/calendar` — client/src/pages/SocialMedia.tsx:2366
+- `cache-key: /api/social/calendar/stats` — client/src/pages/SocialMedia.tsx:2368
+- `cache-key: /api/social/calendar` — client/src/pages/SocialMedia.tsx:2401
+- `cache-key: /api/social/calendar/stats` — client/src/pages/SocialMedia.tsx:2403
+- `cache-key: /api/social/calendar` — client/src/pages/SocialMedia.tsx:2431
+- `cache-key: /api/social/calendar/stats` — client/src/pages/SocialMedia.tsx:2433
+- `cache-key: /api/social/calendar` — client/src/pages/SocialMedia.tsx:2461
+- `cache-key: /api/social/calendar/stats` — client/src/pages/SocialMedia.tsx:2463
+- `cache-key: /api/social/platform-status` — client/src/pages/SocialMedia.tsx:2569
+- `cache-key: /api/social/connections` — client/src/pages/SocialMedia.tsx:2572
+- `cache-key: /api/auth/connected-accounts` — client/src/pages/SocialMedia.tsx:2575
+- `not-api-reference: /api/social/generate-image` — client/src/pages/SocialMedia.tsx:3527
 - `not-api-reference: /api/marketplace/audio/${audioUrl}` — client/src/pages/Storefront.tsx:221
 - `not-api-reference: /api/` — client/src/pages/Storefront.tsx:222
 - `not-api-reference: /api/marketplace/audio/${audioUrl.replace(/^\/+/, "")}` — client/src/pages/Storefront.tsx:223
@@ -1971,7 +2009,7 @@ Resolved source traces: **12**; generic/unverified call sites: **9**.
 
 ## External URLs and SPA paths
 
-External URL references: 46; SPA path references: 256. These are intentionally not compared with Express API routes.
+External URL references: 47; SPA path references: 261. These are intentionally not compared with Express API routes.
 
 ## Mounted router prefixes
 
@@ -1981,160 +2019,160 @@ External URL references: 46; SPA path references: 256. These are intentionally n
 - `server/middleware/sessionAuthority.ts` → `/` (server/index.ts:710)
 - `server/middleware/csrf.ts` → `/` (server/index.ts:833, server/index.ts:834)
 - `server/middleware/multiTenantRouter.ts` → `/` (server/index.ts:1114)
-- `server/routes/seo.ts` → `/` (server/index.ts:1387, server/routes.ts:7857)
-- `server/middleware/requestId.ts` → `/` (server/routes.ts:259)
-- `server/middleware/governanceBoundary.ts` → `/` (server/routes.ts:264)
-- `server/auth.ts` → `/api` (server/routes.ts:273)
-- `server/middleware/globalRateLimiter.ts` → `/api/ai` (server/routes.ts:289, server/routes.ts:290, server/routes.ts:291, server/routes.ts:292, server/routes.ts:293)
-- `server/routes/accountErasure.ts` → `/api/auth` (server/routes.ts:1473)
-- `server/routes/accessibility.ts` → `/api/user` (server/routes.ts:5385)
-- `server/routes/internalProxy.ts` → `/internal/maxcore` (server/routes.ts:7126, server/routes.ts:7127, server/routes.ts:7128, server/routes.ts:7129)
-- `server/routes/admin.ts` → `/api/admin` (server/routes.ts:7131)
-- `server/routes/distribution.ts` → `/api/distribution` (server/routes.ts:7132)
-- `server/routes/training.ts` → `/api/training` (server/routes.ts:7134)
-- `server/routes/maxcoreCognitive.ts` → `/api/maxcore/cognitive` (server/routes.ts:7137)
-- `server/routes/maxcore.ts` → `/api/maxcore` (server/routes.ts:7140)
-- `server/routes/paid.ts` → `/api/paid` (server/routes.ts:7141)
-- `server/routes/artistProgress.ts` → `/api/artist-progress` (server/routes.ts:7142)
-- `server/routes/artistProfiles.ts` → `/api/artist-profiles` (server/routes.ts:7143)
-- `server/routes/revenueForecast.ts` → `/api/revenue-forecast` (server/routes.ts:7144)
-- `server/routes/files.ts` → `/api/files` (server/routes.ts:7145)
-- `server/routes/preferences.ts` → `/api/preferences` (server/routes.ts:7146)
-- `server/routes/shortcuts.ts` → `/api/shortcuts` (server/routes.ts:7147)
-- `server/routes/undo.ts` → `/api/undo` (server/routes.ts:7148)
-- `server/routes/batch.ts` → `/api/batch` (server/routes.ts:7149)
-- `server/routes/socialMedia.ts` → `/api/social` (server/routes.ts:7420)
-- `server/infrastructure/index.ts` → `/api/infrastructure` (server/routes.ts:8675)
-- `server/routes/unifiedContent.ts` → `/api/content/generate-unified` (server/routes.ts:8703)
-- `server/routes/creativeModel.ts` → `/api/content/creative-model` (server/routes.ts:8715)
-- `server/routes/collaboration.ts` → `/api/collaboration` (server/routes.ts:8727)
-- `server/routes/collaborationRooms.ts` → `/api/collaboration/rooms` (server/routes.ts:8739)
-- `server/routes/musicWorkflowAutomations.ts` → `/api/music-workflow-automations` (server/routes.ts:8752)
-- `server/routes/fabric.ts` → `/api/fabric` (server/routes.ts:8762)
-- `server/routes/labelSubmissions.ts` → `/api/label-submissions` (server/routes.ts:8774)
-- `server/routes/radioPitches.ts` → `/api/radio-pitches` (server/routes.ts:8785)
-- `server/routes/venues.ts` → `/api/venues` (server/routes.ts:8795)
-- `server/routes/projectBudgets.ts` → `/api/project-budgets` (server/routes.ts:8806)
-- `server/routes/sampleClearances.ts` → `/api/sample-clearances` (server/routes.ts:8818)
-- `server/routes/musicVideos.ts` → `/api/music-videos` (server/routes.ts:8828)
-- `server/routes/songwriting.ts` → `/api/songwriting` (server/routes.ts:8838)
-- `server/routes/fanCampaigns.ts` → `/api/fan-campaigns` (server/routes.ts:8849)
-- `server/routes/customWorkflows.ts` → `/api/custom-workflows` (server/routes.ts:8860)
-- `server/routes/assistant.ts` → `/api/assistant` (server/routes.ts:8870)
-- `server/routes/maxcoreProxy.ts` → `/` (server/routes.ts:8885)
-- `server/routes/bootstrap.ts` → `/api/bootstrap` (server/routes.ts:7440)
-- `server/routes/achievements.ts` → `/api/achievements` (server/routes.ts:7446)
-- `server/routes/onboarding.ts` → `/api/onboarding` (server/routes.ts:7451)
-- `server/routes/personalization.ts` → `/api/personalization` (server/routes.ts:7456)
-- `server/routes/releaseCountdown.ts` → `/api/countdowns` (server/routes.ts:7461)
-- `server/routes/storefront.ts` → `/api/storefront` (server/routes.ts:7466)
-- `server/routes/storefrontDomains.ts` → `/api/storefront-domains` (server/routes.ts:7471)
-- `server/routes/dns.ts` → `/api/dns` (server/routes.ts:7475)
-- `server/routes/dnsManager.ts` → `/api/dns-manager` (server/routes.ts:7477)
-- `server/routes/domainRegistrar.ts` → `/api/domain-registrar` (server/routes.ts:7482)
-- `server/routes/hns.ts` → `/api/hns` (server/routes.ts:7486)
-- `server/routes/analytics-internal.ts` → `/api/analytics` (server/routes.ts:7488)
-- `server/routes/status.ts` → `/api/status` (server/routes.ts:7493)
-- `server/routes/monitoring.ts` → `/api/monitoring` (server/routes.ts:7498)
-- `server/routes/dmca.ts` → `/api/dmca` (server/routes.ts:7502)
-- `server/routes/growth.ts` → `/api/growth` (server/routes.ts:7504)
-- `server/routes/backup.ts` → `/api/backup` (server/routes.ts:7509)
-- `server/routes/retention.ts` → `/api/retention` (server/routes.ts:7514)
-- `server/routes/billing.ts` → `/api/billing` (server/routes.ts:7521)
-- `server/routes/payouts.ts` → `/api/payouts` (server/routes.ts:7526)
-- `server/routes/invoices.ts` → `/api/invoices` (server/routes.ts:7531)
-- `server/routes/kyc.ts` → `/api/kyc` (server/routes.ts:7535)
-- `server/routes/socialOAuth.ts` → `/api/social` (server/routes.ts:7539)
-- `server/routes/socialApprovals.ts` → `/api/social/approvals` (server/routes.ts:7545)
-- `server/routes/socialBulk.ts` → `/api/social/bulk` (server/routes.ts:7550)
-- `server/routes/socialAI.ts` → `/api/social` (server/routes.ts:7555)
-- `server/routes/multimodal.ts` → `/api/multimodal` (server/routes.ts:7560)
-- `server/routes/organic.ts` → `/api/organic` (server/routes.ts:7565)
-- `server/routes/advertising.ts` → `/api/advertising` (server/routes.ts:7570)
-- `server/routes/advertisingAutopilot.ts` → `/api/advertising/autopilot` (server/routes.ts:7575)
-- `server/routes/autopilot.ts` → `/api/autopilot` (server/routes.ts:7580)
-- `server/routes/dualAutopilot.ts` → `/api/autopilot` (server/routes.ts:7585)
-- `server/routes/autopilot-coordinator.ts` → `/api/autopilot/coordinator` (server/routes.ts:7590)
-- `server/routes/autopilot-learning.ts` → `/api/autopilot/learning` (server/routes.ts:7595)
-- `server/routes/autonomousSocial.ts` → `/api/auto/social` (server/routes.ts:7600)
-- `server/routes/autoUpdates.ts` → `/api/auto-updates` (server/routes.ts:7605)
-- `server/routes/downloadsImpl.ts` → `/api/downloads` (server/routes.ts:7610)
-- `server/routes/platformSync.ts` → `/api/platform-sync` (server/routes.ts:7615)
-- `server/routes/autopilotPreferences.ts` → `/api/autopilot/preferences` (server/routes.ts:7620)
-- `server/routes/autopilotKnowledge.ts` → `/api/autopilot/knowledge` (server/routes.ts:7625)
-- `server/routes/studio.ts` → `/api/studio` (server/routes.ts:7632)
-- `server/routes/studioComping.ts` → `/api/studio` (server/routes.ts:7637)
-- `server/routes/studioMarkers.ts` → `/api/studio` (server/routes.ts:7642)
-- `server/routes/studioPlugins.ts` → `/api/studio/plugins` (server/routes.ts:7647)
-- `server/routes/studioStems.ts` → `/api/studio` (server/routes.ts:7652)
-- `server/routes/studioWarping.ts` → `/api/studio/warping` (server/routes.ts:7657)
-- `server/routes/studioGeneration.ts` → `/api/studio/generation` (server/routes.ts:7662)
-- `server/routes/studioMidi.ts` → `/api/studio` (server/routes.ts:7667)
-- `server/routes/vstBridge.ts` → `/api/studio/vst` (server/routes.ts:7672)
-- `server/routes/audioAnalysis.ts` → `/api/audio-analysis` (server/routes.ts:7677)
-- `server/routes/audio-processing.ts` → `/api/audio-processing` (server/routes.ts:7682)
-- `server/routes/promotionalTools.ts` → `/api/distribution/promo` (server/routes.ts:7687)
-- `server/routes/offline.ts` → `/api/offline` (server/routes.ts:7694)
-- `server/routes/sync.ts` → `/api/sync` (server/routes.ts:7698)
-- `server/routes/workspace.ts` → `/api/workspace` (server/routes.ts:7702)
-- `server/routes/developerApi.ts` → `/api/developer` (server/routes.ts:7707)
-- `server/routes/content-analysis.ts` → `/api/content-analysis` (server/routes.ts:7712)
-- `server/routes/collaborations.ts` → `/api/collaborations` (server/routes.ts:7719)
-- `server/routes/helpDesk.ts` → `/api/helpdesk` (server/routes.ts:7726)
-- `server/routes/support.ts` → `/api/support` (server/routes.ts:7731)
-- `server/routes/executiveDashboard.ts` → `/api/executive` (server/routes.ts:7738)
-- `server/routes/admin/index.ts` → `/api/admin` (server/routes.ts:7743)
-- `server/routes/admin/metrics.ts` → `/api/admin/metrics` (server/routes.ts:7748)
-- `server/routes/admin/beatMoneyLoop.ts` → `/api/admin/beat-money-loop` (server/routes.ts:7753)
-- `server/routes/admin/auditLog.ts` → `/api/admin/audit-log` (server/routes.ts:7758)
-- `server/routes/admin/contentSampler.ts` → `/api/admin/content-sampler` (server/routes.ts:7763)
-- `server/routes/audit.ts` → `/api/audit` (server/routes.ts:7768)
-- `server/routes/testing.ts` → `/api/testing` (server/routes.ts:7773)
-- `server/routes/webhooks-admin.ts` → `/api/admin/webhooks` (server/routes.ts:7778)
-- `server/routes/logs.ts` → `/api/logs` (server/routes.ts:7782)
-- `server/routes/api/v1/analytics.ts` → `/api/v1/analytics` (server/routes.ts:7786)
-- `server/routes/api/certifiedAnalytics.ts` → `/api/certified-analytics` (server/routes.ts:7791)
-- `server/routes/api/analyticsAlerts.ts` → `/api/analytics-alerts` (server/routes.ts:7796)
-- `server/routes/webhooks/resend.ts` → `/api/webhooks/resend` (server/routes.ts:7803)
-- `server/routes/webhooks/sendgrid.ts` → `/webhooks/sendgrid` (server/routes.ts:7808)
-- `server/routes/webhooks/stripe.ts` → `/api/webhooks/stripe` (server/routes.ts:7813)
-- `server/routes/reliability-endpoints.ts` → `/api/reliability` (server/routes.ts:7820)
-- `server/routes/emailPreferences.ts` → `/` (server/routes.ts:7827)
-- `server/routes/simulation.ts` → `/api/simulation` (server/routes.ts:7834)
-- `server/routes/killSwitch.ts` → `/api/kill-switch` (server/routes.ts:7841)
-- `server/routes/paymentBypass.ts` → `/api/admin/payment-bypass` (server/routes.ts:7846)
-- `server/routes/dnsNodeLocalStatus.ts` → `/api/admin/dns-node-local` (server/routes.ts:7851)
-- `server/routes/selfHealingApi.ts` → `/api/security/self-healing` (server/routes.ts:7861)
-- `server/routes/security.ts` → `/api/security` (server/routes.ts:7868)
-- `server/routes/marketplace.ts` → `/api/marketplace` (server/routes.ts:7875)
-- `server/routes/adaptivePricing.ts` → `/api/adaptive-pricing` (server/routes.ts:7882)
-- `server/routes/search.ts` → `/api/search` (server/routes.ts:7889)
-- `server/routes/contracts.ts` → `/api/contracts` (server/routes.ts:7896)
-- `server/routes/ai.ts` → `/api/ai` (server/routes.ts:7902)
-- `server/routes/careerCoach.ts` → `/api/career-coach` (server/routes.ts:7906)
-- `server/routes/arIntelligence.ts` → `/api/ar-intelligence` (server/routes.ts:7913)
-- `server/routes/outreach.ts` → `/api/outreach` (server/routes.ts:7920)
-- `server/routes/apiKeys.ts` → `/api/auth/api-keys` (server/routes.ts:7927)
-- `server/routes/recoveryCodes.ts` → `/api/auth/recovery-codes` (server/routes.ts:7934)
-- `server/routes/connectedAccounts.ts` → `/api/auth/connected-accounts` (server/routes.ts:7941)
-- `server/routes/auth.ts` → `/api/auth` (server/routes.ts:7947)
-- `server/routes/fanHub.ts` → `/api/fan-hub` (server/routes.ts:7951)
-- `server/routes/fanMemberships.ts` → `/api/fan-memberships` (server/routes.ts:7958)
-- `server/routes/pressKit.ts` → `/api/press-kit` (server/routes.ts:7965)
-- `server/routes/playlistPitching.ts` → `/api/playlist-pitching` (server/routes.ts:7972)
-- `server/routes/shows.ts` → `/api/shows` (server/routes.ts:7979)
-- `server/routes/merch.ts` → `/api/merch` (server/routes.ts:7986)
-- `server/routes/syncLicensing.ts` → `/api/sync-licensing` (server/routes.ts:7993)
-- `server/routes/publishing.ts` → `/api/publishing` (server/routes.ts:8000)
-- `server/routes/uploads.ts` → `/api/uploads` (server/routes.ts:8007)
-- `server/routes/storage.ts` → `/api/storage` (server/routes.ts:8014)
-- `server/routes/hybridStorage.ts` → `/api/hybrid-storage` (server/routes.ts:8021)
-- `server/routes/export.ts` → `/api/export` (server/routes.ts:8028)
+- `server/routes/seo.ts` → `/` (server/index.ts:1387, server/routes.ts:7946)
+- `server/middleware/requestId.ts` → `/` (server/routes.ts:265)
+- `server/middleware/governanceBoundary.ts` → `/` (server/routes.ts:270)
+- `server/auth.ts` → `/api` (server/routes.ts:279)
+- `server/middleware/globalRateLimiter.ts` → `/api/ai` (server/routes.ts:295, server/routes.ts:296, server/routes.ts:297, server/routes.ts:298, server/routes.ts:299)
+- `server/routes/accountErasure.ts` → `/api/auth` (server/routes.ts:1508)
+- `server/routes/accessibility.ts` → `/api/user` (server/routes.ts:5424)
+- `server/routes/internalProxy.ts` → `/internal/maxcore` (server/routes.ts:7215, server/routes.ts:7216, server/routes.ts:7217, server/routes.ts:7218)
+- `server/routes/admin.ts` → `/api/admin` (server/routes.ts:7220)
+- `server/routes/distribution.ts` → `/api/distribution` (server/routes.ts:7221)
+- `server/routes/training.ts` → `/api/training` (server/routes.ts:7223)
+- `server/routes/maxcoreCognitive.ts` → `/api/maxcore/cognitive` (server/routes.ts:7226)
+- `server/routes/maxcore.ts` → `/api/maxcore` (server/routes.ts:7229)
+- `server/routes/paid.ts` → `/api/paid` (server/routes.ts:7230)
+- `server/routes/artistProgress.ts` → `/api/artist-progress` (server/routes.ts:7231)
+- `server/routes/artistProfiles.ts` → `/api/artist-profiles` (server/routes.ts:7232)
+- `server/routes/revenueForecast.ts` → `/api/revenue-forecast` (server/routes.ts:7233)
+- `server/routes/files.ts` → `/api/files` (server/routes.ts:7234)
+- `server/routes/preferences.ts` → `/api/preferences` (server/routes.ts:7235)
+- `server/routes/shortcuts.ts` → `/api/shortcuts` (server/routes.ts:7236)
+- `server/routes/undo.ts` → `/api/undo` (server/routes.ts:7237)
+- `server/routes/batch.ts` → `/api/batch` (server/routes.ts:7238)
+- `server/routes/socialMedia.ts` → `/api/social` (server/routes.ts:7509)
+- `server/infrastructure/index.ts` → `/api/infrastructure` (server/routes.ts:8764)
+- `server/routes/unifiedContent.ts` → `/api/content/generate-unified` (server/routes.ts:8792)
+- `server/routes/creativeModel.ts` → `/api/content/creative-model` (server/routes.ts:8804)
+- `server/routes/collaboration.ts` → `/api/collaboration` (server/routes.ts:8816)
+- `server/routes/collaborationRooms.ts` → `/api/collaboration/rooms` (server/routes.ts:8828)
+- `server/routes/musicWorkflowAutomations.ts` → `/api/music-workflow-automations` (server/routes.ts:8841)
+- `server/routes/fabric.ts` → `/api/fabric` (server/routes.ts:8851)
+- `server/routes/labelSubmissions.ts` → `/api/label-submissions` (server/routes.ts:8863)
+- `server/routes/radioPitches.ts` → `/api/radio-pitches` (server/routes.ts:8874)
+- `server/routes/venues.ts` → `/api/venues` (server/routes.ts:8884)
+- `server/routes/projectBudgets.ts` → `/api/project-budgets` (server/routes.ts:8895)
+- `server/routes/sampleClearances.ts` → `/api/sample-clearances` (server/routes.ts:8907)
+- `server/routes/musicVideos.ts` → `/api/music-videos` (server/routes.ts:8917)
+- `server/routes/songwriting.ts` → `/api/songwriting` (server/routes.ts:8927)
+- `server/routes/fanCampaigns.ts` → `/api/fan-campaigns` (server/routes.ts:8938)
+- `server/routes/customWorkflows.ts` → `/api/custom-workflows` (server/routes.ts:8949)
+- `server/routes/assistant.ts` → `/api/assistant` (server/routes.ts:8959)
+- `server/routes/maxcoreProxy.ts` → `/` (server/routes.ts:8974)
+- `server/routes/bootstrap.ts` → `/api/bootstrap` (server/routes.ts:7529)
+- `server/routes/achievements.ts` → `/api/achievements` (server/routes.ts:7535)
+- `server/routes/onboarding.ts` → `/api/onboarding` (server/routes.ts:7540)
+- `server/routes/personalization.ts` → `/api/personalization` (server/routes.ts:7545)
+- `server/routes/releaseCountdown.ts` → `/api/countdowns` (server/routes.ts:7550)
+- `server/routes/storefront.ts` → `/api/storefront` (server/routes.ts:7555)
+- `server/routes/storefrontDomains.ts` → `/api/storefront-domains` (server/routes.ts:7560)
+- `server/routes/dns.ts` → `/api/dns` (server/routes.ts:7564)
+- `server/routes/dnsManager.ts` → `/api/dns-manager` (server/routes.ts:7566)
+- `server/routes/domainRegistrar.ts` → `/api/domain-registrar` (server/routes.ts:7571)
+- `server/routes/hns.ts` → `/api/hns` (server/routes.ts:7575)
+- `server/routes/analytics-internal.ts` → `/api/analytics` (server/routes.ts:7577)
+- `server/routes/status.ts` → `/api/status` (server/routes.ts:7582)
+- `server/routes/monitoring.ts` → `/api/monitoring` (server/routes.ts:7587)
+- `server/routes/dmca.ts` → `/api/dmca` (server/routes.ts:7591)
+- `server/routes/growth.ts` → `/api/growth` (server/routes.ts:7593)
+- `server/routes/backup.ts` → `/api/backup` (server/routes.ts:7598)
+- `server/routes/retention.ts` → `/api/retention` (server/routes.ts:7603)
+- `server/routes/billing.ts` → `/api/billing` (server/routes.ts:7610)
+- `server/routes/payouts.ts` → `/api/payouts` (server/routes.ts:7615)
+- `server/routes/invoices.ts` → `/api/invoices` (server/routes.ts:7620)
+- `server/routes/kyc.ts` → `/api/kyc` (server/routes.ts:7624)
+- `server/routes/socialOAuth.ts` → `/api/social` (server/routes.ts:7628)
+- `server/routes/socialApprovals.ts` → `/api/social/approvals` (server/routes.ts:7634)
+- `server/routes/socialBulk.ts` → `/api/social/bulk` (server/routes.ts:7639)
+- `server/routes/socialAI.ts` → `/api/social` (server/routes.ts:7644)
+- `server/routes/multimodal.ts` → `/api/multimodal` (server/routes.ts:7649)
+- `server/routes/organic.ts` → `/api/organic` (server/routes.ts:7654)
+- `server/routes/advertising.ts` → `/api/advertising` (server/routes.ts:7659)
+- `server/routes/advertisingAutopilot.ts` → `/api/advertising/autopilot` (server/routes.ts:7664)
+- `server/routes/autopilot.ts` → `/api/autopilot` (server/routes.ts:7669)
+- `server/routes/dualAutopilot.ts` → `/api/autopilot` (server/routes.ts:7674)
+- `server/routes/autopilot-coordinator.ts` → `/api/autopilot/coordinator` (server/routes.ts:7679)
+- `server/routes/autopilot-learning.ts` → `/api/autopilot/learning` (server/routes.ts:7684)
+- `server/routes/autonomousSocial.ts` → `/api/auto/social` (server/routes.ts:7689)
+- `server/routes/autoUpdates.ts` → `/api/auto-updates` (server/routes.ts:7694)
+- `server/routes/downloadsImpl.ts` → `/api/downloads` (server/routes.ts:7699)
+- `server/routes/platformSync.ts` → `/api/platform-sync` (server/routes.ts:7704)
+- `server/routes/autopilotPreferences.ts` → `/api/autopilot/preferences` (server/routes.ts:7709)
+- `server/routes/autopilotKnowledge.ts` → `/api/autopilot/knowledge` (server/routes.ts:7714)
+- `server/routes/studio.ts` → `/api/studio` (server/routes.ts:7721)
+- `server/routes/studioComping.ts` → `/api/studio` (server/routes.ts:7726)
+- `server/routes/studioMarkers.ts` → `/api/studio` (server/routes.ts:7731)
+- `server/routes/studioPlugins.ts` → `/api/studio/plugins` (server/routes.ts:7736)
+- `server/routes/studioStems.ts` → `/api/studio` (server/routes.ts:7741)
+- `server/routes/studioWarping.ts` → `/api/studio/warping` (server/routes.ts:7746)
+- `server/routes/studioGeneration.ts` → `/api/studio/generation` (server/routes.ts:7751)
+- `server/routes/studioMidi.ts` → `/api/studio` (server/routes.ts:7756)
+- `server/routes/vstBridge.ts` → `/api/studio/vst` (server/routes.ts:7761)
+- `server/routes/audioAnalysis.ts` → `/api/audio-analysis` (server/routes.ts:7766)
+- `server/routes/audio-processing.ts` → `/api/audio-processing` (server/routes.ts:7771)
+- `server/routes/promotionalTools.ts` → `/api/distribution/promo` (server/routes.ts:7776)
+- `server/routes/offline.ts` → `/api/offline` (server/routes.ts:7783)
+- `server/routes/sync.ts` → `/api/sync` (server/routes.ts:7787)
+- `server/routes/workspace.ts` → `/api/workspace` (server/routes.ts:7791)
+- `server/routes/developerApi.ts` → `/api/developer` (server/routes.ts:7796)
+- `server/routes/content-analysis.ts` → `/api/content-analysis` (server/routes.ts:7801)
+- `server/routes/collaborations.ts` → `/api/collaborations` (server/routes.ts:7808)
+- `server/routes/helpDesk.ts` → `/api/helpdesk` (server/routes.ts:7815)
+- `server/routes/support.ts` → `/api/support` (server/routes.ts:7820)
+- `server/routes/executiveDashboard.ts` → `/api/executive` (server/routes.ts:7827)
+- `server/routes/admin/index.ts` → `/api/admin` (server/routes.ts:7832)
+- `server/routes/admin/metrics.ts` → `/api/admin/metrics` (server/routes.ts:7837)
+- `server/routes/admin/beatMoneyLoop.ts` → `/api/admin/beat-money-loop` (server/routes.ts:7842)
+- `server/routes/admin/auditLog.ts` → `/api/admin/audit-log` (server/routes.ts:7847)
+- `server/routes/admin/contentSampler.ts` → `/api/admin/content-sampler` (server/routes.ts:7852)
+- `server/routes/audit.ts` → `/api/audit` (server/routes.ts:7857)
+- `server/routes/testing.ts` → `/api/testing` (server/routes.ts:7862)
+- `server/routes/webhooks-admin.ts` → `/api/admin/webhooks` (server/routes.ts:7867)
+- `server/routes/logs.ts` → `/api/logs` (server/routes.ts:7871)
+- `server/routes/api/v1/analytics.ts` → `/api/v1/analytics` (server/routes.ts:7875)
+- `server/routes/api/certifiedAnalytics.ts` → `/api/certified-analytics` (server/routes.ts:7880)
+- `server/routes/api/analyticsAlerts.ts` → `/api/analytics-alerts` (server/routes.ts:7885)
+- `server/routes/webhooks/resend.ts` → `/api/webhooks/resend` (server/routes.ts:7892)
+- `server/routes/webhooks/sendgrid.ts` → `/webhooks/sendgrid` (server/routes.ts:7897)
+- `server/routes/webhooks/stripe.ts` → `/api/webhooks/stripe` (server/routes.ts:7902)
+- `server/routes/reliability-endpoints.ts` → `/api/reliability` (server/routes.ts:7909)
+- `server/routes/emailPreferences.ts` → `/` (server/routes.ts:7916)
+- `server/routes/simulation.ts` → `/api/simulation` (server/routes.ts:7923)
+- `server/routes/killSwitch.ts` → `/api/kill-switch` (server/routes.ts:7930)
+- `server/routes/paymentBypass.ts` → `/api/admin/payment-bypass` (server/routes.ts:7935)
+- `server/routes/dnsNodeLocalStatus.ts` → `/api/admin/dns-node-local` (server/routes.ts:7940)
+- `server/routes/selfHealingApi.ts` → `/api/security/self-healing` (server/routes.ts:7950)
+- `server/routes/security.ts` → `/api/security` (server/routes.ts:7957)
+- `server/routes/marketplace.ts` → `/api/marketplace` (server/routes.ts:7964)
+- `server/routes/adaptivePricing.ts` → `/api/adaptive-pricing` (server/routes.ts:7971)
+- `server/routes/search.ts` → `/api/search` (server/routes.ts:7978)
+- `server/routes/contracts.ts` → `/api/contracts` (server/routes.ts:7985)
+- `server/routes/ai.ts` → `/api/ai` (server/routes.ts:7991)
+- `server/routes/careerCoach.ts` → `/api/career-coach` (server/routes.ts:7995)
+- `server/routes/arIntelligence.ts` → `/api/ar-intelligence` (server/routes.ts:8002)
+- `server/routes/outreach.ts` → `/api/outreach` (server/routes.ts:8009)
+- `server/routes/apiKeys.ts` → `/api/auth/api-keys` (server/routes.ts:8016)
+- `server/routes/recoveryCodes.ts` → `/api/auth/recovery-codes` (server/routes.ts:8023)
+- `server/routes/connectedAccounts.ts` → `/api/auth/connected-accounts` (server/routes.ts:8030)
+- `server/routes/auth.ts` → `/api/auth` (server/routes.ts:8036)
+- `server/routes/fanHub.ts` → `/api/fan-hub` (server/routes.ts:8040)
+- `server/routes/fanMemberships.ts` → `/api/fan-memberships` (server/routes.ts:8047)
+- `server/routes/pressKit.ts` → `/api/press-kit` (server/routes.ts:8054)
+- `server/routes/playlistPitching.ts` → `/api/playlist-pitching` (server/routes.ts:8061)
+- `server/routes/shows.ts` → `/api/shows` (server/routes.ts:8068)
+- `server/routes/merch.ts` → `/api/merch` (server/routes.ts:8075)
+- `server/routes/syncLicensing.ts` → `/api/sync-licensing` (server/routes.ts:8082)
+- `server/routes/publishing.ts` → `/api/publishing` (server/routes.ts:8089)
+- `server/routes/uploads.ts` → `/api/uploads` (server/routes.ts:8096)
+- `server/routes/storage.ts` → `/api/storage` (server/routes.ts:8103)
+- `server/routes/hybridStorage.ts` → `/api/hybrid-storage` (server/routes.ts:8110)
+- `server/routes/export.ts` → `/api/export` (server/routes.ts:8117)
 - `server/middleware/selfHealingMiddleware.ts` → `/` (server/safety/mandatoryMiddleware.ts:503)
-- `server/middleware/auth.ts` → `/api/maxcore/cognitive` (server/routes.ts:7137, server/routes/maxcoreCognitive.ts:67, server/routes.ts:7143, server/routes/artistProfiles.ts:54, server/routes.ts:7488, server/routes/analytics-internal.ts:14, server/routes.ts:7498, server/routes/monitoring.ts:13, server/routes/monitoring.ts:14, server/routes.ts:7526, server/routes/payouts.ts:90, server/routes.ts:7535, server/routes/kyc.ts:21, server/routes/kyc.ts:25, server/routes.ts:7620, server/routes/autopilotPreferences.ts:12, server/routes.ts:7625, server/routes/autopilotKnowledge.ts:13, server/routes.ts:7712, server/routes/content-analysis.ts:196, server/routes.ts:7738, server/routes/executiveDashboard.ts:12, server/routes/executiveDashboard.ts:17, server/routes/executiveDashboard.ts:144, server/routes.ts:7743, server/routes/admin/index.ts:22, server/routes.ts:7748, server/routes/admin/metrics.ts:23, server/routes.ts:7753, server/routes/admin/beatMoneyLoop.ts:19, server/routes/admin/beatMoneyLoop.ts:20, server/routes.ts:7758, server/routes/admin/auditLog.ts:20, server/routes.ts:7763, server/routes/admin/contentSampler.ts:16, server/routes.ts:7768, server/routes/audit.ts:26, server/routes.ts:7773, server/routes/testing.ts:71, server/routes.ts:7778, server/routes/webhooks-admin.ts:18, server/routes.ts:7782, server/routes/logs.ts:21, server/routes.ts:7834, server/routes/simulation.ts:24, server/routes.ts:7868, server/routes/security.ts:10, server/routes.ts:7882, server/routes/adaptivePricing.ts:18, server/routes.ts:7913, server/routes/arIntelligence.ts:31, server/routes.ts:7920, server/routes/outreach.ts:27, server/routes.ts:7927, server/routes/apiKeys.ts:16, server/routes.ts:7934, server/routes/recoveryCodes.ts:11, server/routes.ts:7941, server/routes/connectedAccounts.ts:12, server/routes.ts:7951, server/routes/fanHub.ts:36, server/routes.ts:7958, server/routes/fanMemberships.ts:32, server/routes.ts:7972, server/routes/playlistPitching.ts:14, server/routes.ts:8000, server/routes/publishing.ts:59, server/routes/maxcoreCognitive.ts:68, server/routes/maxcoreCognitiveGraphql.ts:568)
-- `server/routes/maxcoreCognitiveGraphql.ts` → `/api/maxcore/cognitive/graphql` (server/routes.ts:7137, server/routes/maxcoreCognitive.ts:68)
-- `server/middleware/rateLimiter.ts` → `/api/payouts` (server/routes.ts:7526, server/routes/payouts.ts:91, server/routes.ts:7555, server/routes/socialAI.ts:69, server/routes.ts:7902, server/routes/ai.ts:31)
-- `server/routes/durableExports.ts` → `/api/export` (server/routes.ts:8028, server/routes/export.ts:13)
+- `server/middleware/auth.ts` → `/api/maxcore/cognitive` (server/routes.ts:7226, server/routes/maxcoreCognitive.ts:67, server/routes.ts:7232, server/routes/artistProfiles.ts:54, server/routes.ts:7577, server/routes/analytics-internal.ts:14, server/routes.ts:7587, server/routes/monitoring.ts:13, server/routes/monitoring.ts:14, server/routes.ts:7615, server/routes/payouts.ts:95, server/routes.ts:7624, server/routes/kyc.ts:21, server/routes/kyc.ts:25, server/routes.ts:7709, server/routes/autopilotPreferences.ts:12, server/routes.ts:7714, server/routes/autopilotKnowledge.ts:13, server/routes.ts:7801, server/routes/content-analysis.ts:196, server/routes.ts:7827, server/routes/executiveDashboard.ts:12, server/routes/executiveDashboard.ts:17, server/routes/executiveDashboard.ts:144, server/routes.ts:7832, server/routes/admin/index.ts:22, server/routes.ts:7837, server/routes/admin/metrics.ts:23, server/routes.ts:7842, server/routes/admin/beatMoneyLoop.ts:19, server/routes/admin/beatMoneyLoop.ts:20, server/routes.ts:7847, server/routes/admin/auditLog.ts:20, server/routes.ts:7852, server/routes/admin/contentSampler.ts:16, server/routes.ts:7857, server/routes/audit.ts:26, server/routes.ts:7862, server/routes/testing.ts:71, server/routes.ts:7867, server/routes/webhooks-admin.ts:18, server/routes.ts:7871, server/routes/logs.ts:21, server/routes.ts:7923, server/routes/simulation.ts:24, server/routes.ts:7957, server/routes/security.ts:10, server/routes.ts:7971, server/routes/adaptivePricing.ts:18, server/routes.ts:8002, server/routes/arIntelligence.ts:31, server/routes.ts:8009, server/routes/outreach.ts:27, server/routes.ts:8016, server/routes/apiKeys.ts:16, server/routes.ts:8023, server/routes/recoveryCodes.ts:11, server/routes.ts:8030, server/routes/connectedAccounts.ts:12, server/routes.ts:8040, server/routes/fanHub.ts:36, server/routes.ts:8047, server/routes/fanMemberships.ts:32, server/routes.ts:8061, server/routes/playlistPitching.ts:14, server/routes.ts:8089, server/routes/publishing.ts:59, server/routes/maxcoreCognitive.ts:68, server/routes/maxcoreCognitiveGraphql.ts:568)
+- `server/routes/maxcoreCognitiveGraphql.ts` → `/api/maxcore/cognitive/graphql` (server/routes.ts:7226, server/routes/maxcoreCognitive.ts:68)
+- `server/middleware/rateLimiter.ts` → `/api/payouts` (server/routes.ts:7615, server/routes/payouts.ts:96, server/routes.ts:7644, server/routes/socialAI.ts:69, server/routes.ts:7991, server/routes/ai.ts:31)
+- `server/routes/durableExports.ts` → `/api/export` (server/routes.ts:8117, server/routes/export.ts:13)
 
 ## Findings
 

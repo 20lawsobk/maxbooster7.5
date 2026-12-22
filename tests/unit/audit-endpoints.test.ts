@@ -26,7 +26,7 @@ describe("static endpoint audit inventory", () => {
         methodUnconfirmedCount: number;
         unresolvedDynamicCount: number;
       };
-      frontendCalls: Array<{ status: string; path: string }>;
+      frontendCalls: Array<{ status: string; path: string; file?: string; method?: string }>;
       mountedRouters: unknown[];
       unresolvedDynamic: unknown[];
     };
@@ -37,6 +37,12 @@ describe("static endpoint audit inventory", () => {
     expect(report.meta.methodUnconfirmedCount).toBe(0);
     expect(report.frontendCalls).toContainEqual(expect.objectContaining({
       path: "/api/downloads/latest", status: "matched",
+    }));
+    expect(report.frontendCalls).toContainEqual(expect.objectContaining({
+      path: "/api/auth/demo",
+      method: "POST",
+      status: "matched",
+      file: "client/src/lib/demoSession.ts",
     }));
     expect(report.mountedRouters.length).toBeGreaterThan(0);
     expect(report.unresolvedDynamic.length).toBe(report.meta.unresolvedDynamicCount);

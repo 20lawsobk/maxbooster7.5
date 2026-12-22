@@ -226,11 +226,13 @@ SHARED_WORK = [
 ]
 
 
-def build_plan(registry, page_work=(), files=(), expected_pages=81, require_page_work=False, registry_file_sha256=None):
+def build_plan(registry, page_work=(), files=(), expected_pages=None, require_page_work=False, registry_file_sha256=None):
     import re
     for key in COLLECTIONS:
         if not isinstance(registry.get(key), list):
             raise ValueError(f"Missing or invalid collection: {key}")
+    if expected_pages is None:
+        expected_pages = len(registry["pages"])
     if len(registry["pages"]) != expected_pages:
         raise ValueError(f"Expected {expected_pages} page declarations, found {len(registry['pages'])}; aliases must not be deduplicated")
     ids = {key: entity_ids(registry[key], key) for key in COLLECTIONS}
@@ -521,7 +523,7 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, default=ROOT / "reports/test-verification/completion-plan.json")
     parser.add_argument("--docs-root", type=Path, default=ROOT / "docs/testing")
     parser.add_argument("--page-work", type=Path, action="append")
-    parser.add_argument("--expected-pages", type=int, default=81)
+    parser.add_argument("--expected-pages", type=int, help="Expected page declarations; defaults to the current register count")
     parser.add_argument("--require-page-work", action="store_true")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args(argv)
@@ -533,6 +535,7 @@ def main(argv=None):
                 args.docs_root / "platform-page-work-01-40.json",
                 args.docs_root / "platform-page-work-41-80.json",
                 args.docs_root / "platform-page-work-81.json",
+                args.docs_root / "platform-page-work-live-demo.json",
             ) if p.exists()
         ]
         supplements = [json.loads(p.read_text()) for p in supplemental_paths]

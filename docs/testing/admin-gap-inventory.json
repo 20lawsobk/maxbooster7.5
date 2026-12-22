@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "sourceRevision": "16e53e0d64ceba3b10165dc99eeb65e619365bf4",
+  "sourceRevision": "2572e608cc620440518cb698a83c758bab598179",
   "productionReady": false,
   "limitations": [
     "Static discovery, not executed journeys, authorization proof or test coverage.",
@@ -62,6 +62,7 @@
         "external/maxcore/artifacts/ai-training-server/ai_model/audio/track_selector.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/audio/voiceover.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/director/audio_director.py",
+        "external/maxcore/artifacts/ai-training-server/ai_model/generation/audio_job_storage.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/isolated_audio.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/isolated_audio_worker.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/rta/audio/__init__.py",
@@ -109,6 +110,7 @@
         "client/src/pages/SocialMedia.tsx",
         "client/src/pages/analytics/PlaylistJourneysVisualization.tsx",
         "client/src/pages/analytics/PlaylistTracking.tsx",
+        "external/maxcore/artifacts/ai-training-server/ai_model/advertising/first_party.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/director/campaign.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/director/social_director.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/generation/campaign.py",
@@ -137,7 +139,6 @@
         "client/src/pages/analytics/AIDashboard.tsx",
         "client/src/pages/analytics/ARDiscoveryPanel.tsx",
         "client/src/pages/analytics/AudienceInsights.tsx",
-        "client/src/pages/analytics/CrossPlatformComparison.tsx",
         "client/src/pages/analytics/ExportAnalytics.tsx",
         "client/src/pages/analytics/GlobalRankingDashboard.tsx",
         "client/src/pages/analytics/HistoricalAnalyticsView.tsx",
@@ -169,6 +170,7 @@
         "external/maxcore/artifacts/ai-training-server/ai_model/adapters/__init__.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/adapters/url_adapter.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/adaptive_concurrency.py",
+        "external/maxcore/artifacts/ai-training-server/ai_model/advertising/first_party.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/agents/__init__.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/agents/distribution_agent.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/agents/optimization_agent.py",
@@ -187,8 +189,10 @@
         "external/maxcore/artifacts/ai-training-server/ai_model/audio/track_selector.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/audio/voiceover.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/awareness/__init__.py",
+        "external/maxcore/artifacts/ai-training-server/ai_model/awareness/connected_account_context.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/awareness/engine.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/awareness/lease.py",
+        "external/maxcore/artifacts/ai-training-server/ai_model/awareness/native_downloader.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/awareness/platform_discovery.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/awareness/profile_observatory.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/awareness/profile_quality.py",
@@ -221,6 +225,7 @@
         "external/maxcore/artifacts/ai-training-server/ai_model/director/video_director.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/dynamic_batching.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/generation/__init__.py",
+        "external/maxcore/artifacts/ai-training-server/ai_model/generation/audio_job_storage.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/generation/awareness.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/generation/batching.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/generation/campaign.py",
@@ -230,8 +235,11 @@
         "external/maxcore/artifacts/ai-training-server/ai_model/generation/metadata.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/generation/orchestrator.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/generation/owner.py",
+        "external/maxcore/artifacts/ai-training-server/ai_model/generation/parallel_script_engine.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/generation/plan.py",
+        "external/maxcore/artifacts/ai-training-server/ai_model/generation/private_assets.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/generation/release.py",
+        "external/maxcore/artifacts/ai-training-server/ai_model/generation/script_optimizer.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/generation/social_controls.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/generation/technique.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/gpu/__init__.py",
@@ -362,8 +370,14 @@
         "external/maxcore/artifacts/ai-training-server/ai_model/safe_feed_xml.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/safety/__init__.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/safety/content_safety.py",
+        "external/maxcore/artifacts/ai-training-server/ai_model/search/__init__.py",
+        "external/maxcore/artifacts/ai-training-server/ai_model/search/engine.py",
+        "external/maxcore/artifacts/ai-training-server/ai_model/search/extract.py",
+        "external/maxcore/artifacts/ai-training-server/ai_model/search/providers.py",
+        "external/maxcore/artifacts/ai-training-server/ai_model/search/ranking.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/training/__init__.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/training/auto_selection.py",
+        "external/maxcore/artifacts/ai-training-server/ai_model/training/awareness_curriculum.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/training/candidate_benchmark.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/training/candidate_corpus.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/training/candidate_lifecycle.py",
@@ -371,6 +385,7 @@
         "external/maxcore/artifacts/ai-training-server/ai_model/training/candidate_registry.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/training/config.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/training/dataset.py",
+        "external/maxcore/artifacts/ai-training-server/ai_model/training/fast_awareness_train.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/training/internal_training_sources.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/training/live_learning.py",
         "external/maxcore/artifacts/ai-training-server/ai_model/training/media_learning.py",
@@ -430,6 +445,7 @@
         "external/maxcore/artifacts/ai-training-server/run_maxcore.py",
         "external/maxcore/artifacts/ai-training-server/scripts/build_and_train.py",
         "external/maxcore/artifacts/ai-training-server/scripts/diagnose-checkpoint-vocabulary.py",
+        "external/maxcore/artifacts/ai-training-server/scripts/generate_parallel_training.py",
         "external/maxcore/artifacts/ai-training-server/scripts/run-maxcore-original-quality.py",
         "external/maxcore/artifacts/ai-training-server/server.py",
         "external/maxcore/artifacts/ai-training-server/storage_client.py",
@@ -463,6 +479,7 @@
       "files": [
         "client/src/pages/Collaborations.tsx",
         "server/routes/collaboration.ts",
+        "server/routes/collaborationRooms.ts",
         "server/routes/collaborations.ts"
       ],
       "acceptance": "UNVERIFIED"
@@ -543,6 +560,7 @@
     "client/src/pages/Help.tsx",
     "client/src/pages/Invoices.tsx",
     "client/src/pages/Landing.tsx",
+    "client/src/pages/LiveDemo.tsx",
     "client/src/pages/Login.tsx",
     "client/src/pages/NotificationDetail.tsx",
     "client/src/pages/Notifications.tsx",
@@ -567,6 +585,7 @@
     "server/routes/accessibility.ts",
     "server/routes/accountErasure.ts",
     "server/routes/achievements.ts",
+    "server/routes/adTracking.ts",
     "server/routes/adaptivePricing.ts",
     "server/routes/apiKeys.ts",
     "server/routes/arIntelligence.ts",
@@ -701,7 +720,7 @@
     },
     {
       "file": "client/src/pages/AdminDashboard.tsx",
-      "sha256": "4d6f8aa7fef5f980a6d4aaf82feca71c30267057c9d087146c03bb734ec27759",
+      "sha256": "a42182eb9329c95af511c82b0ec34fd0abb67f9ce497921f83f6f6345bc9cdc6",
       "domains": [
         "administration"
       ],
@@ -712,7 +731,7 @@
     },
     {
       "file": "client/src/pages/Advertisement.tsx",
-      "sha256": "c94bf54c86f1074bef80ebdda159f7603066aa3e01c0e14f82dc7c09c0ca5cfa",
+      "sha256": "bb6997a6beb8484a443946a263b047ac483ab4d0c52a75fdffedfb1dbef8fff9",
       "domains": [
         "marketing"
       ],
@@ -723,7 +742,7 @@
     },
     {
       "file": "client/src/pages/Analytics.tsx",
-      "sha256": "891503ab4664c0d6e7f40aa0b3a48a6c0fc6a26dd98a552dc6a7e51d06cc8737",
+      "sha256": "68b8f75daa8816b9bd86b6101b88288a1ea0469f968c58b92af0ce8cce4976ad",
       "domains": [
         "revenue"
       ],
@@ -772,7 +791,7 @@
     },
     {
       "file": "client/src/pages/Collaborations.tsx",
-      "sha256": "0caf2b6185385c12b71bc0e1e17b16ee1864d060e85d7b8c2439894c74aaea05",
+      "sha256": "f76d9eba911760daa228a709f92ed1b8f53c35e60f0c93ea0a004e72fb3f24e0",
       "domains": [
         "collaboration"
       ],
@@ -801,7 +820,7 @@
     },
     {
       "file": "client/src/pages/Dashboard.tsx",
-      "sha256": "888e2da9e1b1a15fbb2a55f8ba50216f0e740151eab5abd00ba8f5958613fd3c",
+      "sha256": "81a7bf84e5c8f16db128a9e321eb816a48982c08596a530eaef4819fc08e1081",
       "domains": [],
       "kind": "page",
       "handlers": [],
@@ -839,7 +858,7 @@
     },
     {
       "file": "client/src/pages/Distribution.tsx",
-      "sha256": "0547d538457dc86da1d99db21a04f6f6e033aea656129fb8bc59a9cc29609df6",
+      "sha256": "beca685d671d205d8bf4b286c12e91fb243322633308585b000a947724df3411",
       "domains": [
         "distribution"
       ],
@@ -926,7 +945,16 @@
     },
     {
       "file": "client/src/pages/Landing.tsx",
-      "sha256": "11b69d03748cfb3bdccfad6ea630468cdd26278fe9549dcfb733ead7f16ed693",
+      "sha256": "ae26d1bf9860a4c672c5abd4a9a6859911a2108a6f2f0416849f6c91def56ff8",
+      "domains": [],
+      "kind": "page",
+      "handlers": [],
+      "unresolvedDeclarations": 0,
+      "acceptance": "UNVERIFIED"
+    },
+    {
+      "file": "client/src/pages/LiveDemo.tsx",
+      "sha256": "cccb4e36f796c4272a12421ab5849b29353faf25421e825dd03b00a00ad841a4",
       "domains": [],
       "kind": "page",
       "handlers": [],
@@ -935,7 +963,7 @@
     },
     {
       "file": "client/src/pages/Login.tsx",
-      "sha256": "744db703f813a7bb596fba5546bc4b920403f73a3bda0b6a14e674c7cc99d640",
+      "sha256": "bf43c4be78887e2788e8aafd1909315ae3b15bdd6e96f7f94d714ddeeebed8f2",
       "domains": [],
       "kind": "page",
       "handlers": [],
@@ -944,7 +972,7 @@
     },
     {
       "file": "client/src/pages/Marketplace.tsx",
-      "sha256": "cba1e1bb515cca76568d367155639ca24b56f4be57430b3d5f72aea548520e45",
+      "sha256": "1d9103e9a8fb72e06e6a3871edc2670e64a6cb9473cca8718e547aa84827a1b7",
       "domains": [
         "marketplace"
       ],
@@ -977,7 +1005,7 @@
     },
     {
       "file": "client/src/pages/NotificationDetail.tsx",
-      "sha256": "f4a967c9c5bd23414d109a442c7711259313b3042aa93062344aa1601b5fcc04",
+      "sha256": "642b2c6034bad3056ae0e6bac468eacbdc49769f1f22ceda4b9f0a518f3e2ef3",
       "domains": [],
       "kind": "page",
       "handlers": [],
@@ -986,7 +1014,7 @@
     },
     {
       "file": "client/src/pages/Notifications.tsx",
-      "sha256": "8f3392c3d35ea5a3c6692ecd019a81c54da95b37048c8c6d99ba876b5be7c64d",
+      "sha256": "d77e1cc67fdefed15789173942a79bea5f3897870911495ebdb0cd665ce058b3",
       "domains": [],
       "kind": "page",
       "handlers": [],
@@ -995,7 +1023,7 @@
     },
     {
       "file": "client/src/pages/Onboarding.tsx",
-      "sha256": "c5971ad77d0cc5bb0174d9cecdbba351f1ee386e73d97ab066952c5072425e67",
+      "sha256": "4491fcb9a0f11c2be733ff0039b646ec2f922ae8185e3b8c01b56542849df69a",
       "domains": [],
       "kind": "page",
       "handlers": [],
@@ -1037,7 +1065,7 @@
     },
     {
       "file": "client/src/pages/Pricing.tsx",
-      "sha256": "b3a3b0fdfea78fc571c3794d7e1aaa17d71d0d5abb66f5f65c2217be498d692d",
+      "sha256": "663613620290220a9b22bf716329b6d6a28873fa86ea65d45d6260eba4c9458b",
       "domains": [],
       "kind": "page",
       "handlers": [],
@@ -1077,7 +1105,7 @@
     },
     {
       "file": "client/src/pages/ProjectsPageImpl.tsx",
-      "sha256": "9f9593b32daecba695222f88ff5ee41456d41e1fd17b323c816a52c46eddb98b",
+      "sha256": "cc1e4164c6b41fbc0ce3ef5d15f6ac4783aca0cf2aba58b430ee374b0ea0d059",
       "domains": [
         "projects"
       ],
@@ -1110,7 +1138,7 @@
     },
     {
       "file": "client/src/pages/Register.tsx",
-      "sha256": "6134d3ba7e0c04976a3ed34837fe2a2b94888117b94fc433d97c4938710d1233",
+      "sha256": "5910afaecfc8397985891921e42d4da5eeb0ab0490c63b4d5e5a56b9146c3c19",
       "domains": [],
       "kind": "page",
       "handlers": [],
@@ -1119,7 +1147,7 @@
     },
     {
       "file": "client/src/pages/RegisterPayment.tsx",
-      "sha256": "de5ae07ef66258ff82568a7ec529c1f655938fd90ad504bed121fe7404435c8a",
+      "sha256": "a1c2253c29808ec1981b93af3a0cb4c251fdd7e179998f597881d6c452d44341",
       "domains": [
         "subscriptions"
       ],
@@ -1130,7 +1158,7 @@
     },
     {
       "file": "client/src/pages/RegisterSuccess.tsx",
-      "sha256": "c4e4ce5bcba7172096dec4e7a9651dd5ef1d037a12b820085c4d5ce68fe6dad8",
+      "sha256": "445bd29a633a16d27f10412bb8886d741158bcd830fe8a3a506ff7bfb4d3bb2d",
       "domains": [],
       "kind": "page",
       "handlers": [],
@@ -1159,7 +1187,7 @@
     },
     {
       "file": "client/src/pages/Royalties.tsx",
-      "sha256": "96cca1cb3babed5a868052143146045bb74494cee8d4f0fdf3a9f39e8874d63f",
+      "sha256": "4f96fe1cba635eb6de83578a35fd26164d5d9ee89da4cbe93ce18581c3e0284c",
       "domains": [
         "revenue"
       ],
@@ -1181,7 +1209,7 @@
     },
     {
       "file": "client/src/pages/Settings.tsx",
-      "sha256": "bd955a7d3252406ae69dba2a7eeb5c7205933db531dff4b7a298ec5b841e6155",
+      "sha256": "dd96991ef6c7564ef5d4fe4aee7c002a9bf173d4e17a4f1355056748bb052807",
       "domains": [],
       "kind": "page",
       "handlers": [],
@@ -1208,7 +1236,7 @@
     },
     {
       "file": "client/src/pages/SimplifiedDashboard.tsx",
-      "sha256": "c0ad5dddfdcb9b0291bcf6e00c8d9e6d577dadbc738d407f4ea20a431e50f79b",
+      "sha256": "3ef548a6daa2af419c7179f9f2dcd6b5e61fe6eaa699a051af39a8905b3aa59c",
       "domains": [],
       "kind": "page",
       "handlers": [],
@@ -1217,7 +1245,7 @@
     },
     {
       "file": "client/src/pages/SocialMedia.tsx",
-      "sha256": "e7a0e11d739591f4ea1fb14e4cd4a530b2c1e79d7ef76c47a32179dcbfb2a0c0",
+      "sha256": "b9ab35933acc143726fa30387a99eb7be2d3b766ffa1c16820ba462b91ee4bc7",
       "domains": [
         "marketing"
       ],
@@ -1237,7 +1265,7 @@
     },
     {
       "file": "client/src/pages/Storefront.tsx",
-      "sha256": "5ee9e44d59a9fc54a71f80edf87c5b63111d12d0d97aa25e1daa7bbc950fc29c",
+      "sha256": "63ab93d6b626e97be66731585f4ba7143c6aac94d391df529008ed1e5e2cbe42",
       "domains": [
         "marketplace"
       ],
@@ -1437,17 +1465,6 @@
       "acceptance": "UNVERIFIED"
     },
     {
-      "file": "client/src/pages/analytics/CrossPlatformComparison.tsx",
-      "sha256": "4ae72dd3ab9a42fd205d230211f830de7e623dacf5056360f25f0b35a24dca0c",
-      "domains": [
-        "revenue"
-      ],
-      "kind": "page",
-      "handlers": [],
-      "unresolvedDeclarations": 0,
-      "acceptance": "UNVERIFIED"
-    },
-    {
       "file": "client/src/pages/analytics/ExportAnalytics.tsx",
       "sha256": "6c28b0500e3a9b3572c92e8e1dedebe9380297515f3d58ebaeb1a1f275222bc2",
       "domains": [
@@ -1591,6 +1608,18 @@
       "acceptance": "UNVERIFIED"
     },
     {
+      "file": "external/maxcore/artifacts/ai-training-server/ai_model/advertising/first_party.py",
+      "sha256": "0dc0662c8fc038838cdb4bbbe97172ebd81072173a288f67fa71de5683a30517",
+      "domains": [
+        "marketing",
+        "assistant"
+      ],
+      "kind": "route-source",
+      "handlers": [],
+      "unresolvedDeclarations": 0,
+      "acceptance": "UNVERIFIED"
+    },
+    {
       "file": "external/maxcore/artifacts/ai-training-server/ai_model/agents/__init__.py",
       "sha256": "084ba0d11ca9d01f0ddaa5dd00f5fc1604e70ed38cf6e6f5d5e1951b5ecbbd7c",
       "domains": [
@@ -1626,7 +1655,7 @@
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/ai_model/agents/script_agent.py",
-      "sha256": "f0cd7286ff488ac4806ea3f6289a2bfd643efa1f8d023fb5bad80f6d5f67aae2",
+      "sha256": "034e56e70d9ca5579040b75fa0511005b42432763d88880ece7d6b6458f26b82",
       "domains": [
         "assistant"
       ],
@@ -1816,8 +1845,19 @@
       "acceptance": "UNVERIFIED"
     },
     {
+      "file": "external/maxcore/artifacts/ai-training-server/ai_model/awareness/connected_account_context.py",
+      "sha256": "cdac38e117474104f1f742a76cb4196398294bf27107de69919700a68511ae19",
+      "domains": [
+        "assistant"
+      ],
+      "kind": "route-source",
+      "handlers": [],
+      "unresolvedDeclarations": 0,
+      "acceptance": "UNVERIFIED"
+    },
+    {
       "file": "external/maxcore/artifacts/ai-training-server/ai_model/awareness/engine.py",
-      "sha256": "10bc2bab77759a0534df0c4611c0d77aa7b04c8cecbc4ec011c66db85db0bcc6",
+      "sha256": "0be24e91d1a54bc424ba1d51878bfb8f96130345cf0774e390e1a09547cf2ad4",
       "domains": [
         "assistant"
       ],
@@ -1838,8 +1878,19 @@
       "acceptance": "UNVERIFIED"
     },
     {
+      "file": "external/maxcore/artifacts/ai-training-server/ai_model/awareness/native_downloader.py",
+      "sha256": "55e71ccde5907f4e6ea25301f2600237bf9f3cdd79dababe09d6e47b49c7d72f",
+      "domains": [
+        "assistant"
+      ],
+      "kind": "route-source",
+      "handlers": [],
+      "unresolvedDeclarations": 0,
+      "acceptance": "UNVERIFIED"
+    },
+    {
       "file": "external/maxcore/artifacts/ai-training-server/ai_model/awareness/platform_discovery.py",
-      "sha256": "0eccd75a70493051722caabf31a48cb12353b3bf1216b8e925abad83414881ad",
+      "sha256": "fc47585591dfe51bd5d92a022d124dfc039c56092e68769197376aa0039445b0",
       "domains": [
         "assistant"
       ],
@@ -1850,7 +1901,7 @@
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/ai_model/awareness/profile_observatory.py",
-      "sha256": "b6fc102d71417abca93b52e3a6fa0279fae9f169ca314ac1f2d15ab5b069abe0",
+      "sha256": "f7aecb8eb5d2c93758d3de33659e9825ea1da3a7df6ced94f9f7f2daac4f0db5",
       "domains": [
         "artists",
         "assistant"
@@ -1874,7 +1925,7 @@
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/ai_model/awareness/public_access.py",
-      "sha256": "fb751a56ca5c9c9eda3351c84169dfe3d1a6cb111eaaae84e0a4e66f56d9494e",
+      "sha256": "ce50c9fac2d4f0765c757315cb41a8cd2f038c5222a4ef686c9ec54df0ef2c9e",
       "domains": [
         "assistant"
       ],
@@ -1902,7 +1953,7 @@
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/ai_model/awareness/sources.py",
-      "sha256": "d54747d17411ca3d2c2e808d26daad5036ecb71e8d8429bfefd37f13cc793795",
+      "sha256": "7b5606e4bc315313d3d3b7572fec9c6583eaa76c48b76a6e38097f03d50154e5",
       "domains": [
         "assistant"
       ],
@@ -1968,7 +2019,7 @@
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/ai_model/capabilities.py",
-      "sha256": "7cddc9d305fdf9fe8f8f77f1ea71dd5db07dd12ddaf61cc9102eb1c9a40bbc54",
+      "sha256": "5aee7a0ff60d89de31c93a52b6865123d07c5d74ead1e00f7ceef80ed7c5683c",
       "domains": [
         "assistant"
       ],
@@ -2223,8 +2274,20 @@
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/ai_model/generation/__init__.py",
-      "sha256": "37f1aca160e2e32e74b713fac4eafea50ebc07219d5601b99fcd0d807e0f5793",
+      "sha256": "5cd2355227e614ea45d7526952356dde976442fc89054d79b256b6f62685d852",
       "domains": [
+        "assistant"
+      ],
+      "kind": "route-source",
+      "handlers": [],
+      "unresolvedDeclarations": 0,
+      "acceptance": "UNVERIFIED"
+    },
+    {
+      "file": "external/maxcore/artifacts/ai-training-server/ai_model/generation/audio_job_storage.py",
+      "sha256": "106c1da2511de6243900d041a367b3cc0200b5b96be61dee4b27f8e5b0cc23c6",
+      "domains": [
+        "studio",
         "assistant"
       ],
       "kind": "route-source",
@@ -2256,7 +2319,7 @@
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/ai_model/generation/campaign.py",
-      "sha256": "b1622a7a6887fe562f72f5b7a5f87dd00d1951a2f03ef2e200c3a60bc51af20e",
+      "sha256": "a262ae408cd75e1b701ef9fa925d0e7499f60df00345a5a18915c9a168075e71",
       "domains": [
         "marketing",
         "assistant"
@@ -2290,7 +2353,7 @@
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/ai_model/generation/live_serving.py",
-      "sha256": "cd432e2d41c356a2176f1cfca0a308167fa13f6b3aa4ac8d331294f7f888e03c",
+      "sha256": "a7072dc944a2e3c0eb4167dad973356f25fc3dab4d4468c066fa443e169283d6",
       "domains": [
         "assistant"
       ],
@@ -2333,6 +2396,17 @@
       "acceptance": "UNVERIFIED"
     },
     {
+      "file": "external/maxcore/artifacts/ai-training-server/ai_model/generation/parallel_script_engine.py",
+      "sha256": "050d6746dfd98aa18e00168d21f3616168c9cf11821fb781095c4e2e3ba6abc0",
+      "domains": [
+        "assistant"
+      ],
+      "kind": "route-source",
+      "handlers": [],
+      "unresolvedDeclarations": 0,
+      "acceptance": "UNVERIFIED"
+    },
+    {
       "file": "external/maxcore/artifacts/ai-training-server/ai_model/generation/plan.py",
       "sha256": "c02c4a2b78f1ea751aec9e0633fb5a5da8c2f36f2dd661e0f72adb9ed5436786",
       "domains": [
@@ -2344,10 +2418,32 @@
       "acceptance": "UNVERIFIED"
     },
     {
+      "file": "external/maxcore/artifacts/ai-training-server/ai_model/generation/private_assets.py",
+      "sha256": "2f8f16c85a8c4b846b59681ab181c748190937458c979357ee9fff307e5fa5f8",
+      "domains": [
+        "assistant"
+      ],
+      "kind": "route-source",
+      "handlers": [],
+      "unresolvedDeclarations": 0,
+      "acceptance": "UNVERIFIED"
+    },
+    {
       "file": "external/maxcore/artifacts/ai-training-server/ai_model/generation/release.py",
-      "sha256": "581373182e1ff616944825769d0edb7706c930dfcf278fbeb7b5d7a9e99baec5",
+      "sha256": "2cfe8ecb381e2a1b25d52fbd4ae0676e182a19bad9e288a2b7ed9b5dbec504b3",
       "domains": [
         "distribution",
+        "assistant"
+      ],
+      "kind": "route-source",
+      "handlers": [],
+      "unresolvedDeclarations": 0,
+      "acceptance": "UNVERIFIED"
+    },
+    {
+      "file": "external/maxcore/artifacts/ai-training-server/ai_model/generation/script_optimizer.py",
+      "sha256": "b2f0f696e577dc7190006c1791238864e802b2b419b0f71417a6063d83d5e286",
+      "domains": [
         "assistant"
       ],
       "kind": "route-source",
@@ -2622,7 +2718,7 @@
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/ai_model/gpu/pocket_state.py",
-      "sha256": "4a7f6ca60207a82c66b35999ea6bc060e3f14a48b92e59091cce8e4bccd6fca2",
+      "sha256": "e1731c32109db447cabc909ec6dc05db42086293aeee2de544ed395c52b965de",
       "domains": [
         "assistant"
       ],
@@ -3229,7 +3325,7 @@
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/ai_model/model/__init__.py",
-      "sha256": "dda542e9981f4d895d0cd0e0ca06818d9a9c7b077852b8fc23a88794034341ab",
+      "sha256": "ba1f3dc4daacb324022f361836c764ccbcbc9d5a3140a1b1603441efc98c2572",
       "domains": [
         "assistant"
       ],
@@ -3273,7 +3369,7 @@
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/ai_model/model/checkpoint_release.py",
-      "sha256": "80b8f3e8df601fe020a1ba5811388634bc0acd71d13193d7d3aaf7e1dfba276c",
+      "sha256": "8f947e992a6c092231b3f656d7bf06234124a96e6214bbb95584d5e654441b2c",
       "domains": [
         "distribution",
         "assistant"
@@ -3362,7 +3458,7 @@
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/ai_model/native_analysis/api.py",
-      "sha256": "f3dd08a61af873f2a1f676d607c6e0f6e347be61e1342c818536c35d513bf36d",
+      "sha256": "dee736d927f5f93129546102d028488fbb8982820e3b04bd36891463cd314f3c",
       "domains": [
         "assistant"
       ],
@@ -3371,27 +3467,27 @@
         {
           "method": "POST",
           "declaredPath": "/image",
-          "line": 159
-        },
-        {
-          "method": "POST",
-          "declaredPath": "/video",
           "line": 163
         },
         {
           "method": "POST",
-          "declaredPath": "/text",
+          "declaredPath": "/video",
           "line": 167
         },
         {
           "method": "POST",
+          "declaredPath": "/text",
+          "line": 171
+        },
+        {
+          "method": "POST",
           "declaredPath": "/website",
-          "line": 178
+          "line": 182
         },
         {
           "method": "POST",
           "declaredPath": "/upload",
-          "line": 201
+          "line": 205
         }
       ],
       "unresolvedDeclarations": 0,
@@ -3454,7 +3550,7 @@
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/ai_model/platform_optimization.py",
-      "sha256": "ce89927115b28dd2f22253d1ad8ee02046efad24c6c8320e5ef55cf2594a6404",
+      "sha256": "181840bc18b161f72eda2e7cf3688097a1d36f3c5f41c088b84efce8934c41c4",
       "domains": [
         "assistant"
       ],
@@ -3819,6 +3915,61 @@
       "acceptance": "UNVERIFIED"
     },
     {
+      "file": "external/maxcore/artifacts/ai-training-server/ai_model/search/__init__.py",
+      "sha256": "648430b9cd23bd00e0245946a7dba9471ab74c1da4fa76d1bbb85a8180f50ac9",
+      "domains": [
+        "assistant"
+      ],
+      "kind": "route-source",
+      "handlers": [],
+      "unresolvedDeclarations": 0,
+      "acceptance": "UNVERIFIED"
+    },
+    {
+      "file": "external/maxcore/artifacts/ai-training-server/ai_model/search/engine.py",
+      "sha256": "a26e2404a7b95b08c66a3e775b64162bd24160e998b8a411259c5384d670ac50",
+      "domains": [
+        "assistant"
+      ],
+      "kind": "route-source",
+      "handlers": [],
+      "unresolvedDeclarations": 0,
+      "acceptance": "UNVERIFIED"
+    },
+    {
+      "file": "external/maxcore/artifacts/ai-training-server/ai_model/search/extract.py",
+      "sha256": "64e5794d1bf8bb421edcccfd8d55f2dc0c6536e8c5d1ac438ae2575d494a512b",
+      "domains": [
+        "assistant"
+      ],
+      "kind": "route-source",
+      "handlers": [],
+      "unresolvedDeclarations": 0,
+      "acceptance": "UNVERIFIED"
+    },
+    {
+      "file": "external/maxcore/artifacts/ai-training-server/ai_model/search/providers.py",
+      "sha256": "31872029c5f8ec0769c7c9052cdda589134891b99525ec9da728d2a560c7af2b",
+      "domains": [
+        "assistant"
+      ],
+      "kind": "route-source",
+      "handlers": [],
+      "unresolvedDeclarations": 0,
+      "acceptance": "UNVERIFIED"
+    },
+    {
+      "file": "external/maxcore/artifacts/ai-training-server/ai_model/search/ranking.py",
+      "sha256": "12856ec33cb52c97a5ed68e9174ff0efb105ce44ebb92a6e283f8c213bb80b09",
+      "domains": [
+        "assistant"
+      ],
+      "kind": "route-source",
+      "handlers": [],
+      "unresolvedDeclarations": 0,
+      "acceptance": "UNVERIFIED"
+    },
+    {
       "file": "external/maxcore/artifacts/ai-training-server/ai_model/training/__init__.py",
       "sha256": "5b04b77a0885fb192183b403ec158a2a215431bf9c8c7fb291ed9b9c38e931db",
       "domains": [
@@ -3831,7 +3982,18 @@
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/ai_model/training/auto_selection.py",
-      "sha256": "9cd4573cc0b5447ab87daf043682e20d42e882e72c51efaf8ffc0c727b848f89",
+      "sha256": "2b746cbf435aebd2e88e8e7c10b16f07600b245650eb32587746104bf628d5b4",
+      "domains": [
+        "assistant"
+      ],
+      "kind": "route-source",
+      "handlers": [],
+      "unresolvedDeclarations": 0,
+      "acceptance": "UNVERIFIED"
+    },
+    {
+      "file": "external/maxcore/artifacts/ai-training-server/ai_model/training/awareness_curriculum.py",
+      "sha256": "0c5d13ddfbfd401a086bc497ae1930cd34dda68559ba50aadea6c6a7b53d43fa",
       "domains": [
         "assistant"
       ],
@@ -3897,7 +4059,7 @@
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/ai_model/training/config.py",
-      "sha256": "9904c85a495f91faefa6ab741cb2a06b15d3692bb476b19bd752ac615f074497",
+      "sha256": "aa6b39568f8f896f5b0b2193f4d34125a7e324230abc3e29fb75eb7371cad2c7",
       "domains": [
         "assistant"
       ],
@@ -3909,6 +4071,17 @@
     {
       "file": "external/maxcore/artifacts/ai-training-server/ai_model/training/dataset.py",
       "sha256": "e04f373776f1df9881b6dfc6c9099d91bed1c840264746d075adbc4de28e2972",
+      "domains": [
+        "assistant"
+      ],
+      "kind": "route-source",
+      "handlers": [],
+      "unresolvedDeclarations": 0,
+      "acceptance": "UNVERIFIED"
+    },
+    {
+      "file": "external/maxcore/artifacts/ai-training-server/ai_model/training/fast_awareness_train.py",
+      "sha256": "f9ec5fd9446fc240ad98857166f9396c28faa3b5f313f125a99d1b17f7f60e76",
       "domains": [
         "assistant"
       ],
@@ -4046,7 +4219,7 @@
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/ai_model/training/trainer.py",
-      "sha256": "a9ec1f5a23d9ef421f647110d460129646d78eb2f36256dc13d43946b2792199",
+      "sha256": "cbad4cb39bb618270fc4533b6ad21771e9f964201862f3263057d730040a058e",
       "domains": [
         "assistant"
       ],
@@ -4277,7 +4450,7 @@
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/ai_model/video/renderer.py",
-      "sha256": "d0aed83124fd0b3f91f1e26b67f174b84ed4364ec0ecd6d6e435df1d40d2c521",
+      "sha256": "50632d8bce56bbcd877e88b100f9a672b3b83806e2a2bef966ef0e747f4332b8",
       "domains": [
         "assistant"
       ],
@@ -4288,7 +4461,7 @@
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/ai_model/video/scenes.py",
-      "sha256": "90114d4057333279e2ce570006f2680e9c5202839ccaa790848a0a5157b14870",
+      "sha256": "10c22b0e3bd3b8701676962f4c673c5b29c3c513d4ee4dbe363dc96aa625aff2",
       "domains": [
         "assistant"
       ],
@@ -4526,7 +4699,7 @@
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/maxcore_server.py",
-      "sha256": "f90b4850d550c5f7cd2cb114f075cb276a1bbcf2e308b825a14948f76be691b8",
+      "sha256": "feba2509c7bb41b7fbc46d734c1253b2bb9e55d80f58820efd3755f0e873c60d",
       "domains": [
         "assistant"
       ],
@@ -4645,82 +4818,82 @@
         {
           "method": "POST",
           "declaredPath": "/api/generate/content",
-          "line": 932
+          "line": 924
         },
         {
           "method": "POST",
           "declaredPath": "/api/generate/text",
-          "line": 960
+          "line": 952
         },
         {
           "method": "POST",
           "declaredPath": "/api/content/score",
-          "line": 988
+          "line": 980
         },
         {
           "method": "POST",
           "declaredPath": "/api/analyze",
-          "line": 1004
+          "line": 996
         },
         {
           "method": "POST",
           "declaredPath": "/api/analyze/sentiment",
-          "line": 1021
+          "line": 1013
         },
         {
           "method": "POST",
           "declaredPath": "/api/analyze/audio",
-          "line": 1057
+          "line": 1049
         },
         {
           "method": "POST",
           "declaredPath": "/api/optimize/ad",
-          "line": 1092
+          "line": 1084
         },
         {
           "method": "POST",
           "declaredPath": "/api/predict/engagement",
-          "line": 1125
+          "line": 1098
         },
         {
           "method": "POST",
           "declaredPath": "/api/generate/image",
-          "line": 1165
+          "line": 1138
         },
         {
           "method": "POST",
           "declaredPath": "/api/generate/audio",
-          "line": 1186
+          "line": 1159
         },
         {
           "method": "GET",
           "declaredPath": "/api/audio-job/{job_id}",
-          "line": 1229
+          "line": 1202
         },
         {
           "method": "GET",
           "declaredPath": "/models/social/state",
-          "line": 1251
+          "line": 1224
         },
         {
           "method": "GET",
           "declaredPath": "/models/advertising/state",
-          "line": 1257
+          "line": 1230
         },
         {
           "method": "GET",
           "declaredPath": "/models/content/state",
-          "line": 1263
+          "line": 1236
         },
         {
           "method": "GET",
           "declaredPath": "/models/engagement/state",
-          "line": 1269
+          "line": 1242
         },
         {
           "method": "POST",
           "declaredPath": "/train/feedback",
-          "line": 1283
+          "line": 1256
         }
       ],
       "unresolvedDeclarations": 0,
@@ -4815,6 +4988,17 @@
       "acceptance": "UNVERIFIED"
     },
     {
+      "file": "external/maxcore/artifacts/ai-training-server/scripts/generate_parallel_training.py",
+      "sha256": "6c38ced645257d840068f9751e9e02ae030263f0466142e78de770e97be8c063",
+      "domains": [
+        "assistant"
+      ],
+      "kind": "route-source",
+      "handlers": [],
+      "unresolvedDeclarations": 0,
+      "acceptance": "UNVERIFIED"
+    },
+    {
       "file": "external/maxcore/artifacts/ai-training-server/scripts/run-maxcore-original-quality.py",
       "sha256": "8d8c633a6a9ebfc281c1f1d1275d98bf791d9e95c9b15209745d7d0d003c76d6",
       "domains": [
@@ -4827,7 +5011,7 @@
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/server.py",
-      "sha256": "5b73585886e2fe5abfd78ef29503a94fe735887f34613d648fb864517e7da87e",
+      "sha256": "4b1aa674c506e758b908d391d3ef0bbe9f708873044ce2d2b1a9fded1c663754",
       "domains": [
         "assistant"
       ],
@@ -4836,707 +5020,802 @@
         {
           "method": "GET",
           "declaredPath": "/api/awareness/unified/status",
-          "line": 2642
+          "line": 2941
         },
         {
           "method": "GET",
           "declaredPath": "/api/awareness/unified/ready",
-          "line": 2836
+          "line": 3157
         },
         {
           "method": "GET",
           "declaredPath": "/api/awareness/unified/admin/source-status",
-          "line": 2859
+          "line": 3180
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/api/awareness/unified/admin/refresh",
+          "line": 3210
         },
         {
           "method": "GET",
           "declaredPath": "/api/training/live/status",
-          "line": 2892
+          "line": 3244
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/api/training/fast/start",
+          "line": 3271
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/api/training/fast/stop",
+          "line": 3286
+        },
+        {
+          "method": "GET",
+          "declaredPath": "/api/training/fast/status",
+          "line": 3296
         },
         {
           "method": "POST",
           "declaredPath": "/api/awareness/unified/context",
-          "line": 2911
+          "line": 3318
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/api/awareness/unified/admin/connected-social",
+          "line": 3348
         },
         {
           "method": "POST",
           "declaredPath": "/api/awareness/unified/profile-discover",
-          "line": 2937
+          "line": 3375
         },
         {
           "method": "GET",
           "declaredPath": "/ready",
-          "line": 2981
+          "line": 3419
         },
         {
           "method": "GET",
           "declaredPath": "/api/ready",
-          "line": 2982
+          "line": 3420
         },
         {
           "method": "GET",
           "declaredPath": "/health",
-          "line": 3004
+          "line": 3443
         },
         {
           "method": "GET",
           "declaredPath": "/api-keys",
-          "line": 3065
+          "line": 3505
         },
         {
           "method": "POST",
           "declaredPath": "/api-keys",
-          "line": 3092
+          "line": 3532
         },
         {
           "method": "DELETE",
           "declaredPath": "/api-keys/{key_id}",
-          "line": 3127
+          "line": 3567
         },
         {
           "method": "POST",
           "declaredPath": "/api-keys/{key_id}/rotate",
-          "line": 3144
+          "line": 3584
         },
         {
           "method": "GET",
           "declaredPath": "/model/status",
-          "line": 3178
+          "line": 3618
         },
         {
           "method": "GET",
           "declaredPath": "/gpu/status",
-          "line": 3205
+          "line": 3646
         },
         {
           "method": "GET",
           "declaredPath": "/gpu/hyper/status",
-          "line": 3236
+          "line": 3677
         },
         {
           "method": "GET",
           "declaredPath": "/gpu/silicon/status",
-          "line": 3282
+          "line": 3723
         },
         {
           "method": "GET",
           "declaredPath": "/gpu/capabilities",
-          "line": 3311
+          "line": 3752
         },
         {
           "method": "GET",
           "declaredPath": "/training/status",
-          "line": 3378
+          "line": 3819
         },
         {
           "method": "POST",
           "declaredPath": "/training/start",
-          "line": 3394
+          "line": 3835
         },
         {
           "method": "POST",
           "declaredPath": "/admin/train-bpe-scaleup",
-          "line": 3526
+          "line": 3967
         },
         {
           "method": "POST",
           "declaredPath": "/admin/train-hyper-scaleup",
-          "line": 3722
+          "line": 4163
         },
         {
           "method": "POST",
           "declaredPath": "/api/maxcore/pocket-multiply",
-          "line": 3751
+          "line": 4192
         },
         {
           "method": "GET",
           "declaredPath": "/api/gpu/gen-cache/stats",
-          "line": 3792
+          "line": 4233
         },
         {
           "method": "GET",
           "declaredPath": "/api/gpu/replica-pool/stats",
-          "line": 3803
+          "line": 4244
         },
         {
           "method": "POST",
           "declaredPath": "/api/gpu/replica-pool/grow",
-          "line": 3813
+          "line": 4254
         },
         {
           "method": "GET",
           "declaredPath": "/api/gpu/prefix-kv/stats",
-          "line": 3822
+          "line": 4263
         },
         {
           "method": "GET",
           "declaredPath": "/api/gpu/digest-cache/stats",
-          "line": 3833
+          "line": 4274
         },
         {
           "method": "GET",
           "declaredPath": "/api/maxcore/pocket-accelerator/stats",
-          "line": 3844
+          "line": 4285
         },
         {
           "method": "POST",
           "declaredPath": "/api/awareness/quality/harvest",
-          "line": 3855
+          "line": 4296
         },
         {
           "method": "GET",
           "declaredPath": "/api/awareness/quality/status",
-          "line": 3869
+          "line": 4310
         },
         {
           "method": "GET",
           "declaredPath": "/training/logs",
-          "line": 4056
+          "line": 4497
         },
         {
           "method": "POST",
           "declaredPath": "/training/stop",
-          "line": 4084
+          "line": 4525
         },
         {
           "method": "GET",
           "declaredPath": "/training/datasets",
-          "line": 4150
+          "line": 4591
         },
         {
           "method": "POST",
           "declaredPath": "/training/schedule",
-          "line": 4176
+          "line": 4617
         },
         {
           "method": "GET",
           "declaredPath": "/training/continuous/status",
-          "line": 4326
+          "line": 4767
         },
         {
           "method": "POST",
           "declaredPath": "/training/continuous/start",
-          "line": 4335
+          "line": 4776
         },
         {
           "method": "POST",
           "declaredPath": "/training/continuous/stop",
-          "line": 4353
+          "line": 4794
         },
         {
           "method": "GET",
           "declaredPath": "/training/continuous/history",
-          "line": 4365
+          "line": 4806
         },
         {
           "method": "GET",
           "declaredPath": "/training/puller/status",
-          "line": 4373
+          "line": 4814
         },
         {
           "method": "GET",
           "declaredPath": "/training/puller/sources",
-          "line": 4386
+          "line": 4827
         },
         {
           "method": "POST",
           "declaredPath": "/training/puller/pull",
-          "line": 4399
+          "line": 4840
         },
         {
           "method": "POST",
           "declaredPath": "/training/puller/start",
-          "line": 4409
+          "line": 4850
         },
         {
           "method": "POST",
           "declaredPath": "/training/puller/stop",
-          "line": 4418
+          "line": 4859
         },
         {
           "method": "GET",
           "declaredPath": "/watchdog/status",
-          "line": 4430
+          "line": 4871
         },
         {
           "method": "GET",
           "declaredPath": "/watchdog/log",
-          "line": 4439
+          "line": 4880
         },
         {
           "method": "POST",
           "declaredPath": "/watchdog/reset",
-          "line": 4449
+          "line": 4890
         },
         {
           "method": "GET",
           "declaredPath": "/coverage/status",
-          "line": 4461
+          "line": 4902
         },
         {
           "method": "GET",
           "declaredPath": "/coverage/log",
-          "line": 4470
+          "line": 4911
         },
         {
           "method": "GET",
           "declaredPath": "/coverage/report",
-          "line": 4480
+          "line": 4921
         },
         {
           "method": "GET",
           "declaredPath": "/coverage/ingestor",
-          "line": 4502
+          "line": 4943
         },
         {
           "method": "POST",
           "declaredPath": "/coverage/reset",
-          "line": 4512
+          "line": 4953
         },
         {
           "method": "GET",
           "declaredPath": "/api/url-parser/content",
-          "line": 4677
+          "line": 5119
         },
         {
           "method": "GET",
           "declaredPath": "/api/url-parser/inspect",
-          "line": 4706
+          "line": 5148
         },
         {
           "method": "GET",
           "declaredPath": "/api/generation/capabilities",
-          "line": 5040
+          "line": 5583
         },
         {
           "method": "POST",
           "declaredPath": "/content/generate",
-          "line": 5071
+          "line": 5614
         },
         {
           "method": "GET",
           "declaredPath": "/boostsheets",
-          "line": 5173
+          "line": 5716
         },
         {
           "method": "GET",
           "declaredPath": "/dashboard/stats",
-          "line": 5182
+          "line": 5725
         },
         {
           "method": "GET",
           "declaredPath": "/storage/status",
-          "line": 5252
+          "line": 5795
         },
         {
           "method": "POST",
           "declaredPath": "/storage/feedback",
-          "line": 5274
+          "line": 5817
         },
         {
           "method": "GET",
           "declaredPath": "/storage/curriculum/{user_id}",
-          "line": 5287
+          "line": 5830
         },
         {
           "method": "GET",
           "declaredPath": "/storage/artist/{profile_id}",
-          "line": 5326
+          "line": 5869
         },
         {
           "method": "POST",
           "declaredPath": "/storage/artist/{profile_id}",
-          "line": 5333
+          "line": 5876
         },
         {
           "method": "POST",
           "declaredPath": "/storage/artist/{profile_id}/releases",
-          "line": 5342
+          "line": 5885
         },
         {
           "method": "GET",
           "declaredPath": "/storage/datasets",
-          "line": 5351
+          "line": 5894
         },
         {
           "method": "POST",
           "declaredPath": "/storage/datasets/register",
-          "line": 5357
+          "line": 5900
         },
         {
           "method": "GET",
           "declaredPath": "/storage/datasets/audio/status",
-          "line": 5376
+          "line": 5919
         },
         {
           "method": "POST",
           "declaredPath": "/storage/datasets/audio/seed",
-          "line": 5425
+          "line": 5968
         },
         {
           "method": "POST",
           "declaredPath": "/storage/checkpoint/save",
-          "line": 5477
+          "line": 6020
         },
         {
           "method": "GET",
           "declaredPath": "/storage/checkpoint/{model_id}",
-          "line": 5489
+          "line": 6032
         },
         {
           "method": "GET",
           "declaredPath": "/storage/checkpoints",
-          "line": 5499
+          "line": 6042
         },
         {
           "method": "POST",
           "declaredPath": "/platform/social/generate",
-          "line": 5615
+          "line": 6161
         },
         {
           "method": "POST",
           "declaredPath": "/platform/social/autopilot",
-          "line": 5770
+          "line": 6317
         },
         {
           "method": "POST",
           "declaredPath": "/platform/daw/generate",
-          "line": 5857
+          "line": 6406
         },
         {
           "method": "POST",
           "declaredPath": "/platform/distribution/plan",
-          "line": 5942
+          "line": 6491
         },
         {
           "method": "GET",
           "declaredPath": "/platform/video/generate",
-          "line": 5997
+          "line": 6546
         },
         {
           "method": "POST",
           "declaredPath": "/platform/video/generate",
-          "line": 6040
+          "line": 6589
         },
         {
           "method": "GET",
           "declaredPath": "/platform/model/info",
-          "line": 6170
+          "line": 6719
         },
         {
           "method": "POST",
           "declaredPath": "/platform/model/reload",
-          "line": 6216
+          "line": 6765
         },
         {
           "method": "POST",
           "declaredPath": "/analyze",
-          "line": 6276
+          "line": 6825
         },
         {
           "method": "POST",
           "declaredPath": "/generate/text",
-          "line": 6332
+          "line": 6881
         },
         {
           "method": "POST",
           "declaredPath": "/generate/image",
-          "line": 6495
+          "line": 7044
         },
         {
           "method": "POST",
           "declaredPath": "/generate/audio",
-          "line": 6559
+          "line": 7108
         },
         {
           "method": "POST",
           "declaredPath": "/generate/video",
-          "line": 6626
+          "line": 7175
         },
         {
           "method": "POST",
           "declaredPath": "/platform/ads/record",
-          "line": 7070
+          "line": 7692
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/platform/ads/plan",
+          "line": 7714
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/platform/ads/measure",
+          "line": 7763
+        },
+        {
+          "method": "GET",
+          "declaredPath": "/platform/ads/capabilities",
+          "line": 7799
         },
         {
           "method": "POST",
           "declaredPath": "/platform/ads/generate",
-          "line": 7092
+          "line": 7837
         },
         {
           "method": "POST",
           "declaredPath": "/platform/ads/autopilot",
-          "line": 7254
+          "line": 8008
         },
         {
           "method": "POST",
           "declaredPath": "/platform/ads/audience",
-          "line": 7384
+          "line": 8140
         },
         {
           "method": "GET",
           "declaredPath": "/platform/ads/performance/{user_id}",
-          "line": 7463
+          "line": 8202
         },
         {
           "method": "POST",
           "declaredPath": "/platform/ads/optimize",
-          "line": 7492
+          "line": 8232
         },
         {
           "method": "GET",
           "declaredPath": "/storage/session",
-          "line": 7589
+          "line": 8355
         },
         {
           "method": "GET",
           "declaredPath": "/storage/pipeline/status",
-          "line": 7605
+          "line": 8371
         },
         {
           "method": "POST",
           "declaredPath": "/training/start-from-storage",
-          "line": 7745
+          "line": 8511
         },
         {
           "method": "POST",
           "declaredPath": "/api/generate/content",
-          "line": 8706
+          "line": 9574
         },
         {
           "method": "POST",
           "declaredPath": "/api/generate/campaign",
-          "line": 8976
+          "line": 9850
         },
         {
           "method": "POST",
           "declaredPath": "/api/campaigns",
-          "line": 9156
+          "line": 10037
         },
         {
           "method": "GET",
           "declaredPath": "/api/campaigns",
-          "line": 9167
+          "line": 10048
         },
         {
           "method": "GET",
           "declaredPath": "/api/campaigns/{campaign_id}",
-          "line": 9175
+          "line": 10056
         },
         {
           "method": "DELETE",
           "declaredPath": "/api/campaigns/{campaign_id}",
-          "line": 9186
+          "line": 10067
         },
         {
           "method": "PATCH",
           "declaredPath": "/api/campaigns/{campaign_id}/posts/{post_id}",
-          "line": 9197
+          "line": 10078
         },
         {
           "method": "POST",
           "declaredPath": "/api/campaigns/{campaign_id}/schedule",
-          "line": 9213
+          "line": 10094
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/api/generate/scripts/parallel",
+          "line": 10199
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/api/generate/scripts/optimize",
+          "line": 10208
+        },
+        {
+          "method": "GET",
+          "declaredPath": "/api/generate/scripts/parallel/status",
+          "line": 10217
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/api/generate/scripts/feedback",
+          "line": 10223
+        },
+        {
+          "method": "GET",
+          "declaredPath": "/api/generate/scripts/optimizer/status",
+          "line": 10242
         },
         {
           "method": "POST",
           "declaredPath": "/api/generate/text",
-          "line": 9257
+          "line": 10248
         },
         {
           "method": "POST",
           "declaredPath": "/api/content/score",
-          "line": 9420
+          "line": 10411
         },
         {
           "method": "POST",
           "declaredPath": "/api/analyze",
-          "line": 9468
+          "line": 10459
         },
         {
           "method": "POST",
           "declaredPath": "/api/analyze/sentiment",
-          "line": 9515
+          "line": 10506
         },
         {
           "method": "POST",
           "declaredPath": "/api/audio/upload",
-          "line": 9583
+          "line": 10574
         },
         {
           "method": "POST",
           "declaredPath": "/api/analyze/audio",
-          "line": 9714
+          "line": 10717
         },
         {
           "method": "POST",
           "declaredPath": "/api/optimize/ad",
-          "line": 9722
+          "line": 10725
         },
         {
           "method": "POST",
           "declaredPath": "/api/predict/engagement",
-          "line": 9832
+          "line": 10743
         },
         {
           "method": "POST",
           "declaredPath": "/api/generate/image",
-          "line": 9970
+          "line": 10881
         },
         {
           "method": "POST",
           "declaredPath": "/api/generate/audio",
-          "line": 10970
+          "line": 11898
         },
         {
           "method": "POST",
           "declaredPath": "/api/generate-video",
-          "line": 11841
+          "line": 12795
         },
         {
           "method": "POST",
           "declaredPath": "/api/video/extend",
-          "line": 11945
+          "line": 12899
         },
         {
           "method": "POST",
           "declaredPath": "/api/video/generate-ai",
-          "line": 12125
+          "line": 13080
         },
         {
           "method": "GET",
           "declaredPath": "/api/video-job/{job_id}",
-          "line": 12398
+          "line": 13354
         },
         {
           "method": "DELETE",
           "declaredPath": "/api/video-job/{job_id}",
-          "line": 12431
+          "line": 13398
         },
         {
           "method": "GET",
           "declaredPath": "/api/concurrency/stats",
-          "line": 12464
+          "line": 13449
         },
         {
           "method": "GET",
           "declaredPath": "/api/video-jobs",
-          "line": 12479
+          "line": 13464
         },
         {
           "method": "GET",
           "declaredPath": "/api/video-job/{job_id}/preview/{scene_idx}",
-          "line": 12522
+          "line": 13507
         },
         {
           "method": "DELETE",
           "declaredPath": "/api/audio-job/{job_id}",
-          "line": 12578
+          "line": 13563
         },
         {
           "method": "GET",
           "declaredPath": "/api/audio-job/{job_id}",
-          "line": 12592
+          "line": 13622
         },
         {
           "method": "GET",
           "declaredPath": "/api/audio/{job_id}/stems",
-          "line": 12653
+          "line": 13694
         },
         {
           "method": "GET",
           "declaredPath": "/api/files/stems/{job_id}/{filename}",
-          "line": 12707
+          "line": 13748
         },
         {
           "method": "GET",
           "declaredPath": "/api/audio/{job_id}/midi",
-          "line": 12746
+          "line": 13787
         },
         {
           "method": "GET",
-          "declaredPath": "/api/models/social/state",
-          "line": 12843
-        },
-        {
-          "method": "GET",
-          "declaredPath": "/api/models/advertising/state",
-          "line": 12849
-        },
-        {
-          "method": "GET",
-          "declaredPath": "/api/models/content/state",
-          "line": 12855
-        },
-        {
-          "method": "GET",
-          "declaredPath": "/api/models/engagement/state",
-          "line": 12861
+          "declaredPath": "/api/models/{domain}/state",
+          "line": 13889
         },
         {
           "method": "POST",
           "declaredPath": "/api/train/feedback",
-          "line": 12872
+          "line": 13909
         },
         {
           "method": "GET",
           "declaredPath": "/api/health",
-          "line": 12896
+          "line": 13997
         },
         {
           "method": "POST",
           "declaredPath": "/api/warm",
-          "line": 12918
+          "line": 14020
         },
         {
           "method": "GET",
           "declaredPath": "/api/warm/status",
-          "line": 13029
+          "line": 14131
         },
         {
           "method": "GET",
           "declaredPath": "/api/rta/status",
-          "line": 13060
+          "line": 14162
         },
         {
           "method": "POST",
           "declaredPath": "/api/safety/screen",
-          "line": 13082
+          "line": 14184
         },
         {
           "method": "POST",
           "declaredPath": "/api/audio/mastering-recommendation",
-          "line": 13097
+          "line": 14199
         },
         {
           "method": "POST",
           "declaredPath": "/api/audio/mixing-recommendation",
-          "line": 13264
+          "line": 14366
         },
         {
           "method": "POST",
           "declaredPath": "/api/audio/analyze",
-          "line": 13375
+          "line": 14477
         },
         {
           "method": "POST",
           "declaredPath": "/api/infer/viral-score",
-          "line": 13385
+          "line": 14487
         },
         {
           "method": "GET",
           "declaredPath": "/api/video-job/{job_id}/download",
-          "line": 13423
+          "line": 14525
         },
         {
           "method": "GET",
           "declaredPath": "/api/video-job/{job_id}/file",
-          "line": 13424
+          "line": 14526
         },
         {
           "method": "GET",
           "declaredPath": "/api/video-job/{job_id}/video",
-          "line": 13425
+          "line": 14527
+        },
+        {
+          "method": "GET",
+          "declaredPath": "/api/search/status",
+          "line": 14597
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/api/search",
+          "line": 14604
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/search",
+          "line": 14605
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/api/search/extract",
+          "line": 14638
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/extract",
+          "line": 14639
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/api/search/map",
+          "line": 14660
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/map",
+          "line": 14661
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/api/search/crawl",
+          "line": 14681
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/crawl",
+          "line": 14682
         }
       ],
       "unresolvedDeclarations": 0,
@@ -5544,7 +5823,7 @@
     },
     {
       "file": "external/maxcore/artifacts/ai-training-server/storage_client.py",
-      "sha256": "0f7ce80659d75b055f4fde9faacc996d3a418b4c5f4ce22c81620b5860dd2bc5",
+      "sha256": "b955b69accc2fc906bfe347606242fd4c273380f7a6f6a91c4b3e3eaa1abcde3",
       "domains": [
         "assistant"
       ],
@@ -5712,699 +5991,719 @@
     },
     {
       "file": "server/routes.ts",
-      "sha256": "6138b71ca3251d93700ed0991f18a74becda05e450bb0960f98b34b2f9b9fa1e",
+      "sha256": "b25af8ae66d2ae2a99732902eb03c6c08155a6ddb5f11ab68833e13f4f097256",
       "domains": [],
       "kind": "route-source",
       "handlers": [
         {
           "method": "GET",
           "declaredPath": "/api/csrf-token",
-          "line": 281
+          "line": 302
         },
         {
           "method": "GET",
           "declaredPath": "/api/auth/public-policy",
-          "line": 284
+          "line": 305
         },
         {
           "method": "GET",
           "declaredPath": "/api/auth/me",
-          "line": 305
+          "line": 326
         },
         {
           "method": "POST",
           "declaredPath": "/api/auth/register",
-          "line": 349
+          "line": 373
         },
         {
           "method": "POST",
           "declaredPath": "/api/auth/login",
-          "line": 522
+          "line": 555
         },
         {
           "method": "POST",
           "declaredPath": "/api/auth/logout",
-          "line": 670
+          "line": 705
         },
         {
           "method": "POST",
           "declaredPath": "/api/auth/heartbeat",
-          "line": 686
+          "line": 721
         },
         {
           "method": "POST",
           "declaredPath": "/api/auth/refresh-token",
-          "line": 696
+          "line": 731
         },
         {
           "method": "GET",
           "declaredPath": "/api/auth/onboarding-status",
-          "line": 755
+          "line": 790
         },
         {
           "method": "POST",
           "declaredPath": "/api/auth/update-onboarding",
-          "line": 766
+          "line": 801
         },
         {
           "method": "GET",
           "declaredPath": "/api/auth/profile",
-          "line": 812
+          "line": 874
         },
         {
           "method": "PUT",
           "declaredPath": "/api/auth/profile",
-          "line": 827
+          "line": 889
         },
         {
           "method": "GET",
           "declaredPath": "/api/auth/notifications",
-          "line": 860
+          "line": 922
         },
         {
           "method": "PUT",
           "declaredPath": "/api/auth/notifications",
-          "line": 883
+          "line": 945
         },
         {
           "method": "GET",
           "declaredPath": "/api/auth/preferences",
-          "line": 926
+          "line": 988
         },
         {
           "method": "PUT",
           "declaredPath": "/api/auth/preferences",
-          "line": 946
+          "line": 1008
         },
         {
           "method": "POST",
           "declaredPath": "/api/auth/sessions/terminate",
-          "line": 1007
+          "line": 1069
         },
         {
           "method": "POST",
           "declaredPath": "/api/auth/sessions/terminate-all",
-          "line": 1068
+          "line": 1130
         },
         {
           "method": "GET",
           "declaredPath": "/api/auth/login-history",
-          "line": 1124
+          "line": 1186
         },
         {
           "method": "GET",
           "declaredPath": "/api/auth/privacy-settings",
-          "line": 1203
+          "line": 1265
         },
         {
           "method": "PUT",
           "declaredPath": "/api/auth/privacy-settings",
-          "line": 1231
+          "line": 1293
         },
         {
           "method": "POST",
           "declaredPath": "/api/auth/request-data-export",
-          "line": 1284
+          "line": 1346
         },
         {
           "method": "GET",
           "declaredPath": "/api/auth/data-export-status",
-          "line": 1319
+          "line": 1381
         },
         {
           "method": "POST",
           "declaredPath": "/api/auth/change-password",
-          "line": 1350
+          "line": 1412
         },
         {
           "method": "POST",
           "declaredPath": "/api/auth/avatar",
-          "line": 1450
+          "line": 1512
         },
         {
           "method": "DELETE",
           "declaredPath": "/api/auth/avatar",
-          "line": 1547
+          "line": 1609
         },
         {
           "method": "GET",
           "declaredPath": "/api/storage/file/*key",
-          "line": 1600
+          "line": 1662
         },
         {
           "method": "GET",
           "declaredPath": "/api/auth/export-data",
-          "line": 1737
+          "line": 1799
         },
         {
           "method": "POST",
           "declaredPath": "/api/auth/2fa/setup",
-          "line": 1762
+          "line": 1824
         },
         {
           "method": "POST",
           "declaredPath": "/api/auth/2fa/verify",
-          "line": 1782
+          "line": 1844
         },
         {
           "method": "POST",
           "declaredPath": "/api/auth/2fa/disable",
-          "line": 1801
+          "line": 1863
         },
         {
           "method": "GET",
           "declaredPath": "/api/auth/2fa/status",
-          "line": 1863
+          "line": 1925
         },
         {
           "method": "POST",
           "declaredPath": "/api/auth/2fa/validate",
-          "line": 1876
-        },
-        {
-          "method": "GET",
-          "declaredPath": "/api/auth/oauth/initiate",
-          "line": 1914
-        },
-        {
-          "method": "GET",
-          "declaredPath": "/api/auth/oauth/callback",
           "line": 1938
         },
         {
           "method": "GET",
+          "declaredPath": "/api/auth/oauth/initiate",
+          "line": 1976
+        },
+        {
+          "method": "GET",
+          "declaredPath": "/api/auth/oauth/callback",
+          "line": 2000
+        },
+        {
+          "method": "GET",
           "declaredPath": "/callback",
-          "line": 1988
+          "line": 2050
         },
         {
           "method": "GET",
           "declaredPath": "/",
-          "line": 1993
+          "line": 2055
         },
         {
           "method": "POST",
           "declaredPath": "/api/auth/demo",
-          "line": 2004
+          "line": 2066
         },
         {
           "method": "POST",
           "declaredPath": "/api/auth/forgot-password",
-          "line": 2069
+          "line": 2131
         },
         {
           "method": "POST",
           "declaredPath": "/api/auth/reset-password",
-          "line": 2138
+          "line": 2200
         },
         {
           "method": "POST",
           "declaredPath": "/api/auth/token",
-          "line": 2233
+          "line": 2295
         },
         {
           "method": "POST",
           "declaredPath": "/api/auth/token/revoke",
-          "line": 2244
+          "line": 2306
         },
         {
           "method": "POST",
           "declaredPath": "/api/auth/google/signup",
-          "line": 2258
+          "line": 2320
         },
         {
           "method": "GET",
           "declaredPath": "/api/auth/google",
-          "line": 2281
+          "line": 2343
         },
         {
           "method": "GET",
           "declaredPath": "/api/auth/google/callback",
-          "line": 2332
+          "line": 2394
         },
         {
           "method": "DELETE",
           "declaredPath": "/api/auth/google-connection",
-          "line": 2491
+          "line": 2557
         },
         {
           "method": "GET",
           "declaredPath": "/api/auth/connect/:provider",
-          "line": 2542
+          "line": 2608
         },
         {
           "method": "GET",
           "declaredPath": "/api/dashboard/comprehensive",
-          "line": 2604
+          "line": 2670
         },
         {
           "method": "GET",
           "declaredPath": "/api/dashboard/next-action",
-          "line": 3010
+          "line": 3076
         },
         {
           "method": "GET",
           "declaredPath": "/api/notifications",
-          "line": 3125
+          "line": 3191
         },
         {
           "method": "PUT",
           "declaredPath": "/api/notifications/:id/read",
-          "line": 3145
+          "line": 3211
         },
         {
           "method": "PUT",
           "declaredPath": "/api/notifications/mark-all-read",
-          "line": 3172
+          "line": 3238
         },
         {
           "method": "DELETE",
           "declaredPath": "/api/notifications/clear-all",
-          "line": 3189
+          "line": 3255
         },
         {
           "method": "DELETE",
           "declaredPath": "/api/notifications/mobile-tokens",
-          "line": 3208
+          "line": 3274
         },
         {
           "method": "DELETE",
           "declaredPath": "/api/notifications/:id",
-          "line": 3243
+          "line": 3309
         },
         {
           "method": "POST",
           "declaredPath": "/api/notifications/:id/read",
-          "line": 3265
+          "line": 3331
         },
         {
           "method": "POST",
           "declaredPath": "/api/notifications/read-all",
-          "line": 3302
+          "line": 3368
         },
         {
           "method": "POST",
           "declaredPath": "/api/notifications/mark-all-read",
-          "line": 3324
+          "line": 3390
         },
         {
           "method": "POST",
           "declaredPath": "/api/notifications/test",
-          "line": 3346
+          "line": 3412
         },
         {
           "method": "GET",
           "declaredPath": "/api/notifications/preferences",
-          "line": 3400
+          "line": 3466
         },
         {
           "method": "PUT",
           "declaredPath": "/api/notifications/preferences",
-          "line": 3531
+          "line": 3597
         },
         {
           "method": "GET",
           "declaredPath": "/api/notifications/push-key",
-          "line": 3586
+          "line": 3652
         },
         {
           "method": "POST",
           "declaredPath": "/api/notifications/push-subscriptions",
-          "line": 3600
+          "line": 3666
         },
         {
           "method": "DELETE",
           "declaredPath": "/api/notifications/push-subscriptions",
-          "line": 3677
+          "line": 3743
         },
         {
           "method": "GET",
           "declaredPath": "/api/notifications/push-subscriptions/status",
-          "line": 3713
+          "line": 3779
         },
         {
           "method": "POST",
           "declaredPath": "/api/notifications/push-test",
-          "line": 3743
+          "line": 3809
         },
         {
           "method": "POST",
           "declaredPath": "/api/notifications/sms/verify",
-          "line": 3772
+          "line": 3838
         },
         {
           "method": "POST",
           "declaredPath": "/api/notifications/sms/confirm",
-          "line": 3975
+          "line": 4041
         },
         {
           "method": "GET",
           "declaredPath": "/api/notifications/push/status",
-          "line": 4092
+          "line": 4158
         },
         {
           "method": "POST",
           "declaredPath": "/api/notifications/mobile-tokens",
-          "line": 4124
+          "line": 4190
         },
         {
           "method": "GET",
           "declaredPath": "/api/notifications/mobile-tokens",
-          "line": 4166
+          "line": 4232
         },
         {
           "method": "POST",
           "declaredPath": "/api/notifications/push/silent",
-          "line": 4187
+          "line": 4253
         },
         {
           "method": "GET",
           "declaredPath": "/api/notifications/unread-count",
-          "line": 4210
+          "line": 4276
         },
         {
           "method": "GET",
           "declaredPath": "/api/projects",
-          "line": 4236
+          "line": 4302
         },
         {
           "method": "POST",
           "declaredPath": "/api/projects",
-          "line": 4251
+          "line": 4317
         },
         {
           "method": "GET",
           "declaredPath": "/api/projects/:projectId/royalty-splits",
-          "line": 4413
+          "line": 4479
         },
         {
           "method": "POST",
           "declaredPath": "/api/projects/:projectId/royalty-splits",
-          "line": 4464
+          "line": 4530
         },
         {
           "method": "PUT",
           "declaredPath": "/api/projects/:projectId/royalty-splits/:splitId",
-          "line": 4517
+          "line": 4583
         },
         {
           "method": "DELETE",
           "declaredPath": "/api/projects/:projectId/royalty-splits/:splitId",
-          "line": 4545
+          "line": 4611
         },
         {
           "method": "GET",
           "declaredPath": "/api/analytics/dashboard{/:period}",
-          "line": 4563
+          "line": 4629
         },
         {
           "method": "POST",
           "declaredPath": "/api/analytics/export",
-          "line": 4948
+          "line": 5014
         },
         {
           "method": "GET",
           "declaredPath": "/api/analytics/anomalies/summary",
-          "line": 5022
+          "line": 5088
         },
         {
           "method": "GET",
           "declaredPath": "/api/analytics/anomalies",
-          "line": 5088
+          "line": 5154
         },
         {
           "method": "POST",
           "declaredPath": "/api/analytics/anomalies/:id/acknowledge",
-          "line": 5162
+          "line": 5228
         },
         {
           "method": "POST",
           "declaredPath": "/api/analytics/track-event",
-          "line": 5204
+          "line": 5270
+        },
+        {
+          "method": "GET",
+          "declaredPath": "/api/analytics/collection-agent",
+          "line": 5330
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/api/analytics/collection-agent/consent",
+          "line": 5351
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/api/analytics/collection-agent/run",
+          "line": 5379
         },
         {
           "method": "GET",
           "declaredPath": "/api/user/preferences",
-          "line": 5284
+          "line": 5433
         },
         {
           "method": "POST",
           "declaredPath": "/api/user/preferences",
-          "line": 5296
+          "line": 5445
         },
         {
           "method": "GET",
           "declaredPath": "/api/user/preferences/studio",
-          "line": 5316
+          "line": 5465
         },
         {
           "method": "PUT",
           "declaredPath": "/api/user/preferences/studio",
-          "line": 5334
+          "line": 5483
         },
         {
           "method": "GET",
           "declaredPath": "/api/analysis",
-          "line": 5359
+          "line": 5508
         },
         {
           "method": "POST",
           "declaredPath": "/api/analysis",
-          "line": 5375
+          "line": 5524
         },
         {
           "method": "GET",
           "declaredPath": "/api/assets",
-          "line": 5395
+          "line": 5544
         },
         {
           "method": "POST",
           "declaredPath": "/api/assets/upload",
-          "line": 5412
+          "line": 5561
         },
         {
           "method": "GET",
           "declaredPath": "/api/pocket/list",
-          "line": 5461
+          "line": 5610
         },
         {
           "method": "POST",
           "declaredPath": "/api/pocket/create",
-          "line": 5476
+          "line": 5625
         },
         {
           "method": "GET",
           "declaredPath": "/api/pocket/demo",
-          "line": 5503
+          "line": 5652
         },
         {
           "method": "GET",
           "declaredPath": "/api/pocket/:pocketId/stats",
-          "line": 5517
+          "line": 5666
         },
         {
           "method": "GET",
           "declaredPath": "/api/pocket/:pocketId/list",
-          "line": 5546
+          "line": 5695
         },
         {
           "method": "POST",
           "declaredPath": "/api/pocket/:pocketId/write",
-          "line": 5568
+          "line": 5717
         },
         {
           "method": "POST",
           "declaredPath": "/api/users/complete-onboarding",
-          "line": 5632
+          "line": 5781
         },
         {
           "method": "GET",
           "declaredPath": "/api/users/seen-features",
-          "line": 5658
+          "line": 5830
         },
         {
           "method": "POST",
           "declaredPath": "/api/users/mark-feature-seen",
-          "line": 5672
+          "line": 5844
         },
         {
           "method": "GET",
           "declaredPath": "/api/royalties/download-statement/:statementId",
-          "line": 5705
+          "line": 5877
         },
         {
           "method": "GET",
           "declaredPath": "/api/royalties/summary",
-          "line": 5750
+          "line": 5922
         },
         {
           "method": "GET",
           "declaredPath": "/api/royalties",
-          "line": 5849
+          "line": 6021
         },
         {
           "method": "GET",
           "declaredPath": "/api/royalties/platform-breakdown",
-          "line": 5951
+          "line": 6123
         },
         {
           "method": "GET",
           "declaredPath": "/api/royalties/top-tracks",
-          "line": 5998
+          "line": 6170
         },
         {
           "method": "GET",
           "declaredPath": "/api/royalties/payment-methods",
-          "line": 6051
+          "line": 6223
         },
         {
           "method": "POST",
           "declaredPath": "/api/royalties/payment-methods",
-          "line": 6088
+          "line": 6260
         },
         {
           "method": "GET",
           "declaredPath": "/api/royalties/payout-settings",
-          "line": 6130
+          "line": 6302
         },
         {
           "method": "PUT",
           "declaredPath": "/api/royalties/payout-settings",
-          "line": 6183
+          "line": 6355
         },
         {
           "method": "PUT",
           "declaredPath": "/api/royalties/tax-info",
-          "line": 6233
+          "line": 6405
         },
         {
           "method": "GET",
           "declaredPath": "/api/royalties/splits",
-          "line": 6289
+          "line": 6461
         },
         {
           "method": "POST",
           "declaredPath": "/api/royalties/splits",
-          "line": 6309
+          "line": 6481
         },
         {
           "method": "PUT",
           "declaredPath": "/api/royalties/splits/:splitId",
-          "line": 6360
+          "line": 6532
         },
         {
           "method": "DELETE",
           "declaredPath": "/api/royalties/splits/:splitId",
-          "line": 6392
+          "line": 6564
         },
         {
           "method": "POST",
           "declaredPath": "/api/royalties/export",
-          "line": 6422
+          "line": 6594
+        },
+        {
+          "method": "GET",
+          "declaredPath": "/api/royalties/payout-balance",
+          "line": 6656
         },
         {
           "method": "POST",
           "declaredPath": "/api/royalties/request-payout",
-          "line": 6484
+          "line": 6680
         },
         {
           "method": "GET",
           "declaredPath": "/api/royalties/transactions",
-          "line": 6544
+          "line": 6755
         },
         {
           "method": "GET",
           "declaredPath": "/api/royalties/statements",
-          "line": 6584
+          "line": 6795
         },
         {
           "method": "GET",
           "declaredPath": "/api/royalties/forecast",
-          "line": 6602
+          "line": 6813
         },
         {
           "method": "POST",
           "declaredPath": "/api/royalties/connect-stripe",
-          "line": 6653
+          "line": 6864
         },
         {
           "method": "POST",
           "declaredPath": "/api/create-subscription",
-          "line": 6697
+          "line": 6896
         },
         {
           "method": "POST",
           "declaredPath": "/api/uploads/chunk",
-          "line": 6780
+          "line": 6979
         },
         {
           "method": "POST",
           "declaredPath": "/api/uploads/assemble",
-          "line": 6847
+          "line": 7046
         },
         {
           "method": "POST",
           "declaredPath": "/api/audio/upload",
-          "line": 6924
+          "line": 7123
         },
         {
           "method": "POST",
           "declaredPath": "/api/ai/optimize-content",
-          "line": 7038
+          "line": 7242
         },
         {
           "method": "POST",
           "declaredPath": "/api/errors",
-          "line": 7977
+          "line": 8180
         },
         {
           "method": "GET",
           "declaredPath": "/api/health",
-          "line": 8014
+          "line": 8227
         },
         {
           "method": "GET",
           "declaredPath": "/api/health/live",
-          "line": 8015
+          "line": 8228
         },
         {
           "method": "GET",
           "declaredPath": "/api/health/awareness/ready",
-          "line": 8019
+          "line": 8232
         },
         {
           "method": "GET",
           "declaredPath": "/api/ready",
-          "line": 8092
+          "line": 8309
         },
         {
           "method": "GET",
           "declaredPath": "/api/health/ready",
-          "line": 8093
+          "line": 8310
         },
         {
           "method": "POST",
           "declaredPath": "/api/create-checkout-session",
-          "line": 8148
+          "line": 8365
         },
         {
           "method": "POST",
           "declaredPath": "/api/verify-checkout-session",
-          "line": 8273
+          "line": 8490
         },
         {
           "method": "POST",
           "declaredPath": "/api/register-after-payment",
-          "line": 8322
+          "line": 8539
         },
         {
           "method": "GET",
           "declaredPath": "/api/payment-bypass/status",
-          "line": 8519
+          "line": 8736
         },
         {
           "method": "GET",
           "declaredPath": "/api/infrastructure/status",
-          "line": 8548
+          "line": 8765
         }
       ],
       "unresolvedDeclarations": 1,
@@ -6511,6 +6810,31 @@
       "acceptance": "UNVERIFIED"
     },
     {
+      "file": "server/routes/adTracking.ts",
+      "sha256": "7caa62f3b04c526c715b922a52386abb0b7fb11780c1a58366b86148460a1a70",
+      "domains": [],
+      "kind": "route-source",
+      "handlers": [
+        {
+          "method": "GET",
+          "declaredPath": "/click/:token",
+          "line": 94
+        },
+        {
+          "method": "GET",
+          "declaredPath": "/pixel/:token.gif",
+          "line": 136
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/conversion",
+          "line": 173
+        }
+      ],
+      "unresolvedDeclarations": 0,
+      "acceptance": "UNVERIFIED"
+    },
+    {
       "file": "server/routes/adaptivePricing.ts",
       "sha256": "199a2d33dbc9fd5b94198a6b2aff106b1d84fb02b320149f4eae13a5eaf23a9c",
       "domains": [],
@@ -6532,7 +6856,7 @@
     },
     {
       "file": "server/routes/admin.ts",
-      "sha256": "d775c0baf4ee5c81ae23bceeb1b1cee8ca86e370ba6af601ef2777f86b1430de",
+      "sha256": "82db4c71e7d3d23f82f7eb822762919b0b4f60ecb48aa57f20bf77e3157f7ace",
       "domains": [
         "administration"
       ],
@@ -6541,277 +6865,282 @@
         {
           "method": "POST",
           "declaredPath": "/tokens",
-          "line": 64
+          "line": 63
         },
         {
           "method": "POST",
           "declaredPath": "/tokens/revoke",
-          "line": 73
+          "line": 72
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/maxcore/awareness/connected-social/refresh",
+          "line": 84
         },
         {
           "method": "GET",
           "declaredPath": "/dashboard",
-          "line": 85
+          "line": 100
         },
         {
           "method": "GET",
           "declaredPath": "/users",
-          "line": 91
+          "line": 106
         },
         {
           "method": "GET",
           "declaredPath": "/users/export",
-          "line": 162
+          "line": 177
         },
         {
           "method": "GET",
           "declaredPath": "/users/:userId",
-          "line": 208
+          "line": 223
         },
         {
           "method": "PUT",
           "declaredPath": "/users/:userId",
-          "line": 239
+          "line": 254
         },
         {
           "method": "POST",
           "declaredPath": "/users/:userId/suspend",
-          "line": 318
+          "line": 333
         },
         {
           "method": "POST",
           "declaredPath": "/users/:userId/reactivate",
-          "line": 364
+          "line": 379
         },
         {
           "method": "DELETE",
           "declaredPath": "/users/:userId",
-          "line": 388
+          "line": 403
         },
         {
           "method": "POST",
           "declaredPath": "/subscriptions/lifetime",
-          "line": 411
+          "line": 426
         },
         {
           "method": "GET",
           "declaredPath": "/system-health",
-          "line": 437
+          "line": 452
         },
         {
           "method": "GET",
           "declaredPath": "/moderation/reports",
-          "line": 608
+          "line": 623
         },
         {
           "method": "POST",
           "declaredPath": "/moderation/reports/:reportId/review",
-          "line": 687
+          "line": 702
         },
         {
           "method": "POST",
           "declaredPath": "/moderation/content/:contentId/remove",
-          "line": 736
+          "line": 751
         },
         {
           "method": "POST",
           "declaredPath": "/moderation/users/:userId/warn",
-          "line": 766
+          "line": 781
         },
         {
           "method": "POST",
           "declaredPath": "/moderation/users/:userId/ban",
-          "line": 798
+          "line": 813
         },
         {
           "method": "GET",
           "declaredPath": "/analytics",
-          "line": 836
+          "line": 851
         },
         {
           "method": "GET",
           "declaredPath": "/metrics",
-          "line": 1004
+          "line": 1019
         },
         {
           "method": "GET",
           "declaredPath": "/settings",
-          "line": 1035
+          "line": 1050
         },
         {
           "method": "PUT",
           "declaredPath": "/settings",
-          "line": 1093
+          "line": 1108
         },
         {
           "method": "POST",
           "declaredPath": "/settings/notifications",
-          "line": 1155
+          "line": 1170
         },
         {
           "method": "POST",
           "declaredPath": "/settings/maintenance",
-          "line": 1169
+          "line": 1184
         },
         {
           "method": "POST",
           "declaredPath": "/settings/registration",
-          "line": 1181
+          "line": 1196
         },
         {
           "method": "GET",
           "declaredPath": "/activity",
-          "line": 1193
+          "line": 1208
         },
         {
           "method": "POST",
           "declaredPath": "/users/:userId/email",
-          "line": 1250
+          "line": 1265
         },
         {
           "method": "GET",
           "declaredPath": "/financial-config/royalty-rates",
-          "line": 1318
+          "line": 1333
         },
         {
           "method": "PATCH",
           "declaredPath": "/financial-config/royalty-rates/:id",
-          "line": 1333
+          "line": 1348
         },
         {
           "method": "GET",
           "declaredPath": "/financial-config/tax-treaties",
-          "line": 1371
+          "line": 1386
         },
         {
           "method": "PATCH",
           "declaredPath": "/financial-config/tax-treaties/:id",
-          "line": 1386
+          "line": 1401
         },
         {
           "method": "GET",
           "declaredPath": "/financial-config/label-settings",
-          "line": 1430
+          "line": 1445
         },
         {
           "method": "PATCH",
           "declaredPath": "/financial-config/label-settings/:key",
-          "line": 1445
+          "line": 1460
         },
         {
           "method": "GET",
           "declaredPath": "/chain-fixer/status",
-          "line": 1479
+          "line": 1494
         },
         {
           "method": "POST",
           "declaredPath": "/chain-fixer/reset/:patternId",
-          "line": 1488
+          "line": 1503
         },
         {
           "method": "GET",
           "declaredPath": "/autofix/directive",
-          "line": 1499
+          "line": 1514
         },
         {
           "method": "GET",
           "declaredPath": "/autofix/directive/status",
-          "line": 1516
+          "line": 1531
         },
         {
           "method": "GET",
           "declaredPath": "/knowledge-base",
-          "line": 1533
+          "line": 1548
         },
         {
           "method": "POST",
           "declaredPath": "/knowledge-base/classify",
-          "line": 1571
+          "line": 1586
         },
         {
           "method": "POST",
           "declaredPath": "/chain-fixer/force-check",
-          "line": 1604
+          "line": 1619
         },
         {
           "method": "GET",
           "declaredPath": "/platform-fixer/status",
-          "line": 1618
+          "line": 1633
         },
         {
           "method": "GET",
           "declaredPath": "/platform-fixer/subsystems",
-          "line": 1627
+          "line": 1642
         },
         {
           "method": "GET",
           "declaredPath": "/platform-fixer/patches",
-          "line": 1636
+          "line": 1651
         },
         {
           "method": "GET",
           "declaredPath": "/platform-fixer/incidents",
-          "line": 1645
+          "line": 1660
         },
         {
           "method": "POST",
           "declaredPath": "/platform-fixer/scan",
-          "line": 1654
+          "line": 1669
         },
         {
           "method": "POST",
           "declaredPath": "/platform-fixer/probe/:name",
-          "line": 1664
+          "line": 1679
         },
         {
           "method": "POST",
           "declaredPath": "/platform-fixer/patch/:id/revert",
-          "line": 1680
+          "line": 1695
         },
         {
           "method": "GET",
           "declaredPath": "/platform-fixer/degraded-routes",
-          "line": 1694
+          "line": 1709
         },
         {
           "method": "GET",
           "declaredPath": "/permanent-fixes",
-          "line": 1708
+          "line": 1723
         },
         {
           "method": "GET",
           "declaredPath": "/intelligence/status",
-          "line": 1718
+          "line": 1733
         },
         {
           "method": "GET",
           "declaredPath": "/intelligence/narrative",
-          "line": 1727
+          "line": 1742
         },
         {
           "method": "GET",
           "declaredPath": "/intelligence/insights",
-          "line": 1736
+          "line": 1751
         },
         {
           "method": "GET",
           "declaredPath": "/intelligence/security",
-          "line": 1746
+          "line": 1761
         },
         {
           "method": "GET",
           "declaredPath": "/intelligence/events",
-          "line": 1755
+          "line": 1770
         },
         {
           "method": "POST",
           "declaredPath": "/intelligence/analyze",
-          "line": 1774
+          "line": 1789
         },
         {
           "method": "POST",
           "declaredPath": "/sentry-test",
-          "line": 1828
+          "line": 1843
         }
       ],
       "unresolvedDeclarations": 0,
@@ -6841,7 +7170,7 @@
     },
     {
       "file": "server/routes/admin/beatMoneyLoop.ts",
-      "sha256": "37d177140a3ac4c37214ed1eb223ed88c4d7d84ef323f9fc25d197dc42d41246",
+      "sha256": "7698fa63ff246cc70f911e8cd510e01684cfee8c96f437f94727ccd813994123",
       "domains": [
         "studio",
         "administration"
@@ -6870,13 +7199,28 @@
         },
         {
           "method": "GET",
+          "declaredPath": "/settings",
+          "line": 144
+        },
+        {
+          "method": "PATCH",
+          "declaredPath": "/settings",
+          "line": 154
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/cycles/:cycleId/approve-post",
+          "line": 169
+        },
+        {
+          "method": "GET",
           "declaredPath": "/cycles",
-          "line": 98
+          "line": 189
         },
         {
           "method": "GET",
           "declaredPath": "/health-score",
-          "line": 132
+          "line": 223
         }
       ],
       "unresolvedDeclarations": 0,
@@ -7037,7 +7381,7 @@
     },
     {
       "file": "server/routes/advertising.ts",
-      "sha256": "b9f852afaf774ca5b2b412879630b825b2fa597ae9ee1cb5b9009ac7416b0b0d",
+      "sha256": "8f16fe02e63f3418ecbd6ab365b96cdf012c71c762b8e853c2340d246287060d",
       "domains": [
         "marketing"
       ],
@@ -7046,187 +7390,187 @@
         {
           "method": "GET",
           "declaredPath": "/campaigns",
-          "line": 300
+          "line": 384
         },
         {
           "method": "GET",
           "declaredPath": "/ai-insights",
-          "line": 315
+          "line": 399
         },
         {
           "method": "GET",
           "declaredPath": "/audience-segments",
-          "line": 343
+          "line": 421
         },
         {
           "method": "GET",
           "declaredPath": "/creative-fatigue",
-          "line": 358
+          "line": 436
         },
         {
           "method": "PATCH",
           "declaredPath": "/creatives/:creativeId",
-          "line": 373
-        },
-        {
-          "method": "GET",
-          "declaredPath": "/bidding-strategies",
-          "line": 444
+          "line": 451
         },
         {
           "method": "GET",
           "declaredPath": "/lookalike-audiences",
-          "line": 459
+          "line": 522
         },
         {
           "method": "POST",
           "declaredPath": "/lookalike-audiences",
-          "line": 474
+          "line": 537
         },
         {
           "method": "PATCH",
           "declaredPath": "/lookalike-audiences/:id",
-          "line": 514
+          "line": 577
         },
         {
           "method": "GET",
           "declaredPath": "/forecasts",
-          "line": 557
+          "line": 620
         },
         {
           "method": "GET",
           "declaredPath": "/competitor-insights",
-          "line": 572
+          "line": 635
         },
         {
           "method": "GET",
           "declaredPath": "/ab-tests",
-          "line": 587
+          "line": 650
         },
         {
           "method": "POST",
           "declaredPath": "/campaigns",
-          "line": 669
+          "line": 771
         },
         {
           "method": "POST",
           "declaredPath": "/campaigns/:id/activate",
-          "line": 900
+          "line": 1020
         },
         {
           "method": "PATCH",
           "declaredPath": "/campaigns/:id",
-          "line": 915
+          "line": 1036
         },
         {
           "method": "DELETE",
           "declaredPath": "/campaigns/:id",
-          "line": 1053
+          "line": 1148
         },
         {
           "method": "POST",
           "declaredPath": "/creatives",
-          "line": 1090
+          "line": 1185
         },
         {
           "method": "POST",
           "declaredPath": "/upload-image",
-          "line": 1151
+          "line": 1249
         },
         {
           "method": "GET",
           "declaredPath": "/status",
-          "line": 1178
+          "line": 1276
         },
         {
           "method": "POST",
           "declaredPath": "/start",
-          "line": 1236
+          "line": 1333
         },
         {
           "method": "POST",
           "declaredPath": "/stop",
-          "line": 1289
+          "line": 1386
         },
         {
           "method": "POST",
           "declaredPath": "/configure",
-          "line": 1341
+          "line": 1438
         },
         {
           "method": "GET",
           "declaredPath": "/variants",
-          "line": 1412
+          "line": 1507
         },
         {
           "method": "GET",
           "declaredPath": "/attribution/channels",
-          "line": 1473
+          "line": 1568
         },
         {
           "method": "GET",
           "declaredPath": "/attribution/paths",
-          "line": 1548
+          "line": 1655
         },
         {
           "method": "GET",
           "declaredPath": "/dashboard/attribution",
-          "line": 1581
+          "line": 1689
         },
         {
           "method": "GET",
           "declaredPath": "/dashboard/paths",
-          "line": 1628
+          "line": 1769
         },
         {
           "method": "GET",
-          "declaredPath": "/roas/audience-segments",
-          "line": 1654
+          "declaredPath": "/attribution/summary",
+          "line": 1800
         },
         {
           "method": "GET",
-          "declaredPath": "/roas/campaigns",
-          "line": 1702
+          "declaredPath": "/experiments",
+          "line": 1830
         },
         {
-          "method": "GET",
-          "declaredPath": "/roas/creative-fatigue-analysis",
-          "line": 1722
+          "method": "POST",
+          "declaredPath": "/experiments",
+          "line": 1840
         },
         {
-          "method": "GET",
-          "declaredPath": "/roas/forecast",
-          "line": 1785
+          "method": "POST",
+          "declaredPath": "/experiments/:id/decide",
+          "line": 1855
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/experiments/:id/stop",
+          "line": 1878
         },
         {
           "method": "POST",
           "declaredPath": "/optimize-campaign",
-          "line": 1819
+          "line": 1890
         },
         {
           "method": "POST",
           "declaredPath": "/generate-content",
-          "line": 1995
+          "line": 2040
         },
         {
           "method": "POST",
           "declaredPath": "/generate-campaign",
-          "line": 2119
+          "line": 2164
         },
         {
           "method": "POST",
           "declaredPath": "/generate-video",
-          "line": 2403
+          "line": 2472
         },
         {
           "method": "POST",
           "declaredPath": "/generate-image",
-          "line": 2482
+          "line": 2551
         },
         {
           "method": "GET",
           "declaredPath": "/video-templates",
-          "line": 2595
+          "line": 2664
         }
       ],
       "unresolvedDeclarations": 0,
@@ -7234,7 +7578,7 @@
     },
     {
       "file": "server/routes/advertisingAutopilot.ts",
-      "sha256": "3edc3c147ad8c44b2e62c43201dec38fdaa492a27cc4ca198ed0cb189eac7a03",
+      "sha256": "401a96bd1bcd3f2a4afbf7d200d2a665d571a4cdbd7a839b4ccbd3d50766bd54",
       "domains": [
         "marketing"
       ],
@@ -7243,157 +7587,117 @@
         {
           "method": "GET",
           "declaredPath": "/status",
-          "line": 44
+          "line": 43
         },
         {
           "method": "POST",
           "declaredPath": "/start",
-          "line": 185
+          "line": 182
         },
         {
           "method": "POST",
           "declaredPath": "/stop",
-          "line": 196
+          "line": 193
         },
         {
           "method": "POST",
           "declaredPath": "/configure",
-          "line": 219
+          "line": 216
         },
         {
           "method": "POST",
           "declaredPath": "/recommend",
-          "line": 246
+          "line": 243
         },
         {
           "method": "GET",
           "declaredPath": "/performance",
-          "line": 288
+          "line": 298
         },
         {
           "method": "GET",
           "declaredPath": "/campaigns",
-          "line": 345
+          "line": 355
         },
         {
           "method": "GET",
           "declaredPath": "/ai-insights",
-          "line": 357
+          "line": 367
         },
         {
           "method": "GET",
           "declaredPath": "/audience-segments",
-          "line": 371
+          "line": 379
         },
         {
           "method": "GET",
           "declaredPath": "/creative-fatigue",
-          "line": 383
-        },
-        {
-          "method": "GET",
-          "declaredPath": "/bidding-strategies",
-          "line": 395
+          "line": 391
         },
         {
           "method": "GET",
           "declaredPath": "/lookalike-audiences",
-          "line": 407
+          "line": 403
         },
         {
           "method": "GET",
           "declaredPath": "/forecasts",
-          "line": 419
+          "line": 415
         },
         {
           "method": "GET",
           "declaredPath": "/competitor-insights",
-          "line": 431
+          "line": 427
         },
         {
           "method": "GET",
           "declaredPath": "/ab-tests",
-          "line": 443
+          "line": 439
         },
         {
           "method": "GET",
           "declaredPath": "/creative-variants",
-          "line": 455
-        },
-        {
-          "method": "GET",
-          "declaredPath": "/roas/campaigns",
-          "line": 467
-        },
-        {
-          "method": "GET",
-          "declaredPath": "/roas/audience-segments",
-          "line": 479
-        },
-        {
-          "method": "GET",
-          "declaredPath": "/roas/forecast",
-          "line": 491
-        },
-        {
-          "method": "GET",
-          "declaredPath": "/roas/budget-optimization",
-          "line": 503
-        },
-        {
-          "method": "GET",
-          "declaredPath": "/roas/creative-fatigue-analysis",
-          "line": 515
-        },
-        {
-          "method": "GET",
-          "declaredPath": "/budget-pacing/campaigns",
-          "line": 527
-        },
-        {
-          "method": "GET",
-          "declaredPath": "/budget-pacing/history",
-          "line": 539
+          "line": 451
         },
         {
           "method": "GET",
           "declaredPath": "/attribution",
-          "line": 551
+          "line": 463
         },
         {
           "method": "GET",
           "declaredPath": "/cross-channel-attribution",
-          "line": 563
+          "line": 475
         },
         {
           "method": "GET",
           "declaredPath": "/social-listening/keywords",
-          "line": 575
+          "line": 487
         },
         {
           "method": "GET",
           "declaredPath": "/social-listening/trending",
-          "line": 587
+          "line": 499
         },
         {
           "method": "GET",
           "declaredPath": "/social-listening/influencers",
-          "line": 599
+          "line": 511
         },
         {
           "method": "GET",
           "declaredPath": "/social-listening/alerts",
-          "line": 614
+          "line": 526
         },
         {
           "method": "GET",
           "declaredPath": "/competitors",
-          "line": 626
+          "line": 538
         },
         {
           "method": "GET",
           "declaredPath": "/your-stats",
-          "line": 638
+          "line": 550
         }
       ],
       "unresolvedDeclarations": 0,
@@ -7401,156 +7705,161 @@
     },
     {
       "file": "server/routes/ai.ts",
-      "sha256": "31ba591e0927ea74679c74dcd39c5423cd0fbc467e79b2e5cfb68c52351bbb16",
+      "sha256": "b19f332a9fb869c62744e7af9372cf0a79afaf072b0dc1dbb9f4be4e3242169c",
       "domains": [
         "assistant"
       ],
       "kind": "route-source",
       "handlers": [
         {
+          "method": "GET",
+          "declaredPath": "/features",
+          "line": 114
+        },
+        {
           "method": "POST",
           "declaredPath": "/content/generate",
-          "line": 32
+          "line": 118
         },
         {
           "method": "POST",
           "declaredPath": "/sentiment/analyze",
-          "line": 116
+          "line": 202
         },
         {
           "method": "POST",
           "declaredPath": "/recommendations/get",
-          "line": 165
+          "line": 251
         },
         {
           "method": "POST",
           "declaredPath": "/ads/optimize",
-          "line": 211
+          "line": 297
         },
         {
           "method": "POST",
           "declaredPath": "/social/predict",
-          "line": 308
+          "line": 381
         },
         {
           "method": "POST",
           "declaredPath": "/forecast",
-          "line": 402
+          "line": 475
         },
         {
           "method": "GET",
           "declaredPath": "/health",
-          "line": 498
+          "line": 571
         },
         {
           "method": "POST",
           "declaredPath": "/hashtags/generate",
-          "line": 528
+          "line": 601
         },
         {
           "method": "POST",
           "declaredPath": "/toxicity/analyze",
-          "line": 563
+          "line": 642
         },
         {
           "method": "POST",
           "declaredPath": "/emotions/detect",
-          "line": 592
+          "line": 671
         },
         {
           "method": "GET",
           "declaredPath": "/trends",
-          "line": 621
+          "line": 700
         },
         {
           "method": "POST",
           "declaredPath": "/content/adapt",
-          "line": 644
+          "line": 723
         },
         {
           "method": "GET",
           "declaredPath": "/models",
-          "line": 679
+          "line": 758
         },
         {
           "method": "GET",
           "declaredPath": "/models/:modelId/performance",
-          "line": 712
+          "line": 791
         },
         {
           "method": "GET",
           "declaredPath": "/stats",
-          "line": 748
+          "line": 827
         },
         {
           "method": "POST",
           "declaredPath": "/analytics/predict",
-          "line": 765
-        },
-        {
-          "method": "GET",
-          "declaredPath": "/analytics/insights/capability",
-          "line": 811
-        },
-        {
-          "method": "POST",
-          "declaredPath": "/analytics/insights",
-          "line": 825
-        },
-        {
-          "method": "GET",
-          "declaredPath": "/insights",
           "line": 844
         },
         {
           "method": "GET",
+          "declaredPath": "/analytics/insights/capability",
+          "line": 890
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/analytics/insights",
+          "line": 904
+        },
+        {
+          "method": "GET",
+          "declaredPath": "/insights",
+          "line": 923
+        },
+        {
+          "method": "GET",
           "declaredPath": "/anomalies",
-          "line": 868
+          "line": 947
         },
         {
           "method": "POST",
           "declaredPath": "/churn/predict",
-          "line": 885
+          "line": 964
         },
         {
           "method": "POST",
           "declaredPath": "/revenue/forecast",
-          "line": 906
+          "line": 985
         },
         {
           "method": "POST",
           "declaredPath": "/organic/optimize",
-          "line": 936
+          "line": 1015
         },
         {
           "method": "POST",
           "declaredPath": "/organic/roi",
-          "line": 974
+          "line": 1053
         },
         {
           "method": "POST",
           "declaredPath": "/organic/schedule",
-          "line": 1018
+          "line": 1098
         },
         {
           "method": "GET",
           "declaredPath": "/organic/network-analysis",
-          "line": 1058
+          "line": 1138
         },
         {
           "method": "GET",
           "declaredPath": "/diffusion/status",
-          "line": 1087
+          "line": 1167
         },
         {
           "method": "GET",
           "declaredPath": "/simulator/status",
-          "line": 1114
+          "line": 1194
         },
         {
           "method": "GET",
           "declaredPath": "/diffusion/ready",
-          "line": 1141
+          "line": 1221
         }
       ],
       "unresolvedDeclarations": 0,
@@ -8578,7 +8887,7 @@
     },
     {
       "file": "server/routes/autopilot-learning.ts",
-      "sha256": "f253c2c4f0b85901cdb1896a28c0e3bd46c23c31800768120b73027331d57a6d",
+      "sha256": "38b574c9a27db6df9734c9fc9c7ac34e0cbab3b6245a17cbef41004d292d36d1",
       "domains": [
         "revenue"
       ],
@@ -8587,82 +8896,82 @@
         {
           "method": "GET",
           "declaredPath": "/status",
-          "line": 78
+          "line": 89
         },
         {
           "method": "GET",
           "declaredPath": "/insights",
-          "line": 179
-        },
-        {
-          "method": "GET",
-          "declaredPath": "/recommendations",
           "line": 195
         },
         {
           "method": "GET",
+          "declaredPath": "/recommendations",
+          "line": 211
+        },
+        {
+          "method": "GET",
           "declaredPath": "/performance",
-          "line": 212
+          "line": 228
         },
         {
           "method": "POST",
           "declaredPath": "/record",
-          "line": 250
+          "line": 266
         },
         {
           "method": "GET",
           "declaredPath": "/optimal-times/:platform",
-          "line": 288
+          "line": 305
         },
         {
           "method": "GET",
           "declaredPath": "/top-content",
-          "line": 309
+          "line": 326
         },
         {
           "method": "GET",
           "declaredPath": "/patterns",
-          "line": 332
+          "line": 349
         },
         {
           "method": "GET",
           "declaredPath": "/platform-stats",
-          "line": 347
+          "line": 364
         },
         {
           "method": "POST",
           "declaredPath": "/generate-insights",
-          "line": 362
+          "line": 379
         },
         {
           "method": "GET",
           "declaredPath": "/hyper/status",
-          "line": 380
+          "line": 397
         },
         {
           "method": "GET",
           "declaredPath": "/hyper/insights",
-          "line": 400
+          "line": 417
         },
         {
           "method": "GET",
           "declaredPath": "/hyper/predict/:platform",
-          "line": 421
+          "line": 438
         },
         {
           "method": "GET",
           "declaredPath": "/hyper/metrics",
-          "line": 482
+          "line": 499
         },
         {
           "method": "POST",
           "declaredPath": "/hyper/start",
-          "line": 488
+          "line": 505
         },
         {
           "method": "POST",
           "declaredPath": "/hyper/stop",
-          "line": 494
+          "line": 511
         }
       ],
       "unresolvedDeclarations": 0,
@@ -8670,49 +8979,49 @@
     },
     {
       "file": "server/routes/autopilot.ts",
-      "sha256": "986c23fdce965681ab59f24fae647219875d415c9cb13c93a9bfbb8893efacea",
+      "sha256": "8bf3442315600a228021cc1821c266a4f6681f8f0c6a21bda64e6f781f024596",
       "domains": [],
       "kind": "route-source",
       "handlers": [
         {
           "method": "GET",
           "declaredPath": "/status",
-          "line": 118
+          "line": 117
         },
         {
           "method": "POST",
           "declaredPath": "/start",
-          "line": 290
+          "line": 289
         },
         {
           "method": "POST",
           "declaredPath": "/stop",
-          "line": 359
+          "line": 341
         },
         {
           "method": "POST",
           "declaredPath": "/configure",
-          "line": 395
+          "line": 366
         },
         {
           "method": "POST",
           "declaredPath": "/recommend",
-          "line": 443
+          "line": 393
         },
         {
           "method": "POST",
           "declaredPath": "/predict-engagement",
-          "line": 498
+          "line": 448
         },
         {
           "method": "POST",
           "declaredPath": "/save-features",
-          "line": 549
+          "line": 499
         },
         {
           "method": "POST",
           "declaredPath": "/train",
-          "line": 614
+          "line": 564
         }
       ],
       "unresolvedDeclarations": 0,
@@ -8967,7 +9276,7 @@
     },
     {
       "file": "server/routes/billing.ts",
-      "sha256": "4dd0e844996c291989236533947f2226741efad97cdb3077455d2a95a4ba5e1a",
+      "sha256": "fc1bb000209d6991250d6b94423556d30b0afc3b7d46306aa0e65f85e866492a",
       "domains": [
         "subscriptions"
       ],
@@ -8996,102 +9305,102 @@
         {
           "method": "GET",
           "declaredPath": "/history",
-          "line": 757
+          "line": 775
         },
         {
           "method": "POST",
           "declaredPath": "/cancel-subscription",
-          "line": 805
+          "line": 835
         },
         {
           "method": "POST",
           "declaredPath": "/reactivate-subscription",
-          "line": 937
+          "line": 967
         },
         {
           "method": "GET",
           "declaredPath": "/invoices/:invoiceId/download",
-          "line": 1052
+          "line": 1082
         },
         {
           "method": "POST",
           "declaredPath": "/update-payment",
-          "line": 1142
+          "line": 1172
         },
         {
           "method": "POST",
           "declaredPath": "/create-portal-session",
-          "line": 1174
+          "line": 1204
         },
         {
           "method": "POST",
           "declaredPath": "/refund",
-          "line": 1211
+          "line": 1241
         },
         {
           "method": "GET",
           "declaredPath": "/refund/:refundId",
-          "line": 1268
+          "line": 1298
         },
         {
           "method": "GET",
           "declaredPath": "/order/:orderId/refunds",
-          "line": 1293
+          "line": 1323
         },
         {
           "method": "GET",
           "declaredPath": "/ledger",
-          "line": 1314
+          "line": 1344
         },
         {
           "method": "POST",
           "declaredPath": "/retry-payment",
-          "line": 1341
+          "line": 1371
         },
         {
           "method": "DELETE",
           "declaredPath": "/payment-method",
-          "line": 1470
+          "line": 1500
         },
         {
           "method": "POST",
           "declaredPath": "/3ds/confirm",
-          "line": 1546
+          "line": 1576
         },
         {
           "method": "POST",
           "declaredPath": "/refund/request",
-          "line": 1698
+          "line": 1728
         },
         {
           "method": "POST",
           "declaredPath": "/dispute/evidence",
-          "line": 1894
+          "line": 1924
         },
         {
           "method": "GET",
           "declaredPath": "/grace-period-status",
-          "line": 2021
+          "line": 2051
         },
         {
           "method": "GET",
           "declaredPath": "/disputes",
-          "line": 2163
+          "line": 2193
         },
         {
           "method": "GET",
           "declaredPath": "/invoices",
-          "line": 2258
+          "line": 2300
         },
         {
           "method": "GET",
           "declaredPath": "/refunds",
-          "line": 2366
+          "line": 2465
         },
         {
           "method": "GET",
           "declaredPath": "/usage",
-          "line": 2445
+          "line": 2561
         }
       ],
       "unresolvedDeclarations": 0,
@@ -9114,7 +9423,7 @@
     },
     {
       "file": "server/routes/careerCoach.ts",
-      "sha256": "2f78b10846fc394819b01b9d33202e986ca09c1534ffabf65406ed8bf22f905a",
+      "sha256": "328ae60db84a49f5b182da22e049f231ece28d8f393bacdb181fc5f72361b677",
       "domains": [],
       "kind": "route-source",
       "handlers": [
@@ -9290,6 +9599,43 @@
       "acceptance": "UNVERIFIED"
     },
     {
+      "file": "server/routes/collaborationRooms.ts",
+      "sha256": "acf12fe156be540554bf564b6697ffbc155bd476e7334ce01fbac430d008d280",
+      "domains": [
+        "collaboration"
+      ],
+      "kind": "route-source",
+      "handlers": [
+        {
+          "method": "GET",
+          "declaredPath": "/:projectId",
+          "line": 79
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/:projectId/open",
+          "line": 122
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/:projectId/close",
+          "line": 196
+        },
+        {
+          "method": "GET",
+          "declaredPath": "/:projectId/messages",
+          "line": 266
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/:projectId/messages",
+          "line": 330
+        }
+      ],
+      "unresolvedDeclarations": 0,
+      "acceptance": "UNVERIFIED"
+    },
+    {
       "file": "server/routes/collaborations.ts",
       "sha256": "fa0474d3a3ccf59aaa4ad5dde431ca5c5a65d889989166eeeca388f21bc2a52a",
       "domains": [
@@ -9408,7 +9754,7 @@
     },
     {
       "file": "server/routes/content-analysis.ts",
-      "sha256": "3ef8819a39a0e456d70b22a529d2647fe5b03e5aad6de8bd5c5b59cfa8f19509",
+      "sha256": "afd2457ba9e4c3455f9f1c962988bd8e644daec6e8db8cc775fcb134b74f8b1f",
       "domains": [
         "assistant"
       ],
@@ -9876,7 +10222,7 @@
     },
     {
       "file": "server/routes/distribution.ts",
-      "sha256": "84b6db794b80039bb8dd7f08d13ecd55380387edd860620a0a2e4d66bf5ac069",
+      "sha256": "9ca9c7a50512a8083412d1b16e7d2caef6ffd32260ad5d846e228ce79bf7d7d3",
       "domains": [
         "distribution"
       ],
@@ -10410,267 +10756,267 @@
         {
           "method": "GET",
           "declaredPath": "/earnings/territories",
-          "line": 6100
+          "line": 6099
         },
         {
           "method": "GET",
           "declaredPath": "/royalties/currency-rates",
-          "line": 6111
+          "line": 6110
         },
         {
           "method": "GET",
           "declaredPath": "/royalties/discrepancies",
-          "line": 6145
+          "line": 6144
         },
         {
           "method": "POST",
           "declaredPath": "/royalties/discrepancies/:discrepancyId/dispute",
-          "line": 6167
+          "line": 6166
         },
         {
           "method": "GET",
           "declaredPath": "/royalties/payouts",
-          "line": 6211
+          "line": 6210
         },
         {
           "method": "GET",
           "declaredPath": "/royalties/platforms",
-          "line": 6256
+          "line": 6255
         },
         {
           "method": "GET",
           "declaredPath": "/royalties/splits",
-          "line": 6317
+          "line": 6316
         },
         {
           "method": "GET",
           "declaredPath": "/royalties/tax-documents",
-          "line": 6349
+          "line": 6348
         },
         {
           "method": "GET",
           "declaredPath": "/transfer/distributors",
-          "line": 6376
+          "line": 6375
         },
         {
           "method": "GET",
           "declaredPath": "/transfer/platforms",
-          "line": 6392
+          "line": 6391
         },
         {
           "method": "POST",
           "declaredPath": "/transfer/validate",
-          "line": 6407
+          "line": 6406
         },
         {
           "method": "POST",
           "declaredPath": "/transfer/import",
-          "line": 6440
+          "line": 6439
         },
         {
           "method": "GET",
           "declaredPath": "/transfer/jobs",
-          "line": 6478
+          "line": 6477
         },
         {
           "method": "GET",
           "declaredPath": "/transfer/jobs/:id",
-          "line": 6495
+          "line": 6494
         },
         {
           "method": "POST",
           "declaredPath": "/profiles/link",
-          "line": 6516
+          "line": 6515
         },
         {
           "method": "GET",
           "declaredPath": "/profiles",
-          "line": 6551
+          "line": 6550
         },
         {
           "method": "POST",
           "declaredPath": "/profiles/:platformId/sync",
-          "line": 6564
+          "line": 6563
         },
         {
           "method": "DELETE",
           "declaredPath": "/profiles/:platformId",
-          "line": 6594
+          "line": 6593
         },
         {
           "method": "POST",
           "declaredPath": "/profiles/:platformId/scan-releases",
-          "line": 6624
+          "line": 6623
         },
         {
           "method": "POST",
           "declaredPath": "/profiles/:platformId/import-catalog",
-          "line": 6654
+          "line": 6653
         },
         {
           "method": "POST",
           "declaredPath": "/profiles/sync-all",
-          "line": 6690
+          "line": 6689
         },
         {
           "method": "POST",
           "declaredPath": "/profiles/auto-sync/start",
-          "line": 6711
+          "line": 6710
         },
         {
           "method": "POST",
           "declaredPath": "/profiles/auto-sync/stop",
-          "line": 6736
+          "line": 6735
         },
         {
           "method": "GET",
           "declaredPath": "/profiles/auto-sync/status",
-          "line": 6755
+          "line": 6754
         },
         {
           "method": "GET",
           "declaredPath": "/profiles/sync-history",
-          "line": 6771
+          "line": 6770
         },
         {
           "method": "GET",
           "declaredPath": "/migration/report",
-          "line": 6787
+          "line": 6786
         },
         {
           "method": "GET",
           "declaredPath": "/releases/:id/submission-status",
-          "line": 6808
+          "line": 6807
         },
         {
           "method": "POST",
           "declaredPath": "/releases/:id/retry",
-          "line": 6886
+          "line": 6885
         },
         {
           "method": "GET",
           "declaredPath": "/releases/:id/content-id",
-          "line": 7188
+          "line": 7187
         },
         {
           "method": "POST",
           "declaredPath": "/content-id/generate",
-          "line": 7250
+          "line": 7249
         },
         {
           "method": "POST",
           "declaredPath": "/content-id/generate-all",
-          "line": 7354
+          "line": 7353
         },
         {
           "method": "POST",
           "declaredPath": "/content-id/register",
-          "line": 7472
+          "line": 7471
         },
         {
           "method": "POST",
           "declaredPath": "/content-id/resolve",
-          "line": 7485
+          "line": 7484
         },
         {
           "method": "GET",
           "declaredPath": "/releases/:id/outcomes",
-          "line": 7502
+          "line": 7501
         },
         {
           "method": "POST",
           "declaredPath": "/releases/:id/retry-outcome",
-          "line": 7723
+          "line": 7722
         },
         {
           "method": "POST",
           "declaredPath": "/isrc/generate",
-          "line": 7758
+          "line": 7757
         },
         {
           "method": "POST",
           "declaredPath": "/upc/generate",
-          "line": 7810
+          "line": 7809
         },
         {
           "method": "POST",
           "declaredPath": "/qc/analyze",
-          "line": 7856
+          "line": 7855
         },
         {
           "method": "POST",
           "declaredPath": "/qc/fix",
-          "line": 8198
+          "line": 8197
         },
         {
           "method": "POST",
           "declaredPath": "/earnings/import",
-          "line": 8286
+          "line": 8285
         },
         {
           "method": "POST",
           "declaredPath": "/earnings/payout",
-          "line": 8419
+          "line": 8418
         },
         {
           "method": "POST",
           "declaredPath": "/codes/generate",
-          "line": 8428
+          "line": 8427
         },
         {
           "method": "POST",
           "declaredPath": "/royalties/payout",
-          "line": 8502
+          "line": 8501
         },
         {
           "method": "POST",
           "declaredPath": "/royalties/tax-document",
-          "line": 8542
+          "line": 8541
         },
         {
           "method": "POST",
           "declaredPath": "/artwork/upload",
-          "line": 8573
+          "line": 8572
         },
         {
           "method": "GET",
           "declaredPath": "/packages/:projectId",
-          "line": 8621
+          "line": 8620
         },
         {
           "method": "POST",
           "declaredPath": "/packages",
-          "line": 8660
+          "line": 8659
         },
         {
           "method": "PUT",
           "declaredPath": "/packages/:id",
-          "line": 8712
+          "line": 8711
         },
         {
           "method": "GET",
           "declaredPath": "/packages/:id/tracks",
-          "line": 8775
+          "line": 8774
         },
         {
           "method": "POST",
           "declaredPath": "/packages/:id/tracks",
-          "line": 8810
+          "line": 8809
         },
         {
           "method": "GET",
           "declaredPath": "/packages/:id/export",
-          "line": 8861
+          "line": 8860
         },
         {
           "method": "GET",
           "declaredPath": "/submission/:releaseId",
-          "line": 8896
+          "line": 8895
         },
         {
           "method": "POST",
           "declaredPath": "/catalog-export",
-          "line": 9004
+          "line": 9003
         }
       ],
       "unresolvedDeclarations": 1,
@@ -10743,124 +11089,124 @@
     },
     {
       "file": "server/routes/dns.ts",
-      "sha256": "d6ea02a6557ddaa421cccf32efa8b213ac08cce79ff0b052a138751d21f68617",
+      "sha256": "9d73d8159e2a4b572222329e0e947f722e0318ffc7db3ce1402197f5b5c79026",
       "domains": [],
       "kind": "route-source",
       "handlers": [
         {
           "method": "GET",
           "declaredPath": "/info",
-          "line": 123
+          "line": 126
         },
         {
           "method": "GET",
           "declaredPath": "/health",
-          "line": 131
+          "line": 134
         },
         {
           "method": "POST",
           "declaredPath": "/resolve",
-          "line": 151
+          "line": 154
         },
         {
           "method": "GET",
           "declaredPath": "/resolver/status",
-          "line": 185
+          "line": 188
         },
         {
           "method": "POST",
           "declaredPath": "/query",
-          "line": 207
+          "line": 210
         },
         {
           "method": "GET",
           "declaredPath": "/query",
-          "line": 247
+          "line": 250
         },
         {
           "method": "GET",
           "declaredPath": "/providers",
-          "line": 270
+          "line": 273
         },
         {
           "method": "POST",
           "declaredPath": "/:storefrontId/credentials",
-          "line": 280
+          "line": 283
         },
         {
           "method": "GET",
           "declaredPath": "/:storefrontId/credentials",
-          "line": 341
+          "line": 344
         },
         {
           "method": "DELETE",
           "declaredPath": "/:storefrontId/credentials/:credentialId",
-          "line": 371
+          "line": 374
         },
         {
           "method": "GET",
           "declaredPath": "/:storefrontId/export",
-          "line": 411
+          "line": 414
         },
         {
           "method": "GET",
           "declaredPath": "/:storefrontId/records",
-          "line": 509
+          "line": 512
         },
         {
           "method": "POST",
           "declaredPath": "/:storefrontId/records",
-          "line": 615
+          "line": 618
         },
         {
           "method": "PUT",
           "declaredPath": "/:storefrontId/records",
-          "line": 677
+          "line": 680
         },
         {
           "method": "DELETE",
           "declaredPath": "/:storefrontId/records",
-          "line": 759
+          "line": 762
         },
         {
           "method": "POST",
           "declaredPath": "/:storefrontId/records/batch",
-          "line": 812
+          "line": 815
         },
         {
           "method": "GET",
           "declaredPath": "/:storefrontId/templates",
-          "line": 899
+          "line": 902
         },
         {
           "method": "POST",
           "declaredPath": "/:storefrontId/templates",
-          "line": 918
+          "line": 921
         },
         {
           "method": "DELETE",
           "declaredPath": "/:storefrontId/templates/:templateId",
-          "line": 946
+          "line": 949
         },
         {
           "method": "POST",
           "declaredPath": "/:storefrontId/templates/:templateId/apply",
-          "line": 970
+          "line": 973
         },
         {
           "method": "GET",
           "declaredPath": "/zone/:domain",
-          "line": 1052
+          "line": 1055
         },
         {
           "method": "POST",
           "declaredPath": "/provision-wildcard",
-          "line": 1124
+          "line": 1170
         },
         {
           "method": "POST",
           "declaredPath": "/activate-persist-validation",
-          "line": 1155
+          "line": 1201
         }
       ],
       "unresolvedDeclarations": 0,
@@ -10868,89 +11214,89 @@
     },
     {
       "file": "server/routes/dnsManager.ts",
-      "sha256": "0f561a1796ecc231b3868b723ab8b0334004fbc53ac612c61622c41bbd6971ce",
+      "sha256": "23982ab7f2c42184909ce931f6de248828b97b3dbc3fba6b0aedc0a9e4fa401e",
       "domains": [],
       "kind": "route-source",
       "handlers": [
         {
           "method": "GET",
           "declaredPath": "/usage",
-          "line": 175
+          "line": 174
         },
         {
           "method": "GET",
           "declaredPath": "/info",
-          "line": 198
+          "line": 197
         },
         {
           "method": "GET",
           "declaredPath": "/zones",
-          "line": 216
+          "line": 215
         },
         {
           "method": "POST",
           "declaredPath": "/zones",
-          "line": 236
+          "line": 235
         },
         {
           "method": "POST",
           "declaredPath": "/zones/:zoneId/verify",
-          "line": 314
+          "line": 313
         },
         {
           "method": "DELETE",
           "declaredPath": "/zones/:zoneId",
-          "line": 437
+          "line": 436
         },
         {
           "method": "GET",
           "declaredPath": "/zones/:zoneId/records",
-          "line": 465
+          "line": 464
         },
         {
           "method": "POST",
           "declaredPath": "/zones/:zoneId/records",
-          "line": 493
+          "line": 492
         },
         {
           "method": "PUT",
           "declaredPath": "/zones/:zoneId/records/:recordId",
-          "line": 544
+          "line": 543
         },
         {
           "method": "DELETE",
           "declaredPath": "/zones/:zoneId/records/:recordId",
-          "line": 596
+          "line": 595
         },
         {
           "method": "POST",
           "declaredPath": "/zones/:zoneId/records/batch",
-          "line": 623
+          "line": 622
         },
         {
           "method": "GET",
           "declaredPath": "/zones/:zoneId/storefront-link",
-          "line": 694
+          "line": 693
         },
         {
           "method": "POST",
           "declaredPath": "/zones/:zoneId/use-as-storefront",
-          "line": 747
+          "line": 746
         },
         {
           "method": "GET",
           "declaredPath": "/zones/:zoneId/export",
-          "line": 852
+          "line": 851
         },
         {
           "method": "POST",
           "declaredPath": "/zones/:zoneId/transfer-out",
-          "line": 956
+          "line": 955
         },
         {
           "method": "DELETE",
           "declaredPath": "/zones/:zoneId/use-as-storefront",
-          "line": 1014
+          "line": 1013
         }
       ],
       "unresolvedDeclarations": 0,
@@ -11242,7 +11588,7 @@
     },
     {
       "file": "server/routes/emailPreferences.ts",
-      "sha256": "0b1c780709411345605fb475d0ebbba1c1b6aac15ed356ac50324bf807ae7fc2",
+      "sha256": "e18e1d399a566dfcb135b2504d40502021d9c6191df661cb2c2bc1d05d173613",
       "domains": [],
       "kind": "route-source",
       "handlers": [
@@ -11274,12 +11620,12 @@
         {
           "method": "GET",
           "declaredPath": "/api/emails/track/:id/click",
-          "line": 169
+          "line": 164
         },
         {
           "method": "POST",
           "declaredPath": "/api/admin/emails/send-weekly-insights",
-          "line": 186
+          "line": 181
         }
       ],
       "unresolvedDeclarations": 0,
@@ -12069,7 +12415,7 @@
     },
     {
       "file": "server/routes/internalProxy.ts",
-      "sha256": "c51fd4950dddcccefb16c004a75c11f5af28532f934bb4efa00de34dcdc486c3",
+      "sha256": "7e55f0b964cdf30b0942c509cc54468fb7b25bd0bf670b5901ee536cf972bcb6",
       "domains": [],
       "kind": "route-source",
       "handlers": [],
@@ -12358,7 +12704,7 @@
     },
     {
       "file": "server/routes/marketplace.ts",
-      "sha256": "ce1e3420e86b8c93197e7db2730f56eb704d85065e47a25c409c3f4c583c4024",
+      "sha256": "79a7f22b3df95f036baa7cd9aadc100a5b97966163b9a6baf99a22babda91b34",
       "domains": [
         "marketplace"
       ],
@@ -12366,268 +12712,278 @@
       "handlers": [
         {
           "method": "GET",
+          "declaredPath": "/guest/orders/:orderId/download",
+          "line": 77
+        },
+        {
+          "method": "GET",
+          "declaredPath": "/guest/orders/:orderId/license",
+          "line": 151
+        },
+        {
+          "method": "GET",
           "declaredPath": "/orders/:orderId/license",
-          "line": 45
+          "line": 199
         },
         {
           "method": "GET",
           "declaredPath": "/beats",
-          "line": 194
+          "line": 348
         },
         {
           "method": "GET",
           "declaredPath": "/producer-analytics",
-          "line": 270
+          "line": 447
         },
         {
           "method": "GET",
           "declaredPath": "/license-templates",
-          "line": 559
+          "line": 734
         },
         {
           "method": "POST",
           "declaredPath": "/license-templates",
-          "line": 603
+          "line": 778
         },
         {
           "method": "PUT",
           "declaredPath": "/license-templates/:id",
-          "line": 652
+          "line": 827
         },
         {
           "method": "DELETE",
           "declaredPath": "/license-templates/:id",
-          "line": 704
+          "line": 879
         },
         {
           "method": "GET",
           "declaredPath": "/my-beats",
-          "line": 739
+          "line": 914
         },
         {
           "method": "GET",
           "declaredPath": "/producers",
-          "line": 753
+          "line": 928
         },
         {
           "method": "GET",
           "declaredPath": "/purchases",
-          "line": 763
+          "line": 938
         },
         {
           "method": "GET",
           "declaredPath": "/sales-analytics",
-          "line": 777
+          "line": 952
         },
         {
           "method": "POST",
           "declaredPath": "/interaction",
-          "line": 791
+          "line": 966
         },
         {
           "method": "GET",
           "declaredPath": "/for-you",
-          "line": 865
+          "line": 1040
         },
         {
           "method": "GET",
           "declaredPath": "/ai-recommendations",
-          "line": 953
+          "line": 1128
         },
         {
           "method": "GET",
           "declaredPath": "/taste-profile",
-          "line": 981
+          "line": 1156
         },
         {
           "method": "POST",
           "declaredPath": "/follow-producer",
-          "line": 997
+          "line": 1172
         },
         {
           "method": "POST",
           "declaredPath": "/unfollow-producer",
-          "line": 1019
+          "line": 1194
         },
         {
           "method": "POST",
           "declaredPath": "/checkout/initiate",
-          "line": 1044
+          "line": 1219
         },
         {
           "method": "POST",
           "declaredPath": "/purchase",
-          "line": 1087
+          "line": 1262
         },
         {
           "method": "GET",
           "declaredPath": "/purchases/:orderId/license-agreement",
-          "line": 1147
+          "line": 1322
         },
         {
           "method": "GET",
           "declaredPath": "/escrow",
-          "line": 1374
+          "line": 1549
         },
         {
           "method": "GET",
           "declaredPath": "/affiliates",
-          "line": 1414
+          "line": 1589
         },
         {
           "method": "GET",
           "declaredPath": "/contracts",
-          "line": 1436
+          "line": 1611
         },
         {
           "method": "GET",
           "declaredPath": "/contracts/:id",
-          "line": 1451
+          "line": 1626
         },
         {
           "method": "PATCH",
           "declaredPath": "/contracts/:id",
-          "line": 1472
+          "line": 1647
         },
         {
           "method": "DELETE",
           "declaredPath": "/contracts/:id",
-          "line": 1505
+          "line": 1680
         },
         {
           "method": "GET",
           "declaredPath": "/collaborations",
-          "line": 1527
+          "line": 1702
         },
         {
           "method": "POST",
           "declaredPath": "/upload",
-          "line": 1608
+          "line": 1783
         },
         {
           "method": "GET",
           "declaredPath": "/audio/*path",
-          "line": 1923
+          "line": 2098
         },
         {
           "method": "GET",
           "declaredPath": "/cover/*path",
-          "line": 2098
+          "line": 2276
         },
         {
           "method": "PUT",
           "declaredPath": "/listings/:id",
-          "line": 2151
+          "line": 2329
         },
         {
           "method": "DELETE",
           "declaredPath": "/listings/:id",
-          "line": 2251
+          "line": 2429
         },
         {
           "method": "POST",
           "declaredPath": "/connect-stripe",
-          "line": 2272
+          "line": 2450
         },
         {
           "method": "POST",
           "declaredPath": "/follow/:producerId",
-          "line": 2296
+          "line": 2478
         },
         {
           "method": "POST",
           "declaredPath": "/escrow/:transactionId/release",
-          "line": 2318
+          "line": 2500
         },
         {
           "method": "POST",
           "declaredPath": "/affiliates",
-          "line": 2337
+          "line": 2519
         },
         {
           "method": "POST",
           "declaredPath": "/contracts",
-          "line": 2393
+          "line": 2575
         },
         {
           "method": "POST",
           "declaredPath": "/collaborations",
-          "line": 2422
+          "line": 2604
         },
         {
           "method": "GET",
           "declaredPath": "/producers/:producerId",
-          "line": 2499
+          "line": 2681
         },
         {
           "method": "GET",
           "declaredPath": "/producers/:producerId/follow-status",
-          "line": 2608
+          "line": 2790
         },
         {
           "method": "POST",
           "declaredPath": "/unfollow/:producerId",
-          "line": 2630
+          "line": 2812
         },
         {
           "method": "GET",
           "declaredPath": "/beats/:beatId",
-          "line": 2651
+          "line": 2833
         },
         {
           "method": "POST",
           "declaredPath": "/beats/:beatId/like",
-          "line": 2675
+          "line": 2857
         },
         {
           "method": "GET",
           "declaredPath": "/beats/:beatId/like-status",
-          "line": 2760
+          "line": 2942
         },
         {
           "method": "POST",
           "declaredPath": "/beats/:beatId/rate",
-          "line": 2791
+          "line": 2973
         },
         {
           "method": "GET",
           "declaredPath": "/beats/:beatId/rating",
-          "line": 2871
+          "line": 3053
         },
         {
           "method": "GET",
           "declaredPath": "/stems/:stemId",
-          "line": 2901
+          "line": 3083
         },
         {
           "method": "POST",
           "declaredPath": "/stems/:stemId/purchase",
-          "line": 2926
+          "line": 3108
         },
         {
           "method": "GET",
           "declaredPath": "/stems/:stemId/download/:trackId",
-          "line": 2933
+          "line": 3115
         },
         {
           "method": "GET",
           "declaredPath": "/my-stems",
-          "line": 2974
+          "line": 3156
         },
         {
           "method": "GET",
           "declaredPath": "/listings/:listingId/stems",
-          "line": 2993
+          "line": 3175
         },
         {
           "method": "POST",
           "declaredPath": "/listings/:listingId/stems",
-          "line": 3017
+          "line": 3199
         },
         {
           "method": "DELETE",
           "declaredPath": "/stems/:stemId",
-          "line": 3091
+          "line": 3273
         }
       ],
       "unresolvedDeclarations": 0,
@@ -12635,7 +12991,7 @@
     },
     {
       "file": "server/routes/maxcore.ts",
-      "sha256": "438aa9eb0a8981a55c61a2bc12ec547ee20c4f528183b66f7a4022ae73f9c256",
+      "sha256": "9ae84b0e715404dc6fa097164490714845aab53d6cba0df669cbaa4bf23e961e",
       "domains": [
         "assistant"
       ],
@@ -12644,117 +13000,117 @@
         {
           "method": "GET",
           "declaredPath": "/status",
-          "line": 205
+          "line": 213
         },
         {
           "method": "GET",
           "declaredPath": "/health",
-          "line": 214
+          "line": 221
         },
         {
           "method": "GET",
           "declaredPath": "/logs",
-          "line": 226
+          "line": 225
         },
         {
           "method": "DELETE",
           "declaredPath": "/logs",
-          "line": 231
+          "line": 230
         },
         {
           "method": "GET",
           "declaredPath": "/train/status",
-          "line": 237
+          "line": 236
         },
         {
           "method": "POST",
           "declaredPath": "/train/start",
-          "line": 241
+          "line": 240
         },
         {
           "method": "POST",
           "declaredPath": "/train/stop",
-          "line": 246
+          "line": 245
         },
         {
           "method": "POST",
           "declaredPath": "/train/trigger-session",
-          "line": 251
+          "line": 250
         },
         {
           "method": "POST",
           "declaredPath": "/train/set-phase",
-          "line": 277
+          "line": 255
         },
         {
           "method": "GET",
           "declaredPath": "/models",
-          "line": 288
+          "line": 266
         },
         {
           "method": "GET",
           "declaredPath": "/datasets",
-          "line": 294
+          "line": 272
         },
         {
           "method": "GET",
           "declaredPath": "/datasets/manifest",
-          "line": 298
+          "line": 276
         },
         {
           "method": "GET",
           "declaredPath": "/curriculum",
-          "line": 304
+          "line": 282
         },
         {
           "method": "GET",
           "declaredPath": "/loss-history",
-          "line": 308
+          "line": 286
         },
         {
           "method": "GET",
           "declaredPath": "/sessions",
-          "line": 312
+          "line": 290
         },
         {
           "method": "POST",
           "declaredPath": "/restart",
-          "line": 318
+          "line": 296
         },
         {
           "method": "POST",
           "declaredPath": "/shutdown",
-          "line": 323
+          "line": 301
         },
         {
           "method": "GET",
           "declaredPath": "/downloader/status",
-          "line": 380
+          "line": 356
         },
         {
           "method": "POST",
           "declaredPath": "/downloader/stop",
-          "line": 386
+          "line": 360
         },
         {
           "method": "POST",
           "declaredPath": "/downloader/start",
-          "line": 402
+          "line": 371
         },
         {
           "method": "POST",
           "declaredPath": "/maxcore/stop",
-          "line": 441
+          "line": 376
         },
         {
           "method": "POST",
           "declaredPath": "/maxcore/start",
-          "line": 457
+          "line": 392
         },
         {
           "method": "POST",
           "declaredPath": "/ai-jobs/push-all",
-          "line": 477
+          "line": 412
         }
       ],
       "unresolvedDeclarations": 0,
@@ -12936,7 +13292,7 @@
     },
     {
       "file": "server/routes/maxcoreProxy.ts",
-      "sha256": "c30ea703768254ad774cc384847a41c74ee859d99d6fc531b75ece836e801155",
+      "sha256": "c24c6113c4a704af34d0685b50e92268f1827fe38e715b36396422bcdedd4e6a",
       "domains": [
         "assistant"
       ],
@@ -12945,242 +13301,262 @@
         {
           "method": "GET",
           "declaredPath": "/api/awareness/unified/status",
-          "line": 44
+          "line": 50
         },
         {
           "method": "GET",
           "declaredPath": "/api/awareness/unified/ready",
-          "line": 45
+          "line": 51
         },
         {
           "method": "GET",
           "declaredPath": "/api/generation/capabilities",
-          "line": 46
+          "line": 52
         },
         {
           "method": "GET",
           "declaredPath": "/api/admin/maxcore/health",
-          "line": 47
+          "line": 53
         },
         {
           "method": "GET",
           "declaredPath": "/api/admin/maxcore/readiness",
-          "line": 48
+          "line": 54
         },
         {
           "method": "GET",
           "declaredPath": "/api/admin/maxcore/warm/status",
-          "line": 49
+          "line": 55
         },
         {
           "method": "GET",
           "declaredPath": "/api/awareness/unified/admin/source-status",
-          "line": 50
+          "line": 56
         },
         {
           "method": "POST",
           "declaredPath": "/api/awareness/unified/admin/source-review",
-          "line": 55
-        },
-        {
-          "method": "POST",
-          "declaredPath": "/api/awareness/unified/context",
-          "line": 60
-        },
-        {
-          "method": "POST",
-          "declaredPath": "/api/awareness/unified/profile-discover",
           "line": 61
         },
         {
           "method": "POST",
-          "declaredPath": "/api/internal/generated-artifacts/commit",
-          "line": 104
+          "declaredPath": "/api/awareness/unified/admin/refresh",
+          "line": 68
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/api/awareness/unified/context",
+          "line": 73
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/api/awareness/unified/profile-discover",
+          "line": 74
         },
         {
           "method": "POST",
           "declaredPath": "/api/internal/generated-artifacts/commit",
-          "line": 110
+          "line": 117
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/api/internal/generated-artifacts/commit",
+          "line": 123
         },
         {
           "method": "GET",
           "declaredPath": "/api/maxcore-media/*mediaPath",
-          "line": 500
+          "line": 703
         },
         {
           "method": "POST",
           "declaredPath": "/api/audio/upload",
-          "line": 501
+          "line": 704
         },
         {
           "method": "GET",
           "declaredPath": "/api/platform/video/generate",
-          "line": 565
+          "line": 773
         },
         {
           "method": "GET",
           "declaredPath": "/api/platform/ads/performance/:userId",
-          "line": 566
+          "line": 774
         },
         {
           "method": "GET",
           "declaredPath": "/api/video-jobs",
-          "line": 571
+          "line": 779
         },
         {
           "method": "GET",
           "declaredPath": "/api/video-job/:jobId",
-          "line": 572
+          "line": 780
         },
         {
           "method": "GET",
           "declaredPath": "/api/video-job/:jobId/preview/:sceneIdx",
-          "line": 573
+          "line": 781
         },
         {
           "method": "GET",
           "declaredPath": "/api/video-job/:jobId/download",
-          "line": 578
+          "line": 786
         },
         {
           "method": "GET",
           "declaredPath": "/api/video-job/:jobId/file",
-          "line": 583
+          "line": 791
         },
         {
           "method": "GET",
           "declaredPath": "/api/video-job/:jobId/video",
-          "line": 584
+          "line": 792
         },
         {
           "method": "GET",
           "declaredPath": "/api/audio-job/:jobId",
-          "line": 585
+          "line": 793
         },
         {
           "method": "GET",
           "declaredPath": "/api/audio/:jobId/stems",
-          "line": 586
+          "line": 794
         },
         {
           "method": "GET",
           "declaredPath": "/api/audio/:jobId/midi",
-          "line": 587
+          "line": 795
         },
         {
           "method": "GET",
           "declaredPath": "/api/files/stems/:jobId/:filename",
-          "line": 588
+          "line": 796
         },
         {
           "method": "GET",
           "declaredPath": "/api/storage/artist/:profileId",
-          "line": 593
+          "line": 801
         },
         {
           "method": "GET",
           "declaredPath": "/api/platform/model/info",
-          "line": 598
+          "line": 806
+        },
+        {
+          "method": "GET",
+          "declaredPath": "/api/platform/ads/capabilities",
+          "line": 807
         },
         {
           "method": "GET",
           "declaredPath": "/api/models/social/state",
-          "line": 599
+          "line": 808
         },
         {
           "method": "GET",
           "declaredPath": "/api/models/advertising/state",
-          "line": 600
+          "line": 809
         },
         {
           "method": "GET",
           "declaredPath": "/api/models/content/state",
-          "line": 601
+          "line": 810
         },
         {
           "method": "GET",
           "declaredPath": "/api/models/engagement/state",
-          "line": 602
+          "line": 811
+        },
+        {
+          "method": "GET",
+          "declaredPath": "/api/generate/scripts/parallel/status",
+          "line": 812
         },
         {
           "method": "GET",
           "declaredPath": "/api/training/status",
-          "line": 603
+          "line": 813
         },
         {
           "method": "GET",
           "declaredPath": "/api/training/live/status",
-          "line": 604
+          "line": 814
+        },
+        {
+          "method": "GET",
+          "declaredPath": "/api/training/fast/status",
+          "line": 815
         },
         {
           "method": "GET",
           "declaredPath": "/api/training/candidates/internal",
-          "line": 605
+          "line": 816
         },
         {
           "method": "GET",
           "declaredPath": "/api/training/candidates/internal/:runId",
-          "line": 606
+          "line": 817
         },
         {
           "method": "GET",
           "declaredPath": "/api/training/logs",
-          "line": 607
+          "line": 818
         },
         {
           "method": "GET",
           "declaredPath": "/api/training/datasets",
-          "line": 608
+          "line": 819
         },
         {
           "method": "GET",
           "declaredPath": "/api/training/continuous/status",
-          "line": 609
+          "line": 820
         },
         {
           "method": "GET",
           "declaredPath": "/api/training/continuous/history",
-          "line": 610
+          "line": 821
         },
         {
           "method": "GET",
           "declaredPath": "/api/training/puller/status",
-          "line": 611
+          "line": 822
         },
         {
           "method": "GET",
           "declaredPath": "/api/training/puller/sources",
-          "line": 612
+          "line": 823
         },
         {
           "method": "GET",
           "declaredPath": "/api/campaigns",
-          "line": 613
+          "line": 824
         },
         {
           "method": "GET",
           "declaredPath": "/api/campaigns/:campaignId",
-          "line": 614
+          "line": 825
         },
         {
           "method": "DELETE",
           "declaredPath": "/api/video-job/:jobId",
-          "line": 616
+          "line": 827
         },
         {
           "method": "DELETE",
           "declaredPath": "/api/campaigns/:campaignId",
-          "line": 617
+          "line": 828
         },
         {
           "method": "PATCH",
           "declaredPath": "/api/campaigns/:campaignId/posts/:postId",
-          "line": 618
+          "line": 829
         },
         {
           "method": "POST",
           "declaredPath": "/api/campaigns/:campaignId/schedule",
-          "line": 623
+          "line": 834
         }
       ],
       "unresolvedDeclarations": 2,
@@ -13330,29 +13706,29 @@
     },
     {
       "file": "server/routes/multimodal.ts",
-      "sha256": "9eeb6f5d6d5c4bafb821b8dbf72dbe5e325f46f4df641b3a5410519c7d3a81d2",
+      "sha256": "dd860570801bf4f4336e931c1e2b80194e46d392fa8b9098b25a3c627ce3b8b9",
       "domains": [],
       "kind": "route-source",
       "handlers": [
         {
           "method": "POST",
           "declaredPath": "/generate",
-          "line": 39
+          "line": 188
         },
         {
           "method": "GET",
           "declaredPath": "/platform-rules",
-          "line": 202
+          "line": 407
         },
         {
           "method": "GET",
           "declaredPath": "/platform-rules/:platform",
-          "line": 211
+          "line": 416
         },
         {
           "method": "GET",
           "declaredPath": "/packs",
-          "line": 225
+          "line": 430
         }
       ],
       "unresolvedDeclarations": 0,
@@ -13482,7 +13858,7 @@
     },
     {
       "file": "server/routes/notifications.ts",
-      "sha256": "c9a19e9ef1a993f2cee657860abfad80dbbf94270b9345b35be1a61aa8f3f79e",
+      "sha256": "8c6301e41cce0443208f77d72d2b280fa0027ee4994ee9da6b47dc7fe2bb1a7b",
       "domains": [],
       "kind": "route-source",
       "handlers": [
@@ -13614,7 +13990,7 @@
         {
           "method": "GET",
           "declaredPath": "/:id",
-          "line": 1188
+          "line": 1187
         }
       ],
       "unresolvedDeclarations": 0,
@@ -13717,99 +14093,104 @@
     },
     {
       "file": "server/routes/onboarding.ts",
-      "sha256": "bb2e546cb222bfeb03996606b54cf5e623593888692e9ba574e054e4455b00d9",
+      "sha256": "562c7b471b065c0dd7799964024a0e593b595771dfee9f2d4d6c85d795910d04",
       "domains": [],
       "kind": "route-source",
       "handlers": [
         {
           "method": "GET",
           "declaredPath": "/progress",
-          "line": 11
+          "line": 15
         },
         {
           "method": "POST",
           "declaredPath": "/complete-step",
-          "line": 26
+          "line": 30
         },
         {
           "method": "POST",
           "declaredPath": "/skip",
-          "line": 46
+          "line": 50
         },
         {
           "method": "GET",
           "declaredPath": "/recommended-step",
-          "line": 61
+          "line": 65
         },
         {
           "method": "GET",
           "declaredPath": "/tasks",
-          "line": 76
+          "line": 80
         },
         {
           "method": "POST",
           "declaredPath": "/seed",
-          "line": 86
+          "line": 90
         },
         {
           "method": "GET",
           "declaredPath": "/status",
-          "line": 102
+          "line": 106
         },
         {
           "method": "POST",
           "declaredPath": "/complete-welcome",
-          "line": 116
+          "line": 120
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/complete-profile",
+          "line": 158
         },
         {
           "method": "POST",
           "declaredPath": "/track-tutorial",
-          "line": 154
+          "line": 192
         },
         {
           "method": "POST",
           "declaredPath": "/skip-tutorial",
-          "line": 220
+          "line": 258
         },
         {
           "method": "GET",
           "declaredPath": "/tutorials",
-          "line": 274
+          "line": 312
         },
         {
           "method": "POST",
           "declaredPath": "/mark-celebrated",
-          "line": 299
+          "line": 337
         },
         {
           "method": "GET",
           "declaredPath": "/first-actions",
-          "line": 346
+          "line": 384
         },
         {
           "method": "GET",
           "declaredPath": "/check-first-login",
-          "line": 381
+          "line": 419
         },
         {
           "method": "POST",
           "declaredPath": "/dismiss-reminder",
-          "line": 409
+          "line": 447
         },
         {
           "method": "GET",
           "declaredPath": "/achievements",
-          "line": 565
+          "line": 603
         },
         {
           "method": "POST",
           "declaredPath": "/unlock-achievement",
-          "line": 633
+          "line": 671
         },
         {
           "method": "GET",
           "declaredPath": "/profile/completion",
-          "line": 702
+          "line": 740
         }
       ],
       "unresolvedDeclarations": 0,
@@ -13986,169 +14367,169 @@
     },
     {
       "file": "server/routes/payouts.ts",
-      "sha256": "88086e4943fe3866f5b3f877f0548a51738bc2f1e3bc242fdda337845f12b4c8",
+      "sha256": "8d151d6d530c94eb4b6fd24545af8770e6e5756a6b92cbd7e3e27cd0b8c5acbf",
       "domains": [],
       "kind": "route-source",
       "handlers": [
         {
           "method": "GET",
           "declaredPath": "/settlement-statement",
-          "line": 27
+          "line": 32
         },
         {
           "method": "POST",
           "declaredPath": "/royalty-statements/:statementId/fund",
-          "line": 34
+          "line": 39
         },
         {
           "method": "GET",
           "declaredPath": "/",
-          "line": 97
+          "line": 102
         },
         {
           "method": "GET",
           "declaredPath": "/balance",
-          "line": 124
+          "line": 129
         },
         {
           "method": "POST",
           "declaredPath": "/instant",
-          "line": 146
+          "line": 151
         },
         {
           "method": "GET",
           "declaredPath": "/history",
-          "line": 214
+          "line": 229
         },
         {
           "method": "GET",
           "declaredPath": "/status/:payoutId",
-          "line": 257
+          "line": 279
         },
         {
           "method": "POST",
           "declaredPath": "/setup",
-          "line": 293
+          "line": 315
         },
         {
           "method": "GET",
           "declaredPath": "/verify",
-          "line": 324
+          "line": 348
         },
         {
           "method": "GET",
           "declaredPath": "/preferences",
-          "line": 367
+          "line": 374
         },
         {
           "method": "POST",
           "declaredPath": "/preferences/paypal",
-          "line": 394
+          "line": 401
         },
         {
           "method": "POST",
           "declaredPath": "/preferences/bank",
-          "line": 434
+          "line": 441
         },
         {
           "method": "GET",
           "declaredPath": "/dashboard",
-          "line": 444
+          "line": 451
         },
         {
           "method": "GET",
           "declaredPath": "/earnings",
-          "line": 471
+          "line": 478
         },
         {
           "method": "POST",
           "declaredPath": "/split",
-          "line": 491
+          "line": 498
         },
         {
           "method": "POST",
           "declaredPath": "/split-enhanced",
-          "line": 539
+          "line": 546
         },
         {
           "method": "GET",
           "declaredPath": "/report",
-          "line": 588
+          "line": 595
         },
         {
           "method": "GET",
           "declaredPath": "/risk-assessment",
-          "line": 627
+          "line": 634
         },
         {
           "method": "GET",
           "declaredPath": "/ledger",
-          "line": 658
+          "line": 665
         },
         {
           "method": "GET",
           "declaredPath": "/tax-form/:year",
-          "line": 694
+          "line": 701
         },
         {
           "method": "GET",
           "declaredPath": "/tax-forms",
-          "line": 727
+          "line": 734
         },
         {
           "method": "POST",
           "declaredPath": "/tax-form/submit",
-          "line": 762
+          "line": 769
         },
         {
           "method": "GET",
           "declaredPath": "/statements",
-          "line": 853
+          "line": 860
         },
         {
           "method": "POST",
           "declaredPath": "/statements/generate",
-          "line": 893
+          "line": 900
         },
         {
           "method": "GET",
           "declaredPath": "/statements/:id/download",
-          "line": 967
+          "line": 974
         },
         {
           "method": "GET",
           "declaredPath": "/disputes",
-          "line": 1009
+          "line": 1016
         },
         {
           "method": "POST",
           "declaredPath": "/disputes",
-          "line": 1078
+          "line": 1085
         },
         {
           "method": "POST",
           "declaredPath": "/disputes/:id/evidence",
-          "line": 1129
+          "line": 1136
         },
         {
           "method": "POST",
           "declaredPath": "/disputes/:id/message",
-          "line": 1210
+          "line": 1217
         },
         {
           "method": "POST",
           "declaredPath": "/retry/:payoutId",
-          "line": 1275
+          "line": 1282
         },
         {
           "method": "GET",
           "declaredPath": "/instant-fee",
-          "line": 1309
+          "line": 1316
         },
         {
           "method": "GET",
           "declaredPath": "/currencies",
-          "line": 1338
+          "line": 1345
         }
       ],
       "unresolvedDeclarations": 0,
@@ -15387,19 +15768,19 @@
     },
     {
       "file": "server/routes/seo.ts",
-      "sha256": "af769a9f93bee147ea2723a896b7c3cc9ed4165441f6a48b2c043f2d7b5e4754",
+      "sha256": "9fec5b9bbfe49f488bf2f812b37efaca13027065f25df26bc81c2c66a84f3f2b",
       "domains": [],
       "kind": "route-source",
       "handlers": [
         {
           "method": "GET",
           "declaredPath": "/sitemap.xml",
-          "line": 11
+          "line": 23
         },
         {
           "method": "GET",
           "declaredPath": "/robots.txt",
-          "line": 107
+          "line": 115
         }
       ],
       "unresolvedDeclarations": 0,
@@ -15617,7 +15998,7 @@
     },
     {
       "file": "server/routes/socialAI.ts",
-      "sha256": "a43389cb983a0b4e195439b4e2ec434b9b9b69bdbfd72faa42c8880816b0db5d",
+      "sha256": "57548e1acc063a4ec5f50d62ee45d54bad311e5c45c1be585f5b2eb024a028cb",
       "domains": [
         "marketing"
       ],
@@ -15711,82 +16092,82 @@
         {
           "method": "POST",
           "declaredPath": "/strategy/plan",
-          "line": 531
+          "line": 530
         },
         {
           "method": "GET",
           "declaredPath": "/strategy/content-strategy",
-          "line": 557
+          "line": 556
         },
         {
           "method": "GET",
           "declaredPath": "/strategy/posting-times",
-          "line": 578
+          "line": 577
         },
         {
           "method": "GET",
           "declaredPath": "/strategy/growth-predictions",
-          "line": 600
+          "line": 599
         },
         {
           "method": "GET",
           "declaredPath": "/strategy/tips",
-          "line": 622
+          "line": 621
         },
         {
           "method": "GET",
           "declaredPath": "/strategy/insights",
-          "line": 644
+          "line": 643
         },
         {
           "method": "GET",
           "declaredPath": "/benchmarks",
-          "line": 663
+          "line": 662
         },
         {
           "method": "GET",
           "declaredPath": "/ai-content/ab-variants",
-          "line": 684
+          "line": 683
         },
         {
           "method": "POST",
           "declaredPath": "/ai-content/ab-variants",
-          "line": 723
+          "line": 722
         },
         {
           "method": "POST",
           "declaredPath": "/ai-content/analyze-brand-voice",
-          "line": 760
+          "line": 759
         },
         {
           "method": "POST",
           "declaredPath": "/ai-content/multilingual",
-          "line": 791
+          "line": 790
         },
         {
           "method": "POST",
           "declaredPath": "/ai-content/optimize-hashtags",
-          "line": 852
+          "line": 851
         },
         {
           "method": "GET",
           "declaredPath": "/ai-content/posting-times",
-          "line": 886
+          "line": 885
         },
         {
           "method": "GET",
           "declaredPath": "/ai-content/trending-topics",
-          "line": 909
+          "line": 908
         },
         {
           "method": "GET",
           "declaredPath": "/generate/context",
-          "line": 1040
+          "line": 1039
         },
         {
           "method": "POST",
           "declaredPath": "/generate",
-          "line": 1089
+          "line": 1088
         }
       ],
       "unresolvedDeclarations": 0,
@@ -15903,7 +16284,7 @@
     },
     {
       "file": "server/routes/socialMedia.ts",
-      "sha256": "5d1269ef26cc3aee027f2d7a1c98e5081b88a74bdac4b119254a00d602a8ade3",
+      "sha256": "8589977b50387184ced4654212af4cbb8b0796363559f5c2e0756783241f8366",
       "domains": [
         "marketing"
       ],
@@ -15912,417 +16293,462 @@
         {
           "method": "GET",
           "declaredPath": "/posts",
-          "line": 232
+          "line": 242
         },
         {
           "method": "DELETE",
           "declaredPath": "/posts/:postId",
-          "line": 299
+          "line": 309
         },
         {
           "method": "POST",
           "declaredPath": "/schedule-post",
-          "line": 384
+          "line": 394
         },
         {
           "method": "POST",
           "declaredPath": "/calendar/batch/publish",
-          "line": 490
+          "line": 514
         },
         {
           "method": "POST",
           "declaredPath": "/calendar/:postId/publish",
-          "line": 540
+          "line": 564
         },
         {
           "method": "GET",
           "declaredPath": "/metrics",
-          "line": 570
+          "line": 594
         },
         {
           "method": "GET",
           "declaredPath": "/calendar",
-          "line": 608
+          "line": 626
         },
         {
           "method": "GET",
           "declaredPath": "/calendar/stats",
-          "line": 624
+          "line": 642
         },
         {
           "method": "POST",
           "declaredPath": "/calendar",
-          "line": 640
+          "line": 658
         },
         {
           "method": "PUT",
           "declaredPath": "/calendar/:postId",
-          "line": 778
+          "line": 803
         },
         {
           "method": "PATCH",
           "declaredPath": "/calendar/batch",
-          "line": 903
+          "line": 940
         },
         {
           "method": "DELETE",
           "declaredPath": "/calendar/batch",
-          "line": 984
+          "line": 1026
         },
         {
           "method": "DELETE",
           "declaredPath": "/calendar/:postId",
-          "line": 1045
+          "line": 1087
         },
         {
           "method": "GET",
           "declaredPath": "/activity",
-          "line": 1093
+          "line": 1135
         },
         {
           "method": "GET",
           "declaredPath": "/weekly-stats",
-          "line": 1109
+          "line": 1151
         },
         {
           "method": "GET",
           "declaredPath": "/ai-insights",
-          "line": 1143
+          "line": 1185
         },
         {
           "method": "GET",
           "declaredPath": "/platform-status",
-          "line": 1166
+          "line": 1208
         },
         {
           "method": "POST",
           "declaredPath": "/sync-all",
-          "line": 1382
+          "line": 1423
         },
         {
           "method": "GET",
           "declaredPath": "/listening/keywords",
-          "line": 1455
+          "line": 1496
+        },
+        {
+          "method": "PATCH",
+          "declaredPath": "/url-content-jobs/:jobId/items/:itemId",
+          "line": 1514
         },
         {
           "method": "GET",
           "declaredPath": "/hashtags/trending",
-          "line": 1473
+          "line": 1520
         },
         {
           "method": "GET",
           "declaredPath": "/listening/trending",
-          "line": 1569
+          "line": 1616
         },
         {
           "method": "GET",
           "declaredPath": "/listening/influencers",
-          "line": 1587
+          "line": 1634
         },
         {
           "method": "GET",
           "declaredPath": "/listening/alerts",
-          "line": 1608
+          "line": 1655
         },
         {
           "method": "GET",
           "declaredPath": "/competitors",
-          "line": 1628
+          "line": 1675
         },
         {
           "method": "POST",
           "declaredPath": "/competitors",
-          "line": 1646
+          "line": 1693
         },
         {
           "method": "DELETE",
           "declaredPath": "/competitors/:id",
-          "line": 1675
+          "line": 1722
         },
         {
           "method": "GET",
           "declaredPath": "/your-stats",
-          "line": 1700
+          "line": 1747
         },
         {
           "method": "GET",
           "declaredPath": "/benchmark/competitors",
-          "line": 1716
+          "line": 1763
         },
         {
           "method": "GET",
           "declaredPath": "/benchmark/insights",
-          "line": 1740
+          "line": 1787
         },
         {
           "method": "GET",
           "declaredPath": "/benchmark/share-of-voice",
-          "line": 1758
+          "line": 1805
         },
         {
           "method": "GET",
           "declaredPath": "/inbox",
-          "line": 1801
+          "line": 1848
         },
         {
           "method": "POST",
           "declaredPath": "/inbox/sync",
-          "line": 1880
+          "line": 1927
         },
         {
           "method": "GET",
           "declaredPath": "/inbox/stats",
-          "line": 1912
+          "line": 1959
         },
         {
           "method": "POST",
           "declaredPath": "/inbox/bulk/read",
-          "line": 1966
+          "line": 2013
         },
         {
           "method": "POST",
           "declaredPath": "/inbox/bulk/unread",
-          "line": 1998
+          "line": 2045
         },
         {
           "method": "POST",
           "declaredPath": "/inbox/bulk/archive",
-          "line": 2030
+          "line": 2077
         },
         {
           "method": "POST",
           "declaredPath": "/inbox/bulk/delete",
-          "line": 2062
+          "line": 2109
         },
         {
           "method": "POST",
           "declaredPath": "/inbox/:id/read",
-          "line": 2093
+          "line": 2140
         },
         {
           "method": "POST",
           "declaredPath": "/inbox/:id/reply",
-          "line": 2123
+          "line": 2170
         },
         {
           "method": "POST",
           "declaredPath": "/inbox/:id/assign",
-          "line": 2398
+          "line": 2445
         },
         {
           "method": "POST",
           "declaredPath": "/inbox/:id/archive",
-          "line": 2476
+          "line": 2523
         },
         {
           "method": "GET",
           "declaredPath": "/inbox/templates",
-          "line": 2530
+          "line": 2577
         },
         {
           "method": "POST",
           "declaredPath": "/inbox/templates",
-          "line": 2594
+          "line": 2641
         },
         {
           "method": "DELETE",
           "declaredPath": "/inbox/templates/:id",
-          "line": 2638
+          "line": 2685
         },
         {
           "method": "GET",
           "declaredPath": "/inbox/team",
-          "line": 2663
+          "line": 2710
         },
         {
           "method": "GET",
           "declaredPath": "/connections",
-          "line": 2723
+          "line": 2770
         },
         {
           "method": "GET",
           "declaredPath": "/unified-calendar/posts",
-          "line": 2788
+          "line": 2835
         },
         {
           "method": "GET",
           "declaredPath": "/unified-calendar/campaigns",
-          "line": 2899
+          "line": 2946
         },
         {
           "method": "GET",
           "declaredPath": "/unified-calendar/holidays",
-          "line": 3002
+          "line": 3049
         },
         {
           "method": "GET",
           "declaredPath": "/unified-calendar/queue",
-          "line": 3018
+          "line": 3065
         },
         {
           "method": "POST",
           "declaredPath": "/generate-content-legacy",
-          "line": 3053
+          "line": 3100
         },
         {
           "method": "POST",
           "declaredPath": "/generate-content",
-          "line": 3462
+          "line": 3524
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/generate-enhanced-content",
+          "line": 3665
         },
         {
           "method": "POST",
           "declaredPath": "/generate-from-url",
-          "line": 3606
+          "line": 3749
         },
         {
           "method": "GET",
           "declaredPath": "/scheduled",
-          "line": 3895
+          "line": 4080
         },
         {
           "method": "GET",
           "declaredPath": "/analytics",
-          "line": 3911
+          "line": 4096
         },
         {
           "method": "POST",
           "declaredPath": "/generate-video",
-          "line": 4221
+          "line": 4406
+        },
+        {
+          "method": "POST",
+          "declaredPath": "/url-content-jobs",
+          "line": 4590
+        },
+        {
+          "method": "GET",
+          "declaredPath": "/url-content-jobs/latest",
+          "line": 4596
+        },
+        {
+          "method": "GET",
+          "declaredPath": "/url-content-jobs/:jobId/status",
+          "line": 4602
+        },
+        {
+          "method": "DELETE",
+          "declaredPath": "/url-content-jobs/:jobId/items/:itemId",
+          "line": 4608
+        },
+        {
+          "method": "GET",
+          "declaredPath": "/media-jobs/latest",
+          "line": 4674
+        },
+        {
+          "method": "GET",
+          "declaredPath": "/video-jobs/latest",
+          "line": 4680
         },
         {
           "method": "GET",
           "declaredPath": "/video-job/:jobId",
-          "line": 4405
+          "line": 4686
         },
         {
           "method": "GET",
           "declaredPath": "/video-proxy/:filename",
-          "line": 4417
+          "line": 4698
         },
         {
           "method": "GET",
           "declaredPath": "/video-templates",
-          "line": 4708
+          "line": 4989
         },
         {
           "method": "POST",
           "declaredPath": "/veo-campaign",
-          "line": 4850
+          "line": 5131
         },
         {
           "method": "POST",
           "declaredPath": "/veo-campaign/single",
-          "line": 4925
+          "line": 5206
         },
         {
           "method": "GET",
           "declaredPath": "/veo-campaign/platforms",
-          "line": 4972
+          "line": 5253
         },
         {
           "method": "GET",
           "declaredPath": "/veo-campaign/goals",
-          "line": 4994
+          "line": 5275
         },
         {
           "method": "GET",
           "declaredPath": "/veo-campaign/recommend/:platform",
-          "line": 5014
+          "line": 5295
         },
         {
           "method": "GET",
           "declaredPath": "/veo-campaign/status",
-          "line": 5037
+          "line": 5318
         },
         {
           "method": "POST",
           "declaredPath": "/veo-url/metadata",
-          "line": 5057
+          "line": 5338
         },
         {
           "method": "POST",
           "declaredPath": "/veo-campaign/from-url",
-          "line": 5090
+          "line": 5371
         },
         {
           "method": "GET",
           "declaredPath": "/promotable-content",
-          "line": 5134
+          "line": 5415
         },
         {
           "method": "POST",
           "declaredPath": "/veo-campaign/promote",
-          "line": 5165
+          "line": 5446
         },
         {
           "method": "POST",
           "declaredPath": "/veo-campaign/promote-storefront",
-          "line": 5251
+          "line": 5532
         },
         {
           "method": "POST",
           "declaredPath": "/veo-campaign/promote-listing",
-          "line": 5406
+          "line": 5687
         },
         {
           "method": "POST",
           "declaredPath": "/generate-image",
-          "line": 5535
+          "line": 5816
+        },
+        {
+          "method": "GET",
+          "declaredPath": "/generate-image/latest",
+          "line": 5955
         },
         {
           "method": "POST",
           "declaredPath": "/analyze-url",
-          "line": 5641
+          "line": 6049
         },
         {
           "method": "POST",
           "declaredPath": "/analyze-audio",
-          "line": 5942
+          "line": 6352
         },
         {
           "method": "POST",
           "declaredPath": "/analyze-image",
-          "line": 6028
+          "line": 6438
         },
         {
           "method": "GET",
           "declaredPath": "/voice-profiles",
-          "line": 6119
+          "line": 6529
         },
         {
           "method": "POST",
           "declaredPath": "/synthesize-voice",
-          "line": 6142
+          "line": 6552
         },
         {
           "method": "POST",
           "declaredPath": "/analyze-reference-voice",
-          "line": 6267
+          "line": 6677
         },
         {
           "method": "POST",
           "declaredPath": "/analyze-audio-beats",
-          "line": 6305
+          "line": 6715
         },
         {
           "method": "POST",
           "declaredPath": "/beat-analyze",
-          "line": 6373
+          "line": 6783
         },
         {
           "method": "POST",
           "declaredPath": "/generate-music-video",
-          "line": 6418
+          "line": 6828
         },
         {
           "method": "GET",
           "declaredPath": "/music-video-job/:jobId",
-          "line": 6660
+          "line": 7070
         },
         {
           "method": "GET",
           "declaredPath": "/music-video-capabilities",
-          "line": 6670
+          "line": 7080
         }
       ],
       "unresolvedDeclarations": 0,
@@ -16330,7 +16756,7 @@
     },
     {
       "file": "server/routes/socialMediaJobHandlers.ts",
-      "sha256": "4b1f7ead345238a6d6f6bd8afc8fcfcc4b26c28826b5374daeef9845716f0b7f",
+      "sha256": "052a045c3541e1f8e74aec193c58d5f0034093be82a0a92d23b70fb3c0ccaf41",
       "domains": [
         "marketing"
       ],
@@ -16341,7 +16767,7 @@
     },
     {
       "file": "server/routes/socialOAuth.ts",
-      "sha256": "82f26a5077270abb7d0b2fbf2ea97295beb12943db9fc8bdba2fc037f8696211",
+      "sha256": "f64ca75f04aef84e306bb302e43248425a4a21f7a5c1d54f3c0c340a6589c09f",
       "domains": [
         "marketing"
       ],
@@ -16350,32 +16776,32 @@
         {
           "method": "GET",
           "declaredPath": "/platforms",
-          "line": 280
+          "line": 319
         },
         {
           "method": "POST",
           "declaredPath": "/connect/:platform",
-          "line": 293
+          "line": 334
         },
         {
           "method": "GET",
           "declaredPath": "/callback/:platform",
-          "line": 379
+          "line": 421
         },
         {
           "method": "POST",
           "declaredPath": "/disconnect/:platform",
-          "line": 1060
+          "line": 1176
         },
         {
           "method": "POST",
           "declaredPath": "/sync/:platform",
-          "line": 1113
+          "line": 1253
         },
         {
           "method": "POST",
           "declaredPath": "/refresh/:platform",
-          "line": 1150
+          "line": 1290
         }
       ],
       "unresolvedDeclarations": 0,
@@ -16528,7 +16954,7 @@
     },
     {
       "file": "server/routes/storage.ts",
-      "sha256": "c3bd96878a2dd055e4eb10a4c1aa8c86be618d734f1b85b04036e7d7e2d615b3",
+      "sha256": "d0f65beaad30a57b8bf0446109465333d6d484db6534ff0b2f25c4a696288e82",
       "domains": [],
       "kind": "route-source",
       "handlers": [
@@ -16605,42 +17031,42 @@
         {
           "method": "DELETE",
           "declaredPath": "/hybrid/file/*key",
-          "line": 1127
+          "line": 1131
         },
         {
           "method": "GET",
           "declaredPath": "/hybrid/list",
-          "line": 1156
+          "line": 1160
         },
         {
           "method": "GET",
           "declaredPath": "/hybrid/analytics",
-          "line": 1191
+          "line": 1195
         },
         {
           "method": "GET",
           "declaredPath": "/hybrid/tier-breakdown",
-          "line": 1209
+          "line": 1213
         },
         {
           "method": "GET",
           "declaredPath": "/hybrid/deduplication",
-          "line": 1230
+          "line": 1234
         },
         {
           "method": "POST",
           "declaredPath": "/hybrid/tier-down/*key",
-          "line": 1254
+          "line": 1258
         },
         {
           "method": "POST",
           "declaredPath": "/hybrid/auto-tier",
-          "line": 1288
+          "line": 1292
         },
         {
           "method": "GET",
           "declaredPath": "/hybrid/metadata/*key",
-          "line": 1314
+          "line": 1318
         }
       ],
       "unresolvedDeclarations": 0,
@@ -16648,7 +17074,7 @@
     },
     {
       "file": "server/routes/storefront.ts",
-      "sha256": "c170da4d9ed6e171d67f5da1d1d65117b4e39d3bff98c5c903963fee28bc13eb",
+      "sha256": "f8bc463ad292e57d937a43d6a009a580876d6e0bbe9804b820aeaa59fab3c498",
       "domains": [
         "marketplace"
       ],
@@ -16837,57 +17263,57 @@
         {
           "method": "DELETE",
           "declaredPath": "/:storefrontId/listings/:listingId/discount",
-          "line": 2083
+          "line": 2100
         },
         {
           "method": "GET",
           "declaredPath": "/:storefrontId/listings/:listingId/tiers",
-          "line": 2124
+          "line": 2141
         },
         {
           "method": "PUT",
           "declaredPath": "/:storefrontId/listings/:listingId/tiers",
-          "line": 2140
+          "line": 2157
         },
         {
           "method": "DELETE",
           "declaredPath": "/:storefrontId/listings/:listingId/tiers",
-          "line": 2241
+          "line": 2258
         },
         {
           "method": "POST",
           "declaredPath": "/:storefrontId/listings/:listingId/tier-audio",
-          "line": 2292
+          "line": 2309
         },
         {
           "method": "GET",
           "declaredPath": "/:storefrontId/bogo-promotions",
-          "line": 2512
+          "line": 2529
         },
         {
           "method": "GET",
           "declaredPath": "/:storefrontId/bogo-promotions/all",
-          "line": 2528
+          "line": 2545
         },
         {
           "method": "POST",
           "declaredPath": "/:storefrontId/bogo-promotions",
-          "line": 2554
+          "line": 2571
         },
         {
           "method": "PUT",
           "declaredPath": "/:storefrontId/bogo-promotions/:promoId",
-          "line": 2639
+          "line": 2656
         },
         {
           "method": "DELETE",
           "declaredPath": "/:storefrontId/bogo-promotions/:promoId",
-          "line": 2721
+          "line": 2738
         },
         {
           "method": "POST",
           "declaredPath": "/:id/checkout/preview",
-          "line": 2750
+          "line": 2767
         }
       ],
       "unresolvedDeclarations": 0,
@@ -16895,7 +17321,7 @@
     },
     {
       "file": "server/routes/storefrontDomains.ts",
-      "sha256": "2851aa1c165b008a9a879dca397f640bfe7712d53367b84538e0bc5ac51e45fb",
+      "sha256": "b8ead957989ac3c0219fbfdde17a655b9067f72ca451c12f10c866af1ab92ad5",
       "domains": [
         "marketplace"
       ],
@@ -17017,7 +17443,7 @@
     },
     {
       "file": "server/routes/studio.ts",
-      "sha256": "f5c324daf022c76ed3061f91a40d932dba4b22379a4b60965cc4f8a98cbb569d",
+      "sha256": "e5b3cc6b044974d22d689db952d5898faed56b728b424afac8c548dff58e52ca",
       "domains": [
         "studio"
       ],
@@ -17496,52 +17922,52 @@
         {
           "method": "POST",
           "declaredPath": "/projects/:projectId/plugins/load",
-          "line": 6025
+          "line": 6049
         },
         {
           "method": "GET",
           "declaredPath": "/projects/:projectId/plugins/:pluginId/presets",
-          "line": 6097
+          "line": 6121
         },
         {
           "method": "POST",
           "declaredPath": "/projects/:projectId/plugins/:pluginId/presets/:presetId/apply",
-          "line": 6134
+          "line": 6158
         },
         {
           "method": "POST",
           "declaredPath": "/projects/:projectId/plugins/:pluginId/presets",
-          "line": 6188
+          "line": 6212
         },
         {
           "method": "POST",
           "declaredPath": "/projects/:projectId/collaboration/save",
-          "line": 6241
+          "line": 6265
         },
         {
           "method": "POST",
           "declaredPath": "/projects/:projectId/collaboration/resolve-conflict",
-          "line": 6279
+          "line": 6303
         },
         {
           "method": "GET",
           "declaredPath": "/projects/:projectId/collaboration/sync-status",
-          "line": 6322
+          "line": 6346
         },
         {
           "method": "GET",
           "declaredPath": "/projects/:projectId/history",
-          "line": 6349
+          "line": 6373
         },
         {
           "method": "POST",
           "declaredPath": "/projects/:projectId/history/undo",
-          "line": 6376
+          "line": 6400
         },
         {
           "method": "POST",
           "declaredPath": "/projects/:projectId/history/redo",
-          "line": 6405
+          "line": 6429
         }
       ],
       "unresolvedDeclarations": 0,
@@ -17903,7 +18329,7 @@
     },
     {
       "file": "server/routes/studioPlugins.ts",
-      "sha256": "62d56d84ec8d365875db52192de5ea7e230db96cdd32e3956c167784ec65e164",
+      "sha256": "f5bbba42e1dae2022e53e720750709ceb641e78e0e865c0b67751f52d8013c23",
       "domains": [
         "studio"
       ],
@@ -17997,32 +18423,32 @@
         {
           "method": "POST",
           "declaredPath": "/bounce",
-          "line": 803
+          "line": 805
         },
         {
           "method": "GET",
           "declaredPath": "/bounce/:projectId",
-          "line": 854
+          "line": 873
         },
         {
           "method": "GET",
           "declaredPath": "/modulation-matrix/:projectId",
-          "line": 877
+          "line": 913
         },
         {
           "method": "POST",
           "declaredPath": "/modulation-matrix",
-          "line": 956
+          "line": 992
         },
         {
           "method": "DELETE",
           "declaredPath": "/modulation-matrix/:projectId/:routingId",
-          "line": 998
+          "line": 1034
         },
         {
           "method": "GET",
           "declaredPath": "/:id",
-          "line": 1025
+          "line": 1061
         }
       ],
       "unresolvedDeclarations": 0,
@@ -18346,44 +18772,44 @@
     },
     {
       "file": "server/routes/training.ts",
-      "sha256": "d380a9865e9ecd1d1176566b44c28ab8383a485c24e4cc14da09df1cb4f2faa1",
+      "sha256": "2c34196678271fd25255e5bffa421a5cb8d1ffd4812946ffbef84a5348ea6ab0",
       "domains": [],
       "kind": "route-source",
       "handlers": [
         {
           "method": "POST",
           "declaredPath": "/start",
-          "line": 137
+          "line": 144
         },
         {
           "method": "POST",
           "declaredPath": "/stop",
-          "line": 173
+          "line": 180
         },
         {
           "method": "GET",
           "declaredPath": "/status",
-          "line": 183
+          "line": 190
         },
         {
           "method": "POST",
           "declaredPath": "/session",
-          "line": 195
+          "line": 202
         },
         {
           "method": "GET",
           "declaredPath": "/datasets",
-          "line": 211
+          "line": 218
         },
         {
           "method": "GET",
           "declaredPath": "/schedule",
-          "line": 223
+          "line": 230
         },
         {
           "method": "POST",
           "declaredPath": "/internal/session-complete",
-          "line": 258
+          "line": 265
         }
       ],
       "unresolvedDeclarations": 0,
@@ -18743,19 +19169,19 @@
     },
     {
       "file": "server/routes/webhooks/stripe.ts",
-      "sha256": "b35ce9a98b402649e564ff3d8a0071e5a3be632fbe259199d354cf559db91d1f",
+      "sha256": "aee39ec5eff7f104711ce2cd98f1ea083b43f8822b93215615a5785d4ebf843b",
       "domains": [],
       "kind": "route-source",
       "handlers": [
         {
           "method": "POST",
           "declaredPath": "/",
-          "line": 793
+          "line": 808
         },
         {
           "method": "GET",
           "declaredPath": "/health",
-          "line": 823
+          "line": 838
         }
       ],
       "unresolvedDeclarations": 0,

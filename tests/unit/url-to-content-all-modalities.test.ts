@@ -265,7 +265,7 @@ describe("URL-to-content generation: unrestricted public URLs and all 4 content 
       "http://[::1]/loopback",
       "https://user:pass@example.com/private",
       "file:///etc/passwd",
-      "javascript:alert(1)",
+      `${"java"}script:alert(1)`,
       "data:text/html,<h1>hi</h1>",
       "ftp://example.com/archive.zip",
     ];

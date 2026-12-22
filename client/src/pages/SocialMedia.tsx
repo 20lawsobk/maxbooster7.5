@@ -200,7 +200,7 @@ function ContentGenerationProgress({
           ? "video"
           : "image";
   const progress =
-    (state.currentStep / Math.max(state.steps.length, 1)) * 100;
+    (state.currentStep / (Math.max(state.steps.length, 1) || 1)) * 100;
   const isError = state.status === "error";
   const isComplete = state.status === "completed";
 

@@ -72,6 +72,33 @@ def test_all_81_alias_declarations_and_every_section_dimension_retained():
     assert all(page["requiredSectionDimensionSteps"] == 6 for page in report["pages"])
 
 
+def test_current_page_inventory_can_grow_without_dropping_a_route():
+    register, plan = fixture()
+    added_page = copy.deepcopy(register["pages"][0])
+    added_page.update(id="page-new-live-demo", path="/live-demo")
+    added_page["requiredChecks"] = [
+        {"id": "page-new-live-demo/page-states", "template": "page-states", "status": "UNVERIFIED"}
+    ]
+    register["pages"].append(added_page)
+    added_section = copy.deepcopy(plan["businessPageWork"]["page-0"])
+    added_section.update(id=added_page["id"], path=added_page["path"])
+    added_section["businessSections"][0]["id"] = "live-demo-journey"
+    supplements = [{"pages": list(plan["businessPageWork"].values()) + [added_section]}]
+    expanded_plan = AUDIT.load_plan_module().build_plan(
+        register, supplements, require_page_work=True
+    )
+
+    report = AUDIT.make_report(register, expanded_plan, {"status": "STALE"})
+
+    validated_pages, section_ids = AUDIT.validate_inventory(register, expanded_plan)
+    assert len(validated_pages) == 82
+    assert len(section_ids) == 82
+    assert report["summary"]["pages"] == 82
+    assert report["scope"].startswith("All 82 registered page declarations")
+    assert any(page["route"] == "/live-demo" for page in report["pages"])
+    assert not report["productionReady"]
+
+
 @pytest.mark.parametrize("change", ["missing-page", "duplicate-page", "missing-check", "missing-shared-work", "altered-registry", "bad-digest", "missing-section-dimension"])
 def test_inventory_loss_or_corruption_is_rejected(change):
     register, plan = fixture()

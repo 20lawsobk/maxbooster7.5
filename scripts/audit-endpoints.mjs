@@ -605,6 +605,7 @@ function networkSourceForReference(src, offset) {
   const candidates = [
     ["apiRequest", before.lastIndexOf("apiRequest(")],
     ["uploadWithProgress", before.lastIndexOf("uploadWithProgress(")],
+    ["fetcher", before.lastIndexOf("fetcher(")],
     ["fetch", before.lastIndexOf("fetch(")],
     ["axios", Math.max(
       before.lastIndexOf("axios.get("), before.lastIndexOf("axios.post("),
@@ -633,7 +634,7 @@ function methodForReference(src, offset, source) {
     const match = before.match(/axios\.(get|post|put|patch|delete)\s*\(/i);
     return { method: match ? match[1].toUpperCase() : "GET", methodConfidence: match ? "detected" : "assumed" };
   }
-  if (source === "fetch") {
+  if (source === "fetch" || source === "fetcher") {
     // Restrict option scanning to the current fetch call. Looking hundreds of
     // characters ahead can accidentally borrow a method from the next fetch
     // in the same component and fabricate a mismatch.
@@ -689,6 +690,7 @@ function extractFrontendCalls() {
       const nearestNetwork = Math.max(
         before.lastIndexOf("apiRequest("),
         before.lastIndexOf("uploadWithProgress("),
+        before.lastIndexOf("fetcher("),
         before.lastIndexOf("fetch("),
         before.lastIndexOf("axios."),
       );
@@ -705,6 +707,7 @@ function extractFrontendCalls() {
       const networkIndex = Math.max(
         before.lastIndexOf("apiRequest("),
         before.lastIndexOf("uploadWithProgress("),
+        before.lastIndexOf("fetcher("),
         before.lastIndexOf("fetch("),
         before.lastIndexOf("axios."),
       );
@@ -784,7 +787,7 @@ function extractFrontendCalls() {
         methodConfidence: null,
       };
       if (
-        ["useQuery", "apiRequest", "uploadWithProgress", "fetch", "axios", "api-endpoint-prop"].includes(kind)
+        ["useQuery", "apiRequest", "uploadWithProgress", "fetch", "fetcher", "axios", "api-endpoint-prop"].includes(kind)
       ) {
         Object.assign(
           entry,

@@ -1,7 +1,7 @@
 # Admin-visible domain action inventory
 
-Generated from `docs/testing/admin-gap-inventory.json` at source revision `16e53e0d64ceba3b10165dc99eeb65e619365bf4`.
-Inventory SHA-256: `94e78bfb6909d7a7d257ea2d577853f3f8bef9147c7014eb5776e7f93aa65c0f`.
+Generated from `docs/testing/admin-gap-inventory.json` at source revision `2572e608cc620440518cb698a83c758bab598179`.
+Inventory SHA-256: `1cc82ca05ab321a8e428fc150491fe6252a753797b861bb55314cc93697c68c9`.
 
 This is a source inventory, not evidence that each operation succeeds. Page files identify admin-visible surfaces; registered route declarations show their server entry points. Service, storage, schema, and worker imports are listed where statically resolvable. Provider-dependent operations remain blocked unless an acceptance receipt says otherwise.
 
@@ -174,7 +174,7 @@ Inventory source files: 6.
 
 ### studio
 
-Source acceptance: **UNVERIFIED**. Inventory contains 1 UI page files, 28 route/worker source files, 227 declared handlers, and 0 unresolved declarations.
+Source acceptance: **UNVERIFIED**. Inventory contains 1 UI page files, 29 route/worker source files, 230 declared handlers, and 0 unresolved declarations.
 
 UI pages:
 - `client/src/pages/Studio.tsx` — no literal API URL found; inspect imported hooks/components.
@@ -201,6 +201,8 @@ Server route and worker actions:
 
 - `external/maxcore/artifacts/ai-training-server/ai_model/director/audio_director.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
+- `external/maxcore/artifacts/ai-training-server/ai_model/generation/audio_job_storage.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
+
 - `external/maxcore/artifacts/ai-training-server/ai_model/isolated_audio.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
 - `external/maxcore/artifacts/ai-training-server/ai_model/isolated_audio_worker.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
@@ -215,11 +217,14 @@ Server route and worker actions:
 
 - `external/maxcore/artifacts/ai-training-server/workers/seed_audio_dataset.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
-- `server/routes/admin/beatMoneyLoop.ts` (mounted at `/api/admin/beat-money-loop`) — 6 declared action(s).
+- `server/routes/admin/beatMoneyLoop.ts` (mounted at `/api/admin/beat-money-loop`) — 9 declared action(s).
   - `GET /api/admin/beat-money-loop/status`
   - `POST /api/admin/beat-money-loop/enable`
   - `POST /api/admin/beat-money-loop/disable`
   - `POST /api/admin/beat-money-loop/run-now`
+  - `GET /api/admin/beat-money-loop/settings`
+  - `PATCH /api/admin/beat-money-loop/settings`
+  - `POST /api/admin/beat-money-loop/cycles/:cycleId/approve-post`
   - `GET /api/admin/beat-money-loop/cycles`
   - `GET /api/admin/beat-money-loop/health-score`
   - Local service/schema/storage dependencies: `server/db.ts`, `server/logger.ts`, `server/middleware/auth.ts`, `server/services/beatMoneyLoopService.ts`
@@ -475,7 +480,7 @@ Server route and worker actions:
   - `GET /api/studio/warping/clips/:clipId/warp/tempo`
   - Local service/schema/storage dependencies: `server/db.ts`, `server/logger.ts`, `server/middleware/auth.ts`, `server/services/audioSourceResolver.ts`, `server/services/storageService.ts`, `server/services/timeStretchService.ts`
 
-Inventory source files: 29.
+Inventory source files: 30.
 
 ### distribution
 
@@ -686,25 +691,31 @@ Inventory source files: 11.
 
 ### marketing
 
-Source acceptance: **UNVERIFIED**. Inventory contains 6 UI page files, 17 route/worker source files, 233 declared handlers, and 0 unresolved declarations.
+Source acceptance: **UNVERIFIED**. Inventory contains 6 UI page files, 18 route/worker source files, 234 declared handlers, and 0 unresolved declarations.
 
 UI pages:
 - `client/src/pages/Advertisement.tsx` — UI API references: `/api/advertising/ai-insights`, `/api/advertising/audience-segments`, `/api/advertising/campaigns`, `/api/advertising/campaigns/${id}`, `/api/advertising/campaigns/${id}/activate`, `/api/advertising/competitor-insights`, `/api/advertising/creative-fatigue`, `/api/advertising/creatives`, `/api/advertising/creatives/${creativeId}`, `/api/advertising/forecasts`, `/api/advertising/generate-campaign`, `/api/advertising/generate-image`, `/api/advertising/generate-video`, `/api/advertising/lookalike-audiences`, `/api/advertising/lookalike-audiences/${audienceId}`, `/api/advertising/upload-image`, `/api/organic/metrics`, `/api/organic/recommendations`, `/api/press-kit`, `/api/social/platform-status`, `/api/social/promotable-content?type=${contentType}`, `/api/storage/upload`
 - `client/src/pages/OutreachCRM.tsx` — UI API references: `/api/outreach/campaigns`, `/api/outreach/campaigns/${selectedCampaign!.id}/pitches`, `/api/outreach/follow-ups`, `/api/outreach/generate-pitch`, `/api/outreach/pitches/${id}`
 - `client/src/pages/PlaylistPitching.tsx` — UI API references: `/api/playlist-pitching`, `/api/playlist-pitching/${id}`, `/api/playlist-pitching/${id}/status`, `/api/playlist-pitching/curators`, `/api/playlist-pitching/stats`
-- `client/src/pages/SocialMedia.tsx` — UI API references: `/api/fan-campaigns`, `/api/fan-campaigns/${id}`, `/api/fan-campaigns/${id}/send`, `/api/fan-campaigns/stats`, `/api/multimodal/generate`, `/api/press-kit`, `/api/radio-pitches`, `/api/radio-pitches/${id}`, `/api/radio-pitches/stats`, `/api/social/activity`, `/api/social/ai-insights`, `/api/social/calendar`, `/api/social/calendar/${postId}`, `/api/social/calendar/${postId}/publish`, `/api/social/calendar/batch`, `/api/social/calendar/batch/publish`, `/api/social/calendar/stats`, `/api/social/connect/${providerId}`, `/api/social/connections`, `/api/social/disconnect/${providerId}`, `/api/social/generate-content`, `/api/social/generate-from-url`, `/api/social/generate-image`, `/api/social/metrics`, `/api/social/platform-status`, `/api/social/posts`, `/api/social/posts/${postId}`, `/api/social/schedule-post`, `/api/social/weekly-stats`, `/api/storage/upload`, `tab below), which has its own status query and
+- `client/src/pages/SocialMedia.tsx` — UI API references: `/api/auth/connected-accounts`, `/api/fan-campaigns`, `/api/fan-campaigns/${id}`, `/api/fan-campaigns/${id}/send`, `/api/fan-campaigns/stats`, `/api/multimodal/generate`, `/api/press-kit`, `/api/radio-pitches`, `/api/radio-pitches/${id}`, `/api/radio-pitches/stats`, `/api/social/activity`, `/api/social/ai-insights`, `/api/social/calendar`, `/api/social/calendar/${postId}`, `/api/social/calendar/${postId}/publish`, `/api/social/calendar/batch`, `/api/social/calendar/batch/publish`, `/api/social/calendar/stats`, `/api/social/connect/${providerId}`, `/api/social/connections`, `/api/social/disconnect/${disconnectId}`, `/api/social/generate-content`, `/api/social/generate-enhanced-content`, `/api/social/generate-from-url`, `/api/social/generate-image`, `/api/social/generate-image/latest`, `/api/social/metrics`, `/api/social/platform-status`, `/api/social/posts`, `/api/social/posts/${postId}`, `/api/social/schedule-post`, `/api/social/url-content-jobs`, `/api/social/url-content-jobs/${encodeURIComponent(activeUrlJobId)}/status`, `/api/social/url-content-jobs/${encodeURIComponent(item.generationJobId)}/items/${encodeURIComponent(item.generationItemId)}`, `/api/social/url-content-jobs/latest`, `/api/social/weekly-stats`, `/api/storage/upload`, `tab below), which has its own status query and
   // configure/start/stop mutations against the same /api/autopilot/* routes.
 
-  // Handler Functions
-  const handleConnectPlatform = async (platformId: string) => {
-    try {
-      // Cards use display ids; OAuth routes use provider ids.
-      const providerId = socialPlatformConnectId(platformId);
-      const response = await apiRequest(`
+  const [connectingPlatform, setConnectingPlatform] = useState<string | null>(
+    null,
+  );
+  const [disconnectingPlatform, setDisconnectingPlatform] = useState<
+    string | null
+  >(null);
+
+  const extractApiErrorMessage = (error: unknown, fallback: string): string => {
+    if (!(error instanceof Error) || !error.message) return fallback;
+    const raw = error.message.replace(/^\d{3}:\s*/,`
 - `client/src/pages/analytics/PlaylistJourneysVisualization.tsx` — UI API references: `/api/analytics/playlist-journeys`, `/api/analytics/playlist-journeys?range=${encodeURIComponent(timeFilter)}`
 - `client/src/pages/analytics/PlaylistTracking.tsx` — UI API references: `/api/analytics/dashboard`, `/api/analytics/dashboard?range=${selectedTimeRange}`
 
 Server route and worker actions:
+
+- `external/maxcore/artifacts/ai-training-server/ai_model/advertising/first_party.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
 - `external/maxcore/artifacts/ai-training-server/ai_model/director/campaign.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
@@ -722,7 +733,6 @@ Server route and worker actions:
   - `GET /api/advertising/audience-segments`
   - `GET /api/advertising/creative-fatigue`
   - `PATCH /api/advertising/creatives/:creativeId`
-  - `GET /api/advertising/bidding-strategies`
   - `GET /api/advertising/lookalike-audiences`
   - `POST /api/advertising/lookalike-audiences`
   - `PATCH /api/advertising/lookalike-audiences/:id`
@@ -744,19 +754,20 @@ Server route and worker actions:
   - `GET /api/advertising/attribution/paths`
   - `GET /api/advertising/dashboard/attribution`
   - `GET /api/advertising/dashboard/paths`
-  - `GET /api/advertising/roas/audience-segments`
-  - `GET /api/advertising/roas/campaigns`
-  - `GET /api/advertising/roas/creative-fatigue-analysis`
-  - `GET /api/advertising/roas/forecast`
+  - `GET /api/advertising/attribution/summary`
+  - `GET /api/advertising/experiments`
+  - `POST /api/advertising/experiments`
+  - `POST /api/advertising/experiments/:id/decide`
+  - `POST /api/advertising/experiments/:id/stop`
   - `POST /api/advertising/optimize-campaign`
   - `POST /api/advertising/generate-content`
   - `POST /api/advertising/generate-campaign`
   - `POST /api/advertising/generate-video`
   - `POST /api/advertising/generate-image`
   - `GET /api/advertising/video-templates`
-  - Local service/schema/storage dependencies: `server/db.ts`, `server/lib/aiSource.ts`, `server/lib/maxcoreOwnerContext.ts`, `server/logger.ts`, `server/middleware/auth.ts`, `server/middleware/uploadHandler.ts`, `server/services/advancedVideoRendererService.ts`, `server/services/advertisingDispatchService.ts`, `server/services/aiModelManager.ts`, `server/services/generatedImageAsset.ts`, `server/services/maxcoreClient.ts`, `server/services/maxcoreConnector.ts`, `server/services/maxcoreControlTransport.ts`, `server/services/maxcoreDomainAdapter.ts`, `server/services/notificationService.ts`, `server/services/promotableContentService.ts`, `server/services/pythonAIService.ts`, `server/services/storageService.ts`, `server/storage`
+  - Local service/schema/storage dependencies: `server/db.ts`, `server/lib/aiSource.ts`, `server/lib/maxcoreOwnerContext.ts`, `server/logger.ts`, `server/middleware/auth.ts`, `server/middleware/uploadHandler.ts`, `server/services/advancedVideoRendererService.ts`, `server/services/advertisingAttributionService.ts`, `server/services/advertisingDispatchService.ts`, `server/services/advertisingExperimentService.ts`, `server/services/aiModelManager.ts`, `server/services/generatedImageAsset.ts`, `server/services/maxcoreClient.ts`, `server/services/maxcoreConnector.ts`, `server/services/maxcoreControlTransport.ts`, `server/services/maxcoreDomainAdapter.ts`, `server/services/notificationService.ts`, `server/services/promotableContentService.ts`, `server/services/pythonAIService.ts`, `server/services/socialOAuthService.ts`, `server/services/storageService.ts`, `server/storage`
 
-- `server/routes/advertisingAutopilot.ts` (mounted at `/api/advertising/autopilot`) — 31 declared action(s).
+- `server/routes/advertisingAutopilot.ts` (mounted at `/api/advertising/autopilot`) — 23 declared action(s).
   - `GET /api/advertising/autopilot/status`
   - `POST /api/advertising/autopilot/start`
   - `POST /api/advertising/autopilot/stop`
@@ -767,19 +778,11 @@ Server route and worker actions:
   - `GET /api/advertising/autopilot/ai-insights`
   - `GET /api/advertising/autopilot/audience-segments`
   - `GET /api/advertising/autopilot/creative-fatigue`
-  - `GET /api/advertising/autopilot/bidding-strategies`
   - `GET /api/advertising/autopilot/lookalike-audiences`
   - `GET /api/advertising/autopilot/forecasts`
   - `GET /api/advertising/autopilot/competitor-insights`
   - `GET /api/advertising/autopilot/ab-tests`
   - `GET /api/advertising/autopilot/creative-variants`
-  - `GET /api/advertising/autopilot/roas/campaigns`
-  - `GET /api/advertising/autopilot/roas/audience-segments`
-  - `GET /api/advertising/autopilot/roas/forecast`
-  - `GET /api/advertising/autopilot/roas/budget-optimization`
-  - `GET /api/advertising/autopilot/roas/creative-fatigue-analysis`
-  - `GET /api/advertising/autopilot/budget-pacing/campaigns`
-  - `GET /api/advertising/autopilot/budget-pacing/history`
   - `GET /api/advertising/autopilot/attribution`
   - `GET /api/advertising/autopilot/cross-channel-attribution`
   - `GET /api/advertising/autopilot/social-listening/keywords`
@@ -788,7 +791,7 @@ Server route and worker actions:
   - `GET /api/advertising/autopilot/social-listening/alerts`
   - `GET /api/advertising/autopilot/competitors`
   - `GET /api/advertising/autopilot/your-stats`
-  - Local service/schema/storage dependencies: `server/db.ts`, `server/logger.ts`, `server/middleware/auth.ts`, `server/services/aiModelManager.ts`, `server/storage`
+  - Local service/schema/storage dependencies: `server/db.ts`, `server/logger.ts`, `server/middleware/auth.ts`, `server/services/aiModelManager.ts`, `server/services/maxcoreControlTransport.ts`, `server/storage`
 
 - `server/routes/autonomousSocial.ts` (mounted at `/api/auto/social`) — 3 declared action(s).
   - `GET /api/auto/social/status`
@@ -887,7 +890,7 @@ Server route and worker actions:
   - `GET /api/social/bulk/status`
   - Local service/schema/storage dependencies: `server/db.ts`, `server/logger.ts`, `server/middleware/auth.ts`, `server/services/socialQueueService.ts`
 
-- `server/routes/socialMedia.ts` (mounted at `/api/social`) — 83 declared action(s).
+- `server/routes/socialMedia.ts` (mounted at `/api/social`) — 92 declared action(s).
   - `GET /api/social/posts`
   - `DELETE /api/social/posts/:postId`
   - `POST /api/social/schedule-post`
@@ -907,6 +910,7 @@ Server route and worker actions:
   - `GET /api/social/platform-status`
   - `POST /api/social/sync-all`
   - `GET /api/social/listening/keywords`
+  - `PATCH /api/social/url-content-jobs/:jobId/items/:itemId`
   - `GET /api/social/hashtags/trending`
   - `GET /api/social/listening/trending`
   - `GET /api/social/listening/influencers`
@@ -940,10 +944,17 @@ Server route and worker actions:
   - `GET /api/social/unified-calendar/queue`
   - `POST /api/social/generate-content-legacy`
   - `POST /api/social/generate-content`
+  - `POST /api/social/generate-enhanced-content`
   - `POST /api/social/generate-from-url`
   - `GET /api/social/scheduled`
   - `GET /api/social/analytics`
   - `POST /api/social/generate-video`
+  - `POST /api/social/url-content-jobs`
+  - `GET /api/social/url-content-jobs/latest`
+  - `GET /api/social/url-content-jobs/:jobId/status`
+  - `DELETE /api/social/url-content-jobs/:jobId/items/:itemId`
+  - `GET /api/social/media-jobs/latest`
+  - `GET /api/social/video-jobs/latest`
   - `GET /api/social/video-job/:jobId`
   - `GET /api/social/video-proxy/:filename`
   - `GET /api/social/video-templates`
@@ -960,6 +971,7 @@ Server route and worker actions:
   - `POST /api/social/veo-campaign/promote-storefront`
   - `POST /api/social/veo-campaign/promote-listing`
   - `POST /api/social/generate-image`
+  - `GET /api/social/generate-image/latest`
   - `POST /api/social/analyze-url`
   - `POST /api/social/analyze-audio`
   - `POST /api/social/analyze-image`
@@ -971,7 +983,7 @@ Server route and worker actions:
   - `POST /api/social/generate-music-video`
   - `GET /api/social/music-video-job/:jobId`
   - `GET /api/social/music-video-capabilities`
-  - Local service/schema/storage dependencies: `server/db.ts`, `server/lib/aiSource.ts`, `server/logger.ts`, `server/middleware/auth.ts`, `server/middleware/rateLimiter.ts`, `server/middleware/uploadHandler.ts`, `server/pocket-dimension/index.ts`, `server/routes/socialMediaJobHandlers.ts`, `server/services/advancedVideoRendererService.ts`, `server/services/autoPostingServiceV2.ts`, `server/services/awarenessContext.ts`, `server/services/contentPipeline/platformFormatters.ts`, `server/services/firstPartySocialSource.ts`, `server/services/generatedImageAsset.ts`, `server/services/maxcoreClient.ts`, `server/services/maxcoreConnector.ts`, `server/services/maxcoreControlTransport.ts`, `server/services/maxcoreDomainAdapter.ts`, `server/services/mediaAnalyzerService.ts`, `server/services/mediaUploadCleanup.ts`, `server/services/notificationService.ts`, `server/services/promotableContentService.ts`, `server/services/safeUrlFetch.ts`, `server/services/socialInboxProviderService.ts`, `server/services/socialMediaJobRepository.ts`, `server/services/socialSyncService.ts`, `server/services/socialUrlMaxCoreTransport.ts`, `server/services/storageService.ts`, `server/storage`
+  - Local service/schema/storage dependencies: `server/db.ts`, `server/lib/aiSource.ts`, `server/logger.ts`, `server/middleware/auth.ts`, `server/middleware/rateLimiter.ts`, `server/middleware/uploadHandler.ts`, `server/pocket-dimension/index.ts`, `server/routes/socialMediaJobHandlers.ts`, `server/services/advancedVideoRendererService.ts`, `server/services/autoPostGenerator.ts`, `server/services/autoPostingServiceV2.ts`, `server/services/awarenessContext.ts`, `server/services/contentPipeline/platformFormatters.ts`, `server/services/firstPartySocialSource.ts`, `server/services/generatedImageAsset.ts`, `server/services/hybridStorageService.ts`, `server/services/maxcoreClient.ts`, `server/services/maxcoreConnector.ts`, `server/services/maxcoreControlTransport.ts`, `server/services/maxcoreDomainAdapter.ts`, `server/services/mediaAnalyzerService.ts`, `server/services/mediaUploadCleanup.ts`, `server/services/notificationService.ts`, `server/services/promotableContentService.ts`, `server/services/safeUrlFetch.ts`, `server/services/socialInboxProviderService.ts`, `server/services/socialMediaJobRepository.ts`, `server/services/socialSyncService.ts`, `server/services/socialUrlMaxCoreTransport.ts`, `server/services/storageService.ts`, `server/storage`
 
 - `server/routes/socialMediaJobHandlers.ts` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
   - Local service/schema/storage dependencies: `server/services/mediaUploadCleanup.ts`, `server/services/socialMediaJobRepository.ts`
@@ -985,19 +997,18 @@ Server route and worker actions:
   - `POST /api/social/refresh/:platform`
   - Local service/schema/storage dependencies: `server/config/env.ts`, `server/db.ts`, `server/logger.ts`, `server/middleware/auth.ts`, `server/services/socialCredentialCodec.ts`, `server/services/socialOAuthService.ts`, `server/services/socialOAuthState.ts`, `server/services/socialSyncService.ts`
 
-Inventory source files: 23.
+Inventory source files: 24.
 
 ### revenue
 
-Source acceptance: **UNVERIFIED**. Inventory contains 14 UI page files, 10 route/worker source files, 96 declared handlers, and 0 unresolved declarations.
+Source acceptance: **UNVERIFIED**. Inventory contains 13 UI page files, 10 route/worker source files, 96 declared handlers, and 0 unresolved declarations.
 
 UI pages:
 - `client/src/pages/Analytics.tsx` — UI API references: `/api/analytics-alerts/alerts`, `/api/analytics-alerts/alerts/${alertId}/dismiss`, `/api/analytics-alerts/alerts/summary`, `/api/analytics-alerts/cross-platform-comparison`, `/api/analytics-alerts/playlist-changes/track`, `/api/analytics-alerts/trigger-cities`, `/api/analytics/anomalies`, `/api/analytics/anomalies/${anomalyId}/acknowledge`, `/api/analytics/anomalies/summary`, `/api/analytics/anomalies?${params.toString()}`, `/api/analytics/dashboard`, `/api/analytics/export`
-- `client/src/pages/Royalties.tsx` — UI API references: `/api/auth/me`, `/api/payouts`, `/api/payouts/disputes`, `/api/payouts/disputes/${disputeId}/evidence`, `/api/payouts/disputes/${disputeId}/message`, `/api/payouts/history`, `/api/payouts/retry/${payoutId}`, `/api/payouts/statements`, `/api/payouts/statements/generate`, `/api/payouts/status/${payoutId}`, `/api/payouts/tax-form/submit`, `/api/payouts/tax-forms`, `/api/publishing`, `/api/publishing/stats`, `/api/royalties`, `/api/royalties/connect-stripe`, `/api/royalties/download-statement/${statementId}`, `/api/royalties/export`, `/api/royalties/forecast`, `/api/royalties/payment-methods`, `/api/royalties/payout-settings`, `/api/royalties/platform-breakdown`, `/api/royalties/request-payout`, `/api/royalties/splits`, `/api/royalties/splits/${id}`, `/api/royalties/splits/${splitId}`, `/api/royalties/statements`, `/api/royalties/tax-info`, `/api/royalties/top-tracks`
+- `client/src/pages/Royalties.tsx` — UI API references: `/api/auth/me`, `/api/distribution/earnings/summary`, `/api/distribution/toolost/connect`, `/api/payouts`, `/api/payouts/dashboard`, `/api/payouts/disputes`, `/api/payouts/disputes/${disputeId}/evidence`, `/api/payouts/disputes/${disputeId}/message`, `/api/payouts/history`, `/api/payouts/retry/${payoutId}`, `/api/payouts/statements`, `/api/payouts/statements/generate`, `/api/payouts/status/${payoutId}`, `/api/payouts/tax-form/submit`, `/api/payouts/tax-forms`, `/api/payouts/verify`, `/api/publishing`, `/api/publishing/stats`, `/api/royalties`, `/api/royalties/connect-stripe`, `/api/royalties/download-statement/${statementId}`, `/api/royalties/export`, `/api/royalties/forecast`, `/api/royalties/payment-methods`, `/api/royalties/payout-balance`, `/api/royalties/payout-settings`, `/api/royalties/platform-breakdown`, `/api/royalties/request-payout`, `/api/royalties/splits`, `/api/royalties/splits/${id}`, `/api/royalties/splits/${splitId}`, `/api/royalties/statements`, `/api/royalties/tax-info`, `/api/royalties/top-tracks`
 - `client/src/pages/analytics/AIDashboard.tsx` — UI API references: `/api/ai/analytics/insights`
 - `client/src/pages/analytics/ARDiscoveryPanel.tsx` — UI API references: `/api/analytics/ar-discovery`
 - `client/src/pages/analytics/AudienceInsights.tsx` — UI API references: `/api/analytics/audience`, `/api/analytics/dashboard?range=${timeRange}`
-- `client/src/pages/analytics/CrossPlatformComparison.tsx` — UI API references: `/api/analytics-alerts/cross-platform-comparison`
 - `client/src/pages/analytics/ExportAnalytics.tsx` — UI API references: `/api/analytics/export`
 - `client/src/pages/analytics/GlobalRankingDashboard.tsx` — UI API references: `/api/analytics/global-ranking`, `/api/analytics/global-ranking?days=${encodeURIComponent(timeRange.replace(`
 - `client/src/pages/analytics/HistoricalAnalyticsView.tsx` — UI API references: `/api/analytics/historical/milestones`, `/api/analytics/historical/trends`, `/api/analytics/historical/yearly`
@@ -1131,11 +1142,11 @@ Server route and worker actions:
   - `DELETE /api/revenue-forecast/:id`
   - Local service/schema/storage dependencies: `server/logger.ts`, `server/middleware/auth.ts`, `server/middleware/errorHandler.ts`, `server/services/revenueForecastService.ts`
 
-Inventory source files: 24.
+Inventory source files: 23.
 
 ### assistant
 
-Source acceptance: **UNVERIFIED**. Inventory contains 3 UI page files, 290 route/worker source files, 358 declared handlers, and 2 unresolved declarations.
+Source acceptance: **UNVERIFIED**. Inventory contains 3 UI page files, 305 route/worker source files, 382 declared handlers, and 2 unresolved declarations.
 
 UI pages:
 - `client/src/pages/Assistant.tsx` — UI API references: `/api/assistant/chat`, `/api/assistant/history`, `/api/assistant/history?before=${encodeURIComponent(oldestId)}`
@@ -1151,6 +1162,8 @@ Server route and worker actions:
 - `external/maxcore/artifacts/ai-training-server/ai_model/adapters/url_adapter.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
 - `external/maxcore/artifacts/ai-training-server/ai_model/adaptive_concurrency.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
+
+- `external/maxcore/artifacts/ai-training-server/ai_model/advertising/first_party.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
 - `external/maxcore/artifacts/ai-training-server/ai_model/agents/__init__.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
@@ -1191,9 +1204,13 @@ Server route and worker actions:
 
 - `external/maxcore/artifacts/ai-training-server/ai_model/awareness/__init__.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
+- `external/maxcore/artifacts/ai-training-server/ai_model/awareness/connected_account_context.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
+
 - `external/maxcore/artifacts/ai-training-server/ai_model/awareness/engine.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
 - `external/maxcore/artifacts/ai-training-server/ai_model/awareness/lease.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
+
+- `external/maxcore/artifacts/ai-training-server/ai_model/awareness/native_downloader.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
 - `external/maxcore/artifacts/ai-training-server/ai_model/awareness/platform_discovery.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
@@ -1266,6 +1283,8 @@ Server route and worker actions:
 
 - `external/maxcore/artifacts/ai-training-server/ai_model/generation/__init__.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
+- `external/maxcore/artifacts/ai-training-server/ai_model/generation/audio_job_storage.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
+
 - `external/maxcore/artifacts/ai-training-server/ai_model/generation/awareness.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
 - `external/maxcore/artifacts/ai-training-server/ai_model/generation/batching.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
@@ -1284,9 +1303,15 @@ Server route and worker actions:
 
 - `external/maxcore/artifacts/ai-training-server/ai_model/generation/owner.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
+- `external/maxcore/artifacts/ai-training-server/ai_model/generation/parallel_script_engine.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
+
 - `external/maxcore/artifacts/ai-training-server/ai_model/generation/plan.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
+- `external/maxcore/artifacts/ai-training-server/ai_model/generation/private_assets.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
+
 - `external/maxcore/artifacts/ai-training-server/ai_model/generation/release.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
+
+- `external/maxcore/artifacts/ai-training-server/ai_model/generation/script_optimizer.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
 - `external/maxcore/artifacts/ai-training-server/ai_model/generation/social_controls.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
@@ -1553,9 +1578,21 @@ Server route and worker actions:
 
 - `external/maxcore/artifacts/ai-training-server/ai_model/safety/content_safety.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
+- `external/maxcore/artifacts/ai-training-server/ai_model/search/__init__.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
+
+- `external/maxcore/artifacts/ai-training-server/ai_model/search/engine.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
+
+- `external/maxcore/artifacts/ai-training-server/ai_model/search/extract.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
+
+- `external/maxcore/artifacts/ai-training-server/ai_model/search/providers.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
+
+- `external/maxcore/artifacts/ai-training-server/ai_model/search/ranking.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
+
 - `external/maxcore/artifacts/ai-training-server/ai_model/training/__init__.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
 - `external/maxcore/artifacts/ai-training-server/ai_model/training/auto_selection.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
+
+- `external/maxcore/artifacts/ai-training-server/ai_model/training/awareness_curriculum.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
 - `external/maxcore/artifacts/ai-training-server/ai_model/training/candidate_benchmark.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
@@ -1570,6 +1607,8 @@ Server route and worker actions:
 - `external/maxcore/artifacts/ai-training-server/ai_model/training/config.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
 - `external/maxcore/artifacts/ai-training-server/ai_model/training/dataset.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
+
+- `external/maxcore/artifacts/ai-training-server/ai_model/training/fast_awareness_train.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
 - `external/maxcore/artifacts/ai-training-server/ai_model/training/internal_training_sources.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
@@ -1737,14 +1776,21 @@ Server route and worker actions:
 
 - `external/maxcore/artifacts/ai-training-server/scripts/diagnose-checkpoint-vocabulary.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
+- `external/maxcore/artifacts/ai-training-server/scripts/generate_parallel_training.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
+
 - `external/maxcore/artifacts/ai-training-server/scripts/run-maxcore-original-quality.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
-- `external/maxcore/artifacts/ai-training-server/server.py` (no mount found in the route registry or direct-mount list) — 141 declared action(s).
+- `external/maxcore/artifacts/ai-training-server/server.py` (no mount found in the route registry or direct-mount list) — 160 declared action(s).
   - `GET /api/awareness/unified/status`
   - `GET /api/awareness/unified/ready`
   - `GET /api/awareness/unified/admin/source-status`
+  - `POST /api/awareness/unified/admin/refresh`
   - `GET /api/training/live/status`
+  - `POST /api/training/fast/start`
+  - `POST /api/training/fast/stop`
+  - `GET /api/training/fast/status`
   - `POST /api/awareness/unified/context`
+  - `POST /api/awareness/unified/admin/connected-social`
   - `POST /api/awareness/unified/profile-discover`
   - `GET /ready`
   - `GET /api/ready`
@@ -1825,6 +1871,9 @@ Server route and worker actions:
   - `POST /generate/audio`
   - `POST /generate/video`
   - `POST /platform/ads/record`
+  - `POST /platform/ads/plan`
+  - `POST /platform/ads/measure`
+  - `GET /platform/ads/capabilities`
   - `POST /platform/ads/generate`
   - `POST /platform/ads/autopilot`
   - `POST /platform/ads/audience`
@@ -1841,6 +1890,11 @@ Server route and worker actions:
   - `DELETE /api/campaigns/{campaign_id}`
   - `PATCH /api/campaigns/{campaign_id}/posts/{post_id}`
   - `POST /api/campaigns/{campaign_id}/schedule`
+  - `POST /api/generate/scripts/parallel`
+  - `POST /api/generate/scripts/optimize`
+  - `GET /api/generate/scripts/parallel/status`
+  - `POST /api/generate/scripts/feedback`
+  - `GET /api/generate/scripts/optimizer/status`
   - `POST /api/generate/text`
   - `POST /api/content/score`
   - `POST /api/analyze`
@@ -1864,10 +1918,7 @@ Server route and worker actions:
   - `GET /api/audio/{job_id}/stems`
   - `GET /api/files/stems/{job_id}/{filename}`
   - `GET /api/audio/{job_id}/midi`
-  - `GET /api/models/social/state`
-  - `GET /api/models/advertising/state`
-  - `GET /api/models/content/state`
-  - `GET /api/models/engagement/state`
+  - `GET /api/models/{domain}/state`
   - `POST /api/train/feedback`
   - `GET /api/health`
   - `POST /api/warm`
@@ -1881,6 +1932,15 @@ Server route and worker actions:
   - `GET /api/video-job/{job_id}/download`
   - `GET /api/video-job/{job_id}/file`
   - `GET /api/video-job/{job_id}/video`
+  - `GET /api/search/status`
+  - `POST /api/search`
+  - `POST /search`
+  - `POST /api/search/extract`
+  - `POST /extract`
+  - `POST /api/search/map`
+  - `POST /map`
+  - `POST /api/search/crawl`
+  - `POST /crawl`
 
 - `external/maxcore/artifacts/ai-training-server/storage_client.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
@@ -1912,7 +1972,8 @@ Server route and worker actions:
 
 - `external/maxcore/main.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
-- `server/routes/ai.ts` (mounted at `/api/ai`) — 29 declared action(s).
+- `server/routes/ai.ts` (mounted at `/api/ai`) — 30 declared action(s).
+  - `GET /api/ai/features`
   - `POST /api/ai/content/generate`
   - `POST /api/ai/sentiment/analyze`
   - `POST /api/ai/recommendations/get`
@@ -1942,7 +2003,7 @@ Server route and worker actions:
   - `GET /api/ai/diffusion/status`
   - `GET /api/ai/simulator/status`
   - `GET /api/ai/diffusion/ready`
-  - Local service/schema/storage dependencies: `server/config/ports.ts`, `server/db.ts`, `server/lib/AppError.ts`, `server/lib/aiSource.ts`, `server/logger.ts`, `server/middleware/auth.ts`, `server/middleware/rateLimiter.ts`, `server/services/accountAnalyticsService.ts`, `server/services/maxcoreControlTransport.ts`, `server/services/notificationService.ts`, `server/services/unifiedAIController.ts`, `shared/schema.ts`
+  - Local service/schema/storage dependencies: `server/config/ports.ts`, `server/db.ts`, `server/lib/AppError.ts`, `server/lib/aiSource.ts`, `server/logger.ts`, `server/middleware/auth.ts`, `server/middleware/rateLimiter.ts`, `server/services/accountAnalyticsService.ts`, `server/services/aiContentService.ts`, `server/services/maxcoreControlTransport.ts`, `server/services/notificationService.ts`, `server/services/unifiedAIController.ts`, `shared/schema.ts`
 
 - `server/routes/assistant.ts` (mounted at `/api/assistant`) — 3 declared action(s).
   - `GET /api/assistant/history`
@@ -1985,7 +2046,7 @@ Server route and worker actions:
   - `POST /api/maxcore/maxcore/stop`
   - `POST /api/maxcore/maxcore/start`
   - `POST /api/maxcore/ai-jobs/push-all`
-  - Local service/schema/storage dependencies: `server/logger.ts`
+  - Local service/schema/storage dependencies: `server/config/ports.ts`, `server/logger.ts`, `server/services/maxcoreConnector.ts`
 
 - `server/routes/maxcoreCognitive.ts` (no mount found in the route registry or direct-mount list) — 29 declared action(s).
   - `GET /status`
@@ -2023,7 +2084,7 @@ Server route and worker actions:
   - `POST /`
   - Local service/schema/storage dependencies: `server/logger.ts`, `server/middleware/auth.ts`, `server/services/maxcoreClient.ts`, `server/services/maxcoreCognitiveService.ts`
 
-- `server/routes/maxcoreProxy.ts` (mounted at the application root) — 48 declared action(s).
+- `server/routes/maxcoreProxy.ts` (mounted at the application root) — 52 declared action(s).
   - `GET /api/awareness/unified/status`
   - `GET /api/awareness/unified/ready`
   - `GET /api/generation/capabilities`
@@ -2032,6 +2093,7 @@ Server route and worker actions:
   - `GET /api/admin/maxcore/warm/status`
   - `GET /api/awareness/unified/admin/source-status`
   - `POST /api/awareness/unified/admin/source-review`
+  - `POST /api/awareness/unified/admin/refresh`
   - `POST /api/awareness/unified/context`
   - `POST /api/awareness/unified/profile-discover`
   - `POST /api/internal/generated-artifacts/commit`
@@ -2052,12 +2114,15 @@ Server route and worker actions:
   - `GET /api/files/stems/:jobId/:filename`
   - `GET /api/storage/artist/:profileId`
   - `GET /api/platform/model/info`
+  - `GET /api/platform/ads/capabilities`
   - `GET /api/models/social/state`
   - `GET /api/models/advertising/state`
   - `GET /api/models/content/state`
   - `GET /api/models/engagement/state`
+  - `GET /api/generate/scripts/parallel/status`
   - `GET /api/training/status`
   - `GET /api/training/live/status`
+  - `GET /api/training/fast/status`
   - `GET /api/training/candidates/internal`
   - `GET /api/training/candidates/internal/:runId`
   - `GET /api/training/logs`
@@ -2072,7 +2137,7 @@ Server route and worker actions:
   - `DELETE /api/campaigns/:campaignId`
   - `PATCH /api/campaigns/:campaignId/posts/:postId`
   - `POST /api/campaigns/:campaignId/schedule`
-  - Local service/schema/storage dependencies: `server/logger.ts`, `server/middleware/auth.ts`, `server/services/generatedArtifactValidation.ts`, `server/services/generationAwareness.ts`, `server/services/maxcoreConnector.ts`, `server/services/maxcoreControlTransport.ts`
+  - Local service/schema/storage dependencies: `external/maxcore/artifacts/api-server/src/config/planned-generation-policy.ts`, `server/logger.ts`, `server/middleware/auth.ts`, `server/services/generatedArtifactValidation.ts`, `server/services/generationAwareness.ts`, `server/services/maxcoreConnector.ts`, `server/services/maxcoreControlTransport.ts`, `server/services/maxcoreGenerationLimits.ts`
 
 - `server/routes/studioGeneration.ts` (mounted at `/api/studio/generation`) — 13 declared action(s).
   - `POST /api/studio/generation/text`
@@ -2090,11 +2155,11 @@ Server route and worker actions:
   - `POST /api/studio/generation/audio-to-melody`
   - Local service/schema/storage dependencies: `server/db.ts`, `server/lib/aiSource.ts`, `server/logger.ts`, `server/middleware/auth.ts`, `server/middleware/rateLimiter.ts`, `server/middleware/uploadHandler.ts`, `server/services/aiAudioGeneratorService.ts`, `server/services/maxcoreClient.ts`, `server/services/maxcoreControlTransport.ts`, `server/services/studioMaxCoreTransport.ts`, `shared/schema.ts`
 
-Inventory source files: 293.
+Inventory source files: 308.
 
 ### collaboration
 
-Source acceptance: **UNVERIFIED**. Inventory contains 1 UI page files, 2 route/worker source files, 32 declared handlers, and 0 unresolved declarations.
+Source acceptance: **UNVERIFIED**. Inventory contains 1 UI page files, 3 route/worker source files, 37 declared handlers, and 0 unresolved declarations.
 
 UI pages:
 - `client/src/pages/Collaborations.tsx` — UI API references: `/api/collaborations`, `/api/collaborations/accept/${connectionId}`, `/api/collaborations/connect`, `/api/collaborations/connections`, `/api/collaborations/connections/pending`, `/api/collaborations/decline/${connectionId}`, `/api/collaborations/projects`, `/api/collaborations/suggestions`
@@ -2122,6 +2187,14 @@ Server route and worker actions:
   - `POST /api/collaboration/detect-conflict`
   - Local service/schema/storage dependencies: `server/db.ts`, `server/logger.ts`, `server/middleware/auth.ts`
 
+- `server/routes/collaborationRooms.ts` (no mount found in the route registry or direct-mount list) — 5 declared action(s).
+  - `GET /:projectId`
+  - `POST /:projectId/open`
+  - `POST /:projectId/close`
+  - `GET /:projectId/messages`
+  - `POST /:projectId/messages`
+  - Local service/schema/storage dependencies: `server/db.ts`, `server/logger.ts`, `server/middleware/auth.ts`, `server/services/collaborationEventBus.ts`, `server/services/collaborationRoomContracts.ts`, `server/services/studioProjectAccess.ts`
+
 - `server/routes/collaborations.ts` (mounted at `/api/collaborations`) — 14 declared action(s).
   - `GET /api/collaborations/`
   - `GET /api/collaborations/connections`
@@ -2139,21 +2212,23 @@ Server route and worker actions:
   - `GET /api/collaborations/connection-status/:userId`
   - Local service/schema/storage dependencies: `server/db.ts`, `server/logger.ts`, `server/services/collaborationService.ts`
 
-Inventory source files: 3.
+Inventory source files: 4.
 
 ### marketplace
 
-Source acceptance: **UNVERIFIED**. Inventory contains 4 UI page files, 5 route/worker source files, 144 declared handlers, and 0 unresolved declarations.
+Source acceptance: **UNVERIFIED**. Inventory contains 4 UI page files, 5 route/worker source files, 146 declared handlers, and 0 unresolved declarations.
 
 UI pages:
-- `client/src/pages/Marketplace.tsx` — UI API references: `/api/`, `/api/marketplace/affiliates`, `/api/marketplace/ai-recommendations`, `/api/marketplace/audio/${audioUrl.replace(/^\/+/,`, `/api/marketplace/audio/${audioUrl}`, `/api/marketplace/beats`, `/api/marketplace/beats${params.toString() ?`, `/api/marketplace/beats/${beatId}`, `/api/marketplace/beats/${beatId}/like`, `/api/marketplace/beats/${beatId}/rate`, `/api/marketplace/beats/${deepLinkedBeatId}`, `/api/marketplace/collaborations`, `/api/marketplace/connect-stripe`, `/api/marketplace/contracts`, `/api/marketplace/contracts/${id}`, `/api/marketplace/escrow`, `/api/marketplace/escrow/${transactionId}/release`, `/api/marketplace/follow/${producerId}`, `/api/marketplace/for-you`, `/api/marketplace/license-templates`, `/api/marketplace/license-templates/${id}`, `/api/marketplace/listings/${beatId}`, `/api/marketplace/listings/${id}`, `/api/marketplace/my-beats`, `/api/marketplace/producers`, `/api/marketplace/producers/`, `/api/marketplace/producers/${producerId}/follow-status`, `/api/marketplace/purchase`, `/api/marketplace/purchases`, `/api/marketplace/purchases/${purchase.id}/license-agreement`, `/api/marketplace/purchases/${purchase.id}/license-agreement?format=download`, `/api/marketplace/sales-analytics`, `/api/marketplace/unfollow/${producerId}`, `/api/marketplace/upload`, `/api/merch`, `/api/merch/${id}`, `/api/merch/orders`, `/api/merch/stats`, `/api/storage/upload`, `/api/storefront/_/listings/${beatId}/discount`, `/api/storefront/_/listings/${beatId}/tiers`
+- `client/src/pages/Marketplace.tsx` — UI API references: `/api/marketplace/affiliates`, `/api/marketplace/ai-recommendations`, `/api/marketplace/beats`, `/api/marketplace/beats${params.toString() ?`, `/api/marketplace/beats/${beatId}`, `/api/marketplace/beats/${beatId}/like`, `/api/marketplace/beats/${beatId}/rate`, `/api/marketplace/beats/${deepLinkedBeatId}`, `/api/marketplace/collaborations`, `/api/marketplace/contracts`, `/api/marketplace/contracts/${id}`, `/api/marketplace/escrow`, `/api/marketplace/escrow/${transactionId}/release`, `/api/marketplace/follow/${producerId}`, `/api/marketplace/for-you`, `/api/marketplace/license-templates`, `/api/marketplace/license-templates/${id}`, `/api/marketplace/listings/${beatId}`, `/api/marketplace/listings/${id}`, `/api/marketplace/my-beats`, `/api/marketplace/producers`, `/api/marketplace/producers/`, `/api/marketplace/producers/${producerId}/follow-status`, `/api/marketplace/purchase`, `/api/marketplace/purchases`, `/api/marketplace/purchases/${purchase.id}/license-agreement`, `/api/marketplace/purchases/${purchase.id}/license-agreement?format=download`, `/api/marketplace/sales-analytics`, `/api/marketplace/unfollow/${producerId}`, `/api/marketplace/upload`, `/api/merch`, `/api/merch/${id}`, `/api/merch/orders`, `/api/merch/stats`, `/api/storage/upload`, `/api/storefront/_/listings/${beatId}/discount`, `/api/storefront/_/listings/${beatId}/tiers`
 - `client/src/pages/MerchStore.tsx` — UI API references: `/api/merch`, `/api/merch/${id}`, `/api/merch/orders`, `/api/merch/orders/${id}`, `/api/merch/stats`, `/api/storage/upload`
 - `client/src/pages/Storefront.tsx` — UI API references: `/api/`, `/api/marketplace/audio/${audioUrl.replace(/^\/+/,`, `/api/marketplace/audio/${audioUrl}`, `/api/storefront/${encodeURIComponent(storefront!.id)}/orders`, `/api/storefront/${storefront!.id}/checkout`, `/api/storefront/${storefront!.id}/checkout/preview`, `/api/storefront/${storefront!.id}/follow`, `/api/storefront/${storefront!.id}/like`, `/api/storefront/${storefront!.id}/listings`, `/api/storefront/${storefront!.id}/membership-tiers/public`, `/api/storefront/${storefront!.id}/rate`, `/api/storefront/${storefront?.id}/bogo-promotions`, `/api/storefront/${storefront?.id}/listings`, `/api/storefront/${storefront?.id}/membership-tiers/public`, `/api/storefront/${storefront?.id}/orders`, `/api/storefront/${storefront?.id}/social`, `/api/storefront/preview/${slug}`, `/api/storefront/public/${slug}`, `/api/storefront/subscribe/${tierId}`
 - `client/src/pages/SyncLicensing.tsx` — UI API references: `/api/sync-licensing`, `/api/sync-licensing/${id}`, `/api/sync-licensing/stats`
 
 Server route and worker actions:
 
-- `server/routes/marketplace.ts` (mounted at `/api/marketplace`) — 53 declared action(s).
+- `server/routes/marketplace.ts` (mounted at `/api/marketplace`) — 55 declared action(s).
+  - `GET /api/marketplace/guest/orders/:orderId/download`
+  - `GET /api/marketplace/guest/orders/:orderId/license`
   - `GET /api/marketplace/orders/:orderId/license`
   - `GET /api/marketplace/beats`
   - `GET /api/marketplace/producer-analytics`
@@ -2207,7 +2282,7 @@ Server route and worker actions:
   - `GET /api/marketplace/listings/:listingId/stems`
   - `POST /api/marketplace/listings/:listingId/stems`
   - `DELETE /api/marketplace/stems/:stemId`
-  - Local service/schema/storage dependencies: `server/config/defaults.ts`, `server/db.ts`, `server/infrastructure/distributedCache.ts`, `server/logger.ts`, `server/middleware/auth.ts`, `server/middleware/uploadHandler.ts`, `server/services/audioSeparatorService.ts`, `server/services/beatMoneyLoopAudioAccess.ts`, `server/services/discoveryAlgorithmService.ts`, `server/services/marketplaceService.ts`, `server/services/marketplaceStemAccess.ts`, `server/services/maxcoreConnector.ts`, `server/services/notificationService.ts`, `server/services/pythonAIService.ts`, `server/services/storageService.ts`, `server/storage`
+  - Local service/schema/storage dependencies: `server/config/defaults.ts`, `server/db.ts`, `server/infrastructure/distributedCache.ts`, `server/logger.ts`, `server/middleware/auth.ts`, `server/middleware/uploadHandler.ts`, `server/services/audioSeparatorService.ts`, `server/services/beatMoneyLoopAudioAccess.ts`, `server/services/commerce/stripeConnectSetupErrors.ts`, `server/services/discoveryAlgorithmService.ts`, `server/services/guestDownloadToken.ts`, `server/services/marketplaceAudioDelivery.ts`, `server/services/marketplaceService.ts`, `server/services/marketplaceStemAccess.ts`, `server/services/maxcoreConnector.ts`, `server/services/notificationService.ts`, `server/services/pythonAIService.ts`, `server/services/storageService.ts`, `server/storage`
 
 - `server/routes/merch.ts` (mounted at `/api/merch`) — 10 declared action(s).
   - `GET /api/merch/store/:artistId`
@@ -2361,12 +2436,12 @@ Inventory source files: 3.
 
 ### administration
 
-Source acceptance: **UNVERIFIED**. Inventory contains 12 UI page files, 14 route/worker source files, 110 declared handlers, and 0 unresolved declarations.
+Source acceptance: **UNVERIFIED**. Inventory contains 12 UI page files, 14 route/worker source files, 114 declared handlers, and 0 unresolved declarations.
 
 UI pages:
 - `client/src/pages/Admin.tsx` — UI API references: `/api/admin/analytics`, `/api/admin/financial-config/label-settings`, `/api/admin/financial-config/label-settings/${key}`, `/api/admin/financial-config/royalty-rates`, `/api/admin/financial-config/royalty-rates/${id}`, `/api/admin/financial-config/tax-treaties`, `/api/admin/financial-config/tax-treaties/${id}`, `/api/admin/moderation/reports`, `/api/admin/moderation/reports/${reportId}/review`, `/api/admin/payment-bypass/activate`, `/api/admin/payment-bypass/deactivate`, `/api/admin/payment-bypass/extend`, `/api/admin/payment-bypass/status`, `/api/admin/settings`, `/api/admin/system-health`, `/api/admin/users`, `/api/admin/users/${userId}`, `/api/admin/users/${userId}/reactivate`, `/api/admin/users/${userId}/suspend`, `/api/admin/users/export`, `/api/dns/resolver/status`, `/api/kill-switch/kill-all`, `/api/kill-switch/resume-all`
 - `client/src/pages/AdminAutonomy.tsx` — UI API references: `/api/admin/chain-fixer/force-check`, `/api/admin/chain-fixer/status`, `/api/admin/platform-fixer/scan`, `/api/admin/platform-fixer/status`, `/api/auto-updates/changes`, `/api/auto-updates/run-once`, `/api/auto-updates/simulation`, `/api/auto-updates/start`, `/api/auto-updates/status`, `/api/auto-updates/stop`, `/api/auto-updates/upgrades`, `/api/auto/social/start`, `/api/auto/social/status`, `/api/auto/social/stop`, `/api/autopilot/start`, `/api/autopilot/status`, `/api/autopilot/stop`, `/api/kill-switch/kill-all`, `/api/kill-switch/kill/${system}`, `/api/kill-switch/resume-all`, `/api/kill-switch/resume/${system}`, `/api/kill-switch/status`, `/api/security/metrics`, `/api/security/self-healing/metrics`, `/api/security/self-healing/status`, `/api/security/threats`
-- `client/src/pages/AdminDashboard.tsx` — UI API references: `/api/admin/activity`, `/api/admin/analytics`, `/api/admin/beat-money-loop/${action}`, `/api/admin/beat-money-loop/status`, `/api/admin/metrics`, `/api/admin/system-health`, `/api/admin/tokens`, `/api/admin/tokens/revoke`, `/api/admin/users`, `/api/admin/users?${params}`, `/api/admin/webhooks/${id}/retry`, `/api/admin/webhooks/dead-letter`, `/api/audit/results`, `/api/logs/query`, `/api/testing/results`
+- `client/src/pages/AdminDashboard.tsx` — UI API references: `/api/admin/activity`, `/api/admin/analytics`, `/api/admin/beat-money-loop/${action}`, `/api/admin/beat-money-loop/cycles/${encodeURIComponent(cycleId)}/approve-post`, `/api/admin/beat-money-loop/settings`, `/api/admin/beat-money-loop/status`, `/api/admin/metrics`, `/api/admin/system-health`, `/api/admin/tokens`, `/api/admin/tokens/revoke`, `/api/admin/users`, `/api/admin/users?${params}`, `/api/admin/webhooks/${id}/retry`, `/api/admin/webhooks/dead-letter`, `/api/audit/results`, `/api/logs/query`, `/api/testing/results`
 - `client/src/pages/DeveloperApi.tsx` — UI API references: `${window.location.origin}/api/v1`, `/api/developer/keys`, `/api/developer/keys/${encodeURIComponent(keyId)}`, `/api/developer/keys/create`, `/api/developer/usage`
 - `client/src/pages/SecurityPage.tsx` — no literal API URL found; inspect imported hooks/components.
 - `client/src/pages/admin/AuditLog.tsx` — UI API references: `/api/admin/audit-log/summary`, `/api/admin/audit-log?${queryParams}`
@@ -2383,9 +2458,10 @@ Server route and worker actions:
 
 - `external/maxcore/artifacts/ai-training-server/workers/admin_flywheel.py` (no mount found in the route registry or direct-mount list) — 0 declared action(s).
 
-- `server/routes/admin.ts` (mounted at `/api/admin`) — 55 declared action(s).
+- `server/routes/admin.ts` (mounted at `/api/admin`) — 56 declared action(s).
   - `POST /api/admin/tokens`
   - `POST /api/admin/tokens/revoke`
+  - `POST /api/admin/maxcore/awareness/connected-social/refresh`
   - `GET /api/admin/dashboard`
   - `GET /api/admin/users`
   - `GET /api/admin/users/export`
@@ -2439,18 +2515,21 @@ Server route and worker actions:
   - `GET /api/admin/intelligence/events`
   - `POST /api/admin/intelligence/analyze`
   - `POST /api/admin/sentry-test`
-  - Local service/schema/storage dependencies: `server/config/env.ts`, `server/db.ts`, `server/instrument.ts`, `server/lib/paymentPreferencePrivacy.ts`, `server/lib/stripeClient.ts`, `server/logger.ts`, `server/middleware/auth.ts`, `server/safety/killSwitch.ts`, `server/services/adminApiTokenService.ts`, `server/services/adminHealthTelemetry.ts`, `server/services/chainErrorAutoFixer.ts`, `server/services/governancePolicyService.ts`, `server/services/moderationDecisionService.ts`, `server/services/permanentFixRegistry.ts`, `server/services/platformAutoFixer.ts`, `server/services/systemIntelligence.ts`, `shared/schema.ts`
+  - Local service/schema/storage dependencies: `server/config/env.ts`, `server/db.ts`, `server/instrument.ts`, `server/lib/paymentPreferencePrivacy.ts`, `server/lib/stripeClient.ts`, `server/logger.ts`, `server/middleware/auth.ts`, `server/safety/killSwitch.ts`, `server/services/adminApiTokenService.ts`, `server/services/adminHealthTelemetry.ts`, `server/services/chainErrorAutoFixer.ts`, `server/services/connectedSocialAwareness.ts`, `server/services/governancePolicyService.ts`, `server/services/moderationDecisionService.ts`, `server/services/permanentFixRegistry.ts`, `server/services/platformAutoFixer.ts`, `server/services/systemIntelligence.ts`, `shared/schema.ts`
 
 - `server/routes/admin/auditLog.ts` (mounted at `/api/admin/audit-log`) — 2 declared action(s).
   - `GET /api/admin/audit-log/`
   - `GET /api/admin/audit-log/summary`
   - Local service/schema/storage dependencies: `server/db.ts`, `server/logger.ts`, `server/middleware/auth.ts`
 
-- `server/routes/admin/beatMoneyLoop.ts` (mounted at `/api/admin/beat-money-loop`) — 6 declared action(s).
+- `server/routes/admin/beatMoneyLoop.ts` (mounted at `/api/admin/beat-money-loop`) — 9 declared action(s).
   - `GET /api/admin/beat-money-loop/status`
   - `POST /api/admin/beat-money-loop/enable`
   - `POST /api/admin/beat-money-loop/disable`
   - `POST /api/admin/beat-money-loop/run-now`
+  - `GET /api/admin/beat-money-loop/settings`
+  - `PATCH /api/admin/beat-money-loop/settings`
+  - `POST /api/admin/beat-money-loop/cycles/:cycleId/approve-post`
   - `GET /api/admin/beat-money-loop/cycles`
   - `GET /api/admin/beat-money-loop/health-score`
   - Local service/schema/storage dependencies: `server/db.ts`, `server/logger.ts`, `server/middleware/auth.ts`, `server/services/beatMoneyLoopService.ts`
