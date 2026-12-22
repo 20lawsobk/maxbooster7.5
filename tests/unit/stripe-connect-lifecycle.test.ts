@@ -167,8 +167,8 @@ describe("shared Stripe Connect onboarding lifecycle", () => {
       readFile(new URL("../../server/routes/marketplace.ts", import.meta.url), "utf8"),
       readFile(new URL("../../server/routes/payouts.ts", import.meta.url), "utf8"),
     ]);
-    expect(apiRoutes).toContain("/royalties?setup=refresh");
-    expect(apiRoutes).toContain("/royalties?setup=complete");
+    expect(apiRoutes).toContain("/royalties?tab=payouts&setup=refresh");
+    expect(apiRoutes).toContain("/royalties?tab=payouts&setup=complete");
     expect(apiRoutes).toContain('"/api/royalties/payout-balance"');
     expect(apiRoutes).toContain('requestCommercePayout(');
     expect(apiRoutes).toContain('"royalty",');

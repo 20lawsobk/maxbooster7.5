@@ -6872,8 +6872,8 @@ export async function registerRoutes(
           "./services/instantPayoutService"
         );
         const baseUrl = getBaseUrl();
-        const refreshUrl = `${baseUrl}/royalties?setup=refresh`;
-        const returnUrl = `${baseUrl}/royalties?setup=complete`;
+        const refreshUrl = `${baseUrl}/royalties?tab=payouts&setup=refresh`;
+        const returnUrl = `${baseUrl}/royalties?tab=payouts&setup=complete`;
         const url = await instantPayoutService.createAccountLink(
           req.user.id,
           refreshUrl,

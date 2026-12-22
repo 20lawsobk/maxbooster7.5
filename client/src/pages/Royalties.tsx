@@ -29,6 +29,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAnalyticsInvalidation } from "@/hooks/useAnalyticsInvalidation";
 import { ApiError, apiRequest, queryClient } from "@/lib/queryClient";
 import { requireStripeConnectAccountLinkUrl } from "@/lib/stripeConnectUrl";
+import { getRoyaltiesInitialTab } from "@/lib/royaltiesRouteState";
 import {
   SplitVisualizationPieChart,
   PayoutHistoryTimeline,
@@ -1220,7 +1221,10 @@ export default function Royalties() {
           </div>
 
           {/* Main Content */}
-          <Tabs defaultValue="overview" className="space-y-6">
+          <Tabs
+            defaultValue={getRoyaltiesInitialTab(window.location.search)}
+            className="space-y-6"
+          >
             <TabsList className="flex flex-wrap h-auto gap-2 bg-transparent p-0">
               <TabsTrigger
                 value="overview"

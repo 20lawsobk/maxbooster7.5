@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { requireStripeConnectAccountLinkUrl } from "../../client/src/lib/stripeConnectUrl";
 import { getMarketplaceInitialTab } from "../../client/src/lib/marketplaceRouteState";
+import { getRoyaltiesInitialTab } from "../../client/src/lib/royaltiesRouteState";
 
 describe("Stripe Connect onboarding URL", () => {
   it("accepts an HTTPS Stripe Connect account link", () => {
@@ -40,5 +41,21 @@ describe("Marketplace Stripe return navigation", () => {
   it("honors the Analytics tab link and otherwise starts on browse", () => {
     expect(getMarketplaceInitialTab("?tab=sales")).toBe("sales");
     expect(getMarketplaceInitialTab("")).toBe("browse");
+  });
+});
+
+describe("Royalties Stripe return navigation", () => {
+  it.each(["complete", "refresh"])(
+    "opens Payouts after a Stripe %s return",
+    (setup) => {
+      expect(
+        getRoyaltiesInitialTab(`?tab=payouts&setup=${setup}`),
+      ).toBe("payouts");
+    },
+  );
+
+  it("honors the Payouts tab link and otherwise starts on overview", () => {
+    expect(getRoyaltiesInitialTab("?tab=payouts")).toBe("payouts");
+    expect(getRoyaltiesInitialTab("")).toBe("overview");
   });
 });
