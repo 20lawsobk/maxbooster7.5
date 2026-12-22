@@ -38,6 +38,7 @@ import { formatDistanceToNow } from "date-fns";
 
 interface PayoutBalance {
   availableBalance: number;
+  recoveryDebt?: number;
   pendingBalance: number;
   totalEarnings: number;
   currency: string;
@@ -394,6 +395,29 @@ export function PayoutDashboard() {
 
   return (
     <div className="space-y-6">
+      {!!balance?.recoveryDebt && balance.recoveryDebt > 0 && (
+        <Card className="border-amber-300 bg-amber-50/60" role="status">
+          <CardHeader>
+            <CardTitle className="text-amber-950">
+              Marketplace recovery debt
+            </CardTitle>
+            <CardDescription className="text-amber-900">
+              A refund followed a withdrawal, leaving this amount to recover. It
+              reduces your net balance; new earnings offset it, and withdrawals
+              remain limited to positive net funds.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-semibold text-amber-950">
+              ${balance.recoveryDebt.toFixed(2)} USD
+            </p>
+            <p className="mt-1 text-xs text-amber-900">
+              Outstanding recovery amount
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Balance Overview */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card>

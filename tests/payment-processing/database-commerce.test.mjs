@@ -152,6 +152,46 @@ function sanitizedStripeError(error, secret, publishable, knownClientSecrets = [
   return `Stripe error type=${redact(error?.type || error?.name || "(unknown)")}; code=${code}; param=${param}; message=${message}`;
 }
 
+test("payout balance display separates recovery debt from withdrawable funds", async () => {
+  const { payoutBalanceView } = await loadDatabaseSubject(
+    "server/services/commerce/readModels.ts",
+    { "../../db": "export const pool={query:async()=>({rows:[]})};" },
+  );
+  const debtView = payoutBalanceView({ available: -1_000, reserved: 0, paid: 1_000 });
+  assert.equal(debtView.availableBalance, 0);
+  assert.equal(debtView.recoveryDebt, 10);
+  assert.equal(debtView.currency, "usd");
+
+  const recoveredView = payoutBalanceView({ available: 900, reserved: 0, paid: 1_000 });
+  assert.equal(recoveredView.availableBalance, 9);
+  assert.equal(recoveredView.recoveryDebt, 0);
+});
+
+test("keeps marketplace recovery debt scoped to marketplace payouts", async () => {
+  const userId = `balance-scope-${testRun}`;
+  const marketplaceSource = `marketplace-debt-${testRun}`;
+  const royaltySource = `royalty-debt-${testRun}`;
+  await ensureIdentity(userId);
+  await pool.query(
+    `INSERT INTO commerce_sources(id,kind,currency,gross_cents,fee_cents)
+     VALUES($1,'marketplace','usd',10_000,1_000),($2,'royalty','usd',10_000,1_000)`,
+    [marketplaceSource, royaltySource],
+  );
+  await pool.query(
+    `INSERT INTO commerce_allocations(id,source_id,user_id,currency,amount_cents,reversed_cents,drawn_cents)
+     VALUES($1,$2,$3,'usd',9_000,9_000,1_000),($4,$5,$3,'usd',9_000,9_000,1_000)`,
+    [
+      `${marketplaceSource}:${userId}`,
+      marketplaceSource,
+      userId,
+      `${royaltySource}:${userId}`,
+      royaltySource,
+    ],
+  );
+  assert.equal((await repository.balance(userId, "usd", "marketplace")).available, -1_000);
+  assert.equal((await repository.balance(userId, "usd", "royalty")).available, 0);
+});
+
 test("durable checkout SQL serializes retries, rolls back order receipts, and fences expired unknown payments", async () => {
   const { reserveCheckoutOperation, completeCheckoutOperation, findCheckoutOperation, checkoutIntentHash } =
     await loadDatabaseSubject("server/services/stripeCheckoutOperations.ts");
@@ -519,16 +559,55 @@ test("CommerceEngine executes production payout/refund/reversal workflows agains
     );
     assert.equal(reversalRows.rows.length, 1);
     assert.equal(Number(reversalRows.rows[0].amount_cents), 1_000);
+    const recoveryEvidence = (await pool.query(
+      `SELECT a.amount_cents,a.reversed_cents,a.drawn_cents,
+          withdrawal.state AS withdrawal_state,withdrawal.transfer_id,
+          recovery.amount_cents AS recovery_amount,recovery.state AS recovery_state,
+          recovery.payload->>'transferId' AS recovery_transfer_id
+       FROM commerce_allocations a
+       JOIN commerce_draws d ON d.allocation_id=a.id
+       JOIN commerce_operations withdrawal ON withdrawal.id=d.operation_id
+       JOIN commerce_operations recovery ON recovery.kind='reversal'
+         AND recovery.payload->>'allocationId'=a.id
+       WHERE a.id=$1`,
+      [`${order.id}:${walletSellerA}`],
+    )).rows[0];
+    assert.deepEqual(
+      [
+        Number(recoveryEvidence.amount_cents),
+        Number(recoveryEvidence.reversed_cents),
+        Number(recoveryEvidence.drawn_cents),
+        Number(recoveryEvidence.recovery_amount),
+      ],
+      [6_300, 6_300, 1_000, 1_000],
+    );
+    assert.equal(recoveryEvidence.withdrawal_state, "completed");
+    assert.equal(recoveryEvidence.recovery_state, "pending");
+    assert.ok(recoveryEvidence.transfer_id);
+    assert.equal(recoveryEvidence.recovery_transfer_id, recoveryEvidence.transfer_id);
     assert.equal((await repository.balance(walletSellerA)).available, -1_000);
     await assert.rejects(
       repository.reserve(walletSellerA, 1, "usd", `debt-reserve-${testRun}`, "acct-local"),
       /Insufficient funded unreserved balance/,
     );
 
+    const offsetSale = await seedMarketplaceOrder({
+      id: `refund-debt-offset-${testRun}`,
+      sellerId: walletSellerA,
+      grossCents: 1_000,
+      splits: [[walletSellerA, 100]],
+    });
+    await settlement.bookMarketplace(offsetSale);
+    assert.equal((await repository.balance(walletSellerA)).available, -100);
+    await assert.rejects(
+      repository.reserve(walletSellerA, 1, "usd", `debt-offset-reserve-${testRun}`, "acct-local"),
+      /Insufficient funded unreserved balance/,
+    );
+
     const recovered = await engine.execute(reversalRows.rows[0].id);
     assert.equal(recovered.state, "completed");
     assert.equal(await engine.execute(reversalRows.rows[0].id), undefined);
-    assert.deepEqual(await repository.balance(walletSellerA), { available: 0, reserved: 0, paid: 1_000 });
+    assert.deepEqual(await repository.balance(walletSellerA), { available: 900, reserved: 0, paid: 1_000 });
     assert.deepEqual((await journalTotals()).rows.filter((row) => Number(row.total) !== 0), []);
     await assert.rejects(
       repository.refundIntent(order.id, order.userId, 1, `after-full-${testRun}`),

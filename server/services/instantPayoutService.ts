@@ -8,7 +8,12 @@ import { logger } from "../logger.js";
 import { auditConfirmed } from "../safety/auditLogger";
 import { commerceRepository, commerceEngine } from "./commerce/runtime";
 import { requestCommercePayout, payOrderBeneficiaries } from "./commerce/payouts";
-import { legacyReconciliation, withdrawalView, commercePayoutReport } from "./commerce/readModels";
+import {
+  legacyReconciliation,
+  payoutBalanceView,
+  withdrawalView,
+  commercePayoutReport,
+} from "./commerce/readModels";
 import { getStripeConnectReadiness } from "./commerce/connectReadiness";
 import {
   normalizeStripeConnectSetupError,
@@ -26,6 +31,7 @@ const stripe = stripeSecretKey
 export interface PayoutBalance {
   reconciliation?: Awaited<ReturnType<typeof legacyReconciliation>>;
   availableBalance: number;
+  recoveryDebt: number;
   pendingBalance: number;
   totalEarnings: number;
   currency: string;
@@ -251,8 +257,7 @@ export class InstantPayoutService {
    */
   async calculateAvailableBalance(userId: string): Promise<PayoutBalance> {
     const balance=await commerceRepository.balance(userId,"usd","marketplace");
-    return {availableBalance:Math.max(0,balance.available)/100,pendingBalance:balance.reserved/100,
-      totalEarnings:(balance.available+balance.reserved+balance.paid)/100,currency:"usd",
+    return {...payoutBalanceView(balance,"usd"),
       reconciliation:await legacyReconciliation(userId)};
   }
 
