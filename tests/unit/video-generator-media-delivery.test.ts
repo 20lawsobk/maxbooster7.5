@@ -17,6 +17,7 @@ import { HybridStorageRepository } from "../../server/services/hybridStorageRepo
 import { HybridImmutableByteStore } from "../../server/services/hybridImmutableByteStore.js";
 import { SocialMediaJobRepository } from "../../server/services/socialMediaJobRepository.js";
 import {
+  createLatestVideoOrMusicVideoJobHandler,
   createLatestVideoJobHandler,
   createVideoJobPollHandler,
 } from "../../server/routes/socialMediaJobHandlers.js";
@@ -196,6 +197,7 @@ describe("Video Generator media persistence, owner delivery, reload survival, an
     });
 
     app.get("/api/social/video-jobs/latest", createLatestVideoJobHandler(jobRepo));
+    app.get("/api/social/media-jobs/latest", createLatestVideoOrMusicVideoJobHandler(jobRepo));
     app.get("/api/social/video-job/:jobId", createVideoJobPollHandler(jobRepo));
 
     // Mirror server/routes/storage.ts GET /api/storage/hybrid/file/*key
@@ -342,6 +344,19 @@ describe("Video Generator media persistence, owner delivery, reload survival, an
     expect(latestBody.job.status).toBe("completed");
     expect(latestBody.job.url).toBe(pollBody.url);
 
+    const musicVideoLease = await reloadedRepo.create("music-video", "mvjob_latest_music", "owner-user");
+    await reloadedRepo.finish(musicVideoLease, {
+      status: "done",
+      result: { success: true, url: pollBody.url, thumbnail_url: null },
+    });
+    const latestMediaResp = await fetch(`${baseUrl}/api/social/media-jobs/latest`, {
+      headers: { "x-test-user": "owner-user" },
+    });
+    expect(latestMediaResp.status).toBe(200);
+    expect(await latestMediaResp.json()).toMatchObject({
+      job: { id: "mvjob_latest_music", kind: "music-video", status: "completed", url: pollBody.url },
+    });
+
     // 7. Cross-account isolation: foreign account cannot retrieve media, job status, or latest job
     const foreignMedia = await fetch(`${baseUrl}${pollBody.url}`, {
       headers: { "x-test-user": "foreign-user" },
@@ -353,7 +368,7 @@ describe("Video Generator media persistence, owner delivery, reload survival, an
     });
     expect(foreignJob.status).toBe(404);
 
-    const foreignLatest = await fetch(`${baseUrl}/api/social/video-jobs/latest`, {
+    const foreignLatest = await fetch(`${baseUrl}/api/social/media-jobs/latest`, {
       headers: { "x-test-user": "foreign-user" },
     });
     expect(foreignLatest.status).toBe(200);
@@ -364,7 +379,7 @@ describe("Video Generator media persistence, owner delivery, reload survival, an
     expect(anonMedia.status).toBe(401);
     const anonJob = await fetch(`${baseUrl}/api/social/video-job/${encodeURIComponent(genBody.job_id)}`);
     expect(anonJob.status).toBe(401);
-    const anonLatest = await fetch(`${baseUrl}/api/social/video-jobs/latest`);
+    const anonLatest = await fetch(`${baseUrl}/api/social/media-jobs/latest`);
     expect(anonLatest.status).toBe(401);
   }, 60_000);
 
@@ -390,7 +405,7 @@ describe("Video Generator media persistence, owner delivery, reload survival, an
     const componentSource = fs.readFileSync("client/src/components/content/ServerVideoGenerator.tsx", "utf8");
     expect(componentSource).toContain("inFlightSubmitRef");
     expect(componentSource).toContain("if (inFlightSubmitRef.current) return;");
-    expect(componentSource).toContain("/api/social/video-jobs/latest");
+    expect(componentSource).toContain("/api/social/media-jobs/latest");
     expect(componentSource).toContain('data-testid="video-generation-error"');
     expect(componentSource).toContain('data-testid="button-retry-video-generation"');
 

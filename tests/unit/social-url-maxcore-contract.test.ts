@@ -442,3 +442,219 @@ describe("explicit social generation inputs and private failures", () => {
     expect(transport).not.toContain("await fetch(");
   });
 });
+
+describe("Social Suite generation endpoint wiring", () => {
+  it("keeps manual, enhanced, and URL workflows on their matching authenticated routes", async () => {
+    const [page, routes, registration, autoPostGenerator, qualityPipeline] =
+      await Promise.all([
+        import("node:fs/promises").then((fs) =>
+          fs.readFile("client/src/pages/SocialMedia.tsx", "utf8"),
+        ),
+        import("node:fs/promises").then((fs) =>
+          fs.readFile("server/routes/socialMedia.ts", "utf8"),
+        ),
+        import("node:fs/promises").then((fs) =>
+          fs.readFile("server/routes.ts", "utf8"),
+        ),
+        import("node:fs/promises").then((fs) =>
+          fs.readFile("server/services/autoPostGenerator.ts", "utf8"),
+        ),
+        import("node:fs/promises").then((fs) =>
+          fs.readFile("server/services/contentQualityPipeline.ts", "utf8"),
+        ),
+      ]);
+
+    const manualClient = page.slice(
+      page.indexOf("const generateContentMutation = useMutation"),
+      page.indexOf("const generateEnhancedDraftMutation = useMutation"),
+    );
+    expect(manualClient).toContain('"/api/social/generate-content"');
+    expect(manualClient).toContain('"/api/multimodal/generate"');
+    expect(manualClient).toContain("input: {");
+    expect(manualClient).toContain("outputModality,");
+    expect(manualClient).toContain("data.assets");
+    expect(manualClient).toContain("setUrlGeneratedContent(generatedContent)");
+    expect(manualClient).toContain("setManualGenerationProgress");
+
+    const enhancedClient = page.slice(
+      page.indexOf("const generateEnhancedDraftMutation = useMutation"),
+      page.indexOf("const schedulePostMutation = useMutation"),
+    );
+    expect(enhancedClient).toContain('"/api/social/generate-enhanced-content"');
+    expect(enhancedClient).toContain("objective: \"engagement\"");
+    expect(enhancedClient).toContain("includeHashtags: true");
+    expect(enhancedClient).toContain("setPostContent(");
+    expect(enhancedClient).toContain("onError:");
+    expect(enhancedClient).toContain("Enhanced generation unavailable");
+
+    const urlClient = page.slice(
+      page.indexOf("const generateFromUrlMutation = useMutation"),
+      page.indexOf("const deletePostMutation = useMutation"),
+    );
+    expect(urlClient).toContain('"/api/social/generate-from-url"');
+    expect(urlClient).toContain('"/api/multimodal/generate"');
+    expect(urlClient).toContain('modality: "text"');
+    expect(urlClient).toContain("Source URL: ${data.url}");
+    expect(urlClient).toContain("mediaResult.assets");
+    expect(urlClient).toContain('"/api/social/url-content-jobs"');
+    expect(urlClient).toContain("setUrlGeneratedContent(");
+    expect(urlClient).toContain("setUrlGenerationError(message)");
+
+    const manualRouteStart = routes.indexOf('"/generate-content"');
+    const manualRouteEnd = routes.indexOf('"/generate-enhanced-content"', manualRouteStart);
+    const manualRoute = routes.slice(manualRouteStart, manualRouteEnd);
+    expect(manualRoute).toContain("requireAuthOnly");
+    expect(manualRoute).toContain("manualSocialGenerationSchema.safeParse");
+    expect(manualRoute).toContain("generateSocialDirect");
+    expect(manualRoute).toContain("failedPlatforms");
+    expect(manualRoute).toContain("generatedContent");
+
+    const enhancedRouteStart = routes.indexOf('"/generate-enhanced-content"');
+    const enhancedRouteEnd = routes.indexOf('"/generate-from-url"', enhancedRouteStart);
+    const enhancedRoute = routes.slice(enhancedRouteStart, enhancedRouteEnd);
+    expect(enhancedRoute).toContain("requireAuth");
+    expect(enhancedRoute).toContain("enhancedSocialGenerationSchema.safeParse");
+    expect(enhancedRoute).toContain("autoPostGenerator.generateEnhancedContent");
+    expect(enhancedRoute).toContain("optimalPostingTime");
+    expect(enhancedRoute).toContain("success: true");
+    expect(autoPostGenerator).toContain("contentQualityGate.run(userId");
+    expect(autoPostGenerator).toContain("return this.generateSocialContent(userId, request)");
+    expect(autoPostGenerator).toContain('"/api/generate/content"');
+    expect(qualityPipeline).toContain('"/api/platform/social/generate"');
+
+    const urlRouteStart = routes.indexOf('"/generate-from-url"');
+    const urlRouteEnd = routes.indexOf("// GET /api/social/scheduled", urlRouteStart);
+    const urlRoute = routes.slice(urlRouteStart, urlRouteEnd);
+    expect(urlRoute).toContain("requireAuthOnly");
+    expect(urlRoute).toContain("generateSocialUrlWithMaxCore");
+    expect(urlRoute).toContain("generatedContent");
+    expect(urlRoute).toContain("failedPlatforms");
+
+    expect(registration).toContain('app.use("/api/social", socialMediaRouter)');
+    expect(registration).toContain('path: "/api/multimodal"');
+    expect(registration).toContain('loader: () => import("./routes/multimodal")');
+  });
+
+  it("keeps image, video, and music-video payloads aligned with their server handlers", async () => {
+    const [imageClient, videoClient, socialPage, routes, multimodalRoutes, multimodalService, jobHandlers, jobRepository] =
+      await Promise.all([
+        import("node:fs/promises").then((fs) =>
+          fs.readFile("client/src/components/content/AIImageGenerator.tsx", "utf8"),
+        ),
+        import("node:fs/promises").then((fs) =>
+          fs.readFile("client/src/components/content/ServerVideoGenerator.tsx", "utf8"),
+        ),
+        import("node:fs/promises").then((fs) =>
+          fs.readFile("client/src/pages/SocialMedia.tsx", "utf8"),
+        ),
+        import("node:fs/promises").then((fs) =>
+          fs.readFile("server/routes/socialMedia.ts", "utf8"),
+        ),
+        import("node:fs/promises").then((fs) =>
+          fs.readFile("server/routes/multimodal.ts", "utf8"),
+        ),
+        import("node:fs/promises").then((fs) =>
+          fs.readFile("server/services/multimodalGenerationService.ts", "utf8"),
+        ),
+        import("node:fs/promises").then((fs) =>
+          fs.readFile("server/routes/socialMediaJobHandlers.ts", "utf8"),
+        ),
+        import("node:fs/promises").then((fs) =>
+          fs.readFile("server/services/socialMediaJobRepository.ts", "utf8"),
+        ),
+      ]);
+
+    expect(socialPage).toContain('endpoint="/api/social/generate-image"');
+    expect(imageClient).toContain('endpoint || "/api/social/generate-image"');
+    expect(imageClient).toContain('apiRequest("POST", apiEndpoint');
+    expect(imageClient).toContain("topic,");
+    expect(imageClient).toContain("platform,");
+    expect(imageClient).toContain("style: selectedStyle");
+    expect(imageClient).toContain("if (!data.success)");
+    expect(imageClient).toContain("readGeneratedImageFile(data)");
+    expect(imageClient).toContain("onImageGenerated(data.url)");
+    expect(imageClient).toContain("setGenerationError(msg)");
+    expect(routes).toContain('"/generate-image"');
+    expect(routes).toContain('MaxCoreAIClient.infer<McImgResp>("/api/generate/image"');
+    expect(routes).toContain("persistGeneratedImage(raw, req.user!.id)");
+
+    const videoSubmit = videoClient.slice(
+      videoClient.indexOf("const callGenerateVideo = async"),
+      videoClient.indexOf("// Auto-start:", videoClient.indexOf("const callGenerateVideo = async")),
+    );
+    expect(videoSubmit).toContain("fetch(endpoint");
+    expect(videoSubmit).toContain("platform,");
+    expect(videoSubmit).toContain("aspect_ratio: aspectRatio");
+    expect(videoSubmit).toContain("data.job_id");
+    expect(videoSubmit).toContain("pollJobUntilDone(data.job_id)");
+    expect(videoSubmit).toContain("applyVideoResult(data, submittedJobId)");
+    expect(videoSubmit).toContain("setGenerationError(");
+    const videoRouteStart = routes.indexOf('"/generate-video"');
+    const videoRouteEnd = routes.indexOf('"/url-content-jobs"', videoRouteStart);
+    const videoRoute = routes.slice(videoRouteStart, videoRouteEnd);
+    expect(videoRoute).toContain("requireAuthOnly");
+    expect(videoRoute).toContain("mediaJobs.create(\"video\", jobId, userId)");
+    expect(videoRoute).toContain("getRenderAdvancedVideo()");
+    expect(videoRoute).toContain("{ success: true, job_id: jobId, status: \"processing\" }");
+
+    const musicClientStart = videoClient.indexOf("const handleGenerateMusicVideo = async");
+    const musicClientEnd = videoClient.indexOf("// ── Mode can be reset", musicClientStart);
+    const musicClient = videoClient.slice(musicClientStart, musicClientEnd);
+    expect(musicClient).toContain('fetch("/api/social/generate-music-video"');
+    expect(musicClient).toContain('fd.append("audio", studioAudioFile)');
+    expect(musicClient).toContain('fd.append("ai_generate_scenes", "true")');
+    expect(musicClient).toContain('fd.append("hook", studioHook || "")');
+    expect(musicClient).toContain("initData.jobId");
+    expect(musicClient).toContain("pollMusicVideoJobUntilDone(jobId");
+    expect(musicClient).toContain("applyVideoResult(");
+    expect(musicClient).toContain("setGenerationError(msg)");
+    const musicRouteStart = routes.indexOf('"/generate-music-video"');
+    const musicRouteEnd = routes.indexOf("// GET /api/social/scheduled", musicRouteStart);
+    const musicRoute = routes.slice(musicRouteStart, musicRouteEnd);
+    expect(musicRoute).toContain("requireAuthOnly");
+    expect(musicRoute).toContain("jobId,");
+    expect(musicRoute).toContain("generateFullMusicVideo");
+    expect(musicRoute).toContain("status: \"done\"");
+
+    expect(multimodalRoutes).toContain('router.post(\n  "/generate",\n  requireAuthOnly');
+    expect(multimodalRoutes).toContain("input.payload is required");
+    expect(multimodalRoutes).toContain("const pkg = await handleGeneration(genRequest)");
+    expect(multimodalRoutes).toContain("return res.json(pkg)");
+    expect(multimodalService).toContain("MaxCoreAIClient.generate<unknown>");
+    expect(multimodalService).toContain("assets: allAssets");
+    expect(routes).toContain('"/media-jobs/latest"');
+    expect(routes).toContain("createLatestVideoOrMusicVideoJobHandler(mediaJobs)");
+    expect(jobHandlers).toContain("repository.getLatestVideoOrMusicVideo(req.user.id)");
+    expect(jobHandlers).toContain("kind,");
+    expect(jobRepository).toContain("family IN ('video','music-video')");
+    expect(jobRepository).toContain("ORDER BY created_at DESC, id DESC LIMIT 1");
+  });
+
+  it("does not reload after generation; job recovery and visible outcomes remain available", async () => {
+    const [page, videoClient, imageClient] = await Promise.all([
+      import("node:fs/promises").then((fs) =>
+        fs.readFile("client/src/pages/SocialMedia.tsx", "utf8"),
+      ),
+      import("node:fs/promises").then((fs) =>
+        fs.readFile("client/src/components/content/ServerVideoGenerator.tsx", "utf8"),
+      ),
+      import("node:fs/promises").then((fs) =>
+        fs.readFile("client/src/components/content/AIImageGenerator.tsx", "utf8"),
+      ),
+    ]);
+    for (const source of [page, videoClient, imageClient]) {
+      expect(source).not.toMatch(/(?:window\.)?location\.reload\s*\(/);
+      expect(source).not.toMatch(/history\.go\s*\(\s*0\s*\)/);
+    }
+    expect(page).toContain('fetch("/api/social/url-content-jobs/latest"');
+    expect(page).toContain("urlGenInFlightRef.current");
+    expect(videoClient).toContain('fetch("/api/social/media-jobs/latest"');
+    expect(videoClient).toContain('job.kind === "music-video"');
+    expect(videoClient).toContain("pollMusicVideoJobUntilDone(job.id");
+    expect(videoClient).toContain("pollJobUntilDone(job.id)");
+    expect(videoClient).toContain("pollMusicVideoJobUntilDone(jobId");
+    expect(videoClient).toContain("data-testid=\"video-generation-error\"");
+    expect(imageClient).toContain('role="alert" className="text-sm text-destructive"');
+    expect(page).toContain('queryClient.invalidateQueries({ queryKey: ["/api/social/posts"] })');
+  });
+});

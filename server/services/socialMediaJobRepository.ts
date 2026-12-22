@@ -178,6 +178,28 @@ export class SocialMediaJobRepository {
     };
   }
 
+  async getLatestVideoOrMusicVideo(
+    ownerId: string,
+  ): Promise<(SocialMediaJob & { id: string; family: "video" | "music-video" }) | undefined> {
+    await this.database.query(`UPDATE social_media_jobs SET status='error',
+      error='The render worker stopped before completion. Please generate again.',
+      updated_at=clock_timestamp(),lease_expires_at=NULL
+      WHERE family IN ('video','music-video') AND owner_id=$1 AND status='processing'
+      AND lease_expires_at<=clock_timestamp()`, [ownerId]);
+    const { rows } = await this.database.query(`SELECT id,family,status,result,error FROM social_media_jobs
+      WHERE family IN ('video','music-video') AND owner_id=$1
+      ORDER BY created_at DESC, id DESC LIMIT 1`, [ownerId]);
+    const row = rows[0];
+    if (!row) return undefined;
+    return {
+      id: String(row.id),
+      family: row.family as "video" | "music-video",
+      status: row.status as SocialMediaJob["status"],
+      ...(row.result ? { result: row.result as Record<string, unknown> } : {}),
+      ...(row.error ? { error: String(row.error) } : {}),
+    };
+  }
+
   async getUrlContentItem(
     jobId: string,
     itemId: string,

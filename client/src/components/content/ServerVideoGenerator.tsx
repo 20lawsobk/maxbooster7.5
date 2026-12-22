@@ -73,6 +73,7 @@ type InputMode = "text" | "audio" | "image" | "studio" | "promo" | "production";
  */
 interface VideoJobData {
   job_id?: string;
+  kind?: "video" | "music-video";
   status?: string;
   success?: boolean;
   url?: string;
@@ -452,15 +453,14 @@ export function ServerVideoGenerator({
     // Mount-only: active job identity and cancellation are read from refs.
   }, []);
 
-  // Restore durable job state and completed output across page reloads from the
-  // authenticated owner's latest server-persisted video job.
+  // Restore the authenticated owner's most recent durable video or music-video job.
   useEffect(() => {
     if (autoStart || endpoint !== "/api/social/generate-video") return;
     const restoreController = new AbortController();
     let active = true;
     (async () => {
       try {
-        const response = await fetch("/api/social/video-jobs/latest", {
+        const response = await fetch("/api/social/media-jobs/latest", {
           credentials: "include",
           signal: restoreController.signal,
         });
@@ -478,11 +478,20 @@ export function ServerVideoGenerator({
         if (job.status === "processing" && job.id) {
           inFlightSubmitRef.current = true;
           userCancelledRef.current = false;
+          activeJobKindRef.current = job.kind === "music-video" ? "music-video" : "video";
+          activeJobIdRef.current = job.id;
           abortControllerRef.current = restoreController;
           setIsGenerating(true);
           setGeneratingStage("Resuming render…");
           try {
-            const completed = await pollJobUntilDone(job.id);
+            const completed = activeJobKindRef.current === "music-video"
+              ? await pollMusicVideoJobUntilDone(job.id, {
+                  signal: restoreController.signal,
+                  isCancelled: () => userCancelledRef.current,
+                  onProgress: elapsed =>
+                    setGeneratingStage(`Resuming music video… (${elapsed}s)`),
+                })
+              : await pollJobUntilDone(job.id);
             if (!active || restoreController.signal.aborted || userCancelledRef.current) return;
             if (completed.success && completed.url) {
               applyVideoResult(completed, job.id);

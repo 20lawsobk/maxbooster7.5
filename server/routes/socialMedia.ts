@@ -30,6 +30,7 @@ import {
 import {
   createVideoJobPollHandler,
   createLatestVideoJobHandler,
+  createLatestVideoOrMusicVideoJobHandler,
   createSaveUrlContentJobHandler,
   createLatestUrlContentJobHandler,
   createDeleteUrlContentJobItemHandler,
@@ -4661,6 +4662,12 @@ router.delete(
     const deleted = await HybridStorageService.getInstance().delete(ownerId, key);
     if (!deleted) throw new Error("Generated media could not be found");
   }),
+);
+
+router.get(
+  "/media-jobs/latest",
+  requireAuthOnly,
+  createLatestVideoOrMusicVideoJobHandler(mediaJobs),
 );
 
 router.get(
