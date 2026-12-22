@@ -4,6 +4,9 @@ const {
   sendNotificationMock,
   activateCampaignMock,
   insertValuesSpy,
+  selectRowsQueue,
+  planAdDeliveryMock,
+  publishContentMock,
 } = vi.hoisted(() => ({
   sendNotificationMock: vi.fn(async () => ({ delivered: true, emailSent: false, browserSent: false })),
   activateCampaignMock: vi.fn(async () => ({
@@ -18,6 +21,18 @@ const {
     },
   })),
   insertValuesSpy: vi.fn(),
+  selectRowsQueue: [] as unknown[][],
+  planAdDeliveryMock: vi.fn(async () => ({
+    success: true,
+    plan: {
+      strategy: "test",
+      slots: [],
+      blocked_platforms: [],
+      deferred: false,
+    },
+    measurement: { signal_count: 0, source: "test" },
+  })),
+  publishContentMock: vi.fn(async () => []),
 }));
 
 vi.mock("../../server/services/notificationService.js", () => ({
@@ -26,7 +41,31 @@ vi.mock("../../server/services/notificationService.js", () => ({
   },
 }));
 
+vi.mock("../../server/services/advertisingEngineService.js", () => ({
+  measureAdDelivery: vi.fn(),
+  planAdDelivery: planAdDeliveryMock,
+}));
+
+vi.mock("../../server/platform-apis.js", () => ({
+  platformAPI: {
+    publishContent: publishContentMock,
+  },
+}));
+
 vi.mock("../../server/db.js", () => {
+  const makeSelectChain = () => {
+    const rows = selectRowsQueue.shift() ?? [];
+    const chain: any = {};
+    chain.from = vi.fn(() => chain);
+    chain.where = vi.fn(() => chain);
+    chain.limit = vi.fn(async () => rows);
+    chain.orderBy = vi.fn(() => chain);
+    chain.then = (
+      resolve: (value: unknown[]) => unknown,
+      reject?: (reason: unknown) => unknown,
+    ) => Promise.resolve(rows).then(resolve, reject);
+    return chain;
+  };
   const makeInsertChain = () => ({
     values: vi.fn((vals: unknown) => {
       insertValuesSpy(vals);
@@ -48,15 +87,7 @@ vi.mock("../../server/db.js", () => {
     db: {
       insert: vi.fn(() => makeInsertChain()),
       update: vi.fn(() => makeUpdateChain()),
-      select: vi.fn(() => ({
-        from: vi.fn(() => ({
-          where: vi.fn(() => ({
-            limit: vi.fn(async () => []),
-            orderBy: vi.fn(() => ({ limit: vi.fn(async () => []) })),
-          })),
-          orderBy: vi.fn(() => ({ limit: vi.fn(async () => []) })),
-        })),
-      })),
+      select: vi.fn(makeSelectChain),
       transaction: vi.fn(async (callback: (tx: any) => unknown) =>
         callback({
           insert: vi.fn(() => makeInsertChain()),
@@ -83,9 +114,23 @@ import {
 
 describe("Beat Money Loop — Review mode, Day-1 pricing tiers & token alerts", () => {
   beforeEach(() => {
-    sendNotificationMock.mockClear();
+    sendNotificationMock
+      .mockReset()
+      .mockResolvedValue({ delivered: true, emailSent: false, browserSent: false });
     activateCampaignMock.mockClear();
     insertValuesSpy.mockClear();
+    selectRowsQueue.length = 0;
+    planAdDeliveryMock.mockReset().mockResolvedValue({
+      success: true,
+      plan: {
+        strategy: "test",
+        slots: [],
+        blocked_platforms: [],
+        deferred: false,
+      },
+      measurement: { signal_count: 0, source: "test" },
+    });
+    publishContentMock.mockReset().mockResolvedValue([]);
     resetSocialConnectionAlertCooldowns();
   });
 
@@ -267,6 +312,20 @@ describe("Beat Money Loop — Review mode, Day-1 pricing tiers & token alerts", 
     expect(duplicate).toBe(false);
     expect(sendNotificationMock).toHaveBeenCalledTimes(1);
 
+    // The persisted-notification query also suppresses repeats after the
+    // process-local cooldown has been reset.
+    resetSocialConnectionAlertCooldowns();
+    selectRowsQueue.push([{ id: "existing-alert" }]);
+    const durableDuplicate = await notifySocialConnectionIssue({
+      userId: "admin-1",
+      platforms: ["instagram"],
+      reason: "OAuth access token expired (401)",
+      source: "beat_money_loop",
+      campaignId: "camp-3",
+    });
+    expect(durableDuplicate).toBe(false);
+    expect(sendNotificationMock).toHaveBeenCalledTimes(1);
+
     // Different platform still notifies immediately
     const tiktok = await notifySocialConnectionIssue({
       userId: "admin-1",
@@ -277,5 +336,161 @@ describe("Beat Money Loop — Review mode, Day-1 pricing tiers & token alerts", 
     });
     expect(tiktok).toBe(true);
     expect(sendNotificationMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("alerts the affected platform when an active social profile has an expired token", async () => {
+    selectRowsQueue.push(
+      [{
+        id: "campaign-bml-expired",
+        userId: "admin-1",
+        status: "draft",
+        platform: "instagram",
+        metadata: { source: "beat-money-loop" },
+      }],
+      [{ id: "creative-1", campaignId: "campaign-bml-expired" }],
+      [],
+      [{ platform: "instagram" }],
+      [],
+    );
+
+    const outcome = await advertisingDispatchService.activateCampaign(
+      "campaign-bml-expired",
+      "admin-1",
+    );
+
+    expect(outcome).toMatchObject({
+      success: false,
+      message: "No social media accounts connected",
+    });
+    expect(sendNotificationMock).toHaveBeenCalledTimes(1);
+    expect(sendNotificationMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: expect.stringContaining("Instagram"),
+        message: expect.stringContaining("Beat Money Loop"),
+        link: "/settings#social-connections",
+        metadata: expect.objectContaining({
+          source: "beat_money_loop",
+          platforms: ["instagram"],
+          campaignId: "campaign-bml-expired",
+        }),
+      }),
+    );
+    expect(planAdDeliveryMock).not.toHaveBeenCalled();
+  });
+
+  it("alerts when an ordinary campaign has no connected social profiles", async () => {
+    selectRowsQueue.push(
+      [{
+        id: "campaign-organic-empty",
+        userId: "admin-1",
+        status: "draft",
+        platform: "instagram",
+        metadata: {},
+      }],
+      [{ id: "creative-1", campaignId: "campaign-organic-empty" }],
+      [],
+      [],
+      [],
+    );
+
+    const outcome = await advertisingDispatchService.activateCampaign(
+      "campaign-organic-empty",
+      "admin-1",
+    );
+
+    expect(outcome).toMatchObject({
+      success: false,
+      message: "No social media accounts connected",
+      connectUrl: "/settings#social-connections",
+    });
+    expect(sendNotificationMock).toHaveBeenCalledTimes(1);
+    expect(sendNotificationMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: expect.stringContaining("Instagram"),
+        message: expect.stringContaining("Organic ad dispatch"),
+        link: "/settings#social-connections",
+        metadata: expect.objectContaining({
+          source: "advertising_dispatch",
+          platforms: ["instagram"],
+          campaignId: "campaign-organic-empty",
+        }),
+      }),
+    );
+  });
+
+  it("keeps the organic dispatch outcome when a provider OAuth alert cannot send", async () => {
+    planAdDeliveryMock.mockResolvedValue({
+      success: true,
+      plan: {
+        strategy: "test",
+        slots: [{
+          creative_id: "creative-1",
+          platform: "instagram",
+          score: 1,
+          exploration: false,
+          reason: "test slot",
+        }],
+        blocked_platforms: [],
+        deferred: false,
+      },
+      measurement: { signal_count: 0, source: "test" },
+    });
+    publishContentMock.mockResolvedValue([{
+      platform: "instagram",
+      success: false,
+      error: "Instagram OAuth access token expired (401)",
+    }]);
+    sendNotificationMock.mockRejectedValueOnce(
+      new Error("notification storage unavailable"),
+    );
+    selectRowsQueue.push(
+      [{
+        id: "campaign-organic-oauth",
+        userId: "admin-1",
+        status: "draft",
+        platform: "instagram",
+        metadata: {},
+        organicMetrics: {},
+        aiOptimizations: {},
+      }],
+      [{
+        id: "creative-1",
+        campaignId: "campaign-organic-oauth",
+        description: "New release",
+        variants: {},
+        performance: {},
+      }],
+      [{ platform: "instagram" }],
+      [],
+      [],
+    );
+
+    const outcome = await advertisingDispatchService.activateCampaign(
+      "campaign-organic-oauth",
+      "admin-1",
+    );
+
+    expect(outcome).toMatchObject({
+      success: true,
+      results: {
+        postsCreated: 0,
+        platformsUsed: ["instagram"],
+        errors: ["instagram: Instagram OAuth access token expired (401)"],
+      },
+    });
+    expect(publishContentMock).toHaveBeenCalledTimes(2);
+    expect(sendNotificationMock).toHaveBeenCalledTimes(1);
+    expect(sendNotificationMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: expect.stringContaining("Instagram"),
+        message: expect.stringContaining("Organic ad dispatch"),
+        link: "/settings#social-connections",
+        metadata: expect.objectContaining({
+          source: "advertising_dispatch",
+          platforms: ["instagram"],
+          campaignId: "campaign-organic-oauth",
+        }),
+      }),
+    );
   });
 });
