@@ -15,7 +15,10 @@ function makePool(options: {
       if (options.priorOperation) return { rows: [options.priorOperation] };
       return { rows: insertedOperation ? [insertedOperation] : [] };
     }
-    if (sql.includes("sum(GREATEST(a.amount_cents")) {
+    if (
+      sql.includes("FROM commerce_allocations a JOIN commerce_sources s") &&
+      sql.includes("AS cents")
+    ) {
       return { rows: [{ cents: options.eligibleCents ?? "7000" }] };
     }
     if (sql.includes("FILTER(WHERE created_at")) {
@@ -85,6 +88,7 @@ describe("commerce payout source separation", () => {
     ["retry", "pending"],
     ["completed", "completed"],
     ["failed", "failed"],
+    ["cancelled", "cancelled"],
   ])("exposes the durable %s withdrawal state as %s", (state, expectedStatus) => {
     const payout = withdrawalView({
       id: "withdrawal-1",

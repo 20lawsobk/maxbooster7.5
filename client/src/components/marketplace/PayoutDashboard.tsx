@@ -75,6 +75,35 @@ interface AccountVerification {
   disabledReason?: string | null;
 }
 
+export function MarketplacePayoutStatusBadge({ status }: { status: string }) {
+  switch (status) {
+    case "completed":
+      return (
+        <Badge className="bg-green-500">
+          <CheckCircle className="w-3 h-3 mr-1" />
+          Completed
+        </Badge>
+      );
+    case "pending":
+      return (
+        <Badge variant="secondary">
+          <Clock className="w-3 h-3 mr-1" />
+          Pending
+        </Badge>
+      );
+    case "failed":
+    case "cancelled":
+      return (
+        <Badge variant="destructive">
+          <XCircle className="w-3 h-3 mr-1" />
+          Failed
+        </Badge>
+      );
+    default:
+      return <Badge variant="outline">{status}</Badge>;
+  }
+}
+
 export function PayoutDashboard() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -244,34 +273,6 @@ export function PayoutDashboard() {
     if (!user || requestPayoutMutation.isPending) return;
     // A replay may exceed the now-reserved balance; the server recognizes its key.
     requestPayoutMutation.mutate(amountCents);
-  };
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "completed":
-        return (
-          <Badge className="bg-green-500">
-            <CheckCircle className="w-3 h-3 mr-1" />
-            Completed
-          </Badge>
-        );
-      case "pending":
-        return (
-          <Badge variant="secondary">
-            <Clock className="w-3 h-3 mr-1" />
-            Pending
-          </Badge>
-        );
-      case "failed":
-        return (
-          <Badge variant="destructive">
-            <XCircle className="w-3 h-3 mr-1" />
-            Failed
-          </Badge>
-        );
-      default:
-        return <Badge variant="outline">{status}</Badge>;
-    }
   };
 
   if (!user) {
@@ -687,7 +688,7 @@ export function PayoutDashboard() {
                         ${parseFloat(payout.amount).toFixed(2)}{" "}
                         {payout.currency.toUpperCase()}
                       </span>
-                      {getStatusBadge(payout.status)}
+                      <MarketplacePayoutStatusBadge status={payout.status} />
                     </div>
                     <p className="text-sm text-muted-foreground">
                       Requested{" "}
@@ -706,6 +707,11 @@ export function PayoutDashboard() {
                     {payout.failureReason && (
                       <p className="text-xs text-destructive">
                         {payout.failureReason}
+                      </p>
+                    )}
+                    {payout.status === "cancelled" && (
+                      <p className="text-xs text-muted-foreground">
+                        This withdrawal was cancelled and cannot be retried.
                       </p>
                     )}
                   </div>

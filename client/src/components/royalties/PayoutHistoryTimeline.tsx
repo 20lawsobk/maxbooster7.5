@@ -19,7 +19,7 @@ export interface PayoutHistoryItem {
   id: string;
   amount: number;
   currency: string;
-  status: "pending" | "processing" | "completed" | "failed";
+  status: "pending" | "processing" | "completed" | "failed" | "cancelled";
   type: "standard" | "instant";
   requestedAt: Date;
   completedAt?: Date;
@@ -103,6 +103,7 @@ export function PayoutHistoryTimeline({
       case "pending":
         return <Clock className={`${iconClass} text-amber-500`} />;
       case "failed":
+      case "cancelled":
         return <XCircle className={`${iconClass} text-red-500`} />;
       default:
         return <DollarSign className={`${iconClass} text-muted-foreground`} />;
@@ -130,6 +131,11 @@ export function PayoutHistoryTimeline({
         label: "Pending",
       },
       failed: {
+        className: "bg-red-500/20 text-red-500",
+        icon: <XCircle className="w-3 h-3" />,
+        label: "Failed",
+      },
+      cancelled: {
         className: "bg-red-500/20 text-red-500",
         icon: <XCircle className="w-3 h-3" />,
         label: "Failed",
@@ -303,15 +309,24 @@ export function PayoutHistoryTimeline({
                       </div>
                     )}
 
-                    {payout.status === "failed" && (
+                    {(payout.status === "failed" ||
+                      payout.status === "cancelled") && (
                       <div className="mt-3 pt-3 border-t">
                         <div className="flex items-start gap-2">
                           <AlertCircle className="w-4 h-4 text-red-500 mt-0.5" />
                           <div className="flex-1">
                             <p className="text-sm text-red-500 font-medium">
-                              {payout.failureReason || "Transfer failed"}
+                              {payout.failureReason ||
+                                (payout.status === "cancelled"
+                                  ? "Withdrawal cancelled."
+                                  : "Transfer failed")}
                             </p>
-                            {onRetry && (
+                            {payout.status === "cancelled" && (
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                This withdrawal is final and cannot be retried.
+                              </p>
+                            )}
+                            {payout.status === "failed" && onRetry && (
                               <Button
                                 variant="outline"
                                 size="sm"
