@@ -19,7 +19,9 @@ import { requestPersistedPayout, confirmNewPayout } from "@/lib/offline/payoutCo
 import {
   getStripeConnectSetupStatus,
   requireStripeConnectAccountLinkUrl,
+  requireStripeExpressDashboardUrl,
 } from "@/lib/stripeConnectUrl";
+import { getStripePayoutOutcome } from "@/lib/stripePayoutOutcome";
 import {
   DollarSign,
   TrendingUp,
@@ -129,6 +131,24 @@ export function PayoutDashboard() {
     },
   });
 
+  const stripeDashboardMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("GET", "/api/payouts/dashboard");
+      const data = (await response.json()) as { url?: unknown } | null;
+      return { url: requireStripeExpressDashboardUrl(data?.url) };
+    },
+    onSuccess: ({ url }) => {
+      window.location.assign(url);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Stripe dashboard unavailable",
+        description: error.message || "Could not open your Stripe Express dashboard.",
+        variant: "destructive",
+      });
+    },
+  });
+
   useEffect(() => {
     if (!user) return;
     const setupStatus = getStripeConnectSetupStatus(window.location.search);
@@ -175,11 +195,15 @@ export function PayoutDashboard() {
     },
     onSuccess: (data) => {
       const responseData = data as { message?: string; state?: string; providerError?: string };
-      const terminalFailure = responseData.state === "cancelled" || responseData.state === "failed";
+      const outcome = getStripePayoutOutcome(
+        responseData.state,
+        responseData.message,
+        responseData.providerError,
+      );
       toast({
-        title: terminalFailure ? "Payout could not be completed" : "Payout Initiated",
-        description: responseData.providerError || responseData.message ||
-          "Your payout has been initiated successfully.",
+        title: outcome.title,
+        description: outcome.description,
+        ...(outcome.variant ? { variant: outcome.variant } : {}),
       });
       setPayoutAmount("");
       queryClient.invalidateQueries({ queryKey: ["/api/payouts/balance"] });
@@ -374,9 +398,25 @@ export function PayoutDashboard() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Available Balance
-            </CardTitle>
+            <div className="flex items-center justify-between gap-3">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Available Balance
+              </CardTitle>
+              {verification?.verified && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  data-testid="button-stripe-express-dashboard"
+                  onClick={() => stripeDashboardMutation.mutate()}
+                  disabled={stripeDashboardMutation.isPending}
+                >
+                  {stripeDashboardMutation.isPending
+                    ? "Opening..."
+                    : "Stripe dashboard"}
+                  <ExternalLink className="w-3 h-3 ml-2" />
+                </Button>
+              )}
+            </div>
           </CardHeader>
           <CardContent>
             <div className="flex items-baseline gap-2">

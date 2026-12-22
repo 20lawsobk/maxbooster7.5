@@ -198,7 +198,7 @@ test("CommerceEngine blocks unpaid sources and applies successful refund compens
 });
 
 test("requestCommercePayout requires verified Connect capability and binds the durable request to the account", async () => {
-  let connectedAccount = { id: "acct_seller", payouts_enabled: false, capabilities: { transfers: "active" } };
+  let connectedAccount = { id: "acct_seller", details_submitted: true, payouts_enabled: false, capabilities: { transfers: "active" } };
   const calls = [];
   globalThis.__outboundPayoutRepo = {
     reserve: async (...args) => { calls.push(["reserve", ...args]); return { id: "wd_1", state: "pending" }; },
@@ -213,13 +213,13 @@ test("requestCommercePayout requires verified Connect capability and binds the d
     "./runtime": "export const commerceRepository=globalThis.__outboundPayoutRepo;export const commerceStripe=()=>globalThis.__outboundPayoutStripe;export const commerceEngine=()=>globalThis.__outboundPayoutEngine;",
     "./contract": "export const minorUnits=(amount,currency)=>Math.round(amount*(currency==='jpy'?1:100));export const majorUnits=(amount,currency)=>amount/(currency==='jpy'?1:100);",
   });
-  await assert.rejects(payouts.requestCommercePayout("seller", 90, "usd", "request-1"), /capability is incomplete/);
+  await assert.rejects(payouts.requestCommercePayout("seller", 90, "usd", "request-1"), /missing payouts capability/);
   assert.equal(calls.some(([name]) => name === "reserve"), false);
-  connectedAccount = { id: "acct_seller", payouts_enabled: true, capabilities: { transfers: "active" } };
+  connectedAccount = { id: "acct_seller", details_submitted: true, payouts_enabled: true, capabilities: { transfers: "active" } };
   const result = await payouts.requestCommercePayout("seller", 90, "USD", "request-1");
   assert.equal(result.stripePayoutId, "po_1");
   assert.deepEqual(calls.find(([name]) => name === "reserve"), [
-    "reserve", "seller", 9000, "usd", "request-1", "acct_seller",
+    "reserve", "seller", 9000, "usd", "request-1", "acct_seller", "marketplace",
   ]);
   assert.deepEqual(calls.find(([name]) => name === "execute"), ["execute", "wd_1"]);
 });

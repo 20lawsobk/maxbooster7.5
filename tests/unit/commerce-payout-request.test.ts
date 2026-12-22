@@ -77,6 +77,25 @@ describe("source-scoped Stripe payout requests", () => {
     });
   });
 
+  it("uses the marketplace ledger when a marketplace payout omits its source kind", async () => {
+    const result = await requestCommercePayout(
+      "creator-1",
+      50,
+      "usd",
+      "marketplace-key-1",
+    );
+
+    expect(reserve).toHaveBeenCalledWith(
+      "creator-1",
+      5000,
+      "usd",
+      "marketplace-key-1",
+      "acct_test_1",
+      "marketplace",
+    );
+    expect(result).toMatchObject({ payoutId: "wd_test_1", state: "retry" });
+  });
+
   it("blocks withdrawal and reserves nothing when required Stripe capabilities are missing", async () => {
     accountRetrieve.mockResolvedValueOnce({
       details_submitted: true,

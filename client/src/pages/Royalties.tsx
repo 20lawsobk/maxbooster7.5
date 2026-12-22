@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { DollarSign, Download, TrendingUp, Clock, CheckCircle, AlertCircle, Users, Music, Play, RefreshCw, Banknote, PieChart, Scale, Zap, Copyright, Calculator, Receipt, BarChart3, Plus, Wallet, Music2, Loader2 } from "lucide-react";
+import { DollarSign, Download, TrendingUp, Clock, CheckCircle, AlertCircle, Users, Music, Play, RefreshCw, Banknote, PieChart, Scale, Zap, Copyright, Calculator, Receipt, BarChart3, Plus, Wallet, Music2, Loader2, ExternalLink } from "lucide-react";
 import { useRequireSubscription } from "@/hooks/useRequireAuth";
 import { useToast } from "@/hooks/use-toast";
 import { useAnalyticsInvalidation } from "@/hooks/useAnalyticsInvalidation";
@@ -31,7 +31,9 @@ import { ApiError, apiRequest, queryClient } from "@/lib/queryClient";
 import {
   getStripeConnectSetupStatus,
   requireStripeConnectAccountLinkUrl,
+  requireStripeExpressDashboardUrl,
 } from "@/lib/stripeConnectUrl";
+import { getStripePayoutOutcome } from "@/lib/stripePayoutOutcome";
 import { getRoyaltiesInitialTab } from "@/lib/royaltiesRouteState";
 import {
   SplitVisualizationPieChart,
@@ -472,9 +474,15 @@ export default function Royalties() {
         window.localStorage.removeItem(payoutIntentStorageKey);
       }
       setHasPendingPayoutIntent(false);
+      const outcome = getStripePayoutOutcome(
+        result.state,
+        result.message,
+        result.providerError,
+      );
       toast({
-        title: "Payout Requested",
-        description: result.message || "Your royalty payout request has been submitted",
+        title: outcome.title,
+        description: outcome.description,
+        ...(outcome.variant ? { variant: outcome.variant } : {}),
       });
       queryClient.invalidateQueries({ queryKey: ["/api/royalties/payout-balance"] });
       queryClient.invalidateQueries({ queryKey: ["/api/payouts/history"] });
@@ -582,6 +590,24 @@ export default function Royalties() {
       toast({
         title: "Connection Failed",
         description: error.message || "Failed to connect bank account",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const stripeDashboardMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("GET", "/api/payouts/dashboard");
+      const data = (await response.json()) as { url?: unknown } | null;
+      return { url: requireStripeExpressDashboardUrl(data?.url) };
+    },
+    onSuccess: ({ url }) => {
+      window.location.assign(url);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Stripe dashboard unavailable",
+        description: error.message || "Could not open your Stripe Express dashboard.",
         variant: "destructive",
       });
     },
@@ -1069,6 +1095,20 @@ export default function Royalties() {
                   {connectStripeMutation.isPending
                     ? "Connecting..."
                     : "Complete Stripe Connect"}
+                </Button>
+              )}
+
+              {royaltyPayoutBalance?.account?.verified && (
+                <Button
+                  variant="outline"
+                  data-testid="button-stripe-express-dashboard"
+                  onClick={() => stripeDashboardMutation.mutate()}
+                  disabled={stripeDashboardMutation.isPending}
+                >
+                  <ExternalLink className="w-4 h-4 mr-2" />
+                  {stripeDashboardMutation.isPending
+                    ? "Opening..."
+                    : "Stripe Express dashboard"}
                 </Button>
               )}
 

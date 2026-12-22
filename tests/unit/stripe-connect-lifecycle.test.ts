@@ -9,6 +9,7 @@ const {
   stripeAccountsCreate,
   stripeAccountsRetrieve,
   stripeAccountLinksCreate,
+  stripeAccountsCreateLoginLink,
   updateSet,
   updateWhere,
 } = vi.hoisted(() => ({
@@ -19,6 +20,7 @@ const {
   stripeAccountsCreate: vi.fn(),
   stripeAccountsRetrieve: vi.fn(),
   stripeAccountLinksCreate: vi.fn(),
+  stripeAccountsCreateLoginLink: vi.fn(),
   updateSet: vi.fn(),
   updateWhere: vi.fn(),
 }));
@@ -47,6 +49,7 @@ vi.mock("../../server/lib/stripeClient", () => ({
     accounts: {
       create: stripeAccountsCreate,
       retrieve: stripeAccountsRetrieve,
+      createLoginLink: stripeAccountsCreateLoginLink,
     },
     accountLinks: { create: stripeAccountLinksCreate },
   }),
@@ -82,6 +85,9 @@ describe("shared Stripe Connect onboarding lifecycle", () => {
     updateWhere.mockReturnValue({ returning });
     stripeAccountsCreate.mockResolvedValue({ id: "acct_test_creator" });
     stripeAccountLinksCreate.mockResolvedValue({ url: "https://connect.stripe.test/onboard" });
+    stripeAccountsCreateLoginLink.mockResolvedValue({
+      url: "https://connect.stripe.com/express/acct_test_creator/login",
+    });
   });
 
   it("creates one Express account and stores it only as the connected account", async () => {
@@ -161,11 +167,61 @@ describe("shared Stripe Connect onboarding lifecycle", () => {
     });
   });
 
+  it("creates an Express dashboard login link only for the verified owner's account", async () => {
+    limit.mockResolvedValueOnce([{ stripeConnectedAccountId: "acct_test_creator" }]);
+    stripeAccountsRetrieve.mockResolvedValueOnce({
+      details_submitted: true,
+      payouts_enabled: true,
+      capabilities: { transfers: "active" },
+      requirements: { currently_due: [], pending_verification: [] },
+    });
+
+    await expect(
+      instantPayoutService.getExpressDashboardLink("creator-1"),
+    ).resolves.toEqual({
+      url: "https://connect.stripe.com/express/acct_test_creator/login",
+    });
+    expect(stripeAccountsCreateLoginLink).toHaveBeenCalledWith(
+      "acct_test_creator",
+    );
+  });
+
+  it("does not create an Express dashboard link for an unverified account", async () => {
+    limit.mockResolvedValueOnce([{ stripeConnectedAccountId: "acct_test_creator" }]);
+    stripeAccountsRetrieve.mockResolvedValueOnce({
+      details_submitted: true,
+      payouts_enabled: false,
+      capabilities: { transfers: "active" },
+      requirements: { currently_due: ["external_account"] },
+    });
+
+    await expect(
+      instantPayoutService.getExpressDashboardLink("creator-1"),
+    ).resolves.toEqual({ error: "No verified Stripe account found" });
+    expect(stripeAccountsCreateLoginLink).not.toHaveBeenCalled();
+  });
+
+  it("accepts only Stripe-hosted Express dashboard URLs", async () => {
+    const { requireStripeExpressDashboardUrl } = await import(
+      "../../client/src/lib/stripeConnectUrl"
+    );
+    const validUrl = "https://connect.stripe.com/express/acct_test_creator/login";
+    expect(requireStripeExpressDashboardUrl(validUrl)).toBe(validUrl);
+    expect(() =>
+      requireStripeExpressDashboardUrl("https://attacker.example/express/login"),
+    ).toThrow(/valid Express dashboard link/);
+    expect(() =>
+      requireStripeExpressDashboardUrl("https://connect.stripe.com/oauth/authorize"),
+    ).toThrow(/valid Express dashboard link/);
+  });
+
   it("leaves refresh and return handling to the same onboarding link flow", async () => {
-    const [apiRoutes, marketplaceRoutes, payoutRoutes] = await Promise.all([
+    const [apiRoutes, marketplaceRoutes, payoutRoutes, payoutDashboard, royalties] = await Promise.all([
       readFile(new URL("../../server/routes.ts", import.meta.url), "utf8"),
       readFile(new URL("../../server/routes/marketplace.ts", import.meta.url), "utf8"),
       readFile(new URL("../../server/routes/payouts.ts", import.meta.url), "utf8"),
+      readFile(new URL("../../client/src/components/marketplace/PayoutDashboard.tsx", import.meta.url), "utf8"),
+      readFile(new URL("../../client/src/pages/Royalties.tsx", import.meta.url), "utf8"),
     ]);
     expect(apiRoutes).toContain("/royalties?tab=payouts&setup=refresh");
     expect(apiRoutes).toContain("/royalties?tab=payouts&setup=complete");
@@ -174,9 +230,52 @@ describe("shared Stripe Connect onboarding lifecycle", () => {
     expect(apiRoutes).toContain('"royalty",');
     expect(marketplaceRoutes).toContain("instantPayoutService.createAccountLink");
     expect(payoutRoutes).toContain("createAccountLink(");
+    expect(payoutRoutes).toContain('router.use(requireAuth)');
+    expect(payoutRoutes).toContain('router.get("/dashboard"');
+    expect(payoutRoutes).toContain('getExpressDashboardLink(\n      req.user.id');
+    expect(payoutDashboard).toContain('apiRequest("GET", "/api/payouts/dashboard")');
+    expect(payoutDashboard).toContain('data-testid="button-stripe-express-dashboard"');
+    expect(royalties).toContain('apiRequest("GET", "/api/payouts/dashboard")');
+    expect(royalties).toContain('data-testid="button-stripe-express-dashboard"');
+    expect(payoutDashboard).toContain("getStripePayoutOutcome(");
+    expect(royalties).toContain("getStripePayoutOutcome(");
     for (const source of [apiRoutes, marketplaceRoutes, payoutRoutes]) {
       expect(source).toContain("normalizeStripeConnectSetupError(error)");
       expect(source).toContain("stripeConnectSetupFailureBody(failure)");
     }
+  });
+});
+
+describe("Stripe payout status copy", () => {
+  it.each([
+    ["pending", "pending", "Payout pending"],
+    ["awaiting", "pending", "Payout pending"],
+    ["retry", "pending", "Payout pending"],
+    ["completed", "completed", "Payout completed"],
+    ["failed", "failed", "Payout failed"],
+    ["cancelled", "failed", "Payout failed"],
+  ] as const)("labels %s as %s", async (state, expectedStatus, expectedTitle) => {
+    const { getStripePayoutOutcome } = await import(
+      "../../client/src/lib/stripePayoutOutcome"
+    );
+    expect(getStripePayoutOutcome(state).status).toBe(expectedStatus);
+    expect(getStripePayoutOutcome(state).title).toBe(expectedTitle);
+  });
+
+  it("does not describe a queued provider retry as completed", async () => {
+    const { getStripePayoutOutcome } = await import(
+      "../../client/src/lib/stripePayoutOutcome"
+    );
+    expect(
+      getStripePayoutOutcome(
+        "retry",
+        "Payout is reserved and will retry after the provider error is resolved",
+        "Stripe is temporarily unavailable",
+      ),
+    ).toMatchObject({
+      status: "pending",
+      title: "Payout pending",
+      description: "Stripe is temporarily unavailable",
+    });
   });
 });

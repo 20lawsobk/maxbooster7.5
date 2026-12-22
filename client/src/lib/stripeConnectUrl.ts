@@ -31,3 +31,28 @@ export function requireStripeConnectAccountLinkUrl(value: unknown): string {
 
   return url.toString();
 }
+
+export function requireStripeExpressDashboardUrl(value: unknown): string {
+  if (typeof value !== "string") {
+    throw new Error("Stripe did not return a valid Express dashboard link. Please try again.");
+  }
+
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error("Stripe did not return a valid Express dashboard link. Please try again.");
+  }
+
+  if (
+    url.protocol !== "https:" ||
+    url.origin !== "https://connect.stripe.com" ||
+    !url.pathname.startsWith("/express/") ||
+    url.username ||
+    url.password
+  ) {
+    throw new Error("Stripe did not return a valid Express dashboard link. Please try again.");
+  }
+
+  return url.toString();
+}
