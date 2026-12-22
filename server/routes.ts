@@ -6656,19 +6656,19 @@ export async function registerRoutes(
   app.get("/api/royalties/payout-balance", async (req: Request, res: Response) => {
     if (!req.user) return res.status(401).json({ message: "Not authenticated" });
     try {
-      const [{ commerceRepository }, { instantPayoutService }] = await Promise.all([
+      const [{ commerceRepository }, { instantPayoutService }, { payoutBalanceView }] = await Promise.all([
         import("./services/commerce/runtime"),
         import("./services/instantPayoutService"),
+        import("./services/commerce/readModels"),
       ]);
       const [balance, account] = await Promise.all([
         commerceRepository.balance(req.user.id, "usd", "royalty"),
         instantPayoutService.verifyStripeAccount(req.user.id),
       ]);
       return res.json({
-        availableBalance: balance.available / 100,
+        ...payoutBalanceView(balance, "usd"),
         reservedBalance: balance.reserved / 100,
         paidBalance: balance.paid / 100,
-        currency: "usd",
         account,
       });
     } catch (error) {

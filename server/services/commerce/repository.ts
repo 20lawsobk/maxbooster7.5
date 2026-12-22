@@ -134,9 +134,8 @@ export class CommerceRepository {
   /** Net payable can be negative while a paid transfer reversal is unresolved. */
   async balance(userId:string,currency="usd",sourceKind="marketplace") {
     if(!["marketplace","royalty"].includes(sourceKind)) throw new Error("Unsupported payout source");
-    const eligible=(await this.pool.query(`SELECT COALESCE(sum(CASE WHEN $3='marketplace'
-        THEN a.amount_cents-a.reversed_cents-a.drawn_cents
-        ELSE GREATEST(a.amount_cents-a.reversed_cents-a.drawn_cents,0) END),0)::text AS cents
+    const eligible=(await this.pool.query(`SELECT COALESCE(sum(
+        a.amount_cents-a.reversed_cents-a.drawn_cents),0)::text AS cents
       FROM commerce_allocations a JOIN commerce_sources s ON s.id=a.source_id
       WHERE a.user_id=$1 AND a.currency=$2 AND s.kind=$3 AND NOT EXISTS(
         SELECT 1 FROM commerce_operations o WHERE o.kind='refund' AND o.payload->>'orderId'=a.source_id
@@ -170,9 +169,8 @@ export class CommerceRepository {
         if(prior.payload?.sourceKind!==sourceKind) throw new Error("Idempotency key reused with different payout source");
         return this.operation(prior);
       }
-      const balance=(await c.query(`SELECT COALESCE(sum(CASE WHEN $3='marketplace'
-          THEN a.amount_cents-a.reversed_cents-a.drawn_cents
-          ELSE GREATEST(a.amount_cents-a.reversed_cents-a.drawn_cents,0) END),0)::text AS cents
+      const balance=(await c.query(`SELECT COALESCE(sum(
+          a.amount_cents-a.reversed_cents-a.drawn_cents),0)::text AS cents
         FROM commerce_allocations a JOIN commerce_sources s ON s.id=a.source_id
         WHERE a.user_id=$1 AND a.currency=$2 AND s.kind=$3 AND NOT EXISTS(
           SELECT 1 FROM commerce_operations o WHERE o.kind='refund' AND o.payload->>'orderId'=a.source_id

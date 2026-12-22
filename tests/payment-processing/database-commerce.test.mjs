@@ -169,7 +169,7 @@ test("payout balance display separates recovery debt from withdrawable funds", a
   assert.equal(recoveredView.totalEarnings, 9);
 });
 
-test("keeps marketplace recovery debt scoped to marketplace payouts", async () => {
+test("reports recovery debt independently for marketplace and royalty payouts", async () => {
   const userId = `balance-scope-${testRun}`;
   const marketplaceSource = `marketplace-debt-${testRun}`;
   const royaltySource = `royalty-debt-${testRun}`;
@@ -191,7 +191,93 @@ test("keeps marketplace recovery debt scoped to marketplace payouts", async () =
     ],
   );
   assert.equal((await repository.balance(userId, "usd", "marketplace")).available, -1_000);
-  assert.equal((await repository.balance(userId, "usd", "royalty")).available, 0);
+  assert.equal((await repository.balance(userId, "usd", "royalty")).available, -1_000);
+});
+
+test("royalty recovery debt offsets future credits and clears after confirmed recovery", async () => {
+  const userId = `royalty-recovery-${testRun}`;
+  const refundedSource = `royalty-refunded-${testRun}`;
+  const futureSource = `royalty-future-${testRun}`;
+  const allocationId = `${refundedSource}:${userId}`;
+  const recoveryId = `royalty-recovery-op-${testRun}`;
+  const recoveryToken = `lease-${testRun}`;
+  await ensureIdentity(userId);
+  await pool.query(
+    `INSERT INTO commerce_sources(id,kind,currency,gross_cents,fee_cents)
+     VALUES($1,'royalty','usd',10_000,1_000)`,
+    [refundedSource],
+  );
+  await pool.query(
+    `INSERT INTO commerce_allocations(id,source_id,user_id,currency,amount_cents,reversed_cents,drawn_cents)
+     VALUES($1,$2,$3,'usd',9_000,9_000,1_000)`,
+    [allocationId, refundedSource, userId],
+  );
+  const initialRoyaltyBalance = await repository.balance(userId, "usd", "royalty");
+  assert.equal(initialRoyaltyBalance.available, -1_000);
+  const { payoutBalanceView } = await loadDatabaseSubject(
+    "server/services/commerce/readModels.ts",
+    { "../../db": "export const pool={query:async()=>({rows:[]})};" },
+  );
+  assert.deepEqual(payoutBalanceView(initialRoyaltyBalance), {
+    availableBalance: 0,
+    recoveryDebt: 10,
+    pendingBalance: 0,
+    totalEarnings: 0,
+    currency: "usd",
+  });
+  await assert.rejects(
+    repository.reserve(userId, 1, "usd", `royalty-debt-reserve-${testRun}`, "acct-royalty", "royalty"),
+    /Insufficient funded unreserved balance/,
+  );
+
+  await pool.query(
+    `INSERT INTO commerce_sources(id,kind,currency,gross_cents,fee_cents)
+     VALUES($1,'royalty','usd',2_000,200)`,
+    [futureSource],
+  );
+  await pool.query(
+    `INSERT INTO commerce_allocations(id,source_id,user_id,currency,amount_cents)
+     VALUES($1,$2,$3,'usd',1_800)`,
+    [`${futureSource}:${userId}`, futureSource, userId],
+  );
+  assert.equal((await repository.balance(userId, "usd", "royalty")).available, 800);
+  await assert.rejects(
+    repository.reserve(userId, 801, "usd", `royalty-over-net-reserve-${testRun}`, "acct-royalty", "royalty"),
+    /Insufficient funded unreserved balance/,
+  );
+  const withdrawal = await repository.reserve(
+    userId, 800, "usd", `royalty-net-reserve-${testRun}`, "acct-royalty", "royalty",
+  );
+  assert.equal(Number(withdrawal.amount_cents), 800);
+  await repository.release(withdrawal, "Disposable royalty offset test");
+  assert.equal((await repository.balance(userId, "usd", "royalty")).available, 800);
+
+  await pool.query(
+    `UPDATE commerce_allocations SET drawn_cents=1_000
+     WHERE id=$1`,
+    [allocationId],
+  );
+  await pool.query(
+    `INSERT INTO commerce_operations(id,kind,user_id,currency,amount_cents,state,payload,lease_token)
+     VALUES($1,'reversal',$2,'usd',1_000,'running',$3,$4)`,
+    [recoveryId, userId, JSON.stringify({ allocationId }), recoveryToken],
+  );
+  await repository.recovered({
+    id: recoveryId,
+    kind: "reversal",
+    user_id: userId,
+    currency: "usd",
+    amount_cents: 1_000,
+    state: "running",
+    lease_token: recoveryToken,
+    payload: { allocationId },
+  });
+  assert.deepEqual(await repository.balance(userId, "usd", "royalty"), {
+    available: 1_800,
+    reserved: 0,
+    paid: 0,
+    netEarnings: 1_800,
+  });
 });
 
 test("durable checkout SQL serializes retries, rolls back order receipts, and fences expired unknown payments", async () => {

@@ -104,6 +104,7 @@ interface PayoutSettings {
 
 interface RoyaltyPayoutBalance {
   availableBalance: number;
+  recoveryDebt: number;
   reservedBalance: number;
   paidBalance: number;
   currency: string;
@@ -1153,6 +1154,21 @@ export default function Royalties() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
+              {!!royaltyPayoutBalance?.recoveryDebt && royaltyPayoutBalance.recoveryDebt > 0 && (
+                <div
+                  className="rounded-md border border-amber-300 bg-amber-50/60 p-3 text-amber-950"
+                  role="status"
+                  data-testid="royalty-recovery-debt"
+                >
+                  <p className="font-medium">Royalty recovery debt</p>
+                  <p className="text-2xl font-semibold">
+                    ${royaltyPayoutBalance.recoveryDebt.toFixed(2)} USD
+                  </p>
+                  <p className="text-sm">
+                    A refunded royalty that was already paid remains owed. Future funded royalties reduce this debt, and withdrawals are limited to positive net funds.
+                  </p>
+                </div>
+              )}
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
                   <p className="text-sm text-muted-foreground">Available to withdraw</p>
