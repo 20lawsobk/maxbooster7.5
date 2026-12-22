@@ -899,5 +899,73 @@ describe("URL-to-content generation: unrestricted public URLs and all 4 content 
     expect(socialPageSource).toContain('setUrlGeneratedContent((previous) =>');
     expect(socialPageSource).toContain("The result is still saved.");
     expect(socialPageSource).toContain("Scheduled and published posts will not be changed.");
+    expect(socialPageSource).toContain('job.recoveryState === "safe-to-retry"');
+  });
+
+  it("recovers expired URL-media jobs conservatively and keeps recovery owner-fenced", async () => {
+    const safeId = "urlcontent_restart_safe_before_dispatch";
+    const safe = await jobRepo.createOrGet(
+      "url-content",
+      safeId,
+      "owner-user",
+      {
+        url: "https://example.com/safe-retry",
+        format: "image",
+        retryRequest: { url: "https://example.com/safe-retry", platforms: ["instagram"], format: "image" },
+        renderState: "not_started",
+      },
+    );
+    expect(safe.created).toBe(true);
+
+    const unknownId = "urlcontent_restart_after_dispatch";
+    const unknown = await jobRepo.createOrGet(
+      "url-content",
+      unknownId,
+      "owner-user",
+      {
+        url: "https://example.com/unknown",
+        format: "video",
+        retryRequest: { url: "https://example.com/unknown", platforms: ["instagram"], format: "video" },
+        renderState: "not_started",
+      },
+    );
+    expect(unknown.created).toBe(true);
+    if (!unknown.created) throw new Error("Expected a new URL media job");
+    expect(
+      await jobRepo.markUrlContentRenderDispatched({
+        ...unknown.lease,
+        ownerId: "foreign-user",
+      }),
+    ).toBe(false);
+    expect(await jobRepo.markUrlContentRenderDispatched(unknown.lease)).toBe(true);
+
+    await pgCluster.pool.query(
+      `UPDATE social_media_jobs SET lease_expires_at=clock_timestamp()-interval '1 second'
+       WHERE id = ANY($1::varchar[]) AND owner_id='owner-user'`,
+      [[safeId, unknownId]],
+    );
+
+    // A foreign poll must neither expose nor classify either owner's job.
+    expect(await jobRepo.get("url-content", unknownId, "foreign-user")).toBeUndefined();
+    expect(await jobRepo.get("url-content", safeId, "owner-user")).toMatchObject({
+      status: "error",
+      result: { recoveryState: "safe-to-retry" },
+    });
+    const unknownOwnerStatus = await jobRepo.get("url-content", unknownId, "owner-user");
+    expect(unknownOwnerStatus).toMatchObject({
+      status: "error",
+      result: { recoveryState: "outcome-unknown" },
+      error: expect.stringContaining("retry is paused"),
+    });
+
+    const response = await fetch(
+      `${baseUrl}/api/social/url-content-jobs/${unknownId}/status`,
+      { headers: { "x-test-user": "owner-user" } },
+    );
+    expect((await response.json()).job).toMatchObject({
+      id: unknownId,
+      status: "error",
+      recoveryState: "outcome-unknown",
+    });
   });
 });

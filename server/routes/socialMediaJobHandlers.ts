@@ -308,6 +308,12 @@ function publicUrlContentJob(
   ) {
     payload.retryRequest = result.retryRequest;
   }
+  if (
+    result.recoveryState === "safe-to-retry" ||
+    result.recoveryState === "outcome-unknown"
+  ) {
+    payload.recoveryState = result.recoveryState;
+  }
   if (job.status === "error") {
     payload.error = job.error || "URL content generation failed";
   }

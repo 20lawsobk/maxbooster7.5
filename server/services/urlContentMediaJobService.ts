@@ -55,6 +55,7 @@ export class UrlContentMediaJobService {
       failedPlatforms: input.context.failedPlatforms,
       sourceContent: input.context.sourceContent,
       retryRequest: input.retryRequest,
+      renderState: "not_started",
     };
     const start = await this.repository.createOrGet(
       "url-content",
@@ -89,6 +90,14 @@ export class UrlContentMediaJobService {
     stopHeartbeat: () => void,
   ): Promise<void> {
     try {
+      const dispatched = await this.repository.markUrlContentRenderDispatched(lease);
+      if (!dispatched) {
+        logger.warn(
+          { jobId: input.jobId },
+          "[URLMedia] Render lease was lost before MaxCore dispatch",
+        );
+        return;
+      }
       const result = await this.render(
         input.request,
         input.context,
@@ -113,8 +122,12 @@ export class UrlContentMediaJobService {
       try {
         const persisted = await this.repository.finish(lease, {
           status: "error",
-          error: "URL media generation failed. Retry to start a new render.",
-          result: initialResult,
+          error: "The render result could not be confirmed. Retry is paused to avoid duplicate media.",
+          result: {
+            ...initialResult,
+            renderState: "dispatched",
+            recoveryState: "outcome-unknown",
+          },
         });
         if (persisted) this.invalidateUserCache(input.ownerId);
       } catch (persistError) {

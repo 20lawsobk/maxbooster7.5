@@ -42,6 +42,39 @@ export function mediaJobAssetUrl(result: Record<string, unknown> | undefined): s
 export class SocialMediaJobRepository {
   constructor(private readonly database: MediaJobDatabase) {}
 
+  private async expireStaleProcessing(
+    family: SocialMediaJobFamily,
+    ownerId: string,
+    id?: string,
+  ): Promise<void> {
+    const idFilter = id === undefined ? "" : " AND id=$3";
+    const values = id === undefined ? [family, ownerId] : [family, ownerId, id];
+    await this.database.query(
+      `UPDATE social_media_jobs
+       SET status='error',
+         error=CASE
+           WHEN family='url-content' AND result->>'renderState'='not_started'
+             THEN 'The server restarted before sending this render to MaxCore. It is safe to retry.'
+           WHEN family='url-content'
+             THEN 'The server restarted after starting this render request. It may have completed in MaxCore, so retry is paused to avoid duplicate media.'
+           ELSE 'The render worker stopped before completion. Please generate again.'
+         END,
+         result=CASE
+           WHEN family='url-content' THEN COALESCE(result, '{}'::jsonb) ||
+             jsonb_build_object(
+               'recoveryState',
+               CASE WHEN result->>'renderState'='not_started'
+                 THEN 'safe-to-retry' ELSE 'outcome-unknown' END
+             )
+           ELSE result
+         END,
+         updated_at=clock_timestamp(),lease_expires_at=NULL
+       WHERE family=$1 AND owner_id=$2${idFilter} AND status='processing'
+         AND lease_expires_at<=clock_timestamp()`,
+      values,
+    );
+  }
+
   async create(family: SocialMediaJobFamily, id: string, ownerId: string): Promise<MediaJobLease> {
     const lease = { family, id, ownerId, token: randomUUID() };
     await this.database.query(`WITH expired AS (
@@ -105,6 +138,23 @@ export class SocialMediaJobRepository {
     return rows.length === 1;
   }
 
+  /** Persist the point after which replay may duplicate a MaxCore render.
+   * Call before dispatch; a missing/unknown marker is never treated as safe. */
+  async markUrlContentRenderDispatched(lease: MediaJobLease): Promise<boolean> {
+    if (lease.family !== "url-content") return false;
+    const { rows } = await this.database.query(
+      `UPDATE social_media_jobs
+       SET result=COALESCE(result, '{}'::jsonb) ||
+           jsonb_build_object('renderState', 'dispatched'),
+           updated_at=clock_timestamp()
+       WHERE id=$1 AND family='url-content' AND owner_id=$2 AND lease_token=$3
+         AND status='processing' AND lease_expires_at>clock_timestamp()
+       RETURNING id`,
+      [lease.id, lease.ownerId, lease.token],
+    );
+    return rows.length === 1;
+  }
+
   async finish(lease: MediaJobLease, job: TerminalMediaJob): Promise<boolean> {
     if (job.status !== "done" && job.status !== "error") throw new Error("A terminal media status is required");
     if (job.status === "done") {
@@ -141,11 +191,7 @@ export class SocialMediaJobRepository {
   async get(family: SocialMediaJobFamily, id: string, ownerId: string): Promise<SocialMediaJob | undefined> {
     // Ownership is present in both statements, including recovery. Polling a
     // guessed foreign ID cannot disclose or change another customer's status.
-    await this.database.query(`UPDATE social_media_jobs SET status='error',
-      error='The render worker stopped before completion. Please generate again.',
-      updated_at=clock_timestamp(),lease_expires_at=NULL
-      WHERE id=$1 AND family=$2 AND owner_id=$3 AND status='processing'
-      AND lease_expires_at<=clock_timestamp()`, [id, family, ownerId]);
+    await this.expireStaleProcessing(family, ownerId, id);
     const { rows } = await this.database.query(`SELECT status,result,error FROM social_media_jobs
       WHERE id=$1 AND family=$2 AND owner_id=$3`, [id, family, ownerId]);
     const row = rows[0];
@@ -159,11 +205,7 @@ export class SocialMediaJobRepository {
     family: SocialMediaJobFamily,
     ownerId: string,
   ): Promise<(SocialMediaJob & { id: string }) | undefined> {
-    await this.database.query(`UPDATE social_media_jobs SET status='error',
-      error='The render worker stopped before completion. Please generate again.',
-      updated_at=clock_timestamp(),lease_expires_at=NULL
-      WHERE family=$1 AND owner_id=$2 AND status='processing'
-      AND lease_expires_at<=clock_timestamp()`, [family, ownerId]);
+    await this.expireStaleProcessing(family, ownerId);
     const { rows } = await this.database.query(`SELECT id,status,result,error FROM social_media_jobs
       WHERE family=$1 AND owner_id=$2
       ORDER BY CASE WHEN $1='url-content' AND status='processing' THEN 0 ELSE 1 END,

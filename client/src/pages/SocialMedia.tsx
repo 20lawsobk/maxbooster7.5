@@ -882,6 +882,7 @@ export default function SocialMedia() {
             }>;
             failedPlatforms?: string[];
             error?: string;
+            recoveryState?: "safe-to-retry" | "outcome-unknown";
             retryRequest?: {
               url?: string;
               platforms?: string[];
@@ -967,11 +968,13 @@ export default function SocialMedia() {
                   }
                 : null,
           );
-          if (retryPayload) {
+          if (retryPayload && job.recoveryState === "safe-to-retry") {
             lastFailedUrlRequestRef.current = {
               ...retryPayload,
               requestId: crypto.randomUUID(),
             };
+          } else {
+            lastFailedUrlRequestRef.current = null;
           }
           setIsGeneratingFromUrl(false);
           return;
@@ -1064,6 +1067,7 @@ export default function SocialMedia() {
             status: "pending" | "complete" | "failed";
           }>;
           error?: string;
+          recoveryState?: "safe-to-retry" | "outcome-unknown";
           retryRequest?: {
             url?: string;
             platforms?: string[];
@@ -1147,6 +1151,7 @@ export default function SocialMedia() {
         );
         const retry = job.retryRequest;
         if (
+          job.recoveryState === "safe-to-retry" &&
           retry &&
           typeof retry.url === "string" &&
           Array.isArray(retry.platforms) &&
@@ -1160,6 +1165,8 @@ export default function SocialMedia() {
             tone: retry.tone || "professional",
             requestId: crypto.randomUUID(),
           };
+        } else {
+          lastFailedUrlRequestRef.current = null;
         }
       } catch {
         if (active) timer = setTimeout(poll, 3000);

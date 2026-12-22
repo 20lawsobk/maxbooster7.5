@@ -46,6 +46,9 @@ function fakeRepository() {
       token: string;
     }
   >();
+  let beforeFinish: (
+    outcome: { status: "done" | "error"; result?: Record<string, unknown>; error?: string },
+  ) => Promise<void> = async () => {};
   const repository = {
     async createOrGet(
       _family: string,
@@ -76,6 +79,15 @@ function fakeRepository() {
     async heartbeat() {
       return true;
     },
+    async markUrlContentRenderDispatched(
+      lease: { id: string; ownerId: string; token: string },
+    ) {
+      const job = jobs.get(lease.id);
+      if (!job || job.ownerId !== lease.ownerId || job.token !== lease.token ||
+          job.status !== "processing") return false;
+      job.result = { ...(job.result ?? {}), renderState: "dispatched" };
+      return true;
+    },
     async finish(
       lease: { id: string; ownerId: string; token: string },
       outcome: {
@@ -84,8 +96,10 @@ function fakeRepository() {
         error?: string;
       },
     ) {
+      await beforeFinish(outcome);
       const job = jobs.get(lease.id);
-      if (!job || job.ownerId !== lease.ownerId || job.token !== lease.token) {
+      if (!job || job.ownerId !== lease.ownerId || job.token !== lease.token ||
+          job.status !== "processing") {
         return false;
       }
       job.status = outcome.status;
@@ -95,6 +109,24 @@ function fakeRepository() {
     },
     status(id: string) {
       return jobs.get(id);
+    },
+    setBeforeFinish(
+      interceptor: typeof beforeFinish,
+    ) {
+      beforeFinish = interceptor;
+    },
+    expire(id: string) {
+      const job = jobs.get(id);
+      if (!job || job.status !== "processing") return;
+      const safeToRetry = job.result?.renderState === "not_started";
+      job.status = "error";
+      job.error = safeToRetry
+        ? "The server restarted before sending this render to MaxCore. It is safe to retry."
+        : "The server restarted after starting this render request. It may have completed in MaxCore, so retry is paused to avoid duplicate media.";
+      job.result = {
+        ...(job.result ?? {}),
+        recoveryState: safeToRetry ? "safe-to-retry" : "outcome-unknown",
+      };
     },
   };
   return { repository, jobs };
@@ -189,11 +221,120 @@ describe("URL media background job service", () => {
     }
     expect(repository.status(input.jobId)).toMatchObject({
       status: "error",
-      error: "URL media generation failed. Retry to start a new render.",
+      error: "The render result could not be confirmed. Retry is paused to avoid duplicate media.",
+      result: {
+        recoveryState: "outcome-unknown",
+      },
     });
     expect(repository.status(input.jobId)?.error).not.toContain(
       "private provider diagnostic",
     );
+  });
+
+  it("marks a restart before MaxCore dispatch as safe to retry", async () => {
+    const { repository } = fakeRepository();
+    const render = vi.fn(async () => ({
+      generatedContent: [{ id: "asset", format: "image", mediaUrl: "/asset.png" }],
+    }));
+    const service = new UrlContentMediaJobService(
+      repository as unknown as SocialMediaJobRepository,
+      render,
+      () => {},
+    );
+    const input = {
+      ownerId: "owner-user",
+      jobId: "urlcontent_restart_before_dispatch",
+      request,
+      context,
+      retryRequest: {
+        url: context.url,
+        platforms: ["instagram", "tiktok"],
+        format: "image" as const,
+      },
+    };
+
+    // Persisted admission has happened, but the process stops before the
+    // renderer's dispatch marker can be written.
+    const admitted = await repository.createOrGet(
+      "url-content",
+      input.jobId,
+      input.ownerId,
+      { renderState: "not_started", retryRequest: input.retryRequest },
+    );
+    expect(admitted.created).toBe(true);
+    repository.expire(input.jobId);
+
+    expect(repository.status(input.jobId)).toMatchObject({
+      status: "error",
+      result: { recoveryState: "safe-to-retry" },
+      error: expect.stringContaining("It is safe to retry."),
+    });
+    expect(
+      await service.start(input),
+    ).toMatchObject({ jobId: input.jobId, status: "error" });
+    expect(render).not.toHaveBeenCalled();
+  });
+
+  it("does not start a second render when MaxCore completed before the app saved it", async () => {
+    const { repository } = fakeRepository();
+    const finishEntered = deferred<void>();
+    const allowFinish = deferred<void>();
+    repository.setBeforeFinish(async (outcome) => {
+      if (outcome.status === "done") {
+        finishEntered.resolve();
+        await allowFinish.promise;
+      }
+    });
+    const maxCoreRender = vi.fn(async () => ({
+      url: context.url,
+      format: "image",
+      generatedContent: [
+        {
+          id: "asset",
+          platform: "instagram",
+          format: "image",
+          mediaUrl: "/api/storage/file/users/owner-user/image.png",
+        },
+      ],
+    }));
+    const input = {
+      ownerId: "owner-user",
+      jobId: "urlcontent_restart_after_maxcore_completion",
+      request,
+      context,
+      retryRequest: {
+        url: context.url,
+        platforms: ["instagram", "tiktok"],
+        format: "image" as const,
+      },
+    };
+    const firstProcess = new UrlContentMediaJobService(
+      repository as unknown as SocialMediaJobRepository,
+      maxCoreRender,
+      () => {},
+    );
+    await firstProcess.start(input);
+    await finishEntered.promise;
+
+    // MaxCore has returned a finished asset; the app has not yet committed it.
+    repository.expire(input.jobId);
+    const afterRestartRender = vi.fn();
+    const restartedProcess = new UrlContentMediaJobService(
+      repository as unknown as SocialMediaJobRepository,
+      afterRestartRender,
+      () => {},
+    );
+    const recovered = await restartedProcess.start(input);
+    expect(recovered).toMatchObject({ status: "error" });
+    expect(repository.status(input.jobId)).toMatchObject({
+      status: "error",
+      result: { recoveryState: "outcome-unknown" },
+      error: expect.stringContaining("retry is paused"),
+    });
+    expect(maxCoreRender).toHaveBeenCalledTimes(1);
+    expect(afterRestartRender).not.toHaveBeenCalled();
+
+    allowFinish.resolve();
   });
 
   it("joins only actual media assets owned by the current user", () => {
