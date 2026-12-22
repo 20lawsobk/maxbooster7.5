@@ -33,6 +33,7 @@ import {
   createLatestVideoOrMusicVideoJobHandler,
   createSaveUrlContentJobHandler,
   createLatestUrlContentJobHandler,
+  createUrlContentJobPollHandler,
   createDeleteUrlContentJobItemHandler,
   createReplaceUrlContentJobItemHandler,
   createMusicVideoJobPollHandler,
@@ -4596,6 +4597,12 @@ router.get(
   "/url-content-jobs/latest",
   requireAuthOnly,
   createLatestUrlContentJobHandler(mediaJobs),
+);
+
+router.get(
+  "/url-content-jobs/:jobId/status",
+  requireAuthOnly,
+  createUrlContentJobPollHandler(mediaJobs),
 );
 
 router.delete(

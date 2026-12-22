@@ -230,33 +230,108 @@ export function createLatestUrlContentJobHandler(repository: SocialMediaJobRepos
         return res.status(401).json({ success: false, message: "Authentication required" });
       }
       const job = await repository.getLatest("url-content", req.user.id);
-      if (!job || job.status !== "done" || !job.result) {
+      if (!job || !job.result) {
         return res.json({ job: null });
       }
-      const items = Array.isArray(job.result.generatedContent) ? job.result.generatedContent : [];
-      if (items.length === 0) {
-        return res.json({ job: null });
+      if (job.status === "done") {
+        const items = Array.isArray(job.result.generatedContent)
+          ? job.result.generatedContent
+          : [];
+        if (items.length === 0) return res.json({ job: null });
       }
-      const sourceUrl = typeof job.result.url === "string" ? job.result.url : "";
+      return res.json({ job: publicUrlContentJob(job) });
+    } catch {
+      return res.status(503).json({ success: false, message: "Job status is temporarily unavailable" });
+    }
+  };
+}
+
+export function createUrlContentJobPollHandler(repository: SocialMediaJobRepository) {
+  return async (req: Request, res: Response) => {
+    try {
+      if (!req.user?.id) {
+        return res.status(401).json({ success: false, message: "Authentication required" });
+      }
+      const job = await repository.get(
+        "url-content",
+        String(req.params.jobId ?? ""),
+        req.user.id,
+      );
+      if (!job) {
+        return res.status(404).json({ success: false, message: "Job not found or expired" });
+      }
+      if (job.status === "done" && !Array.isArray(job.result?.generatedContent)) {
+        return res.status(500).json({
+          success: false,
+          message: "Generated content is unavailable",
+        });
+      }
       return res.json({
-        job: {
-          id: job.id,
-          status: "completed",
-          url: typeof job.result.url === "string" ? job.result.url : "",
-          format: typeof job.result.format === "string" ? job.result.format : "text",
-          generatedContent: items.map((item) => ({
-            ...item,
-            generationJobId: job.id,
-            generationItemId: typeof item.id === "string" ? item.id : undefined,
-            sourceUrl: typeof item.sourceUrl === "string" ? item.sourceUrl : sourceUrl,
-          })),
-          metadata: job.result.metadata ?? {},
-        },
+        success: job.status !== "error",
+        job: publicUrlContentJob({
+          ...job,
+          id: String(req.params.jobId ?? ""),
+        }),
       });
     } catch {
       return res.status(503).json({ success: false, message: "Job status is temporarily unavailable" });
     }
   };
+}
+
+function publicUrlContentJob(
+  job: {
+    id: string;
+    status: "processing" | "done" | "error";
+    result?: Record<string, unknown> | null;
+    error?: string | null;
+  },
+) {
+  const result = job.result ?? {};
+  const sourceUrl = typeof result.url === "string" ? result.url : "";
+  const payload: Record<string, unknown> = {
+    id: job.id,
+    status:
+      job.status === "done"
+        ? "completed"
+        : job.status === "error"
+          ? "error"
+          : "processing",
+    url: sourceUrl,
+    format: typeof result.format === "string" ? result.format : "text",
+  };
+  if (
+    result.retryRequest &&
+    typeof result.retryRequest === "object" &&
+    !Array.isArray(result.retryRequest)
+  ) {
+    payload.retryRequest = result.retryRequest;
+  }
+  if (job.status === "error") {
+    payload.error = job.error || "URL content generation failed";
+  }
+  if (job.status === "done") {
+    const items: unknown[] = Array.isArray(result.generatedContent)
+      ? result.generatedContent
+      : [];
+    payload.generatedContent = items.map((value) => {
+      const item =
+        value && typeof value === "object" && !Array.isArray(value)
+          ? (value as Record<string, unknown>)
+          : {};
+      return {
+        ...item,
+        generationJobId: job.id,
+        generationItemId: typeof item.id === "string" ? item.id : undefined,
+        sourceUrl: typeof item.sourceUrl === "string" ? item.sourceUrl : sourceUrl,
+      };
+    });
+    payload.metadata = result.metadata ?? {};
+    payload.failedPlatforms = Array.isArray(result.failedPlatforms)
+      ? result.failedPlatforms
+      : [];
+  }
+  return payload;
 }
 
 export function createDeleteUrlContentJobItemHandler(

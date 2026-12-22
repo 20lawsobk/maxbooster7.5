@@ -644,6 +644,10 @@ export default function SocialMedia() {
     GeneratedContent[]
   >([]);
   const [isGeneratingFromUrl, setIsGeneratingFromUrl] = useState(false);
+  const [activeUrlJobId, setActiveUrlJobId] = useState<string | null>(null);
+  const [isRestoringUrlJob, setIsRestoringUrlJob] = useState(
+    Boolean(user?.id),
+  );
   const [urlGenerationError, setUrlGenerationError] = useState<string | null>(
     null,
   );
@@ -654,6 +658,7 @@ export default function SocialMedia() {
     targetAudience: string;
     format: string;
     tone: string;
+    requestId: string;
   } | null>(null);
   const [contentFormat, setContentFormat] = useState("text");
 
@@ -767,11 +772,16 @@ export default function SocialMedia() {
     },
   });
 
-  // Restore the authenticated user's latest persisted URL-to-content output on reload.
+  // Restore the latest saved output or reconnect to its active background render.
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id) {
+      setIsRestoringUrlJob(false);
+      return;
+    }
     const controller = new AbortController();
     let active = true;
+    const restoreTimeout = setTimeout(() => controller.abort(), 8000);
+    setIsRestoringUrlJob(true);
     (async () => {
       try {
         const res = await fetch("/api/social/url-content-jobs/latest", {
@@ -781,16 +791,84 @@ export default function SocialMedia() {
         if (!res.ok || !active) return;
         const payload = (await res.json()) as {
           job?: {
+            id?: string;
+            status?: string;
             url?: string;
             format?: string;
             generatedContent?: GeneratedContent[];
+            error?: string;
+            retryRequest?: {
+              url?: string;
+              platforms?: string[];
+              targetAudience?: string;
+              format?: string;
+              tone?: string;
+            };
           } | null;
         };
         const job = payload?.job;
+        if (!job || !active || urlGenInFlightRef.current) return;
+        const retry = job.retryRequest;
+        const retryPayload =
+          retry &&
+          typeof retry.url === "string" &&
+          Array.isArray(retry.platforms) &&
+          typeof retry.format === "string"
+            ? {
+                url: retry.url,
+                platforms: retry.platforms,
+                targetAudience: retry.targetAudience || "",
+                format: retry.format,
+                tone: retry.tone || "professional",
+                requestId:
+                  job.id?.startsWith("urlcontent_")
+                    ? job.id.slice("urlcontent_".length)
+                    : crypto.randomUUID(),
+              }
+            : null;
+        if (job.status === "processing" && job.id) {
+          urlGenInFlightRef.current = true;
+          if (retryPayload) lastFailedUrlRequestRef.current = retryPayload;
+          setContentUrl((prevUrl) => prevUrl || job.url || "");
+          if (job.format) setContentFormat(job.format);
+          setUrlGenerationError(null);
+          setIsGeneratingFromUrl(true);
+          setUrlGeneratedContent([]);
+          setActiveUrlJobId(job.id);
+          const format = job.format || "video";
+          setUrlGenerationProgress({
+            format,
+            steps: [
+              "Read URL and draft platform copy",
+              `Render ${format}`,
+              "Save generated assets",
+            ],
+            currentStep: 1,
+            platforms:
+              retryPayload?.platforms.map(
+                (id) => findSocialPlatform(id)?.name || id,
+              ) || [],
+            status: "running",
+          });
+          return;
+        }
+        if (job.status === "error") {
+          const message = job.error || "URL media generation failed.";
+          setUrlGenerationError(message);
+          setUrlGenerationProgress((progress) =>
+            progress ? { ...progress, status: "error", error: message } : progress,
+          );
+          if (retryPayload) {
+            lastFailedUrlRequestRef.current = {
+              ...retryPayload,
+              requestId: crypto.randomUUID(),
+            };
+          }
+          setIsGeneratingFromUrl(false);
+          return;
+        }
         if (
-          !job ||
-          !active ||
-          urlGenInFlightRef.current ||
+          job.status !== "completed" ||
           !Array.isArray(job.generatedContent) ||
           job.generatedContent.length === 0
         ) {
@@ -811,13 +889,134 @@ export default function SocialMedia() {
         });
       } catch {
         /* ignore reload probe errors — user can still generate normally */
+      } finally {
+        clearTimeout(restoreTimeout);
+        if (active) setIsRestoringUrlJob(false);
       }
     })();
     return () => {
       active = false;
+      clearTimeout(restoreTimeout);
       controller.abort();
     };
   }, [user?.id]);
+
+  useEffect(() => {
+    if (!activeUrlJobId || !user?.id) return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const poll = async () => {
+      try {
+        const response = await fetch(
+          `/api/social/url-content-jobs/${encodeURIComponent(activeUrlJobId)}/status`,
+          { credentials: "include" },
+        );
+        if (response.status === 503) {
+          if (active) timer = setTimeout(poll, 3000);
+          return;
+        }
+        const payload = await response.json();
+        if (!active) return;
+        if (!response.ok || !payload?.job) {
+          const message =
+            payload?.message || "The saved URL media job could not be found.";
+          setUrlGenerationError(message);
+          setUrlGenerationProgress((progress) =>
+            progress ? { ...progress, status: "error", error: message } : progress,
+          );
+          setActiveUrlJobId(null);
+          setIsGeneratingFromUrl(false);
+          urlGenInFlightRef.current = false;
+          return;
+        }
+        const job = payload.job as {
+          status?: string;
+          url?: string;
+          format?: string;
+          generatedContent?: GeneratedContent[];
+          metadata?: Record<string, unknown>;
+          failedPlatforms?: string[];
+          error?: string;
+          retryRequest?: {
+            url?: string;
+            platforms?: string[];
+            targetAudience?: string;
+            format?: string;
+            tone?: string;
+          };
+        };
+        if (job.status === "processing") {
+          timer = setTimeout(poll, 1500);
+          return;
+        }
+        setActiveUrlJobId(null);
+        setIsGeneratingFromUrl(false);
+        urlGenInFlightRef.current = false;
+        if (
+          job.status === "completed" &&
+          Array.isArray(job.generatedContent) &&
+          job.generatedContent.length > 0
+        ) {
+          const format = job.format || "video";
+          setContentUrl((previous) => previous || job.url || "");
+          setContentFormat(format);
+          setUrlGenerationError(null);
+          setUrlGenerationProgress(null);
+          lastFailedUrlRequestRef.current = null;
+          setUrlGeneratedContent(
+            job.generatedContent.map((item) => ({
+              ...item,
+              generationJobId: item.generationJobId || activeUrlJobId,
+              generationItemId: item.generationItemId || item.id,
+            })),
+          );
+          const failedPlatforms = Array.isArray(job.failedPlatforms)
+            ? job.failedPlatforms
+            : [];
+          toast({
+            title:
+              failedPlatforms.length > 0
+                ? "Some platform content was unavailable"
+                : "Content Generated from URL!",
+            description:
+              failedPlatforms.length > 0
+                ? `MaxCore created ${format} content for ${job.generatedContent.length} platform(s), but not: ${failedPlatforms.join(", ")}.`
+                : `MaxCore created ${format} content for your selected platforms.`,
+            variant: failedPlatforms.length > 0 ? "destructive" : "default",
+          });
+          return;
+        }
+        const message = job.error || "URL media generation failed.";
+        setUrlGenerationError(message);
+        setUrlGenerationProgress((progress) =>
+          progress ? { ...progress, status: "error", error: message } : progress,
+        );
+        const retry = job.retryRequest;
+        if (
+          retry &&
+          typeof retry.url === "string" &&
+          Array.isArray(retry.platforms) &&
+          typeof retry.format === "string"
+        ) {
+          lastFailedUrlRequestRef.current = {
+            url: retry.url,
+            platforms: retry.platforms,
+            targetAudience: retry.targetAudience || "",
+            format: retry.format,
+            tone: retry.tone || "professional",
+            requestId: crypto.randomUUID(),
+          };
+        }
+      } catch {
+        if (active) timer = setTimeout(poll, 3000);
+      }
+    };
+    void poll();
+    return () => {
+      active = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, [activeUrlJobId, user?.id, toast]);
   const [regularContentFormat, setRegularContentFormat] = useState("text");
   // Self-Evolution content-shaping knobs, now user-controllable instead of
   // only ever being set internally by the autopilot/self-evolution engines.
@@ -1496,6 +1695,7 @@ export default function SocialMedia() {
       targetAudience: string;
       format: string;
       tone: string;
+      requestId: string;
       intent?: unknown;
       direction?: unknown;
       context?: unknown;
@@ -1521,6 +1721,13 @@ export default function SocialMedia() {
         awareness: data.awareness,
       });
       const socialResult = await response.json();
+      if (!response.ok) {
+        throw new Error(
+          socialResult?.error ||
+            socialResult?.message ||
+            "The source URL could not be analyzed.",
+        );
+      }
       const outputModality = data.format || "text";
       if (outputModality === "text") {
         if (
@@ -1556,6 +1763,7 @@ export default function SocialMedia() {
         platform === "googlebusiness" ? "google_business" : platform,
       );
       const mediaResponse = await apiRequest("POST", "/api/multimodal/generate", {
+        id: data.requestId,
         input: {
           modality: "text",
           payload: (() => {
@@ -1623,77 +1831,34 @@ export default function SocialMedia() {
           captionLength: captionLength || undefined,
           callToActionStrength: ctaStrength || undefined,
         },
+        urlContentJob: {
+          url: socialResult.url || data.url,
+          format: outputModality,
+          generatedContent: socialResult.generatedContent,
+          metadata: socialResult.metadata ?? {},
+          failedPlatforms: socialResult.failedPlatforms ?? [],
+        },
       });
       const mediaResult = await mediaResponse.json();
-      setUrlGenerationProgress((progress) =>
-        progress ? { ...progress, currentStep: 2 } : progress,
-      );
-      const mediaItems = mapAssetsToGeneratedContent(
-        Array.isArray(mediaResult.assets) ? mediaResult.assets : [],
-        outputModality,
-      );
-      const mediaByPlatform = new Map(
-        mediaItems
-          .filter((item) => Boolean(item.mediaUrl))
-          .map((item) => [
-            item.platform === "google_business"
-              ? "googlebusiness"
-              : item.platform,
-            item,
-          ]),
-      );
-      const socialItems: GeneratedContent[] = Array.isArray(
-        socialResult.generatedContent,
-      )
-        ? socialResult.generatedContent
-        : [];
-      const generatedContent = socialItems.flatMap((item) => {
-        const media = mediaByPlatform.get(item.platform);
-        if (!media?.mediaUrl) return [];
-        return [{
-          ...item,
-          format: outputModality,
-          mediaUrl: media.mediaUrl,
-          posterUrl: media.posterUrl,
-          imagePrompt: media.imagePrompt,
-          aspectRatio: media.aspectRatio,
-          audioBpm: media.audioBpm,
-          audioKey: media.audioKey,
-          audioDurationSec: media.audioDurationSec,
-          videoDurationSec: media.videoDurationSec,
-        }];
-      });
-      const renderedPlatforms = new Set(
-        generatedContent.map((item) => item.platform),
-      );
-      const failedPlatforms = [
-        ...new Set([
-          ...(Array.isArray(socialResult.failedPlatforms)
-            ? socialResult.failedPlatforms
-            : []),
-          ...socialPlatforms.filter(
-            (platform) => !renderedPlatforms.has(platform),
-          ),
-        ]),
-      ];
-      if (generatedContent.length === 0) {
-        throw new Error(`MaxCore did not render any ${outputModality} assets`);
+      if (!mediaResponse.ok || typeof mediaResult?.job_id !== "string") {
+        throw new Error(
+          mediaResult?.error ||
+            `MaxCore could not start ${outputModality} rendering.`,
+        );
       }
-      const saveResponse = await apiRequest("POST", "/api/social/url-content-jobs", {
-        url: socialResult.url || data.url,
-        format: outputModality,
-        generatedContent,
-        metadata: socialResult.metadata ?? {},
-      });
-      const saved = await saveResponse.json();
       return {
         ...socialResult,
-        id: saved.id,
-        generatedContent: saved.generatedContent ?? generatedContent,
-        failedPlatforms,
+        urlJobId: mediaResult.job_id,
+        urlJobStatus: mediaResult.status,
       };
     },
     onSuccess: (data) => {
+      if (typeof data.urlJobId === "string") {
+        setActiveUrlJobId(data.urlJobId);
+        setUrlGenerationError(null);
+        setIsGeneratingFromUrl(true);
+        return;
+      }
       const outputModality = contentFormat || "text";
       const generatedContent: GeneratedContent[] = Array.isArray(
         data.generatedContent,
@@ -1760,7 +1925,8 @@ export default function SocialMedia() {
         variant: "destructive",
       });
     },
-    onSettled: () => {
+    onSettled: (data) => {
+      if (typeof data?.urlJobId === "string") return;
       urlGenInFlightRef.current = false;
       setIsGeneratingFromUrl(false);
     },
@@ -2326,8 +2492,9 @@ export default function SocialMedia() {
     targetAudience: string;
     format: string;
     tone: string;
+    requestId: string;
   }) => {
-    if (urlGenInFlightRef.current) return;
+    if (urlGenInFlightRef.current || isRestoringUrlJob) return;
     urlGenInFlightRef.current = true;
     lastFailedUrlRequestRef.current = payload;
     setIsGeneratingFromUrl(true);
@@ -2355,7 +2522,7 @@ export default function SocialMedia() {
   };
 
   const handleGenerateFromUrl = () => {
-    if (urlGenInFlightRef.current) return;
+    if (urlGenInFlightRef.current || isRestoringUrlJob) return;
     if (!contentUrl.trim()) {
       toast({
         title: "URL Required",
@@ -2378,6 +2545,7 @@ export default function SocialMedia() {
       targetAudience: targetAudience,
       format: contentFormat,
       tone: selectedTone,
+      requestId: crypto.randomUUID(),
     });
   };
 
@@ -3872,13 +4040,19 @@ export default function SocialMedia() {
                         onClick={handleGenerateFromUrl}
                         disabled={
                           isGeneratingFromUrl ||
+                          isRestoringUrlJob ||
                           !contentUrl.trim() ||
                           selectedPlatforms.length === 0
                         }
                         className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
                         data-testid="button-generate-from-url"
                       >
-                        {isGeneratingFromUrl ? (
+                        {isRestoringUrlJob ? (
+                          <>
+                            <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                            Checking saved renders...
+                          </>
+                        ) : isGeneratingFromUrl ? (
                           <>
                             <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
                             {contentFormat === "audio"

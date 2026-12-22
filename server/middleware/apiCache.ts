@@ -598,9 +598,16 @@ export function cacheMiddleware(options: CacheOptions = {}) {
     // identity exists. In particular, /api/csrf-token binds a freshly generated
     // response body to a Set-Cookie value. Caching it under the shared "anon"
     // key can pair one client's cached body with another client's new cookie.
-    // Keep the whole auth namespace out of this general response cache.
     if (req.path === "/api/csrf-token" || req.path === "/api/bootstrap" || req.path.startsWith("/api/auth/") ||
         req.path.startsWith("/api/social/callback/")) {
+      next();
+      return;
+    }
+
+    // Background URL-media jobs can change while a user is away from the
+    // composer. Poll and restore responses must always reflect the current
+    // durable status instead of a 30-second cached "processing" result.
+    if (req.path.startsWith("/api/social/url-content-jobs/")) {
       next();
       return;
     }

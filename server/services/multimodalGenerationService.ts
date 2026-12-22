@@ -3606,4 +3606,131 @@ export async function handleGeneration(
   };
 }
 
+export interface UrlContentMediaContext {
+  url: string;
+  format: "image" | "audio" | "video";
+  sourceContent: Array<Record<string, unknown>>;
+  metadata: Record<string, unknown>;
+  failedPlatforms: string[];
+}
+
+function canonicalUrlMediaPlatform(value: unknown): string {
+  const platform = typeof value === "string" ? value.trim().toLowerCase() : "";
+  if (platform === "googlebusiness" || platform === "google") return "google_business";
+  if (platform === "x") return "twitter";
+  return platform;
+}
+
+function isOwnedUrlMediaAsset(value: unknown, ownerId: string): value is string {
+  if (typeof value !== "string" || !value.startsWith("/api/storage/")) return false;
+  const prefix = value.startsWith("/api/storage/file/")
+    ? "/api/storage/file/"
+    : value.startsWith("/api/storage/hybrid/file/")
+      ? "/api/storage/hybrid/file/"
+      : undefined;
+  if (!prefix) return false;
+  let key: string;
+  try {
+    key = decodeURIComponent(value.slice(prefix.length));
+  } catch {
+    return false;
+  }
+  if (
+    !key ||
+    key.includes("%") ||
+    key.includes("?") ||
+    key.includes("#") ||
+    key.includes("\\") ||
+    key.includes("\0") ||
+    key.startsWith("/") ||
+    key.split("/").some((part) => part === "." || part === "..")
+  ) {
+    return false;
+  }
+  return prefix === "/api/storage/file/"
+    ? key.startsWith(`users/${ownerId}/`)
+    : key.startsWith(`${ownerId}/`);
+}
+
+/** Join URL-derived platform copy with owner-scoped durable media assets. */
+export function buildUrlContentMediaResult(
+  pkg: MultimodalPackage,
+  context: UrlContentMediaContext,
+  ownerId: string,
+): Record<string, unknown> {
+  const mediaByPlatform = new Map<string, GeneratedAsset>();
+  for (const asset of pkg.assets) {
+    if (
+      asset.modality !== context.format ||
+      !isOwnedUrlMediaAsset(asset.payload, ownerId)
+    ) {
+      continue;
+    }
+    mediaByPlatform.set(
+      canonicalUrlMediaPlatform(asset.platform || "instagram"),
+      asset,
+    );
+  }
+
+  const generatedContent = context.sourceContent.flatMap((source) => {
+    const platform = canonicalUrlMediaPlatform(source.platform);
+    const asset = mediaByPlatform.get(platform);
+    if (!asset) return [];
+    const metadata = asset.metadata ?? {};
+    const item: Record<string, unknown> = {
+      ...source,
+      id: randomUUID(),
+      platform: source.platform,
+      format: context.format,
+      sourceUrl: context.url,
+      mediaUrl: asset.payload,
+    };
+    const posterUrl =
+      metadata.thumbnail ?? metadata.thumbnail_url ?? metadata.thumbnailUrl;
+    if (typeof posterUrl === "string" && posterUrl) item.posterUrl = posterUrl;
+    item.imagePrompt = metadata.prompt ?? metadata.imagePrompt;
+    item.aspectRatio = metadata.aspectRatio;
+    item.audioBpm = metadata.bpm ?? metadata.audioBpm;
+    item.audioKey = metadata.key ?? metadata.audioKey;
+    item.audioDurationSec =
+      metadata.durationSec ?? metadata.audioDurationSec ?? metadata.maxDurationSec;
+    item.videoDurationSec =
+      metadata.durationSec ?? metadata.videoDurationSec ?? metadata.maxDurationSec;
+    return [item];
+  });
+  if (generatedContent.length === 0) {
+    throw new AIUnavailableError(
+      `URL ${context.format} generation returned no owner-scoped media`,
+    );
+  }
+
+  const selectedPlatforms = context.sourceContent
+    .map((item) => canonicalUrlMediaPlatform(item.platform))
+    .filter(Boolean);
+  const renderedPlatforms = new Set(
+    generatedContent.map((item) => canonicalUrlMediaPlatform(item.platform)),
+  );
+  return {
+    url: context.url,
+    format: context.format,
+    generatedContent,
+    metadata: context.metadata,
+    failedPlatforms: [
+      ...new Set([
+        ...context.failedPlatforms,
+        ...selectedPlatforms.filter((platform) => !renderedPlatforms.has(platform)),
+      ]),
+    ],
+  };
+}
+
+export async function handleUrlContentMediaGeneration(
+  request: GenerationRequest,
+  context: UrlContentMediaContext,
+  ownerId: string,
+): Promise<Record<string, unknown>> {
+  const pkg = await handleGeneration(request);
+  return buildUrlContentMediaResult(pkg, context, ownerId);
+}
+
 export { PLATFORM_RULES };

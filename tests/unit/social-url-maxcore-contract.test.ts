@@ -177,10 +177,11 @@ describe("mounted Social Media URL UI wiring", () => {
     expect(source).toContain(
       'apiRequest("POST", "/api/multimodal/generate"',
     );
+    expect(source).toContain("urlContentJob:");
+    expect(source).toContain("mediaResult.job_id");
     expect(source).toContain(
-      "MaxCore did not render any ${outputModality} assets",
+      "/api/social/url-content-jobs/${encodeURIComponent(activeUrlJobId)}/status",
     );
-    expect(source).toContain("mediaByPlatform.get(item.platform)");
     expect(source).toContain('item.format === "image" && item.mediaUrl');
     expect(source).toContain('item.format === "audio" && item.mediaUrl');
     expect(source).toContain('item.format === "video" && item.mediaUrl');
@@ -495,7 +496,9 @@ describe("Social Suite generation endpoint wiring", () => {
     expect(urlClient).toContain('"/api/multimodal/generate"');
     expect(urlClient).toContain('modality: "text"');
     expect(urlClient).toContain("Source URL: ${data.url}");
-    expect(urlClient).toContain("mediaResult.assets");
+    expect(urlClient).toContain("urlContentJob:");
+    expect(urlClient).toContain("mediaResult.job_id");
+    expect(urlClient).toContain("setActiveUrlJobId(data.urlJobId)");
     expect(urlClient).toContain('"/api/social/url-content-jobs"');
     expect(urlClient).toContain("setUrlGeneratedContent(");
     expect(urlClient).toContain("setUrlGenerationError(message)");

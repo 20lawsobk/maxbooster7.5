@@ -16,6 +16,12 @@ export interface MediaJobLease {
   token: string;
 }
 export type TerminalMediaJob = Omit<SocialMediaJob, "status"> & { status: "done" | "error" };
+export type MediaJobStartResult =
+  | { created: true; lease: MediaJobLease }
+  | {
+      created: false;
+      job: (SocialMediaJob & { id: string }) | undefined;
+    };
 
 export function mediaJobAssetUrl(result: Record<string, unknown> | undefined): string | undefined {
   const value = result?.url || result?.video_url;
@@ -48,6 +54,46 @@ export class SocialMediaJobRepository {
       VALUES($1,$2,$3,'processing',$4,clock_timestamp()+interval '60 seconds')`,
     [id, family, ownerId, lease.token]);
     return lease;
+  }
+
+  /** Create a render once for a caller-supplied stable ID. Repeated requests
+   * return the existing owner-bound job and must not start a second renderer. */
+  async createOrGet(
+    family: SocialMediaJobFamily,
+    id: string,
+    ownerId: string,
+    initialResult?: Record<string, unknown>,
+  ): Promise<MediaJobStartResult> {
+    const serialized = initialResult ? JSON.stringify(initialResult) : null;
+    if (serialized && Buffer.byteLength(serialized) > 1_048_576) {
+      throw new Error("Media job request is too large");
+    }
+    const lease = { family, id, ownerId, token: randomUUID() };
+    const { rows } = await this.database.query(
+      `WITH expired AS (
+         SELECT id FROM social_media_jobs
+         WHERE updated_at<clock_timestamp()-interval '7 days'
+           AND (status<>'processing' OR lease_expires_at<=clock_timestamp())
+         ORDER BY updated_at LIMIT 100 FOR UPDATE SKIP LOCKED
+       ), pruned AS (
+         DELETE FROM social_media_jobs WHERE id IN (SELECT id FROM expired)
+       )
+       INSERT INTO social_media_jobs
+         (id,family,owner_id,status,lease_token,lease_expires_at,result)
+       VALUES($1,$2,$3,'processing',$4,clock_timestamp()+interval '60 seconds',$5::jsonb)
+       ON CONFLICT (id) DO NOTHING
+       RETURNING id`,
+      [id, family, ownerId, lease.token, serialized],
+    );
+    if (rows.length === 1) return { created: true, lease };
+
+    // The unique ID is also the idempotency key. Scope the lookup by both
+    // owner and family; a collision from another account reveals no job data.
+    const existing = await this.get(family, id, ownerId);
+    return {
+      created: false,
+      job: existing ? { ...existing, id } : undefined,
+    };
   }
 
   async heartbeat(lease: MediaJobLease): Promise<boolean> {
@@ -120,7 +166,8 @@ export class SocialMediaJobRepository {
       AND lease_expires_at<=clock_timestamp()`, [family, ownerId]);
     const { rows } = await this.database.query(`SELECT id,status,result,error FROM social_media_jobs
       WHERE family=$1 AND owner_id=$2
-      ORDER BY created_at DESC, id DESC LIMIT 1`, [family, ownerId]);
+      ORDER BY CASE WHEN $1='url-content' AND status='processing' THEN 0 ELSE 1 END,
+        created_at DESC, id DESC LIMIT 1`, [family, ownerId]);
     const row = rows[0];
     if (!row) return undefined;
     let result = row.result as Record<string, unknown> | undefined;

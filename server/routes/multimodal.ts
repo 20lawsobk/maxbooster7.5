@@ -4,7 +4,13 @@ import { requireAuthOnly } from "../middleware/auth.js";
 import { AIUnavailableError } from "../lib/aiSource.js";
 import { MaxCoreControlError } from "../services/maxcoreControlTransport.js";
 import { logger } from "../logger.js";
-import { handleGeneration } from "../services/multimodalGenerationService.js";
+import {
+  handleGeneration,
+  type UrlContentMediaContext,
+} from "../services/multimodalGenerationService.js";
+import { pool } from "../db.js";
+import { SocialMediaJobRepository } from "../services/socialMediaJobRepository.js";
+import { UrlContentMediaJobService } from "../services/urlContentMediaJobService.js";
 import { normalizePublicUserUrl } from "../services/safeUrlFetch.js";
 import {
   type GenerationRequest,
@@ -30,6 +36,152 @@ const VALID_PLATFORMS = new Set<Platform>([
 const VALID_PACKS = new Set<PackId>(Object.keys(PACK_DEFINITIONS) as PackId[]);
 const VALID_INPUT_MODALITIES = new Set(["text", "url", "image", "audio", "video"]);
 const VALID_OUTPUT_MODALITIES = new Set(["text", "image", "audio", "video"]);
+const URL_MEDIA_MODALITIES = new Set(["image", "audio", "video"]);
+const urlContentMediaJobs = new UrlContentMediaJobService(
+  new SocialMediaJobRepository(pool),
+);
+
+function canonicalPlatform(value: string): string {
+  const platform = value.trim().toLowerCase();
+  if (platform === "googlebusiness" || platform === "google") return "google_business";
+  if (platform === "x") return "twitter";
+  return platform;
+}
+
+function makeUrlContentMediaContext(
+  rawValue: unknown,
+  outputModality: unknown,
+  platforms: Platform[],
+):
+  | { context: UrlContentMediaContext }
+  | { error: string } {
+  if (!rawValue || typeof rawValue !== "object" || Array.isArray(rawValue)) {
+    return { error: "urlContentJob must be an object" };
+  }
+  const raw = rawValue as Record<string, unknown>;
+  if (
+    typeof outputModality !== "string" ||
+    !URL_MEDIA_MODALITIES.has(outputModality) ||
+    raw.format !== outputModality
+  ) {
+    return { error: "URL media format does not match the render request" };
+  }
+  const url = typeof raw.url === "string" ? raw.url.trim() : "";
+  if (url.length === 0 || url.length > 2048) {
+    return { error: "A valid source URL is required" };
+  }
+  try {
+    const parsedUrl = new URL(url);
+    if (
+      !["http:", "https:"].includes(parsedUrl.protocol) ||
+      parsedUrl.username ||
+      parsedUrl.password
+    ) {
+      return { error: "A valid source URL is required" };
+    }
+  } catch {
+    return { error: "A valid source URL is required" };
+  }
+  const records = Array.isArray(raw.generatedContent) ? raw.generatedContent : [];
+  if (records.length === 0 || records.length > platforms.length) {
+    return { error: "URL platform copy is missing or invalid" };
+  }
+  const permittedPlatforms = new Set(platforms.map(canonicalPlatform));
+  const seenPlatforms = new Set<string>();
+  const sourceContent: Array<Record<string, unknown>> = [];
+  const allowedTextFields = [
+    "content",
+    "caption",
+    "hook",
+    "body",
+    "cta",
+    "extractedTitle",
+    "source",
+    "targetAudience",
+    "video_hook",
+    "video_body",
+    "video_cta",
+  ];
+  for (const value of records) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      return { error: "Invalid URL platform copy" };
+    }
+    const record = value as Record<string, unknown>;
+    const platform =
+      typeof record.platform === "string"
+        ? canonicalPlatform(record.platform)
+        : "";
+    if (
+      !platform ||
+      !permittedPlatforms.has(platform) ||
+      seenPlatforms.has(platform)
+    ) {
+      return { error: "URL platform copy does not match selected platforms" };
+    }
+    const copy: Record<string, unknown> = { platform: record.platform };
+    for (const field of allowedTextFields) {
+      const item = record[field];
+      if (item === undefined) continue;
+      if (typeof item !== "string" || item.length > 4000) {
+        return { error: "URL platform copy contains invalid text" };
+      }
+      copy[field] = item;
+    }
+    if (record.hashtags !== undefined) {
+      if (
+        !Array.isArray(record.hashtags) ||
+        record.hashtags.length > 100 ||
+        record.hashtags.some(
+          (tag) => typeof tag !== "string" || tag.length > 100,
+        )
+      ) {
+        return { error: "URL platform hashtags are invalid" };
+      }
+      copy.hashtags = record.hashtags;
+    }
+    if (!["content", "caption", "hook", "body"].some((field) => copy[field])) {
+      return { error: "URL platform copy has no usable text" };
+    }
+    seenPlatforms.add(platform);
+    sourceContent.push(copy);
+  }
+
+  const metadata =
+    raw.metadata && typeof raw.metadata === "object" && !Array.isArray(raw.metadata)
+      ? (raw.metadata as Record<string, unknown>)
+      : {};
+  let metadataJson: string;
+  try {
+    metadataJson = JSON.stringify(metadata);
+  } catch {
+    return { error: "URL metadata is invalid" };
+  }
+  if (Buffer.byteLength(metadataJson) > 20_000) {
+    return { error: "URL metadata is too large" };
+  }
+  const failedPlatforms = Array.isArray(raw.failedPlatforms)
+    ? raw.failedPlatforms
+    : [];
+  if (
+    failedPlatforms.length > platforms.length ||
+    failedPlatforms.some(
+      (platform) =>
+        typeof platform !== "string" ||
+        !permittedPlatforms.has(canonicalPlatform(platform)),
+    )
+  ) {
+    return { error: "URL failed-platform list is invalid" };
+  }
+  return {
+    context: {
+      url,
+      format: outputModality as "image" | "audio" | "video",
+      sourceContent,
+      metadata,
+      failedPlatforms: failedPlatforms as string[],
+    },
+  };
+}
 
 // POST /api/multimodal/generate
 // Full multimodal content generation: normalise → plan → workers → package
@@ -38,7 +190,10 @@ router.post(
   requireAuthOnly,
   async (req: Request, res: Response) => {
     try {
-      const body = req.body as Partial<GenerationRequest> & { userId?: string };
+      const body = req.body as Partial<GenerationRequest> & {
+        userId?: string;
+        urlContentJob?: unknown;
+      };
       // Generation context is user-owned. Never trust a caller-supplied userId
       // (the external MaxCore contract includes one, but this authenticated
       // route must bind it to the session identity).
@@ -167,6 +322,63 @@ router.post(
         awareness: body.awareness,
         constraints: body.constraints,
       };
+
+      if (body.urlContentJob !== undefined) {
+        if (!body.id) {
+          return res.status(400).json({
+            error: "A stable id is required for URL media jobs",
+          });
+        }
+        const parsed = makeUrlContentMediaContext(
+          body.urlContentJob,
+          requestedOutputModality,
+          platforms,
+        );
+        if ("error" in parsed) {
+          return res.status(400).json({ error: parsed.error });
+        }
+        const retryRequest = {
+          url: parsed.context.url,
+          platforms: [...new Set(platforms)],
+          targetAudience:
+            typeof body.targetAudience === "string"
+              ? body.targetAudience
+              : undefined,
+          format: parsed.context.format,
+          tone:
+            typeof body.constraints?.tone === "string"
+              ? body.constraints.tone
+              : undefined,
+        };
+        try {
+          const job = await urlContentMediaJobs.start({
+            ownerId: userId,
+            jobId: `urlcontent_${genRequest.id}`,
+            request: genRequest,
+            context: parsed.context,
+            retryRequest,
+          });
+          if (job.status === "conflict") {
+            return res.status(409).json({
+              error: "A URL media job with this identifier belongs to another request",
+            });
+          }
+          return res
+            .status(job.status === "processing" ? 202 : 200)
+            .json({ success: true, job_id: job.jobId, status: job.status });
+        } catch (error) {
+          logger.warn(
+            {
+              errorType: error instanceof Error ? error.name : typeof error,
+              requestId: genRequest.id,
+            },
+            "[POST /multimodal/generate] URL media job admission failed",
+          );
+          return res
+            .status(503)
+            .json({ error: "URL media generation could not be started" });
+        }
+      }
 
       const pkg = await handleGeneration(genRequest);
       if (!pkg || !Array.isArray(pkg.assets) || pkg.assets.length === 0) {

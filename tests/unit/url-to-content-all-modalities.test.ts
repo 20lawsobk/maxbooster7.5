@@ -17,6 +17,7 @@ import { HybridImmutableByteStore } from "../../server/services/hybridImmutableB
 import { SocialMediaJobRepository } from "../../server/services/socialMediaJobRepository.js";
 import {
   createLatestUrlContentJobHandler,
+  createUrlContentJobPollHandler,
   createSaveUrlContentJobHandler,
   createDeleteUrlContentJobItemHandler,
   createReplaceUrlContentJobItemHandler,
@@ -146,6 +147,10 @@ describe("URL-to-content generation: unrestricted public URLs and all 4 content 
 
     app.post("/api/social/url-content-jobs", createSaveUrlContentJobHandler(jobRepo));
     app.get("/api/social/url-content-jobs/latest", createLatestUrlContentJobHandler(jobRepo));
+    app.get(
+      "/api/social/url-content-jobs/:jobId/status",
+      createUrlContentJobPollHandler(jobRepo),
+    );
     failMediaDeletion = false;
     app.delete(
       "/api/social/url-content-jobs/:jobId/items/:itemId",
@@ -267,6 +272,141 @@ describe("URL-to-content generation: unrestricted public URLs and all 4 content 
     for (const blocked of blockedUrls) {
       expect(() => normalizePublicUserUrl(blocked), blocked).toThrow();
     }
+  });
+
+  it("persists URL media work before rendering, deduplicates starts, and owner-fences resumable status", async () => {
+    const jobId = "urlcontent_resume_contract";
+    const retryRequest = {
+      url: "https://example.com/article",
+      platforms: ["instagram"],
+      targetAudience: "fans",
+      format: "image",
+      tone: "professional",
+    };
+    const initialResult = {
+      url: retryRequest.url,
+      format: retryRequest.format,
+      sourceContent: [{ platform: "instagram", content: "A source-grounded caption" }],
+      retryRequest,
+    };
+    const started = await jobRepo.createOrGet(
+      "url-content",
+      jobId,
+      "owner-user",
+      initialResult,
+    );
+    expect(started.created).toBe(true);
+    if (!started.created) throw new Error("Expected a newly created URL media job");
+
+    const duplicate = await jobRepo.createOrGet(
+      "url-content",
+      jobId,
+      "owner-user",
+      { ...initialResult, sourceContent: [] },
+    );
+    expect(duplicate.created).toBe(false);
+    if (duplicate.created) throw new Error("Duplicate request unexpectedly created a job");
+    expect(duplicate.job?.status).toBe("processing");
+    expect(duplicate.job?.result?.sourceContent).toEqual(
+      initialResult.sourceContent,
+    );
+
+    const foreignCollision = await jobRepo.createOrGet(
+      "url-content",
+      jobId,
+      "foreign-user",
+      initialResult,
+    );
+    expect(foreignCollision).toEqual({ created: false, job: undefined });
+
+    const ownerProcessing = await fetch(
+      `${baseUrl}/api/social/url-content-jobs/${jobId}/status`,
+      { headers: { "x-test-user": "owner-user" } },
+    );
+    expect(ownerProcessing.status).toBe(200);
+    expect((await ownerProcessing.json()).job).toMatchObject({
+      id: jobId,
+      status: "processing",
+      url: retryRequest.url,
+      format: "image",
+      retryRequest,
+    });
+    const latestProcessing = await fetch(
+      `${baseUrl}/api/social/url-content-jobs/latest`,
+      { headers: { "x-test-user": "owner-user" } },
+    );
+    expect((await latestProcessing.json()).job).toMatchObject({
+      id: jobId,
+      status: "processing",
+      retryRequest,
+    });
+    const newerTextLease = await jobRepo.create(
+      "url-content",
+      "urlcontent_newer_text_result",
+      "owner-user",
+    );
+    expect(
+      await jobRepo.finish(newerTextLease, {
+        status: "done",
+        result: {
+          url: "https://example.com/newer",
+          format: "text",
+          generatedContent: [{ id: "newer-text", platform: "instagram", content: "Copy" }],
+        },
+      }),
+    ).toBe(true);
+    const latestAfterNewerText = await fetch(
+      `${baseUrl}/api/social/url-content-jobs/latest`,
+      { headers: { "x-test-user": "owner-user" } },
+    );
+    expect((await latestAfterNewerText.json()).job).toMatchObject({
+      id: jobId,
+      status: "processing",
+    });
+    const foreignPoll = await fetch(
+      `${baseUrl}/api/social/url-content-jobs/${jobId}/status`,
+      { headers: { "x-test-user": "foreign-user" } },
+    );
+    expect(foreignPoll.status).toBe(404);
+    const anonymousPoll = await fetch(
+      `${baseUrl}/api/social/url-content-jobs/${jobId}/status`,
+    );
+    expect(anonymousPoll.status).toBe(401);
+
+    const imageUrl = "/api/storage/file/users/owner-user/resume.png";
+    expect(
+      await jobRepo.finish(started.lease, {
+        status: "done",
+        result: {
+          ...initialResult,
+          generatedContent: [
+            {
+              id: "resume-item",
+              platform: "instagram",
+              format: "image",
+              content: "A source-grounded caption",
+              mediaUrl: imageUrl,
+            },
+          ],
+        },
+      }),
+    ).toBe(true);
+    const completedPoll = await fetch(
+      `${baseUrl}/api/social/url-content-jobs/${jobId}/status`,
+      { headers: { "x-test-user": "owner-user" } },
+    );
+    expect((await completedPoll.json()).job).toMatchObject({
+      id: jobId,
+      status: "completed",
+      generatedContent: [
+        {
+          id: "resume-item",
+          generationJobId: jobId,
+          generationItemId: "resume-item",
+          mediaUrl: imageUrl,
+        },
+      ],
+    });
   });
 
   it("persists, decodes, reloads, and owner-fences all 4 URL-to-content formats (text, image, audio, video)", async () => {
@@ -638,11 +778,15 @@ describe("URL-to-content generation: unrestricted public URLs and all 4 content 
     });
     expect(emptySave.status).toBe(400);
 
-    // Verify SocialMedia.tsx wires duplicate-submit guard, reload restore, durable save, and failure/retry UI
+    // Verify SocialMedia.tsx wires duplicate-submit guard, background status
+    // restoration, durable output reload, and failure/retry UI.
     const socialPageSource = fs.readFileSync("client/src/pages/SocialMedia.tsx", "utf8");
     expect(socialPageSource).toContain("urlGenInFlightRef");
-    expect(socialPageSource).toContain("if (urlGenInFlightRef.current) return;");
+    expect(socialPageSource).toContain("urlGenInFlightRef.current || isRestoringUrlJob");
     expect(socialPageSource).toContain("/api/social/url-content-jobs/latest");
+    expect(socialPageSource).toContain("/api/social/url-content-jobs/${encodeURIComponent(activeUrlJobId)}/status");
+    expect(socialPageSource).toContain("requestId: crypto.randomUUID()");
+    expect(socialPageSource).toContain("urlContentJob:");
     expect(socialPageSource).toContain("/api/social/url-content-jobs");
     expect(socialPageSource).toContain('data-testid="url-generation-error"');
     expect(socialPageSource).toContain('data-testid="button-retry-url-generation"');
