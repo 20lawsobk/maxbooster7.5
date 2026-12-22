@@ -86,7 +86,7 @@ localPort = 9879
 localPort = 9880
 [nix]
 channel = "stable-25_05"
-packages = ["cacert", "freetype", "lcms2", "libimagequant", "libjpeg", "libtiff", "libwebp", "libxcrypt", "openjpeg", "pkg-config", "tcl", "tk", "xsimd", "zlib"]
+packages = ["cacert", "freetype", "lcms2", "libimagequant", "libjpeg", "libtiff", "libwebp", "libxcrypt", "openjpeg", "pkg-config", "postgresql_17", "tcl", "tk", "xsimd", "zlib"]
 
 [workflows]
 

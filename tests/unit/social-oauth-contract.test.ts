@@ -117,6 +117,22 @@ describe("social OAuth provider contracts", () => {
     expect(authRoutesSource).toContain("hasAccessToken: Boolean(tokens.access_token)");
   });
 
+  it("does not throw ERR_CRYPTO_INVALID_IV when decryptToken receives social:v1 envelopes or colon-containing plain tokens", async () => {
+    const { socialOAuth } = await import(
+      "../../server/services/socialOAuthService.js"
+    );
+    const interval = (socialOAuth as any).tokenRefreshInterval as
+      | NodeJS.Timeout
+      | null;
+    if (interval) clearInterval(interval);
+
+    const v1Envelope = "social:v1:abc123:def456:ghi789";
+    expect((socialOAuth as any).decryptToken(v1Envelope)).toBe(v1Envelope);
+
+    const plainColonToken = "oauth2:token:with-colons";
+    expect((socialOAuth as any).decryptToken(plainColonToken)).toBe(plainColonToken);
+  });
+
   it("uses the verified sandbox TikTok callback when no override is supplied", () => {
     expect(routeSource).toContain(
       '${process.env.DOMAIN || process.env.APP_URL || "https://maxbooster.replit.app"}/tiktok/sandbox/callback',

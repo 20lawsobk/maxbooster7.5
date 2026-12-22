@@ -139,24 +139,34 @@ export class SocialOAuthService {
    */
   private decryptToken(encryptedText: string): string | null {
     try {
-      const [ivHex, authTagHex, encrypted] = encryptedText?.split(":") ?? [];
-      if (!ivHex || !authTagHex || !encrypted) {
-        // Legacy unencrypted token - return as-is for migration
+      const parts = encryptedText?.split(":") ?? [];
+      if (parts.length !== 3) {
+        // Legacy unencrypted token or non-legacy envelope — not a 3-part hex iv:tag:cipher
+        return encryptedText;
+      }
+      const [ivHex, authTagHex, encrypted] = parts;
+      if (
+        !/^[0-9a-f]{24,32}$/i.test(ivHex) ||
+        !/^[0-9a-f]{32}$/i.test(authTagHex) ||
+        !/^[0-9a-f]+$/i.test(encrypted) ||
+        encrypted.length % 2 !== 0
+      ) {
+        // Plain token that happens to contain colons
         return encryptedText;
       }
 
-      const iv = Buffer?.from(ivHex, "hex");
-      const authTag = Buffer?.from(authTagHex, "hex");
-      const key = Buffer?.from(
+      const iv = Buffer.from(ivHex, "hex");
+      const authTag = Buffer.from(authTagHex, "hex");
+      const key = Buffer.from(
         this.getEncryptionKey().substring(0, 32).padEnd(32, "0"),
       );
-      const decipher = crypto?.createDecipheriv("aes-256-gcm", key, iv, {
+      const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv, {
         authTagLength: 16,
       });
-      decipher?.setAuthTag(authTag);
+      decipher.setAuthTag(authTag);
 
-      let decrypted = decipher?.update(encrypted, "hex", "utf8");
-      decrypted += decipher?.final("utf8");
+      let decrypted = decipher.update(encrypted, "hex", "utf8");
+      decrypted += decipher.final("utf8");
 
       return decrypted;
     } catch (error) {
@@ -228,12 +238,12 @@ export class SocialOAuthService {
             // Decrypt the refresh token before passing to refreshAccessToken
             // (handles both v1 socialCredentialCodec tokens and legacy iv:tag:cipher).
             let decryptedRefreshToken: string | null = null;
-            try {
+            if (account.refreshToken.startsWith("social:")) {
               decryptedRefreshToken = decryptSocialCredential(
                 account.refreshToken,
                 `${account.userId}:${account.platform}:refresh`,
               );
-            } catch {
+            } else {
               decryptedRefreshToken = this.decryptToken(account.refreshToken);
             }
             if (decryptedRefreshToken) {
@@ -922,8 +932,11 @@ export class SocialOAuthService {
       .limit(1);
     if (account.length === 0) return;
 
-    const parsedStored = account[0].accessToken
-      ? this.parseStoredTokens(account[0].accessToken)
+    const decryptedStoredAccess = account[0].accessToken
+      ? decryptSocialCredential(account[0].accessToken, `${userId}:${platform}:access`)
+      : null;
+    const parsedStored = decryptedStoredAccess
+      ? this.parseStoredTokens(decryptedStoredAccess)
       : null;
     if (parsedStored && typeof parsedStored === "object") {
       const updated = {
