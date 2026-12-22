@@ -1,19 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type Stripe from "stripe";
 
-const { poolQuery, getOperation, execute, retrievePayout, bankReturned } = vi.hoisted(() => ({
+const { poolQuery, getOperation, execute, retrievePayout, bankReturned, notifyTerminalWithdrawal } = vi.hoisted(() => ({
   poolQuery: vi.fn(),
   getOperation: vi.fn(),
   execute: vi.fn(),
   retrievePayout: vi.fn(),
   bankReturned: vi.fn(),
+  notifyTerminalWithdrawal: vi.fn(),
 }));
 
 vi.mock("../../server/db", () => ({
   pool: { query: poolQuery },
 }));
 vi.mock("../../server/services/commerce/runtime", () => ({
-  commerceRepository: { get: getOperation, bankReturned },
+  commerceRepository: { get: getOperation, bankReturned, notifyTerminalWithdrawal },
   commerceEngine: () => ({ execute }),
   commerceStripe: () => ({
     payouts: { retrieve: retrievePayout },
@@ -42,6 +43,7 @@ describe("commerce payout webhook reconciliation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     poolQuery.mockResolvedValue({ rows: [] });
+    notifyTerminalWithdrawal.mockResolvedValue(undefined);
     getOperation.mockResolvedValue({
       id: "wd_test_1",
       state: "awaiting",
@@ -57,11 +59,20 @@ describe("commerce payout webhook reconciliation", () => {
       ["wd_test_1"],
     );
     expect(execute).toHaveBeenCalledWith("wd_test_1");
+    expect(notifyTerminalWithdrawal).toHaveBeenCalledWith("wd_test_1");
 
     poolQuery.mockClear();
     execute.mockClear();
     await expect(handleCommercePayoutEvent(event("payout.failed"))).resolves.toBe(true);
     expect(execute).toHaveBeenCalledWith("wd_test_1");
+    expect(notifyTerminalWithdrawal).toHaveBeenCalledTimes(2);
+  });
+
+  it("checks persisted terminal status after cancellation webhooks and duplicate deliveries", async () => {
+    await expect(handleCommercePayoutEvent(event("payout.canceled"))).resolves.toBe(true);
+    await expect(handleCommercePayoutEvent(event("payout.canceled"))).resolves.toBe(true);
+    expect(notifyTerminalWithdrawal).toHaveBeenNthCalledWith(1, "wd_test_1");
+    expect(notifyTerminalWithdrawal).toHaveBeenNthCalledWith(2, "wd_test_1");
   });
 
   it("rejects events for a different connected account", async () => {

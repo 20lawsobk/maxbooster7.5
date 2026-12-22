@@ -55,7 +55,7 @@ export async function handleCommercePayoutEvent(event:Stripe.Event) {
   if(!id) return false;
   const op=await commerceRepository.get(id);
   if(!op || event.account!==op.payload.accountId) throw new Error("Payout event does not match its connected account");
-  if(event.type==="payout.failed" && op.state==="completed") {
+  if((event.type==="payout.failed"||event.type==="payout.canceled") && op.state==="completed") {
     const actual=await commerceStripe().payouts.retrieve(payout.id,{stripeAccount:op.payload.accountId});
     if(actual.status==="failed" || actual.status==="canceled") {
       if(await commerceRepository.bankReturned(op)==="review") throw new Error("Bank return is held for overlapping refund-recovery reconciliation");
@@ -64,5 +64,6 @@ export async function handleCommercePayoutEvent(event:Stripe.Event) {
   if(op.state==="review") throw new Error("Payout requires provider-cash reconciliation");
   await pool.query("UPDATE commerce_operations SET lease_until=now() WHERE id=$1 AND state IN ('awaiting','retry')",[id]);
   await commerceEngine().execute(id);
+  await commerceRepository.notifyTerminalWithdrawal(id);
   return true;
 }

@@ -786,6 +786,21 @@ registerWebhookHandler("payout.failed", async (event) => {
   return { success: true, message: "Payout failure processed" };
 });
 
+registerWebhookHandler("payout.canceled", async (event) => {
+  const payout = event?.data.object as Stripe.Payout;
+  if(await handleCommercePayoutEvent(event)) return {success:true,message:"Commerce cancelled payout reconciled"};
+  try {
+    await instantPayoutService.handlePayoutWebhook(event);
+  } catch (err) {
+    logger.warn({ err }, "[Stripe Connect] Failed to process payout.canceled:");
+    return {
+      success: false,
+      message: `Failed to process payout.canceled for ${payout?.id}: ${(err as Error)?.message || err}`,
+    };
+  }
+  return { success: true, message: "Payout cancellation processed" };
+});
+
 /**
  * POST /api/webhooks/stripe
  * Main webhook endpoint with signature verification

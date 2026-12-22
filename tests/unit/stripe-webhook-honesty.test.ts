@@ -668,6 +668,18 @@ describe("Stripe webhook handler honesty (Task #109)", () => {
 
       expect(result.success).toBe(false);
     });
+
+    it("payout.canceled reaches instantPayoutService and reports confirmed processing", async () => {
+      const result = await handleWebhookEvent(
+        makeEvent("payout.canceled", {
+          id: "po_5",
+          amount: 5000,
+        }),
+      );
+
+      expect(result.success).toBe(true);
+      expect(instantPayoutService.handlePayoutWebhook).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe("dispatcher-level regressions", () => {

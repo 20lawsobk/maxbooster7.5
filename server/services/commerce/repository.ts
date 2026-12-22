@@ -220,6 +220,35 @@ export class CommerceRepository {
     const row=(await this.pool.query("SELECT * FROM commerce_operations WHERE id=$1",[id])).rows[0];
     return row ? this.operation(row) : undefined;
   }
+  async notifyTerminalWithdrawal(id:string) {
+    await this.tx(async c=>{
+      const row=(await c.query("SELECT * FROM commerce_operations WHERE id=$1 FOR UPDATE",[id])).rows[0];
+      if(!row) throw new Error(`Withdrawal ${id} was not found while notifying its terminal state`);
+      if(row.kind!=="withdrawal"||!["completed","failed","cancelled"].includes(row.state)) return;
+      const dedupeKey=`stripe_withdrawal:${row.id}:${row.state}`;
+      const existing=(await c.query(`SELECT id FROM notifications
+        WHERE user_id=$1 AND type='payout' AND metadata->>'dedupeKey'=$2 LIMIT 1`,
+        [row.user_id,dedupeKey])).rows[0];
+      if(existing) return;
+      const amount=majorUnits(Number(row.amount_cents),row.currency);
+      const formatted=new Intl.NumberFormat("en-US",{
+        style:"currency",currency:String(row.currency||"usd").toUpperCase(),
+      }).format(amount);
+      const title=row.state==="completed"?"Withdrawal Completed":
+        row.state==="failed"?"Withdrawal Failed":"Withdrawal Cancelled";
+      const message=row.state==="completed"
+        ? `Your withdrawal of ${formatted} has been completed and is on its way to your bank account.`
+        : row.state==="failed"
+        ? `Your withdrawal of ${formatted} failed. The amount has been returned to your available balance.`
+        : `Your withdrawal of ${formatted} was cancelled. The amount has been returned to your available balance.`;
+      await c.query(`INSERT INTO notifications(user_id,type,title,message,metadata,is_read)
+        VALUES($1,'payout',$2,$3,$4::jsonb,false)`,
+        [row.user_id,title,message,JSON.stringify({
+          payoutId:row.id,amount,currency:String(row.currency||"usd").toUpperCase(),
+          status:row.state,dedupeKey,
+        })]);
+    });
+  }
   async history(userId:string,limit=100,offset=0,sourceKind?:string) {
     if(sourceKind && !["marketplace","royalty"].includes(sourceKind)) throw new Error("Unsupported payout source");
     return (await this.pool.query(`SELECT * FROM commerce_operations WHERE user_id=$1 AND kind='withdrawal'

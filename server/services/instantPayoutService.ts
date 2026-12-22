@@ -971,128 +971,95 @@ export class InstantPayoutService {
       const metadataPayoutId = (payout as any)?.metadata?.payoutId as
         | string
         | undefined;
+      const statusByEvent: Record<string, "completed" | "failed" | "cancelled"> = {
+        "payout.paid": "completed",
+        "payout.failed": "failed",
+        "payout.canceled": "cancelled",
+      };
+      const targetStatus=statusByEvent[event?.type];
+      if(!targetStatus) return;
 
-      // requestInstantPayout() inserts the instantPayouts row and stamps its
-      // id into payout.metadata.payoutId BEFORE calling stripe.payouts.create(),
-      // so looking up by metadata.payoutId first has no create-vs-webhook race
-      // window. stripePayoutId (written just after the Stripe call returns)
-      // is only a fallback.
-      let payoutRecord: any;
-      if (metadataPayoutId) {
-        [payoutRecord] = await db
-          .select()
-          .from(instantPayouts)
-          .where(eq(instantPayouts.id, metadataPayoutId))
+      await db.transaction(async (tx:any) => {
+        // Lock before reading status so concurrent deliveries cannot each
+        // observe a nonterminal row and create the same notification.
+        let payoutRecord: any;
+        if (metadataPayoutId) {
+          [payoutRecord] = await tx
+            .select()
+            .from(instantPayouts)
+            .where(eq(instantPayouts.id, metadataPayoutId))
+            .for("update")
+            .limit(1);
+        }
+        if (!payoutRecord) {
+          [payoutRecord] = await tx
+            .select()
+            .from(instantPayouts)
+            .where(eq(instantPayouts.stripePayoutId, payout?.id))
+            .for("update")
+            .limit(1);
+        }
+        if (!payoutRecord) {
+          throw new Error(
+            `No local payout record found for Stripe payout ${payout?.id} (checked metadata.payoutId=${metadataPayoutId || "none"} and stripePayoutId)`,
+          );
+        }
+
+        const terminalStatuses=["completed","failed","cancelled"];
+        if(terminalStatuses.includes(payoutRecord.status)&&payoutRecord.status!==targetStatus) return;
+        if(payoutRecord.status!==targetStatus) {
+          const update=await tx
+            .update(instantPayouts)
+            .set({
+              status:targetStatus,
+              processedAt:targetStatus==="completed"?new Date():payoutRecord.processedAt,
+              failureReason:targetStatus==="failed"?(payout?.failure_message||"Unknown error"):null,
+            })
+            .where(eq(instantPayouts.id,payoutRecord.id))
+            .returning({id:instantPayouts.id});
+          if(!update.length) {
+            throw new Error(
+              `Payout webhook update matched no rows for payout ${payoutRecord.id} (Stripe payout ${payout?.id})`,
+            );
+          }
+        }
+
+        const dedupeKey=`stripe_withdrawal:${payoutRecord.id}:${targetStatus}`;
+        const [existing]=await tx
+          .select({id:notifications.id})
+          .from(notifications)
+          .where(and(
+            eq(notifications.userId,payoutRecord.userId),
+            eq(notifications.type,"payout"),
+            sql`${notifications.metadata}->>'dedupeKey' = ${dedupeKey}`,
+          ))
           .limit(1);
-      }
-      if (!payoutRecord) {
-        [payoutRecord] = await db
-          .select()
-          .from(instantPayouts)
-          .where(eq(instantPayouts.stripePayoutId, payout?.id))
-          .limit(1);
-      }
+        if(existing) return;
 
-      if (!payoutRecord) {
-        // Every payout on this platform's Connect account is created by
-        // requestInstantPayout with metadata.payoutId set, so an unmatched
-        // payout is a reconciliation gap, not a legitimate no-op — throw so
-        // the route reports failure and Stripe retries the event instead of
-        // it being silently dropped.
-        throw new Error(
-          `No local payout record found for Stripe payout ${payout?.id} (checked metadata.payoutId=${metadataPayoutId || "none"} and stripePayoutId)`,
-        );
-      }
-
-      // Update status based on event type
-      let status = payoutRecord?.status;
-      let processedAt = payoutRecord?.processedAt;
-      let failureReason: string | null = null;
-
-      switch (event?.type) {
-        case "payout.paid":
-          status = "completed";
-          processedAt = new Date();
-
-          // Send success notification
-          await db.insert(notifications).values({
-            userId: payoutRecord.userId,
-            type: "payout",
-            title: "Withdrawal Completed",
-            message: `Your withdrawal of $${(payoutRecord?.amountCents / 100).toFixed(2)} has been completed and is on its way to your bank account.`,
-            metadata: {
-              payoutId: payoutRecord.id,
-              amount: payoutRecord.amountCents / 100,
-            },
-          });
-          break;
-
-        case "payout.failed":
-          status = "failed";
-          failureReason = payout?.failure_message || "Unknown error";
-
-          // Log payout failure for audit (balance is calculated dynamically from orders/payouts tables)
-          logger.info({
-            userId: payoutRecord.userId,
-            amount: payoutRecord.amountCents / 100,
-            payoutId: payoutRecord.id,
-            stripePayoutId: payout.id,
-            failureReason,
-            operation: "payout_failed_balance_restored",
-          }, "Payout failed - balance calculated dynamically");
-
-          // Send failure notification
-          await db.insert(notifications).values({
-            userId: payoutRecord.userId,
-            type: "payout",
-            title: "Withdrawal Failed",
-            message: `Your withdrawal failed: ${failureReason}. The amount has been returned to your available balance.`,
-            metadata: {
-              payoutId: payoutRecord.id,
-              error: failureReason,
-            },
-          });
-          break;
-
-        case "payout.canceled":
-          status = "cancelled";
-
-          // Log payout cancellation for audit (balance is calculated dynamically from orders/payouts tables)
-          logger.info({
-            userId: payoutRecord.userId,
-            amount: payoutRecord.amountCents / 100,
-            payoutId: payoutRecord.id,
-            stripePayoutId: payout.id,
-            operation: "payout_canceled_balance_restored",
-          }, "Payout canceled - balance calculated dynamically");
-          break;
-      }
-
-      // Log failure reason for audit (not stored in DB - column doesn't exist)
-      if (failureReason) {
-        logger.warn({
-          payoutId: payoutRecord.id,
-          stripePayoutId: payout.id,
-          failureReason,
-        }, "Payout webhook failure");
-      }
-
-      // Update payout record — confirm the write actually matched a row
-      // instead of assuming success just because nothing threw.
-      const updatedPayout = await db
-        .update(instantPayouts)
-        .set({
-          status,
-          processedAt,
-        })
-        .where(eq(instantPayouts.id, payoutRecord.id))
-        .returning({ id: instantPayouts.id });
-
-      if (updatedPayout.length === 0) {
-        throw new Error(
-          `Payout webhook update matched no rows for payout ${payoutRecord.id} (Stripe payout ${payout?.id})`,
-        );
-      }
+        const amount=Number(payoutRecord.amountCents)/100;
+        const currency=String(payoutRecord.currency||"usd").toUpperCase();
+        const formatted=new Intl.NumberFormat("en-US",{style:"currency",currency}).format(amount);
+        const title=targetStatus==="completed"?"Withdrawal Completed":
+          targetStatus==="failed"?"Withdrawal Failed":"Withdrawal Cancelled";
+        const message=targetStatus==="completed"
+          ? `Your withdrawal of ${formatted} has been completed and is on its way to your bank account.`
+          : targetStatus==="failed"
+          ? `Your withdrawal of ${formatted} failed. The amount has been returned to your available balance.`
+          : `Your withdrawal of ${formatted} was cancelled. The amount has been returned to your available balance.`;
+        await tx.insert(notifications).values({
+          userId:payoutRecord.userId,
+          type:"payout",
+          title,
+          message,
+          metadata:{
+            payoutId:payoutRecord.id,
+            amount,
+            currency,
+            status:targetStatus,
+            dedupeKey,
+          },
+        });
+      });
     } catch (error: unknown) {
       logger.warn({ err: error }, "Error handling payout webhook:");
       throw error;

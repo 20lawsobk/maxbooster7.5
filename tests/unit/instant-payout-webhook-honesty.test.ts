@@ -25,6 +25,7 @@ const chain: any = {
   where: vi.fn(() => chain),
   set: vi.fn(() => chain),
   limit: limitMock,
+  for: vi.fn(() => chain),
   values: valuesMock,
   returning: returningMock,
 };
@@ -34,6 +35,11 @@ vi.mock("../../server/db", () => ({
     select: vi.fn(() => chain),
     insert: vi.fn(() => chain),
     update: vi.fn(() => chain),
+    transaction: vi.fn((callback: (tx: any) => unknown) => callback({
+      select: vi.fn(() => chain),
+      insert: vi.fn(() => chain),
+      update: vi.fn(() => chain),
+    })),
   },
   pool: {
     query: vi.fn().mockResolvedValue({ rows: [] }),
@@ -99,6 +105,7 @@ beforeEach(() => {
   limitMock.mockReset();
   valuesMock.mockReset().mockResolvedValue(undefined);
   returningMock.mockReset();
+  chain.for.mockClear();
   (audit as any).mockClear();
   (auditConfirmed as any).mockReset().mockResolvedValue("audit-confirmed-id");
 });
@@ -319,7 +326,7 @@ describe("instantPayoutService.handlePayoutWebhook", () => {
   });
 
   it("confirms the write via returning() once the record is matched", async () => {
-    limitMock.mockResolvedValueOnce([payoutRecord]);
+    limitMock.mockResolvedValueOnce([payoutRecord]).mockResolvedValueOnce([]);
     returningMock.mockResolvedValueOnce([{ id: "payout-1" }]);
 
     await expect(
@@ -331,6 +338,17 @@ describe("instantPayoutService.handlePayoutWebhook", () => {
         }),
       ),
     ).resolves.toBeUndefined();
+    expect(valuesMock).toHaveBeenCalledTimes(1);
+    expect(valuesMock).toHaveBeenCalledWith(expect.objectContaining({
+      userId: "user-1",
+      type: "payout",
+      title: "Withdrawal Completed",
+      metadata: expect.objectContaining({
+        payoutId: "payout-1",
+        status: "completed",
+        dedupeKey: "stripe_withdrawal:payout-1:completed",
+      }),
+    }));
   });
 
   it("throws when payout.failed matches a record but the update matches no rows", async () => {
@@ -347,6 +365,68 @@ describe("instantPayoutService.handlePayoutWebhook", () => {
         }),
       ),
     ).rejects.toThrow(/matched no rows/);
+    expect(valuesMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["payout.paid", "completed", "Withdrawal Completed"],
+    ["payout.failed", "failed", "Withdrawal Failed"],
+    ["payout.canceled", "cancelled", "Withdrawal Cancelled"],
+  ])("persists %s before notifying the creator", async (eventType, status, title) => {
+    limitMock.mockResolvedValueOnce([payoutRecord]).mockResolvedValueOnce([]);
+    returningMock.mockResolvedValueOnce([{ id: "payout-1" }]);
+
+    await expect(
+      instantPayoutService.handlePayoutWebhook(
+        makeEvent(eventType, {
+          id: "po_1",
+          amount: 5000,
+          metadata: { payoutId: "payout-1" },
+        }),
+      ),
+    ).resolves.toBeUndefined();
+
+    expect(returningMock).toHaveBeenCalledTimes(1);
+    expect(valuesMock).toHaveBeenCalledWith(expect.objectContaining({
+      title,
+      metadata: expect.objectContaining({ payoutId: "payout-1", status }),
+    }));
+  });
+
+  it("does not send a second notification for a duplicate terminal event", async () => {
+    limitMock
+      .mockResolvedValueOnce([{ ...payoutRecord, status: "completed" }])
+      .mockResolvedValueOnce([{ id: "notification-1" }]);
+
+    await expect(
+      instantPayoutService.handlePayoutWebhook(
+        makeEvent("payout.paid", {
+          id: "po_1",
+          amount: 5000,
+          metadata: { payoutId: "payout-1" },
+        }),
+      ),
+    ).resolves.toBeUndefined();
+
+    expect(returningMock).not.toHaveBeenCalled();
+    expect(valuesMock).not.toHaveBeenCalled();
+  });
+
+  it("does not reverse a persisted terminal status when an older event arrives", async () => {
+    limitMock.mockResolvedValueOnce([{ ...payoutRecord, status: "failed" }]);
+
+    await expect(
+      instantPayoutService.handlePayoutWebhook(
+        makeEvent("payout.paid", {
+          id: "po_1",
+          amount: 5000,
+          metadata: { payoutId: "payout-1" },
+        }),
+      ),
+    ).resolves.toBeUndefined();
+
+    expect(returningMock).not.toHaveBeenCalled();
+    expect(valuesMock).not.toHaveBeenCalled();
   });
 });
 
