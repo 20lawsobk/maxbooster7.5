@@ -1,6 +1,13 @@
 const INVALID_CONNECT_URL =
   "Stripe did not return a valid Connect onboarding link. Please try again.";
 
+export function getStripeConnectSetupStatus(
+  search: string,
+): "complete" | "refresh" | null {
+  const status = new URLSearchParams(search).get("setup");
+  return status === "complete" || status === "refresh" ? status : null;
+}
+
 export function requireStripeConnectAccountLinkUrl(value: unknown): string {
   if (typeof value !== "string") {
     throw new Error(INVALID_CONNECT_URL);

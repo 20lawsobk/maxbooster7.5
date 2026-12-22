@@ -16,7 +16,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { requestPersistedPayout, confirmNewPayout } from "@/lib/offline/payoutCommand";
-import { requireStripeConnectAccountLinkUrl } from "@/lib/stripeConnectUrl";
+import {
+  getStripeConnectSetupStatus,
+  requireStripeConnectAccountLinkUrl,
+} from "@/lib/stripeConnectUrl";
 import {
   DollarSign,
   TrendingUp,
@@ -75,30 +78,6 @@ export function PayoutDashboard() {
   const queryClient = useQueryClient();
   const [payoutAmount, setPayoutAmount] = useState("");
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const setupStatus = params.get("setup");
-    if (!setupStatus) return;
-    if (setupStatus === "complete") {
-      toast({
-        title: "Stripe onboarding returned",
-        description: "We are checking your payout capabilities. You can resume onboarding if Stripe still needs information.",
-      });
-      queryClient.invalidateQueries({ queryKey: ["/api/payouts/verify"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/payouts/balance"] });
-    } else if (setupStatus === "refresh") {
-      toast({
-        title: "Stripe onboarding incomplete",
-        description: "Finish the remaining Stripe steps to enable payouts.",
-        variant: "destructive",
-      });
-      queryClient.invalidateQueries({ queryKey: ["/api/payouts/verify"] });
-    }
-    params.delete("setup");
-    const query = params.toString();
-    window.history.replaceState({}, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
-  }, [queryClient, toast]);
-
   // Fetch payout balance
   const {
     data: balance,
@@ -149,6 +128,38 @@ export function PayoutDashboard() {
       });
     },
   });
+
+  useEffect(() => {
+    if (!user) return;
+    const setupStatus = getStripeConnectSetupStatus(window.location.search);
+    if (!setupStatus) return;
+
+    const url = new URL(window.location.href);
+    url.searchParams.delete("setup");
+    window.history.replaceState(
+      {},
+      "",
+      `${url.pathname}${url.search}${url.hash}`,
+    );
+
+    if (setupStatus === "complete") {
+      toast({
+        title: "Stripe onboarding returned",
+        description:
+          "We are checking your payout capabilities. You can resume onboarding if Stripe still needs information.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/payouts/verify"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/payouts/balance"] });
+      return;
+    }
+
+    toast({
+      title: "Stripe onboarding link expired",
+      description: "Getting a fresh secure link so you can continue onboarding.",
+    });
+    queryClient.invalidateQueries({ queryKey: ["/api/payouts/verify"] });
+    setupStripeMutation.mutate();
+  }, [queryClient, setupStripeMutation.mutate, toast, user]);
 
   // Request instant payout mutation
   const requestPayoutMutation = useMutation({

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { requireStripeConnectAccountLinkUrl } from "../../client/src/lib/stripeConnectUrl";
+import {
+  getStripeConnectSetupStatus,
+  requireStripeConnectAccountLinkUrl,
+} from "../../client/src/lib/stripeConnectUrl";
 import { getMarketplaceInitialTab } from "../../client/src/lib/marketplaceRouteState";
 import { getRoyaltiesInitialTab } from "../../client/src/lib/royaltiesRouteState";
 
@@ -25,6 +28,15 @@ describe("Stripe Connect onboarding URL", () => {
     expect(() => requireStripeConnectAccountLinkUrl(value)).toThrow(
       "Stripe did not return a valid Connect onboarding link.",
     );
+  });
+
+  it.each([
+    ["?setup=complete", "complete"],
+    ["?tab=payouts&setup=refresh", "refresh"],
+    ["?setup=unknown", null],
+    ["", null],
+  ] as const)("reads the supported setup return state from %s", (search, status) => {
+    expect(getStripeConnectSetupStatus(search)).toBe(status);
   });
 });
 

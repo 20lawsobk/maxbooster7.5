@@ -28,7 +28,10 @@ import { useRequireSubscription } from "@/hooks/useRequireAuth";
 import { useToast } from "@/hooks/use-toast";
 import { useAnalyticsInvalidation } from "@/hooks/useAnalyticsInvalidation";
 import { ApiError, apiRequest, queryClient } from "@/lib/queryClient";
-import { requireStripeConnectAccountLinkUrl } from "@/lib/stripeConnectUrl";
+import {
+  getStripeConnectSetupStatus,
+  requireStripeConnectAccountLinkUrl,
+} from "@/lib/stripeConnectUrl";
 import { getRoyaltiesInitialTab } from "@/lib/royaltiesRouteState";
 import {
   SplitVisualizationPieChart,
@@ -211,32 +214,6 @@ export default function Royalties() {
   const { user, isLoading: authLoading } = useRequireSubscription();
   const { toast } = useToast();
   const { invalidateOnRevenueChange } = useAnalyticsInvalidation();
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const setupStatus = params.get("setup");
-    if (setupStatus === "complete") {
-      toast({
-        title: "Stripe setup returned",
-        description:
-          "Stripe will confirm your account is eligible for payouts after onboarding is complete.",
-      });
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/payouts/verify"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/royalties/payout-balance"] });
-      window.history.replaceState({}, "", window.location.pathname);
-    } else if (setupStatus === "refresh") {
-      toast({
-        title: "Connection Incomplete",
-        description:
-          "Your bank account setup was not completed. Please try again.",
-        variant: "destructive",
-      });
-      queryClient.invalidateQueries({ queryKey: ["/api/payouts/verify"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/royalties/payout-balance"] });
-      window.history.replaceState({}, "", window.location.pathname);
-    }
-  }, [toast]);
 
   const [selectedPeriod, setSelectedPeriod] = useState("current");
   const [selectedPlatform, setSelectedPlatform] = useState("all");
@@ -609,6 +586,44 @@ export default function Royalties() {
       });
     },
   });
+
+  useEffect(() => {
+    if (!user || authLoading) return;
+    const setupStatus = getStripeConnectSetupStatus(window.location.search);
+    if (!setupStatus) return;
+
+    const url = new URL(window.location.href);
+    url.searchParams.delete("setup");
+    window.history.replaceState(
+      {},
+      "",
+      `${url.pathname}${url.search}${url.hash}`,
+    );
+
+    if (setupStatus === "complete") {
+      toast({
+        title: "Stripe setup returned",
+        description:
+          "Stripe will confirm your account is eligible for payouts after onboarding is complete.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/payouts/verify"] });
+      queryClient.invalidateQueries({
+        queryKey: ["/api/royalties/payout-balance"],
+      });
+      return;
+    }
+
+    toast({
+      title: "Stripe onboarding link expired",
+      description: "Getting a fresh secure link so you can continue onboarding.",
+    });
+    queryClient.invalidateQueries({ queryKey: ["/api/payouts/verify"] });
+    queryClient.invalidateQueries({
+      queryKey: ["/api/royalties/payout-balance"],
+    });
+    connectStripeMutation.mutate();
+  }, [authLoading, connectStripeMutation.mutate, queryClient, toast, user]);
 
   const removeSplitMutation = useMutation({
     mutationFn: async (splitId: string) => {
