@@ -123,10 +123,57 @@ export class SocialMediaJobRepository {
       ORDER BY created_at DESC, id DESC LIMIT 1`, [family, ownerId]);
     const row = rows[0];
     if (!row) return undefined;
+    let result = row.result as Record<string, unknown> | undefined;
+    if (
+      family === "url-content" &&
+      row.status === "done" &&
+      result &&
+      Array.isArray(result.generatedContent) &&
+      result.generatedContent.some(
+        (item) =>
+          !item ||
+          typeof item !== "object" ||
+          typeof (item as Record<string, unknown>).id !== "string" ||
+          !(item as Record<string, unknown>).id,
+      )
+    ) {
+      const backfilled = await this.database.query(
+        `UPDATE social_media_jobs
+         SET result = jsonb_set(
+           result,
+           '{generatedContent}',
+           (
+             SELECT COALESCE(
+               jsonb_agg(
+                 CASE
+                   WHEN COALESCE(NULLIF(item.value->>'id', ''), '') <> '' THEN item.value
+                   ELSE item.value || jsonb_build_object('id', 'legacy-' || (item.ordinality - 1)::text)
+                 END
+                 ORDER BY item.ordinality
+               ),
+               '[]'::jsonb
+             )
+             FROM jsonb_array_elements(result->'generatedContent') WITH ORDINALITY AS item(value, ordinality)
+           )
+         ),
+         updated_at = clock_timestamp()
+         WHERE id = $1 AND family = 'url-content' AND owner_id = $2 AND status = 'done'
+           AND jsonb_typeof(result->'generatedContent') = 'array'
+           AND EXISTS (
+             SELECT 1 FROM jsonb_array_elements(result->'generatedContent') AS e(value)
+             WHERE COALESCE(NULLIF(e.value->>'id', ''), '') = ''
+           )
+         RETURNING result`,
+        [String(row.id), ownerId],
+      );
+      if (backfilled.rows[0]?.result) {
+        result = backfilled.rows[0].result as Record<string, unknown>;
+      }
+    }
     return {
       id: String(row.id),
       status: row.status as SocialMediaJob["status"],
-      ...(row.result ? { result: row.result as Record<string, unknown> } : {}),
+      ...(result ? { result } : {}),
       ...(row.error ? { error: String(row.error) } : {}),
     };
   }

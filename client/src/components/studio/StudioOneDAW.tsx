@@ -1005,7 +1005,14 @@ export function StudioOneDAW({ projectId }: StudioOneDAWProps) {
         audioEngine.setTrackSolo(track.id, track.solo ?? false);
       }
       audioEngine.setTrackPlugins("master", masterTrack?.plugins || []);
-      audioEngine.setMasterVolume(masterTrack?.volume ?? 0.8);
+      audioEngine.setMasterVolume(
+        masterTrack?.muted ? 0 : (masterTrack?.volume ?? 0.8),
+      );
+      audioEngine.setLoop(
+        transport.loopEnabled,
+        transport.loopStart,
+        transport.loopEnd,
+      );
 
       // Load and schedule audio clips
       for (const track of tracks) {
@@ -1265,29 +1272,58 @@ export function StudioOneDAW({ projectId }: StudioOneDAWProps) {
     }
   }, [store, audioEngine]);
 
-  const handleToggleLoop = useCallback(() => store.toggleLoop(), [store]);
+  const handleToggleLoop = useCallback(() => {
+    store.toggleLoop();
+    if (audioInitializedRef.current) {
+      const next = useStudioStore.getState().transport;
+      audioEngine.setLoop(next.loopEnabled, next.loopStart, next.loopEnd);
+    }
+  }, [store, audioEngine]);
+
+  useEffect(() => {
+    if (!audioInitializedRef.current) return;
+    audioEngine.setLoop(
+      transport.loopEnabled,
+      transport.loopStart,
+      transport.loopEnd,
+    );
+  }, [
+    audioEngine,
+    transport.loopEnabled,
+    transport.loopStart,
+    transport.loopEnd,
+  ]);
 
   const trackUpdateTimersRef = useRef<
     Record<string, ReturnType<typeof setTimeout>>
+  >({});
+  const pendingTrackUpdatesRef = useRef<
+    Record<string, Record<string, unknown>>
   >({});
 
   const debouncedTrackUpdate = useCallback(
     (trackId: string, updates: Record<string, unknown>) => {
       if (!projectId) return;
       if (trackId === "master") return;
+      pendingTrackUpdatesRef.current[trackId] = {
+        ...(pendingTrackUpdatesRef.current[trackId] ?? {}),
+        ...updates,
+      };
       if (trackUpdateTimersRef.current[trackId]) {
         clearTimeout(trackUpdateTimersRef.current[trackId]);
       }
       trackUpdateTimersRef.current[trackId] = setTimeout(() => {
         delete trackUpdateTimersRef.current[trackId];
+        const merged = pendingTrackUpdatesRef.current[trackId] ?? {};
+        delete pendingTrackUpdatesRef.current[trackId];
         const patchData: Record<string, unknown> = {};
-        if (updates.volume !== undefined) patchData.volume = updates.volume;
-        if (updates.pan !== undefined) patchData.pan = updates.pan;
-        if (updates.muted !== undefined) patchData.isMuted = updates.muted;
-        if (updates.solo !== undefined) patchData.isSolo = updates.solo;
-        if (updates.armed !== undefined) patchData.isArmed = updates.armed;
-        if (updates.name !== undefined) patchData.name = updates.name;
-        if (updates.color !== undefined) patchData.color = updates.color;
+        if (merged.volume !== undefined) patchData.volume = merged.volume;
+        if (merged.pan !== undefined) patchData.pan = merged.pan;
+        if (merged.muted !== undefined) patchData.isMuted = merged.muted;
+        if (merged.solo !== undefined) patchData.isSolo = merged.solo;
+        if (merged.armed !== undefined) patchData.isArmed = merged.armed;
+        if (merged.name !== undefined) patchData.name = merged.name;
+        if (merged.color !== undefined) patchData.color = merged.color;
         if (Object.keys(patchData).length === 0) return;
         apiRequest("PATCH", `/api/studio/tracks/${trackId}`, patchData).catch(
           (err) => {
@@ -1303,12 +1339,22 @@ export function StudioOneDAW({ projectId }: StudioOneDAWProps) {
     (trackId: string, updates: Record<string, unknown>) => {
       store.updateTrack(trackId, updates);
       if (trackId === "master") {
-        if (updates.volume !== undefined)
-          audioEngine.setMasterVolume(updates.volume);
+        if (updates.volume !== undefined || updates.muted !== undefined) {
+          const nextMaster = useStudioStore.getState().masterTrack;
+          audioEngine.setMasterVolume(
+            nextMaster?.muted ? 0 : (nextMaster?.volume ?? 0.8),
+          );
+        }
         return;
       }
       if (updates.volume !== undefined)
-        audioEngine.setTrackVolume(trackId, updates.volume);
+        audioEngine.setTrackVolume(trackId, Number(updates.volume));
+      if (updates.pan !== undefined)
+        audioEngine.setTrackPan(trackId, Number(updates.pan));
+      if (updates.muted !== undefined)
+        audioEngine.setTrackMute(trackId, Boolean(updates.muted));
+      if (updates.solo !== undefined)
+        audioEngine.setTrackSolo(trackId, Boolean(updates.solo));
       debouncedTrackUpdate(trackId, updates);
     },
     [store, audioEngine, debouncedTrackUpdate],
@@ -1317,6 +1363,8 @@ export function StudioOneDAW({ projectId }: StudioOneDAWProps) {
   const handleDeleteTrack = useCallback(
     (trackId: string) => {
       store.removeTrack(trackId);
+      audioEngine.removeTrack(trackId);
+      loadedTracksRef.current.delete(trackId);
       toast({ title: "Track Removed", description: "Track has been deleted." });
       if (projectId) {
         apiRequest("DELETE", `/api/studio/tracks/${trackId}`).catch((err) => {
@@ -1329,7 +1377,7 @@ export function StudioOneDAW({ projectId }: StudioOneDAWProps) {
         });
       }
     },
-    [store, projectId, toast],
+    [store, audioEngine, projectId, toast],
   );
 
   const handleAddTrack = useCallback(
