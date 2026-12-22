@@ -363,11 +363,12 @@ export class InstantPayoutService {
       }
 
       let accountId = user.stripeConnectedAccountId;
+      let account: Stripe.Account | undefined;
 
       // Create account if it doesn't exist
       if (!accountId) {
         setupStage = "create_account";
-        const account = await stripe.accounts.create({
+        account = await stripe.accounts.create({
           type: "express",
           email: user.email,
           capabilities: {
@@ -406,7 +407,24 @@ export class InstantPayoutService {
             throw new Error("Could not save Stripe Connect account");
           }
           accountId = current.stripeConnectedAccountId;
+          if (accountId !== account.id) {
+            setupStage = "retrieve_account";
+            account = await stripe.accounts.retrieve(accountId);
+          }
         }
+      } else {
+        setupStage = "retrieve_account";
+        account = await stripe.accounts.retrieve(accountId);
+      }
+
+      // Submitted Express accounts already have a Stripe-hosted Dashboard.
+      // Use its single-use login link so creators can resolve overdue
+      // requirements there; onboarding links remain for accounts still
+      // collecting their initial details.
+      if (account?.type === "express" && account.details_submitted) {
+        setupStage = "create_dashboard_link";
+        const loginLink = await stripe.accounts.createLoginLink(accountId);
+        return loginLink.url;
       }
 
       // Create account link for onboarding

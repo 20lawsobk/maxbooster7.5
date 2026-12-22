@@ -123,6 +123,61 @@ describe("shared Stripe Connect onboarding lifecycle", () => {
     });
   });
 
+  it("opens the hosted Express dashboard for an existing submitted account with due requirements", async () => {
+    limit.mockResolvedValueOnce([{ stripeConnectedAccountId: "acct_test_creator" }]);
+    stripeAccountsRetrieve.mockResolvedValueOnce({
+      id: "acct_test_creator",
+      type: "express",
+      details_submitted: true,
+      payouts_enabled: false,
+      capabilities: { transfers: "active" },
+      requirements: {
+        currently_due: ["external_account"],
+        past_due: ["business_profile.url"],
+        disabled_reason: "requirements.past_due",
+      },
+    });
+
+    const url = await instantPayoutService.createAccountLink(
+      "creator-1",
+      "https://app.test/marketplace?setup=refresh",
+      "https://app.test/marketplace?setup=complete",
+    );
+
+    expect(url).toBe(
+      "https://connect.stripe.com/express/acct_test_creator/login",
+    );
+    expect(stripeAccountsRetrieve).toHaveBeenCalledWith("acct_test_creator");
+    expect(stripeAccountsCreateLoginLink).toHaveBeenCalledWith(
+      "acct_test_creator",
+    );
+    expect(stripeAccountLinksCreate).not.toHaveBeenCalled();
+  });
+
+  it("keeps onboarding links for an existing Express account that has not submitted details", async () => {
+    limit.mockResolvedValueOnce([{ stripeConnectedAccountId: "acct_test_creator" }]);
+    stripeAccountsRetrieve.mockResolvedValueOnce({
+      id: "acct_test_creator",
+      type: "express",
+      details_submitted: false,
+    });
+
+    const url = await instantPayoutService.createAccountLink(
+      "creator-1",
+      "https://app.test/marketplace?setup=refresh",
+      "https://app.test/marketplace?setup=complete",
+    );
+
+    expect(url).toBe("https://connect.stripe.test/onboard");
+    expect(stripeAccountLinksCreate).toHaveBeenCalledWith({
+      account: "acct_test_creator",
+      refresh_url: "https://app.test/marketplace?setup=refresh",
+      return_url: "https://app.test/marketplace?setup=complete",
+      type: "account_onboarding",
+    });
+    expect(stripeAccountsCreateLoginLink).not.toHaveBeenCalled();
+  });
+
   it("reports missing payout capabilities and Stripe requirements", async () => {
     limit.mockResolvedValueOnce([{ stripeConnectedAccountId: "acct_test_creator" }]);
     stripeAccountsRetrieve.mockResolvedValueOnce({
@@ -235,8 +290,12 @@ describe("shared Stripe Connect onboarding lifecycle", () => {
     expect(payoutRoutes).toContain('getExpressDashboardLink(\n      req.user.id');
     expect(payoutDashboard).toContain('apiRequest("GET", "/api/payouts/dashboard")');
     expect(payoutDashboard).toContain('data-testid="button-stripe-express-dashboard"');
+    expect(payoutDashboard).toContain('apiRequest("POST", "/api/payouts/setup", {})');
+    expect(payoutDashboard).toContain("onClick={() => setupStripeMutation.mutate()}");
     expect(royalties).toContain('apiRequest("GET", "/api/payouts/dashboard")');
     expect(royalties).toContain('data-testid="button-stripe-express-dashboard"');
+    expect(royalties).toContain('"/api/royalties/connect-stripe"');
+    expect(royalties).toContain("onClick={() => connectStripeMutation.mutate()}");
     expect(payoutDashboard).toContain("getStripePayoutOutcome(");
     expect(royalties).toContain("getStripePayoutOutcome(");
     for (const source of [apiRoutes, marketplaceRoutes, payoutRoutes]) {

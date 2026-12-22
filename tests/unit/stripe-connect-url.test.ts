@@ -15,6 +15,14 @@ describe("Stripe Connect onboarding URL", () => {
     ).toBe("https://connect.stripe.com/setup/s/acct_test/secret");
   });
 
+  it("accepts the Express login link used to resume an existing payout account", () => {
+    expect(
+      requireStripeConnectAccountLinkUrl(
+        "https://connect.stripe.com/express/acct_test_creator/login",
+      ),
+    ).toBe("https://connect.stripe.com/express/acct_test_creator/login");
+  });
+
   it.each([
     undefined,
     null,

@@ -15,6 +15,8 @@ export type StripeConnectSetupStage =
   | "load_user"
   | "create_account"
   | "persist_account"
+  | "retrieve_account"
+  | "create_dashboard_link"
   | "create_account_link";
 
 type StripeErrorLike = {
