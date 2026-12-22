@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { CommerceRepository } from "../../server/services/commerce/repository";
 
-function makeRepository(state: string, existingNotification = false) {
+function makeRepository(
+  state: string,
+  existingNotification = false,
+  sourceKind: "marketplace" | "royalty" = "royalty",
+) {
   const operation = {
     id: "wd_test_1",
     kind: "withdrawal",
@@ -9,7 +13,7 @@ function makeRepository(state: string, existingNotification = false) {
     currency: "usd",
     amount_cents: 4250,
     state,
-    payload: { sourceKind: "royalty" },
+    payload: { sourceKind },
   };
   const statements: { sql: string; params?: unknown[] }[] = [];
   const client = {
@@ -43,8 +47,11 @@ describe("CommerceRepository.notifyTerminalWithdrawal", () => {
     const insert = statements.find(({ sql }) => sql.includes("INSERT INTO notifications"));
     expect(insert).toBeDefined();
     expect(insert?.params?.[1]).toBe(title);
-    expect(JSON.parse(String(insert?.params?.[3]))).toMatchObject({
+    expect(insert?.params?.[3]).toBe("/royalties?tab=payouts#payout-history");
+    expect(JSON.parse(String(insert?.params?.[4]))).toMatchObject({
+      actionLabel: "View payout history",
       payoutId: "wd_test_1",
+      sourceKind: "royalty",
       status,
       dedupeKey: `stripe_withdrawal:wd_test_1:${status}`,
     });
@@ -59,6 +66,25 @@ describe("CommerceRepository.notifyTerminalWithdrawal", () => {
     await repository.notifyTerminalWithdrawal("wd_test_1");
 
     expect(statements.some(({ sql }) => sql.includes("INSERT INTO notifications"))).toBe(false);
+    const update = statements.find(({ sql }) => sql.includes("UPDATE notifications"));
+    expect(update?.params).toEqual([
+      "notification-1",
+      "/royalties?tab=payouts#payout-history",
+      JSON.stringify({ actionLabel: "View payout history", sourceKind: "royalty" }),
+    ]);
+  });
+
+  it("routes marketplace withdrawal alerts to marketplace payout history", async () => {
+    const { repository, statements } = makeRepository("completed", false, "marketplace");
+
+    await repository.notifyTerminalWithdrawal("wd_test_1");
+
+    const insert = statements.find(({ sql }) => sql.includes("INSERT INTO notifications"));
+    expect(insert?.params?.[3]).toBe("/marketplace?tab=sales#payout-history");
+    expect(JSON.parse(String(insert?.params?.[4]))).toMatchObject({
+      sourceKind: "marketplace",
+      actionLabel: "View payout history",
+    });
   });
 
   it("does not notify while the withdrawal is nonterminal", async () => {

@@ -343,10 +343,13 @@ describe("instantPayoutService.handlePayoutWebhook", () => {
       userId: "user-1",
       type: "payout",
       title: "Withdrawal Completed",
+      actionUrl: "/marketplace?tab=sales#payout-history",
       metadata: expect.objectContaining({
         payoutId: "payout-1",
         status: "completed",
         dedupeKey: "stripe_withdrawal:payout-1:completed",
+        sourceKind: "marketplace",
+        actionLabel: "View payout history",
       }),
     }));
   });

@@ -656,10 +656,13 @@ export class InstantPayoutService {
           type: "payout",
           title: "Money Received!",
           message: `Your payout of $${(payoutRecord.amountCents / 100).toFixed(2)} has been successfully transferred to your bank account.`,
+          actionUrl: "/marketplace?tab=sales#payout-history",
           metadata: {
             payoutId: payoutRecord.id,
             amount: payoutRecord.amountCents / 100,
             transferId: transfer.id,
+            sourceKind: "marketplace",
+            actionLabel: "View payout history",
           },
         });
         break;
@@ -683,10 +686,13 @@ export class InstantPayoutService {
           type: "payout",
           title: "Payout Failed",
           message: `Your payout of $${(payoutRecord.amountCents / 100).toFixed(2)} failed: ${failureReason}. The amount has been returned to your available balance. Please ensure your bank account is verified.`,
+          actionUrl: "/marketplace?tab=sales#payout-history",
           metadata: {
             payoutId: payoutRecord.id,
             error: failureReason,
             transferId: transfer.id,
+            sourceKind: "marketplace",
+            actionLabel: "View payout history",
           },
         });
         break;
@@ -709,9 +715,12 @@ export class InstantPayoutService {
           type: "payout",
           title: "Payout Reversed",
           message: `Your payout of $${(payoutRecord.amountCents / 100).toFixed(2)} was reversed and the funds have been returned to your available balance.`,
+          actionUrl: "/marketplace?tab=sales#payout-history",
           metadata: {
             payoutId: payoutRecord.id,
             transferId: transfer.id,
+            sourceKind: "marketplace",
+            actionLabel: "View payout history",
           },
         });
         break;
@@ -1034,7 +1043,17 @@ export class InstantPayoutService {
             sql`${notifications.metadata}->>'dedupeKey' = ${dedupeKey}`,
           ))
           .limit(1);
-        if(existing) return;
+        const actionUrl="/marketplace?tab=sales#payout-history";
+        const actionMetadata={
+          actionLabel:"View payout history",
+          sourceKind:"marketplace",
+        };
+        if(existing) {
+          await tx.update(notifications)
+            .set({actionUrl,metadata:sql`COALESCE(${notifications.metadata},'{}'::jsonb)||${JSON.stringify(actionMetadata)}::jsonb`})
+            .where(eq(notifications.id,existing.id));
+          return;
+        }
 
         const amount=Number(payoutRecord.amountCents)/100;
         const currency=String(payoutRecord.currency||"usd").toUpperCase();
@@ -1051,12 +1070,14 @@ export class InstantPayoutService {
           type:"payout",
           title,
           message,
+          actionUrl,
           metadata:{
             payoutId:payoutRecord.id,
             amount,
             currency,
             status:targetStatus,
             dedupeKey,
+            ...actionMetadata,
           },
         });
       });

@@ -563,6 +563,13 @@ function MarketplaceContent() {
   const [activeTab, setActiveTab] = useState(() =>
     getMarketplaceInitialTab(window.location.search),
   );
+  useEffect(() => {
+    if (activeTab !== "sales" || window.location.hash !== "#payout-history") return;
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById("payout-history")?.scrollIntoView({ block: "start" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [activeTab]);
   const [searchQuery, setSearchQuery] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [pendingDeleteProductId, setPendingDeleteProductId] = useState<

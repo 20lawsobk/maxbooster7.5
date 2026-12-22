@@ -229,7 +229,20 @@ export class CommerceRepository {
       const existing=(await c.query(`SELECT id FROM notifications
         WHERE user_id=$1 AND type='payout' AND metadata->>'dedupeKey'=$2 LIMIT 1`,
         [row.user_id,dedupeKey])).rows[0];
-      if(existing) return;
+      const sourceKind=row.payload?.sourceKind==="royalty"?"royalty":"marketplace";
+      const actionUrl=sourceKind==="royalty"
+        ? "/royalties?tab=payouts#payout-history"
+        : "/marketplace?tab=sales#payout-history";
+      const actionMetadata=JSON.stringify({
+        actionLabel:"View payout history",
+        sourceKind,
+      });
+      if(existing) {
+        await c.query(`UPDATE notifications SET action_url=$2,
+          metadata=COALESCE(metadata,'{}'::jsonb)||$3::jsonb WHERE id=$1`,
+          [existing.id,actionUrl,actionMetadata]);
+        return;
+      }
       const amount=majorUnits(Number(row.amount_cents),row.currency);
       const formatted=new Intl.NumberFormat("en-US",{
         style:"currency",currency:String(row.currency||"usd").toUpperCase(),
@@ -241,11 +254,11 @@ export class CommerceRepository {
         : row.state==="failed"
         ? `Your withdrawal of ${formatted} failed. The amount has been returned to your available balance.`
         : `Your withdrawal of ${formatted} was cancelled. The amount has been returned to your available balance.`;
-      await c.query(`INSERT INTO notifications(user_id,type,title,message,metadata,is_read)
-        VALUES($1,'payout',$2,$3,$4::jsonb,false)`,
-        [row.user_id,title,message,JSON.stringify({
+      await c.query(`INSERT INTO notifications(user_id,type,title,message,action_url,metadata,is_read)
+        VALUES($1,'payout',$2,$3,$4,$5::jsonb,false)`,
+        [row.user_id,title,message,actionUrl,JSON.stringify({
           payoutId:row.id,amount,currency:String(row.currency||"usd").toUpperCase(),
-          status:row.state,dedupeKey,
+          status:row.state,dedupeKey,sourceKind,actionLabel:"View payout history",
         })]);
     });
   }

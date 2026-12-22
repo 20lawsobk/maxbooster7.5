@@ -634,7 +634,7 @@ export function PayoutDashboard() {
       </Card>
 
       {/* Payout History */}
-      <Card>
+      <Card id="payout-history">
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
             <CardTitle>Payout History</CardTitle>

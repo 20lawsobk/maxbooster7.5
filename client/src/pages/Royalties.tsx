@@ -218,6 +218,14 @@ export default function Royalties() {
   const { toast } = useToast();
   const { invalidateOnRevenueChange } = useAnalyticsInvalidation();
 
+  useEffect(() => {
+    if (authLoading || window.location.hash !== "#payout-history") return;
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById("payout-history")?.scrollIntoView({ block: "start" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [authLoading]);
+
   const [selectedPeriod, setSelectedPeriod] = useState("current");
   const [selectedPlatform, setSelectedPlatform] = useState("all");
   const [isAddPaymentDialogOpen, setIsAddPaymentDialogOpen] = useState(false);
@@ -1577,25 +1585,27 @@ export default function Royalties() {
                 </Button>
               </div>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <PayoutHistoryTimeline
-                  payouts={payoutHistory.map((p) => ({
-                    ...p,
-                    requestedAt: new Date(p.requestedAt as unknown as string),
-                    completedAt: p.completedAt
-                      ? new Date(p.completedAt as unknown as string)
-                      : undefined,
-                    estimatedArrival: p.estimatedArrival
-                      ? new Date(p.estimatedArrival as unknown as string)
-                      : undefined,
-                  }))}
-                  isLoading={payoutHistoryLoading}
-                  onRetry={(payoutId) => retryPayoutMutation.mutate(payoutId)}
-                  onViewDetails={(payoutId) => {
-                    window.open(`/api/payouts/status/${payoutId}`, "_blank");
-                  }}
-                  showInstantPayoutInfo={true}
-                  instantPayoutFeePercentage={1.5}
-                />
+                <div id="payout-history">
+                  <PayoutHistoryTimeline
+                    payouts={payoutHistory.map((p) => ({
+                      ...p,
+                      requestedAt: new Date(p.requestedAt as unknown as string),
+                      completedAt: p.completedAt
+                        ? new Date(p.completedAt as unknown as string)
+                        : undefined,
+                      estimatedArrival: p.estimatedArrival
+                        ? new Date(p.estimatedArrival as unknown as string)
+                        : undefined,
+                    }))}
+                    isLoading={payoutHistoryLoading}
+                    onRetry={(payoutId) => retryPayoutMutation.mutate(payoutId)}
+                    onViewDetails={(payoutId) => {
+                      window.open(`/api/payouts/status/${payoutId}`, "_blank");
+                    }}
+                    showInstantPayoutInfo={true}
+                    instantPayoutFeePercentage={1.5}
+                  />
+                </div>
 
                 <TaxFormWizard
                   currentFormType={

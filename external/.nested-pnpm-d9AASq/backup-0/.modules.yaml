@@ -1,0 +1,1434 @@
+{
+  "hoistedDependencies": {
+    "@types/cookie-parser@1.4.10(@types/express@5.0.6)": {
+      "@types/cookie-parser": "private"
+    },
+    "@types/cors@2.8.19": {
+      "@types/cors": "private"
+    },
+    "@types/express@5.0.6": {
+      "@types/express": "private"
+    },
+    "@types/node@25.3.5": {
+      "@types/node": "private"
+    },
+    "esbuild@0.28.1": {
+      "esbuild": "private"
+    },
+    "tsx@4.21.0": {
+      "tsx": "private",
+      "@esbuild-kit/esm-loader": "private"
+    },
+    "@msgpack/msgpack@3.1.3": {
+      "@msgpack/msgpack": "private"
+    },
+    "@replit/object-storage@1.0.0": {
+      "@replit/object-storage": "private"
+    },
+    "@types/compression@1.8.1": {
+      "@types/compression": "private"
+    },
+    "@types/multer@2.1.0": {
+      "@types/multer": "private"
+    },
+    "compression@1.8.2": {
+      "compression": "private"
+    },
+    "cookie-parser@1.4.7": {
+      "cookie-parser": "private"
+    },
+    "cors@2.8.6": {
+      "cors": "private"
+    },
+    "drizzle-orm@0.45.2(@types/pg@8.18.0)(pg@8.20.0)": {
+      "drizzle-orm": "private"
+    },
+    "express@5.2.1": {
+      "express": "private"
+    },
+    "multer@2.5.0": {
+      "multer": "private"
+    },
+    "wasmoon@1.16.0": {
+      "wasmoon": "private"
+    },
+    "zod@4.6.7": {
+      "zod": "private"
+    },
+    "@replit/vite-plugin-cartographer@0.6.1": {
+      "@replit/vite-plugin-cartographer": "private"
+    },
+    "@replit/vite-plugin-dev-banner@0.1.2": {
+      "@replit/vite-plugin-dev-banner": "private"
+    },
+    "@replit/vite-plugin-runtime-error-modal@0.0.6": {
+      "@replit/vite-plugin-runtime-error-modal": "private"
+    },
+    "@tailwindcss/typography@0.5.19(tailwindcss@4.3.5)": {
+      "@tailwindcss/typography": "private"
+    },
+    "@tailwindcss/vite@4.3.5(vite@8.4.1(@types/node@25.3.5)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.1))": {
+      "@tailwindcss/vite": "private"
+    },
+    "@types/react@19.2.14": {
+      "@types/react": "private"
+    },
+    "@types/react-dom@19.2.3(@types/react@19.2.14)": {
+      "@types/react-dom": "private"
+    },
+    "@vitejs/plugin-react@6.3.1(vite@8.4.1(@types/node@25.3.5)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.1))": {
+      "@vitejs/plugin-react": "private"
+    },
+    "tailwindcss@4.3.5": {
+      "tailwindcss": "private"
+    },
+    "vite@8.4.1(@types/node@25.3.5)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.1)": {
+      "vite": "private"
+    },
+    "@hookform/resolvers@3.10.0(react-hook-form@7.71.2(react@19.1.0))": {
+      "@hookform/resolvers": "private"
+    },
+    "@radix-ui/react-accordion@1.2.12(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-accordion": "private"
+    },
+    "@radix-ui/react-alert-dialog@1.1.15(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-alert-dialog": "private"
+    },
+    "@radix-ui/react-aspect-ratio@1.1.8(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-aspect-ratio": "private"
+    },
+    "@radix-ui/react-avatar@1.1.11(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-avatar": "private"
+    },
+    "@radix-ui/react-checkbox@1.3.3(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-checkbox": "private"
+    },
+    "@radix-ui/react-collapsible@1.1.12(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-collapsible": "private"
+    },
+    "@radix-ui/react-context-menu@2.2.16(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-context-menu": "private"
+    },
+    "@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-dialog": "private"
+    },
+    "@radix-ui/react-dropdown-menu@2.1.16(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-dropdown-menu": "private"
+    },
+    "@radix-ui/react-hover-card@1.1.15(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-hover-card": "private"
+    },
+    "@radix-ui/react-label@2.1.8(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-label": "private"
+    },
+    "@radix-ui/react-menubar@1.1.16(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-menubar": "private"
+    },
+    "@radix-ui/react-navigation-menu@1.2.14(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-navigation-menu": "private"
+    },
+    "@radix-ui/react-popover@1.1.15(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-popover": "private"
+    },
+    "@radix-ui/react-progress@1.1.8(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-progress": "private"
+    },
+    "@radix-ui/react-radio-group@1.3.8(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-radio-group": "private"
+    },
+    "@radix-ui/react-scroll-area@1.2.10(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-scroll-area": "private"
+    },
+    "@radix-ui/react-select@2.2.6(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-select": "private"
+    },
+    "@radix-ui/react-separator@1.1.8(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-separator": "private"
+    },
+    "@radix-ui/react-slider@1.3.6(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-slider": "private"
+    },
+    "@radix-ui/react-slot@1.2.4(@types/react@19.2.14)(react@19.1.0)": {
+      "@radix-ui/react-slot": "private"
+    },
+    "@radix-ui/react-switch@1.2.6(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-switch": "private"
+    },
+    "@radix-ui/react-tabs@1.1.13(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-tabs": "private"
+    },
+    "@radix-ui/react-toast@1.2.15(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-toast": "private"
+    },
+    "@radix-ui/react-toggle@1.1.10(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-toggle": "private"
+    },
+    "@radix-ui/react-toggle-group@1.1.11(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-toggle-group": "private"
+    },
+    "@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-tooltip": "private"
+    },
+    "@tanstack/react-query@5.90.21(react@19.1.0)": {
+      "@tanstack/react-query": "private"
+    },
+    "class-variance-authority@0.7.1": {
+      "class-variance-authority": "private"
+    },
+    "clsx@2.1.1": {
+      "clsx": "private"
+    },
+    "cmdk@1.1.1(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "cmdk": "private"
+    },
+    "date-fns@3.6.0": {
+      "date-fns": "private"
+    },
+    "embla-carousel-react@8.6.0(react@19.1.0)": {
+      "embla-carousel-react": "private"
+    },
+    "framer-motion@12.35.1(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "framer-motion": "private"
+    },
+    "input-otp@1.4.2(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "input-otp": "private"
+    },
+    "lucide-react@0.545.0(react@19.1.0)": {
+      "lucide-react": "private"
+    },
+    "next-themes@0.4.6(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "next-themes": "private"
+    },
+    "react@19.1.0": {
+      "react": "private"
+    },
+    "react-day-picker@9.14.0(react@19.1.0)": {
+      "react-day-picker": "private"
+    },
+    "react-dom@19.1.0(react@19.1.0)": {
+      "react-dom": "private"
+    },
+    "react-hook-form@7.71.2(react@19.1.0)": {
+      "react-hook-form": "private"
+    },
+    "react-icons@5.6.0(react@19.1.0)": {
+      "react-icons": "private"
+    },
+    "react-resizable-panels@2.1.9(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "react-resizable-panels": "private"
+    },
+    "recharts@2.15.4(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "recharts": "private"
+    },
+    "sonner@2.0.7(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "sonner": "private"
+    },
+    "tailwind-merge@3.5.0": {
+      "tailwind-merge": "private"
+    },
+    "tw-animate-css@1.4.0": {
+      "tw-animate-css": "private"
+    },
+    "vaul@1.1.2(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "vaul": "private"
+    },
+    "wouter@3.9.0(react@19.1.0)": {
+      "wouter": "private"
+    },
+    "chokidar@4.0.3": {
+      "chokidar": "private"
+    },
+    "tailwindcss-animate@1.0.7(tailwindcss@4.3.5)": {
+      "tailwindcss-animate": "private"
+    },
+    "orval@8.39.0(@tanstack/react-query@5.90.21(react@19.1.0))(prettier@3.8.1)(typescript@5.9.3)(zod@4.6.7)": {
+      "orval": "private"
+    },
+    "@types/pg@8.18.0": {
+      "@types/pg": "private"
+    },
+    "drizzle-kit@0.31.9": {
+      "drizzle-kit": "private"
+    },
+    "drizzle-zod@0.8.3(drizzle-orm@0.45.2(@types/pg@8.18.0)(pg@8.20.0))(zod@4.6.7)": {
+      "drizzle-zod": "private"
+    },
+    "pg@8.20.0": {
+      "pg": "private"
+    },
+    "@types/pdfkit@0.17.6": {
+      "@types/pdfkit": "private"
+    },
+    "pdfkit@0.18.0": {
+      "pdfkit": "private"
+    },
+    "@radix-ui/primitive@1.1.3": {
+      "@radix-ui/primitive": "private"
+    },
+    "@radix-ui/react-collection@1.1.7(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-collection": "private"
+    },
+    "@radix-ui/react-compose-refs@1.1.2(@types/react@19.2.14)(react@19.1.0)": {
+      "@radix-ui/react-compose-refs": "private"
+    },
+    "@radix-ui/react-context@1.1.2(@types/react@19.2.14)(react@19.1.0)": {
+      "@radix-ui/react-context": "private"
+    },
+    "@radix-ui/react-direction@1.1.1(@types/react@19.2.14)(react@19.1.0)": {
+      "@radix-ui/react-direction": "private"
+    },
+    "@radix-ui/react-id@1.1.1(@types/react@19.2.14)(react@19.1.0)": {
+      "@radix-ui/react-id": "private"
+    },
+    "@radix-ui/react-primitive@2.1.3(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-primitive": "private"
+    },
+    "@radix-ui/react-use-controllable-state@1.2.2(@types/react@19.2.14)(react@19.1.0)": {
+      "@radix-ui/react-use-controllable-state": "private"
+    },
+    "@radix-ui/react-use-callback-ref@1.1.1(@types/react@19.2.14)(react@19.1.0)": {
+      "@radix-ui/react-use-callback-ref": "private"
+    },
+    "@radix-ui/react-use-is-hydrated@0.1.0(@types/react@19.2.14)(react@19.1.0)": {
+      "@radix-ui/react-use-is-hydrated": "private"
+    },
+    "@radix-ui/react-use-layout-effect@1.1.1(@types/react@19.2.14)(react@19.1.0)": {
+      "@radix-ui/react-use-layout-effect": "private"
+    },
+    "@radix-ui/react-presence@1.1.5(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-presence": "private"
+    },
+    "@radix-ui/react-use-previous@1.1.1(@types/react@19.2.14)(react@19.1.0)": {
+      "@radix-ui/react-use-previous": "private"
+    },
+    "@radix-ui/react-use-size@1.1.1(@types/react@19.2.14)(react@19.1.0)": {
+      "@radix-ui/react-use-size": "private"
+    },
+    "@radix-ui/react-menu@2.1.16(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-menu": "private"
+    },
+    "@radix-ui/react-dismissable-layer@1.1.11(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-dismissable-layer": "private"
+    },
+    "@radix-ui/react-focus-guards@1.1.3(@types/react@19.2.14)(react@19.1.0)": {
+      "@radix-ui/react-focus-guards": "private"
+    },
+    "@radix-ui/react-focus-scope@1.1.7(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-focus-scope": "private"
+    },
+    "@radix-ui/react-portal@1.1.9(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-portal": "private"
+    },
+    "aria-hidden@1.2.6": {
+      "aria-hidden": "private"
+    },
+    "react-remove-scroll@2.7.2(@types/react@19.2.14)(react@19.1.0)": {
+      "react-remove-scroll": "private"
+    },
+    "@radix-ui/react-popper@1.2.8(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-popper": "private"
+    },
+    "@radix-ui/react-roving-focus@1.1.11(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-roving-focus": "private"
+    },
+    "@radix-ui/react-visually-hidden@1.2.3(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-visually-hidden": "private"
+    },
+    "@radix-ui/number@1.1.1": {
+      "@radix-ui/number": "private"
+    },
+    "@google-cloud/storage@7.22.0": {
+      "@google-cloud/storage": "private"
+    },
+    "@babel/parser@7.29.9": {
+      "@babel/parser": "private"
+    },
+    "@babel/traverse@7.29.8": {
+      "@babel/traverse": "private"
+    },
+    "@babel/types@7.29.8": {
+      "@babel/types": "private"
+    },
+    "magic-string@0.30.21": {
+      "magic-string": "private"
+    },
+    "modern-screenshot@4.6.8": {
+      "modern-screenshot": "private"
+    },
+    "@jridgewell/trace-mapping@0.3.31": {
+      "@jridgewell/trace-mapping": "private"
+    },
+    "postcss-selector-parser@7.1.6": {
+      "postcss-selector-parser": "private"
+    },
+    "@tailwindcss/node@4.3.5": {
+      "@tailwindcss/node": "private"
+    },
+    "@tailwindcss/oxide@4.3.5": {
+      "@tailwindcss/oxide": "private"
+    },
+    "@tanstack/query-core@5.90.20": {
+      "@tanstack/query-core": "private"
+    },
+    "@types/body-parser@1.19.6": {
+      "@types/body-parser": "private"
+    },
+    "@types/express-serve-static-core@5.1.1": {
+      "@types/express-serve-static-core": "private"
+    },
+    "@types/serve-static@2.2.0": {
+      "@types/serve-static": "private"
+    },
+    "undici-types@7.18.2": {
+      "undici-types": "private"
+    },
+    "pg-protocol@1.13.0": {
+      "pg-protocol": "private"
+    },
+    "pg-types@2.2.0": {
+      "pg-types": "private"
+    },
+    "csstype@3.2.3": {
+      "csstype": "private"
+    },
+    "@rolldown/pluginutils@1.1.1": {
+      "@rolldown/pluginutils": "private"
+    },
+    "readdirp@4.1.2": {
+      "readdirp": "private"
+    },
+    "bytes@3.1.2": {
+      "bytes": "private"
+    },
+    "compressible@2.0.18": {
+      "compressible": "private"
+    },
+    "debug@2.6.9": {
+      "debug": "private"
+    },
+    "destroy@1.2.0": {
+      "destroy": "private"
+    },
+    "negotiator@0.6.4": {
+      "negotiator": "private"
+    },
+    "on-headers@1.1.0": {
+      "on-headers": "private"
+    },
+    "safe-buffer@5.2.1": {
+      "safe-buffer": "private"
+    },
+    "vary@1.1.2": {
+      "vary": "private"
+    },
+    "cookie@0.7.2": {
+      "cookie": "private"
+    },
+    "cookie-signature@1.0.6": {
+      "cookie-signature": "private"
+    },
+    "object-assign@4.1.1": {
+      "object-assign": "private"
+    },
+    "@drizzle-team/brocli@0.10.2": {
+      "@drizzle-team/brocli": "private"
+    },
+    "esbuild-register@3.6.0(esbuild@0.28.1)": {
+      "esbuild-register": "private"
+    },
+    "embla-carousel@8.6.0": {
+      "embla-carousel": "private"
+    },
+    "embla-carousel-reactive-utils@8.6.0(embla-carousel@8.6.0)": {
+      "embla-carousel-reactive-utils": "private"
+    },
+    "@esbuild/linux-x64@0.28.1": {
+      "@esbuild/linux-x64": "private"
+    },
+    "accepts@2.0.0": {
+      "accepts": "private"
+    },
+    "body-parser@2.4.0": {
+      "body-parser": "private"
+    },
+    "content-disposition@1.0.1": {
+      "content-disposition": "private"
+    },
+    "content-type@1.0.5": {
+      "content-type": "private"
+    },
+    "depd@2.0.0": {
+      "depd": "private"
+    },
+    "encodeurl@2.0.0": {
+      "encodeurl": "private"
+    },
+    "escape-html@1.0.3": {
+      "escape-html": "private"
+    },
+    "etag@1.8.1": {
+      "etag": "private"
+    },
+    "finalhandler@2.1.1": {
+      "finalhandler": "private"
+    },
+    "fresh@2.0.0": {
+      "fresh": "private"
+    },
+    "http-errors@2.0.1": {
+      "http-errors": "private"
+    },
+    "merge-descriptors@2.0.0": {
+      "merge-descriptors": "private"
+    },
+    "mime-types@3.0.2": {
+      "mime-types": "private"
+    },
+    "on-finished@2.4.1": {
+      "on-finished": "private"
+    },
+    "once@1.4.0": {
+      "once": "private"
+    },
+    "parseurl@1.3.3": {
+      "parseurl": "private"
+    },
+    "proxy-addr@2.0.8": {
+      "proxy-addr": "private"
+    },
+    "qs@6.16.1": {
+      "qs": "private"
+    },
+    "range-parser@1.2.1": {
+      "range-parser": "private"
+    },
+    "router@2.2.0": {
+      "router": "private"
+    },
+    "send@1.2.1": {
+      "send": "private"
+    },
+    "serve-static@2.2.1": {
+      "serve-static": "private"
+    },
+    "statuses@2.0.2": {
+      "statuses": "private"
+    },
+    "type-is@2.0.1": {
+      "type-is": "private"
+    },
+    "motion-dom@12.35.1": {
+      "motion-dom": "private"
+    },
+    "motion-utils@12.29.2": {
+      "motion-utils": "private"
+    },
+    "tslib@2.8.1": {
+      "tslib": "private"
+    },
+    "append-field@1.0.0": {
+      "append-field": "private"
+    },
+    "busboy@1.6.0": {
+      "busboy": "private"
+    },
+    "@commander-js/extra-typings@15.0.0(commander@15.0.0)": {
+      "@commander-js/extra-typings": "private"
+    },
+    "@orval/angular@8.39.0": {
+      "@orval/angular": "private"
+    },
+    "@orval/axios@8.39.0": {
+      "@orval/axios": "private"
+    },
+    "@orval/core@8.39.0": {
+      "@orval/core": "private"
+    },
+    "@orval/effect@8.39.0": {
+      "@orval/effect": "private"
+    },
+    "@orval/fetch@8.39.0": {
+      "@orval/fetch": "private"
+    },
+    "@orval/hono@8.39.0(typescript@5.9.3)(zod@4.6.7)": {
+      "@orval/hono": "private"
+    },
+    "@orval/mcp@8.39.0(zod@4.6.7)": {
+      "@orval/mcp": "private"
+    },
+    "@orval/mock@8.39.0": {
+      "@orval/mock": "private"
+    },
+    "@orval/pinia-colada@8.39.0": {
+      "@orval/pinia-colada": "private"
+    },
+    "@orval/query@8.39.0(@tanstack/react-query@5.90.21(react@19.1.0))": {
+      "@orval/query": "private"
+    },
+    "@orval/solid-start@8.39.0": {
+      "@orval/solid-start": "private"
+    },
+    "@orval/swr@8.39.0": {
+      "@orval/swr": "private"
+    },
+    "@orval/zod@8.39.0(zod@4.6.7)": {
+      "@orval/zod": "private"
+    },
+    "@scalar/json-magic@0.15.4": {
+      "@scalar/json-magic": "private"
+    },
+    "@scalar/openapi-parser@0.29.10": {
+      "@scalar/openapi-parser": "private"
+    },
+    "@scalar/openapi-types@0.9.7": {
+      "@scalar/openapi-types": "private"
+    },
+    "commander@15.0.0": {
+      "commander": "private"
+    },
+    "execa@9.6.1": {
+      "execa": "private"
+    },
+    "get-tsconfig@4.14.3": {
+      "get-tsconfig": "private"
+    },
+    "jiti@2.6.1": {
+      "jiti": "private"
+    },
+    "js-yaml@4.3.2": {
+      "js-yaml": "private"
+    },
+    "json5@2.2.3": {
+      "json5": "private"
+    },
+    "string-argv@0.3.2": {
+      "string-argv": "private"
+    },
+    "@noble/ciphers@1.3.0": {
+      "@noble/ciphers": "private"
+    },
+    "@noble/hashes@1.8.0": {
+      "@noble/hashes": "private"
+    },
+    "fontkit@2.0.4": {
+      "fontkit": "private"
+    },
+    "js-md5@0.8.3": {
+      "js-md5": "private"
+    },
+    "linebreak@1.1.0": {
+      "linebreak": "private"
+    },
+    "png-js@1.1.0": {
+      "png-js": "private"
+    },
+    "pg-connection-string@2.12.0": {
+      "pg-connection-string": "private"
+    },
+    "pg-pool@3.13.0(pg@8.20.0)": {
+      "pg-pool": "private"
+    },
+    "pgpass@1.0.5": {
+      "pgpass": "private"
+    },
+    "pg-cloudflare@1.3.0": {
+      "pg-cloudflare": "private"
+    },
+    "@date-fns/tz@1.4.1": {
+      "@date-fns/tz": "private"
+    },
+    "@tabby_ai/hijri-converter@1.0.5": {
+      "@tabby_ai/hijri-converter": "private"
+    },
+    "date-fns-jalali@4.1.0-0": {
+      "date-fns-jalali": "private"
+    },
+    "scheduler@0.26.0": {
+      "scheduler": "private"
+    },
+    "eventemitter3@4.0.7": {
+      "eventemitter3": "private"
+    },
+    "lodash@4.18.1": {
+      "lodash": "private"
+    },
+    "react-is@18.3.1": {
+      "react-is": "private"
+    },
+    "react-smooth@4.0.4(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "react-smooth": "private"
+    },
+    "recharts-scale@0.4.5": {
+      "recharts-scale": "private"
+    },
+    "tiny-invariant@1.3.3": {
+      "tiny-invariant": "private"
+    },
+    "victory-vendor@36.9.2": {
+      "victory-vendor": "private"
+    },
+    "lightningcss@1.33.0": {
+      "lightningcss": "private"
+    },
+    "picomatch@4.0.5": {
+      "picomatch": "private"
+    },
+    "postcss@8.5.26": {
+      "postcss": "private"
+    },
+    "rolldown@1.3.4": {
+      "rolldown": "private"
+    },
+    "tinyglobby@0.2.17": {
+      "tinyglobby": "private"
+    },
+    "yaml@2.9.1": {
+      "yaml": "private"
+    },
+    "@types/emscripten@1.39.10": {
+      "@types/emscripten": "private"
+    },
+    "mitt@3.0.1": {
+      "mitt": "private"
+    },
+    "regexparam@3.0.0": {
+      "regexparam": "private"
+    },
+    "use-sync-external-store@1.6.0(react@19.1.0)": {
+      "use-sync-external-store": "private"
+    },
+    "@babel/code-frame@7.29.7": {
+      "@babel/code-frame": "private"
+    },
+    "@babel/generator@7.29.8": {
+      "@babel/generator": "private"
+    },
+    "@babel/helper-globals@7.29.7": {
+      "@babel/helper-globals": "private"
+    },
+    "@babel/template@7.29.7": {
+      "@babel/template": "private"
+    },
+    "@babel/helper-string-parser@7.29.7": {
+      "@babel/helper-string-parser": "private"
+    },
+    "@babel/helper-validator-identifier@7.29.7": {
+      "@babel/helper-validator-identifier": "private"
+    },
+    "@google-cloud/paginator@5.0.2": {
+      "@google-cloud/paginator": "private"
+    },
+    "@google-cloud/projectify@4.0.0": {
+      "@google-cloud/projectify": "private"
+    },
+    "@google-cloud/promisify@4.0.0": {
+      "@google-cloud/promisify": "private"
+    },
+    "abort-controller@3.0.0": {
+      "abort-controller": "private"
+    },
+    "async-retry@1.3.3": {
+      "async-retry": "private"
+    },
+    "duplexify@4.1.3": {
+      "duplexify": "private"
+    },
+    "fast-xml-parser@5.12.1": {
+      "fast-xml-parser": "private"
+    },
+    "gaxios@6.7.1": {
+      "gaxios": "private"
+    },
+    "google-auth-library@9.15.1": {
+      "google-auth-library": "private"
+    },
+    "html-entities@2.6.0": {
+      "html-entities": "private"
+    },
+    "mime@3.0.0": {
+      "mime": "private"
+    },
+    "p-limit@3.1.0": {
+      "p-limit": "private"
+    },
+    "retry-request@7.0.2": {
+      "retry-request": "private"
+    },
+    "teeny-request@9.0.0": {
+      "teeny-request": "private"
+    },
+    "@jridgewell/resolve-uri@3.1.2": {
+      "@jridgewell/resolve-uri": "private"
+    },
+    "@jridgewell/sourcemap-codec@1.5.5": {
+      "@jridgewell/sourcemap-codec": "private"
+    },
+    "acorn@8.16.0": {
+      "acorn": "private"
+    },
+    "compare-versions@6.1.1": {
+      "compare-versions": "private"
+    },
+    "esutils@2.0.3": {
+      "esutils": "private"
+    },
+    "jsesc@3.1.0": {
+      "jsesc": "private"
+    },
+    "@radix-ui/react-use-escape-keydown@1.1.1(@types/react@19.2.14)(react@19.1.0)": {
+      "@radix-ui/react-use-escape-keydown": "private"
+    },
+    "@floating-ui/react-dom@2.1.8(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@floating-ui/react-dom": "private"
+    },
+    "@radix-ui/react-arrow@1.1.7(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "@radix-ui/react-arrow": "private"
+    },
+    "@radix-ui/react-use-rect@1.1.1(@types/react@19.2.14)(react@19.1.0)": {
+      "@radix-ui/react-use-rect": "private"
+    },
+    "@radix-ui/rect@1.1.1": {
+      "@radix-ui/rect": "private"
+    },
+    "@radix-ui/react-use-effect-event@0.0.2(@types/react@19.2.14)(react@19.1.0)": {
+      "@radix-ui/react-use-effect-event": "private"
+    },
+    "@scalar/helpers@0.16.0": {
+      "@scalar/helpers": "private"
+    },
+    "pathe@2.0.3": {
+      "pathe": "private"
+    },
+    "undici@7.30.1": {
+      "undici": "private"
+    },
+    "@scalar/openapi-upgrader@0.4.1": {
+      "@scalar/openapi-upgrader": "private"
+    },
+    "@scalar/openapi-validator@0.1.9": {
+      "@scalar/openapi-validator": "private"
+    },
+    "@scalar/types@0.22.4": {
+      "@scalar/types": "private"
+    },
+    "@jridgewell/remapping@2.3.5": {
+      "@jridgewell/remapping": "private"
+    },
+    "enhanced-resolve@5.27.1": {
+      "enhanced-resolve": "private"
+    },
+    "source-map-js@1.2.2": {
+      "source-map-js": "private"
+    },
+    "@tailwindcss/oxide-linux-x64-gnu@4.3.5": {
+      "@tailwindcss/oxide-linux-x64-gnu": "private"
+    },
+    "@tailwindcss/oxide-wasm32-wasi@4.3.5": {
+      "@tailwindcss/oxide-wasm32-wasi": "private"
+    },
+    "@types/connect@3.4.38": {
+      "@types/connect": "private"
+    },
+    "@types/qs@6.15.0": {
+      "@types/qs": "private"
+    },
+    "@types/range-parser@1.2.7": {
+      "@types/range-parser": "private"
+    },
+    "@types/send@1.2.1": {
+      "@types/send": "private"
+    },
+    "@types/http-errors@2.0.5": {
+      "@types/http-errors": "private"
+    },
+    "iconv-lite@0.7.3": {
+      "iconv-lite": "private"
+    },
+    "raw-body@3.0.2": {
+      "raw-body": "private"
+    },
+    "streamsearch@1.1.0": {
+      "streamsearch": "private"
+    },
+    "mime-db@1.54.0": {
+      "mime-db": "private"
+    },
+    "ms@2.0.0": {
+      "ms": "private"
+    },
+    "@sindresorhus/merge-streams@4.0.0": {
+      "@sindresorhus/merge-streams": "private"
+    },
+    "cross-spawn@7.1.2": {
+      "cross-spawn": "private"
+    },
+    "figures@6.1.0": {
+      "figures": "private"
+    },
+    "get-stream@9.0.1": {
+      "get-stream": "private"
+    },
+    "human-signals@8.0.1": {
+      "human-signals": "private"
+    },
+    "is-plain-obj@4.1.0": {
+      "is-plain-obj": "private"
+    },
+    "is-stream@4.0.1": {
+      "is-stream": "private"
+    },
+    "npm-run-path@6.0.0": {
+      "npm-run-path": "private"
+    },
+    "pretty-ms@9.3.0": {
+      "pretty-ms": "private"
+    },
+    "signal-exit@4.1.0": {
+      "signal-exit": "private"
+    },
+    "strip-final-newline@4.0.0": {
+      "strip-final-newline": "private"
+    },
+    "yoctocolors@2.1.2": {
+      "yoctocolors": "private"
+    },
+    "@swc/helpers@0.5.21": {
+      "@swc/helpers": "private"
+    },
+    "brotli@1.3.3": {
+      "brotli": "private"
+    },
+    "clone@2.1.2": {
+      "clone": "private"
+    },
+    "dfa@1.2.0": {
+      "dfa": "private"
+    },
+    "fast-deep-equal@3.1.3": {
+      "fast-deep-equal": "private"
+    },
+    "restructure@3.0.2": {
+      "restructure": "private"
+    },
+    "tiny-inflate@1.0.3": {
+      "tiny-inflate": "private"
+    },
+    "unicode-properties@1.4.1": {
+      "unicode-properties": "private"
+    },
+    "unicode-trie@2.0.0": {
+      "unicode-trie": "private"
+    },
+    "resolve-pkg-maps@1.0.0": {
+      "resolve-pkg-maps": "private"
+    },
+    "inherits@2.0.4": {
+      "inherits": "private"
+    },
+    "setprototypeof@1.2.0": {
+      "setprototypeof": "private"
+    },
+    "toidentifier@1.0.1": {
+      "toidentifier": "private"
+    },
+    "argparse@2.0.1": {
+      "argparse": "private"
+    },
+    "detect-libc@2.1.2": {
+      "detect-libc": "private"
+    },
+    "lightningcss-linux-x64-gnu@1.33.0": {
+      "lightningcss-linux-x64-gnu": "private"
+    },
+    "base64-js@0.0.8": {
+      "base64-js": "private"
+    },
+    "ee-first@1.1.1": {
+      "ee-first": "private"
+    },
+    "wrappy@1.0.2": {
+      "wrappy": "private"
+    },
+    "pg-int8@1.0.1": {
+      "pg-int8": "private"
+    },
+    "postgres-array@2.0.0": {
+      "postgres-array": "private"
+    },
+    "postgres-bytea@1.0.1": {
+      "postgres-bytea": "private"
+    },
+    "postgres-date@1.0.7": {
+      "postgres-date": "private"
+    },
+    "postgres-interval@1.2.0": {
+      "postgres-interval": "private"
+    },
+    "split2@4.2.0": {
+      "split2": "private"
+    },
+    "browserify-zlib@0.2.0": {
+      "browserify-zlib": "private"
+    },
+    "cssesc@3.0.0": {
+      "cssesc": "private"
+    },
+    "util-deprecate@1.0.2": {
+      "util-deprecate": "private"
+    },
+    "nanoid@3.3.18": {
+      "nanoid": "private"
+    },
+    "picocolors@1.1.1": {
+      "picocolors": "private"
+    },
+    "forwarded@0.2.0": {
+      "forwarded": "private"
+    },
+    "ipaddr.js@1.9.1": {
+      "ipaddr.js": "private"
+    },
+    "es-define-property@1.0.1": {
+      "es-define-property": "private"
+    },
+    "side-channel@1.1.1": {
+      "side-channel": "private"
+    },
+    "react-remove-scroll-bar@2.3.8(@types/react@19.2.14)(react@19.1.0)": {
+      "react-remove-scroll-bar": "private"
+    },
+    "react-style-singleton@2.2.3(@types/react@19.2.14)(react@19.1.0)": {
+      "react-style-singleton": "private"
+    },
+    "use-callback-ref@1.3.3(@types/react@19.2.14)(react@19.1.0)": {
+      "use-callback-ref": "private"
+    },
+    "use-sidecar@1.1.3(@types/react@19.2.14)(react@19.1.0)": {
+      "use-sidecar": "private"
+    },
+    "fast-equals@5.4.0": {
+      "fast-equals": "private"
+    },
+    "prop-types@15.8.1": {
+      "prop-types": "private"
+    },
+    "react-transition-group@4.4.5(react-dom@19.1.0(react@19.1.0))(react@19.1.0)": {
+      "react-transition-group": "private"
+    },
+    "decimal.js-light@2.5.1": {
+      "decimal.js-light": "private"
+    },
+    "@oxc-project/types@0.160.0": {
+      "@oxc-project/types": "private"
+    },
+    "@rolldown/binding-linux-x64-gnu@1.3.4": {
+      "@rolldown/binding-linux-x64-gnu": "private"
+    },
+    "@rolldown/binding-linux-x64-musl@1.3.4": {
+      "@rolldown/binding-linux-x64-musl": "private"
+    },
+    "is-promise@4.0.0": {
+      "is-promise": "private"
+    },
+    "path-to-regexp@8.4.2": {
+      "path-to-regexp": "private"
+    },
+    "fdir@6.5.0(picomatch@4.0.5)": {
+      "fdir": "private"
+    },
+    "media-typer@0.3.0": {
+      "media-typer": "private"
+    },
+    "@types/d3-array@3.2.2": {
+      "@types/d3-array": "private"
+    },
+    "@types/d3-ease@3.0.2": {
+      "@types/d3-ease": "private"
+    },
+    "@types/d3-interpolate@3.0.4": {
+      "@types/d3-interpolate": "private"
+    },
+    "@types/d3-scale@4.0.9": {
+      "@types/d3-scale": "private"
+    },
+    "@types/d3-shape@3.1.8": {
+      "@types/d3-shape": "private"
+    },
+    "@types/d3-time@3.0.4": {
+      "@types/d3-time": "private"
+    },
+    "@types/d3-timer@3.0.2": {
+      "@types/d3-timer": "private"
+    },
+    "d3-array@3.2.4": {
+      "d3-array": "private"
+    },
+    "d3-ease@3.0.1": {
+      "d3-ease": "private"
+    },
+    "d3-interpolate@3.0.1": {
+      "d3-interpolate": "private"
+    },
+    "d3-scale@4.0.2": {
+      "d3-scale": "private"
+    },
+    "d3-shape@3.2.0": {
+      "d3-shape": "private"
+    },
+    "d3-time@3.1.0": {
+      "d3-time": "private"
+    },
+    "d3-timer@3.0.1": {
+      "d3-timer": "private"
+    },
+    "js-tokens@4.0.0": {
+      "js-tokens": "private"
+    },
+    "@jridgewell/gen-mapping@0.3.13": {
+      "@jridgewell/gen-mapping": "private"
+    },
+    "@floating-ui/dom@1.7.6": {
+      "@floating-ui/dom": "private"
+    },
+    "arrify@2.0.1": {
+      "arrify": "private"
+    },
+    "extend@3.0.2": {
+      "extend": "private"
+    },
+    "@scalar/json-schema-validator@0.1.9": {
+      "@scalar/json-schema-validator": "private"
+    },
+    "type-fest@5.10.0": {
+      "type-fest": "private"
+    },
+    "@types/d3-color@3.1.3": {
+      "@types/d3-color": "private"
+    },
+    "@types/d3-path@3.1.1": {
+      "@types/d3-path": "private"
+    },
+    "event-target-shim@5.0.1": {
+      "event-target-shim": "private"
+    },
+    "retry@0.13.1": {
+      "retry": "private"
+    },
+    "pako@1.0.11": {
+      "pako": "private"
+    },
+    "path-key@3.1.1": {
+      "path-key": "private"
+    },
+    "shebang-command@2.0.0": {
+      "shebang-command": "private"
+    },
+    "which@2.0.2": {
+      "which": "private"
+    },
+    "internmap@2.0.3": {
+      "internmap": "private"
+    },
+    "d3-color@3.1.0": {
+      "d3-color": "private"
+    },
+    "d3-format@3.1.2": {
+      "d3-format": "private"
+    },
+    "d3-time-format@4.1.0": {
+      "d3-time-format": "private"
+    },
+    "d3-path@3.1.0": {
+      "d3-path": "private"
+    },
+    "end-of-stream@1.4.5": {
+      "end-of-stream": "private"
+    },
+    "readable-stream@3.6.2": {
+      "readable-stream": "private"
+    },
+    "stream-shift@1.0.3": {
+      "stream-shift": "private"
+    },
+    "graceful-fs@4.2.11": {
+      "graceful-fs": "private"
+    },
+    "tapable@2.3.4": {
+      "tapable": "private"
+    },
+    "@nodable/entities@3.1.0": {
+      "@nodable/entities": "private"
+    },
+    "fast-xml-builder@1.3.1": {
+      "fast-xml-builder": "private"
+    },
+    "is-unsafe@2.0.3": {
+      "is-unsafe": "private"
+    },
+    "path-expression-matcher@1.6.2": {
+      "path-expression-matcher": "private"
+    },
+    "strnum@2.5.1": {
+      "strnum": "private"
+    },
+    "xml-naming@0.3.0": {
+      "xml-naming": "private"
+    },
+    "is-unicode-supported@2.1.0": {
+      "is-unicode-supported": "private"
+    },
+    "https-proxy-agent@7.0.6": {
+      "https-proxy-agent": "private"
+    },
+    "node-fetch@2.7.0": {
+      "node-fetch": "private"
+    },
+    "uuid@11.1.1": {
+      "uuid": "private"
+    },
+    "@sec-ant/readable-stream@0.4.1": {
+      "@sec-ant/readable-stream": "private"
+    },
+    "ecdsa-sig-formatter@1.0.11": {
+      "ecdsa-sig-formatter": "private"
+    },
+    "gcp-metadata@6.1.1": {
+      "gcp-metadata": "private"
+    },
+    "gtoken@7.1.0": {
+      "gtoken": "private"
+    },
+    "jws@4.0.1": {
+      "jws": "private"
+    },
+    "safer-buffer@2.1.2": {
+      "safer-buffer": "private"
+    },
+    "unicorn-magic@0.3.0": {
+      "unicorn-magic": "private"
+    },
+    "yocto-queue@0.1.0": {
+      "yocto-queue": "private"
+    },
+    "xtend@4.0.2": {
+      "xtend": "private"
+    },
+    "parse-ms@4.0.0": {
+      "parse-ms": "private"
+    },
+    "loose-envify@1.4.0": {
+      "loose-envify": "private"
+    },
+    "unpipe@1.0.0": {
+      "unpipe": "private"
+    },
+    "get-nonce@1.0.1": {
+      "get-nonce": "private"
+    },
+    "@babel/runtime@7.28.6": {
+      "@babel/runtime": "private"
+    },
+    "dom-helpers@5.2.1": {
+      "dom-helpers": "private"
+    },
+    "@types/request@2.48.13": {
+      "@types/request": "private"
+    },
+    "es-errors@1.3.0": {
+      "es-errors": "private"
+    },
+    "object-inspect@1.13.4": {
+      "object-inspect": "private"
+    },
+    "side-channel-list@1.0.1": {
+      "side-channel-list": "private"
+    },
+    "side-channel-map@1.0.1": {
+      "side-channel-map": "private"
+    },
+    "side-channel-weakmap@1.0.2": {
+      "side-channel-weakmap": "private"
+    },
+    "http-proxy-agent@5.0.0": {
+      "http-proxy-agent": "private"
+    },
+    "stream-events@1.0.5": {
+      "stream-events": "private"
+    },
+    "detect-node-es@1.1.0": {
+      "detect-node-es": "private"
+    },
+    "@floating-ui/core@1.7.5": {
+      "@floating-ui/core": "private"
+    },
+    "@floating-ui/utils@0.2.11": {
+      "@floating-ui/utils": "private"
+    },
+    "ajv@8.20.0": {
+      "ajv": "private"
+    },
+    "ajv-draft-04@1.0.0(ajv@8.20.0)": {
+      "ajv-draft-04": "private"
+    },
+    "ajv-formats@3.0.1": {
+      "ajv-formats": "private"
+    },
+    "@types/caseless@0.12.5": {
+      "@types/caseless": "private"
+    },
+    "@types/tough-cookie@4.0.5": {
+      "@types/tough-cookie": "private"
+    },
+    "form-data@2.5.6": {
+      "form-data": "private"
+    },
+    "google-logging-utils@0.0.2": {
+      "google-logging-utils": "private"
+    },
+    "json-bigint@1.0.0": {
+      "json-bigint": "private"
+    },
+    "@tootallnate/once@2.0.1": {
+      "@tootallnate/once": "private"
+    },
+    "agent-base@6.0.2": {
+      "agent-base": "private"
+    },
+    "jwa@2.0.1": {
+      "jwa": "private"
+    },
+    "whatwg-url@5.0.0": {
+      "whatwg-url": "private"
+    },
+    "string_decoder@1.3.0": {
+      "string_decoder": "private"
+    },
+    "shebang-regex@3.0.0": {
+      "shebang-regex": "private"
+    },
+    "call-bound@1.0.4": {
+      "call-bound": "private"
+    },
+    "get-intrinsic@1.3.0": {
+      "get-intrinsic": "private"
+    },
+    "stubs@3.0.0": {
+      "stubs": "private"
+    },
+    "anynum@1.0.1": {
+      "anynum": "private"
+    },
+    "tagged-tag@1.0.0": {
+      "tagged-tag": "private"
+    },
+    "isexe@2.0.0": {
+      "isexe": "private"
+    },
+    "fast-uri@3.1.9": {
+      "fast-uri": "private"
+    },
+    "json-schema-traverse@1.0.0": {
+      "json-schema-traverse": "private"
+    },
+    "require-from-string@2.0.2": {
+      "require-from-string": "private"
+    },
+    "call-bind-apply-helpers@1.0.2": {
+      "call-bind-apply-helpers": "private"
+    },
+    "asynckit@0.4.0": {
+      "asynckit": "private"
+    },
+    "combined-stream@1.0.8": {
+      "combined-stream": "private"
+    },
+    "es-set-tostringtag@2.1.0": {
+      "es-set-tostringtag": "private"
+    },
+    "hasown@2.0.4": {
+      "hasown": "private"
+    },
+    "bignumber.js@9.3.1": {
+      "bignumber.js": "private"
+    },
+    "buffer-equal-constant-time@1.0.1": {
+      "buffer-equal-constant-time": "private"
+    },
+    "tr46@0.0.3": {
+      "tr46": "private"
+    },
+    "webidl-conversions@3.0.1": {
+      "webidl-conversions": "private"
+    },
+    "delayed-stream@1.0.0": {
+      "delayed-stream": "private"
+    },
+    "has-tostringtag@1.0.2": {
+      "has-tostringtag": "private"
+    },
+    "function-bind@1.1.2": {
+      "function-bind": "private"
+    },
+    "es-object-atoms@1.1.1": {
+      "es-object-atoms": "private"
+    },
+    "get-proto@1.0.1": {
+      "get-proto": "private"
+    },
+    "gopd@1.2.0": {
+      "gopd": "private"
+    },
+    "has-symbols@1.1.0": {
+      "has-symbols": "private"
+    },
+    "math-intrinsics@1.1.0": {
+      "math-intrinsics": "private"
+    },
+    "dunder-proto@1.0.1": {
+      "dunder-proto": "private"
+    }
+  },
+  "hoistPattern": [
+    "*"
+  ],
+  "included": {
+    "dependencies": true,
+    "devDependencies": true,
+    "optionalDependencies": true
+  },
+  "injectedDeps": {},
+  "layoutVersion": 5,
+  "nodeLinker": "isolated",
+  "packageManager": "pnpm@10.34.7",
+  "pendingBuilds": [
+    ".",
+    "esbuild@0.28.1"
+  ],
+  "publicHoistPattern": [],
+  "prunedAt": "Tue, 22 Dec 2026 22:19:32 GMT",
+  "registries": {
+    "default": "http://package-firewall.replit.internal/npm/",
+    "@jsr": "https://npm.jsr.io/"
+  },
+  "skipped": [
+    "@rolldown/binding-android-arm-eabi@1.3.4",
+    "@rolldown/binding-android-arm64@1.3.4",
+    "@rolldown/binding-darwin-arm64@1.3.4",
+    "@rolldown/binding-darwin-x64@1.3.4",
+    "@rolldown/binding-freebsd-x64@1.3.4",
+    "@rolldown/binding-linux-arm-gnueabihf@1.3.4",
+    "@rolldown/binding-linux-arm64-gnu@1.3.4",
+    "@rolldown/binding-linux-arm64-musl@1.3.4",
+    "@rolldown/binding-linux-ppc64-gnu@1.3.4",
+    "@rolldown/binding-linux-s390x-gnu@1.3.4",
+    "@rolldown/binding-openharmony-arm64@1.3.4",
+    "@rolldown/binding-wasm32-wasi@1.3.4",
+    "@rolldown/binding-win32-arm64-msvc@1.3.4",
+    "@rolldown/binding-win32-x64-msvc@1.3.4",
+    "fsevents@2.3.3",
+    "napi-windows-process-start-time@0.1.0"
+  ],
+  "storeDir": "/home/runner/workspace/.local/share/pnpm/store/v10",
+  "virtualStoreDir": ".pnpm",
+  "virtualStoreDirMaxLength": 120
+}
