@@ -93,7 +93,12 @@ export function PayoutDashboard() {
   });
 
   // Fetch payout history
-  const { data: payoutHistory, isLoading: historyLoading } = useQuery<{
+  const {
+    data: payoutHistory,
+    isLoading: historyLoading,
+    isFetching: historyRefreshing,
+    refetch: refetchPayoutHistory,
+  } = useQuery<{
     payouts: Payout[];
   }>({
     queryKey: ["/api/payouts/history", { sourceKind: "marketplace" }],
@@ -628,15 +633,26 @@ export function PayoutDashboard() {
           <Button
             variant="outline"
             size="sm"
+            disabled={historyRefreshing}
             onClick={() => {
-              queryClient.invalidateQueries({
-                queryKey: ["/api/payouts/history"],
-              });
-              refetchBalance();
+              void Promise.all([refetchPayoutHistory(), refetchBalance()]).then(
+                ([historyResult]) => {
+                  if (historyResult.error) {
+                    toast({
+                      title: "Unable to refresh payout history",
+                      description: "Please try again.",
+                      variant: "destructive",
+                    });
+                  }
+                },
+              );
             }}
+            data-testid="button-refresh-marketplace-payout-history"
           >
-            <RefreshCw className="w-4 h-4 mr-2" />
-            Refresh
+            <RefreshCw
+              className={`w-4 h-4 mr-2 ${historyRefreshing ? "animate-spin" : ""}`}
+            />
+            {historyRefreshing ? "Refreshing..." : "Refresh status"}
           </Button>
         </CardHeader>
         <CardContent>

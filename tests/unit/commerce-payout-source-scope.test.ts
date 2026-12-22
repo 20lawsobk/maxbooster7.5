@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { CommerceRepository } from "../../server/services/commerce/repository";
+import { withdrawalView } from "../../server/services/commerce/readModels";
 
 function makePool(options: {
   eligibleCents?: string;
@@ -61,6 +62,43 @@ function makePool(options: {
 }
 
 describe("commerce payout source separation", () => {
+  it("filters marketplace and royalty payout history by their stored source", async () => {
+    const { repository, statements } = makePool();
+
+    await repository.history("creator-1", 50, 0, "marketplace");
+    await repository.history("creator-1", 50, 0, "royalty");
+
+    const historyReads = statements.filter(({ sql }) =>
+      sql.includes("SELECT * FROM commerce_operations WHERE user_id=$1 AND kind='withdrawal'"),
+    );
+    expect(historyReads).toHaveLength(2);
+    expect(historyReads[0].sql).toContain("payload->>'sourceKind'=$4");
+    expect(historyReads.map(({ params }) => params)).toEqual([
+      ["creator-1", 50, 0, "marketplace"],
+      ["creator-1", 50, 0, "royalty"],
+    ]);
+  });
+
+  it.each([
+    ["pending", "pending"],
+    ["awaiting", "pending"],
+    ["retry", "pending"],
+    ["completed", "completed"],
+    ["failed", "failed"],
+  ])("exposes the durable %s withdrawal state as %s", (state, expectedStatus) => {
+    const payout = withdrawalView({
+      id: "withdrawal-1",
+      user_id: "creator-1",
+      amount_cents: 2500,
+      currency: "usd",
+      state,
+      created_at: new Date("2026-01-01T00:00:00.000Z"),
+    });
+
+    expect(payout.status).toBe(expectedStatus);
+    expect(payout.providerState).toBe(state);
+  });
+
   it("reports settled royalty balances separately from marketplace funds", async () => {
     const { repository, statements } = makePool({ eligibleCents: "12000" });
     const balance = await repository.balance("creator-1", "usd", "royalty");

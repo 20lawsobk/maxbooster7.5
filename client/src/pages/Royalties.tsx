@@ -309,12 +309,17 @@ export default function Royalties() {
     staleTime: 5 * 60 * 1000,
   });
 
-  const { data: payoutHistoryData, isLoading: payoutHistoryLoading, error: payoutHistoryDataReadError, refetch: refetchPayoutHistoryData } =
-    useQuery<{ payouts: PayoutHistoryItem[] }>({
-      queryKey: ["/api/payouts/history", { sourceKind: "royalty" }],
-      enabled: !!user,
-      staleTime: 5 * 60 * 1000,
-    });
+  const {
+    data: payoutHistoryData,
+    isLoading: payoutHistoryLoading,
+    isFetching: payoutHistoryRefreshing,
+    error: payoutHistoryDataReadError,
+    refetch: refetchPayoutHistoryData,
+  } = useQuery<{ payouts: PayoutHistoryItem[] }>({
+    queryKey: ["/api/payouts/history", { sourceKind: "royalty" }],
+    enabled: !!user,
+    staleTime: 5 * 60 * 1000,
+  });
   const payoutHistory = payoutHistoryData?.payouts ?? [];
 
   const { data: statementsData, isLoading: statementsLoading, error: statementsDataReadError, refetch: refetchStatementsData } = useQuery<{
@@ -1515,6 +1520,29 @@ export default function Royalties() {
             </TabsContent>
 
             <TabsContent value="payouts" className="space-y-6">
+              <div className="flex justify-end">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    void refetchPayoutHistoryData().then((result) => {
+                      if (result.error) {
+                        toast({
+                          title: "Unable to refresh payout history",
+                          description: "Please try again.",
+                          variant: "destructive",
+                        });
+                      }
+                    });
+                  }}
+                  disabled={payoutHistoryRefreshing}
+                  data-testid="button-refresh-royalty-payout-history"
+                >
+                  <RefreshCw
+                    className={`w-4 h-4 mr-2 ${payoutHistoryRefreshing ? "animate-spin" : ""}`}
+                  />
+                  {payoutHistoryRefreshing ? "Refreshing..." : "Refresh status"}
+                </Button>
+              </div>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <PayoutHistoryTimeline
                   payouts={payoutHistory.map((p) => ({
