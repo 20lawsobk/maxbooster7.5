@@ -3,14 +3,16 @@ import { majorUnits } from "./contract";
 
 /** Keep withdrawable funds nonnegative while exposing a negative net balance as debt. */
 export function payoutBalanceView(
-  balance: { available: number; reserved: number; paid: number },
+  balance: { available: number; reserved: number; paid: number; netEarnings: number },
   currency = "usd",
 ) {
   return {
     availableBalance: Math.max(0, balance.available) / 100,
     recoveryDebt: Math.max(0, -balance.available) / 100,
     pendingBalance: balance.reserved / 100,
-    totalEarnings: (balance.available + balance.reserved + balance.paid) / 100,
+    // This is net lifetime seller earnings after refunds/reversals. Withdrawals
+    // change balance composition, not the amount earned.
+    totalEarnings: balance.netEarnings / 100,
     currency,
   };
 }

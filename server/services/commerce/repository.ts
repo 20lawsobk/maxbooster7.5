@@ -141,12 +141,19 @@ export class CommerceRepository {
       WHERE a.user_id=$1 AND a.currency=$2 AND s.kind=$3 AND NOT EXISTS(
         SELECT 1 FROM commerce_operations o WHERE o.kind='refund' AND o.payload->>'orderId'=a.source_id
         AND o.state NOT IN ('completed','failed','cancelled'))`,[userId,currency,sourceKind])).rows[0];
+    // Earnings are net funded seller allocations, not cash paid out. Keeping
+    // this independent from draws means recovering a refunded transfer never
+    // turns a refunded sale back into earnings.
+    const earnings=(await this.pool.query(`SELECT COALESCE(sum(a.amount_cents-a.reversed_cents),0)::text AS cents
+      FROM commerce_allocations a JOIN commerce_sources s ON s.id=a.source_id
+      WHERE a.user_id=$1 AND a.currency=$2 AND s.kind=$3`,[userId,currency,sourceKind])).rows[0];
     const operations=(await this.pool.query(`SELECT
         COALESCE(sum(amount_cents) FILTER(WHERE state NOT IN ('completed','failed','cancelled')),0)::text AS reserved,
         COALESCE(sum(amount_cents) FILTER(WHERE state='completed'),0)::text AS paid
       FROM commerce_operations WHERE user_id=$1 AND currency=$2 AND kind='withdrawal'
         AND payload->>'sourceKind'=$3`,[userId,currency,sourceKind])).rows[0];
-    return {available:Number(eligible.cents),reserved:Number(operations?.reserved||0),paid:Number(operations?.paid||0)};
+    return {available:Number(eligible.cents),reserved:Number(operations?.reserved||0),paid:Number(operations?.paid||0),
+      netEarnings:Number(earnings?.cents||0)};
   }
   async reserve(userId:string,cents:number,currency:string,key:string,accountId:string,sourceKind="marketplace") {
     if(!Number.isSafeInteger(cents)||cents<=0||!accountId||!key||key.length>180||!["marketplace","royalty"].includes(sourceKind)) throw new Error("Invalid payout request");

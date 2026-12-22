@@ -157,14 +157,16 @@ test("payout balance display separates recovery debt from withdrawable funds", a
     "server/services/commerce/readModels.ts",
     { "../../db": "export const pool={query:async()=>({rows:[]})};" },
   );
-  const debtView = payoutBalanceView({ available: -1_000, reserved: 0, paid: 1_000 });
+  const debtView = payoutBalanceView({ available: -1_000, reserved: 0, paid: 1_000, netEarnings: 0 });
   assert.equal(debtView.availableBalance, 0);
   assert.equal(debtView.recoveryDebt, 10);
   assert.equal(debtView.currency, "usd");
+  assert.equal(debtView.totalEarnings, 0);
 
-  const recoveredView = payoutBalanceView({ available: 900, reserved: 0, paid: 1_000 });
+  const recoveredView = payoutBalanceView({ available: 900, reserved: 0, paid: 1_000, netEarnings: 900 });
   assert.equal(recoveredView.availableBalance, 9);
   assert.equal(recoveredView.recoveryDebt, 0);
+  assert.equal(recoveredView.totalEarnings, 9);
 });
 
 test("keeps marketplace recovery debt scoped to marketplace payouts", async () => {
@@ -273,8 +275,8 @@ test("PostgreSQL migrations and real CommerceRepository settlement/fulfillment",
       ],
     );
     assert.deepEqual((await journalTotals()).rows.filter((row) => Number(row.total) !== 0), []);
-    assert.deepEqual(await repository.balance("seller-a"), { available: 6_300, reserved: 0, paid: 0 });
-    assert.deepEqual(await repository.balance("seller-b"), { available: 2_700, reserved: 0, paid: 0 });
+    assert.deepEqual(await repository.balance("seller-a"), { available: 6_300, reserved: 0, paid: 0, netEarnings: 6_300 });
+    assert.deepEqual(await repository.balance("seller-b"), { available: 2_700, reserved: 0, paid: 0, netEarnings: 2_700 });
   });
 
   await t.test("rolls back source, allocations, journal, revenue, and order status when fulfillment is not ready", async () => {
@@ -446,7 +448,7 @@ test("CommerceEngine executes production payout/refund/reversal workflows agains
       repository.reserve(walletSellerA, 10_000, "usd", `overdraw-${testRun}`, "acct-local"),
       /Insufficient funded unreserved balance/,
     );
-    assert.deepEqual(await repository.balance(walletSellerA), { available: 5_300, reserved: 1_000, paid: 0 });
+    assert.deepEqual(await repository.balance(walletSellerA), { available: 5_300, reserved: 1_000, paid: 0, netEarnings: 6_300 });
 
     const legacySeller = `seller-legacy-binding-${testRun}`;
     const legacyOrder = await seedMarketplaceOrder({
@@ -501,7 +503,7 @@ test("CommerceEngine executes production payout/refund/reversal workflows agains
       [operationId],
     );
     assert.equal(Number(draws.rows[0].cents), 1_000);
-    assert.deepEqual(await repository.balance(collisionSeller), { available: 8_000, reserved: 1_000, paid: 0 });
+    assert.deepEqual(await repository.balance(collisionSeller), { available: 8_000, reserved: 1_000, paid: 0, netEarnings: 9_000 });
   });
 
   await t.test("pays a claimed reservation through the engine's real SQL state transitions", async () => {
@@ -510,7 +512,7 @@ test("CommerceEngine executes production payout/refund/reversal workflows agains
     const result = await engine.execute(reservation.id);
     assert.equal(result.state, "completed");
     assert.deepEqual(providerCalls.slice(0, 2).map(([method]) => method), ["transfer", "payout"]);
-    assert.deepEqual(await repository.balance(walletSellerA), { available: 5_300, reserved: 0, paid: 1_000 });
+    assert.deepEqual(await repository.balance(walletSellerA), { available: 5_300, reserved: 0, paid: 1_000, netEarnings: 6_300 });
   });
 
   await t.test("refund authorization, duplicate intent, partial reversal, and over-refund guardrails", async () => {
@@ -541,6 +543,8 @@ test("CommerceEngine executes production payout/refund/reversal workflows agains
       [Number(allocation.rows[0].amount_cents), Number(allocation.rows[0].reversed_cents), Number(allocation.rows[0].drawn_cents)],
       [6_300, 1_260, 1_000],
     );
+    assert.equal((await repository.balance(walletSellerA)).netEarnings, 5_040,
+      "partial refunds reduce net earnings regardless of prior withdrawals");
   });
 
   await t.test("full refund creates balanced reversal, exposes the debt, then recovers it exactly once", async () => {
@@ -586,6 +590,12 @@ test("CommerceEngine executes production payout/refund/reversal workflows agains
     assert.ok(recoveryEvidence.transfer_id);
     assert.equal(recoveryEvidence.recovery_transfer_id, recoveryEvidence.transfer_id);
     assert.equal((await repository.balance(walletSellerA)).available, -1_000);
+    assert.equal((await repository.balance(walletSellerA)).netEarnings, 0,
+      "a fully refunded sale contributes no net earnings while transfer recovery is pending");
+    const completedHistoryBeforeRecovery = await repository.history(walletSellerA);
+    assert.equal(completedHistoryBeforeRecovery.length, 1);
+    assert.equal(completedHistoryBeforeRecovery[0].state, "completed");
+    assert.equal(Number(completedHistoryBeforeRecovery[0].amount_cents), 1_000);
     await assert.rejects(
       repository.reserve(walletSellerA, 1, "usd", `debt-reserve-${testRun}`, "acct-local"),
       /Insufficient funded unreserved balance/,
@@ -604,10 +614,20 @@ test("CommerceEngine executes production payout/refund/reversal workflows agains
       /Insufficient funded unreserved balance/,
     );
 
+    const earningsBeforeRecovery = (await repository.balance(walletSellerA)).netEarnings;
+    assert.equal(earningsBeforeRecovery, 900);
     const recovered = await engine.execute(reversalRows.rows[0].id);
     assert.equal(recovered.state, "completed");
     assert.equal(await engine.execute(reversalRows.rows[0].id), undefined);
-    assert.deepEqual(await repository.balance(walletSellerA), { available: 900, reserved: 0, paid: 1_000 });
+    const balanceAfterRecovery = await repository.balance(walletSellerA);
+    assert.deepEqual(balanceAfterRecovery, { available: 900, reserved: 0, paid: 1_000, netEarnings: 900 });
+    assert.equal(balanceAfterRecovery.netEarnings, earningsBeforeRecovery,
+      "transfer recovery does not change net earnings");
+    const completedHistoryAfterRecovery = await repository.history(walletSellerA);
+    assert.equal(completedHistoryAfterRecovery.length, 1);
+    assert.equal(completedHistoryAfterRecovery[0].id, completedHistoryBeforeRecovery[0].id);
+    assert.equal(completedHistoryAfterRecovery[0].state, "completed");
+    assert.equal(Number(completedHistoryAfterRecovery[0].amount_cents), 1_000);
     assert.deepEqual((await journalTotals()).rows.filter((row) => Number(row.total) !== 0), []);
     await assert.rejects(
       repository.refundIntent(order.id, order.userId, 1, `after-full-${testRun}`),
@@ -704,7 +724,7 @@ test("PostgreSQL preserves payout and refund accounting across both pending-with
       [9_000, 9_000, 0, 5_000],
     );
     const balance = await repository.balance(sellerId, "usd", "marketplace");
-    assert.deepEqual(balance, { available: 0, reserved: 0, paid: 0 });
+    assert.deepEqual(balance, { available: 0, reserved: 0, paid: 0, netEarnings: 0 });
     assert.equal(Math.max(0, -balance.available), 0, "the cancelled draw must not leave seller debt");
   });
 
@@ -779,7 +799,7 @@ test("PostgreSQL preserves payout and refund accounting across both pending-with
       [9_000, 9_000, 5_000, 5_000],
     );
     const interimBalance = await repository.balance(sellerId, "usd", "marketplace");
-    assert.deepEqual(interimBalance, { available: -5_000, reserved: 5_000, paid: 0 });
+    assert.deepEqual(interimBalance, { available: -5_000, reserved: 5_000, paid: 0, netEarnings: 0 });
     assert.equal(Math.max(0, -interimBalance.available), 5_000);
     assert.equal(
       (await pool.query(
@@ -854,7 +874,7 @@ test("PostgreSQL preserves payout and refund accounting across both pending-with
     );
     assert.equal(finalRow.recovery_state, "completed");
     const finalBalance = await repository.balance(sellerId, "usd", "marketplace");
-    assert.deepEqual(finalBalance, { available: 0, reserved: 0, paid: 5_000 });
+    assert.deepEqual(finalBalance, { available: 0, reserved: 0, paid: 5_000, netEarnings: 0 });
     assert.equal(Math.max(0, -finalBalance.available), 0, "the completed recovery must clear the temporary debt");
   });
 });

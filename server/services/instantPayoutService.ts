@@ -33,6 +33,7 @@ export interface PayoutBalance {
   availableBalance: number;
   recoveryDebt: number;
   pendingBalance: number;
+  /** Net all-time seller earnings after refunds; withdrawals do not change it. */
   totalEarnings: number;
   currency: string;
 }

@@ -496,7 +496,7 @@ export function PayoutDashboard() {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Total Earnings
+              Net Earnings
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -509,7 +509,9 @@ export function PayoutDashboard() {
               </span>
               <span className="text-muted-foreground">USD</span>
             </div>
-            <p className="text-xs text-muted-foreground mt-2">All time</p>
+            <p className="text-xs text-muted-foreground mt-2">
+              All time after refunds; withdrawals do not change earnings
+            </p>
           </CardContent>
         </Card>
       </div>
