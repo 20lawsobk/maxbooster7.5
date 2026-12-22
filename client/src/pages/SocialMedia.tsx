@@ -172,16 +172,22 @@ interface ContentGenerationProgressState {
   steps: string[];
   currentStep: number;
   platforms: string[];
-  status: "running" | "error";
+  status: "running" | "completed" | "error";
+  platformProgress?: Array<{
+    platform: string;
+    status: "pending" | "complete" | "failed";
+  }>;
   error?: string;
 }
 
 function ContentGenerationProgress({
   state,
   testId,
+  showStepProgress = true,
 }: {
   state: ContentGenerationProgressState | null;
   testId: string;
+  showStepProgress?: boolean;
 }) {
   if (!state) return null;
 
@@ -195,38 +201,46 @@ function ContentGenerationProgress({
           : "image";
   const progress =
     (state.currentStep / Math.max(state.steps.length, 1)) * 100;
+  const isError = state.status === "error";
+  const isComplete = state.status === "completed";
 
   return (
     <div
       className={`rounded-lg border p-3 space-y-3 ${
-        state.status === "error"
+        isError
           ? "border-destructive/40 bg-destructive/5"
+          : isComplete
+            ? "border-primary/30 bg-primary/5"
           : "border-primary/20 bg-muted/30"
       }`}
-      role={state.status === "error" ? "alert" : "status"}
-      aria-live={state.status === "error" ? "assertive" : "polite"}
+      role={isError ? "alert" : "status"}
+      aria-live={isError ? "assertive" : "polite"}
       data-testid={testId}
     >
       <div className="flex items-center gap-2">
-        {state.status === "error" ? (
+        {isError ? (
           <AlertTriangle className="h-4 w-4 text-destructive shrink-0" aria-hidden="true" />
+        ) : isComplete ? (
+          <CheckCircle2 className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
         ) : (
           <Loader2 className="h-4 w-4 animate-spin text-primary shrink-0" aria-hidden="true" />
         )}
         <div className="min-w-0">
           <p className="text-sm font-medium">
-            {state.status === "error"
+            {isError
               ? `${formatLabel} generation needs attention`
-              : `Creating ${formatLabel}`}
+              : isComplete
+                ? `${formatLabel} render results`
+                : `Creating ${formatLabel}`}
           </p>
-          {state.platforms.length > 0 && (
+          {state.platforms.length > 0 && !state.platformProgress?.length && (
             <p className="text-xs text-muted-foreground truncate">
               For {state.platforms.join(", ")}
             </p>
           )}
         </div>
       </div>
-      {state.status === "running" ? (
+      {state.status === "running" && showStepProgress ? (
         <>
           <div
             role="progressbar"
@@ -262,7 +276,7 @@ function ContentGenerationProgress({
             ))}
           </ol>
         </>
-      ) : (
+      ) : isError ? (
         <div className="space-y-2">
           <p className="text-sm text-destructive">
             {state.error || "Generation failed. Check your request and try again."}
@@ -271,6 +285,43 @@ function ContentGenerationProgress({
             Your composer is ready. Correct the request if needed, then retry generation.
           </p>
         </div>
+      ) : null}
+      {state.platformProgress && state.platformProgress.length > 0 && (
+        <ul
+          className="grid gap-2 sm:grid-cols-2"
+          data-testid={`${testId}-platforms`}
+          aria-label="Per-platform render status"
+        >
+          {state.platformProgress.map((item) => {
+            const platformName = findSocialPlatform(item.platform)?.name || item.platform;
+            const statusLabel =
+              item.status === "complete"
+                ? "Complete"
+                : item.status === "failed"
+                  ? "Failed"
+                  : "Pending";
+            return (
+              <li
+                key={item.platform}
+                className="flex items-center justify-between gap-3 rounded-md border bg-background/70 px-3 py-2 text-xs"
+                data-testid={`url-platform-status-${item.platform}`}
+                data-status={item.status}
+              >
+                <span className="font-medium">{platformName}</span>
+                <span className="flex items-center gap-1.5 text-muted-foreground">
+                  {item.status === "complete" ? (
+                    <CheckCircle2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  ) : item.status === "failed" ? (
+                    <XCircle className="h-3.5 w-3.5 text-destructive" aria-hidden="true" />
+                  ) : (
+                    <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  {statusLabel}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </div>
   );
@@ -600,6 +651,35 @@ function findSocialPlatform(platformId: string | undefined | null): SocialPlatfo
   return SOCIAL_PLATFORMS.find((p) => p.id === targetId);
 }
 
+function normalizeUrlPlatformProgress(value: unknown) {
+  if (!Array.isArray(value)) return [];
+  const normalized = new Map<
+    string,
+    { platform: string; status: "pending" | "complete" | "failed" }
+  >();
+  for (const item of value) {
+    if (
+      !item ||
+      typeof item !== "object" ||
+      typeof item.platform !== "string" ||
+      !["pending", "complete", "failed"].includes(item.status)
+    ) {
+      continue;
+    }
+    const rawPlatform = item.platform.trim();
+    if (!rawPlatform) continue;
+    const platform = findSocialPlatform(rawPlatform)?.id ?? rawPlatform.toLowerCase();
+    normalized.set(platform, { platform, status: item.status });
+  }
+  return [...normalized.values()];
+}
+
+function pendingUrlPlatformProgress(platforms: string[]) {
+  return normalizeUrlPlatformProgress(
+    platforms.map((platform) => ({ platform, status: "pending" })),
+  );
+}
+
 export default function SocialMedia() {
   const { user, isLoading } = useRequireSubscription();
   const userDisplayName = (user as { displayName?: string } | null)
@@ -796,6 +876,11 @@ export default function SocialMedia() {
             url?: string;
             format?: string;
             generatedContent?: GeneratedContent[];
+            platformProgress?: Array<{
+              platform: string;
+              status: "pending" | "complete" | "failed";
+            }>;
+            failedPlatforms?: string[];
             error?: string;
             retryRequest?: {
               url?: string;
@@ -849,14 +934,38 @@ export default function SocialMedia() {
                 (id) => findSocialPlatform(id)?.name || id,
               ) || [],
             status: "running",
+            platformProgress: normalizeUrlPlatformProgress(job.platformProgress).length
+              ? normalizeUrlPlatformProgress(job.platformProgress)
+              : pendingUrlPlatformProgress(retryPayload?.platforms || []),
           });
           return;
         }
         if (job.status === "error") {
           const message = job.error || "URL media generation failed.";
           setUrlGenerationError(message);
+          const platformProgress = normalizeUrlPlatformProgress(job.platformProgress);
           setUrlGenerationProgress((progress) =>
-            progress ? { ...progress, status: "error", error: message } : progress,
+            progress
+              ? { ...progress, status: "error", error: message, platformProgress }
+              : retryPayload
+                ? {
+                    format: retryPayload.format,
+                    steps: [],
+                    currentStep: 0,
+                    platforms: retryPayload.platforms.map(
+                      (id) => findSocialPlatform(id)?.name || id,
+                    ),
+                    status: "error",
+                    error: message,
+                    platformProgress:
+                      platformProgress.length > 0
+                        ? platformProgress
+                        : retryPayload.platforms.map((platform) => ({
+                            platform,
+                            status: "failed" as const,
+                          })),
+                  }
+                : null,
           );
           if (retryPayload) {
             lastFailedUrlRequestRef.current = {
@@ -884,6 +993,20 @@ export default function SocialMedia() {
             ["text", "image", "audio", "video"].includes(job.format)
           ) {
             setContentFormat(job.format);
+          }
+          if (job.format && job.format !== "text") {
+            const platformProgress = normalizeUrlPlatformProgress(job.platformProgress);
+            setUrlGenerationProgress({
+              format: job.format,
+              steps: [],
+              currentStep: 0,
+              platforms:
+                retryPayload?.platforms.map(
+                  (id) => findSocialPlatform(id)?.name || id,
+                ) || platformProgress.map((item) => findSocialPlatform(item.platform)?.name || item.platform),
+              status: "completed",
+              platformProgress,
+            });
           }
           return job.generatedContent!;
         });
@@ -936,6 +1059,10 @@ export default function SocialMedia() {
           generatedContent?: GeneratedContent[];
           metadata?: Record<string, unknown>;
           failedPlatforms?: string[];
+          platformProgress?: Array<{
+            platform: string;
+            status: "pending" | "complete" | "failed";
+          }>;
           error?: string;
           retryRequest?: {
             url?: string;
@@ -946,6 +1073,12 @@ export default function SocialMedia() {
           };
         };
         if (job.status === "processing") {
+          const platformProgress = normalizeUrlPlatformProgress(job.platformProgress);
+          if (platformProgress.length > 0) {
+            setUrlGenerationProgress((progress) =>
+              progress ? { ...progress, platformProgress } : progress,
+            );
+          }
           timer = setTimeout(poll, 1500);
           return;
         }
@@ -961,7 +1094,25 @@ export default function SocialMedia() {
           setContentUrl((previous) => previous || job.url || "");
           setContentFormat(format);
           setUrlGenerationError(null);
-          setUrlGenerationProgress(null);
+          const platformProgress = normalizeUrlPlatformProgress(job.platformProgress);
+          if (format !== "text" && platformProgress.length > 0) {
+            setUrlGenerationProgress((progress) =>
+              progress
+                ? { ...progress, status: "completed", platformProgress, error: undefined }
+                : {
+                    format,
+                    steps: [],
+                    currentStep: 0,
+                    platforms: platformProgress.map(
+                      (item) => findSocialPlatform(item.platform)?.name || item.platform,
+                    ),
+                    status: "completed",
+                    platformProgress,
+                  },
+            );
+          } else {
+            setUrlGenerationProgress(null);
+          }
           lastFailedUrlRequestRef.current = null;
           setUrlGeneratedContent(
             job.generatedContent.map((item) => ({
@@ -988,8 +1139,11 @@ export default function SocialMedia() {
         }
         const message = job.error || "URL media generation failed.";
         setUrlGenerationError(message);
+        const platformProgress = normalizeUrlPlatformProgress(job.platformProgress);
         setUrlGenerationProgress((progress) =>
-          progress ? { ...progress, status: "error", error: message } : progress,
+          progress
+            ? { ...progress, status: "error", error: message, platformProgress }
+            : progress,
         );
         const retry = job.retryRequest;
         if (
@@ -1974,7 +2128,17 @@ export default function SocialMedia() {
       setUrlGeneratedContent([]);
       setUrlGenerationError(message);
       setUrlGenerationProgress((progress) =>
-        progress ? { ...progress, status: "error", error: message } : progress,
+        progress
+          ? {
+              ...progress,
+              status: "error",
+              error: message,
+              platformProgress: progress.platformProgress?.map((item) => ({
+                ...item,
+                status: item.status === "complete" ? "complete" : "failed",
+              })),
+            }
+          : progress,
       );
       toast({
         title: "Generation Failed",
@@ -2575,6 +2739,10 @@ export default function SocialMedia() {
         (id) => findSocialPlatform(id)?.name || id,
       ),
       status: "running",
+      platformProgress:
+        format === "text"
+          ? undefined
+          : pendingUrlPlatformProgress(payload.platforms),
     });
     setUrlGeneratedContent([]);
     generateFromUrlMutation.mutate(payload);
@@ -4151,6 +4319,7 @@ export default function SocialMedia() {
                       <ContentGenerationProgress
                         state={urlGenerationProgress}
                         testId="url-generation-progress"
+                        showStepProgress={urlGenerationProgress?.format === "text"}
                       />
 
                       {urlGenerationError && !isGeneratingFromUrl && (

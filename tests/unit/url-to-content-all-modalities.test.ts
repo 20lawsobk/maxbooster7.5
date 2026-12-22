@@ -278,7 +278,7 @@ describe("URL-to-content generation: unrestricted public URLs and all 4 content 
     const jobId = "urlcontent_resume_contract";
     const retryRequest = {
       url: "https://example.com/article",
-      platforms: ["instagram"],
+      platforms: ["instagram", "tiktok", "facebook"],
       targetAudience: "fans",
       format: "image",
       tone: "professional",
@@ -286,7 +286,11 @@ describe("URL-to-content generation: unrestricted public URLs and all 4 content 
     const initialResult = {
       url: retryRequest.url,
       format: retryRequest.format,
-      sourceContent: [{ platform: "instagram", content: "A source-grounded caption" }],
+      sourceContent: [
+        { platform: "instagram", content: "Instagram source copy" },
+        { platform: "tiktok", content: "TikTok source copy" },
+      ],
+      failedPlatforms: ["facebook"],
       retryRequest,
     };
     const started = await jobRepo.createOrGet(
@@ -330,6 +334,11 @@ describe("URL-to-content generation: unrestricted public URLs and all 4 content 
       url: retryRequest.url,
       format: "image",
       retryRequest,
+      platformProgress: [
+        { platform: "instagram", status: "pending" },
+        { platform: "tiktok", status: "pending" },
+        { platform: "facebook", status: "failed" },
+      ],
     });
     const latestProcessing = await fetch(
       `${baseUrl}/api/social/url-content-jobs/latest`,
@@ -339,6 +348,11 @@ describe("URL-to-content generation: unrestricted public URLs and all 4 content 
       id: jobId,
       status: "processing",
       retryRequest,
+      platformProgress: [
+        { platform: "instagram", status: "pending" },
+        { platform: "tiktok", status: "pending" },
+        { platform: "facebook", status: "failed" },
+      ],
     });
     const newerTextLease = await jobRepo.create(
       "url-content",
@@ -379,6 +393,7 @@ describe("URL-to-content generation: unrestricted public URLs and all 4 content 
         status: "done",
         result: {
           ...initialResult,
+          failedPlatforms: ["tiktok", "facebook"],
           generatedContent: [
             {
               id: "resume-item",
@@ -405,6 +420,90 @@ describe("URL-to-content generation: unrestricted public URLs and all 4 content 
           generationItemId: "resume-item",
           mediaUrl: imageUrl,
         },
+      ],
+      platformProgress: [
+        { platform: "instagram", status: "complete" },
+        { platform: "tiktok", status: "failed" },
+        { platform: "facebook", status: "failed" },
+      ],
+    });
+  });
+
+  it("restores partial per-platform media status from the latest saved job", async () => {
+    const jobId = "urlcontent_platform_progress_restore";
+    const lease = await jobRepo.create("url-content", jobId, "owner-user");
+    expect(
+      await jobRepo.finish(lease, {
+        status: "done",
+        result: {
+          url: "https://example.com/progress",
+          format: "audio",
+          retryRequest: {
+            url: "https://example.com/progress",
+            platforms: ["instagram", "tiktok"],
+            format: "audio",
+          },
+          generatedContent: [
+            {
+              id: "instagram-audio",
+              platform: "instagram",
+              format: "audio",
+              mediaUrl: "/api/storage/file/users/owner-user/audio.mp3",
+            },
+          ],
+          failedPlatforms: ["tiktok"],
+        },
+      }),
+    ).toBe(true);
+
+    const latest = await fetch(
+      `${baseUrl}/api/social/url-content-jobs/latest`,
+      { headers: { "x-test-user": "owner-user" } },
+    );
+    expect((await latest.json()).job).toMatchObject({
+      id: jobId,
+      status: "completed",
+      platformProgress: [
+        { platform: "instagram", status: "complete" },
+        { platform: "tiktok", status: "failed" },
+      ],
+    });
+  });
+
+  it("marks every unresolved platform failed when its persisted render fails", async () => {
+    const jobId = "urlcontent_platform_progress_error";
+    const lease = await jobRepo.create("url-content", jobId, "owner-user");
+    expect(
+      await jobRepo.finish(lease, {
+        status: "error",
+        error: "URL media generation failed",
+        result: {
+          url: "https://example.com/failed-render",
+          format: "video",
+          sourceContent: [
+            { platform: "instagram", content: "Instagram copy" },
+            { platform: "youtube", content: "YouTube copy" },
+          ],
+          retryRequest: {
+            url: "https://example.com/failed-render",
+            platforms: ["instagram", "youtube"],
+            format: "video",
+          },
+          failedPlatforms: [],
+        },
+      }),
+    ).toBe(true);
+
+    const response = await fetch(
+      `${baseUrl}/api/social/url-content-jobs/${jobId}/status`,
+      { headers: { "x-test-user": "owner-user" } },
+    );
+    expect((await response.json()).job).toMatchObject({
+      id: jobId,
+      status: "error",
+      platformProgress: [
+        { platform: "instagram", status: "failed" },
+        { platform: "youtube", status: "failed" },
       ],
     });
   });
@@ -785,6 +884,9 @@ describe("URL-to-content generation: unrestricted public URLs and all 4 content 
     expect(socialPageSource).toContain("urlGenInFlightRef.current || isRestoringUrlJob");
     expect(socialPageSource).toContain("/api/social/url-content-jobs/latest");
     expect(socialPageSource).toContain("/api/social/url-content-jobs/${encodeURIComponent(activeUrlJobId)}/status");
+    expect(socialPageSource).toContain("platformProgress");
+    expect(socialPageSource).toContain('data-testid={`${testId}-platforms`}');
+    expect(socialPageSource).toContain("showStepProgress={urlGenerationProgress?.format === \"text\"}");
     expect(socialPageSource).toContain("requestId: crypto.randomUUID()");
     expect(socialPageSource).toContain("urlContentJob:");
     expect(socialPageSource).toContain("/api/social/url-content-jobs");

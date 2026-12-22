@@ -299,6 +299,7 @@ function publicUrlContentJob(
           : "processing",
     url: sourceUrl,
     format: typeof result.format === "string" ? result.format : "text",
+    platformProgress: urlContentPlatformProgress(result, job.status),
   };
   if (
     result.retryRequest &&
@@ -332,6 +333,67 @@ function publicUrlContentJob(
       : [];
   }
   return payload;
+}
+
+/**
+ * MaxCore returns URL media as a final package, not platform progress events.
+ * Derive statuses only from the persisted request and result; never estimate a percentage.
+ */
+function canonicalUrlPlatform(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const platform = value.trim().toLowerCase();
+  if (platform === "googlebusiness" || platform === "google") return "google_business";
+  if (platform === "x") return "twitter";
+  return platform;
+}
+
+function urlContentPlatformProgress(
+  result: Record<string, unknown>,
+  jobStatus: "processing" | "done" | "error",
+): Array<{ platform: string; status: "pending" | "complete" | "failed" }> {
+  const retryRequest =
+    result.retryRequest && typeof result.retryRequest === "object" && !Array.isArray(result.retryRequest)
+      ? result.retryRequest as Record<string, unknown>
+      : {};
+  const platformsFrom = (value: unknown): string[] =>
+    Array.isArray(value)
+      ? value.map(canonicalUrlPlatform).filter(Boolean)
+      : [];
+  const generatedContent = Array.isArray(result.generatedContent)
+    ? result.generatedContent
+    : [];
+  const generatedPlatforms = new Set(
+    generatedContent.flatMap((value) =>
+      value && typeof value === "object" && !Array.isArray(value)
+        ? [canonicalUrlPlatform((value as Record<string, unknown>).platform)].filter(Boolean)
+        : [],
+    ),
+  );
+  const failedPlatforms = new Set(platformsFrom(result.failedPlatforms));
+  const sourcePlatforms = Array.isArray(result.sourceContent)
+    ? result.sourceContent.flatMap((value) =>
+        value && typeof value === "object" && !Array.isArray(value)
+          ? [canonicalUrlPlatform((value as Record<string, unknown>).platform)].filter(Boolean)
+          : [],
+      )
+    : [];
+  const selectedPlatforms = [
+    ...new Set([
+      ...platformsFrom(retryRequest.platforms),
+      ...sourcePlatforms,
+      ...generatedPlatforms,
+      ...failedPlatforms,
+    ]),
+  ];
+
+  return selectedPlatforms.map((platform) => ({
+    platform,
+    status: generatedPlatforms.has(platform)
+      ? "complete"
+      : failedPlatforms.has(platform) || jobStatus === "error"
+        ? "failed"
+        : "pending",
+  }));
 }
 
 export function createDeleteUrlContentJobItemHandler(
