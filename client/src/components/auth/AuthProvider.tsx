@@ -67,7 +67,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isLoading: queryLoading,
     isFetched,
     isError: authFailed,
-    failureCount: authFailures,
     refetch: retrySession,
     isFetching: checkingSession,
   } = useQuery({

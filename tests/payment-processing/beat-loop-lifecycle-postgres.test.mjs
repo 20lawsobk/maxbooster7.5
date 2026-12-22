@@ -7,6 +7,7 @@ import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { createPythonChildEnvironment, resolvePythonRuntime } from '../../scripts/testing/python-runtime-env.mjs';
 import { startDisposablePostgres, loadDatabaseSubject } from './helpers-database-postgres.mjs';
@@ -374,10 +375,25 @@ test('Beat Money Loop lifecycle on a disposable PostgreSQL database', { timeout:
     const pythonRuntime = resolvePythonRuntime(process.cwd(),
       process.env.MAXBOOSTER_TEST_PYTHON || (existsSync(packagedPython) ? packagedPython : undefined),
       process.env);
+    const mediaBinPaths = [];
+    const req = createRequire(import.meta.url);
+    try {
+      const ffmpegResolved = req('ffmpeg-static');
+      const ffmpegPath = typeof ffmpegResolved === 'string' ? ffmpegResolved : ffmpegResolved?.default;
+      if (ffmpegPath && existsSync(ffmpegPath)) mediaBinPaths.push(path.dirname(ffmpegPath));
+    } catch {}
+    try {
+      const ffprobeResolved = req('ffprobe-static');
+      const ffprobePath = typeof ffprobeResolved === 'string' ? ffprobeResolved : ffprobeResolved?.path;
+      if (ffprobePath && existsSync(ffprobePath)) mediaBinPaths.push(path.dirname(ffprobePath));
+    } catch {}
+    const childPath = mediaBinPaths.length > 0
+      ? `${mediaBinPaths.join(path.delimiter)}${path.delimiter}${process.env.PATH ?? ''}`
+      : process.env.PATH;
     const child = spawn(pythonRuntime.executable, [
       'tests/payment-processing/helpers-beat-media-asgi.py', pythonRoot, String(port),
     ], { env: createPythonChildEnvironment(pythonRuntime, {
-      PATH: process.env.PATH, HOME: root, LANG: 'C', TZ: 'UTC',
+      PATH: childPath, HOME: root, LANG: 'C', TZ: 'UTC',
     }),
     stdio: ['ignore', 'pipe', 'pipe'] });
     let diagnostics = ''; child.stdout.on('data', chunk => { diagnostics = (diagnostics + chunk).slice(-3000); });

@@ -4,6 +4,7 @@ import vm from "node:vm";
 import ts from "typescript";
 import * as agePolicy from "../../shared/agePolicy";
 import * as passwordPolicy from "../../shared/passwordPolicy";
+import * as authRedirect from "../../client/src/lib/authRedirect";
 
 type Element = { type: unknown; props: Record<string, any> };
 
@@ -95,6 +96,7 @@ function pageHarness(
         useQueryClient: () => ({ setQueryData: (...args: any[]) => cache.push(args) }),
       };
       if (id.endsWith("/useAuth")) return { useAuth: () => ({ user, isLoading: authLoading, authenticate }) };
+      if (id.endsWith("/authRedirect")) return authRedirect;
       if (id.endsWith("/demoSession")) return { startDemoSession: (...args: any[]) => startDemo(...args) };
       if (id.endsWith("/use-toast")) return { useToast: () => ({ toast: (value: unknown) => toasts.push(value) }) };
       if (id.endsWith("/queryClient")) return {
@@ -433,7 +435,7 @@ describe("Register page contract", () => {
     expect(h.authenticationCalls).toHaveLength(3);
     expect(h.authenticationCalls[2].exchange?.data).toEqual({ id: "registered-unit" });
     expect(JSON.parse(h.calls.at(-1)![1].body).birthdate).toBe("1990-06-15");
-    expect(h.navigations).toEqual(["/dashboard"]);
+    expect(h.navigations).toEqual(["/onboarding"]);
   });
 
   it("locks duplicate submission and Google/terms controls while creating an account", async () => {
