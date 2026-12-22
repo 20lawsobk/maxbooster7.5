@@ -15,6 +15,7 @@ import {
   commercePayoutReport,
 } from "./commerce/readModels";
 import { getStripeConnectReadiness } from "./commerce/connectReadiness";
+import { notificationService } from "./notificationService.js";
 import {
   normalizeStripeConnectSetupError,
   type StripeConnectSetupStage,
@@ -639,6 +640,14 @@ export class InstantPayoutService {
     let status = payoutRecord.status;
     let processedAt = payoutRecord.processedAt;
     let failureReason: string | null = null;
+    let alert: {
+      userId: string;
+      type: string;
+      title: string;
+      message: string;
+      link: string;
+      metadata: Record<string, unknown>;
+    } | undefined;
 
     switch (event.type) {
       case "transfer.created":
@@ -650,21 +659,22 @@ export class InstantPayoutService {
         status = "completed";
         processedAt = new Date();
 
-        // Send success notification
-        await db.insert(notifications).values({
+        alert = {
           userId: payoutRecord.userId,
           type: "payout",
           title: "Money Received!",
           message: `Your payout of $${(payoutRecord.amountCents / 100).toFixed(2)} has been successfully transferred to your bank account.`,
-          actionUrl: "/marketplace?tab=sales#payout-history",
+          link: "/marketplace?tab=sales#payout-history",
           metadata: {
             payoutId: payoutRecord.id,
             amount: payoutRecord.amountCents / 100,
             transferId: transfer.id,
+            status,
+            dedupeKey: `stripe_transfer:${payoutRecord.id}:completed`,
             sourceKind: "marketplace",
             actionLabel: "View payout history",
           },
-        });
+        };
         break;
 
       case "transfer.failed":
@@ -680,21 +690,22 @@ export class InstantPayoutService {
           operation: "transfer_failed_balance_restored",
         }, "Transfer failed - balance calculated dynamically");
 
-        // Send failure notification
-        await db.insert(notifications).values({
+        alert = {
           userId: payoutRecord.userId,
           type: "payout",
           title: "Payout Failed",
           message: `Your payout of $${(payoutRecord.amountCents / 100).toFixed(2)} failed: ${failureReason}. The amount has been returned to your available balance. Please ensure your bank account is verified.`,
-          actionUrl: "/marketplace?tab=sales#payout-history",
+          link: "/marketplace?tab=sales#payout-history",
           metadata: {
             payoutId: payoutRecord.id,
             error: failureReason,
             transferId: transfer.id,
+            status,
+            dedupeKey: `stripe_transfer:${payoutRecord.id}:failed`,
             sourceKind: "marketplace",
             actionLabel: "View payout history",
           },
-        });
+        };
         break;
 
       case "transfer.reversed":
@@ -709,20 +720,21 @@ export class InstantPayoutService {
           operation: "transfer_reversed_balance_restored",
         }, "Transfer reversed - balance calculated dynamically");
 
-        // Send notification
-        await db.insert(notifications).values({
+        alert = {
           userId: payoutRecord.userId,
           type: "payout",
           title: "Payout Reversed",
           message: `Your payout of $${(payoutRecord.amountCents / 100).toFixed(2)} was reversed and the funds have been returned to your available balance.`,
-          actionUrl: "/marketplace?tab=sales#payout-history",
+          link: "/marketplace?tab=sales#payout-history",
           metadata: {
             payoutId: payoutRecord.id,
             transferId: transfer.id,
+            status,
+            dedupeKey: `stripe_transfer:${payoutRecord.id}:refunded`,
             sourceKind: "marketplace",
             actionLabel: "View payout history",
           },
-        });
+        };
         break;
     }
 
@@ -751,6 +763,7 @@ export class InstantPayoutService {
         `Transfer webhook update matched no rows for payout ${payoutRecord.id} (transfer ${transfer.id})`,
       );
     }
+    if (alert) await notificationService.send(alert);
   }
 
   /**
@@ -766,6 +779,14 @@ export class InstantPayoutService {
     let status = splitRecord.status;
     let processedAt = splitRecord.processedAt;
     let failureReason: string | null = splitRecord.failureReason ?? null;
+    let alert: {
+      userId: string;
+      type: string;
+      title: string;
+      message: string;
+      link: string;
+      metadata: Record<string, unknown>;
+    } | undefined;
 
     switch (event.type) {
       case "transfer.created":
@@ -792,34 +813,42 @@ export class InstantPayoutService {
         status = "failed";
         failureReason = (transfer as any).failure_message || "Transfer failed";
 
-        await db.insert(notifications).values({
+        alert = {
           userId: splitRecord.collaboratorId || splitRecord.userId,
           type: "payout",
           title: "Split Payment Failed",
           message: `Your split payment of $${(splitRecord.amountCents / 100).toFixed(2)} failed: ${failureReason}.`,
+          link: "/marketplace?tab=sales#payout-history",
           metadata: {
             splitPaymentId: splitRecord.id,
             orderId: splitRecord.orderId,
             error: failureReason,
             transferId: transfer.id,
+            status,
+            dedupeKey: `stripe_split_transfer:${splitRecord.id}:failed`,
+            actionLabel: "View payout history",
           },
-        });
+        };
         break;
 
       case "transfer.reversed":
         status = "refunded";
 
-        await db.insert(notifications).values({
+        alert = {
           userId: splitRecord.collaboratorId || splitRecord.userId,
           type: "payout",
           title: "Split Payment Reversed",
           message: `Your split payment of $${(splitRecord.amountCents / 100).toFixed(2)} was reversed.`,
+          link: "/marketplace?tab=sales#payout-history",
           metadata: {
             splitPaymentId: splitRecord.id,
             orderId: splitRecord.orderId,
             transferId: transfer.id,
+            status,
+            dedupeKey: `stripe_split_transfer:${splitRecord.id}:refunded`,
+            actionLabel: "View payout history",
           },
-        });
+        };
         break;
     }
 
@@ -846,6 +875,7 @@ export class InstantPayoutService {
         `Split payment transfer webhook update matched no rows for split payment ${splitRecord.id} (transfer ${transfer.id})`,
       );
     }
+    if (alert) await notificationService.send(alert);
   }
 
   /**
@@ -988,7 +1018,7 @@ export class InstantPayoutService {
       const targetStatus=statusByEvent[event?.type];
       if(!targetStatus) return;
 
-      await db.transaction(async (tx:any) => {
+      const alert = await db.transaction(async (tx:any) => {
         // Lock before reading status so concurrent deliveries cannot each
         // observe a nonterminal row and create the same notification.
         let payoutRecord: any;
@@ -1015,7 +1045,7 @@ export class InstantPayoutService {
         }
 
         const terminalStatuses=["completed","failed","cancelled"];
-        if(terminalStatuses.includes(payoutRecord.status)&&payoutRecord.status!==targetStatus) return;
+        if(terminalStatuses.includes(payoutRecord.status)&&payoutRecord.status!==targetStatus) return undefined;
         if(payoutRecord.status!==targetStatus) {
           const update=await tx
             .update(instantPayouts)
@@ -1034,27 +1064,11 @@ export class InstantPayoutService {
         }
 
         const dedupeKey=`stripe_withdrawal:${payoutRecord.id}:${targetStatus}`;
-        const [existing]=await tx
-          .select({id:notifications.id})
-          .from(notifications)
-          .where(and(
-            eq(notifications.userId,payoutRecord.userId),
-            eq(notifications.type,"payout"),
-            sql`${notifications.metadata}->>'dedupeKey' = ${dedupeKey}`,
-          ))
-          .limit(1);
         const actionUrl="/marketplace?tab=sales#payout-history";
         const actionMetadata={
           actionLabel:"View payout history",
           sourceKind:"marketplace",
         };
-        if(existing) {
-          await tx.update(notifications)
-            .set({actionUrl,metadata:sql`COALESCE(${notifications.metadata},'{}'::jsonb)||${JSON.stringify(actionMetadata)}::jsonb`})
-            .where(eq(notifications.id,existing.id));
-          return;
-        }
-
         const amount=Number(payoutRecord.amountCents)/100;
         const currency=String(payoutRecord.currency||"usd").toUpperCase();
         const formatted=new Intl.NumberFormat("en-US",{style:"currency",currency}).format(amount);
@@ -1065,12 +1079,12 @@ export class InstantPayoutService {
           : targetStatus==="failed"
           ? `Your withdrawal of ${formatted} failed. The amount has been returned to your available balance.`
           : `Your withdrawal of ${formatted} was cancelled. The amount has been returned to your available balance.`;
-        await tx.insert(notifications).values({
+        return {
           userId:payoutRecord.userId,
           type:"payout",
           title,
           message,
-          actionUrl,
+          link:actionUrl,
           metadata:{
             payoutId:payoutRecord.id,
             amount,
@@ -1079,8 +1093,9 @@ export class InstantPayoutService {
             dedupeKey,
             ...actionMetadata,
           },
-        });
+        };
       });
+      if (alert) await notificationService.send(alert);
     } catch (error: unknown) {
       logger.warn({ err: error }, "Error handling payout webhook:");
       throw error;

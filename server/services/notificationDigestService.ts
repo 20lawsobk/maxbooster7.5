@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { pool } from "../db.js";
 import { emailService } from "./emailService.js";
 import { notificationAllowed } from "./notificationPreferences.js";
@@ -19,17 +19,25 @@ export function digestAllowed(settings: any, type: string, now = new Date(), che
 
 export async function enqueueNotificationDigest(input: {
   userId: string; type: string; title: string; message: string; link?: string;
-}, settings: unknown): Promise<boolean> {
+}, settings: unknown, operationKey?: string): Promise<boolean> {
   if (!digestAllowed(settings, input.type)) return false;
   const frequency = digestFrequency(settings);
   // Fixed UTC windows are explicit, reproducible across replicas and restarts.
   const width = frequency === "weekly" ? 7 * 86400000 : 86400000;
   const due = new Date((Math.floor(Date.now() / width) + 1) * width);
+  let id = randomUUID();
+  if (operationKey) {
+    const hex = createHash("sha256").update(`notification-digest:${operationKey}`).digest("hex").slice(0, 32).split("");
+    hex[12] = "5";
+    hex[16] = ((parseInt(hex[16], 16) & 0x3) | 0x8).toString(16);
+    const value = hex.join("");
+    id = `${value.slice(0, 8)}-${value.slice(8, 12)}-${value.slice(12, 16)}-${value.slice(16, 20)}-${value.slice(20)}`;
+  }
   await pool.query(
     `INSERT INTO public.integration_notification_digest
      (id,user_id,type,title,message,link,frequency,due_at,state)
-     VALUES($1,$2,$3,$4,$5,$6,$7,$8,'pending')`,
-    [randomUUID(), input.userId, input.type, input.title, input.message, input.link ?? null, frequency, due],
+     VALUES($1,$2,$3,$4,$5,$6,$7,$8,'pending') ON CONFLICT(id) DO NOTHING`,
+    [id, input.userId, input.type, input.title, input.message, input.link ?? null, frequency, due],
   );
   return true;
 }

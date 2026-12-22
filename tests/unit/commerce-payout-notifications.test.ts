@@ -1,4 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+const { sendMock } = vi.hoisted(() => ({ sendMock: vi.fn(async () => ({ delivered: true })) }));
+vi.mock("../../server/services/notificationService.js", () => ({
+  notificationService: { send: sendMock },
+}));
 import { CommerceRepository } from "../../server/services/commerce/repository";
 
 function makeRepository(
@@ -35,6 +39,8 @@ function makeRepository(
 }
 
 describe("CommerceRepository.notifyTerminalWithdrawal", () => {
+  beforeEach(() => sendMock.mockClear());
+
   it.each([
     ["completed", "Withdrawal Completed", "completed"],
     ["failed", "Withdrawal Failed", "failed"],
@@ -44,34 +50,36 @@ describe("CommerceRepository.notifyTerminalWithdrawal", () => {
 
     await repository.notifyTerminalWithdrawal("wd_test_1");
 
-    const insert = statements.find(({ sql }) => sql.includes("INSERT INTO notifications"));
-    expect(insert).toBeDefined();
-    expect(insert?.params?.[1]).toBe(title);
-    expect(insert?.params?.[3]).toBe("/royalties?tab=payouts#payout-history");
-    expect(JSON.parse(String(insert?.params?.[4]))).toMatchObject({
+    expect(sendMock).toHaveBeenCalledWith(expect.objectContaining({
+      type: "payout",
+      title,
+      link: "/royalties?tab=payouts#payout-history",
+      metadata: expect.objectContaining({
       actionLabel: "View payout history",
       payoutId: "wd_test_1",
       sourceKind: "royalty",
       status,
       dedupeKey: `stripe_withdrawal:wd_test_1:${status}`,
-    });
+      }),
+    }));
+    expect(statements.some(({ sql }) => sql.includes("notifications"))).toBe(false);
     expect(client.query).toHaveBeenCalledWith(
       "COMMIT",
     );
   });
 
-  it("does not duplicate an already persisted terminal notification", async () => {
-    const { repository, statements } = makeRepository("completed", true);
-
+  it("retries delivery from the persisted terminal payout state", async () => {
+    const { repository } = makeRepository("completed", true);
+    sendMock.mockClear();
     await repository.notifyTerminalWithdrawal("wd_test_1");
 
-    expect(statements.some(({ sql }) => sql.includes("INSERT INTO notifications"))).toBe(false);
-    const update = statements.find(({ sql }) => sql.includes("UPDATE notifications"));
-    expect(update?.params).toEqual([
-      "notification-1",
-      "/royalties?tab=payouts#payout-history",
-      JSON.stringify({ actionLabel: "View payout history", sourceKind: "royalty" }),
-    ]);
+    expect(sendMock).toHaveBeenCalledWith(expect.objectContaining({
+      metadata: expect.objectContaining({
+        payoutId: "wd_test_1",
+        status: "completed",
+        dedupeKey: "stripe_withdrawal:wd_test_1:completed",
+      }),
+    }));
   });
 
   it("routes marketplace withdrawal alerts to marketplace payout history", async () => {
@@ -79,12 +87,13 @@ describe("CommerceRepository.notifyTerminalWithdrawal", () => {
 
     await repository.notifyTerminalWithdrawal("wd_test_1");
 
-    const insert = statements.find(({ sql }) => sql.includes("INSERT INTO notifications"));
-    expect(insert?.params?.[3]).toBe("/marketplace?tab=sales#payout-history");
-    expect(JSON.parse(String(insert?.params?.[4]))).toMatchObject({
+    expect(sendMock).toHaveBeenCalledWith(expect.objectContaining({
+      link: "/marketplace?tab=sales#payout-history",
+      metadata: expect.objectContaining({
       sourceKind: "marketplace",
       actionLabel: "View payout history",
-    });
+      }),
+    }));
   });
 
   it("does not notify while the withdrawal is nonterminal", async () => {
@@ -93,5 +102,6 @@ describe("CommerceRepository.notifyTerminalWithdrawal", () => {
     await repository.notifyTerminalWithdrawal("wd_test_1");
 
     expect(statements.some(({ sql }) => sql.includes("notifications"))).toBe(false);
+    expect(sendMock).not.toHaveBeenCalled();
   });
 });

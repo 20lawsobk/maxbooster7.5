@@ -19,6 +19,9 @@ import type Stripe from "stripe";
 const limitMock = vi.fn();
 const valuesMock = vi.fn();
 const returningMock = vi.fn();
+const { sendNotificationMock } = vi.hoisted(() => ({
+  sendNotificationMock: vi.fn(async () => ({ delivered: true })),
+}));
 
 const chain: any = {
   from: vi.fn(() => chain),
@@ -66,6 +69,10 @@ vi.mock("../../server/safety/auditLogger", () => ({
   },
 }));
 
+vi.mock("../../server/services/notificationService.js", () => ({
+  notificationService: { send: sendNotificationMock },
+}));
+
 import { instantPayoutService } from "../../server/services/instantPayoutService.js";
 import { audit, auditConfirmed } from "../../server/safety/auditLogger";
 
@@ -104,6 +111,7 @@ const splitRecord = {
 beforeEach(() => {
   limitMock.mockReset();
   valuesMock.mockReset().mockResolvedValue(undefined);
+  sendNotificationMock.mockReset().mockResolvedValue({ delivered: true });
   returningMock.mockReset();
   chain.for.mockClear();
   (audit as any).mockClear();
@@ -291,7 +299,16 @@ describe("instantPayoutService.handleTransferWebhook", () => {
       ),
     ).resolves.toBeUndefined();
 
-    expect(valuesMock).toHaveBeenCalledTimes(1);
+    expect(valuesMock).not.toHaveBeenCalled();
+    expect(sendNotificationMock).toHaveBeenCalledWith(expect.objectContaining({
+      type: "payout",
+      title: "Split Payment Failed",
+      metadata: expect.objectContaining({
+        splitPaymentId: "split-1",
+        status: "failed",
+        dedupeKey: "stripe_split_transfer:split-1:failed",
+      }),
+    }));
   });
 
   it("throws when a split payment is found but the status update matches no rows", async () => {
@@ -338,12 +355,12 @@ describe("instantPayoutService.handlePayoutWebhook", () => {
         }),
       ),
     ).resolves.toBeUndefined();
-    expect(valuesMock).toHaveBeenCalledTimes(1);
-    expect(valuesMock).toHaveBeenCalledWith(expect.objectContaining({
+    expect(sendNotificationMock).toHaveBeenCalledTimes(1);
+    expect(sendNotificationMock).toHaveBeenCalledWith(expect.objectContaining({
       userId: "user-1",
       type: "payout",
       title: "Withdrawal Completed",
-      actionUrl: "/marketplace?tab=sales#payout-history",
+      link: "/marketplace?tab=sales#payout-history",
       metadata: expect.objectContaining({
         payoutId: "payout-1",
         status: "completed",
@@ -390,16 +407,15 @@ describe("instantPayoutService.handlePayoutWebhook", () => {
     ).resolves.toBeUndefined();
 
     expect(returningMock).toHaveBeenCalledTimes(1);
-    expect(valuesMock).toHaveBeenCalledWith(expect.objectContaining({
+    expect(sendNotificationMock).toHaveBeenCalledWith(expect.objectContaining({
       title,
       metadata: expect.objectContaining({ payoutId: "payout-1", status }),
     }));
   });
 
-  it("does not send a second notification for a duplicate terminal event", async () => {
+  it("retries idempotent delivery for a duplicate terminal event", async () => {
     limitMock
-      .mockResolvedValueOnce([{ ...payoutRecord, status: "completed" }])
-      .mockResolvedValueOnce([{ id: "notification-1" }]);
+      .mockResolvedValueOnce([{ ...payoutRecord, status: "completed" }]);
 
     await expect(
       instantPayoutService.handlePayoutWebhook(
@@ -412,7 +428,11 @@ describe("instantPayoutService.handlePayoutWebhook", () => {
     ).resolves.toBeUndefined();
 
     expect(returningMock).not.toHaveBeenCalled();
-    expect(valuesMock).not.toHaveBeenCalled();
+    expect(sendNotificationMock).toHaveBeenCalledWith(expect.objectContaining({
+      metadata: expect.objectContaining({
+        dedupeKey: "stripe_withdrawal:payout-1:completed",
+      }),
+    }));
   });
 
   it("does not reverse a persisted terminal status when an older event arrives", async () => {
@@ -429,7 +449,26 @@ describe("instantPayoutService.handlePayoutWebhook", () => {
     ).resolves.toBeUndefined();
 
     expect(returningMock).not.toHaveBeenCalled();
-    expect(valuesMock).not.toHaveBeenCalled();
+    expect(sendNotificationMock).not.toHaveBeenCalled();
+  });
+
+  it("leaves the persisted payout result intact when delivery fails", async () => {
+    limitMock.mockResolvedValueOnce([payoutRecord]);
+    returningMock.mockResolvedValueOnce([{ id: "payout-1" }]);
+    sendNotificationMock.mockRejectedValueOnce(new Error("delivery failed"));
+
+    await expect(
+      instantPayoutService.handlePayoutWebhook(
+        makeEvent("payout.failed", {
+          id: "po_1",
+          amount: 5000,
+          metadata: { payoutId: "payout-1" },
+        }),
+      ),
+    ).rejects.toThrow("delivery failed");
+
+    expect(returningMock).toHaveBeenCalledTimes(1);
+    expect(sendNotificationMock).toHaveBeenCalledTimes(1);
   });
 });
 

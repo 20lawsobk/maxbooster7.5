@@ -2,7 +2,7 @@
 import { Resend } from "resend";
 import { db } from "../db";
 import { notifications, systemSettings, users } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import { logger } from "../logger.js";
 import { webPushService } from "./webPushService.js";
 import { buildPushPayload } from "./pushNotificationTypes.js";
@@ -15,6 +15,7 @@ import {
 import { sendSmsNotification } from "./smsNotificationService.js";
 import { randomUUID } from "node:crypto";
 import { enqueueNotificationDigest } from "./notificationDigestService.js";
+import { sendEmailOnce } from "./emailSendOnce.js";
 
 interface NotificationOptions {
   userId: string;
@@ -109,47 +110,127 @@ class NotificationService {
         platformEmailNotificationAllowed(platformEmailEnabled, type);
       const shouldSendBrowser = notificationAllowed(user.notificationSettings, type, "push");
       const shouldPersist = notificationAllowed(user.notificationSettings, type, "inApp");
+      const dedupeKey =
+        typeof metadata?.dedupeKey === "string" ? metadata.dedupeKey : undefined;
       const digestQueued = await enqueueNotificationDigest(
-        { userId, type, title, message, link }, user.notificationSettings,
+        { userId, type, title, message, link },
+        user.notificationSettings,
+        dedupeKey ? `${userId}:${type}:${dedupeKey}` : undefined,
       );
 
-      const [notification] = shouldPersist ? await db
-        .insert(notifications)
-        .values({
-          userId,
-          type,
-          title,
-          message,
-          actionUrl: link,
-          metadata,
-          isRead: false,
-        })
-        .returning() : [];
+      let notification: any;
+      let notificationCreated = false;
+      if (dedupeKey) {
+        const result = await db.transaction(async (tx: any) => {
+          const lockKey = `notification:${userId}:${type}:${dedupeKey}`;
+          await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
+          const [existing] = await tx
+            .select()
+            .from(notifications)
+            .where(and(
+              eq(notifications.userId, userId),
+              eq(notifications.type, type),
+              sql`${notifications.metadata}->>'dedupeKey' = ${dedupeKey}`,
+            ))
+            .for("update")
+            .limit(1);
+          if (existing) return { notification: existing, created: false };
+          if (!shouldPersist && !shouldSendEmail && !shouldSendBrowser) return undefined;
+
+          const [created] = await tx.insert(notifications).values({
+            userId,
+            type,
+            title,
+            message,
+            actionUrl: link,
+            metadata,
+            // Keep the durable delivery receipt out of the unread in-app
+            // inbox when the creator disabled that channel.
+            isRead: !shouldPersist,
+          }).returning();
+          return { notification: created, created: true };
+        });
+        notification = result?.notification;
+        notificationCreated = result?.created === true;
+      } else if (shouldPersist) {
+        [notification] = await db
+          .insert(notifications)
+          .values({
+            userId,
+            type,
+            title,
+            message,
+            actionUrl: link,
+            metadata,
+            isRead: false,
+          })
+          .returning();
+        notificationCreated = !!notification;
+      }
 
       let emailSent = false;
-      if (shouldSendEmail) {
-        emailSent = await this.sendEmail(user, type, title, message, link);
+      let emailFailed = false;
+      if (shouldSendEmail && (notification || !dedupeKey)) {
+        const claim = dedupeKey
+          ? await this.claimDelivery(notification.id, "email")
+          : true;
+        if (claim) {
+          const result = await this.sendEmail(
+            user, type, title, message, link,
+            dedupeKey ? `payout-alert:${dedupeKey}:email` : undefined,
+          );
+          emailSent = result === "accepted";
+          emailFailed = result === "failed";
+          if (dedupeKey) {
+            await this.finishDelivery(notification.id, "email", result);
+          }
+        } else if (dedupeKey) {
+          emailSent = this.deliveryWasAccepted(notification.metadata, "email");
+        }
       }
 
       let browserSent = false;
-      if (shouldSendBrowser) {
-        browserSent = await this.sendBrowserNotification(
-          user,
-          title,
-          message,
-          link,
-          type,
-          metadata,
-        );
+      let browserFailed = false;
+      if (shouldSendBrowser && (notification || !dedupeKey)) {
+        const claim = dedupeKey
+          ? await this.claimDelivery(notification.id, "push")
+          : true;
+        if (claim) {
+          browserSent = await this.sendBrowserNotification(
+            user,
+            title,
+            message,
+            link,
+            type,
+            metadata,
+            dedupeKey,
+          );
+          browserFailed = !browserSent;
+          if (dedupeKey) {
+            await this.finishDelivery(
+              notification.id,
+              "push",
+              browserSent ? "accepted" : "failed",
+            );
+          }
+        } else if (dedupeKey) {
+          browserSent = this.deliveryWasAccepted(notification.metadata, "push");
+        }
       }
       const sms = await sendSmsNotification({
-        userId, operationKey: `notification:${notification?.id || randomUUID()}`,
-        preferences: user.notificationSettings, type, title, message,
+        userId,
+        operationKey: `notification:${dedupeKey || notification?.id || randomUUID()}`,
+        preferences: user.notificationSettings,
+        type,
+        title,
+        message,
       });
 
       // Broadcast notification via WebSocket for real-time updates
       if (
         notification &&
+        notificationCreated &&
+        shouldPersist &&
         typeof (global as Record<string, unknown>).broadcastNotification ===
         "function"
       ) {
@@ -160,9 +241,14 @@ class NotificationService {
       }
 
       logger.info(`✅ Notification sent to user ${userId}: ${title}`);
-      // "Delivered" means the in-app notification record was persisted — the
-      // one channel that is always attempted. Email/browser pushes are
-      // reported separately since they depend on preferences/provider config.
+      // A failed opted-in payout channel rejects the webhook so its provider
+      // can retry. The persisted outcome and successful channels remain
+      // unchanged, and only failed channels are eligible for another attempt.
+      if (dedupeKey && (emailFailed || browserFailed)) {
+        throw new Error(`Payout notification delivery failed for ${dedupeKey}`);
+      }
+      // The durable notification row can serve as a delivery receipt when
+      // in-app is disabled; provider acceptance is reported separately.
       return { delivered: !!notification || emailSent || browserSent || sms.accepted,
         emailSent, browserSent, smsAccepted: sms.accepted, smsState: sms.state, digestQueued };
     } catch (error: unknown) {
@@ -177,14 +263,36 @@ class NotificationService {
     title: string,
     message: string,
     link?: string,
-  ): Promise<boolean> {
+    operationKey?: string,
+  ): Promise<"accepted" | "failed" | "unknown"> {
     if (!this.isInitialized || !this.resend) {
       logger.warn("Resend not initialized, skipping email");
-      return false;
+      return "failed";
     }
 
     const template = this.getEmailTemplate(type, title, message, link);
     const fromEmail = env?.SENDGRID_FROM_EMAIL || "noreply@max-booster.com";
+
+    if (operationKey) {
+      if (!(user as any)?.email) return "failed";
+      try {
+        const result = await sendEmailOnce(this.resend as any, {
+          operationKey,
+          to: (user as any).email,
+          from: fromEmail,
+          subject: template.subject,
+          text: template.text,
+          html: template.html,
+        });
+        if (result.status !== "accepted") {
+          logger.warn({ status: result.status }, "Payout email was not confirmed accepted");
+        }
+        return result.status === "rejected" ? "failed" : result.status;
+      } catch (error) {
+        logger.warn({ err: error }, "Payout email could not be attempted");
+        return "failed";
+      }
+    }
 
     try {
       const result = await this.resend.emails?.send({
@@ -202,21 +310,72 @@ class NotificationService {
           { err: (result as any).error },
           "Resend rejected the email:",
         );
-        return false;
+        return "failed";
       }
       if (!(result as any)?.data?.id) {
         logger.warn(
           { result },
           "Resend returned no message id, treating as not sent:",
         );
-        return false;
+        return "failed";
       }
       logger.info(`📧 Email sent to ${(user as any)?.email}`);
-      return true;
+      return "accepted";
     } catch (error: unknown) {
       logger.warn("Resend error:", (error as Error)?.message || error);
-      return false;
+      return "failed";
     }
+  }
+
+  private async claimDelivery(
+    notificationId: string,
+    channel: "email" | "push",
+  ): Promise<boolean> {
+    return db.transaction(async (tx: any) => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`notification-delivery:${notificationId}:${channel}`}, 0))`);
+      const [row] = await tx.select().from(notifications)
+        .where(eq(notifications.id, notificationId)).for("update").limit(1);
+      const state = row?.metadata?.delivery?.[channel]?.status;
+      if (state === "accepted" || state === "unknown" || state === "sending") {
+        return false;
+      }
+      await tx.update(notifications).set({
+        metadata: {
+          ...(row?.metadata || {}),
+          delivery: {
+            ...(row?.metadata?.delivery || {}),
+            [channel]: { status: "sending", attemptedAt: new Date().toISOString() },
+          },
+        },
+      }).where(eq(notifications.id, notificationId));
+      return true;
+    });
+  }
+
+  private async finishDelivery(
+    notificationId: string,
+    channel: "email" | "push",
+    status: "accepted" | "failed" | "unknown",
+  ): Promise<void> {
+    await db.transaction(async (tx: any) => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`notification-delivery:${notificationId}:${channel}`}, 0))`);
+      const [row] = await tx.select().from(notifications)
+        .where(eq(notifications.id, notificationId)).for("update").limit(1);
+      if (!row) throw new Error(`Notification ${notificationId} disappeared during delivery`);
+      await tx.update(notifications).set({
+        metadata: {
+          ...(row.metadata || {}),
+          delivery: {
+            ...(row.metadata?.delivery || {}),
+            [channel]: { status, updatedAt: new Date().toISOString() },
+          },
+        },
+      }).where(eq(notifications.id, notificationId));
+    });
+  }
+
+  private deliveryWasAccepted(metadata: any, channel: "email" | "push"): boolean {
+    return metadata?.delivery?.[channel]?.status === "accepted";
   }
 
   private async sendBrowserNotification(
@@ -226,6 +385,7 @@ class NotificationService {
     link?: string,
     type?: string,
     metadata: Record<string, unknown> = {},
+    dedupeKey?: string,
   ): Promise<boolean> {
     try {
       if (!webPushService?.isReady()) {
@@ -248,6 +408,7 @@ class NotificationService {
           amount: metadata!.amount,
         };
         richPayload = buildPushPayload(type, ctx);
+        if (dedupeKey) richPayload.tag = `payout-${dedupeKey}`;
       } else {
         richPayload = {
           title,
@@ -255,7 +416,7 @@ class NotificationService {
           url: link || "/",
           icon: "/icons/icon-192x192.png",
           badge: "/icons/icon-72x72.png",
-          tag: `notification-${Date?.now()}`,
+          tag: dedupeKey ? `payout-${dedupeKey}` : `notification-${Date?.now()}`,
           category: "system",
           actions: [
             { action: "open", title: "Open" },

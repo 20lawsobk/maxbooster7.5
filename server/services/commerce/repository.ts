@@ -3,6 +3,7 @@ import { randomUUID, createHash } from "node:crypto";
 import type { Operation, Sale } from "./contract";
 import { majorUnits } from "./contract";
 import { logger } from "../../logger.js";
+import { notificationService } from "../notificationService.js";
 
 export interface SqlClient { query(sql: string, params?: unknown[]): Promise<{ rows: any[] }>; release(): void }
 export interface SqlPool { connect(): Promise<SqlClient>; query(sql:string, params?:unknown[]): Promise<{rows:any[]}> }
@@ -221,28 +222,15 @@ export class CommerceRepository {
     return row ? this.operation(row) : undefined;
   }
   async notifyTerminalWithdrawal(id:string) {
-    await this.tx(async c=>{
+    const alert = await this.tx(async c=>{
       const row=(await c.query("SELECT * FROM commerce_operations WHERE id=$1 FOR UPDATE",[id])).rows[0];
       if(!row) throw new Error(`Withdrawal ${id} was not found while notifying its terminal state`);
-      if(row.kind!=="withdrawal"||!["completed","failed","cancelled"].includes(row.state)) return;
+      if(row.kind!=="withdrawal"||!["completed","failed","cancelled"].includes(row.state)) return undefined;
       const dedupeKey=`stripe_withdrawal:${row.id}:${row.state}`;
-      const existing=(await c.query(`SELECT id FROM notifications
-        WHERE user_id=$1 AND type='payout' AND metadata->>'dedupeKey'=$2 LIMIT 1`,
-        [row.user_id,dedupeKey])).rows[0];
       const sourceKind=row.payload?.sourceKind==="royalty"?"royalty":"marketplace";
       const actionUrl=sourceKind==="royalty"
         ? "/royalties?tab=payouts#payout-history"
         : "/marketplace?tab=sales#payout-history";
-      const actionMetadata=JSON.stringify({
-        actionLabel:"View payout history",
-        sourceKind,
-      });
-      if(existing) {
-        await c.query(`UPDATE notifications SET action_url=$2,
-          metadata=COALESCE(metadata,'{}'::jsonb)||$3::jsonb WHERE id=$1`,
-          [existing.id,actionUrl,actionMetadata]);
-        return;
-      }
       const amount=majorUnits(Number(row.amount_cents),row.currency);
       const formatted=new Intl.NumberFormat("en-US",{
         style:"currency",currency:String(row.currency||"usd").toUpperCase(),
@@ -254,13 +242,19 @@ export class CommerceRepository {
         : row.state==="failed"
         ? `Your withdrawal of ${formatted} failed. The amount has been returned to your available balance.`
         : `Your withdrawal of ${formatted} was cancelled. The amount has been returned to your available balance.`;
-      await c.query(`INSERT INTO notifications(user_id,type,title,message,action_url,metadata,is_read)
-        VALUES($1,'payout',$2,$3,$4,$5::jsonb,false)`,
-        [row.user_id,title,message,actionUrl,JSON.stringify({
+      return {
+        userId:row.user_id,
+        type:"payout",
+        title,
+        message,
+        link:actionUrl,
+        metadata:{
           payoutId:row.id,amount,currency:String(row.currency||"usd").toUpperCase(),
           status:row.state,dedupeKey,sourceKind,actionLabel:"View payout history",
-        })]);
+        },
+      };
     });
+    if (alert) await notificationService.send(alert);
   }
   async history(userId:string,limit=100,offset=0,sourceKind?:string) {
     if(sourceKind && !["marketplace","royalty"].includes(sourceKind)) throw new Error("Unsupported payout source");
