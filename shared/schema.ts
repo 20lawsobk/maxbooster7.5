@@ -929,6 +929,8 @@ export const beats = pgTable(
 export const beatMoneyLoopState = pgTable("beat_money_loop_state", {
   id: text("id").primaryKey().default("singleton"),
   enabled: boolean("enabled").default(false).notNull(),
+  initialInventoryStartedAt: timestamp("initial_inventory_started_at"),
+  initialInventoryCompletedAt: timestamp("initial_inventory_completed_at"),
   nextRunAt: timestamp("next_run_at"),
   lastCycleAt: timestamp("last_cycle_at"),
   totalCycles: integer("total_cycles").default(0).notNull(),

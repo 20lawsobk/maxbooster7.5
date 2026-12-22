@@ -93,6 +93,13 @@ import {
   getMaxcoreOriginOrDefault,
   isAllowedMaxcoreMediaPath,
 } from "./maxcoreConnector.js";
+import {
+  INITIAL_BEAT_MONEY_LOOP_INVENTORY_TARGET,
+  MAX_BEAT_MONEY_LOOP_BATCH_SIZE,
+  planBeatMoneyLoopInventory,
+  type BeatMoneyLoopDemandMetrics,
+  type BeatMoneyLoopInventoryStatus,
+} from "./beatMoneyLoopInventory.js";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const STATE_ROW_ID = "singleton";
@@ -267,6 +274,12 @@ export interface BeatMoneyLoopStatus {
   consecutiveFailures: number;
   totalRevenueCents: number;
   currentCadenceMs: number;
+  initialInventory: {
+    target: number;
+    playableListings: number;
+    remaining: number;
+    status: BeatMoneyLoopInventoryStatus;
+  };
   msUntilNextRun: number | null;
   settings: BeatMoneyLoopSettings;
   recentCycles: BeatMoneyLoopCycleWithPreview[];
@@ -718,7 +731,7 @@ class BeatMoneyLoopService {
   }
 
   async getStatus(): Promise<BeatMoneyLoopStatus> {
-    const [state, settings, recent] = await Promise.all([
+    const [state, settings, recent, playableListings] = await Promise.all([
       this._ensureStateRow(),
       this.getSettings(),
       db
@@ -726,6 +739,7 @@ class BeatMoneyLoopService {
         .from(beatMoneyLoopCycles)
         .orderBy(desc(beatMoneyLoopCycles.startedAt))
         .limit(20),
+      this._countPlayableInventory(),
     ]);
 
     const campaignIds = Array.from(
@@ -798,6 +812,19 @@ class BeatMoneyLoopService {
     const msUntilNextRun = state.nextRunAt
       ? Math.max(0, state.nextRunAt.getTime() - Date.now())
       : null;
+    const inventoryPlan = planBeatMoneyLoopInventory({
+      enabled: state.enabled,
+      initialInventoryStarted: Boolean(state.initialInventoryStartedAt),
+      initialInventoryCompleted: Boolean(state.initialInventoryCompletedAt),
+      playableListings,
+      consecutiveFailures: state.consecutiveFailures,
+      demand: {
+        plays: 0,
+        downloads: 0,
+        settledSales: 0,
+        settledRevenueCents: 0,
+      },
+    });
     return {
       enabled: state.enabled,
       nextRunAt: state.nextRunAt,
@@ -808,6 +835,12 @@ class BeatMoneyLoopService {
       consecutiveFailures: state.consecutiveFailures,
       totalRevenueCents: state.totalRevenueCents,
       currentCadenceMs: state.currentCadenceMs,
+      initialInventory: {
+        target: INITIAL_BEAT_MONEY_LOOP_INVENTORY_TARGET,
+        playableListings,
+        remaining: inventoryPlan.remaining,
+        status: inventoryPlan.inventoryStatus,
+      },
       msUntilNextRun,
       settings,
       recentCycles,
@@ -816,7 +849,7 @@ class BeatMoneyLoopService {
 
   /** Turn the marketplace listing loop on. */
   async enable(): Promise<BeatMoneyLoopStatus> {
-    await this._ensureStateRow();
+    const state = await this._ensureStateRow();
     // Ensure we can resolve the admin before enabling the loop.
     const adminId = await this.resolveAdminId();
     if (!adminId) {
@@ -830,7 +863,14 @@ class BeatMoneyLoopService {
     const nextRunAt = new Date(Date.now() + MIN_CADENCE_MS); // first cycle fires within ~1 h
     await db
       .update(beatMoneyLoopState)
-      .set({ enabled: true, nextRunAt, updatedAt: new Date() })
+      .set({
+        enabled: true,
+        nextRunAt,
+        ...(!state.initialInventoryCompletedAt && !state.initialInventoryStartedAt
+          ? { initialInventoryStartedAt: new Date() }
+          : {}),
+        updatedAt: new Date(),
+      })
       .where(eq(beatMoneyLoopState.id, STATE_ROW_ID));
     logger.info(
       "[BeatMoneyLoop] ✅ Enabled — first cycle scheduled for " +
@@ -890,7 +930,7 @@ class BeatMoneyLoopService {
    * Runs a cycle iff (enabled && now ≥ nextRunAt && no cycle currently in-flight).
    */
   async tick(): Promise<{ ran: boolean; reason: string; cycleId?: string }> {
-    const state = await this._ensureStateRow();
+    let state = await this._ensureStateRow();
     if (!state.enabled) return { ran: false, reason: "disabled" };
     if (this._runningCycle)
       return { ran: false, reason: "cycle-already-in-flight" };
@@ -907,69 +947,170 @@ class BeatMoneyLoopService {
         reason: `not-yet-due (next=${state.nextRunAt.toISOString()})`,
       };
     }
-    let result: RunCycleResult;
-    try {
-      result = await this.runCycle("schedule");
-    } catch (err) {
-      if (
-        err instanceof Error &&
-        err.message ===
-          "A Beat Money Loop cycle is already in-flight on another worker"
-      ) {
-        return { ran: false, reason: "cycle-already-in-flight" };
-      }
-      throw err;
+    let playableListings = await this._countPlayableInventory();
+    if (playableListings >= INITIAL_BEAT_MONEY_LOOP_INVENTORY_TARGET) {
+      await this._markInitialInventoryComplete(playableListings);
+      state = await this._ensureStateRow();
+    } else if (!state.initialInventoryStartedAt) {
+      // Existing enabled installations predate the lifecycle marker. Persist
+      // their start before any generation so a restart resumes from listings.
+      await db
+        .update(beatMoneyLoopState)
+        .set({ initialInventoryStartedAt: new Date(), updatedAt: new Date() })
+        .where(eq(beatMoneyLoopState.id, STATE_ROW_ID));
+      state = { ...state, initialInventoryStartedAt: new Date() };
     }
 
-    // ── Self-optimization: adaptive batch size ────────────────────────────
-    // When demand is proven (recent downloads/revenue) and the loop is healthy,
-    // queue extra back-to-back cycles this tick (up to 3 total). Extra cycles
-    // reuse the auto-chain queue, so they run sequentially and each records
-    // its own cycle row. Failures or zero demand keep the batch at 1.
-    if (result.status !== "failed") {
+    let demand: BeatMoneyLoopDemandMetrics = {
+      plays: 0,
+      downloads: 0,
+      settledSales: 0,
+      settledRevenueCents: 0,
+    };
+    if (state.initialInventoryCompletedAt || playableListings >= INITIAL_BEAT_MONEY_LOOP_INVENTORY_TARGET) {
+      // Reconcile first: production decisions must use current storefront and
+      // completed-settlement data, never an old cache of cycle metrics.
+      await this.analyseRecentCycles();
+      demand = await this._recentDemandMetrics();
+    }
+
+    const plan = planBeatMoneyLoopInventory({
+      enabled: state.enabled,
+      initialInventoryStarted: Boolean(state.initialInventoryStartedAt),
+      initialInventoryCompleted:
+        Boolean(state.initialInventoryCompletedAt) ||
+        playableListings >= INITIAL_BEAT_MONEY_LOOP_INVENTORY_TARGET,
+      playableListings,
+      consecutiveFailures: state.consecutiveFailures,
+      demand,
+    });
+    if (plan.batchSize === 0) {
+      return {
+        ran: false,
+        reason:
+          plan.inventoryStatus === "complete"
+            ? state.consecutiveFailures >= 2
+              ? "production-paused-after-repeated-failures"
+              : "no-storefront-demand"
+            : plan.inventoryStatus === "paused"
+              ? "production-paused-low-demand-or-reliability"
+              : "initial-inventory-not-started",
+      };
+    }
+
+    let firstResult: RunCycleResult | null = null;
+    let completedInBatch = 0;
+    for (let index = 0; index < Math.min(plan.batchSize, MAX_BEAT_MONEY_LOOP_BATCH_SIZE); index++) {
+      if (plan.inventoryStatus === "in_progress") {
+        playableListings = await this._countPlayableInventory();
+        if (playableListings >= INITIAL_BEAT_MONEY_LOOP_INVENTORY_TARGET) break;
+      }
+
+      let result: RunCycleResult;
       try {
-        const extra = (await this._optimalBatchSize()) - 1;
-        if (extra > 0) {
-          logger.info(
-            `[BeatMoneyLoop] batch self-opt: demand supports ${extra + 1} beats this tick — queueing ${extra} extra cycle(s)`,
-          );
-          this.queueOverrides(Array.from({ length: extra }, () => ({})));
+        result = await this.runCycle("schedule");
+      } catch (err) {
+        if (
+          err instanceof Error &&
+          err.message ===
+            "A Beat Money Loop cycle is already in-flight on another worker"
+        ) {
+          if (!firstResult) {
+            return { ran: false, reason: "cycle-already-in-flight" };
+          }
+          break;
         }
-      } catch (e) {
-        logger.warn(
-          `[BeatMoneyLoop] batch-size self-opt skipped: ${(e as Error).message}`,
-        );
+        throw err;
       }
+      firstResult ??= result;
+      if (result.status === "failed" || !result.beatId || result.error) {
+        // Keep the successful prefix, but never continue generating after a
+        // failed cycle. The next scheduler pass recomputes progress from live
+        // published listings, so a restart cannot repeat completed work.
+        break;
+      }
+      completedInBatch++;
     }
 
+    playableListings = await this._countPlayableInventory();
+    if (playableListings >= INITIAL_BEAT_MONEY_LOOP_INVENTORY_TARGET) {
+      await this._markInitialInventoryComplete(playableListings);
+    }
+    if (!firstResult) {
+      return { ran: false, reason: "initial-inventory-complete-no-work" };
+    }
     return {
       ran: true,
-      reason: `cycle-${result.status}`,
-      cycleId: result.cycleId,
+      reason: `cycle-${firstResult.status}-batch-${completedInBatch}`,
+      cycleId: firstResult.cycleId,
     };
   }
 
-  /**
-   * Self-optimized number of beats to generate per scheduled tick (1–3).
-   * Driven ONLY by real outcomes: recent downloads/revenue raise the batch,
-   * recent failures pin it at 1 (protects MaxCore + avoids waste).
-   */
-  private async _optimalBatchSize(): Promise<number> {
-    const state = await this._ensureStateRow();
-    if (!state.enabled) return 1;
-    if (state.consecutiveFailures > 0) return 1;
+  private async _countPlayableInventory(): Promise<number> {
+    const rows = await db
+      .select({ beatId: beats.id })
+      .from(listings)
+      .innerJoin(beats, sql`${listings.metadata}->>'beatId' = ${beats.id}`)
+      .where(
+        and(
+          eq(listings.isPublished, true),
+          eq(beats.isPublished, true),
+          sql`${listings.metadata}->>'source' = 'beat-money-loop'`,
+          sql`${listings.audioUrl} IS NOT NULL AND ${listings.audioUrl} <> ''`,
+          sql`${beats.audioUrl} IS NOT NULL AND ${beats.audioUrl} <> ''`,
+        ),
+      );
+    return new Set(rows.map((row) => row.beatId)).size;
+  }
 
-    const perf = await this._genrePerformance();
-    let downloads = 0;
-    let revenueCents = 0;
-    for (const stats of perf.values()) {
-      downloads += stats.downloads;
-      revenueCents += stats.revenueCents;
-    }
+  private async _markInitialInventoryComplete(
+    playableListings: number,
+  ): Promise<void> {
+    if (playableListings < INITIAL_BEAT_MONEY_LOOP_INVENTORY_TARGET) return;
+    await db
+      .update(beatMoneyLoopState)
+      .set({
+        initialInventoryCompletedAt: sql<Date>`COALESCE(${beatMoneyLoopState.initialInventoryCompletedAt}, now())`,
+        updatedAt: new Date(),
+      })
+      .where(eq(beatMoneyLoopState.id, STATE_ROW_ID));
+  }
 
-    if (downloads >= 5 || revenueCents >= 10_000) return 3;
-    if (downloads >= 1 || revenueCents > 0) return 2;
-    return 1;
+  private async _recentDemandMetrics(): Promise<BeatMoneyLoopDemandMetrics> {
+    const rows = await db
+      .select({
+        status: beatMoneyLoopCycles.status,
+        plays: beatMoneyLoopCycles.plays,
+        downloads: beatMoneyLoopCycles.downloads,
+        revenueCents: beatMoneyLoopCycles.revenueCents,
+      })
+      .from(beatMoneyLoopCycles)
+      .where(
+        and(
+          inArray(beatMoneyLoopCycles.status, [
+            "completed",
+            "listed",
+            "awaiting_sale",
+            "sold",
+          ]),
+          gte(
+            beatMoneyLoopCycles.startedAt,
+            new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
+          ),
+        ),
+      )
+      .orderBy(desc(beatMoneyLoopCycles.startedAt))
+      .limit(500);
+    return rows.reduce<BeatMoneyLoopDemandMetrics>(
+      (total, row) => ({
+        plays: total.plays + Math.max(0, row.plays ?? 0),
+        downloads: total.downloads + Math.max(0, row.downloads ?? 0),
+        settledSales: total.settledSales + (row.status === "sold" ? 1 : 0),
+        settledRevenueCents:
+          total.settledRevenueCents + Math.max(0, row.revenueCents ?? 0),
+      }),
+      { plays: 0, downloads: 0, settledSales: 0, settledRevenueCents: 0 },
+    );
   }
 
   /** Run a single cycle end-to-end. Records every outcome to beatMoneyLoopCycles. */

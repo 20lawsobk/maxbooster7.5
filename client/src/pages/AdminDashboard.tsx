@@ -2124,6 +2124,12 @@ function BeatMoneyLoopTab() {
     consecutiveFailures: number;
     totalRevenueCents: number;
     currentCadenceMs: number;
+    initialInventory: {
+      target: number;
+      playableListings: number;
+      remaining: number;
+      status: "not_started" | "in_progress" | "paused" | "complete";
+    };
     msUntilNextRun: number | null;
     settings?: {
       reviewBeforePost: boolean;
@@ -2485,6 +2491,28 @@ function BeatMoneyLoopTab() {
               </div>
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card data-testid="card-bml-initial-inventory">
+        <CardHeader>
+          <CardTitle className="text-base">Initial playable inventory</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="text-2xl font-semibold" data-testid="stat-bml-inventory">
+              {status.initialInventory.playableListings} / {status.initialInventory.target}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Published listings with playable audio. The initial target runs once and resumes from saved listings.
+            </p>
+          </div>
+          <Badge
+            variant={status.initialInventory.status === "paused" ? "secondary" : "outline"}
+            data-testid="badge-bml-inventory-status"
+          >
+            {status.initialInventory.status.replace("_", " ").toUpperCase()}
+          </Badge>
         </CardContent>
       </Card>
 

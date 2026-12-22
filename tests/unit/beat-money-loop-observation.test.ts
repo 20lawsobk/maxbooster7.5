@@ -82,6 +82,11 @@ const PRIVATES = [
   "_renderAdVideo",
   "_computeNextCadenceMs",
   "_updateStateAfterCycle",
+  "_ensureStateRow",
+  "_countPlayableInventory",
+  "_markInitialInventoryComplete",
+  "_recentDemandMetrics",
+  "runCycle",
   "analyseRecentCycles",
 ];
 
@@ -353,6 +358,91 @@ describe("Beat Money Loop — MaxCore observation propagation", () => {
         null,
       ),
     ).toBe(2 * 60 * 60 * 1000);
+  });
+
+  it("runs initial inventory sequentially and stops the batch after a failed cycle", async () => {
+    let playableListings = 0;
+    let activeCycles = 0;
+    let maxActiveCycles = 0;
+    let calls = 0;
+    svc._ensureStateRow = vi.fn(async () => ({
+      enabled: true,
+      nextRunAt: new Date(0),
+      initialInventoryStartedAt: new Date(0),
+      initialInventoryCompletedAt: null,
+      consecutiveFailures: 0,
+    }));
+    svc._countPlayableInventory = vi.fn(async () => playableListings);
+    svc._markInitialInventoryComplete = vi.fn(async () => undefined);
+    svc._recentDemandMetrics = vi.fn(async () => ({
+      plays: 0,
+      downloads: 0,
+      settledSales: 0,
+      settledRevenueCents: 0,
+    }));
+    svc.runCycle = vi.fn(async () => {
+      calls++;
+      activeCycles++;
+      maxActiveCycles = Math.max(maxActiveCycles, activeCycles);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      activeCycles--;
+      if (calls === 2) {
+        return {
+          cycleId: "failed-cycle",
+          status: "failed",
+          durationMs: 1,
+          error: "fixture upload failure",
+        };
+      }
+      playableListings++;
+      return {
+        cycleId: `cycle-${calls}`,
+        beatId: `beat-${calls}`,
+        status: "awaiting_sale",
+        durationMs: 1,
+      };
+    });
+
+    const result = await svc.tick();
+
+    expect(result).toMatchObject({
+      ran: true,
+      reason: "cycle-awaiting_sale-batch-1",
+      cycleId: "cycle-1",
+    });
+    expect(calls).toBe(2);
+    expect(maxActiveCycles).toBe(1);
+    expect(playableListings).toBe(1);
+  });
+
+  it("does not produce another beat when recent demand is zero after seeding", async () => {
+    svc._ensureStateRow = vi.fn(async () => ({
+      enabled: true,
+      nextRunAt: new Date(0),
+      initialInventoryStartedAt: new Date(0),
+      initialInventoryCompletedAt: new Date(0),
+      consecutiveFailures: 0,
+    }));
+    svc._countPlayableInventory = vi.fn(async () => 20);
+    svc._markInitialInventoryComplete = vi.fn(async () => undefined);
+    svc._recentDemandMetrics = vi.fn(async () => ({
+      plays: 0,
+      downloads: 0,
+      settledSales: 0,
+      settledRevenueCents: 0,
+    }));
+    const runCycle = vi.fn();
+    svc.runCycle = runCycle;
+    svc.analyseRecentCycles = vi.fn(async () => undefined);
+
+    const result = await svc.tick();
+
+    expect(result).toEqual({
+      ran: false,
+      reason: "no-storefront-demand",
+    });
+    expect(runCycle).not.toHaveBeenCalled();
+    expect(svc.analyseRecentCycles).toHaveBeenCalledOnce();
   });
 });
 

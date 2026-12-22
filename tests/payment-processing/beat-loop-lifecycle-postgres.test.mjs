@@ -129,7 +129,7 @@ test('Beat Money Loop lifecycle on a disposable PostgreSQL database', { timeout:
     if (value.endsWith('/uploads/images/fixture.png')) return new Response(png, { headers: { 'content-type': 'image/png' } });
     throw new Error(`Unexpected fixture transport: ${value}`);
   };
-  const service = (await loadDatabaseSubject('server/services/beatMoneyLoopService.ts', {
+  const serviceBoundaries = {
     '../db.js': 'export const {db,pool}=globalThis.__beatLoopFixture;',
     '../logger.js': 'export const logger={info(){},warn(){},error(){}};',
     './storageService.js': 'export const storageService=globalThis.__beatLoopFixture.storage;',
@@ -142,7 +142,11 @@ test('Beat Money Loop lifecycle on a disposable PostgreSQL database', { timeout:
     './advertisingDispatchService.js': 'export const advertisingDispatchService={activateCampaign:(...args)=>globalThis.__beatLoopFixture.dispatch(...args)};export const isSocialTokenOrConnectionError=()=>false;export async function notifySocialConnectionIssue(){}',
     '../instrument.js': 'export function captureSentryException(){}',
     './maxcoreConnector.js': 'export const getMaxcoreOrigin=()=>globalThis.__beatLoopFixture.actualOrigin||"http://maxcore.fixture";export const getMaxcoreOriginOrDefault=getMaxcoreOrigin;export const getMaxcoreGenerationKey=()=>globalThis.__beatLoopFixture.privateKey||"fixture-private-channel";export const getMaxcoreGenerationHeaders=()=>({Authorization:`Bearer ${getMaxcoreGenerationKey()}`});export const isAllowedMaxcoreMediaPath=p=>/^\\/uploads\\//.test(p);',
-  })).beatMoneyLoopService;
+  };
+  const service = (await loadDatabaseSubject(
+    'server/services/beatMoneyLoopService.ts',
+    serviceBoundaries,
+  )).beatMoneyLoopService;
   await pg.pool.query("INSERT INTO users(id,email,password,role) VALUES('loop-admin','admin@fixture.invalid','fixture','admin'),('buyer','buyer@fixture.invalid','fixture','user')");
   // Promotion's expensive video renderer is a port; actual preview extraction and
   // artifact decoding above still execute, and real campaign/creative rows persist.
@@ -180,6 +184,38 @@ test('Beat Money Loop lifecycle on a disposable PostgreSQL database', { timeout:
     assert(creative.media_url.startsWith('https://fixture.invalid/'));
     assert(creative.landing_url.includes('/marketplace/beat/'));
     assert.equal((await service.getStatus()).nextRunAt, null, 'manual run must not reschedule a paused loop');
+  });
+  await t.test('initial inventory progress survives a service restart and counts only playable listings', async () => {
+    await pg.pool.query(`
+      UPDATE beat_money_loop_state
+      SET enabled=true, initial_inventory_started_at=now(), next_run_at=now()
+      WHERE id='singleton'
+    `);
+    assert.equal(await service._countPlayableInventory(), 1);
+
+    // Load a fresh service instance over the same disposable database, as a
+    // restarted application process would. Progress comes from durable rows,
+    // not an in-memory counter or the lost scheduler queue.
+    const restarted = (await loadDatabaseSubject(
+      'server/services/beatMoneyLoopService.ts',
+      serviceBoundaries,
+    )).beatMoneyLoopService;
+    const progress = await restarted.getStatus();
+    assert.deepEqual(progress.initialInventory, {
+      target: 20,
+      playableListings: 1,
+      remaining: 19,
+      status: 'in_progress',
+    });
+
+    const listing = (await pg.pool.query(
+      "SELECT id FROM listings WHERE metadata->>'beatId'=$1",
+      [first.beatId],
+    )).rows[0];
+    await pg.pool.query('UPDATE listings SET is_published=false WHERE id=$1', [listing.id]);
+    assert.equal(await restarted._countPlayableInventory(), 0, 'unpublished listings do not count toward the target');
+    await pg.pool.query('UPDATE listings SET is_published=true WHERE id=$1', [listing.id]);
+    assert.equal(await restarted._countPlayableInventory(), 1);
   });
   await t.test('missing or invalid MaxCore audio is reported as beat-generation failure', async () => {
     const before = Number((await pg.pool.query('SELECT count(*) AS n FROM listings')).rows[0].n);
