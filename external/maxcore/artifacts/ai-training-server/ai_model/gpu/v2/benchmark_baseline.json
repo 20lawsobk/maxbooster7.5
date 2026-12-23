@@ -1,0 +1,25 @@
+{
+  "scope": "local host kernel-level GEMM microbenchmark; not physical accelerator throughput",
+  "measured_at": "2026-12-23",
+  "python": "3.12.13",
+  "numpy": "2.5.5",
+  "comparison": "current HyperGPU core tensor_core_gemm versus the archived V2 Python ComputeUnit.matmul",
+  "required_speedup": 1.5,
+  "target_semantics": "V2 throughput must be at least 150% of V1 throughput",
+  "v1_best_median_ms": {
+    "16x16": 0.00199,
+    "32x32": 0.00350,
+    "64x64": 0.00820
+  },
+  "archived_v2_median_ms": {
+    "16x16": 0.24399,
+    "32x32": 1.52953,
+    "64x64": 11.05260
+  },
+  "archived_v2_time_over_v1": {
+    "16x16": 122.4,
+    "32x32": 436.7,
+    "64x64": 1348.2
+  },
+  "note": "The V2 integration benchmark reruns matched V1/V2 adapter operations live; this file preserves the earlier kernel-level reference and is not used as a flaky unit-test threshold."
+}
