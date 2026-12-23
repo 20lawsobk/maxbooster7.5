@@ -25,6 +25,7 @@ import {
   pushTrainingFeedback,
   replayPendingTrainingFeedback,
 } from "../maxcoreSync.js";
+import { OUTPUT_MODALITIES } from "@shared/types/multimodalGeneration.js";
 
 const basePayload = (
   overrides: Partial<Parameters<typeof pushTrainingFeedback>[0]> = {},
@@ -172,6 +173,17 @@ describe("MaxCore autopilot training feedback transport", () => {
         style_tags: ["hook"],
       },
     ]);
+  });
+
+  it("accepts each canonical top-level output modality", async () => {
+    for (const modality of OUTPUT_MODALITIES) {
+      await pushTrainingFeedback(basePayload({ modality }));
+    }
+
+    const bodies = vi.mocked(fetch).mock.calls.map(([, init]) =>
+      JSON.parse(String(init?.body)),
+    );
+    expect(bodies.map((body) => body.modality)).toEqual(OUTPUT_MODALITIES);
   });
 
   it("rejects an invalid media outcome before transport", async () => {

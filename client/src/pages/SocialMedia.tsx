@@ -1633,7 +1633,7 @@ export default function SocialMedia() {
       const mappedPlatforms = [
         ...new Set(data.platforms.flatMap(expandPlatform)),
       ].filter((p) => MULTIMODAL_PLATFORMS.has(p));
-      const outputModality = data.format || "text";
+      const outputModality = data.format === undefined ? "text" : data.format;
       if (mappedPlatforms.length === 0) {
         throw new Error("Select at least one supported platform.");
       }
@@ -1919,6 +1919,10 @@ export default function SocialMedia() {
       context?: unknown;
       awareness?: unknown;
     }) => {
+      const outputModality = data.format;
+      if (!isOutputModality(outputModality)) {
+        throw new Error("Select a supported output format.");
+      }
       const socialPlatforms = [
         ...new Set(data.platforms.flatMap(expandPlatform)),
       ].map((platform) =>
@@ -1928,7 +1932,7 @@ export default function SocialMedia() {
         url: data.url,
         platforms: socialPlatforms,
         targetAudience: data.targetAudience || undefined,
-        format: data.format || "text",
+        format: outputModality,
         tone: data.tone,
         hashtagStrategy,
         captionLength,
@@ -1946,7 +1950,6 @@ export default function SocialMedia() {
             "The source URL could not be analyzed.",
         );
       }
-      const outputModality = data.format || "text";
       if (outputModality === "text") {
         if (
           Array.isArray(socialResult.generatedContent) &&

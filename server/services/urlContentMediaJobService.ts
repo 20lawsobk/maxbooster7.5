@@ -9,13 +9,16 @@ import {
   handleUrlContentMediaGeneration,
   type UrlContentMediaContext,
 } from "./multimodalGenerationService.js";
-import type { GenerationRequest } from "@shared/types/multimodalGeneration.js";
+import type {
+  GenerationRequest,
+  MediaOutputModality,
+} from "@shared/types/multimodalGeneration.js";
 
 export interface UrlContentMediaRetryRequest {
   url: string;
   platforms: string[];
   targetAudience?: string;
-  format: "image" | "audio" | "video";
+  format: MediaOutputModality;
   tone?: string;
 }
 

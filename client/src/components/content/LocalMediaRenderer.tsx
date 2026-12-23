@@ -3,7 +3,9 @@ import { Button } from "@/components/ui/button";
 import { StepProgress } from "@/components/ui/loading-states";
 import { apiRequest } from "@/lib/queryClient";
 
-export type LocalMediaKind = "image" | "audio" | "video";
+import type { MediaOutputModality } from "@shared/types/multimodalGeneration.js";
+
+export type LocalMediaKind = MediaOutputModality;
 
 export interface LocalMediaResult {
   kind: LocalMediaKind;

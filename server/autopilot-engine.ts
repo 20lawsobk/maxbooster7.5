@@ -20,6 +20,7 @@ import {
   attachKnowledgeContext,
   autopilotKnowledgeBaseService,
 } from "./services/autopilotKnowledgeBaseService.js";
+import { isMediaOutputModality } from "../shared/types/multimodalGeneration.js";
 
 /**
  * Build one measured media row from a publish context. A row needs a
@@ -36,7 +37,7 @@ export function measuredMediaEntry(input: {
 }): MediaPerformance[] | undefined {
   const modality =
     typeof input.mediaType === "string" ? input.mediaType.toLowerCase() : "";
-  if (!["image", "audio", "video"].includes(modality)) return undefined;
+  if (!isMediaOutputModality(modality)) return undefined;
   const assetId =
     typeof input.mediaUrl === "string" ? input.mediaUrl.trim() : "";
   if (!assetId) return undefined;
@@ -49,7 +50,7 @@ export function measuredMediaEntry(input: {
   if (!hasExposure) return undefined;
   return [
     {
-      modality: modality as "image" | "audio" | "video",
+      modality,
       assetId,
       engagementRate: rate,
     },

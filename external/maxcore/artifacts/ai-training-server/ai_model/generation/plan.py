@@ -7,9 +7,18 @@ from hashlib import sha256
 import json
 from typing import Any, Literal
 
+from ai_model.generation.modalities import (
+    OUTPUT_MODALITIES,
+    OutputModality,
+    is_output_modality,
+)
+
 GENERATION_PLAN_VERSION = "generation-plan-v5"
 
-Modality = Literal["text", "content", "image", "audio", "video", "campaign"]
+PlanOperation = Literal["content", "campaign"]
+Modality = OutputModality | PlanOperation
+_PLAN_OPERATIONS = frozenset(("content", "campaign"))
+_PLAN_MODALITIES = frozenset((*OUTPUT_MODALITIES, *_PLAN_OPERATIONS))
 active_plan: ContextVar["GenerationPlan | None"] = ContextVar("generation_plan", default=None)
 live_awareness_generation: ContextVar[bool] = ContextVar(
     "live_awareness_generation", default=False,
@@ -42,17 +51,21 @@ class GenerationPlan:
         from ai_model.awareness import current_snapshot
         snapshot = current_snapshot()
         snapshot_data = snapshot.to_dict() if snapshot is not None else None
-        if modality not in {"text", "content", "image", "audio", "video", "campaign"}:
+        if modality not in _PLAN_MODALITIES:
             raise ValueError("Unsupported generation modality")
         data = (req.model_dump(mode="json") if hasattr(req, "model_dump")
                 else dict(req) if isinstance(req, dict) else vars(req).copy())
         topic = next((data[k] for k in ("topic", "prompt", "idea", "description")
                       if isinstance(data.get(k), str) and data[k].strip()), "")
-        requested = data.get("modalities") or [modality]
-        if not isinstance(requested, (list, tuple)) or not all(
-                isinstance(v, str) and v in {"text", "content", "image", "audio", "video", "campaign"}
-                for v in requested):
-            raise ValueError("modalities must be a list of supported modalities")
+        if "modalities" not in data:
+            requested = [modality]
+        else:
+            requested = data["modalities"]
+        if (not isinstance(requested, (list, tuple)) or not requested
+                or not all(is_output_modality(value) for value in requested)):
+            raise ValueError(
+                "modalities must be a non-empty list of supported output modalities"
+            )
         seed = data.get("seed")
         controls = data.get("dedicated_controls")
         if isinstance(controls, dict) and controls.get("seed") is not None:

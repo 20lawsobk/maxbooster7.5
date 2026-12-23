@@ -60,6 +60,10 @@ class GenerationPlanTests(unittest.TestCase):
     def test_invalid_plan_and_real_text_validation(self):
         with self.assertRaises(ValueError):
             GenerationPlan.from_request({"modalities": ["telepathy"]}, "text")
+        with self.assertRaisesRegex(ValueError, "non-empty"):
+            GenerationPlan.from_request({"modalities": []}, "text")
+        with self.assertRaisesRegex(ValueError, "non-empty"):
+            GenerationPlan.from_request({"modalities": None}, "text")
         with self.assertRaises(ValueError):
             GenerationPlan.from_request({"temperature": float("nan")}, "text")
         plan = GenerationPlan.from_request({"constraints": {"max_chars": 4}}, "text")

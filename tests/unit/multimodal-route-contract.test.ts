@@ -11,6 +11,7 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { AIUnavailableError } from "../../server/lib/aiSource.js";
 import { MaxCoreControlError } from "../../server/services/maxcoreControlTransport.js";
+import { OUTPUT_MODALITIES } from "@shared/types/multimodalGeneration.js";
 
 const { handleGeneration, handleUrlContentMediaGeneration } = vi.hoisted(() => ({
   handleGeneration: vi.fn(),
@@ -178,6 +179,22 @@ describe("multimodal route request contract", () => {
 
     expect(response.status).toBe(400);
     expect(handleGeneration).not.toHaveBeenCalled();
+  });
+
+  it("accepts each canonical output modality at the route boundary", async () => {
+    for (const outputModality of OUTPUT_MODALITIES) {
+      const response = await post({
+        input: { modality: "text", payload: "announce the single" },
+        platforms: ["instagram"],
+        constraints: { outputModality },
+      });
+
+      expect(response.status).toBe(200);
+      expect(handleGeneration.mock.calls.at(-1)?.[0].constraints).toEqual({
+        outputModality,
+      });
+    }
+    expect(handleGeneration).toHaveBeenCalledTimes(OUTPUT_MODALITIES.length);
   });
 
   it("rejects an unsupported pack instead of silently generating a default plan", async () => {

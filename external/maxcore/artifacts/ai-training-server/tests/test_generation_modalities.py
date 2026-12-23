@@ -9,6 +9,8 @@ import unittest
 from ai_model.generation.modalities import (
     OUTPUT_MODALITIES,
     OutputModality,
+    MEDIA_OUTPUT_MODALITIES,
+    is_media_output_modality,
     is_output_modality,
     normalize_output_modality,
 )
@@ -41,7 +43,7 @@ def _planner_inputs():
 
 
 class _PlannerRequest:
-    def __init__(self, format: object):
+    def __init__(self, format: object = "text"):
         self.inputs = None
         self.topic = "A real release"
         self.prompt = None
@@ -59,17 +61,22 @@ class OutputModalityTests(unittest.TestCase):
         expected = ("text", "image", "audio", "video")
         self.assertEqual(OUTPUT_MODALITIES, expected)
         self.assertEqual(get_args(OutputModality), expected)
+        self.assertEqual(MEDIA_OUTPUT_MODALITIES, ("image", "audio", "video"))
         self.assertTrue(all(is_output_modality(value) for value in expected))
+        self.assertTrue(all(is_media_output_modality(value) for value in MEDIA_OUTPUT_MODALITIES))
+        self.assertFalse(is_media_output_modality("text"))
         self.assertFalse(is_output_modality("carousel"))
         self.assertFalse(is_output_modality(None))
 
     def test_only_an_omitted_modality_defaults_to_text(self):
-        self.assertEqual(normalize_output_modality(None), "text")
+        self.assertEqual(normalize_output_modality(), "text")
         for modality in OUTPUT_MODALITIES:
             with self.subTest(modality=modality):
                 self.assertEqual(normalize_output_modality(modality), modality)
         with self.assertRaisesRegex(ValueError, "Unsupported output modality"):
             normalize_output_modality("carousel")
+        with self.assertRaisesRegex(ValueError, "Unsupported output modality"):
+            normalize_output_modality(None)
 
     def test_text_planner_rejects_invalid_explicit_format(self):
         planner_inputs = _planner_inputs()
@@ -78,10 +85,9 @@ class OutputModalityTests(unittest.TestCase):
                 result = planner_inputs(_PlannerRequest(modality))
                 self.assertEqual(result["packSpec"][0]["modality"], modality)
 
-        self.assertEqual(
-            planner_inputs(_PlannerRequest(None))["packSpec"][0]["modality"],
-            "text",
-        )
+        self.assertEqual(planner_inputs(_PlannerRequest())["packSpec"][0]["modality"], "text")
+        with self.assertRaises(_HttpError):
+            planner_inputs(_PlannerRequest(None))
         with self.assertRaises(_HttpError) as raised:
             planner_inputs(_PlannerRequest("carousel"))
         self.assertEqual(raised.exception.status_code, 422)

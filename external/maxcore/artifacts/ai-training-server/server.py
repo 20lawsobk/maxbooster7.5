@@ -57,8 +57,10 @@ import urllib.request as _urllib_request
 import importlib.util as _blas_ilu
 sys.path.insert(0, str(Path(__file__).parent))
 from ai_model.generation.modalities import (
+    MEDIA_OUTPUT_MODALITIES,
     OUTPUT_MODALITIES,
     OutputModality,
+    is_media_output_modality,
     is_output_modality,
     normalize_output_modality,
 )
@@ -84,7 +86,7 @@ from fastapi import FastAPI, HTTPException, Depends, Header, Request, Background
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 _srv_logger = logging.getLogger(__name__)
 
@@ -5261,7 +5263,7 @@ def _planned_generation(modality, *, specification=False, deterministic_planner=
                 )
                 live_media_generation = (
                     live_release and not _model_ready and dedicated_media
-                    and modality in {"image", "audio", "video"}
+                    and modality in MEDIA_OUTPUT_MODALITIES
                 )
                 if live_media_generation and not _request_job_owner.get():
                     raise HTTPException(
@@ -5271,7 +5273,7 @@ def _planned_generation(modality, *, specification=False, deterministic_planner=
                 if controls is not None:
                     if not dedicated_media or specification or planning_only:
                         raise HTTPException(status_code=422, detail="This route does not support dedicated media controls")
-                    if modality not in {"image", "audio", "video"} or not isinstance(controls, dict):
+                    if modality not in MEDIA_OUTPUT_MODALITIES or not isinstance(controls, dict):
                         raise HTTPException(status_code=422, detail="dedicated_controls must be a media controls object")
                     if not _request_job_owner.get():
                         raise HTTPException(status_code=403, detail="Authenticated private owner required for durable media")
@@ -5463,7 +5465,7 @@ def _planned_generation(modality, *, specification=False, deterministic_planner=
                 else:
                     try:
                         request_data = plan.to_dict()["request"]
-                        if (modality in {"image", "video", "audio"} and not specification
+                        if (modality in MEDIA_OUTPUT_MODALITIES and not specification
                                 and not live_awareness_generation
                                 and request_data.get("render_engine") not in {"procedural", "rta", "pathtraced", "raytraced"}):
                             raise HTTPException(status_code=503, detail=(
@@ -9065,7 +9067,7 @@ class ApiGenerateTextRequest(_AwarenessMixin):
     topic: Optional[str] = None
     tone: Optional[str] = None
     prompt: Optional[str] = None
-    format: Optional[OutputModality] = None
+    format: OutputModality = "text"
     artist_name: Optional[str] = None
     brand_voice: Optional[str] = None
     extra_context: Optional[Any] = None
@@ -9414,11 +9416,18 @@ class ApiViralScoreRequest(BaseModel):
 class ApiMediaFeedback(BaseModel):
     """One measured image, audio, or video outcome."""
 
-    modality: str = Field(pattern=r"^(image|audio|video)$")
+    modality: OutputModality
     engagement_rate: float = Field(ge=0.0, le=10_000.0, allow_inf_nan=False)
     asset_id: Optional[str] = Field(default=None, max_length=128)
     script_id: Optional[str] = Field(default=None, max_length=128)
     style_tags: List[str] = Field(default_factory=list, max_length=12)
+
+    @field_validator("modality")
+    @classmethod
+    def _media_modality_only(cls, value: OutputModality) -> OutputModality:
+        if not is_media_output_modality(value):
+            raise ValueError("media feedback modality must be image, audio, or video")
+        return value
 
 
 class ApiTrainFeedbackRequest(BaseModel):
@@ -9431,7 +9440,7 @@ class ApiTrainFeedbackRequest(BaseModel):
     content_type: str = Field(min_length=1, max_length=128)
     hook_type: str = Field(min_length=1, max_length=128)
     media_type: str = Field(min_length=1, max_length=64)
-    modality: str = Field(default="text", pattern=r"^(text|image|audio|video)$")
+    modality: OutputModality = "text"
     primary: bool = True
     media: List[ApiMediaFeedback] = Field(default_factory=list, max_length=3)
     curriculum_hint: Optional[str] = None

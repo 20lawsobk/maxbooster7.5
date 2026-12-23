@@ -35,7 +35,11 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Callable, Iterable, Optional
 
-from ai_model.generation.modalities import OUTPUT_MODALITIES, OutputModality
+from ai_model.generation.modalities import (
+    MEDIA_OUTPUT_MODALITIES,
+    OUTPUT_MODALITIES,
+    OutputModality,
+)
 from ai_model.generation.script_optimizer import MAX_CANDIDATES, critique_content
 
 MODALITIES = OUTPUT_MODALITIES
@@ -385,7 +389,7 @@ class ParallelScriptEngine:
             if text_script is not None:
                 scripts["text"] = text_script
 
-            media = [m for m in ("image", "audio", "video") if m in req.modalities]
+            media = [m for m in MEDIA_OUTPUT_MODALITIES if m in req.modalities]
             media_started = time.monotonic()
             if media:
                 workers = min(req.max_workers, len(media))

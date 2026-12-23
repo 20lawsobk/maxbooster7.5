@@ -8,6 +8,7 @@ import {
   maxCoreControlTransport,
 } from "./maxcoreControlTransport.js";
 import { randomUUID } from "node:crypto";
+import type { MediaOutputModality } from "@shared/types/multimodalGeneration.js";
 
 function hasMeasuredEngagement(analytics: AnalyticsData): boolean {
   return [analytics.impressions, analytics.reach].some(
@@ -17,7 +18,7 @@ function hasMeasuredEngagement(analytics: AnalyticsData): boolean {
 }
 
 export interface MediaPerformance {
-  modality: "image" | "audio" | "video";
+  modality: MediaOutputModality;
   assetId?: string;
   scriptId?: string;
   engagementRate?: number;

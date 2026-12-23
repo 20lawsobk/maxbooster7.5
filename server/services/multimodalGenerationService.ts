@@ -34,7 +34,9 @@ import {
   type MultimodalPackage,
   type Platform,
   type OutputModality,
+  type MediaOutputModality,
   PACK_DEFINITIONS,
+  isOutputModality,
 } from "@shared/types/multimodalGeneration.js";
 import { PLATFORM_RULES, getRules, enforceTextLength, type PlatformRules } from "@shared/config/platformRules.js";
 import {
@@ -2340,17 +2342,12 @@ function buildDefaultPlan(req: GenerationRequest): TaskPlan {
       });
     }
   } else {
-    const rawModality = req.constraints?.outputModality ?? "text";
-    const validOutputModalities = [
-      "text",
-      "image",
-      "audio",
-      "video",
-    ];
-    if (!validOutputModalities.includes(rawModality)) {
+    const rawModality = req.constraints?.outputModality;
+    const requestedModality = rawModality === undefined ? "text" : rawModality;
+    if (!isOutputModality(requestedModality)) {
       throw new AIUnavailableError("multimodal generation request");
     }
-    const outputModality = rawModality as OutputModality;
+    const outputModality = requestedModality;
 
     if (outputModality === "image") {
       // Always include a text step so the URL-extracted topic/hook is returned
@@ -3608,7 +3605,7 @@ export async function handleGeneration(
 
 export interface UrlContentMediaContext {
   url: string;
-  format: "image" | "audio" | "video";
+  format: MediaOutputModality;
   sourceContent: Array<Record<string, unknown>>;
   metadata: Record<string, unknown>;
   failedPlatforms: string[];

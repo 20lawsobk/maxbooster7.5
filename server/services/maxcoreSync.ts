@@ -19,6 +19,13 @@ import {
   getMaxcoreGenerationKey,
   getMaxcoreOrigin,
 } from "./maxcoreConnector.js";
+import {
+  isMediaOutputModality,
+  isOutputModality,
+  MEDIA_OUTPUT_MODALITIES,
+  type MediaOutputModality,
+  type OutputModality,
+} from "@shared/types/multimodalGeneration.js";
 
 // ── Timeout-guarded fetch: adds a 10s default signal so no outbound HTTP call
 // can hold the event loop indefinitely.  Per-call signal overrides this default.
@@ -276,7 +283,7 @@ async function syncWeightsFromMaxCore(): Promise<void> {
 // 3. Training feedback push
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type TrainingMediaModality = "image" | "audio" | "video";
+export type TrainingMediaModality = MediaOutputModality;
 
 export interface TrainingMediaFeedback {
   modality: TrainingMediaModality;
@@ -298,7 +305,7 @@ export interface TrainingFeedbackPayload {
   media_type: string;
   curriculum_hint: string;
   dispatched_at: string;
-  modality?: "text" | TrainingMediaModality;
+  modality?: OutputModality;
   primary?: boolean;
   media?: TrainingMediaFeedback[];
 }
@@ -312,17 +319,9 @@ function trainingFeedbackAcknowledged(value: unknown, userId: string): boolean {
   );
 }
 
-const TRAINING_MEDIA_MODALITIES = new Set<TrainingMediaModality>([
-  "image",
-  "audio",
-  "video",
-]);
-const TRAINING_FEEDBACK_MODALITIES = new Set([
-  "text",
-  "image",
-  "audio",
-  "video",
-]);
+const TRAINING_MEDIA_MODALITIES = new Set<TrainingMediaModality>(
+  MEDIA_OUTPUT_MODALITIES,
+);
 
 function boundedText(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
@@ -353,8 +352,8 @@ function normalizeTrainingMedia(value: unknown): TrainingMediaFeedback[] {
     if (!isRecord(entry)) {
       throw new Error("Each MaxCore media feedback entry must be an object");
     }
-    const modality = String(entry.modality ?? "") as TrainingMediaModality;
-    if (!TRAINING_MEDIA_MODALITIES.has(modality)) {
+    const modality = entry.modality;
+    if (!isMediaOutputModality(modality) || !TRAINING_MEDIA_MODALITIES.has(modality)) {
       throw new Error(
         "MaxCore media feedback modality must be image, audio, or video",
       );
@@ -475,8 +474,8 @@ export async function pushTrainingFeedback(
       "MaxCore media feedback requires at least one media entry when primary is false",
     );
   }
-  const modality = String(payload.modality ?? "text");
-  if (!TRAINING_FEEDBACK_MODALITIES.has(modality)) {
+  const modality = payload.modality ?? "text";
+  if (!isOutputModality(modality)) {
     throw new Error(
       "MaxCore training feedback modality must be text, image, audio, or video",
     );
@@ -484,7 +483,7 @@ export async function pushTrainingFeedback(
   measuredRate(payload.engagement_rate, "MaxCore training feedback engagement_rate");
   const enriched: TrainingFeedbackPayload = {
     ...payload,
-    modality: modality as TrainingFeedbackPayload["modality"],
+    modality,
     ...(payload.primary === false ? { primary: false } : {}),
     ...(media.length ? { media } : {}),
     source_node: "maxbooster",

@@ -13,6 +13,12 @@ export type InputModality = (typeof INPUT_MODALITIES)[number];
 
 export const OUTPUT_MODALITIES = ["text", "image", "audio", "video"] as const;
 export type OutputModality = (typeof OUTPUT_MODALITIES)[number];
+export type MediaOutputModality = Exclude<OutputModality, "text">;
+export const MEDIA_OUTPUT_MODALITIES = Object.freeze(
+  OUTPUT_MODALITIES.filter(
+    (modality): modality is MediaOutputModality => modality !== "text",
+  ),
+);
 
 export function isInputModality(value: unknown): value is InputModality {
   return typeof value === "string" && INPUT_MODALITIES.includes(value as InputModality);
@@ -20,6 +26,12 @@ export function isInputModality(value: unknown): value is InputModality {
 
 export function isOutputModality(value: unknown): value is OutputModality {
   return typeof value === "string" && OUTPUT_MODALITIES.includes(value as OutputModality);
+}
+
+export function isMediaOutputModality(
+  value: unknown,
+): value is MediaOutputModality {
+  return isOutputModality(value) && value !== "text";
 }
 
 export type PackId =

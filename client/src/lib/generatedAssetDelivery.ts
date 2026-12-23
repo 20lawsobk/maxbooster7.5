@@ -1,3 +1,5 @@
+import { isMediaOutputModality } from "@shared/types/multimodalGeneration.js";
+
 /** A generation plan is not a finished text or media asset. */
 export function isDeliveredGenerationAsset(asset: {
   modality?: string; payload?: unknown; metadata?: { kind?: string; status?: string };
@@ -6,7 +8,7 @@ export function isDeliveredGenerationAsset(asset: {
       ["failed", "pending", "queued"].includes(asset.metadata?.status ?? "")) return false;
   if (typeof asset.payload !== "string" || !asset.payload.trim()) return false;
   if ((asset.modality ?? "text") === "text") return !asset.payload.startsWith("asset://");
-  if (!["image", "audio", "video"].includes(asset.modality!)) return false;
+  if (!isMediaOutputModality(asset.modality)) return false;
   if (!asset.payload.startsWith("/api/storage/file/")) return false;
   try {
     const key = decodeURIComponent(asset.payload.slice("/api/storage/file/".length));

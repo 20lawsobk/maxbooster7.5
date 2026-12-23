@@ -13,8 +13,8 @@ import { SocialMediaJobRepository } from "../services/socialMediaJobRepository.j
 import { UrlContentMediaJobService } from "../services/urlContentMediaJobService.js";
 import { normalizePublicUserUrl } from "../services/safeUrlFetch.js";
 import {
-  OUTPUT_MODALITIES,
   isInputModality,
+  isMediaOutputModality,
   isOutputModality,
   type GenerationRequest,
   type Platform,
@@ -37,9 +37,6 @@ const VALID_PLATFORMS = new Set<Platform>([
 ]);
 
 const VALID_PACKS = new Set<PackId>(Object.keys(PACK_DEFINITIONS) as PackId[]);
-const URL_MEDIA_MODALITIES = new Set(
-  OUTPUT_MODALITIES.filter((modality) => modality !== "text"),
-);
 const urlContentMediaJobs = new UrlContentMediaJobService(
   new SocialMediaJobRepository(pool),
 );
@@ -63,8 +60,7 @@ function makeUrlContentMediaContext(
   }
   const raw = rawValue as Record<string, unknown>;
   if (
-    typeof outputModality !== "string" ||
-    !URL_MEDIA_MODALITIES.has(outputModality) ||
+    !isMediaOutputModality(outputModality) ||
     raw.format !== outputModality
   ) {
     return { error: "URL media format does not match the render request" };
@@ -178,7 +174,7 @@ function makeUrlContentMediaContext(
   return {
     context: {
       url,
-      format: outputModality as "image" | "audio" | "video",
+      format: outputModality,
       sourceContent,
       metadata,
       failedPlatforms: failedPlatforms as string[],

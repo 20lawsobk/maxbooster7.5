@@ -6,13 +6,13 @@ from typing import Optional
 
 from pydantic import BaseModel, Field
 
+from ai_model.generation.modalities import OutputModality
+
 
 class SocialGenerationControls(BaseModel):
     """Controls accepted by the platform social endpoint."""
 
-    output_format: str = Field(
-        "text", pattern=r"^(text|image|audio|video)$"
-    )
+    output_format: OutputModality = "text"
     target_audience: Optional[str] = Field(None, max_length=500)
     hashtag_strategy: Optional[str] = Field(
         None, pattern=r"^(balanced|niche|trending|branded)$"

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { MEDIA_OUTPUT_MODALITIES } from "@shared/types/multimodalGeneration.js";
 import { useState, useEffect } from "react";
 import {
   Card,
@@ -928,7 +929,7 @@ export function AutonomousDashboard() {
                       ? "awareness context ready"
                       : "awareness context unavailable"}
                   </p>
-                  {(["image", "audio", "video"] as const).map((modality) => {
+                  {MEDIA_OUTPUT_MODALITIES.map((modality) => {
                     const renderer = renderers[modality];
                     const modalityAwarenessReady =
                       awarenessReady && awarenessModalities.includes(modality);
