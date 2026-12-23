@@ -56,6 +56,7 @@ import { AIUnavailableError, requireMaxCore } from "../lib/aiSource.js";
 import { MaxCoreControlError } from "../services/maxcoreControlTransport.js";
 import { MaxCoreAIClient } from "../services/maxcoreClient.js";
 import { generatedImageUrl, persistGeneratedImage } from "../services/generatedImageAsset.js";
+import { extractGeneratedSocialCopy } from "../services/generatedSocialCopy.js";
 import {
   classifySocialUrlGenerationFailure,
   generateSocialUrlWithMaxCore,
@@ -6394,6 +6395,14 @@ router.post(
         artistName: seed.artist,
         trackTitle: seed.track,
       });
+      const generatedCopy = extractGeneratedSocialCopy(content);
+      if (!generatedCopy) {
+        return res.status(502).json({
+          success: false,
+          code: "MAXCORE_EMPTY_OUTPUT",
+          message: "MaxCore did not return usable social copy",
+        });
+      }
 
       // Produce a video config the frontend can use to call /generate-video
       const videoConfig = {
@@ -6411,7 +6420,7 @@ router.post(
         success: true,
         analysis,
         seed,
-        content: (content as any).content || content || null,
+        content: generatedCopy,
         video_config: videoConfig,
       });
     } catch (error) {
@@ -6479,6 +6488,14 @@ router.post(
         genre: analysis.genre_hint,
         artistName: (req.body.artist_name as string) || "",
       });
+      const generatedCopy = extractGeneratedSocialCopy(content);
+      if (!generatedCopy) {
+        return res.status(502).json({
+          success: false,
+          code: "MAXCORE_EMPTY_OUTPUT",
+          message: "MaxCore did not return usable social copy",
+        });
+      }
 
       // Video config with extracted colors baked in
       const videoConfig = {
@@ -6495,7 +6512,7 @@ router.post(
         success: true,
         analysis,
         seed,
-        content: (content as any).content || content || null,
+        content: generatedCopy,
         video_config: videoConfig,
         palette: analysis.palette.slice(0, 5),
       });

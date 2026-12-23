@@ -109,9 +109,12 @@ describe("admin and regular accounts share real feature handlers", () => {
     expect(response.status).toBe(401);
   });
 
-  it("admin reaches AI input validation without being forced to buy a plan", async () => {
-    // Invalid input proves entitlement admission without invoking any AI provider.
-    const response = await admin.api("POST", "/api/ai/optimize-content", {});
+  it.each([
+    ["administrator", admin],
+    ["newly registered paid account", paid],
+  ] as const)("%s reaches AI input validation without invoking MaxCore", async (_label, user) => {
+    // Invalid input proves route admission without invoking any AI provider.
+    const response = await user.api("POST", "/api/ai/optimize-content", {});
     expect(response.status).toBe(400);
     expect((response.data as Json).message).toContain("Content is required");
   });

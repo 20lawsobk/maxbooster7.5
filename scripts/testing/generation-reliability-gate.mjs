@@ -18,6 +18,7 @@ const matrix = JSON.parse(await readFile(matrixPath, "utf8"));
 const args = new Set(process.argv.slice(2));
 const planOnly = args.has("--plan");
 const textOnly = args.has("--text-only");
+const cohort = args.has("--admin-cohort") ? "admin" : "standard";
 const cases = [
   { id: "social-url-text", media: false },
   { id: "social-url-image", media: true },
@@ -33,7 +34,13 @@ const cases = [
   { id: "advertising-video", media: true },
 ];
 const caseIds = new Set(cases.map((item) => item.id));
+for (const path of matrix.paths) {
+  if (path.runner && !caseIds.has(path.runner)) {
+    throw new Error(`Generation matrix runner is not registered: ${path.runner}`);
+  }
+}
 let base;
+let account = { username: "", password: "", id: "" };
 const runtimeReadiness = {
   application: "not_checked",
   awarenessSnapshot: "not_checked",
@@ -44,20 +51,31 @@ const runtimeReadiness = {
 };
 const rows = matrix.paths.map((path) => ({
   id: path.id,
+  cohort,
   status: "BLOCKED",
   reason: "Not executed; see gate prerequisites.",
 }));
 
 function emit(exitCode) {
+  const denominator = Object.fromEntries(
+    ["PASS", "FAIL", "BLOCKED", "UNVERIFIED"].map((status) => [
+      status.toLowerCase(),
+      rows.filter((row) => row.status === status).length,
+    ]),
+  );
   const report = {
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
     mode: planOnly ? "plan" : textOnly ? "text-only" : "full",
+    cohort,
+    denominator: { total: rows.length, ...denominator },
     readiness: runtimeReadiness,
     result: rows.some((row) => row.status === "FAIL")
       ? "FAIL"
       : rows.some((row) => row.status === "BLOCKED")
         ? "BLOCKED"
+        : rows.some((row) => row.status === "UNVERIFIED")
+          ? "UNVERIFIED"
         : "PASS",
     results: rows,
   };
@@ -71,9 +89,16 @@ if (planOnly) {
 } else {
   const baseValue = process.env.MAXBOOSTER_GENERATION_E2E_BASE_URL;
   const allowedOrigin = process.env.MAXBOOSTER_GENERATION_E2E_ALLOWED_ORIGIN;
-  const username = process.env.MAXBOOSTER_GENERATION_E2E_USERNAME;
-  const password = process.env.MAXBOOSTER_GENERATION_E2E_PASSWORD;
-  const expectedAccountId = process.env.MAXBOOSTER_GENERATION_E2E_ACCOUNT_ID;
+  const username = cohort === "admin"
+    ? process.env.MAXBOOSTER_GENERATION_E2E_ADMIN_USERNAME
+    : process.env.MAXBOOSTER_GENERATION_E2E_USERNAME;
+  const password = cohort === "admin"
+    ? process.env.MAXBOOSTER_GENERATION_E2E_ADMIN_PASSWORD
+    : process.env.MAXBOOSTER_GENERATION_E2E_PASSWORD;
+  const expectedAccountId = cohort === "admin"
+    ? process.env.MAXBOOSTER_GENERATION_E2E_ADMIN_ACCOUNT_ID
+    : process.env.MAXBOOSTER_GENERATION_E2E_ACCOUNT_ID;
+  account = { username, password, id: expectedAccountId };
   const isolationConfirmed =
     process.env.MAXBOOSTER_GENERATION_E2E_CONFIRM_ISOLATED === "1";
   const providerReceipt = parseProviderReceipt(
@@ -82,9 +107,9 @@ if (planOnly) {
   const missing = [];
   if (!baseValue) missing.push("MAXBOOSTER_GENERATION_E2E_BASE_URL");
   if (!allowedOrigin) missing.push("MAXBOOSTER_GENERATION_E2E_ALLOWED_ORIGIN");
-  if (!username) missing.push("MAXBOOSTER_GENERATION_E2E_USERNAME");
-  if (!password) missing.push("MAXBOOSTER_GENERATION_E2E_PASSWORD");
-  if (!expectedAccountId) missing.push("MAXBOOSTER_GENERATION_E2E_ACCOUNT_ID");
+  if (!username) missing.push(`MAXBOOSTER_GENERATION_E2E_${cohort === "admin" ? "ADMIN_" : ""}USERNAME`);
+  if (!password) missing.push(`MAXBOOSTER_GENERATION_E2E_${cohort === "admin" ? "ADMIN_" : ""}PASSWORD`);
+  if (!expectedAccountId) missing.push(`MAXBOOSTER_GENERATION_E2E_${cohort === "admin" ? "ADMIN_" : ""}ACCOUNT_ID`);
   if (!isolationConfirmed) missing.push("MAXBOOSTER_GENERATION_E2E_CONFIRM_ISOLATED=1");
   if (!providerReceipt) missing.push("valid non-production provider receipt");
 
@@ -150,11 +175,12 @@ async function run() {
   const enabledIds = new Set(enabledCases.map((item) => item.id));
   const skipped = rows.filter((row) => !enabledIds.has(row.id));
   for (const row of skipped) {
-    row.reason = textOnly
+    const path = matrix.paths.find((entry) => entry.id === row.id);
+    row.status = "UNVERIFIED";
+    row.reason = textOnly && path?.runner
       ? "Not run in --text-only scope."
-      : row.id === "studio-audio"
-        ? "Blocked: the asynchronous studio route does not expose a safe cancel-and-delete contract for its MaxCore job."
-        : "This path is mapped, but not part of the current deterministic API gate.";
+      : path?.unverifiedReason ||
+        "No isolated live scenario is registered for this matrix path.";
   }
   let cookie = "";
   let csrfToken = "";
@@ -192,19 +218,21 @@ async function run() {
     const login = await request(
       "/api/auth/login",
       "POST",
-      { username: process.env.MAXBOOSTER_GENERATION_E2E_USERNAME, password: process.env.MAXBOOSTER_GENERATION_E2E_PASSWORD },
+      { username: account.username, password: account.password },
       { csrf: true },
     );
     cookie = mergeCookies(cookie, login.setCookies);
     if (!login.ok) throw new GateBlocked("isolated test account could not authenticate");
 
     const me = await request("/api/auth/me", "GET");
-    if (!me.ok || String(me.data?.id || "") !== process.env.MAXBOOSTER_GENERATION_E2E_ACCOUNT_ID) {
+    if (!me.ok || String(me.data?.id || "") !== account.id) {
       throw new GateBlocked("authenticated identity does not match the dedicated test account");
     }
     const role = String(me.data?.role || "").toLowerCase();
-    if (role === "admin" || role === "owner" || role === "founder") {
-      throw new GateBlocked("generation gate refuses administrator or owner accounts");
+    const isPrivileged = ["admin", "owner", "founder"].includes(role);
+    if ((cohort === "admin" && !isPrivileged) ||
+        (cohort === "standard" && isPrivileged)) {
+      throw new GateBlocked(`authenticated identity does not match the ${cohort} account cohort`);
     }
     const capabilities = await request("/api/generation/capabilities", "GET");
     if (!capabilities.ok) {
@@ -291,7 +319,7 @@ async function run() {
   } finally {
     for (const [key, caseId] of cleanupKeys) {
       try {
-        const path = storagePathForKey(key, process.env.MAXBOOSTER_GENERATION_E2E_ACCOUNT_ID);
+        const path = storagePathForKey(key, account.id);
         const deleted = await request(
           path.delete,
           "DELETE",
@@ -349,7 +377,8 @@ async function run() {
 
   const hasFailure = rows.some((row) => row.status === "FAIL");
   const hasBlocked = rows.some((row) => row.status === "BLOCKED");
-  emit(hasFailure ? 1 : hasBlocked ? 2 : 0);
+  const hasUnverified = rows.some((row) => row.status === "UNVERIFIED");
+  emit(hasFailure ? 1 : hasBlocked || hasUnverified ? 2 : 0);
 
   async function request(path, method, body, options = {}) {
     const headers = { Accept: "application/json", Origin: base.origin };
@@ -435,10 +464,10 @@ async function run() {
         const assets = Array.isArray(mediaResponse.data?.assets) ? mediaResponse.data.assets : [];
         const asset = assets.find((item) => item?.modality === modality && typeof item.payload === "string");
         if (!asset) throw new Error(`URL workflow returned no rendered ${modality} asset.`);
-        const key = storageKey(asset.payload, process.env.MAXBOOSTER_GENERATION_E2E_ACCOUNT_ID);
+        const key = storageKey(asset.payload, account.id);
         if (key) cleanup.set(key, id);
         if (!key) throw new Error(`URL workflow ${modality} output is not a durable owner-scoped asset.`);
-        const bytes = await readArtifact(asset.payload, request, process.env.MAXBOOSTER_GENERATION_E2E_ACCOUNT_ID);
+        const bytes = await readArtifact(asset.payload, request, account.id);
         validateMediaBytes(modality, bytes);
         return `URL flow returned source-grounded copy and a verified durable ${modality} artifact; cleanup queued.`;
       }
@@ -488,10 +517,10 @@ async function run() {
         response = { ...response, data: { ...response.data, ...completed } };
       }
       const media = response.data;
-      const key = storageKey(media?.url, process.env.MAXBOOSTER_GENERATION_E2E_ACCOUNT_ID);
+      const key = storageKey(media?.url, account.id);
       if (key) cleanup.set(key, id);
-      validateMediaReceipt(kind, media, process.env.MAXBOOSTER_GENERATION_E2E_ACCOUNT_ID);
-      const bytes = await readArtifact(media.url, request, process.env.MAXBOOSTER_GENERATION_E2E_ACCOUNT_ID);
+      validateMediaReceipt(kind, media, account.id);
+      const bytes = await readArtifact(media.url, request, account.id);
       validateMediaBytes(kind, bytes);
       return `Verified real ${kind} artifact bytes, owner-scoped durable receipt, and retrievable file; cleanup queued.`;
     }
@@ -502,12 +531,12 @@ async function run() {
       }, { csrf: true });
       assertSuccess(response, "advertising image generation");
       const mediaUrl = response.data?.url || response.data?.image_url;
-      const key = storageKey(mediaUrl, process.env.MAXBOOSTER_GENERATION_E2E_ACCOUNT_ID);
+      const key = storageKey(mediaUrl, account.id);
       if (key) cleanup.set(key, id);
       if (!response.data?.success || !key) {
         throw new Error("Advertising image route did not return a saved owner-scoped image.");
       }
-      const artifact = await readArtifact(mediaUrl, request, process.env.MAXBOOSTER_GENERATION_E2E_ACCOUNT_ID);
+      const artifact = await readArtifact(mediaUrl, request, account.id);
       validateMediaBytes("image", artifact);
       return "Advertising image was stored, retrieved, and decoded; cleanup queued.";
     }
@@ -519,12 +548,12 @@ async function run() {
       }, { csrf: true });
       assertSuccess(response, "advertising video generation");
       const mediaUrl = response.data?.url || response.data?.video_url;
-      const key = storageKey(mediaUrl, process.env.MAXBOOSTER_GENERATION_E2E_ACCOUNT_ID);
+      const key = storageKey(mediaUrl, account.id);
       if (key) cleanup.set(key, id);
       if (response.data?.success !== true || !key) {
         throw new Error("Advertising video route did not return a stored owner-scoped artifact.");
       }
-      const artifact = await readArtifact(mediaUrl, request, process.env.MAXBOOSTER_GENERATION_E2E_ACCOUNT_ID);
+      const artifact = await readArtifact(mediaUrl, request, account.id);
       validateMediaBytes("video", artifact);
       return "Advertising video was stored, retrieved, and decoded as a playable clip; cleanup queued.";
     }

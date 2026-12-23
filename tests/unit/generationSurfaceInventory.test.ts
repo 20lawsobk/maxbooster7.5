@@ -20,6 +20,23 @@ const inventory = JSON.parse(
   surfaces: Surface[];
   nonCreativeOperations: Array<{ clientFile: string; productArea?: string }>;
 };
+const generationMatrix = JSON.parse(
+  readFileSync(path.join(root, "tests/e2e/generation-path-matrix.json"), "utf8"),
+) as {
+  currentLiveRun: { status: string; reason: string };
+  paths: Array<{
+    id: string;
+    scope?: string;
+    surfaceIds?: string[];
+    evidence?: string[];
+    runner?: string | null;
+    unverifiedReason?: string;
+  }>;
+};
+const generationGate = readFileSync(
+  path.join(root, "scripts/testing/generation-reliability-gate.mjs"),
+  "utf8",
+);
 
 describe("MaxCore generation surface inventory", () => {
   it("lists unique, source-backed client entry points and non-creative generation operations", () => {
@@ -33,6 +50,10 @@ describe("MaxCore generation surface inventory", () => {
       expect(surface.maxCorePath.length, surface.id).toBeGreaterThan(0);
       expect(surface.ownerBound, surface.id).toBe(true);
       expect(surface.verification.length, surface.id).toBeGreaterThan(0);
+      for (const verification of surface.verification) {
+        expect(readFileSync(path.join(root, verification), "utf8").length, `${surface.id}: ${verification}`)
+          .toBeGreaterThan(0);
+      }
     }
     for (const operation of inventory.nonCreativeOperations) {
       expect(readFileSync(path.join(root, operation.clientFile), "utf8").length).toBeGreaterThan(0);
@@ -59,6 +80,37 @@ describe("MaxCore generation surface inventory", () => {
     expect([...modalities]).toEqual(expect.arrayContaining(["text", "image", "audio", "video"]));
     const procedural = inventory.surfaces.find(surface => surface.id === "procedural-media-tool");
     expect(procedural?.result).toMatch(/not evidence of trained media weights/i);
+  });
+
+  it("maps every creative surface to an evidence-backed acceptance path", () => {
+    expect(generationMatrix.currentLiveRun.status).toBe("UNVERIFIED");
+    expect(generationMatrix.currentLiveRun.reason).toContain("No isolated live MaxCore run");
+    const inventorySurfaceIds = new Set(inventory.surfaces.map((surface) => surface.id));
+    const coveredSurfaceIds = new Set(
+      generationMatrix.paths.flatMap((path) => path.surfaceIds ?? []),
+    );
+    for (const surface of inventory.surfaces) {
+      expect(coveredSurfaceIds.has(surface.id), surface.id).toBe(true);
+    }
+
+    for (const entry of generationMatrix.paths) {
+      if (entry.scope !== "supporting_transport") {
+        expect(entry.surfaceIds?.length, entry.id).toBeGreaterThan(0);
+      }
+      for (const surfaceId of entry.surfaceIds ?? []) {
+        expect(inventorySurfaceIds.has(surfaceId), `${entry.id}: ${surfaceId}`).toBe(true);
+      }
+      expect(entry.evidence?.length, entry.id).toBeGreaterThan(0);
+      for (const evidence of entry.evidence ?? []) {
+        expect(readFileSync(path.join(root, evidence), "utf8").length, `${entry.id}: ${evidence}`)
+          .toBeGreaterThan(0);
+      }
+      if (entry.runner) {
+        expect(generationGate, `${entry.id} runner`).toContain(`id: "${entry.runner}"`);
+      } else {
+        expect(entry.unverifiedReason, entry.id).toBeTruthy();
+      }
+    }
   });
 
   it("keeps every shared generation endpoint on the canonical awareness map", () => {

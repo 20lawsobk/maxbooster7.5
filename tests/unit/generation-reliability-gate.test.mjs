@@ -21,9 +21,9 @@ function run(args, env) {
   return result;
 }
 
-function runAsync(args, env) {
+function runAsync(args, env, scriptPath = script) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [script, ...args], { cwd: root, env });
+    const child = spawn(process.execPath, [scriptPath, ...args], { cwd: root, env });
     let stdout = "";
     let stderr = "";
     const timer = setTimeout(() => {
@@ -80,6 +80,33 @@ test("plan mode is read-only, emits every mapped path, and never contacts the ap
   assert.ok(report.results.every((item) => item.reason.includes("Plan only")));
 });
 
+test("cohort plan reports the complete per-path denominator for admin and standard accounts", async () => {
+  const result = spawnSync(
+    process.execPath,
+    ["scripts/testing/generation-reliability-cohorts.mjs", "--plan"],
+    {
+      cwd: root,
+      encoding: "utf8",
+      env: { PATH: process.env.PATH, HOME: process.env.HOME },
+      timeout: 10_000,
+      maxBuffer: 1_000_000,
+    },
+  );
+  assert.equal(result.status, 2);
+  const report = JSON.parse(result.stdout);
+  const matrix = JSON.parse(await readFile(`${root}/${matrixPath}`, "utf8"));
+  assert.equal(report.result, "BLOCKED");
+  assert.equal(report.denominator.total, matrix.paths.length * 2);
+  assert.equal(report.cohorts.length, 2);
+  for (const cohort of ["standard", "admin"]) {
+    const summary = report.cohorts.find((item) => item.cohort === cohort);
+    assert.equal(summary.denominator.total, matrix.paths.length);
+    assert.equal(summary.denominator.blocked, matrix.paths.length);
+  }
+  assert.equal(report.results.length, matrix.paths.length * 2);
+  assert.ok(report.results.every((row) => ["standard", "admin"].includes(row.cohort)));
+});
+
 test("missing isolated-account prerequisites block before network access", () => {
   const result = run([], { PATH: process.env.PATH, HOME: process.env.HOME });
   assert.equal(result.status, 2);
@@ -112,7 +139,7 @@ test("production publication origins are refused before login or generation", ()
   assert.ok(!result.stdout.includes("not-a-real-password"));
 });
 
-test("a network outage on an approved loopback origin is reported as BLOCKED, not FAIL", () => {
+test("a network outage blocks runnable paths and leaves unsupported paths UNVERIFIED", async () => {
   const result = run([], {
     PATH: process.env.PATH,
     HOME: process.env.HOME,
@@ -130,13 +157,22 @@ test("a network outage on an approved loopback origin is reported as BLOCKED, no
   });
   assert.equal(result.status, 2);
   const report = JSON.parse(result.stdout);
+  const matrix = JSON.parse(await readFile(`${root}/${matrixPath}`, "utf8"));
   assert.equal(report.result, "BLOCKED");
-  assert.ok(report.results.every((item) => item.status === "BLOCKED"));
+  assert.ok(report.results.every((item) => ["BLOCKED", "UNVERIFIED"].includes(item.status)));
+  assert.deepEqual(
+    report.results.filter((item) => item.status === "UNVERIFIED").map((item) => item.id),
+    matrix.paths.filter((path) => !path.runner).map((path) => path.id),
+  );
+  assert.ok(report.results.filter((item) => item.status === "BLOCKED").every((item) =>
+    matrix.paths.find((path) => path.id === item.id)?.runner,
+  ));
   assert.ok(!result.stdout.includes("not-a-real-password"));
 });
 
 test("fixture-only runner test exercises authenticated text-route reporting without calling providers", async () => {
   const mediaRequests = [];
+  let authenticatedAccount = { id: "e2e-account", role: "user" };
   const server = createServer(async (req, res) => {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
@@ -160,11 +196,15 @@ test("fixture-only runner test exercises authenticated text-route reporting with
       return send(200, { csrfToken: "fixture-csrf" }, { "set-cookie": ["csrf-token=fixture-csrf; Path=/"] });
     }
     if (req.url === "/api/auth/login") {
-      assert.equal(body.username, "fixture-user");
-      assert.equal(body.password, "fixture-password");
+      const admin = body.username === "fixture-admin";
+      assert.equal(body.username, admin ? "fixture-admin" : "fixture-user");
+      assert.equal(body.password, admin ? "fixture-admin-password" : "fixture-password");
+      authenticatedAccount = admin
+        ? { id: "e2e-admin", role: "admin" }
+        : { id: "e2e-account", role: "user" };
       return send(200, { success: true }, { "set-cookie": ["sessionId=fixture-session; Path=/; HttpOnly"] });
     }
-    if (req.url === "/api/auth/me") return send(200, { id: "e2e-account", role: "user" });
+    if (req.url === "/api/auth/me") return send(200, authenticatedAccount);
     if (req.url === "/api/generation/capabilities") {
       return send(200, {
         serving: { generation_ready: true, model_loaded: false },
@@ -215,6 +255,9 @@ test("fixture-only runner test exercises authenticated text-route reporting with
       MAXBOOSTER_GENERATION_E2E_USERNAME: "fixture-user",
       MAXBOOSTER_GENERATION_E2E_PASSWORD: "fixture-password",
       MAXBOOSTER_GENERATION_E2E_ACCOUNT_ID: "e2e-account",
+      MAXBOOSTER_GENERATION_E2E_ADMIN_USERNAME: "fixture-admin",
+      MAXBOOSTER_GENERATION_E2E_ADMIN_PASSWORD: "fixture-admin-password",
+      MAXBOOSTER_GENERATION_E2E_ADMIN_ACCOUNT_ID: "e2e-admin",
       MAXBOOSTER_GENERATION_E2E_CONFIRM_ISOLATED: "1",
       MAXBOOSTER_GENERATION_E2E_PROVIDER_RECEIPT: JSON.stringify({
         nonProduction: true,
@@ -222,21 +265,41 @@ test("fixture-only runner test exercises authenticated text-route reporting with
         expiresAt: "2099-01-01T00:00:00.000Z",
       }),
       MAXBOOSTER_GENERATION_E2E_ALLOW_MEDIA_WRITES: "1",
-    });
+    }, "scripts/testing/generation-reliability-cohorts.mjs");
     const report = JSON.parse(result.stdout);
+    const matrix = JSON.parse(await readFile(`${root}/${matrixPath}`, "utf8"));
     assert.equal(result.status, 2);
-    assert.equal(report.readiness.maxcoreGeneration, "ready");
-    assert.equal(report.readiness.modelLoaded, false);
-    assert.equal(report.results.find((item) => item.id === "social-url-text").status, "PASS");
-    assert.equal(report.results.find((item) => item.id === "social-direct-text").status, "PASS");
-    assert.equal(report.results.find((item) => item.id === "shared-text").status, "PASS");
-    assert.equal(report.results.find((item) => item.id === "advertising-text").status, "PASS");
-    assert.equal(report.results.find((item) => item.id === "studio-audio").status, "BLOCKED");
-    assert.equal(report.results.find((item) => item.id === "social-url-image").status, "BLOCKED");
-    assert.match(report.results.find((item) => item.id === "shared-audio").reason, /does not advertise owner-scoped media storage/);
-    assert.equal(mediaRequests.length, 0);
+    assert.equal(report.result, "BLOCKED");
+    assert.equal(report.denominator.total, matrix.paths.length * 2);
+    assert.deepEqual(
+      report.cohorts.map(({ cohort, denominator }) => ({
+        cohort,
+        total: denominator.total,
+        pass: denominator.pass,
+        blocked: denominator.blocked,
+        unverified: denominator.unverified,
+      })),
+      [
+        { cohort: "standard", total: matrix.paths.length, pass: 4, blocked: 8, unverified: 22 },
+        { cohort: "admin", total: matrix.paths.length, pass: 4, blocked: 8, unverified: 22 },
+      ],
+    );
+    for (const cohort of ["standard", "admin"]) {
+      const rows = report.results.filter((item) => item.cohort === cohort);
+      const readiness = report.cohorts.find((item) => item.cohort === cohort).readiness;
+      assert.equal(readiness.maxcoreGeneration, "ready");
+      assert.equal(readiness.modelLoaded, false);
+      for (const id of ["social-url-text", "social-direct-text", "shared-text", "advertising-text"]) {
+        assert.equal(rows.find((item) => item.id === id).status, "PASS");
+      }
+      assert.equal(rows.find((item) => item.id === "studio-audio").status, "UNVERIFIED");
+      assert.equal(rows.find((item) => item.id === "social-url-image").status, "BLOCKED");
+      assert.match(rows.find((item) => item.id === "shared-audio").reason, /does not advertise owner-scoped media storage/);
+    }
     assert.ok(!result.stdout.includes("Fixture generated copy"));
     assert.ok(!result.stdout.includes("fixture-password"));
+    assert.ok(!result.stdout.includes("fixture-admin-password"));
+    assert.equal(mediaRequests.length, 0);
   } finally {
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
   }

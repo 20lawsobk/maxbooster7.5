@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "scope": "Existing client-reachable creative content creation, rewriting, and rendering flows. This is a source inventory, not proof of live provider success.",
-  "liveE2ePrerequisite": "The generation reliability gate requires an isolated non-admin account, an exact development origin, a non-production provider receipt, and safe artifact cleanup for media.",
+  "liveE2ePrerequisite": "The cohort gate requires isolated standard and administrator accounts with exact account IDs, an exact development origin, a non-production provider receipt, and safe artifact cleanup for media.",
   "surfaces": [
     {
       "id": "social-url-composer",
@@ -52,8 +52,8 @@
       "modalities": ["text"],
       "result": "MaxCore-generated content for selected platforms",
       "ownerBound": true,
-      "verification": ["source-traced"],
-      "liveE2e": "not independently executed in this revision"
+      "verification": ["tests/unit/social-url-maxcore-contract.test.ts", "server/routes/__tests__/maxcoreProxy.test.ts"],
+      "liveE2e": "UNVERIFIED: the cohort gate does not yet execute this route."
     },
     {
       "id": "social-image",
@@ -78,8 +78,8 @@
       "modalities": ["text", "image", "audio", "video"],
       "result": "Nonempty package with separately rendered modality outputs",
       "ownerBound": true,
-      "verification": ["source-traced"],
-      "liveE2e": "requires isolated account and owner-scoped artifact cleanup"
+      "verification": ["tests/unit/multimodal-generation-contract.test.ts", "tests/unit/multimodal-media-workers.test.ts"],
+      "liveE2e": "UNVERIFIED: each multimodal result needs an isolated route case and owner-scoped artifact cleanup."
     },
     {
       "id": "social-ab-variants",
@@ -117,8 +117,8 @@
       "modalities": ["text"],
       "result": "Audio analysis plus MaxCore-generated post text",
       "ownerBound": true,
-      "verification": ["source-traced"],
-      "liveE2e": "not independently executed in this revision"
+      "verification": ["tests/unit/social-media-to-copy-contract.test.ts"],
+      "liveE2e": "UNVERIFIED: no isolated audio upload scenario is configured."
     },
     {
       "id": "social-image-to-copy",
@@ -130,8 +130,8 @@
       "modalities": ["text"],
       "result": "Image analysis plus MaxCore-generated post text",
       "ownerBound": true,
-      "verification": ["source-traced"],
-      "liveE2e": "not independently executed in this revision"
+      "verification": ["tests/unit/social-media-to-copy-contract.test.ts"],
+      "liveE2e": "UNVERIFIED: no isolated image upload scenario is configured."
     },
     {
       "id": "dashboard-copy-optimization",
@@ -143,8 +143,8 @@
       "modalities": ["text"],
       "result": "Owner-scoped draft update after content-version validation",
       "ownerBound": true,
-      "verification": ["source-traced"],
-      "liveE2e": "not independently executed in this revision"
+      "verification": ["tests/unit/content-generation-gap-contract.test.ts", "tests/unit/dashboardPageContracts.test.ts"],
+      "liveE2e": "UNVERIFIED: a safe draft seed-and-restore scenario is not configured."
     },
     {
       "id": "advertising-copy",
@@ -169,8 +169,8 @@
       "modalities": ["text"],
       "result": "MaxCore-generated campaign content persisted as a draft, not launched",
       "ownerBound": true,
-      "verification": ["source-traced"],
-      "liveE2e": "not run because the route persists user data"
+      "verification": ["tests/unit/advertisement-generation-contract.test.ts"],
+      "liveE2e": "UNVERIFIED: a verified owner-scoped draft cleanup contract is not available."
     },
     {
       "id": "advertising-image",
@@ -208,8 +208,8 @@
       "modalities": ["text"],
       "result": "MaxCore lyric suggestions and optional rhyme copy",
       "ownerBound": true,
-      "verification": ["source-traced"],
-      "liveE2e": "not independently executed in this revision"
+      "verification": ["tests/unit/songwritingOutreachGeneration.test.ts"],
+      "liveE2e": "UNVERIFIED: the live cohort gate does not yet execute this route."
     },
     {
       "id": "outreach-pitch",
@@ -221,8 +221,8 @@
       "modalities": ["text"],
       "result": "Owner-bound MaxCore pitch returned to the composer",
       "ownerBound": true,
-      "verification": ["source-traced"],
-      "liveE2e": "not independently executed in this revision"
+      "verification": ["tests/unit/songwritingOutreachGeneration.test.ts"],
+      "liveE2e": "UNVERIFIED: the live cohort gate does not yet execute this route."
     },
     {
       "id": "studio-audio-from-text",
@@ -247,8 +247,8 @@
       "modalities": ["audio"],
       "result": "MaxCore audio job and parsed MIDI notes for the DAW",
       "ownerBound": true,
-      "verification": ["server/services/__tests__/studioMaxCoreTransport.test.ts"],
-      "liveE2e": "requires isolated account and verified artifact cleanup"
+      "verification": ["tests/unit/studio-generator-component-contracts.test.ts", "server/services/__tests__/studioMaxCoreTransport.test.ts"],
+      "liveE2e": "UNVERIFIED: there is no safe isolated cancellation and artifact-cleanup contract for the asynchronous job."
     },
     {
       "id": "social-video-and-music-video",
@@ -260,8 +260,8 @@
       "modalities": ["video"],
       "result": "Owner-bound background job with rendered output and job status",
       "ownerBound": true,
-      "verification": ["tests/e2e/generation-path-matrix.json", "server/services/__tests__/imageToVideoMaxCore.test.ts"],
-      "liveE2e": "requires isolated account and verified job/artifact cleanup"
+      "verification": ["tests/unit/social-url-maxcore-contract.test.ts", "tests/unit/video-generator-media-delivery.test.ts"],
+      "liveE2e": "UNVERIFIED: the live gate does not yet exercise both route-specific job and artifact cleanup flows."
     },
     {
       "id": "advertising-autopilot-media",
@@ -273,8 +273,8 @@
       "modalities": ["text", "image", "audio", "video"],
       "result": "Owner-bound media is generated before draft persistence; publishing remains separate",
       "ownerBound": true,
-      "verification": ["server/services/__tests__/aiContentMaxCoreRouting.test.ts"],
-      "liveE2e": "not run because it creates account drafts and scheduled jobs"
+      "verification": ["server/services/__tests__/aiContentMaxCoreRouting.test.ts", "tests/unit/generationSurfaceInventory.test.ts"],
+      "liveE2e": "UNVERIFIED: not invoked because it creates scheduled drafts and jobs without a safe cleanup contract."
     },
     {
       "id": "procedural-media-tool",
@@ -286,8 +286,8 @@
       "modalities": ["image", "audio", "video"],
       "result": "MaxCore procedural render with validated persisted artifact; this is not evidence of trained media weights",
       "ownerBound": true,
-      "verification": ["client/src/components/content/LocalMediaRenderer.tsx"],
-      "liveE2e": "requires isolated account, media-write opt-in, and advertised cleanup"
+      "verification": ["tests/unit/local-media-renderer-contract.test.ts", "tests/unit/audio-generation-service-contract.test.ts", "tests/unit/video-generator-media-delivery.test.ts"],
+      "liveE2e": "requires isolated accounts, explicit media-write opt-in, and advertised cleanup."
     }
   ],
   "nonCreativeOperations": [

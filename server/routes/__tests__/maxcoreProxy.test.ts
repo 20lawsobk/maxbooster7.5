@@ -261,6 +261,54 @@ describe("MaxCore public proxy contract", () => {
     expect(transport).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    { cohort: "standard", id: "standard-owner", role: "artist" },
+    { cohort: "admin", id: "admin-owner", role: "admin" },
+  ])("keeps shared text generation available to $cohort accounts without changing owner", async ({ id, role }) => {
+    const transport = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ text: "A real MaxCore response." }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    const path = "/api/generate/text";
+    const res = responseDouble();
+
+    await routeHandler("post", path)({
+      method: "POST",
+      originalUrl: path,
+      path,
+      params: {},
+      body: { prompt: "Create original release copy", user_id: "forged-owner" },
+      user: { id, role },
+      headers: { "x-maxcore-user-id": "forged-owner" },
+    }, res);
+
+    expect(transport).toHaveBeenCalledWith(
+      "http://maxcore.internal/api/generate/text",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({
+          Authorization: "Bearer service",
+          "X-MaxCore-User-Id": id,
+        }),
+        body: expect.stringContaining(`"user_id":"${id}"`),
+      }),
+    );
+    const sentHeaders = vi.mocked(transport).mock.calls[0]?.[1]?.headers as Record<string, string>;
+    expect(sentHeaders["X-Admin-Key"]).toBeUndefined();
+    expect(learning.captureResponse).toHaveBeenCalledWith(
+      id,
+      path,
+      expect.objectContaining({ prompt: "Create original release copy" }),
+      { text: "A real MaxCore response." },
+    );
+    expect(res.payload).toEqual({
+      text: "A real MaxCore response.",
+      maxbooster_generation_id: "stored-generation-id",
+    });
+  });
+
   it("captures terminal authenticated video-job polling responses", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify({ status: "done", url: "/uploads/video.mp4" }), {
