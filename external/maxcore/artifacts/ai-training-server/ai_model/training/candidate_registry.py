@@ -38,7 +38,7 @@ import tempfile
 import torch
 
 from ai_model.gpu.candidate_training import array
-from ai_model.model.candidate_model import CandidateModel
+from ai_model.model.candidate_model import CandidateModel, EXCLUSIVE_CANDIDATE_ARCHITECTURES
 from ai_model.training.candidate_corpus import build_manifest, digest, smoke_records
 from ai_model.training.candidate_lifecycle import ROOT, CANDIDATES, sha256
 from ai_model.training.public_curriculum import PEAK_ARCHITECTURE, PEAK_POLICY, peak_stream, validate_peak_record
@@ -196,7 +196,7 @@ def verify_bundle(run):
                 or type(steps) is not int or not 1 <= steps <= 64
                 or type(context) is not int or context < 128
                 or data.get("steps") != steps or data.get("context_tokens") != context
-                or data.get("architecture") not in {"byte-causal-transformer-v1", PEAK_ARCHITECTURE}):
+                or data.get("architecture") not in EXCLUSIVE_CANDIDATE_ARCHITECTURES):
             raise ValueError("Invalid training coverage metadata")
         # Byte tokenizer plus explicit BOS/EOS; every packed target belongs to
         # exactly one chunk. Counts are derived, not trusted report telemetry.
@@ -399,7 +399,7 @@ def verify_bundle(run):
     if not all(model.backend.dispatch("finite", array(p)) for p in model.parameters()):
         raise ValueError("Nonfinite checkpoint")
     with torch.no_grad():
-        if model.architecture in {"byte-causal-transformer-v1", PEAK_ARCHITECTURE}:
+        if model.architecture in EXCLUSIVE_CANDIDATE_ARCHITECTURES:
             ids = model.backend.dispatch("token_array", [[257]])
             weights = {name: array(p) for name, p in model.named_parameters()}
             result, _ = model.backend.dispatch("transformer_forward", weights, ids,
@@ -497,7 +497,7 @@ def eligibility(run, evaluation=None, protocol=None, review=None, signature=None
             if scope not in ("inference", "training", "inference_and_training"):
                 raise ValueError("Invalid scoped exclusive-backend policy")
             if scope in ("inference", "inference_and_training"):
-                if report["architecture"] != "byte-causal-transformer-v1":
+                if report["architecture"] not in EXCLUSIVE_CANDIDATE_ARCHITECTURES:
                     raise ValueError("Exclusive manual inference unavailable for architecture")
             if scope in ("training", "inference_and_training"):
                 if report.get("training_backend_scope") != "manual-digital-v1":

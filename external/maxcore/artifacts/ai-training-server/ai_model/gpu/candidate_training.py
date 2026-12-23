@@ -429,7 +429,7 @@ class CandidateTrainingBackend(HyperGPUBackend):
 
     def manual_train_step(self, model, ids, targets, lr, phase_hook=None, *,
                           optimizer_state=None, max_grad_norm=1.0, weight_decay=0.01):
-        if model.architecture not in ("byte-causal-transformer-v1", "public-content-transformer-v2"):
+        if not getattr(model, "supports_manual_training", False):
             raise ValueError("Manual backward supports candidate transformer only")
         weights = {name: array(p) for name, p in model.named_parameters()}
         logits, tape = self.dispatch("transformer_forward", weights, ids, getattr(model, "model_config", None))

@@ -136,3 +136,34 @@ def smoke_records():
                      "A tiny lantern rests beside the blue bowl.",
                      "Seven paper boats float beneath the arch.")
     ]
+
+
+def validate_custom_candidate_records(records):
+    """Admit only owned, rights-attested, or exact authored smoke inputs."""
+    if (not isinstance(records, list) or not records
+            or any(not isinstance(row, dict) for row in records)):
+        raise ValueError("Custom candidates require a non-empty record list")
+    if records == smoke_records():
+        return "authored-smoke-only"
+
+    if all("internal_provenance" in row for row in records):
+        from .rights_receipts import verify_training_record
+        if any(row.get("purpose") != "training" for row in records):
+            raise ValueError("Owner/simulation receipts must authorize records explicitly for training")
+        if not all(verify_training_record(row) for row in records):
+            raise ValueError("Custom candidate owner/simulation rights receipt is invalid")
+        return "signed-owner-or-simulation"
+
+    if all("live_provenance" in row for row in records):
+        raise ValueError(
+            "Public awareness records must use the existing public-live curriculum; "
+            "custom candidates accept owner/simulation receipts or exact authored smoke records"
+        )
+
+    raise ValueError(
+        "Custom candidates require exact authored smoke records or signed owner/simulation "
+        "receipts; corpus license labels alone are insufficient"
+    )
+
+
+# A metadata-only license declaration is never sufficient for this custom path.

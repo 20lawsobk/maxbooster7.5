@@ -457,7 +457,8 @@ def list_runs():
 
 
 def execute(engine, steps=4, *, context_tokens=1024, peak_content=True,
-            model_config=None, worker_timeout=120, internal_bundle=None):
+            model_config=None, worker_timeout=120, internal_bundle=None,
+            architecture=None, seed=1729, learning_rate=0.0003):
     """One bounded subprocess globally; serving process never imports the trainer."""
     if type(steps) is not int or not 1 <= steps <= 64:
         raise Blocked("blocked_bounds", "steps must be an integer in 1..64", 422)
@@ -465,6 +466,20 @@ def execute(engine, steps=4, *, context_tokens=1024, peak_content=True,
         raise Blocked("blocked_bounds", "context_tokens must be an integer in 128..4096", 422)
     if type(worker_timeout) is not int or not 10 <= worker_timeout <= 600:
         raise Blocked("blocked_bounds", "worker_timeout must be an integer in 10..600", 422)
+    if architecture not in (None, "custom-content"):
+        raise Blocked("blocked_policy", "Unsupported candidate architecture", 422)
+    if architecture == "custom-content":
+        if internal_bundle is None or peak_content or not isinstance(model_config, dict):
+            raise Blocked("blocked_policy", "Custom candidates require the internal owner/simulation admission flow", 422)
+        if type(seed) is not int or not 0 <= seed < 2**64:
+            raise Blocked("blocked_bounds", "Custom candidate seed must be an unsigned 64-bit integer", 422)
+        if type(learning_rate) not in (int, float) or not 0 < learning_rate <= 0.2:
+            raise Blocked("blocked_bounds", "Custom candidate learning rate is outside bounds", 422)
+        try:
+            from ai_model.model.candidate_model import CustomContentTransformer
+            CustomContentTransformer.validate_configuration(context_tokens, **model_config)
+        except (TypeError, ValueError) as exc:
+            raise Blocked("blocked_bounds", "Custom candidate configuration is invalid", 422) from exc
     stream = peak_stream(model_config) if peak_content else None
     JOBS.mkdir(parents=True, exist_ok=True, mode=0o700)
     if JOBS.is_symlink() or JOBS.resolve() != JOBS:
@@ -566,7 +581,9 @@ def execute(engine, steps=4, *, context_tokens=1024, peak_content=True,
             files.append(("holdout.json", holdout_bytes))
         for name, raw in files:
             write_new(folder / name, raw)
-        result = {"run_id": run_id, "observation_set_id": observation_set["id"],
+        result = {"run_id": run_id, "candidate_architecture": architecture or (
+                      PEAK_ARCHITECTURE if peak_content else "byte-causal-transformer-v1"),
+                  "observation_set_id": observation_set["id"],
                   "observed_sources": observation_set["sources"],
                   "observation_count": len(observation_set["records"]),
                   "holdout_sha256": holdout_hash,
@@ -582,6 +599,11 @@ def execute(engine, steps=4, *, context_tokens=1024, peak_content=True,
                    "--corpus", str(folder / "corpus.json"), "--corpus-sha256", corpus_hash,
                    "--run-id", run_id, "--steps", str(steps),
                    "--context-tokens", str(context_tokens), "--manual-backward"]
+        if architecture == "custom-content":
+            command.extend(["--architecture", architecture])
+            for key in ("width", "layers", "heads", "expansion"):
+                command.extend(["--" + key, str(model_config[key])])
+            command.extend(["--seed", str(seed), "--lr", str(learning_rate)])
         if holdout_hash is not None:
             command.extend(["--holdout", str(folder / "holdout.json"),
                             "--holdout-sha256", holdout_hash])

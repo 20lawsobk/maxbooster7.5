@@ -24,6 +24,9 @@ class CandidateEmbeddingStorage(nn.Module):
 class CandidateModel(nn.Module):
     context = 8
     architecture = "byte-context-mlp-v2"
+    supports_manual_training = False
+    inference_backend_exclusive = False
+    supports_incremental_inference = False
 
     def __init__(self, seed=1729):
         super().__init__()
@@ -44,7 +47,7 @@ class CandidateModel(nn.Module):
                  top_p=1.0, top_k=1, repetition_penalty=1.0, min_length=0,
                  seed=None, snapshot_hash=None) -> dict:
         seed, snapshot_hash = sampling_context(seed, snapshot_hash, default_seed=1729)
-        limit = 1024 if self.architecture == PublicContentTransformer.architecture else 256
+        limit = 1024 if self.supports_incremental_inference else 256
         if type(max_new_tokens) is not int or not 1 <= max_new_tokens <= limit:
             raise ValueError(f"Candidate generation limit must be an integer in 1..{limit}")
         ids = [self.tokenizer.bos_id] + self.tokenizer.encode(prompt)
@@ -59,7 +62,7 @@ class CandidateModel(nn.Module):
             raise ValueError(f"min_length must be an integer in 0..{limit}")
         # Immutable parameter views and K/V belong to this call only. A reload
         # creates another adapter; no request can inherit another request's state.
-        incremental = self.architecture == PublicContentTransformer.architecture
+        incremental = self.supports_incremental_inference
         weights = {name: array(p) for name, p in self.named_parameters()} if incremental else None
         cache = None
         for _ in range(max_new_tokens):
@@ -104,14 +107,15 @@ class CandidateModel(nn.Module):
         data = torch.load(checkpoint, map_location="cpu", weights_only=True)
         architectures = {cls.architecture: cls,
                          CandidateTransformer.architecture: CandidateTransformer,
-                         PublicContentTransformer.architecture: PublicContentTransformer}
+                         PublicContentTransformer.architecture: PublicContentTransformer,
+                         CustomContentTransformer.architecture: CustomContentTransformer}
         if data.get("architecture") not in architectures or type(data.get("smoke_only")) is not bool:
             raise ValueError("Unsupported candidate checkpoint")
         model_type = architectures[data["architecture"]]
-        if model_type is PublicContentTransformer:
+        if model_type in (PublicContentTransformer, CustomContentTransformer):
             config = data.get("model_config")
             if not isinstance(config, dict) or set(config) != {"width", "layers", "heads", "expansion"}:
-                raise ValueError("Missing or invalid public content model configuration")
+                raise ValueError("Missing or invalid content transformer configuration")
             model = model_type(context=data.get("context_tokens", 1024), **config)
         else:
             model = (model_type(context=data.get("context_tokens", 128))
@@ -130,6 +134,8 @@ class CandidateTransformer(CandidateModel):
     """
     context = 128
     architecture = "byte-causal-transformer-v1"
+    supports_manual_training = True
+    inference_backend_exclusive = True
 
     def __init__(self, seed=1729, context=128):
         nn.Module.__init__(self)
@@ -184,21 +190,27 @@ class PublicContentTransformer(CandidateTransformer):
     Defaults fit a CPU host; bounded configuration prevents unbounded allocation.
     """
     architecture = "public-content-transformer-v2"
+    supports_incremental_inference = True
 
-    def __init__(self, seed=1729, context=1024, width=256, layers=6, heads=8, expansion=4):
-        nn.Module.__init__(self)
+    @staticmethod
+    def validate_configuration(context=1024, width=256, layers=6, heads=8, expansion=4):
         values = {"width": width, "layers": layers, "heads": heads, "expansion": expansion}
         if (type(context) is not int or not 128 <= context <= 4096 or
                 any(type(value) is not int for value in values.values()) or
                 not 128 <= width <= 1024 or not 1 <= layers <= 16 or
                 not 1 <= heads <= 32 or width % heads or not 1 <= expansion <= 8):
-            raise ValueError("Invalid bounded public content transformer configuration")
+            raise ValueError("Invalid bounded content transformer configuration")
         # Bound weights + gradients + Adam moments + tape (batch one). Large
         # callers must separately bound batch size; this estimate is conservative.
         parameters = 259 * width * 2 + context * width + layers * ((4 + 2 * expansion) * width * width + 4 * width)
         estimated_bytes = parameters * 24 + layers * (context * width * (20 + expansion) * 4 + heads * context * context * 16)
         if estimated_bytes > 8 * 1024 ** 3:
-            raise ValueError("Public content transformer exceeds 8 GiB single-batch working budget")
+            raise ValueError("Content transformer exceeds 8 GiB single-batch working budget")
+        return values, estimated_bytes
+
+    def __init__(self, seed=1729, context=1024, width=256, layers=6, heads=8, expansion=4):
+        nn.Module.__init__(self)
+        values, estimated_bytes = self.validate_configuration(context, width, layers, heads, expansion)
         self.context, self.model_config = context, values
         self.estimated_training_bytes = estimated_bytes
         self.tokenizer = CandidateByteTokenizer()
@@ -236,3 +248,21 @@ class PublicContentTransformer(CandidateTransformer):
         weights = {name: array(p) for name, p in self.named_parameters()}
         logits, _ = self.backend.dispatch("transformer_forward", weights, array(ids), self.model_config)
         return tensor(logits)
+
+
+class CustomContentTransformer(PublicContentTransformer):
+    """Custom rights-reviewed text candidate; separate from public-live training.
+
+    The model uses a bounded UTF-8 byte tokenizer, causal self-attention, residual
+    blocks, layer normalization and an expanding feed-forward projection. Its
+    architecture identity prevents the public-live curriculum policy from being
+    inferred from a custom corpus. It has no pretrained weights or quality claim.
+    """
+    architecture = "maxcore-custom-transformer-v1"
+
+
+EXCLUSIVE_CANDIDATE_ARCHITECTURES = frozenset({
+    CandidateTransformer.architecture,
+    PublicContentTransformer.architecture,
+    CustomContentTransformer.architecture,
+})

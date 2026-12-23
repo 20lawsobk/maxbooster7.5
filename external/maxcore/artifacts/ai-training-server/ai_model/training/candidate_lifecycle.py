@@ -9,7 +9,11 @@ from unittest.mock import patch
 
 import torch
 
-from ai_model.model.candidate_model import CandidateModel, CandidateTransformer
+from ai_model.model.candidate_model import (
+    CandidateModel,
+    CandidateTransformer,
+    CustomContentTransformer,
+)
 from ai_model.gpu.candidate_training import array
 from ai_model.training.candidate_corpus import build_manifest, smoke_records
 
@@ -79,16 +83,20 @@ def evaluate_candidate_texts(model, texts):
 
 def train_validated(run_id, steps, seed, architecture, manifest, *, holdout_sha256=None,
                     input_sha256=None, lr=0.2, manual_backward=False, context_tokens=128,
-                    learning_stream=None, holdout_texts=None):
+                    learning_stream=None, holdout_texts=None, model_config=None):
     if not run_id or any(c not in "abcdefghijklmnopqrstuvwxyz0123456789-_" for c in run_id):
         raise ValueError("run-id must contain lowercase letters, digits, - or _")
     if not 1 <= steps <= 64:
         raise ValueError("Smoke steps must be 1..64")
-    if architecture not in ("mlp", "transformer", "public-content"):
+    if architecture not in ("mlp", "transformer", "public-content", "custom-content"):
         raise ValueError("Unknown candidate architecture")
-    transformer = architecture in {"transformer", "public-content"}
+    transformer = architecture in {"transformer", "public-content", "custom-content"}
     if manual_backward and not transformer:
         raise ValueError("Manual backward requires transformer")
+    if architecture == "custom-content" and not manual_backward:
+        raise ValueError("Custom content candidates require exclusive manual DigitalGPU training")
+    if architecture == "custom-content" and learning_stream is not None:
+        raise ValueError("Custom content candidates cannot inherit the public-live learning stream")
     if manifest["smoke_only"] and transformer and steps > 8:
         raise ValueError("Transformer smoke is capped at 8 steps")
     before = protected_hashes()
@@ -103,9 +111,13 @@ def train_validated(run_id, steps, seed, architecture, manifest, *, holdout_sha2
     torch.use_deterministic_algorithms(True)
     parent = None
     model = None
-    public_live = (not manifest["smoke_only"] and manifest.get("records") and all(
-        row.get("provenance_type") == "maxcore_live_awareness_observation"
-        for row in manifest["records"]))
+    public_live = (
+        architecture == "public-content"
+        and not manifest["smoke_only"]
+        and manifest.get("records")
+        and all(row.get("provenance_type") == "maxcore_live_awareness_observation"
+                for row in manifest["records"])
+    )
     if public_live:
         if not transformer or not manual_backward:
             raise ValueError("Public cumulative training requires exclusive transformer backend")
@@ -118,6 +130,8 @@ def train_validated(run_id, steps, seed, architecture, manifest, *, holdout_sha2
             if learning_stream != peak_stream(learning_stream.get("model_config") if learning_stream else None):
                 raise ValueError("Explicit public peak-content migration stream required")
             model = PublicContentTransformer(seed, context=context_tokens, **learning_stream["model_config"])
+        elif architecture == "custom-content":
+            model = CustomContentTransformer(seed, context=context_tokens, **(model_config or {}))
         else:
             model = CandidateTransformer(seed, context=context_tokens) if transformer else CandidateModel(seed)
     model.train()

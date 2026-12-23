@@ -30,7 +30,7 @@ class CandidateServingAdapter:
         self.tokenizer = model.tokenizer
         self.runtime_only = runtime_only
         self.unreleased = True
-        self.backend_exclusive = model.architecture in ("byte-causal-transformer-v1", "public-content-transformer-v2")
+        self.backend_exclusive = bool(getattr(model, "inference_backend_exclusive", False))
         self.inference_backend_exclusive = self.backend_exclusive
         self.training_backend_exclusive = training_exclusive
 
@@ -95,7 +95,7 @@ def create_candidate_adapter(run=None, *, runtime_only=False, require_exclusive_
     if hashlib.sha256(raw).hexdigest() != verified["checkpoint_sha256"]:
         raise ValueError("Checkpoint changed before adapter load")
     model = CandidateModel.load_candidate(io.BytesIO(raw))
-    inference_exclusive = model.architecture in ("byte-causal-transformer-v1", "public-content-transformer-v2")
+    inference_exclusive = bool(getattr(model, "inference_backend_exclusive", False))
     training_exclusive = report.get("training_backend_scope") == "manual-digital-v1"
     if require_exclusive_backend and not inference_exclusive:
         raise ValueError("Exclusive candidate inference is implemented for transformer only")
