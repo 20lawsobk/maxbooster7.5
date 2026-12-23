@@ -15,6 +15,10 @@
 
 import * as tf from "@tensorflow/tfjs";
 import { BaseModel } from "./BaseModel.js";
+import {
+  OUTPUT_MODALITIES,
+  type OutputModality,
+} from "../../types/multimodalGeneration.js";
 
 type OrganicPrediction = {
   expectedReach: number;
@@ -2381,7 +2385,7 @@ export class AdvertisingAutopilotAI_v3 extends BaseModel {
     Array<{
       name: string;
       platforms: string[];
-      mediaType: "text" | "image" | "video" | "audio";
+      mediaType: OutputModality;
       content: string;
       creatives: any[];
       targetAudience: any;
@@ -2396,7 +2400,7 @@ export class AdvertisingAutopilotAI_v3 extends BaseModel {
     const recommendations: any[] = [];
 
     // Platform-specific ad format requirements
-    const platformAdFormats = {
+    const platformAdFormats: Record<string, Record<OutputModality, unknown>> = {
       facebook: {
         text: {
           maxLength: 125,
@@ -2463,16 +2467,11 @@ export class AdvertisingAutopilotAI_v3 extends BaseModel {
     };
 
     const platforms = ["facebook", "instagram", "twitter", "tiktok", "youtube"];
-    const mediaTypes: Array<"text" | "image" | "video" | "audio"> = [
-      "text",
-      "image",
-      "video",
-      "audio",
-    ];
+    const mediaTypes: readonly OutputModality[] = OUTPUT_MODALITIES;
 
     for (const platform of platforms) {
       for (const mediaType of mediaTypes) {
-        const adFormat = (platformAdFormats as Record<string, Record<string, unknown>>)[platform][mediaType];
+        const adFormat = platformAdFormats[platform][mediaType];
 
         // Generate platform-optimized ad creative
         const creative = this.generateAdCreative(

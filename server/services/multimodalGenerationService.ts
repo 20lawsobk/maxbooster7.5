@@ -2208,7 +2208,7 @@ async function normalizeInput(req: GenerationRequest): Promise<unknown> {
 
 function buildStepParamsForPlatform(
   platform: Platform,
-  modality: "text" | "image" | "audio" | "video",
+  modality: OutputModality,
   slotId?: string,
   purpose?: string,
 ): Record<string, any> {

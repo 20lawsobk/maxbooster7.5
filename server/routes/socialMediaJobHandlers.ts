@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { SocialMediaJobRepository } from "../services/socialMediaJobRepository.js";
 import { mediaJobAssetUrl } from "../services/socialMediaJobRepository.js";
 import { cleanupMediaUploadFiles } from "../services/mediaUploadCleanup.js";
+import { isOutputModality } from "@shared/types/multimodalGeneration.js";
 
 /** Validation runs after multipart middleware, so every rejected scene request
  * must release its already-staged uploads before returning the client error. */
@@ -151,7 +152,7 @@ export function createSaveUrlContentJobHandler(repository: SocialMediaJobReposit
       if (!url || url.length > 2048) {
         return res.status(400).json({ success: false, message: "A valid source URL is required" });
       }
-      if (!["text", "image", "audio", "video"].includes(format)) {
+      if (!isOutputModality(format)) {
         return res.status(400).json({ success: false, message: "format must be text, image, audio, or video" });
       }
       if (generatedContent.length === 0) {

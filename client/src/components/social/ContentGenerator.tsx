@@ -18,6 +18,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import type { OutputModality } from "@shared/types/multimodalGeneration.js";
 import { Input } from "@/components/ui/input";
 import {
   Wand2,
@@ -118,7 +119,6 @@ type PackId =
   | "announcement_pack"
   | "tourdatespack"
   | "evergreenbrandpack";
-type OutputModality = "text" | "image" | "audio" | "video";
 type PackPlatform =
   | "facebook"
   | "instagram"

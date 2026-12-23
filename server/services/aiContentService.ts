@@ -10,6 +10,10 @@ import { MaxCoreAIClient } from "./maxcoreClient.js";
 import { generatedImageUrl, persistGeneratedImage } from "./generatedImageAsset.js";
 import { generateFromText as generateMaxCoreAudio } from "./aiAudioGeneratorService.js";
 import { db } from "../db";
+import {
+  isOutputModality,
+  type OutputModality,
+} from "@shared/types/multimodalGeneration.js";
 
 // ── Deterministic PRNG — FNV-1a 32-bit ──────────────────────────────────────
 function seededIndex(seed: string, length: number): number {
@@ -35,7 +39,7 @@ export interface ContentGenerationOptions {
   userId: string;
   prompt: string;
   platform: string;
-  format: "text" | "image" | "video" | "audio";
+  format: OutputModality;
   tone?: "professional" | "casual" | "energetic" | "creative" | "promotional";
   length?: "short" | "medium" | "long";
   style?: string;
@@ -714,6 +718,9 @@ export class AIContentService {
     if (!options.userId?.trim()) {
       throw new AIUnavailableError("content generation requires an authenticated owner");
     }
+    if (!isOutputModality(format)) {
+      throw new TypeError(`Unsupported output modality: ${String(format)}`);
+    }
 
     switch (format) {
       case "text":
@@ -725,7 +732,7 @@ export class AIContentService {
       case "audio":
         return this.generateAudioContent(prompt, platform, options.userId, tone);
       default:
-        return this.generateTextContent(prompt, platform, options.userId, tone, length);
+        throw new TypeError(`Unsupported output modality: ${String(format)}`);
     }
   }
 

@@ -55,6 +55,13 @@ import urllib.request as _urllib_request
 # entirely (the same isolation trick silicon_simt_backend.py uses to load the
 # engine module without pulling in the rest of ai_model.gpu).
 import importlib.util as _blas_ilu
+sys.path.insert(0, str(Path(__file__).parent))
+from ai_model.generation.modalities import (
+    OUTPUT_MODALITIES,
+    OutputModality,
+    is_output_modality,
+    normalize_output_modality,
+)
 
 _blas_hardware_path = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "ai_model", "maxcore", "hardware.py"
@@ -3047,7 +3054,10 @@ def _generation_endpoint_catalog(generation, awareness_ready, renderers):
         "audio": "/api/generate/audio",
         "video": "/api/generate-video",
     }
-    for modality, path in route_paths.items():
+    if set(route_paths) != set(OUTPUT_MODALITIES):
+        raise RuntimeError("Generation endpoint paths do not match supported output modalities")
+    for modality in OUTPUT_MODALITIES:
+        path = route_paths[modality]
         renderer = renderers.get(modality, {})
         dependencies = (
             _generation_runtime_dependencies(modality)
@@ -3112,8 +3122,7 @@ def _generation_endpoint_catalog(generation, awareness_ready, renderers):
             ),
         }
     modality_ready = all(
-        generation_routes[modality]["online"]
-        for modality in ("text", "image", "audio", "video")
+        generation_routes[modality]["online"] for modality in OUTPUT_MODALITIES
     )
     return {
         "health": {
@@ -5602,7 +5611,7 @@ async def generation_capabilities():
             "awareness_conditioning": {
                 "ready": awareness_ready,
                 "source": "maxcore_unified_awareness_snapshot",
-                "modalities": ["text", "image", "audio", "video"],
+                "modalities": list(OUTPUT_MODALITIES),
             },
             "endpoint_routes": _generation_endpoint_catalog(
                 generation, awareness_ready, renderers,
@@ -6902,7 +6911,7 @@ async def maxcore_generate_text(req: MaxcoreTextRequest, _key = Depends(require_
             if not isinstance(slot, dict):
                 raise HTTPException(status_code=422, detail="Planner slots must be objects")
             m = slot.get("modality", "text")
-            if m not in {"text", "image", "audio", "video"}:
+            if not is_output_modality(m):
                 raise HTTPException(status_code=422, detail=f"Unsupported planner modality: {m}")
             modality_slots.setdefault(m, []).append(slot)
 
@@ -9008,8 +9017,10 @@ class ApiParallelScriptRequest(_AwarenessMixin):
     target_audience: str = ""
     bpm: Optional[float] = Field(default=None, ge=40.0, le=220.0)
     key: Optional[str] = None
-    modalities: List[str] = Field(
-        default_factory=lambda: ["text", "image", "audio", "video"]
+    modalities: List[OutputModality] = Field(
+        default_factory=lambda: list(OUTPUT_MODALITIES),
+        min_length=1,
+        max_length=len(OUTPUT_MODALITIES),
     )
     duration_seconds: float = Field(default=15.0, ge=5.0, le=120.0)
     aspect_ratio: Optional[str] = None
@@ -9054,7 +9065,7 @@ class ApiGenerateTextRequest(_AwarenessMixin):
     topic: Optional[str] = None
     tone: Optional[str] = None
     prompt: Optional[str] = None
-    format: Optional[str] = None
+    format: Optional[OutputModality] = None
     artist_name: Optional[str] = None
     brand_voice: Optional[str] = None
     extra_context: Optional[Any] = None
@@ -9511,7 +9522,10 @@ def _planner_inputs(req: Any) -> dict:
     if "packSpec" not in data:
         slots = req.slots
         if slots is None:
-            modality = req.format if req.format in {"text", "image", "audio", "video"} else "text"
+            try:
+                modality = normalize_output_modality(req.format)
+            except ValueError as exc:
+                raise HTTPException(status_code=422, detail=str(exc)) from exc
             slots = [{"id": f"{modality}_1", "modality": modality,
                       "platform": req.platform or "general",
                       "purpose": req.intent or "content"}]
@@ -10157,7 +10171,7 @@ async def _run_parallel_script_bundle(
         bpm=req.bpm,
         key=req.key or "",
         awareness=_effective_awareness(platform, _merged_awareness_for(req)),
-        modalities=tuple(req.modalities or ["text", "image", "audio", "video"]),
+        modalities=tuple(req.modalities),
         duration_seconds=req.duration_seconds,
         aspect_ratio=req.aspect_ratio or "",
         max_workers=req.max_workers,

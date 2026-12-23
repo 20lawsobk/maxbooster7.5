@@ -19,6 +19,10 @@ import { aiContentService } from "./aiContentService.js";
 import { advancedSocialAIService } from "./advancedSocialAIService.js";
 import { contentQualityGate } from "./contentQualityGate.js";
 import { autopilotLearningService } from "./autopilotLearningService.js";
+import {
+  isOutputModality,
+  type OutputModality,
+} from "@shared/types/multimodalGeneration.js";
 
 type SocialAutopilotObjective =
   | "awareness"
@@ -778,7 +782,7 @@ class AutopilotPublisher {
         ? (config.mediaTypes as string[])
         : [];
       if (
-        !["text", "image", "video", "audio"].includes(mcMediaRec) ||
+        !isOutputModality(mcMediaRec) ||
         !configuredMedia.includes(mcMediaRec)
       ) {
         return {
@@ -786,7 +790,7 @@ class AutopilotPublisher {
           error: `MaxCore recommended media type "${String(mcMediaRec)}", which is not enabled in the selected media types.`,
         };
       }
-      const resolvedMediaType = mcMediaRec as "text" | "image" | "video" | "audio";
+      const resolvedMediaType: OutputModality = mcMediaRec;
 
       // Generate actual media asset using in-house AI Content Service
       // CRITICAL: No silent fallbacks - if media generation fails, we must propagate the error
@@ -935,11 +939,14 @@ class AutopilotPublisher {
       // CRITICAL: No silent fallbacks - if media generation fails, we must propagate the error
       let mediaUrl: string | undefined;
       if (bestCampaign?.mediaType !== "text") {
+        if (!isOutputModality(bestCampaign?.mediaType)) {
+          throw new Error(`Unsupported campaign media type: ${String(bestCampaign?.mediaType)}`);
+        }
         const generatedAsset = await aiContentService?.generateContent({
           prompt: bestCampaign.content as string,
           platform: (bestCampaign.platforms as string[])[0],
           userId,
-          format: bestCampaign.mediaType as "text" | "image" | "video" | "audio",
+          format: bestCampaign.mediaType,
           tone: "promotional",
           length: "medium",
         });

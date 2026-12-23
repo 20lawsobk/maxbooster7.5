@@ -15,6 +15,7 @@ import json
 import sys
 from pathlib import Path
 
+from ai_model.generation.modalities import MEDIA_OUTPUT_MODALITIES, OUTPUT_MODALITIES
 from ai_model.generation.parallel_script_engine import (
     ParallelScriptEngine,
     ScriptBundleRequest,
@@ -49,8 +50,8 @@ def _request(row: dict, args) -> ScriptBundleRequest:
         raise SystemExit("each brief needs idea, topic, or prompt")
     modalities = row.get("modalities")
     if args.media_only:
-        modalities = [m for m in (modalities or ["image", "audio", "video"])
-                      if m in {"image", "audio", "video"}]
+        source_modalities = OUTPUT_MODALITIES if modalities is None else modalities
+        modalities = [m for m in source_modalities if m in MEDIA_OUTPUT_MODALITIES]
     return ScriptBundleRequest(
         idea=str(idea),
         platform=str(row.get("platform") or args.platform),
@@ -61,7 +62,7 @@ def _request(row: dict, args) -> ScriptBundleRequest:
         bpm=row.get("bpm") or args.bpm,
         key=str(row.get("key") or args.key),
         awareness=str(row.get("awareness") or ""),
-        modalities=tuple(modalities or ["text", "image", "audio", "video"]),
+        modalities=tuple(OUTPUT_MODALITIES if modalities is None else modalities),
         duration_seconds=float(row.get("duration_seconds") or args.duration),
         aspect_ratio=str(row.get("aspect_ratio") or ""),
         max_workers=int(args.workers),

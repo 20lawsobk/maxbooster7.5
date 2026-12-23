@@ -8,8 +8,19 @@ export type Platform =
   | "linkedin"
   | "twitter";
 
-export type InputModality = "text" | "url" | "image" | "audio" | "video";
-export type OutputModality = "text" | "image" | "audio" | "video";
+export const INPUT_MODALITIES = ["text", "url", "image", "audio", "video"] as const;
+export type InputModality = (typeof INPUT_MODALITIES)[number];
+
+export const OUTPUT_MODALITIES = ["text", "image", "audio", "video"] as const;
+export type OutputModality = (typeof OUTPUT_MODALITIES)[number];
+
+export function isInputModality(value: unknown): value is InputModality {
+  return typeof value === "string" && INPUT_MODALITIES.includes(value as InputModality);
+}
+
+export function isOutputModality(value: unknown): value is OutputModality {
+  return typeof value === "string" && OUTPUT_MODALITIES.includes(value as OutputModality);
+}
 
 export type PackId =
   | "singlereleasefull_pack"
@@ -233,7 +244,7 @@ export interface GeneratedAsset {
 export interface TaskStep {
   id: string;
   type: "analyze" | "generate";
-  worker: "text" | "image" | "audio" | "video";
+  worker: OutputModality;
   inputFrom: "normalizedInput" | string[];
   params?: Record<string, any>;
 }

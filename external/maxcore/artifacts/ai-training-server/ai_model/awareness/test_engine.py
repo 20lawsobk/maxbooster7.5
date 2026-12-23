@@ -47,6 +47,7 @@ def resign(doc):
 class AwarenessTests(unittest.TestCase):
     def test_topic_selection_is_shared_across_modalities_and_preserves_evidence(self):
         from ai_model.generation.plan import GenerationPlan, active_plan
+from ai_model.generation.modalities import OUTPUT_MODALITIES
         from ai_model.generation.awareness import require_context
         import json
         doc = self.snapshot.to_dict()
@@ -60,7 +61,7 @@ class AwarenessTests(unittest.TestCase):
                 [row["source"], row["citation"], row["text"]]).encode()).hexdigest()
         relevant_id = doc["domains"]["music"][-1]["id"]
         snap = Snapshot.parse(resign(doc))
-        for modality in ("text", "image", "audio", "video"):
+        for modality in OUTPUT_MODALITIES:
             with self.subTest(modality=modality), bind(snap):
                 plan = GenerationPlan.from_request({"prompt": "Jazz concert"}, modality)
                 token = active_plan.set(plan)

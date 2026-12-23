@@ -19,6 +19,10 @@ import {
   type ExecutionIntent,
 } from "../coordination/AutopilotCoordinator.js";
 import { featureStore } from "../coordination/FeatureStore.js";
+import {
+  OUTPUT_MODALITIES,
+  type OutputModality,
+} from "../../types/multimodalGeneration.js";
 
 export interface SocialPost {
   postId: string;
@@ -1190,7 +1194,7 @@ export class SocialMediaAutopilotAI extends BaseModel {
     multimodalFeatures?: any,
   ): Promise<
     Array<{
-      mediaType: "text" | "image" | "video" | "audio";
+      mediaType: OutputModality;
       platform: string;
       content: string;
       text: string;
@@ -1203,7 +1207,7 @@ export class SocialMediaAutopilotAI extends BaseModel {
     const recommendations: any[] = [];
 
     // Define platform-specific content templates for each media type
-    const platformTemplates = {
+    const platformTemplates: Record<string, Record<OutputModality, any>> = {
       twitter: {
         text: { maxLength: 280, style: "concise", hashtags: 2 },
         image: {
@@ -1250,16 +1254,11 @@ export class SocialMediaAutopilotAI extends BaseModel {
 
     // Generate recommendations for each platform and media type
     const platforms = ["twitter", "instagram", "facebook", "tiktok", "youtube"];
-    const mediaTypes: Array<"text" | "image" | "video" | "audio"> = [
-      "text",
-      "image",
-      "video",
-      "audio",
-    ];
+    const mediaTypes: readonly OutputModality[] = OUTPUT_MODALITIES;
 
     for (const platform of platforms) {
       for (const mediaType of mediaTypes) {
-        const template = (platformTemplates as Record<string, Record<string, any>>)[platform][mediaType];
+        const template = platformTemplates[platform][mediaType];
 
         // Generate platform-optimized content
         const content = this.generateOptimizedContent(
@@ -1312,7 +1311,7 @@ export class SocialMediaAutopilotAI extends BaseModel {
    */
   private generateOptimizedContent(
     contentType: string,
-    mediaType: "text" | "image" | "video" | "audio",
+    mediaType: OutputModality,
     platform: string,
     template: any,
     _multimodalFeatures?: any,

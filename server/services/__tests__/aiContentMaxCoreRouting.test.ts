@@ -174,6 +174,20 @@ describe("AI content creation uses owner-bound MaxCore paths", () => {
     }));
   });
 
+  it("rejects an unsupported output modality instead of generating text", async () => {
+    await expect(service.generateContent({
+      userId: "owner-1",
+      prompt: "This must not become text",
+      platform: "instagram",
+      format: "carousel" as never,
+    })).rejects.toThrow(/unsupported output modality/i);
+
+    expect(mocks.unifiedGenerate).not.toHaveBeenCalled();
+    expect(mocks.maxCoreInfer).not.toHaveBeenCalled();
+    expect(mocks.generateAudio).not.toHaveBeenCalled();
+    expect(mocks.renderVideo).not.toHaveBeenCalled();
+  });
+
   it("does not render a blank video script", async () => {
     mocks.unifiedGenerate.mockResolvedValue({
       success: true,

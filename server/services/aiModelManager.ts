@@ -1,5 +1,6 @@
 import { logger } from "../logger.js";
 import { maxCoreControlTransport } from "./maxcoreControlTransport.js";
+import type { OutputModality } from "@shared/types/multimodalGeneration.js";
 
 interface MaxCoreModelState {
   domain: string;
@@ -25,7 +26,7 @@ interface AdsGenerateResponse {
   success: boolean;
   platform: string;
   creatives: Array<{
-    content_type: "text" | "image" | "video" | "audio";
+    content_type: OutputModality;
     hook?: string;
     headline?: string;
     body?: string;

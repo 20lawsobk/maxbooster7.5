@@ -15,6 +15,7 @@ from unittest.mock import patch
 
 from fastapi import Depends, FastAPI
 from ai_model.generation.plan import GenerationPlan
+from ai_model.generation.modalities import OUTPUT_MODALITIES
 
 SERVER = Path(__file__).parents[1] / "server.py"
 
@@ -109,7 +110,7 @@ class GenerationCapabilityVersion(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(result["serving"]["awareness_ready"])
         self.assertFalse(result["serving"]["model_loaded"])
         self.assertEqual(result["awareness_conditioning"]["modalities"],
-                         ["text", "image", "audio", "video"])
+                         list(OUTPUT_MODALITIES))
         self.assertEqual(set(result["renderers"]), {"image", "audio", "video"})
         endpoints = result["endpoint_routes"]
         self.assertEqual(endpoints["readiness"]["paths"], ["/ready", "/api/ready"])

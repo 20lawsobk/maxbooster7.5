@@ -46,6 +46,7 @@ import {
   PromotableContentError,
   resolvePromotableContent,
 } from "../services/promotableContentService.js";
+import { OUTPUT_MODALITIES } from "@shared/types/multimodalGeneration.js";
 
 const imageUpload = createHardenedUpload({
   maxFileSize: 10 * 1024 * 1024,
@@ -1401,7 +1402,7 @@ const ORGANIC_PLATFORMS = new Set(["facebook", "instagram", "twitter", "tiktok",
 const ORGANIC_OBJECTIVES = new Set(["awareness", "engagement", "conversions", "traffic", "viral"]);
 const ORGANIC_FREQUENCIES = new Set(["hourly", "twice-daily", "daily", "every-2-days", "weekly"]);
 const ORGANIC_CONTENT_TYPES = new Set(PROMOTABLE_CONTENT_TYPES);
-const ORGANIC_MEDIA_TYPES = new Set(["text", "image", "audio", "video"]);
+const ORGANIC_MEDIA_TYPES = new Set<string>(OUTPUT_MODALITIES);
 const ORGANIC_BRAND_VOICES = new Set(["professional", "casual", "energetic", "informative"]);
 const ORGANIC_CONFIG_FIELDS = new Set([
   "enabled",

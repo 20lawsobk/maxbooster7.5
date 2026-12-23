@@ -35,9 +35,10 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Callable, Iterable, Optional
 
+from ai_model.generation.modalities import OUTPUT_MODALITIES, OutputModality
 from ai_model.generation.script_optimizer import MAX_CANDIDATES, critique_content
 
-MODALITIES = ("text", "image", "audio", "video")
+MODALITIES = OUTPUT_MODALITIES
 ENGINE_VERSION = "parallel-script-engine-v1"
 SCHEMA_VERSION = "maxcore-parallel-script-v1"
 MAX_WORKERS = 8
@@ -80,7 +81,7 @@ class ScriptBundleRequest:
     bpm: Optional[float] = None
     key: str = ""
     awareness: str = ""
-    modalities: tuple[str, ...] = MODALITIES
+    modalities: tuple[OutputModality, ...] = MODALITIES
     duration_seconds: float = 15.0
     aspect_ratio: str = ""
     max_workers: int = 4

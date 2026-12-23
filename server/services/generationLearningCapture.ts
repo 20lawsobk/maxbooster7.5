@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { logger } from "../logger.js";
 import { userPocketService } from "./userPocketDimensionService.js";
+import {
+  isOutputModality,
+  type OutputModality,
+} from "@shared/types/multimodalGeneration.js";
 
-type GenerationModality = "text" | "image" | "audio" | "video";
-
-const generationRoutes: Readonly<Record<string, GenerationModality>> = {
+const generationRoutes: Readonly<Record<string, OutputModality>> = {
   "/api/content/generate": "text",
   "/api/generate/content": "text",
   "/api/generate/text": "text",
@@ -101,9 +103,8 @@ export async function captureGenerationResponse<T>(
 ): Promise<T> {
   const path = endpointPath(endpoint);
   const modality = generationRoutes[path] ??
-    (path === "/api/multimodal/generate" &&
-      ["text", "image", "audio", "video"].includes(String(request.outputModality))
-      ? String(request.outputModality) as GenerationModality
+    (path === "/api/multimodal/generate" && isOutputModality(request.outputModality)
+      ? request.outputModality
       : undefined);
   if (!userId || !modality || !response || typeof response !== "object" || Array.isArray(response)) {
     return response;

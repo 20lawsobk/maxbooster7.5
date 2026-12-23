@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
+from ai_model.generation.modalities import OUTPUT_MODALITIES
 from ai_model.generation.parallel_script_engine import (
     ParallelScriptEngine,
     ScriptBundleRequest,
@@ -60,7 +61,7 @@ class ParallelScriptEngineTests(unittest.TestCase):
         bundle = self.engine().run(self.request())
 
         self.assertEqual(bundle.status, "completed")
-        self.assertEqual(set(bundle.scripts), {"text", "image", "audio", "video"})
+        self.assertEqual(set(bundle.scripts), set(OUTPUT_MODALITIES))
         for script in bundle.scripts.values():
             self.assertEqual(script.status, "completed", script.error)
 
@@ -160,7 +161,7 @@ class ParallelScriptEngineTests(unittest.TestCase):
             records = [json.loads(line) for line in raw.splitlines()]
 
         self.assertEqual(count, 4)
-        self.assertEqual({row["content_type"] for row in records}, {"text", "image", "audio", "video"})
+        self.assertEqual({row["content_type"] for row in records}, set(OUTPUT_MODALITIES))
         self.assertNotIn("late-night listening", raw)
         self.assertNotIn("awareness", json.dumps(records[0]).replace("awareness_snapshot_id", ""))
 
@@ -173,7 +174,7 @@ class ParallelScriptEngineTests(unittest.TestCase):
         self.assertEqual(len(records), 4)
         self.assertEqual(
             {row["content_type"] for row in records},
-            {"text", "image", "audio", "video"},
+            set(OUTPUT_MODALITIES),
         )
         self.assertTrue(all(row["text"].startswith("<PLATFORM_TIKTOK>") for row in records))
 

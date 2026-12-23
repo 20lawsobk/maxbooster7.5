@@ -17,6 +17,10 @@ import { aiContentService } from "./aiContentService.js";
 import { aiModelManager } from "./aiModelManager.js";
 import { autopilotLearningService } from "./autopilotLearningService.js";
 import {
+  isOutputModality,
+  type OutputModality,
+} from "@shared/types/multimodalGeneration.js";
+import {
   listPromotableContent,
   resolvePromotableContent,
   PROMOTABLE_CONTENT_TYPES,
@@ -100,20 +104,17 @@ function enabledContentTypes(config: Record<string, any>): PromotableContentType
 
 function enabledMediaTypes(
   config: Record<string, any>,
-): Array<"text" | "image" | "video" | "audio"> {
-  const supported = ["text", "image", "video", "audio"] as const;
+): OutputModality[] {
   if (!Array.isArray(config.mediaTypes) || config.mediaTypes.length === 0) {
     throw new Error("Choose and save at least one supported media type before starting");
   }
   const unsupported = config.mediaTypes.find(
-    (type: unknown) =>
-      typeof type !== "string" ||
-      !supported.includes(type as (typeof supported)[number]),
+    (type: unknown) => !isOutputModality(type),
   );
   if (unsupported !== undefined) {
     throw new Error(`Unsupported advertising media type: ${String(unsupported)}`);
   }
-  return [...new Set(config.mediaTypes as Array<(typeof supported)[number]>)];
+  return [...new Set(config.mediaTypes as OutputModality[])];
 }
 
 function validateActiveConfig(config: Record<string, any>): void {
@@ -185,7 +186,7 @@ async function launch(
   source: ResolvedPromotableContent,
   platforms: string[],
   config: Record<string, any>,
-  mediaType: "text" | "image" | "video" | "audio",
+  mediaType: OutputModality,
 ): Promise<{ campaignId: string; posted: boolean; reason?: string }> {
   const model = await aiModelManager.getAdvertisingAutopilot(userId);
   const mediaTypes = enabledMediaTypes(config);
@@ -244,7 +245,7 @@ async function launch(
       prompt: `${String(recommendation.name || source.title)}\n${recommendation.content}`,
       platform: platforms[0] as "twitter" | "facebook" | "instagram" | "linkedin" | "tiktok" | "youtube",
       userId,
-      format: mediaType as "text" | "image" | "video" | "audio",
+      format: mediaType,
       tone: mediaTone,
       length: "medium",
     });

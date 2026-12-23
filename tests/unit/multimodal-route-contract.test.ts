@@ -12,8 +12,9 @@ import type { AddressInfo } from "node:net";
 import { AIUnavailableError } from "../../server/lib/aiSource.js";
 import { MaxCoreControlError } from "../../server/services/maxcoreControlTransport.js";
 
-const { handleGeneration } = vi.hoisted(() => ({
+const { handleGeneration, handleUrlContentMediaGeneration } = vi.hoisted(() => ({
   handleGeneration: vi.fn(),
+  handleUrlContentMediaGeneration: vi.fn(),
 }));
 
 vi.mock("../../server/middleware/auth.js", () => ({
@@ -30,6 +31,7 @@ vi.mock("../../server/middleware/auth.js", () => ({
 
 vi.mock("../../server/services/multimodalGenerationService.js", () => ({
   handleGeneration,
+  handleUrlContentMediaGeneration,
 }));
 
 vi.mock("../../server/logger.js", () => ({

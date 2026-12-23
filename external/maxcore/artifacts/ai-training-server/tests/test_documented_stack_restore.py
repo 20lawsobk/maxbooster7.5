@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException
+from ai_model.generation.modalities import OUTPUT_MODALITIES
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -136,11 +137,10 @@ def test_planner_routes_all_documented_modalities_without_claiming_model():
         _merged_awareness_for=lambda req: "",
     )
     slots = [{"id": m, "modality": m, "platform": "instagram"}
-             for m in ("text", "image", "audio", "video")]
+             for m in OUTPUT_MODALITIES]
     req = SimpleNamespace(mode="planner", input={"packSpec": slots})
     result = asyncio.run(ns["maxcore_generate_text"](req))
-    assert [step["worker"] for step in result["steps"][1:]] == [
-        "text", "image", "audio", "video"]
+    assert [step["worker"] for step in result["steps"][1:]] == list(OUTPUT_MODALITIES)
     assert result["source"] == "deterministic_planner"
     assert result["checkpoint_inference"] is False
     req.input["packSpec"] = [{"modality": "unsupported"}]

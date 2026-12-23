@@ -13,6 +13,9 @@ import { SocialMediaJobRepository } from "../services/socialMediaJobRepository.j
 import { UrlContentMediaJobService } from "../services/urlContentMediaJobService.js";
 import { normalizePublicUserUrl } from "../services/safeUrlFetch.js";
 import {
+  OUTPUT_MODALITIES,
+  isInputModality,
+  isOutputModality,
   type GenerationRequest,
   type Platform,
   type PackId,
@@ -34,9 +37,9 @@ const VALID_PLATFORMS = new Set<Platform>([
 ]);
 
 const VALID_PACKS = new Set<PackId>(Object.keys(PACK_DEFINITIONS) as PackId[]);
-const VALID_INPUT_MODALITIES = new Set(["text", "url", "image", "audio", "video"]);
-const VALID_OUTPUT_MODALITIES = new Set(["text", "image", "audio", "video"]);
-const URL_MEDIA_MODALITIES = new Set(["image", "audio", "video"]);
+const URL_MEDIA_MODALITIES = new Set(
+  OUTPUT_MODALITIES.filter((modality) => modality !== "text"),
+);
 const urlContentMediaJobs = new UrlContentMediaJobService(
   new SocialMediaJobRepository(pool),
 );
@@ -211,7 +214,7 @@ router.post(
       }
       if (
         typeof body.input.modality !== "string" ||
-        !VALID_INPUT_MODALITIES.has(body.input.modality)
+        !isInputModality(body.input.modality)
       ) {
         return res.status(400).json({
           error: "input.modality must be one of text, url, image, audio, or video",
@@ -246,8 +249,7 @@ router.post(
       const requestedOutputModality = body.constraints?.outputModality;
       if (
         requestedOutputModality !== undefined &&
-        (typeof requestedOutputModality !== "string" ||
-          !VALID_OUTPUT_MODALITIES.has(requestedOutputModality))
+        !isOutputModality(requestedOutputModality)
       ) {
         return res.status(400).json({
           error:

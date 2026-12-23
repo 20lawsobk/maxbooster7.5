@@ -38,6 +38,7 @@ from ai_model.training.config import TrainConfig
 from ai_model.training.dataset import CreativeDataset, extract_text_from_item
 from ai_model.training.trainer import train as run_training
 from ai_model.training.storage import training_root
+from ai_model.generation.modalities import OUTPUT_MODALITIES
 
 ROOT = Path(__file__).resolve().parents[2]
 CORPUS_PATH = ROOT / "training" / "combined_training_data.json"
@@ -147,9 +148,7 @@ def load_parallel_script_records(path: str | Path, limit: int = 2000) -> list[di
                 continue
             if not isinstance(row, dict):
                 continue
-            if str(row.get("content_type", "")) not in {
-                "text", "image", "audio", "video"
-            }:
+            if str(row.get("content_type", "")) not in OUTPUT_MODALITIES:
                 continue
             prompt = str(row.get("prompt", "")).strip()
             completion = str(row.get("completion", "")).strip()

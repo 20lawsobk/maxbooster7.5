@@ -52,6 +52,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useAnalyticsInvalidation } from "@/hooks/useAnalyticsInvalidation";
 import { apiRequest, uploadWithProgress } from "@/lib/queryClient";
+import { isOutputModality } from "@shared/types/multimodalGeneration.js";
 import { Share2, Plus, Calendar, BarChart2, BarChart3, Users, Heart, MessageCircle, MessageSquare, Eye, RefreshCw, Upload, Image, Video, Link, Globe, CheckCircle, XCircle, Clock, TrendingUp, Zap, Brain, Sparkles, Wand2, Bot, Send, Edit, Trash2, Copy, Download, Star, Activity, ArrowRight, X, FileImage, Radio, Mail, Newspaper, CheckCircle2, AlertTriangle, Loader2 } from "lucide-react";
 import { YouTubeIcon, TikTokIcon, LinkedInIcon, ThreadsIcon, GoogleIcon, MetaIcon, XIcon } from "@/components/ui/brand-icons";
 import { ContentCalendarView } from "@/components/social/ContentCalendarView";
@@ -991,10 +992,7 @@ export default function SocialMedia() {
           if (typeof job.url === "string" && job.url) {
             setContentUrl((prevUrl) => prevUrl || job.url!);
           }
-          if (
-            typeof job.format === "string" &&
-            ["text", "image", "audio", "video"].includes(job.format)
-          ) {
+          if (isOutputModality(job.format)) {
             setContentFormat(job.format);
           }
           if (job.format && job.format !== "text") {
@@ -1639,7 +1637,7 @@ export default function SocialMedia() {
       if (mappedPlatforms.length === 0) {
         throw new Error("Select at least one supported platform.");
       }
-      if (!["text", "image", "audio", "video"].includes(outputModality)) {
+      if (!isOutputModality(outputModality)) {
         throw new Error("Select a supported output format.");
       }
       const topic =

@@ -93,6 +93,7 @@ import {
   audioToContentSeed,
   imageToContentSeed,
 } from "../services/mediaAnalyzerService.js";
+import { OUTPUT_MODALITIES } from "@shared/types/multimodalGeneration.js";
 import {
   getVisualSpec,
   type SupportedPlatform as ContentSupportedPlatform,
@@ -3451,7 +3452,7 @@ const socialUrlGenerationSchema = z.object({
       "inspirational",
     ])
     .default("energetic"),
-  format: z.enum(["text", "image", "audio", "video"]).default("text"),
+  format: z.enum(OUTPUT_MODALITIES).default("text"),
   targetAudience: z.string().trim().max(500).optional().default(""),
   hashtagStrategy: z
     .enum(["balanced", "niche", "trending", "branded"])
