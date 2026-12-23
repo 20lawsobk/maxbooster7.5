@@ -35,7 +35,7 @@ log = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 # Registry version — bump when sm102_kernels.py changes so caches invalidate
 # ---------------------------------------------------------------------------
-_REGISTRY_VERSION = "sm102-v1"
+_REGISTRY_VERSION = "sm102-v2"
 
 # ---------------------------------------------------------------------------
 # SM102 kernel registry

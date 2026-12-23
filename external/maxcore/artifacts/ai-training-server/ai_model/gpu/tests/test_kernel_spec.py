@@ -171,10 +171,10 @@ class NativeKernelTests(unittest.TestCase):
         native = get_native_kernels()
         fallback = NativeKernels(compiler=_UnavailableCompiler())
         rms = np.linspace(0., 1.2, 2048, dtype=np.float32)
-        args = (.25, 1. / 3. - 1., .94, .99)
+        args = (.25, 3., .94, .99)
         np.testing.assert_allclose(
-            native.compress_gain_coeffs(rms, *args),
-            fallback.compress_gain_coeffs(rms, *args),
+            native.compress_gain_linear(rms, *args),
+            fallback.compress_gain_linear(rms, *args),
             rtol=2e-5,
             atol=2e-6,
         )

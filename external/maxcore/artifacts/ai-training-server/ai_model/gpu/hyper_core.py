@@ -994,18 +994,29 @@ class HyperGPU:
         grid-stride path — ~32× fewer atomicAdd calls than the tree variant.
         ``variant='current'``: shared-memory binary-tree reduction.
         """
+        if variant not in ("current", "redesigned"):
+            raise ValueError("variant must be 'current' or 'redesigned'")
+        x = np.asarray(x)
+        y = np.asarray(y)
+        if x.size != y.size:
+            raise ValueError("reduction inputs must contain the same number of values")
         t0 = time.time()
         mod = self.nvcc.compile_sm102()
         x32 = x.astype(np.float32).ravel()
         y32 = y.astype(np.float32).ravel()
         out = np.zeros(1, dtype=np.float32)
         n = len(x32)
-        kernel = ("reduction_redesigned_sm102_kernel"
-                  if variant == "redesigned"
-                  else "reduction_current_sm102_kernel")
+        kernel = (
+            "reduction_redesigned_sm102_kernel"
+            if variant == "redesigned"
+            else "reduction_current_sm102_kernel"
+        )
+        grid_size = max(1, (n + 255) // 256)
+        if variant == "redesigned":
+            grid_size = min(1024, grid_size)
         mod(
             kernel,
-            (min(1024, max(1, (n + 255) // 256)),), (256,),
+            (grid_size,), (256,),
             x32, y32, out,
             gpu=self,
         )
