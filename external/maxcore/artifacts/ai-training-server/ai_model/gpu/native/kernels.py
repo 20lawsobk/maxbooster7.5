@@ -230,6 +230,38 @@ void compress_gain(float threshold, float ratio_inv_m1,
     }
 }
 
+/* RMS compressor used by the media facade. Its linear-knee curve is distinct
+   from compress_gain's power-law curve and must stay numerically compatible. */
+void compress_gain_linear(float threshold, float inv_ratio,
+                          float attack_c, float release_c,
+                          const float* rms, float* gain, size_t n) {
+    float g = 1.0f;
+    for (size_t i = 0; i < n; ++i) {
+        float r = rms[i];
+        float target = (r > threshold && r > 1.0e-10f)
+            ? (threshold / r) * (1.0f - inv_ratio) + inv_ratio
+            : 1.0f;
+        float coef = (target < g) ? attack_c : release_c;
+        g = coef * g + (1.0f - coef) * target;
+        gain[i] = clampf(g, 0.0f, 1.0f);
+    }
+}
+
+/* Sidechain compressor: detect trigger and apply the smoothed gain in one pass. */
+void sidechain(const float* bus, size_t n,
+               const float* trigger, size_t trigger_n,
+               float threshold, float depth,
+               float attack_c, float release_c, float* out) {
+    float g = 1.0f;
+    for (size_t i = 0; i < n; ++i) {
+        float value = i < trigger_n ? fabsf(trigger[i]) : 0.0f;
+        float target = value > threshold ? depth : 1.0f;
+        float coef = target < g ? attack_c : release_c;
+        g = coef * g + (1.0f - coef) * target;
+        out[i] = bus[i] * g;
+    }
+}
+
 /* Mix two buffers: out[i] = a*x[i] + b*y[i] */
 void mix2(float a, const float* x, float b, const float* y,
           float* out, size_t n) {
@@ -464,6 +496,8 @@ class NativeKernels:
             "soft_sat":           [f, fp, fp, sz],
             "soft_limit":         [fp, sz],
             "compress_gain":      [f, f, f, f, fp, fp, sz],
+            "compress_gain_linear": [f, f, f, f, fp, fp, sz],
+            "sidechain":          [fp, sz, fp, sz, f, f, f, f, fp],
             "mix2":               [f, fp, f, fp, fp, sz],
         }
         for name, argtypes in sigs.items():
@@ -659,13 +693,23 @@ class NativeKernels:
 
     def white_noise(self, seed: int, n: int) -> np.ndarray:
         """Seeded xorshift32 white noise in [-1, 1]."""
+        if type(n) is not int or n < 0:
+            raise ValueError("white_noise sample count must be a non-negative integer")
         out = np.empty(n, dtype=np.float32)
         if self.available and n > 0:
             self._lib.white_noise(int(seed) & 0xFFFFFFFF, self._ptr(out), n)
             self.stats["native"] += 1
         else:
-            rng = np.random.default_rng(seed)
-            out[:] = rng.standard_normal(n).astype(np.float32)
+            state = int(seed) & 0xFFFFFFFF
+            if state == 0:
+                state = 0xDEADBEEF
+            scale = np.float32(4.6566128752458e-10)
+            for i in range(n):
+                state ^= (state << 13) & 0xFFFFFFFF
+                state ^= state >> 17
+                state ^= (state << 5) & 0xFFFFFFFF
+                signed = state if state < 0x80000000 else state - 0x100000000
+                out[i] = np.float32(signed) * scale
             self.stats["fallback"] += 1
         return out
 
@@ -698,11 +742,23 @@ class NativeKernels:
         """
         freqs = self._f32(np.asarray(freqs).ravel())
         amps  = self._f32(np.asarray(amps).ravel())
+        if type(n) is not int or n < 0:
+            raise ValueError("saw_wave sample count must be a non-negative integer")
+        if (not np.isfinite(sample_rate) or sample_rate <= 0
+                or not np.isfinite(freqs).all() or not np.isfinite(amps).all()
+                or np.any(freqs < 0) or np.any(freqs >= sample_rate * 0.5)):
+            raise ValueError("saw_wave requires finite frequencies below Nyquist and a positive sample rate")
         n_osc = int(freqs.size)
+        if amps.shape != freqs.shape:
+            raise ValueError("freqs and amps must have the same length")
         if phases_in is None:
             phases_in_arr = np.zeros(n_osc, dtype=np.float32)
         else:
             phases_in_arr = self._f32(np.asarray(phases_in).ravel())
+            if phases_in_arr.shape != freqs.shape:
+                raise ValueError("phases_in must match the oscillator count")
+            if not np.isfinite(phases_in_arr).all() or np.any(phases_in_arr < 0) or np.any(phases_in_arr >= 1):
+                raise ValueError("phases_in values must be finite and in [0, 1)")
         phases_out = np.zeros(n_osc, dtype=np.float32)
         out = np.zeros(n, dtype=np.float32)
         if self.available and n_osc > 0 and n > 0:
@@ -712,12 +768,22 @@ class NativeKernels:
                 n_osc, float(sample_rate), self._ptr(out), n)
             self.stats["native"] += 1
         else:
-            t = np.arange(n, dtype=np.float32) / np.float32(sample_rate)
             for i, (freq, amp) in enumerate(zip(freqs.tolist(), amps.tolist())):
-                phi = float(phases_in_arr[i]) if phases_in_arr is not None else 0.0
-                # naive saw fallback (aliased but correct amplitude)
-                out += amp * (2.0 * ((freq * t + phi) % 1.0) - 1.0).astype(np.float32)
-                phases_out[i] = float((freq * t[-1] / sample_rate + phi) % 1.0) if n > 0 else phi
+                dt = np.float32(freq / sample_rate)
+                phase = np.float32(phases_in_arr[i])
+                for sample in range(n):
+                    saw = np.float32(2.0) * phase - np.float32(1.0)
+                    if phase < dt:
+                        t = phase / dt
+                        saw -= t + t - t * t - np.float32(1.0)
+                    elif phase > np.float32(1.0) - dt:
+                        t = (phase - np.float32(1.0)) / dt
+                        saw -= t * t + t + t + np.float32(1.0)
+                    out[sample] += amp * saw
+                    phase = np.float32(phase + dt)
+                    if phase >= 1.0:
+                        phase -= np.float32(1.0)
+                phases_out[i] = phase
             self.stats["fallback"] += 1
         return out, phases_out
 
@@ -852,6 +918,84 @@ class NativeKernels:
             x[mask] = np.sign(x[mask]) * (0.85 + over / (1.0 + over / 0.15))
             self.stats["fallback"] += 1
         return x
+
+    def compress_gain_linear(self, rms: np.ndarray, threshold: float, ratio: float,
+                             attack_c: float, release_c: float) -> np.ndarray:
+        """Media RMS compressor gain with its existing linear-knee curve."""
+        values = np.asarray(rms)
+        if values.ndim != 1:
+            raise ValueError("RMS envelope must be one-dimensional")
+        values = self._f32(values)
+        if (not np.isfinite(values).all() or np.any(values < 0)
+                or not np.isfinite(threshold) or threshold <= 0
+                or not np.isfinite(ratio) or ratio <= 0
+                or not np.isfinite(attack_c) or not 0 <= attack_c <= 1
+                or not np.isfinite(release_c) or not 0 <= release_c <= 1):
+            raise ValueError("Invalid linear compressor parameters")
+        gain = np.empty_like(values)
+        inv_ratio = 1.0 / float(ratio)
+        if self.available and values.size > 0:
+            self._lib.compress_gain_linear(
+                float(threshold), inv_ratio, float(attack_c), float(release_c),
+                self._ptr(values), self._ptr(gain), values.size,
+            )
+            self.stats["native"] += 1
+        else:
+            g = 1.0
+            for i, rms_value in enumerate(values):
+                r = float(rms_value)
+                target = (
+                    (threshold / r) * (1.0 - inv_ratio) + inv_ratio
+                    if r > threshold and r > 1e-10 else 1.0
+                )
+                coefficient = attack_c if target < g else release_c
+                g = coefficient * g + (1.0 - coefficient) * target
+                gain[i] = max(0.0, min(1.0, g))
+            self.stats["fallback"] += 1
+        return gain
+
+    def sidechain(self, bus, trigger, sample_rate: float, attack_ms: float,
+                  release_ms: float, ratio: float, threshold: float) -> np.ndarray:
+        """Apply a smoothed sidechain gain curve in one compiled/fallback pass."""
+        bus_values = np.asarray(bus)
+        trigger_values = np.asarray(trigger)
+        if bus_values.ndim != 1 or trigger_values.ndim != 1:
+            raise ValueError("Sidechain bus and trigger must be one-dimensional")
+        bus_values = self._f32(bus_values)
+        trigger_values = self._f32(trigger_values)
+        if (not np.isfinite(bus_values).all() or not np.isfinite(trigger_values).all()
+                or not np.isfinite(sample_rate) or sample_rate <= 0
+                or not np.isfinite(attack_ms) or attack_ms < 0
+                or not np.isfinite(release_ms) or release_ms < 0
+                or not np.isfinite(ratio) or ratio <= 0
+                or not np.isfinite(threshold) or threshold < 0):
+            raise ValueError("Invalid sidechain parameters or samples")
+        attack_c = float(np.exp(-1.0 / max(1.0, attack_ms * sample_rate / 1000.0)))
+        release_c = float(np.exp(-1.0 / max(1.0, release_ms * sample_rate / 1000.0)))
+        output = np.empty_like(bus_values)
+        if self.available and bus_values.size > 0:
+            self._lib.sidechain(
+                self._ptr(bus_values), bus_values.size,
+                self._ptr(trigger_values), trigger_values.size,
+                float(threshold), 1.0 / float(ratio),
+                attack_c, release_c, self._ptr(output),
+            )
+            self.stats["native"] += 1
+        else:
+            gain = np.float32(1.0)
+            attack = np.float32(attack_c)
+            release = np.float32(release_c)
+            depth = np.float32(1.0 / ratio)
+            threshold32 = np.float32(threshold)
+            for i, sample in enumerate(bus_values):
+                value = abs(float(trigger_values[i])) if i < trigger_values.size else 0.0
+                target, coefficient = (
+                    (depth, attack) if value > threshold32 else (np.float32(1.0), release)
+                )
+                gain = coefficient * gain + (np.float32(1.0) - coefficient) * target
+                output[i] = sample * gain
+            self.stats["fallback"] += 1
+        return output
 
     def compress_gain(self, rms: np.ndarray, threshold: float, ratio: float,
                       attack_ms: float, release_ms: float,

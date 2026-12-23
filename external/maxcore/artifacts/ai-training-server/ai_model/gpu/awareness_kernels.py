@@ -40,18 +40,18 @@ class AwarenessGPU(DigitalGPU):
         self.lock = threading.Lock()
 
     def rank(self, values, inverse=False):
+        result = self.backend.rank(values, inverse=inverse)
         with self.lock:
-            result = self.backend.rank(values, inverse=inverse)
             self.completed += 1
             self.operations["rank"] += 1
-            return result
+        return result
 
     def sum_counts(self, values):
+        result = self.backend.sum_counts(values)
         with self.lock:
-            result = self.backend.sum_counts(values)
             self.completed += 1
             self.operations["sum_counts"] += 1
-            return result
+        return result
 
 
 _gpu = None

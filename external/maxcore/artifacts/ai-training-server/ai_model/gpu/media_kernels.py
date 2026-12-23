@@ -40,32 +40,59 @@ def _grain(image, strength, rng=None):
 
 
 def _biquad(x, b0, b1, b2, a1, a2):
-    x = np.asarray(x, dtype=np.float64)
-    y = np.empty_like(x)
-    s1 = s2 = 0.0
-    for i in range(len(x)):
-        v = b0 * x[i] + s1
-        s1 = b1 * x[i] - a1 * v + s2
-        s2 = b2 * x[i] - a2 * v
-        y[i] = v
-    return y.astype(np.float32)
+    values = np.asarray(x, dtype=np.float32)
+    if values.ndim != 1:
+        raise ValueError("Biquad input must be one-dimensional")
+    return get_native_kernels().biquad(
+        (b0, b1, b2, a1, a2),
+        values,
+        np.zeros(2, dtype=np.float32),
+    )
+
+
+def _rms_envelope(signal, window):
+    """Return the centered zero-padded RMS envelope in one linear-time pass."""
+    values = np.asarray(signal)
+    if values.ndim != 1:
+        raise ValueError("RMS input must be one-dimensional")
+    if isinstance(window, (bool, np.bool_)) or not isinstance(window, (int, np.integer)) or window < 1:
+        raise ValueError("RMS window must be a positive integer")
+    if values.size == 0:
+        return np.empty(0, dtype=np.float32)
+
+    squared = values.astype(np.float64, copy=False) ** 2
+    prefix = np.empty(squared.size + 1, dtype=np.float64)
+    prefix[0] = 0.0
+    np.cumsum(squared, dtype=np.float64, out=prefix[1:])
+
+    # Match numpy.convolve(..., mode="same") alignment, but always preserve
+    # the signal length even when the requested window is longer than input.
+    positions = np.arange(values.size)
+    left = window // 2
+    right = (window - 1) // 2
+    starts = np.maximum(0, positions - left)
+    ends = np.minimum(values.size, positions + right + 1)
+    sums = prefix[ends] - prefix[starts]
+    return np.sqrt(np.maximum(sums, 0.0) / window).astype(np.float32)
 
 
 def _rms_compress(x, sr, threshold, ratio, attack_ms, release_ms):
+    values = np.asarray(x, dtype=np.float32)
+    if values.ndim != 1:
+        raise ValueError("Compressor input must be one-dimensional")
+    if (not np.isfinite(sr) or sr <= 0 or not np.isfinite(threshold) or threshold <= 0
+            or not np.isfinite(ratio) or ratio <= 0
+            or not np.isfinite(attack_ms) or attack_ms < 0
+            or not np.isfinite(release_ms) or release_ms < 0):
+        raise ValueError("Invalid RMS compressor parameters")
     win = max(1, int(.008 * sr))
-    rms = np.sqrt(np.abs(np.convolve(
-        x.astype(np.float64) ** 2, np.ones(win) / win, mode="same"))).astype(np.float32)
-    attack = float(np.exp(-1.0 / max(1, attack_ms * sr / 1000)))
-    release = float(np.exp(-1.0 / max(1, release_ms * sr / 1000)))
-    gain = np.ones(len(x), dtype=np.float32)
-    g = 1.0
-    for i in range(len(x)):
-        r = float(rms[i])
-        target = (threshold / r) * (1 - 1 / ratio) + 1 / ratio if r > threshold and r > 1e-10 else 1.
-        coef = attack if target < g else release
-        g = coef * g + (1 - coef) * target
-        gain[i] = max(0., min(1., g))
-    return x * gain
+    rms = _rms_envelope(values, win)
+    attack = float(np.exp(-1.0 / max(1., attack_ms * sr / 1000.)))
+    release = float(np.exp(-1.0 / max(1., release_ms * sr / 1000.)))
+    gains = get_native_kernels().compress_gain_linear(
+        rms, threshold, ratio, attack, release,
+    )
+    return values * gains
 
 
 def _stereo_width(left, right, width):
@@ -117,19 +144,9 @@ def _scale(signal, gains):
 
 
 def _sidechain(bus, trigger, sr, attack_ms, release_ms, ratio, threshold):
-    bus = np.asarray(bus, dtype=np.float32)
-    trigger = np.asarray(trigger, dtype=np.float32)
-    attack = np.float32(np.exp(-1.0 / max(1, attack_ms * sr / 1000)))
-    release = np.float32(np.exp(-1.0 / max(1, release_ms * sr / 1000)))
-    depth = np.float32(1.0 / ratio)
-    gains = np.ones(len(bus), dtype=np.float32)
-    g = np.float32(1.)
-    for i in range(len(bus)):
-        value = abs(float(trigger[i])) if i < len(trigger) else 0.
-        target, coef = (depth, attack) if value > threshold else (np.float32(1.), release)
-        g = coef * g + (np.float32(1.) - coef) * target
-        gains[i] = g
-    return bus * gains
+    return get_native_kernels().sidechain(
+        bus, trigger, sr, attack_ms, release_ms, ratio, threshold,
+    )
 
 
 def _fade_stereo(left, right, sr):
@@ -184,12 +201,6 @@ def _prepare_ir(noise, envelope, pre):
     ir[:pre] *= 0.
     peak = float(np.max(np.abs(ir)))
     return None if peak < 1e-9 else ir / peak
-
-
-def _rms_envelope(signal, window):
-    squared = np.convolve(signal.astype(np.float64) ** 2,
-                          np.ones(window, np.float64) / window, mode="same")
-    return np.sqrt(np.abs(squared)).astype(np.float32)
 
 
 def _delay(x, sr, delay_ms, feedback, mix, ping_pong):
