@@ -1,17 +1,15 @@
-"""V2-style classical tensor API backed only by the supplied GPU contract."""
+"""V2-style tensor API backed by the staged backend adapter."""
 from __future__ import annotations
-
-import numpy as np
 
 from .backend import V2ComputeBackend
 
 
 class DigitalGPUV2:
-    """Classical V2 facade with no host-kernel fallback.
+    """V2 facade that exposes only the staged backend's supported operations.
 
     This intentionally ports the useful model-compute surface rather than the
-    archive's Python rasterizer or list-based reference kernels. Every method
-    delegates to a compatible backend; backend failures remain visible.
+    archive's Python rasterizer or list-based reference kernels. Backend
+    failures remain visible.
     """
 
     def __init__(self, backend: V2ComputeBackend):
@@ -30,45 +28,13 @@ class DigitalGPUV2:
         ):
             raise TypeError("DigitalGPUV2 requires a complete V2ComputeBackend")
         self.backend = backend
-
-    def vector_add(self, a: np.ndarray, b: np.ndarray) -> np.ndarray:
-        return self.backend.add(a, b)
-
-    def matmul(self, a: np.ndarray, b: np.ndarray) -> np.ndarray:
-        return self.backend.gemm(a, b)
-
-    def batched_matmul(self, a: np.ndarray, b: np.ndarray) -> np.ndarray:
-        return self.backend.gemm_batched(a, b)
-
-    def attention(
-        self,
-        q: np.ndarray,
-        k: np.ndarray,
-        v: np.ndarray,
-        causal: bool = False,
-    ) -> np.ndarray:
-        return self.backend.attention(q, k, v, causal=causal)
-
-    def conv2d(
-        self,
-        x: np.ndarray,
-        weights: np.ndarray,
-        stride: int = 1,
-        padding: int = 0,
-    ) -> np.ndarray:
-        return self.backend.conv2d(x, weights, stride=stride, padding=padding)
-
-    def softmax(self, x: np.ndarray, axis: int = -1) -> np.ndarray:
-        return self.backend.softmax(x, axis=axis)
-
-    def layer_norm(
-        self,
-        x: np.ndarray,
-        gamma: np.ndarray,
-        beta: np.ndarray,
-        eps: float = 1e-5,
-    ) -> np.ndarray:
-        return self.backend.layer_norm(x, gamma, beta, eps=eps)
-
-    def status(self) -> dict:
-        return self.backend.status()
+        # Bind the backend methods once rather than adding an extra Python
+        # forwarding frame to every small inference operation.
+        self.vector_add = backend.add
+        self.matmul = backend.gemm
+        self.batched_matmul = backend.gemm_batched
+        self.attention = backend.attention
+        self.conv2d = backend.conv2d
+        self.softmax = backend.softmax
+        self.layer_norm = backend.layer_norm
+        self.status = backend.status

@@ -21,5 +21,28 @@
     "32x32": 436.7,
     "64x64": 1348.2
   },
-  "note": "The V2 integration benchmark reruns matched V1/V2 adapter operations live; this file preserves the earlier kernel-level reference and is not used as a flaky unit-test threshold."
+  "note": "The V2 integration benchmark reruns matched V1/V2 adapter operations live; this file preserves the earlier kernel-level reference and is not used as a flaky unit-test threshold.",
+  "staged_v2_measurement": {
+    "measured_at": "2026-12-23",
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "repeats": 9,
+    "required_speedup": 1.5,
+    "scope": "V1 best core methods versus staged V2 facade; local host-runtime only",
+    "overall_passed": false,
+    "results": {
+      "gemm_16x16": {"speedup": 0.618, "passed": false},
+      "gemm_32x32": {"speedup": 0.683, "passed": false},
+      "gemm_64x64": {"speedup": 0.818, "passed": false},
+      "batched_gemm_2x16x16": {"speedup": 0.781, "passed": false},
+      "attention_decode_64x32": {"speedup": 1.638, "passed": true},
+      "attention_decode_256x64": {"speedup": 0.883, "passed": false},
+      "attention_decode_1024x128": {"speedup": 0.989, "passed": false},
+      "conv2d_16x16": {"speedup": 0.899, "passed": false},
+      "softmax_128x64": {"speedup": 0.975, "passed": false},
+      "layer_norm_128x64": {"speedup": 0.901, "passed": false},
+      "add_4096": {"speedup": 0.735, "passed": false}
+    },
+    "note": "One local benchmark run only. The short decode case passed; 10 of 11 cases missed the 1.5x gate, so V2 remains ineligible for production routing."
+  }
 }

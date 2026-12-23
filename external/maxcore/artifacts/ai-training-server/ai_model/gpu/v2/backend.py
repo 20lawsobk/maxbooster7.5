@@ -1,9 +1,9 @@
 """Backend contract and adapter for evaluating V2 against MaxCore's GPU path.
 
-This layer intentionally delegates to the existing HyperGPU instance. It does
-not provide a Python/CPU fallback and is not enabled in the serving bootstrap.
-The adapter becomes eligible for production routing only after the matched
-benchmark suite demonstrates the required improvement without numerical drift.
+This layer delegates to the existing HyperGPU instance, except for the staged
+small-shape decode kernel under evaluation. That compiled host kernel is not
+enabled in the serving bootstrap. The adapter becomes eligible for production
+routing only after performance and full serving acceptance pass.
 """
 from __future__ import annotations
 
@@ -56,7 +56,8 @@ class HyperGPUBackendAdapter:
 
     Callers must supply an initialized HyperGPU object. The adapter never
     constructs an alternate engine, catches execution errors, or falls back to
-    host-side V2 implementations.
+    host-side V2 implementations for general operations. Its experimental
+    small-shape decode kernel is isolated and fails closed if unavailable.
     """
 
     _REQUIRED_METHODS = (
@@ -101,6 +102,20 @@ class HyperGPUBackendAdapter:
         v: np.ndarray,
         causal: bool = False,
     ) -> np.ndarray:
+        if (
+            getattr(q, "ndim", None) == 3
+            and q.shape[1] == 1
+            and getattr(k, "ndim", None) == 3
+            and getattr(v, "shape", None) == getattr(k, "shape", None)
+            and q.shape[0] == k.shape[0]
+            and q.shape[2] == k.shape[2]
+            and q.shape[0] <= 4
+            and q.shape[2] <= 64
+            and k.shape[1] <= 128
+        ):
+            from .native_attention import get_fused_decode_attention
+
+            return get_fused_decode_attention()(q, k, v, causal=causal)
         return self._gpu.attention(q, k, v, causal=causal)
 
     def conv2d(

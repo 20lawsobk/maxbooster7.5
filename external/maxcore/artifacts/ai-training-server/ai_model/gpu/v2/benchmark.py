@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 import json
 import platform
 import statistics
 import time
-from unittest.mock import patch
 
 import numpy as np
 
@@ -21,6 +21,18 @@ class _IsolatedPocket:
     @staticmethod
     def accelerate(_name, _args, _flops, compute, **_kwargs):
         return compute(), "isolated-benchmark"
+
+
+@contextmanager
+def _without_pdim(gpu: HyperGPU):
+    """Use an inline no-persistence cache shim without mock-call overhead."""
+    original = gpu._pocket
+    isolated = _IsolatedPocket()
+    gpu._pocket = lambda: isolated
+    try:
+        yield
+    finally:
+        gpu._pocket = original
 
 
 def _paired_timing_ms(v1_operation, v2_operation, repeats: int, iterations: int):
@@ -57,6 +69,12 @@ def _operations(gpu: HyperGPU, v2: DigitalGPUV2):
     q = rng.standard_normal((1, 1, 32), dtype=np.float32)
     k = rng.standard_normal((1, 64, 32), dtype=np.float32)
     v = rng.standard_normal((1, 64, 32), dtype=np.float32)
+    q_long = rng.standard_normal((1, 1, 64), dtype=np.float32)
+    k_long = rng.standard_normal((1, 256, 64), dtype=np.float32)
+    v_long = rng.standard_normal((1, 256, 64), dtype=np.float32)
+    q_xlong = rng.standard_normal((1, 1, 128), dtype=np.float32)
+    k_xlong = rng.standard_normal((1, 1024, 128), dtype=np.float32)
+    v_xlong = rng.standard_normal((1, 1024, 128), dtype=np.float32)
     image = rng.standard_normal((1, 1, 16, 16), dtype=np.float32)
     weights = rng.standard_normal((2, 1, 3, 3), dtype=np.float32)
     rows = rng.standard_normal((128, 64), dtype=np.float32)
@@ -95,7 +113,19 @@ def _operations(gpu: HyperGPU, v2: DigitalGPUV2):
             "attention_decode_64x32",
             lambda: core.flash_attention(q, k, v),
             lambda: v2.attention(q, k, v),
-            10,
+            100,
+        ),
+        (
+            "attention_decode_256x64",
+            lambda: core.flash_attention(q_long, k_long, v_long),
+            lambda: v2.attention(q_long, k_long, v_long),
+            50,
+        ),
+        (
+            "attention_decode_1024x128",
+            lambda: core.flash_attention(q_xlong, k_xlong, v_xlong),
+            lambda: v2.attention(q_xlong, k_xlong, v_xlong),
+            20,
         ),
         (
             "conv2d_16x16",
@@ -128,7 +158,7 @@ def run_benchmark(minimum_speedup: float = 1.5, repeats: int = 7) -> dict:
     # The V1 baseline invokes its best core paths directly. The V2 candidate
     # uses the public facade. This substitutes only PDIM persistence; it does
     # not replace the compute closure and cannot touch shared PDIM state.
-    with patch.object(gpu, "_pocket", return_value=_IsolatedPocket()):
+    with _without_pdim(gpu):
         for name, v1_operation, v2_operation, iterations in cases:
             expected = v1_operation()
             actual = v2_operation()

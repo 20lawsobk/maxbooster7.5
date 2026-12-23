@@ -9,7 +9,15 @@ active HyperGPU model-serving path.
 `HyperGPUBackendAdapter` exposes only operations already supported by the
 canonical MaxCore engine: GEMM, batched GEMM, attention, convolution, softmax,
 layer normalization, addition, and status. It delegates to the supplied
-HyperGPU instance, propagates errors, and has no alternate CPU implementation.
+HyperGPU instance except for the staged short-decode experiment described below.
+
+For decode attention only, V2 has a fused native kernel for small batches
+(`B <= 4`, `T <= 128`, `D <= 64`). Larger or incompatible shapes stay on
+HyperGPU's existing attention path. If the fused kernel cannot compile, V2
+fails explicitly rather than silently selecting another implementation. This
+compiled host kernel is an isolated candidate, not a production serving route;
+its local timing is not proof of exclusive digital-GPU serving or physical
+accelerator throughput.
 
 The archive's rasterizer, ray tracing, Python-loop tensor kernels, and remote
 quantum-device gateway are not inference replacements. Keep any QPU control

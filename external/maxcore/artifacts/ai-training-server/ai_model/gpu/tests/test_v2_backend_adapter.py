@@ -99,3 +99,25 @@ class V2BackendAdapterTests(unittest.TestCase):
         adapter = HyperGPUBackendAdapter(BrokenBackend())
         with self.assertRaisesRegex(RuntimeError, "backend failure"):
             adapter.gemm(np.eye(2, dtype=np.float32), np.eye(2, dtype=np.float32))
+
+    def test_large_decode_attention_stays_on_existing_hypergpu_path(self):
+        gpu = HyperGPU(lanes=32, tensor_cores=1)
+        adapter = HyperGPUBackendAdapter(gpu)
+        q = np.ones((1, 1, 128), dtype=np.float32)
+        k = np.ones((1, 256, 128), dtype=np.float32)
+        v = np.ones_like(k)
+        expected = gpu.attention(q, k, v)
+        actual = adapter.attention(q, k, v)
+        np.testing.assert_allclose(actual, expected, rtol=1e-5, atol=1e-5)
+
+    def test_small_decode_attention_uses_staged_fused_kernel(self):
+        gpu = HyperGPU(lanes=32, tensor_cores=1)
+        adapter = HyperGPUBackendAdapter(gpu)
+        rng = np.random.default_rng(912)
+        q = rng.standard_normal((1, 1, 32), dtype=np.float32)
+        k = rng.standard_normal((1, 64, 32), dtype=np.float32)
+        v = rng.standard_normal((1, 64, 32), dtype=np.float32)
+        expected = gpu.core.flash_attention(q, k, v)
+        with patch.object(gpu, "attention", side_effect=AssertionError("wrong route")):
+            actual = adapter.attention(q, k, v)
+        np.testing.assert_allclose(actual, expected, rtol=2e-4, atol=2e-5)
