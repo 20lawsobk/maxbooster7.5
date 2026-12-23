@@ -181,6 +181,17 @@ describe("multimodal route request contract", () => {
     expect(handleGeneration).not.toHaveBeenCalled();
   });
 
+  it("rejects an explicit null output modality instead of defaulting to text", async () => {
+    const response = await post({
+      input: { modality: "text", payload: "announce the single" },
+      platforms: ["instagram"],
+      constraints: { outputModality: null },
+    });
+
+    expect(response.status).toBe(400);
+    expect(handleGeneration).not.toHaveBeenCalled();
+  });
+
   it("accepts each canonical output modality at the route boundary", async () => {
     for (const outputModality of OUTPUT_MODALITIES) {
       const response = await post({

@@ -8,6 +8,7 @@ from ai_model.generation.social_controls import (
     apply_social_controls,
     control_awareness,
 )
+from ai_model.generation.modalities import OUTPUT_MODALITIES
 from ai_model.agents.script_agent import ScriptAgent, ScriptRequest
 from ai_model.url_parser import core as url_core
 
@@ -33,6 +34,11 @@ def test_pydantic_schema_accepts_every_social_url_ui_control() -> None:
     }
     assert "late-night electronic music fans" in control_awareness(controls)
     assert "video content" in control_awareness(controls)
+
+
+@pytest.mark.parametrize("modality", OUTPUT_MODALITIES)
+def test_social_control_output_format_uses_the_shared_modalities(modality: str) -> None:
+    assert SocialGenerationControls(output_format=modality).output_format == modality
 
 
 def test_platform_endpoint_schema_inherits_the_real_control_contract() -> None:

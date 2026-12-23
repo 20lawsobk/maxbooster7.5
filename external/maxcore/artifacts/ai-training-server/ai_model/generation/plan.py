@@ -57,15 +57,15 @@ class GenerationPlan:
                 else dict(req) if isinstance(req, dict) else vars(req).copy())
         topic = next((data[k] for k in ("topic", "prompt", "idea", "description")
                       if isinstance(data.get(k), str) and data[k].strip()), "")
-        if "modalities" not in data:
+        if "modalities" not in data or data["modalities"] is None:
             requested = [modality]
         else:
             requested = data["modalities"]
-        if (not isinstance(requested, (list, tuple)) or not requested
-                or not all(is_output_modality(value) for value in requested)):
-            raise ValueError(
-                "modalities must be a non-empty list of supported output modalities"
-            )
+            if (not isinstance(requested, (list, tuple)) or not requested
+                    or not all(is_output_modality(value) for value in requested)):
+                raise ValueError(
+                    "modalities must be a non-empty list of supported output modalities"
+                )
         seed = data.get("seed")
         controls = data.get("dedicated_controls")
         if isinstance(controls, dict) and controls.get("seed") is not None:

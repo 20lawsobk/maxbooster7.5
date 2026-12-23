@@ -31,6 +31,7 @@ def handler_tools():
         return fn()
     scope = {"HTTPException": HTTPError, "_in_thread": in_thread, "Request": type("Request", (), {}),
              "_model_ready": True,
+             "MEDIA_OUTPUT_MODALITIES": ("image", "audio", "video"),
              "_UPLOADS_PATH": ROOT / "uploads", "hashlib": hashlib, "json": json,
              "_request_job_owner": SimpleNamespace(get=lambda: "signed-owner"),
              "_serving_release_status": {"active": "legacy-explicit-release"},
@@ -62,8 +63,10 @@ class GenerationPlanTests(unittest.TestCase):
             GenerationPlan.from_request({"modalities": ["telepathy"]}, "text")
         with self.assertRaisesRegex(ValueError, "non-empty"):
             GenerationPlan.from_request({"modalities": []}, "text")
-        with self.assertRaisesRegex(ValueError, "non-empty"):
-            GenerationPlan.from_request({"modalities": None}, "text")
+        self.assertEqual(
+            GenerationPlan.from_request({"modalities": None}, "text").modalities,
+            ("text",),
+        )
         with self.assertRaises(ValueError):
             GenerationPlan.from_request({"temperature": float("nan")}, "text")
         plan = GenerationPlan.from_request({"constraints": {"max_chars": 4}}, "text")

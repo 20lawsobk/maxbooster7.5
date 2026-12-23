@@ -33,6 +33,8 @@ def request_models() -> dict[str, type[BaseModel]]:
         raise AssertionError("Expected request model classes are missing from server.py")
 
     namespace: dict[str, Any] = {
+        **globals(),
+        "__name__": __name__,
         "Any": Any,
         "BaseModel": BaseModel,
         "Field": Field,
@@ -49,6 +51,8 @@ def request_models() -> dict[str, type[BaseModel]]:
         compile(ast.Module(body=nodes, type_ignores=[]), str(SERVER), "exec"),
         namespace,
     )
+    for name in MODEL_NAMES:
+        namespace[name].model_rebuild(force=True, _types_namespace=namespace)
     return {name: namespace[name] for name in MODEL_NAMES}
 
 
