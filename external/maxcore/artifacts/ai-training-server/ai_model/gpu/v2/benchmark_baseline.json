@@ -44,5 +44,33 @@
       "add_4096": {"speedup": 0.735, "passed": false}
     },
     "note": "One local benchmark run only. The short decode case passed; 10 of 11 cases missed the 1.5x gate, so V2 remains ineligible for production routing."
+  },
+  "cpu_only_candidate_measurement": {
+    "measured_at": "2026-12-23",
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "blas_threads": 1,
+    "thread_control": "threadpoolctl applied equally to V1 and V2",
+    "repeats_per_process": 9,
+    "independent_processes": 3,
+    "required_speedup": 1.5,
+    "scope": "V1 HyperGPU core operations versus isolated V2 CPUClassicalBackend; local host only",
+    "overall_passed": false,
+    "operations_meeting_target_in_all_three_processes": 6,
+    "total_operations": 11,
+    "median_speedups": {
+      "gemm_16x16": 2.068,
+      "gemm_32x32": 1.735,
+      "gemm_64x64": 1.241,
+      "batched_gemm_2x16x16": 2.878,
+      "attention_decode_64x32": 2.449,
+      "attention_decode_256x64": 3.303,
+      "attention_decode_1024x128": 7.740,
+      "conv2d_16x16": 1.196,
+      "softmax_128x64": 0.835,
+      "layer_norm_128x64": 0.983,
+      "add_4096": 0.803
+    },
+    "note": "Each score is the median across three fresh processes, with nine paired timing repeats per process. All outputs passed parity checks. The candidate remains ineligible for production and misses five of eleven 1.5x gates."
   }
 }

@@ -9,3 +9,4 @@ description: Index of measured CPU-backed GPU limits, numerical correctness and 
 - [Process-pool speedup ceiling](gpu-process-pool-speedup-ceiling.md)
 - [BLAS thread-count rounding differences](blas-threadcount-float-drift.md)
 - [Admission breakeven cost-series separation](admission-breakeven-cost-series.md)
+- [Native kernels versus optimized BLAS](v2-native-kernel-vs-blas.md)

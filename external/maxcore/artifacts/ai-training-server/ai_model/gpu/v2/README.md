@@ -1,52 +1,74 @@
-# MaxCore GPU V2 integration boundary
+# Digital GPU V2 CPU evaluation candidate
 
-This package establishes a compatible interface for evaluating V2 tensor
-operations. It is **not** selected by `server.py` and does not replace the
-active HyperGPU model-serving path.
+This package provides a CPU-only implementation of the V2 classical tensor
+surface. It is an isolated performance candidate, not the active MaxCore model
+serving route.
 
-## What is in scope
+## Runtime boundaries
 
-`HyperGPUBackendAdapter` exposes only operations already supported by the
-canonical MaxCore engine: GEMM, batched GEMM, attention, convolution, softmax,
-layer normalization, addition, and status. It delegates to the supplied
-HyperGPU instance except for the staged short-decode experiment described below.
+- `CPUClassicalBackend` runs GEMM, batched GEMM, attention, convolution,
+  softmax, layer normalization, and addition on the host CPU.
+- Decode attention uses a compiled, fused CPU kernel for small shapes. Longer
+  decode shapes use a CPU NumPy path that avoids V1's key-transpose copy.
+- The backend reports `hardware_execution: false`. It does not simulate
+  quantum hardware and does not claim physical GPU or QPU execution.
+- The uploaded V2 archive permits QPU jobs only through a configured physical
+  gateway. No gateway credentials are used here, and no hardware job has run.
+- `server.py` remains unchanged. Project rules require MaxCore's supported
+  digital-GPU inference path and prohibit replacing it with CPU-model inference
+  or a CPU fallback.
 
-For decode attention only, V2 has a fused native kernel for small batches
-(`B <= 4`, `T <= 128`, `D <= 64`). Larger or incompatible shapes stay on
-HyperGPU's existing attention path. If the fused kernel cannot compile, V2
-fails explicitly rather than silently selecting another implementation. This
-compiled host kernel is an isolated candidate, not a production serving route;
-its local timing is not proof of exclusive digital-GPU serving or physical
-accelerator throughput.
+## ZIP archive coverage
 
-The archive's rasterizer, ray tracing, Python-loop tensor kernels, and remote
-quantum-device gateway are not inference replacements. Keep any QPU control
-plane outside model serving. No provider credentials or remote jobs belong in
-this adapter.
-
-## Performance acceptance
-
-Run the matched local benchmark from the AI training server directory:
+Run the archive audit from the AI training server directory:
 
 ```bash
-PYTHONPATH=. python -m ai_model.gpu.v2.benchmark
+PYTHONPATH=. python -m unittest ai_model.gpu.tests.test_v2_archive_inventory
 ```
 
-The benchmark compares V2's public facade with V1's best core methods, checks
-output parity, and reports per-operation medians. It exits
-nonzero if any matched operation misses the requested speedup (default 1.5x,
-meaning V2 must reach 150% of V1's throughput):
+The audit checks the exact 36 ZIP members, reconstructs their intended package
+layout in a temporary directory, imports all 27 executable implementation
+modules, executes the archive's own test suite, checks the seven empty package
+markers, and reads the README's hardware and limitation statements. It performs
+no gateway requests. Passing this audit proves archive-level import and test
+coverage; it does **not** mean those 36 entries are loaded by MaxCore production.
+
+## Matched CPU benchmark
+
+Run the parity and speed comparison from the AI training server directory:
 
 ```bash
-PYTHONPATH=. python -m ai_model.gpu.v2.benchmark --minimum-speedup 1.5
+PYTHONPATH=. python -m ai_model.gpu.v2.benchmark --minimum-speedup 1.5 --repeats 9 --blas-threads 1
 ```
 
-These are host-runtime measurements, not physical-chip throughput evidence.
-The benchmark's isolated no-persistence cache stub prevents writes to shared
-PDIM state; it does not replace the computation. Do not route production
-inference through V2 until the benchmark and the full awareness/generation
-acceptance path pass on the intended target.
+The benchmark measures V1's best HyperGPU core methods against the isolated V2
+CPU backend, verifies output parity, and reports medians per operation. Its
+default threshold requires V2 throughput to reach 150% of V1. The benchmark
+exits nonzero if any operation misses the threshold. `--blas-threads` applies
+the same BLAS thread limit to both sides when `threadpoolctl` is available.
 
-The initial kernel-level V1 reference measurements are recorded in
-`benchmark_baseline.json`. They are historical measurements from this host and
-must be refreshed on the same target before making a release claim.
+The latest recorded local run used one BLAS thread, nine paired timing repeats
+per process, and three fresh processes. All output-parity checks passed, but
+only six of eleven operations cleared 1.5x:
+
+| Operation | Median speedup | 1.5x gate |
+|---|---:|---|
+| GEMM 16×16 | 2.068× | Pass |
+| GEMM 32×32 | 1.735× | Pass |
+| GEMM 64×64 | 1.241× | Miss |
+| Batched GEMM 2×16×16 | 2.878× | Pass |
+| Decode attention 64×32 | 2.449× | Pass |
+| Decode attention 256×64 | 3.303× | Pass |
+| Decode attention 1024×128 | 7.740× | Pass |
+| Conv2D 16×16 | 1.196× | Miss |
+| Softmax 128×64 | 0.835× | Miss |
+| Layer norm 128×64 | 0.983× | Miss |
+| Add 4096 | 0.803× | Miss |
+
+The complete report and earlier measurements are in
+`benchmark_baseline.json`. The 150% target is not met across all operation
+categories.
+
+These are local host measurements, not physical-accelerator evidence. Do not
+route production inference through V2 unless performance and the full
+awareness/generation acceptance path pass on the intended target.

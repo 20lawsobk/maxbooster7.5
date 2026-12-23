@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import nullcontext
 import json
 import platform
 import statistics
@@ -33,6 +34,14 @@ def _paired_timing_ms(v1_operation, v2_operation, repeats: int, iterations: int)
             elapsed_ms = (time.perf_counter() - started) * 1000 / iterations
             (v1_samples if name == "v1" else v2_samples).append(elapsed_ms)
     return statistics.median(v1_samples), statistics.median(v2_samples)
+
+
+def _blas_limits(threads: int):
+    try:
+        from threadpoolctl import threadpool_limits
+    except ImportError:
+        return nullcontext(), False
+    return threadpool_limits(limits=threads, user_api="blas"), True
 
 
 def _operations(gpu: HyperGPU, v2: DigitalGPUV2):
@@ -124,40 +133,48 @@ def _operations(gpu: HyperGPU, v2: DigitalGPUV2):
     return cases
 
 
-def run_benchmark(minimum_speedup: float = 1.5, repeats: int = 7) -> dict:
+def run_benchmark(
+    minimum_speedup: float = 1.5,
+    repeats: int = 7,
+    blas_threads: int = 1,
+) -> dict:
     if minimum_speedup <= 1 or repeats < 3:
         raise ValueError("minimum_speedup must exceed 1 and repeats must be at least 3")
+    if blas_threads < 1:
+        raise ValueError("blas_threads must be positive")
 
     gpu = HyperGPU(lanes=32, tensor_cores=1)
     v2 = DigitalGPUV2(CPUClassicalBackend())
     cases = _operations(gpu, v2)
     results = []
+    limits, controlled = _blas_limits(blas_threads)
 
     # Both sides call their compute implementation directly. No shared PDIM
     # cache or persistent service state is involved in this local benchmark.
-    for name, v1_operation, v2_operation, iterations in cases:
-        expected = v1_operation()
-        actual = v2_operation()
-        np.testing.assert_allclose(
-            np.asarray(actual),
-            np.asarray(expected),
-            rtol=2e-4,
-            atol=2e-5,
-            err_msg=f"V2 CPU backend output differs for {name}",
-        )
-        v1_ms, v2_ms = _paired_timing_ms(
-            v1_operation, v2_operation, repeats, iterations
-        )
-        speedup = v1_ms / v2_ms if v2_ms else float("inf")
-        results.append(
-            {
-                "operation": name,
-                "v1_median_ms": v1_ms,
-                "v2_median_ms": v2_ms,
-                "speedup": speedup,
-                "passed_target": speedup >= minimum_speedup,
-            }
-        )
+    with limits:
+        for name, v1_operation, v2_operation, iterations in cases:
+            expected = v1_operation()
+            actual = v2_operation()
+            np.testing.assert_allclose(
+                np.asarray(actual),
+                np.asarray(expected),
+                rtol=2e-4,
+                atol=2e-5,
+                err_msg=f"V2 CPU backend output differs for {name}",
+            )
+            v1_ms, v2_ms = _paired_timing_ms(
+                v1_operation, v2_operation, repeats, iterations
+            )
+            speedup = v1_ms / v2_ms if v2_ms else float("inf")
+            results.append(
+                {
+                    "operation": name,
+                    "v1_median_ms": v1_ms,
+                    "v2_median_ms": v2_ms,
+                    "speedup": speedup,
+                    "passed_target": speedup >= minimum_speedup,
+                }
+            )
 
     return {
         "scope": "V1 best HyperGPU core methods versus V2 CPU backend; local host-runtime only",
@@ -165,6 +182,8 @@ def run_benchmark(minimum_speedup: float = 1.5, repeats: int = 7) -> dict:
         "numpy": np.__version__,
         "minimum_speedup": minimum_speedup,
         "repeats": repeats,
+        "blas_threads": blas_threads if controlled else None,
+        "blas_thread_control_available": controlled,
         "operations": results,
         "all_passed": all(result["passed_target"] for result in results),
     }
@@ -174,10 +193,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--minimum-speedup", type=float, default=1.5)
     parser.add_argument("--repeats", type=int, default=7)
+    parser.add_argument("--blas-threads", type=int, default=1)
     parser.add_argument("--output", help="optional JSON report path")
     args = parser.parse_args()
 
-    report = run_benchmark(args.minimum_speedup, args.repeats)
+    report = run_benchmark(args.minimum_speedup, args.repeats, args.blas_threads)
     encoded = json.dumps(report, indent=2, sort_keys=True)
     print(encoded)
     if args.output:

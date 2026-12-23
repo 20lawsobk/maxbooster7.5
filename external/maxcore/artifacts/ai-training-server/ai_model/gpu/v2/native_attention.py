@@ -79,12 +79,11 @@ class FusedDecodeAttention:
         self._function = None
         if self._library is not None:
             function = self._library.v2_attention_decode
-            float_ptr = ctypes.POINTER(ctypes.c_float)
             function.argtypes = [
-                float_ptr,
-                float_ptr,
-                float_ptr,
-                float_ptr,
+                ctypes.c_void_p,
+                ctypes.c_void_p,
+                ctypes.c_void_p,
+                ctypes.c_void_p,
                 ctypes.c_size_t,
                 ctypes.c_size_t,
                 ctypes.c_size_t,
@@ -120,13 +119,41 @@ class FusedDecodeAttention:
         q = _as_f32_c(q)
         k = _as_f32_c(k)
         v = _as_f32_c(v)
+        return self.run_contiguous(q, k, v)
+
+    def run_contiguous(self, q: np.ndarray, k: np.ndarray, v: np.ndarray) -> np.ndarray:
+        """Execute caller-validated float32 C-contiguous decode tensors."""
+        if (
+            not isinstance(q, np.ndarray)
+            or not isinstance(k, np.ndarray)
+            or not isinstance(v, np.ndarray)
+            or q.dtype != np.float32
+            or k.dtype != np.float32
+            or v.dtype != np.float32
+            or not q.flags.c_contiguous
+            or not k.flags.c_contiguous
+            or not v.flags.c_contiguous
+            or q.ndim != 3
+            or q.shape[1] != 1
+            or q.shape[0] == 0
+            or q.shape[2] == 0
+            or k.ndim != 3
+            or v.ndim != 3
+            or k.shape != v.shape
+            or q.shape[0] != k.shape[0]
+            or q.shape[2] != k.shape[2]
+            or not 0 < k.shape[1] <= 128
+            or not self.available
+        ):
+            raise ValueError("run_contiguous requires valid compiled float32 decode tensors")
+        batches, _, dims = q.shape
         tokens = k.shape[1]
         output = np.empty((batches, 1, dims), dtype=np.float32)
         self._function(
-            q.ctypes.data_as(ctypes.POINTER(ctypes.c_float)),
-            k.ctypes.data_as(ctypes.POINTER(ctypes.c_float)),
-            v.ctypes.data_as(ctypes.POINTER(ctypes.c_float)),
-            output.ctypes.data_as(ctypes.POINTER(ctypes.c_float)),
+            ctypes.c_void_p(q.ctypes.data),
+            ctypes.c_void_p(k.ctypes.data),
+            ctypes.c_void_p(v.ctypes.data),
+            ctypes.c_void_p(output.ctypes.data),
             batches,
             tokens,
             dims,
