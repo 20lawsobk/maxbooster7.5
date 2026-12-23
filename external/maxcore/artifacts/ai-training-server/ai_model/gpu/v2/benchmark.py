@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import contextmanager
 import json
 import platform
 import statistics
@@ -11,28 +10,8 @@ import time
 import numpy as np
 
 from ai_model.gpu.hyper_core import HyperGPU
-from ai_model.gpu.v2.backend import HyperGPUBackendAdapter
 from ai_model.gpu.v2.classical import DigitalGPUV2
-
-
-class _IsolatedPocket:
-    """Run the supplied compute closure without reading or writing PDIM."""
-
-    @staticmethod
-    def accelerate(_name, _args, _flops, compute, **_kwargs):
-        return compute(), "isolated-benchmark"
-
-
-@contextmanager
-def _without_pdim(gpu: HyperGPU):
-    """Use an inline no-persistence cache shim without mock-call overhead."""
-    original = gpu._pocket
-    isolated = _IsolatedPocket()
-    gpu._pocket = lambda: isolated
-    try:
-        yield
-    finally:
-        gpu._pocket = original
+from ai_model.gpu.v2.cpu_backend import CPUClassicalBackend
 
 
 def _paired_timing_ms(v1_operation, v2_operation, repeats: int, iterations: int):
@@ -150,41 +129,38 @@ def run_benchmark(minimum_speedup: float = 1.5, repeats: int = 7) -> dict:
         raise ValueError("minimum_speedup must exceed 1 and repeats must be at least 3")
 
     gpu = HyperGPU(lanes=32, tensor_cores=1)
-    adapter = HyperGPUBackendAdapter(gpu)
-    v2 = DigitalGPUV2(adapter)
+    v2 = DigitalGPUV2(CPUClassicalBackend())
     cases = _operations(gpu, v2)
     results = []
 
-    # The V1 baseline invokes its best core paths directly. The V2 candidate
-    # uses the public facade. This substitutes only PDIM persistence; it does
-    # not replace the compute closure and cannot touch shared PDIM state.
-    with _without_pdim(gpu):
-        for name, v1_operation, v2_operation, iterations in cases:
-            expected = v1_operation()
-            actual = v2_operation()
-            np.testing.assert_allclose(
-                np.asarray(actual),
-                np.asarray(expected),
-                rtol=2e-4,
-                atol=2e-5,
-                err_msg=f"V2 adapter output differs for {name}",
-            )
-            v1_ms, v2_ms = _paired_timing_ms(
-                v1_operation, v2_operation, repeats, iterations
-            )
-            speedup = v1_ms / v2_ms if v2_ms else float("inf")
-            results.append(
-                {
-                    "operation": name,
-                    "v1_median_ms": v1_ms,
-                    "v2_median_ms": v2_ms,
-                    "speedup": speedup,
-                    "passed_target": speedup >= minimum_speedup,
-                }
-            )
+    # Both sides call their compute implementation directly. No shared PDIM
+    # cache or persistent service state is involved in this local benchmark.
+    for name, v1_operation, v2_operation, iterations in cases:
+        expected = v1_operation()
+        actual = v2_operation()
+        np.testing.assert_allclose(
+            np.asarray(actual),
+            np.asarray(expected),
+            rtol=2e-4,
+            atol=2e-5,
+            err_msg=f"V2 CPU backend output differs for {name}",
+        )
+        v1_ms, v2_ms = _paired_timing_ms(
+            v1_operation, v2_operation, repeats, iterations
+        )
+        speedup = v1_ms / v2_ms if v2_ms else float("inf")
+        results.append(
+            {
+                "operation": name,
+                "v1_median_ms": v1_ms,
+                "v2_median_ms": v2_ms,
+                "speedup": speedup,
+                "passed_target": speedup >= minimum_speedup,
+            }
+        )
 
     return {
-        "scope": "V1 best core methods versus V2 facade; local host-runtime only",
+        "scope": "V1 best HyperGPU core methods versus V2 CPU backend; local host-runtime only",
         "python": platform.python_version(),
         "numpy": np.__version__,
         "minimum_speedup": minimum_speedup,
