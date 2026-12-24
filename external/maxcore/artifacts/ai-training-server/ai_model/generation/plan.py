@@ -114,6 +114,18 @@ class GenerationPlan:
         return "[CALLER_GENERATION_PLAN_UNVERIFIED] " + canonical(self.to_dict())
 
 
+def storage_metadata(plan: GenerationPlan) -> dict:
+    """Return a durable job descriptor without caller request or awareness text."""
+    return {
+        "version": plan.version,
+        "modality": plan.modality,
+        "checkpoint": plan.checkpoint,
+        "seed": plan.seed,
+        "plan_hash": plan.plan_hash,
+        "snapshot_id": plan.snapshot_hash,
+    }
+
+
 def validate_output(plan: GenerationPlan, output: Any, *, specification=False) -> dict:
     """Only observable checks; never infer semantic quality from render success."""
     if not isinstance(output, dict) or not output:

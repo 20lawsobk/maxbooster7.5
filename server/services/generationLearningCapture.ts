@@ -95,22 +95,168 @@ function getPrompt(body: Record<string, unknown>): string {
   return "";
 }
 
+const REQUEST_FIELDS = new Set([
+  "prompt", "topic", "idea", "description", "instruction", "intent", "goal",
+  "tone", "genre", "mood", "platform", "platforms", "artistProfileId",
+  "artist_name", "targetAudience", "direction", "content_themes", "constraints",
+  "style", "negative_prompt", "duration", "bpm", "key", "target_bpm",
+  "target_key", "format", "outputModality", "seed", "awareness",
+]);
+const PRIVATE_OR_BULKY_KEY =
+  /(?:authorization|api[_-]?key|token|secret|password|owner|user[_-]?id|base64|audio[_-]?data|image[_-]?data|signed[_-]?url|cookie)/i;
+
+function safeRequestValue(
+  value: unknown,
+  budget: { remaining: number },
+  depth = 0,
+): unknown {
+  if (budget.remaining <= 0 || depth > 4) return undefined;
+  if (typeof value === "string") {
+    const safe = boundedText(value, Math.min(1_000, budget.remaining));
+    if (!safe) return undefined;
+    budget.remaining -= Buffer.byteLength(safe);
+    return safe;
+  }
+  if (typeof value === "number" || typeof value === "boolean" || value === null) {
+    budget.remaining -= 16;
+    return value;
+  }
+  if (Array.isArray(value)) {
+    const result: unknown[] = [];
+    for (const item of value.slice(0, 24)) {
+      const safe = safeRequestValue(item, budget, depth + 1);
+      if (safe !== undefined) result.push(safe);
+      if (budget.remaining <= 0) break;
+    }
+    return result;
+  }
+  if (!value || typeof value !== "object") return undefined;
+
+  const result: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value as Record<string, unknown>).slice(0, 40)) {
+    if (PRIVATE_OR_BULKY_KEY.test(key) || key.length > 80) continue;
+    const safe = safeRequestValue(item, budget, depth + 1);
+    if (safe !== undefined) result[key] = safe;
+    if (budget.remaining <= 0) break;
+  }
+  return result;
+}
+
+function accountRequest(request: Record<string, unknown>): Record<string, unknown> {
+  const selected = Object.fromEntries(
+    Object.entries(request).filter(([key]) => REQUEST_FIELDS.has(key)),
+  );
+  const safe = safeRequestValue(selected, { remaining: 2_500 });
+  if (!safe || typeof safe !== "object" || Array.isArray(safe)) return {};
+  if (Buffer.byteLength(JSON.stringify(safe)) > 4_096) {
+    throw new RangeError("Generation request record exceeds its account storage limit");
+  }
+  return safe as Record<string, unknown>;
+}
+
+function generationStatus(response: Record<string, unknown>): string {
+  if (typeof response.status === "string") return response.status.slice(0, 40);
+  return typeof response.job_id === "string" ? "pending" : "completed";
+}
+
+function accountFields(
+  request: Record<string, unknown>,
+  response?: Record<string, unknown>,
+) {
+  return {
+    prompt: getPrompt(request),
+    request: accountRequest(request),
+    platform: getPlatform(request),
+    outputText: response ? textFromResponse(response) : undefined,
+    outputRef: response ? outputReference(response) : undefined,
+    status: response ? generationStatus(response) : "queued",
+    genre: boundedText(request.genre, 80),
+    mood: boundedText(request.mood, 80),
+  };
+}
+
+function modalityFor(
+  path: string,
+  request: Record<string, unknown>,
+): OutputModality | undefined {
+  if (generationRoutes[path]) return generationRoutes[path];
+  if (path !== "/api/multimodal/generate") return undefined;
+  if (isOutputModality(request.outputModality)) return request.outputModality;
+  const constraints = request.constraints;
+  if (
+    constraints &&
+    typeof constraints === "object" &&
+    !Array.isArray(constraints) &&
+    isOutputModality((constraints as Record<string, unknown>).outputModality)
+  ) {
+    return (constraints as Record<string, unknown>).outputModality as OutputModality;
+  }
+  return undefined;
+}
+
+/** Persist user-owned request metadata before any MaxCore work is dispatched. */
+export async function beginGenerationRequest(
+  userId: string | undefined,
+  endpoint: string,
+  request: Record<string, unknown>,
+): Promise<string | undefined> {
+  const path = endpointPath(endpoint);
+  const modality = modalityFor(path, request);
+  if (!userId || !modality) return undefined;
+
+  const generationId = randomUUID();
+  return await userPocketService.recordGeneration(userId, {
+    generationId,
+    ...accountFields(request),
+    type: modality,
+  });
+}
+
+/** Update an account-owned request when admission or MaxCore work fails. */
+export async function failGenerationRequest(
+  userId: string | undefined,
+  generationId: string,
+  failure: "capacity_unavailable" | "maxcore_rejected_request" | "maxcore_generation_unavailable",
+): Promise<void> {
+  if (!userId) return;
+  await userPocketService.updateGeneration(userId, generationId, {
+    status: "failed",
+    failure,
+    completedAt: new Date().toISOString(),
+  });
+}
+
 export async function captureGenerationResponse<T>(
   userId: string | undefined,
   endpoint: string,
   request: Record<string, unknown>,
   response: T,
+  accountGenerationId?: string,
 ): Promise<T> {
   const path = endpointPath(endpoint);
-  const modality = generationRoutes[path] ??
-    (path === "/api/multimodal/generate" && isOutputModality(request.outputModality)
-      ? request.outputModality
-      : undefined);
+  const modality = modalityFor(path, request);
   if (!userId || !modality || !response || typeof response !== "object" || Array.isArray(response)) {
     return response;
   }
 
   const data = response as Record<string, unknown>;
+  if (accountGenerationId) {
+    const fields = accountFields(request, data);
+    const updated = await userPocketService.updateGeneration(
+      userId,
+      accountGenerationId,
+      fields,
+    );
+    if (!updated) {
+      await userPocketService.recordGeneration(userId, {
+        generationId: accountGenerationId,
+        ...fields,
+        type: modality,
+      });
+    }
+    return { ...data, maxbooster_generation_id: accountGenerationId } as T;
+  }
+
   const suppliedGenerationId =
     (typeof data.maxbooster_generation_id === "string" && data.maxbooster_generation_id) ||
     (typeof data.generation_id === "string" && data.generation_id) ||
@@ -119,22 +265,12 @@ export async function captureGenerationResponse<T>(
     suppliedGenerationId && /^[A-Za-z0-9._:-]{1,128}$/.test(suppliedGenerationId)
       ? suppliedGenerationId
       : randomUUID();
-  const status = typeof data.status === "string"
-    ? data.status.slice(0, 40)
-    : typeof data.job_id === "string" ? "pending" : "completed";
-
   let persistedGenerationId: string | undefined;
   try {
     persistedGenerationId = await userPocketService.recordGeneration(userId, {
       generationId,
-      prompt: getPrompt(request),
+      ...accountFields(request, data),
       type: modality,
-      platform: getPlatform(request),
-      status,
-      outputText: textFromResponse(response),
-      outputRef: outputReference(response),
-      genre: boundedText(request.genre, 80),
-      mood: boundedText(request.mood, 80),
     });
   } catch (error) {
     logger.warn(
@@ -176,12 +312,18 @@ export async function captureGenerationPoll(
   ) return;
 
   try {
-    await userPocketService.updateGeneration(userId, match[2], {
+    const updates = {
       status,
       outputText: textFromResponse(response),
       outputRef: outputReference(response),
       completedAt: new Date().toISOString(),
-    });
+    };
+    const updated = await userPocketService.updateGenerationByOutputRef(
+      userId,
+      match[2],
+      updates,
+    );
+    if (!updated) await userPocketService.updateGeneration(userId, match[2], updates);
   } catch (error) {
     logger.warn(
       { errorType: error instanceof Error ? error.name : "NonError", endpoint: endpointPath(endpoint) },

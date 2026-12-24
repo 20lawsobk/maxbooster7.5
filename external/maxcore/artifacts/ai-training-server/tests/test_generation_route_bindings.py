@@ -15,6 +15,9 @@ from starlette.responses import StreamingResponse
 from ai_model.awareness import Snapshot, AwarenessUnavailable, bind, bound_snapshot
 from ai_model.awareness.engine import DOMAINS, canonical
 from ai_model.generation.plan import GenerationPlan, active_plan
+from ai_model.generation.plan import storage_metadata
+from ai_model.generation.modalities import MEDIA_OUTPUT_MODALITIES, OUTPUT_MODALITIES
+from ai_model.generation.whiteboard import GenerationWhiteboard
 from ai_model.generation.release import FailClosedCandidateAdapter
 from ai_model.generation.dedicated import conditioned_controls
 
@@ -49,6 +52,11 @@ def production_gates():
                 and n.name in names]
     ns = {"Request": Request, "HTTPException": HTTPException, "asyncio": asyncio,
           "_model_ready": True, "_serving_release_status": {"checkpoint_sha256": "release"}}
+    ns.update({
+        "MEDIA_OUTPUT_MODALITIES": MEDIA_OUTPUT_MODALITIES,
+        "OUTPUT_MODALITIES": OUTPUT_MODALITIES,
+        "_generation_whiteboard": GenerationWhiteboard(),
+    })
     exec(compile(ast.Module(body=selected, type_ignores=[]), str(SERVER), "exec"), ns)
     return ns
 
@@ -162,18 +170,22 @@ class RouteBindings(unittest.IsolatedAsyncioTestCase):
     async def test_async_job_uses_fresh_saved_scan_and_continues_after_expiry(self):
         with bind(self.snap):
             plan = GenerationPlan.from_request({"seed": 55}, "video", "release")
-        saved = {"generation_plan": plan.to_dict()}
+        saved = {"generation_plan": storage_metadata(plan)}
         self.ns["_job_read"] = lambda _: saved
         updates = []
         self.ns["_job_update"] = lambda _, value: updates.append(value)
         self.ns["_get_gpu_pool"] = lambda: SimpleNamespace(spawn_sync=lambda _: nullcontext())
+        self.ns["_generation_whiteboard"].retain("job", plan)
         observed = []
         self.ns["_run_gpu_job"]("job", lambda: observed.append(
             (bound_snapshot().id, active_plan.get().seed)))
         self.assertEqual(observed, [(self.snap.id, 55)])
         self.engine.require_snapshot.assert_not_called()
         old = snapshot(now=time.time() - 1000)
-        saved["generation_plan"]["snapshot"] = old.to_dict()
+        with bind(old):
+            expired_plan = GenerationPlan.from_request({"seed": 55}, "video", "release")
+        saved["generation_plan"] = storage_metadata(expired_plan)
+        self.ns["_generation_whiteboard"].retain("job", expired_plan)
         self.ns["_run_gpu_job"]("job", lambda: observed.append(
             (active_plan.get().snapshot_hash, active_plan.get().seed)))
         self.assertEqual(observed[-1], (self.snap.id, 55))

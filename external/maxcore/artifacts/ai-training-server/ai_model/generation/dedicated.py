@@ -38,7 +38,7 @@ def conditioned_controls(modality, controls):
 def render(modality, controls, uploads_path, *, owner_id, persist_job, read_job,
            job_id=None, committer=None):
     from .awareness import require_context, sampling_seed
-    from .plan import active_plan
+    from .plan import active_plan, storage_metadata
     require_context("general", modality)
     plan = active_plan.get()
     if plan is None:
@@ -46,7 +46,7 @@ def render(modality, controls, uploads_path, *, owner_id, persist_job, read_job,
     if not owner_id:
         raise ValueError("An authenticated private owner is required")
     job_id = job_id or uuid4().hex
-    generation_plan = without_inline_media(plan.to_dict())
+    generation_plan = storage_metadata(plan)
     record = {"job_id": job_id, "owner_id": owner_id, "owner_ids": [owner_id],
               "type": modality, "dedicated": True, "status": "running",
               "generation_plan": generation_plan}

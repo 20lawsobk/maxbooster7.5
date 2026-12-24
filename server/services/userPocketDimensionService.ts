@@ -439,6 +439,7 @@ export class UserPocketDimensionService {
       status?: string;
       outputText?: string;
       outputRef?: string;
+      request?: Record<string, unknown>;
       durationSec?: number;
       genre?: string;
       mood?: string;
@@ -469,12 +470,21 @@ export class UserPocketDimensionService {
         /* intentional: missing or unparseable history JSON → starts fresh */
       }
 
+      const request = meta.request && typeof meta.request === "object" &&
+          !Array.isArray(meta.request)
+        ? meta.request
+        : undefined;
+      if (request && Buffer.byteLength(JSON.stringify(request)) > 4_096) {
+        throw new RangeError("Generation request record exceeds its account storage limit");
+      }
+
       const event = {
         ...meta,
         generationId,
         prompt: meta.prompt.slice(0, 4000),
         outputText: meta.outputText?.slice(0, 8000),
         outputRef: meta.outputRef?.slice(0, 500),
+        request,
         platform: meta.platform?.slice(0, 80),
         status: meta.status?.slice(0, 40),
         createdAt: meta.createdAt ?? new Date().toISOString(),
@@ -518,6 +528,34 @@ export class UserPocketDimensionService {
       const raw = await pocket.read(key);
       const history = JSON.parse(raw.toString()) as Record<string, unknown>[];
       const index = history.findIndex((event) => event.generationId === generationId);
+      if (index < 0) return false;
+      history[index] = {
+        ...history[index],
+        ...updates,
+        updatedAt: new Date().toISOString(),
+      };
+      await pocket.write(key, JSON.stringify(history));
+      return true;
+    } catch {
+      return false;
+    } finally {
+      release();
+    }
+  }
+
+  async updateGenerationByOutputRef(
+    userId: string,
+    outputRef: string,
+    updates: Record<string, unknown>,
+  ): Promise<boolean> {
+    const pocket = await this.getUserPocket(userId);
+    if (!pocket) return false;
+    const release = await this.acquireWriteLock(userId);
+    try {
+      const key = "ai-journey/generation-history.json";
+      const raw = await pocket.read(key);
+      const history = JSON.parse(raw.toString()) as Record<string, unknown>[];
+      const index = history.findIndex((event) => event.outputRef === outputRef);
       if (index < 0) return false;
       history[index] = {
         ...history[index],

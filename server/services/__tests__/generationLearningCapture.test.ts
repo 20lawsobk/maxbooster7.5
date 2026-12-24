@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const pocket = vi.hoisted(() => ({
   recordGeneration: vi.fn(),
   updateGeneration: vi.fn(),
+  updateGenerationByOutputRef: vi.fn(),
 }));
 
 vi.mock("../userPocketDimensionService.js", () => ({
@@ -10,6 +11,7 @@ vi.mock("../userPocketDimensionService.js", () => ({
 }));
 
 import {
+  beginGenerationRequest,
   captureGenerationPoll,
   captureGenerationResponse,
 } from "../generationLearningCapture.js";
@@ -19,6 +21,44 @@ describe("generation learning capture", () => {
     vi.resetAllMocks();
     pocket.recordGeneration.mockResolvedValue("generation-1");
     pocket.updateGeneration.mockResolvedValue(true);
+    pocket.updateGenerationByOutputRef.mockResolvedValue(true);
+  });
+
+  it("stores a bounded, credential-free request in the owner account before dispatch", async () => {
+    const id = await beginGenerationRequest(
+      "owner-1",
+      "/api/generate/text",
+      {
+        topic: "A launch",
+        platform: "instagram",
+        user_id: "spoofed-owner",
+        api_key: "do-not-save",
+        awareness: { trend: "observed" },
+      },
+    );
+    expect(id).toBe("generation-1");
+    expect(pocket.recordGeneration).toHaveBeenCalledWith(
+      "owner-1",
+      expect.objectContaining({
+        type: "text",
+        status: "queued",
+        request: expect.objectContaining({ topic: "A launch", platform: "instagram" }),
+      }),
+    );
+    const saved = pocket.recordGeneration.mock.calls[0][1];
+    expect(JSON.stringify(saved)).not.toContain("spoofed-owner");
+    expect(JSON.stringify(saved)).not.toContain("do-not-save");
+  });
+
+  it("derives the modality for multimodal requests from constraints", async () => {
+    await beginGenerationRequest("owner-1", "/api/multimodal/generate", {
+      input: { payload: "idea" },
+      constraints: { outputModality: "video" },
+    });
+    expect(pocket.recordGeneration).toHaveBeenCalledWith(
+      "owner-1",
+      expect.objectContaining({ type: "video", status: "queued" }),
+    );
   });
 
   it("stores generated text in the authenticated owner's PDIM pocket", async () => {
@@ -112,7 +152,7 @@ describe("generation learning capture", () => {
       url: "https://cdn.example/video.mp4?token=secret",
     });
 
-    expect(pocket.updateGeneration).toHaveBeenCalledWith(
+    expect(pocket.updateGenerationByOutputRef).toHaveBeenCalledWith(
       "owner-1",
       "job-1",
       expect.objectContaining({

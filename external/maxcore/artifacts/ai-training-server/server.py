@@ -8592,6 +8592,8 @@ _active_jobs: dict[str, str] = {}   # digest → job_id (in-flight only)
 _active_jobs_lock = threading.Lock()
 _active_audio_job_workers: set[str] = set()
 _active_audio_job_workers_lock = threading.Lock()
+from ai_model.generation.whiteboard import GenerationWhiteboard
+_generation_whiteboard = GenerationWhiteboard(max_active=256)
 
 
 def _job_digest(fields: dict) -> str:
@@ -8673,15 +8675,21 @@ def _job_path(job_id: str) -> str:
 
 def _job_write(job_id: str, data: dict) -> None:
     """Write job data atomically (create or overwrite)."""
-    from ai_model.generation.plan import active_plan
+    from ai_model.generation.plan import active_plan, storage_metadata
     plan = active_plan.get()
     if plan:
-        data = {**data, "generation_plan": plan.to_dict(),
+        data = {**data, "generation_plan": storage_metadata(plan),
                 "snapshot_expiry_policy": "optional_context_only"}
         if plan.snapshot_hash is not None:
             data["snapshot_id"] = plan.snapshot_hash
         else:
             data.pop("snapshot_id", None)
+        if data.get("dedicated") or data.get("status") in {
+            "done", "error", "failed", "cancelled",
+        }:
+            _generation_whiteboard.clear(job_id)
+        else:
+            _generation_whiteboard.retain(job_id, plan)
     owner = _request_job_owner.get()
     if owner and not data.get("owner_ids"):
         data = {**data, "owner_ids": [owner]}
@@ -8721,21 +8729,27 @@ def _run_gpu_job(job_id: str, worker) -> None:
         from ai_model.awareness import Snapshot, bind, AwarenessUnavailable
         from ai_model.generation.plan import active_plan, GenerationPlan
         saved = (_job_read(job_id) or {}).get("generation_plan")
-        if not saved:
-            raise RuntimeError("Job has no generation plan")
+        plan = _generation_whiteboard.get(job_id)
+        if not saved or not isinstance(plan, GenerationPlan):
+            raise RuntimeError("Transient generation workspace unavailable; submit the request again")
+        if saved.get("plan_hash") != plan.plan_hash:
+            raise RuntimeError("Transient generation workspace does not match its job descriptor")
         scope = ExitStack()
-        if isinstance(saved.get("snapshot"), dict):
+        snapshot_data = json.loads(plan.snapshot_json)
+        if isinstance(snapshot_data, dict):
             try:
-                scope.enter_context(bind(Snapshot.parse(saved["snapshot"])))
+                scope.enter_context(bind(Snapshot.parse(snapshot_data)))
             except AwarenessUnavailable:
-                pass
+                plan = GenerationPlan.from_request(
+                    json.loads(plan.request_json), plan.modality, plan.checkpoint,
+                )
+                saved_seed = _job_read(job_id).get("generation_plan", {}).get("seed")
+                if isinstance(saved_seed, int) and not isinstance(saved_seed, bool) and 0 <= saved_seed < 2**32:
+                    plan = replace(plan, seed=saved_seed)
+                _generation_whiteboard.retain(job_id, plan)
         with scope, _get_gpu_pool().spawn_sync(f"render:{job_id}"):
             if globals().get("_live_serving_model") is not None:
-                scope.enter_context(_live_serving_model.pin(saved.get("checkpoint")))
-            plan = GenerationPlan.from_request(saved["request"], saved["modality"], saved["checkpoint"])
-            saved_seed = saved.get("seed")
-            if isinstance(saved_seed, int) and not isinstance(saved_seed, bool) and 0 <= saved_seed < 2**32:
-                plan = replace(plan, seed=saved_seed)
+                scope.enter_context(_live_serving_model.pin(plan.checkpoint))
             token = active_plan.set(plan)
             try:
                 worker()
@@ -8743,6 +8757,8 @@ def _run_gpu_job(job_id: str, worker) -> None:
                 active_plan.reset(token)
     except Exception as exc:
         _job_update(job_id, {"status": "error", "error": str(exc)})
+    finally:
+        _generation_whiteboard.clear(job_id)
 
 
 def _job_read(job_id: str) -> dict | None:
@@ -8770,6 +8786,8 @@ def _job_update(job_id: str, updates: dict) -> None:
             return
         data.update(updates)
         _job_write(job_id, data)
+        if updates.get("status") in ("done", "error", "failed", "cancelled"):
+            _generation_whiteboard.clear(job_id)
 
 
 def _launch_audio_job_worker(job_id: str, worker) -> bool:
