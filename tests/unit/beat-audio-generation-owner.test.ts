@@ -53,6 +53,7 @@ function fixture(owner: string | null = "actual-admin", status = "done", foreign
       },
     }),
     captureGenerationPoll: async () => undefined,
+    MaxCoreAIClient: { releaseGenerationJob: vi.fn() },
     logger: { info: vi.fn(), warn: vi.fn() },
     fetch: async (url: string, init: RequestInit) => {
       calls.push({ url, init });
