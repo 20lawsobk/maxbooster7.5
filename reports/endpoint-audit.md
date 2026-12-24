@@ -1,8 +1,8 @@
 # Static Frontend/Backend API Inventory
 
-Generated 2026-12-22T23:01:58.722Z without live requests.
+Generated 2026-12-24T16:37:31.127Z without live requests.
 
-- Backend route registrations: **2514** (2441 unique method/path pairs).
+- Backend route registrations: **2515** (2442 unique method/path pairs).
 - Mounted router files: **160**.
 - Frontend API call sites: **1222** (952 unique method/path pairs).
 - Matched: **952**; unmatched confirmed: **0**; method-unconfirmed: **0**.
@@ -29,22 +29,22 @@ Every entry below has a statically detected frontend transport and at least one 
 - `POST /api/achievements/mark-notified/:param` via apiRequest — client/src/components/achievements/AchievementNotification.tsx:67 → server/routes/achievements.ts:48
 - `GET /api/achievements/streaks` via useQuery — client/src/components/achievements/StreakCounter.tsx:64 → server/routes/achievements.ts:87
 - `POST /api/achievements/streaks/:param` via apiRequest — client/src/components/achievements/StreakCounter.tsx:69 → server/routes/achievements.ts:97
-- `GET /api/awareness/unified/admin/source-status` via fetch — client/src/components/admin/MaxCoreAwarenessStatus.tsx:222 → server/routes/maxcoreProxy.ts:56
-- `POST /api/awareness/unified/admin/source-review` via fetch — client/src/components/admin/MaxCoreAwarenessStatus.tsx:285 → server/routes/maxcoreProxy.ts:61
-- `POST /api/awareness/unified/admin/refresh` via fetch — client/src/components/admin/MaxCoreAwarenessStatus.tsx:316 → server/routes/maxcoreProxy.ts:68
+- `GET /api/awareness/unified/admin/source-status` via fetch — client/src/components/admin/MaxCoreAwarenessStatus.tsx:222 → server/routes/maxcoreProxy.ts:57
+- `POST /api/awareness/unified/admin/source-review` via fetch — client/src/components/admin/MaxCoreAwarenessStatus.tsx:285 → server/routes/maxcoreProxy.ts:62
+- `POST /api/awareness/unified/admin/refresh` via fetch — client/src/components/admin/MaxCoreAwarenessStatus.tsx:316 → server/routes/maxcoreProxy.ts:69
 - `POST /api/admin/maxcore/awareness/connected-social/refresh` via fetch — client/src/components/admin/MaxCoreAwarenessStatus.tsx:348 → server/routes/admin.ts:84
-- `GET /api/advertising/dashboard/attribution` via useQuery — client/src/components/advertising/AttributionDashboard.tsx:76 → server/routes/advertising.ts:1689
-- `GET /api/advertising/dashboard/paths` via useQuery — client/src/components/advertising/AttributionDashboard.tsx:83 → server/routes/advertising.ts:1769
-- `GET /api/advertising/ab-tests` via useQuery — client/src/components/advertising/CreativeAutomation.tsx:92 → server/routes/advertising.ts:650
-- `GET /api/advertising/variants` via useQuery — client/src/components/advertising/CreativeVariantGenerator.tsx:99 → server/routes/advertising.ts:1507
-- `POST /api/advertising/generate-content` via apiRequest — client/src/components/advertising/CreativeVariantGenerator.tsx:149 → server/routes/advertising.ts:2040
-- `GET /api/advertising/attribution/channels` via useQuery — client/src/components/advertising/CrossChannelAttribution.tsx:95 → server/routes/advertising.ts:1568
-- `GET /api/advertising/attribution/paths` via useQuery — client/src/components/advertising/CrossChannelAttribution.tsx:102 → server/routes/advertising.ts:1655
-- `GET /api/advertising/attribution/summary?window=30&model=position-based` via useQuery — client/src/components/advertising/FirstPartyMeasurement.tsx:57 → server/routes/advertising.ts:1800
-- `GET /api/advertising/experiments` via useQuery — client/src/components/advertising/FirstPartyMeasurement.tsx:61 → server/routes/advertising.ts:1830
-- `GET /api/advertising/campaigns` via useQuery — client/src/components/advertising/FirstPartyMeasurement.tsx:67 → server/routes/advertising.ts:384
-- `POST /api/advertising/experiments` via apiRequest — client/src/components/advertising/FirstPartyMeasurement.tsx:72 → server/routes/advertising.ts:1840
-- `POST /api/advertising/experiments/:param/decide` via apiRequest — client/src/components/advertising/FirstPartyMeasurement.tsx:97 → server/routes/advertising.ts:1855
+- `GET /api/advertising/dashboard/attribution` via useQuery — client/src/components/advertising/AttributionDashboard.tsx:76 → server/routes/advertising.ts:1690
+- `GET /api/advertising/dashboard/paths` via useQuery — client/src/components/advertising/AttributionDashboard.tsx:83 → server/routes/advertising.ts:1770
+- `GET /api/advertising/ab-tests` via useQuery — client/src/components/advertising/CreativeAutomation.tsx:92 → server/routes/advertising.ts:651
+- `GET /api/advertising/variants` via useQuery — client/src/components/advertising/CreativeVariantGenerator.tsx:99 → server/routes/advertising.ts:1508
+- `POST /api/advertising/generate-content` via apiRequest — client/src/components/advertising/CreativeVariantGenerator.tsx:149 → server/routes/advertising.ts:2041
+- `GET /api/advertising/attribution/channels` via useQuery — client/src/components/advertising/CrossChannelAttribution.tsx:95 → server/routes/advertising.ts:1569
+- `GET /api/advertising/attribution/paths` via useQuery — client/src/components/advertising/CrossChannelAttribution.tsx:102 → server/routes/advertising.ts:1656
+- `GET /api/advertising/attribution/summary?window=30&model=position-based` via useQuery — client/src/components/advertising/FirstPartyMeasurement.tsx:57 → server/routes/advertising.ts:1801
+- `GET /api/advertising/experiments` via useQuery — client/src/components/advertising/FirstPartyMeasurement.tsx:61 → server/routes/advertising.ts:1831
+- `GET /api/advertising/campaigns` via useQuery — client/src/components/advertising/FirstPartyMeasurement.tsx:67 → server/routes/advertising.ts:385
+- `POST /api/advertising/experiments` via apiRequest — client/src/components/advertising/FirstPartyMeasurement.tsx:72 → server/routes/advertising.ts:1841
+- `POST /api/advertising/experiments/:param/decide` via apiRequest — client/src/components/advertising/FirstPartyMeasurement.tsx:97 → server/routes/advertising.ts:1856
 - `GET /api/analytics/collection-agent` via useQuery — client/src/components/analytics/AnalyticsCollectionAgent.tsx:53 → server/routes.ts:5330
 - `POST /api/analytics/collection-agent/consent` via apiRequest — client/src/components/analytics/AnalyticsCollectionAgent.tsx:62 → server/routes.ts:5351
 - `POST /api/analytics/collection-agent/run` via apiRequest — client/src/components/analytics/AnalyticsCollectionAgent.tsx:91 → server/routes.ts:5379
@@ -74,8 +74,8 @@ Every entry below has a statically detected frontend transport and at least one 
 - `DELETE /api/custom-workflows/:param` via apiRequest — client/src/components/automations/CustomWorkflowBuilder.tsx:552 → server/routes/customWorkflows.ts:390
 - `GET /api/custom-workflows` via useQuery — client/src/components/automations/CustomWorkflowBuilder.tsx:720 → server/routes/customWorkflows.ts:280
 - `GET /api/custom-workflows/catalog` via useQuery — client/src/components/automations/CustomWorkflowBuilder.tsx:727 → server/routes/customWorkflows.ts:276, server/routes/customWorkflows.ts:297
-- `GET /api/generation/capabilities` via apiRequest — client/src/components/autonomous/autonomous-dashboard.tsx:210 → server/routes/maxcoreProxy.ts:52
-- `POST /api/advertising/configure` via apiRequest — client/src/components/autonomous/autonomous-dashboard.tsx:270 → server/routes/advertising.ts:1438
+- `GET /api/generation/capabilities` via apiRequest — client/src/components/autonomous/autonomous-dashboard.tsx:211 → server/routes/maxcoreProxy.ts:53
+- `POST /api/advertising/configure` via apiRequest — client/src/components/autonomous/autonomous-dashboard.tsx:271 → server/routes/advertising.ts:1439
 - `GET /api/autopilot/knowledge` via apiRequest — client/src/components/autopilot/AutopilotKnowledgeBase.tsx:83 → server/routes/autopilotKnowledge.ts:47
 - `POST /api/autopilot/knowledge/links` via apiRequest — client/src/components/autopilot/AutopilotKnowledgeBase.tsx:95 → server/routes/autopilotKnowledge.ts:56
 - `POST /api/autopilot/knowledge/files` via uploadWithProgress — client/src/components/autopilot/AutopilotKnowledgeBase.tsx:125 → server/routes/autopilotKnowledge.ts:76
@@ -110,10 +110,10 @@ Every entry below has a statically detected frontend transport and at least one 
 - `POST /api/collaborations/projects/:param/leave` via apiRequest — client/src/components/collaboration/ProjectBoard.tsx:181 → server/routes/collaborations.ts:235
 - `GET /api/collaborations/suggestions?limit=:param` via fetch — client/src/components/collaboration/SuggestedCollaborators.tsx:25 → server/routes/collaborations.ts:138
 - `POST /api/content-analysis/:param` via apiRequest — client/src/components/content/ContentAnalyzer.tsx:169 → server/routes/content-analysis.ts:204, server/routes/content-analysis.ts:304, server/routes/content-analysis.ts:344, server/routes/content-analysis.ts:384, server/routes/content-analysis.ts:425, server/routes/content-analysis.ts:458, server/routes/content-analysis.ts:521
-- `GET /api/social/video-job/:param` via fetch — client/src/components/content/ServerVideoGenerator.tsx:425 → server/routes/socialMedia.ts:4686
-- `POST /api/social/analyze-audio` via fetch — client/src/components/content/ServerVideoGenerator.tsx:850 → server/routes/socialMedia.ts:6352
-- `POST /api/social/beat-analyze` via fetch — client/src/components/content/ServerVideoGenerator.tsx:1005 → server/routes/socialMedia.ts:6783
-- `POST /api/social/generate-music-video` via fetch — client/src/components/content/ServerVideoGenerator.tsx:1058 → server/routes/socialMedia.ts:6828
+- `GET /api/social/video-job/:param` via fetch — client/src/components/content/ServerVideoGenerator.tsx:425 → server/routes/socialMedia.ts:4688
+- `POST /api/social/analyze-audio` via fetch — client/src/components/content/ServerVideoGenerator.tsx:850 → server/routes/socialMedia.ts:6354
+- `POST /api/social/beat-analyze` via fetch — client/src/components/content/ServerVideoGenerator.tsx:1005 → server/routes/socialMedia.ts:6801
+- `POST /api/social/generate-music-video` via fetch — client/src/components/content/ServerVideoGenerator.tsx:1058 → server/routes/socialMedia.ts:6846
 - `POST /api/contracts/validate` via fetch — client/src/components/contracts/ContractBuilder.tsx:73 → server/routes/contracts.ts:545
 - `POST /api/contracts/preview` via fetch — client/src/components/contracts/ContractBuilder.tsx:102 → server/routes/contracts.ts:586
 - `GET /api/auth/me` via useQuery — client/src/components/dashboard/AICareerCoach.tsx:248 → server/index.ts:427, server/routes.ts:326
@@ -256,7 +256,7 @@ Every entry below has a statically detected frontend transport and at least one 
 - `POST /api/storefront/:param/membership-tiers` via apiRequest — client/src/components/marketplace/StorefrontBuilder.tsx:566 → server/routes/storefront.ts:585, server/routes/storefront.ts:769
 - `PATCH /api/storefront/:param/publish` via apiRequest — client/src/components/marketplace/StorefrontBuilder.tsx:613 → server/routes/storefront.ts:471
 - `DELETE /api/storefront/:param` via apiRequest — client/src/components/marketplace/StorefrontBuilder.tsx:648 → server/routes/storefront.ts:524
-- `POST /api/social/veo-campaign/promote-storefront` via apiRequest — client/src/components/marketplace/StorefrontBuilder.tsx:682 → server/routes/socialMedia.ts:5532
+- `POST /api/social/veo-campaign/promote-storefront` via apiRequest — client/src/components/marketplace/StorefrontBuilder.tsx:682 → server/routes/socialMedia.ts:5534
 - `POST /api/storefront-domains/managed/reserve` via apiRequest — client/src/components/marketplace/StorefrontBuilder.tsx:717 → server/routes/storefrontDomains.ts:115
 - `GET /api/dns-manager/zones` via apiRequest — client/src/components/marketplace/StorefrontBuilder.tsx:766 → server/routes/dnsManager.ts:215
 - `POST /api/dns-manager/zones` via apiRequest — client/src/components/marketplace/StorefrontBuilder.tsx:772 → server/routes/dnsManager.ts:235
@@ -346,7 +346,7 @@ Every entry below has a statically detected frontend transport and at least one 
 - `GET /api/search/unified?:param` via fetch — client/src/components/search/GlobalSearchDialog.tsx:185 → server/routes/search.ts:332
 - `POST /api/search/filter-presets` via fetch — client/src/components/search/SearchFilters.tsx:189 → server/routes/search.ts:832
 - `GET /api/search/suggestions?:param` via fetch — client/src/components/search/SearchSuggestions.tsx:87 → server/routes/search.ts:1099
-- `GET /api/social/hashtags/trending` via fetch — client/src/components/search/SearchSuggestions.tsx:125 → server/routes/socialMedia.ts:1520
+- `GET /api/social/hashtags/trending` via fetch — client/src/components/search/SearchSuggestions.tsx:125 → server/routes/socialMedia.ts:1522
 - `GET /api/search/autocomplete?q=:param&limit=5` via fetch — client/src/components/search/SearchSuggestions.tsx:383 → server/routes/search.ts:505
 - `GET /api/auth/api-keys` via useQuery — client/src/components/settings/ApiKeyManagement.tsx:114 → server/routes/apiKeys.ts:60
 - `GET /api/auth/api-keys/scopes` via useQuery — client/src/components/settings/ApiKeyManagement.tsx:117 → server/routes/apiKeys.ts:46
@@ -391,10 +391,10 @@ Every entry below has a statically detected frontend transport and at least one 
 - `POST /api/social/bulk/validate` via fetch — client/src/components/social/BulkScheduler.tsx:132 → server/routes/socialBulk.ts:19
 - `POST /api/social/bulk/schedule` via fetch — client/src/components/social/BulkScheduler.tsx:166 → server/routes/socialBulk.ts:157
 - `DELETE /api/social/bulk/:param` via fetch — client/src/components/social/BulkScheduler.tsx:207 → server/routes/socialBulk.ts:404
-- `GET /api/social/benchmark/competitors` via useQuery — client/src/components/social/CompetitorBenchmark.tsx:168 → server/routes/socialMedia.ts:1763
-- `GET /api/social/benchmark/insights` via useQuery — client/src/components/social/CompetitorBenchmark.tsx:172 → server/routes/socialMedia.ts:1787
-- `GET /api/social/competitors` via useQuery — client/src/components/social/CompetitorBenchmarking.tsx:107 → server/routes/socialMedia.ts:1675
-- `GET /api/social/your-stats` via useQuery — client/src/components/social/CompetitorBenchmarking.tsx:111 → server/routes/socialMedia.ts:1747
+- `GET /api/social/benchmark/competitors` via useQuery — client/src/components/social/CompetitorBenchmark.tsx:168 → server/routes/socialMedia.ts:1765
+- `GET /api/social/benchmark/insights` via useQuery — client/src/components/social/CompetitorBenchmark.tsx:172 → server/routes/socialMedia.ts:1789
+- `GET /api/social/competitors` via useQuery — client/src/components/social/CompetitorBenchmarking.tsx:107 → server/routes/socialMedia.ts:1677
+- `GET /api/social/your-stats` via useQuery — client/src/components/social/CompetitorBenchmarking.tsx:111 → server/routes/socialMedia.ts:1749
 - `GET /api/social/ai-content/trending-topics` via apiRequest — client/src/components/social/ContentGenerator.tsx:394 → server/routes/socialAI.ts:908
 - `GET /api/social/ai-content/posting-times` via apiRequest — client/src/components/social/ContentGenerator.tsx:413 → server/routes/socialAI.ts:885
 - `GET /api/social/generate/context` via apiRequest — client/src/components/social/ContentGenerator.tsx:428 → server/routes/socialAI.ts:1039
@@ -403,24 +403,24 @@ Every entry below has a statically detected frontend transport and at least one 
 - `POST /api/social/generate` via apiRequest — client/src/components/social/ContentGenerator.tsx:500 → server/routes/socialAI.ts:1088
 - `POST /api/social/ai-content/optimize-hashtags` via apiRequest — client/src/components/social/ContentGenerator.tsx:526 → server/routes/socialAI.ts:851
 - `POST /api/social/ai-content/ab-variants` via apiRequest — client/src/components/social/ContentGenerator.tsx:544 → server/routes/socialAI.ts:722
-- `POST /api/social/generate-image` via apiRequest — client/src/components/social/ContentGenerator.tsx:583 → server/routes/socialMedia.ts:5816
-- `POST /api/multimodal/generate` via apiRequest — client/src/components/social/ContentGenerator.tsx:608 → server/routes/multimodal.ts:188
-- `GET /api/social/listening/keywords` via useQuery — client/src/components/social/SocialListening.tsx:139 → server/routes/socialMedia.ts:1496
-- `GET /api/social/listening/trending` via useQuery — client/src/components/social/SocialListening.tsx:147 → server/routes/socialMedia.ts:1616
-- `GET /api/social/listening/influencers` via useQuery — client/src/components/social/SocialListening.tsx:155 → server/routes/socialMedia.ts:1634
-- `GET /api/social/listening/alerts` via useQuery — client/src/components/social/SocialListening.tsx:163 → server/routes/socialMedia.ts:1655
-- `GET /api/social/unified-calendar/posts` via useQuery — client/src/components/social/UnifiedCalendar.tsx:186 → server/routes/socialMedia.ts:2835
-- `GET /api/social/unified-calendar/campaigns` via useQuery — client/src/components/social/UnifiedCalendar.tsx:195 → server/routes/socialMedia.ts:2946
-- `GET /api/social/unified-calendar/holidays` via useQuery — client/src/components/social/UnifiedCalendar.tsx:199 → server/routes/socialMedia.ts:3049
-- `GET /api/social/unified-calendar/queue` via useQuery — client/src/components/social/UnifiedCalendar.tsx:208 → server/routes/socialMedia.ts:3065
-- `GET /api/social/inbox` via useQuery — client/src/components/social/UnifiedInbox.tsx:161 → server/routes/socialMedia.ts:1848
-- `GET /api/social/inbox/templates` via useQuery — client/src/components/social/UnifiedInbox.tsx:165 → server/routes/socialMedia.ts:2577
-- `GET /api/social/inbox/team` via useQuery — client/src/components/social/UnifiedInbox.tsx:170 → server/routes/socialMedia.ts:2710
-- `POST /api/social/inbox/sync` via apiRequest — client/src/components/social/UnifiedInbox.tsx:183 → server/routes/socialMedia.ts:1927
-- `POST /api/social/inbox/:param/reply` via apiRequest — client/src/components/social/UnifiedInbox.tsx:213 → server/routes/socialMedia.ts:2170
-- `POST /api/social/inbox/:param/assign` via apiRequest — client/src/components/social/UnifiedInbox.tsx:272 → server/routes/socialMedia.ts:2445
-- `POST /api/social/inbox/:param/archive` via apiRequest — client/src/components/social/UnifiedInbox.tsx:297 → server/routes/socialMedia.ts:2077, server/routes/socialMedia.ts:2523
-- `GET /api/social/connections` via useQuery — client/src/components/social/platform-connections.tsx:69 → server/routes/socialMedia.ts:2770
+- `POST /api/social/generate-image` via apiRequest — client/src/components/social/ContentGenerator.tsx:583 → server/routes/socialMedia.ts:5818
+- `POST /api/multimodal/generate` via apiRequest — client/src/components/social/ContentGenerator.tsx:608 → server/routes/multimodal.ts:193
+- `GET /api/social/listening/keywords` via useQuery — client/src/components/social/SocialListening.tsx:139 → server/routes/socialMedia.ts:1498
+- `GET /api/social/listening/trending` via useQuery — client/src/components/social/SocialListening.tsx:147 → server/routes/socialMedia.ts:1618
+- `GET /api/social/listening/influencers` via useQuery — client/src/components/social/SocialListening.tsx:155 → server/routes/socialMedia.ts:1636
+- `GET /api/social/listening/alerts` via useQuery — client/src/components/social/SocialListening.tsx:163 → server/routes/socialMedia.ts:1657
+- `GET /api/social/unified-calendar/posts` via useQuery — client/src/components/social/UnifiedCalendar.tsx:186 → server/routes/socialMedia.ts:2837
+- `GET /api/social/unified-calendar/campaigns` via useQuery — client/src/components/social/UnifiedCalendar.tsx:195 → server/routes/socialMedia.ts:2948
+- `GET /api/social/unified-calendar/holidays` via useQuery — client/src/components/social/UnifiedCalendar.tsx:199 → server/routes/socialMedia.ts:3051
+- `GET /api/social/unified-calendar/queue` via useQuery — client/src/components/social/UnifiedCalendar.tsx:208 → server/routes/socialMedia.ts:3067
+- `GET /api/social/inbox` via useQuery — client/src/components/social/UnifiedInbox.tsx:161 → server/routes/socialMedia.ts:1850
+- `GET /api/social/inbox/templates` via useQuery — client/src/components/social/UnifiedInbox.tsx:165 → server/routes/socialMedia.ts:2579
+- `GET /api/social/inbox/team` via useQuery — client/src/components/social/UnifiedInbox.tsx:170 → server/routes/socialMedia.ts:2712
+- `POST /api/social/inbox/sync` via apiRequest — client/src/components/social/UnifiedInbox.tsx:183 → server/routes/socialMedia.ts:1929
+- `POST /api/social/inbox/:param/reply` via apiRequest — client/src/components/social/UnifiedInbox.tsx:213 → server/routes/socialMedia.ts:2172
+- `POST /api/social/inbox/:param/assign` via apiRequest — client/src/components/social/UnifiedInbox.tsx:272 → server/routes/socialMedia.ts:2447
+- `POST /api/social/inbox/:param/archive` via apiRequest — client/src/components/social/UnifiedInbox.tsx:297 → server/routes/socialMedia.ts:2079, server/routes/socialMedia.ts:2525
+- `GET /api/social/connections` via useQuery — client/src/components/social/platform-connections.tsx:69 → server/routes/socialMedia.ts:2772
 - `POST /api/social/disconnect/:param` via apiRequest — client/src/components/social/platform-connections.tsx:117 → server/routes/socialOAuth.ts:1176
 - `POST /api/social/sync/:param` via apiRequest — client/src/components/social/platform-connections.tsx:139 → server/routes/socialOAuth.ts:1253
 - `GET /api/storage/hybrid/analytics` via fetch — client/src/components/storage/HybridStorageStats.tsx:100 → server/routes/storage.ts:1195
@@ -504,11 +504,11 @@ Every entry below has a statically detected frontend transport and at least one 
 - `DELETE /api/undo/restore-points/:param` via apiRequest — client/src/components/undo/GlobalUndoProvider.tsx:360 → server/routes/undo.ts:699
 - `POST /api/undo/track-action` via apiRequest — client/src/components/undo/GlobalUndoProvider.tsx:383 → server/routes/undo.ts:496
 - `POST /api/personalization/track-feature` via apiRequest — client/src/contexts/PersonalizationContext.tsx:409 → server/routes/personalization.ts:256
-- `GET /api/advertising/ai-insights` via apiRequest — client/src/hooks/use-advertisement.ts:72 → server/routes/advertising.ts:399
-- `POST /api/advertising/campaigns` via apiRequest — client/src/hooks/use-advertisement.ts:82 → server/routes/advertising.ts:771
-- `PATCH /api/advertising/campaigns/:param` via apiRequest — client/src/hooks/use-advertisement.ts:117 → server/routes/advertising.ts:1036
-- `DELETE /api/advertising/campaigns/:param` via apiRequest — client/src/hooks/use-advertisement.ts:145 → server/routes/advertising.ts:1148
-- `POST /api/advertising/optimize-campaign` via apiRequest — client/src/hooks/use-advertisement.ts:206 → server/routes/advertising.ts:1890
+- `GET /api/advertising/ai-insights` via apiRequest — client/src/hooks/use-advertisement.ts:72 → server/routes/advertising.ts:400
+- `POST /api/advertising/campaigns` via apiRequest — client/src/hooks/use-advertisement.ts:82 → server/routes/advertising.ts:772
+- `PATCH /api/advertising/campaigns/:param` via apiRequest — client/src/hooks/use-advertisement.ts:117 → server/routes/advertising.ts:1037
+- `DELETE /api/advertising/campaigns/:param` via apiRequest — client/src/hooks/use-advertisement.ts:145 → server/routes/advertising.ts:1149
+- `POST /api/advertising/optimize-campaign` via apiRequest — client/src/hooks/use-advertisement.ts:206 → server/routes/advertising.ts:1891
 - `POST /api/uploads/request-url` via fetch — client/src/hooks/use-upload.ts:65 → server/routes/uploads.ts:267
 - `GET /api/user/accessibility-preferences` via useQuery — client/src/hooks/useAccessibilityPreferences.ts:42 → server/routes/accessibility.ts:124
 - `PUT /api/user/accessibility-preferences` via apiRequest — client/src/hooks/useAccessibilityPreferences.ts:51 → server/routes/accessibility.ts:151
@@ -639,22 +639,22 @@ Every entry below has a statically detected frontend transport and at least one 
 - `PATCH /api/admin/beat-money-loop/settings` via fetch — client/src/pages/AdminDashboard.tsx:2206 → server/routes/admin/beatMoneyLoop.ts:154
 - `POST /api/admin/beat-money-loop/cycles/:param/approve-post` via fetch — client/src/pages/AdminDashboard.tsx:2238 → server/routes/admin/beatMoneyLoop.ts:169
 - `POST /api/admin/beat-money-loop/:param` via fetch — client/src/pages/AdminDashboard.tsx:2271 → server/routes/admin/beatMoneyLoop.ts:38, server/routes/admin/beatMoneyLoop.ts:48, server/routes/admin/beatMoneyLoop.ts:58
-- `GET /api/social/promotable-content?type=:param` via useQuery — client/src/pages/Advertisement.tsx:240 → server/routes/socialMedia.ts:5415
-- `POST /api/advertising/generate-campaign` via apiRequest — client/src/pages/Advertisement.tsx:248 → server/routes/advertising.ts:2164
-- `GET /api/advertising/audience-segments` via useQuery — client/src/pages/Advertisement.tsx:494 → server/routes/advertising.ts:421
-- `GET /api/advertising/creative-fatigue` via useQuery — client/src/pages/Advertisement.tsx:500 → server/routes/advertising.ts:436
-- `GET /api/advertising/lookalike-audiences` via useQuery — client/src/pages/Advertisement.tsx:506 → server/routes/advertising.ts:522
-- `GET /api/advertising/forecasts` via useQuery — client/src/pages/Advertisement.tsx:510 → server/routes/advertising.ts:620
-- `GET /api/advertising/competitor-insights` via useQuery — client/src/pages/Advertisement.tsx:516 → server/routes/advertising.ts:635
+- `GET /api/social/promotable-content?type=:param` via useQuery — client/src/pages/Advertisement.tsx:240 → server/routes/socialMedia.ts:5417
+- `POST /api/advertising/generate-campaign` via apiRequest — client/src/pages/Advertisement.tsx:248 → server/routes/advertising.ts:2165
+- `GET /api/advertising/audience-segments` via useQuery — client/src/pages/Advertisement.tsx:494 → server/routes/advertising.ts:422
+- `GET /api/advertising/creative-fatigue` via useQuery — client/src/pages/Advertisement.tsx:500 → server/routes/advertising.ts:437
+- `GET /api/advertising/lookalike-audiences` via useQuery — client/src/pages/Advertisement.tsx:506 → server/routes/advertising.ts:523
+- `GET /api/advertising/forecasts` via useQuery — client/src/pages/Advertisement.tsx:510 → server/routes/advertising.ts:621
+- `GET /api/advertising/competitor-insights` via useQuery — client/src/pages/Advertisement.tsx:516 → server/routes/advertising.ts:636
 - `GET /api/organic/metrics` via useQuery — client/src/pages/Advertisement.tsx:528 → server/routes/organic.ts:519
 - `GET /api/organic/recommendations` via useQuery — client/src/pages/Advertisement.tsx:540 → server/routes/organic.ts:539
-- `GET /api/social/platform-status` via useQuery — client/src/pages/Advertisement.tsx:658 → server/routes/socialMedia.ts:1208
-- `POST /api/advertising/upload-image` via uploadWithProgress — client/src/pages/Advertisement.tsx:669 → server/routes/advertising.ts:1249
-- `POST /api/advertising/lookalike-audiences` via apiRequest — client/src/pages/Advertisement.tsx:716 → server/routes/advertising.ts:537
-- `PATCH /api/advertising/lookalike-audiences/:param` via apiRequest — client/src/pages/Advertisement.tsx:753 → server/routes/advertising.ts:577
-- `PATCH /api/advertising/creatives/:param` via apiRequest — client/src/pages/Advertisement.tsx:787 → server/routes/advertising.ts:451
-- `POST /api/advertising/campaigns/:param/activate` via apiRequest — client/src/pages/Advertisement.tsx:863 → server/routes/advertising.ts:1020
-- `POST /api/advertising/creatives` via apiRequest — client/src/pages/Advertisement.tsx:1030 → server/routes/advertising.ts:1185
+- `GET /api/social/platform-status` via useQuery — client/src/pages/Advertisement.tsx:658 → server/routes/socialMedia.ts:1210
+- `POST /api/advertising/upload-image` via uploadWithProgress — client/src/pages/Advertisement.tsx:669 → server/routes/advertising.ts:1250
+- `POST /api/advertising/lookalike-audiences` via apiRequest — client/src/pages/Advertisement.tsx:716 → server/routes/advertising.ts:538
+- `PATCH /api/advertising/lookalike-audiences/:param` via apiRequest — client/src/pages/Advertisement.tsx:753 → server/routes/advertising.ts:578
+- `PATCH /api/advertising/creatives/:param` via apiRequest — client/src/pages/Advertisement.tsx:787 → server/routes/advertising.ts:452
+- `POST /api/advertising/campaigns/:param/activate` via apiRequest — client/src/pages/Advertisement.tsx:863 → server/routes/advertising.ts:1021
+- `POST /api/advertising/creatives` via apiRequest — client/src/pages/Advertisement.tsx:1030 → server/routes/advertising.ts:1186
 - `GET /api/analytics/dashboard/:param` via useQuery — client/src/pages/Analytics.tsx:1610 → server/routes.ts:4629
 - `GET /api/analytics/anomalies?:param` via fetch — client/src/pages/Analytics.tsx:1705 → server/routes.ts:5154
 - `POST /api/analytics/anomalies/:param/acknowledge` via apiRequest — client/src/pages/Analytics.tsx:1721 → server/routes.ts:5228
@@ -681,7 +681,7 @@ Every entry below has a statically detected frontend transport and at least one 
 - `POST /api/contracts/:param/decline` via fetch — client/src/pages/Contracts.tsx:436 → server/routes/contracts.ts:692
 - `POST /api/contracts/:param/void` via fetch — client/src/pages/Contracts.tsx:476 → server/routes/contracts.ts:726
 - `GET /api/contracts/:param/pdf` via fetch — client/src/pages/Contracts.tsx:513 → server/routes/contracts.ts:148, server/routes/contracts.ts:521, server/routes/contracts.ts:875, server/routes/contracts.ts:1097, server/routes/contracts.ts:1366, server/routes/contracts.ts:1721
-- `GET /api/social/posts` via apiRequest — client/src/pages/Dashboard.tsx:339 → server/routes/socialMedia.ts:242
+- `GET /api/social/posts` via apiRequest — client/src/pages/Dashboard.tsx:339 → server/routes/socialMedia.ts:244
 - `POST /api/ai/optimize-content` via apiRequest — client/src/pages/Dashboard.tsx:361 → server/routes.ts:7242
 - `GET /api/downloads/latest` via fetch — client/src/pages/DesktopAppPageImpl.tsx:56 → server/routes/downloadsImpl.ts:286
 - `GET /api/developer/keys` via useQuery — client/src/pages/DeveloperApi.tsx:83 → server/routes/developerApi.ts:107
@@ -844,30 +844,30 @@ Every entry below has a statically detected frontend transport and at least one 
 - `DELETE /api/shows/setlists/:param` via apiRequest — client/src/pages/Shows.tsx:214 → server/routes/shows.ts:416
 - `PATCH /api/shows/:param` via apiRequest — client/src/pages/Shows.tsx:1121 → server/routes/shows.ts:149
 - `GET /api/auth/onboarding-status` via apiRequest — client/src/pages/SimplifiedDashboard.tsx:36 → server/routes.ts:790
-- `DELETE /api/social/url-content-jobs/:param/items/:param` via apiRequest — client/src/pages/SocialMedia.tsx:752 → server/routes/socialMedia.ts:4608
-- `POST /api/social/generate-from-url` via apiRequest — client/src/pages/SocialMedia.tsx:796 → server/routes/socialMedia.ts:3749
-- `PATCH /api/social/url-content-jobs/:param/items/:param` via apiRequest — client/src/pages/SocialMedia.tsx:820 → server/routes/socialMedia.ts:1514
-- `GET /api/social/url-content-jobs/latest` via fetch — client/src/pages/SocialMedia.tsx:867 → server/routes/socialMedia.ts:4596
-- `GET /api/social/url-content-jobs/:param/status` via fetch — client/src/pages/SocialMedia.tsx:1037 → server/routes/socialMedia.ts:4602
-- `GET /api/social/generate-image/latest` via fetch — client/src/pages/SocialMedia.tsx:1218 → server/routes/socialMedia.ts:5955
-- `GET /api/social/metrics` via useQuery — client/src/pages/SocialMedia.tsx:1408 → server/routes/socialMedia.ts:594
-- `GET /api/social/ai-insights` via useQuery — client/src/pages/SocialMedia.tsx:1414 → server/routes/socialMedia.ts:1185
-- `GET /api/social/activity` via useQuery — client/src/pages/SocialMedia.tsx:1422 → server/routes/socialMedia.ts:1135
-- `GET /api/social/weekly-stats` via useQuery — client/src/pages/SocialMedia.tsx:1428 → server/routes/socialMedia.ts:1151
-- `GET /api/social/calendar` via useQuery — client/src/pages/SocialMedia.tsx:1439 → server/routes/socialMedia.ts:626
-- `GET /api/social/calendar/stats` via useQuery — client/src/pages/SocialMedia.tsx:1448 → server/routes/socialMedia.ts:642
-- `POST /api/social/generate-content` via apiRequest — client/src/pages/SocialMedia.tsx:1656 → server/routes/socialMedia.ts:3524
-- `POST /api/social/generate-enhanced-content` via apiRequest — client/src/pages/SocialMedia.tsx:1825 → server/routes/socialMedia.ts:3665
-- `POST /api/social/schedule-post` via apiRequest — client/src/pages/SocialMedia.tsx:1874 → server/routes/socialMedia.ts:394
-- `POST /api/social/url-content-jobs` via apiRequest — client/src/pages/SocialMedia.tsx:1960 → server/routes/socialMedia.ts:4590
-- `DELETE /api/social/posts/:param` via apiRequest — client/src/pages/SocialMedia.tsx:2169 → server/routes/socialMedia.ts:309
-- `POST /api/social/calendar` via apiRequest — client/src/pages/SocialMedia.tsx:2227 → server/routes/socialMedia.ts:658
-- `PUT /api/social/calendar/:param` via apiRequest — client/src/pages/SocialMedia.tsx:2285 → server/routes/socialMedia.ts:803
-- `DELETE /api/social/calendar/:param` via apiRequest — client/src/pages/SocialMedia.tsx:2328 → server/routes/socialMedia.ts:1026, server/routes/socialMedia.ts:1087
-- `POST /api/social/calendar/:param/publish` via apiRequest — client/src/pages/SocialMedia.tsx:2356 → server/routes/socialMedia.ts:514, server/routes/socialMedia.ts:564
-- `PATCH /api/social/calendar/batch` via apiRequest — client/src/pages/SocialMedia.tsx:2390 → server/routes/socialMedia.ts:940
-- `DELETE /api/social/calendar/batch` via apiRequest — client/src/pages/SocialMedia.tsx:2421 → server/routes/socialMedia.ts:1026, server/routes/socialMedia.ts:1087
-- `POST /api/social/calendar/batch/publish` via apiRequest — client/src/pages/SocialMedia.tsx:2451 → server/routes/socialMedia.ts:514, server/routes/socialMedia.ts:564
+- `DELETE /api/social/url-content-jobs/:param/items/:param` via apiRequest — client/src/pages/SocialMedia.tsx:753 → server/routes/socialMedia.ts:4610
+- `POST /api/social/generate-from-url` via apiRequest — client/src/pages/SocialMedia.tsx:797 → server/routes/socialMedia.ts:3751
+- `PATCH /api/social/url-content-jobs/:param/items/:param` via apiRequest — client/src/pages/SocialMedia.tsx:821 → server/routes/socialMedia.ts:1516
+- `GET /api/social/url-content-jobs/latest` via fetch — client/src/pages/SocialMedia.tsx:868 → server/routes/socialMedia.ts:4598
+- `GET /api/social/url-content-jobs/:param/status` via fetch — client/src/pages/SocialMedia.tsx:1035 → server/routes/socialMedia.ts:4604
+- `GET /api/social/generate-image/latest` via fetch — client/src/pages/SocialMedia.tsx:1216 → server/routes/socialMedia.ts:5957
+- `GET /api/social/metrics` via useQuery — client/src/pages/SocialMedia.tsx:1406 → server/routes/socialMedia.ts:596
+- `GET /api/social/ai-insights` via useQuery — client/src/pages/SocialMedia.tsx:1412 → server/routes/socialMedia.ts:1187
+- `GET /api/social/activity` via useQuery — client/src/pages/SocialMedia.tsx:1420 → server/routes/socialMedia.ts:1137
+- `GET /api/social/weekly-stats` via useQuery — client/src/pages/SocialMedia.tsx:1426 → server/routes/socialMedia.ts:1153
+- `GET /api/social/calendar` via useQuery — client/src/pages/SocialMedia.tsx:1437 → server/routes/socialMedia.ts:628
+- `GET /api/social/calendar/stats` via useQuery — client/src/pages/SocialMedia.tsx:1446 → server/routes/socialMedia.ts:644
+- `POST /api/social/generate-content` via apiRequest — client/src/pages/SocialMedia.tsx:1654 → server/routes/socialMedia.ts:3526
+- `POST /api/social/generate-enhanced-content` via apiRequest — client/src/pages/SocialMedia.tsx:1823 → server/routes/socialMedia.ts:3667
+- `POST /api/social/schedule-post` via apiRequest — client/src/pages/SocialMedia.tsx:1872 → server/routes/socialMedia.ts:396
+- `POST /api/social/url-content-jobs` via apiRequest — client/src/pages/SocialMedia.tsx:1961 → server/routes/socialMedia.ts:4592
+- `DELETE /api/social/posts/:param` via apiRequest — client/src/pages/SocialMedia.tsx:2170 → server/routes/socialMedia.ts:311
+- `POST /api/social/calendar` via apiRequest — client/src/pages/SocialMedia.tsx:2228 → server/routes/socialMedia.ts:660
+- `PUT /api/social/calendar/:param` via apiRequest — client/src/pages/SocialMedia.tsx:2286 → server/routes/socialMedia.ts:805
+- `DELETE /api/social/calendar/:param` via apiRequest — client/src/pages/SocialMedia.tsx:2329 → server/routes/socialMedia.ts:1028, server/routes/socialMedia.ts:1089
+- `POST /api/social/calendar/:param/publish` via apiRequest — client/src/pages/SocialMedia.tsx:2357 → server/routes/socialMedia.ts:516, server/routes/socialMedia.ts:566
+- `PATCH /api/social/calendar/batch` via apiRequest — client/src/pages/SocialMedia.tsx:2391 → server/routes/socialMedia.ts:942
+- `DELETE /api/social/calendar/batch` via apiRequest — client/src/pages/SocialMedia.tsx:2422 → server/routes/socialMedia.ts:1028, server/routes/socialMedia.ts:1089
+- `POST /api/social/calendar/batch/publish` via apiRequest — client/src/pages/SocialMedia.tsx:2452 → server/routes/socialMedia.ts:516, server/routes/socialMedia.ts:566
 - `GET /api/storefront/:param/orders` via fetch — client/src/pages/Storefront.tsx:316 → server/routes/storefront.ts:189, server/routes/storefront.ts:283, server/routes/storefront.ts:1032, server/routes/storefront.ts:1071, server/routes/storefront.ts:1955
 - `GET /api/storefront/:param/membership-tiers/public` via fetch — client/src/pages/Storefront.tsx:330 → server/routes/storefront.ts:961
 - `POST /api/storefront/:param/checkout/preview` via apiRequest — client/src/pages/Storefront.tsx:398 → server/routes/storefront.ts:2767
@@ -928,18 +928,18 @@ Every entry below has a statically detected frontend transport and at least one 
 - `POST /api/analytics/natural-language-query` via fetch — client/src/pages/analytics/NaturalLanguageQuery.tsx:420 → server/routes/analytics-internal.ts:1428
 - `GET /api/analytics/playlist-journeys?range=:param` via fetch — client/src/pages/analytics/PlaylistJourneysVisualization.tsx:397 → server/routes/analytics-internal.ts:1895
 - `GET /api/analytics/dashboard?:param` via fetch — client/src/pages/analytics/RevenueAnalytics.tsx:197 → server/routes.ts:4629
-- `POST /api/advertising/start` via apiRequest:dynamic-source-trace — client/src/components/autonomous/autonomous-dashboard.tsx:243 → server/routes/advertising.ts:1333
-- `POST /api/advertising/stop` via apiRequest:dynamic-source-trace — client/src/components/autonomous/autonomous-dashboard.tsx:243 → server/routes/advertising.ts:1386
+- `POST /api/advertising/start` via apiRequest:dynamic-source-trace — client/src/components/autonomous/autonomous-dashboard.tsx:244 → server/routes/advertising.ts:1334
+- `POST /api/advertising/stop` via apiRequest:dynamic-source-trace — client/src/components/autonomous/autonomous-dashboard.tsx:244 → server/routes/advertising.ts:1387
 - `POST /api/custom-workflows/:id/enable` via apiRequest:dynamic-source-trace — client/src/components/distribution/EmbedCodeGenerator.tsx:383 → server/routes/customWorkflows.ts:409
 - `POST /api/custom-workflows/:id/disable` via apiRequest:dynamic-source-trace — client/src/components/distribution/EmbedCodeGenerator.tsx:383 → server/routes/customWorkflows.ts:429
 - `POST /api/distribution/hyperfollow` via apiRequest:dynamic-source-trace — client/src/components/distribution/HyperFollowBuilder.tsx:272 → server/routes/distribution.ts:1828
 - `PATCH /api/distribution/hyperfollow/:id` via apiRequest:dynamic-source-trace — client/src/components/distribution/HyperFollowBuilder.tsx:272 → server/routes/distribution.ts:2036
 - `POST /api/export/audio/:projectId` via apiRequest:dynamic-source-trace — client/src/components/export/ExportDialog.tsx:248 → server/routes/export.ts:242
 - `POST /api/export/data` via apiRequest:dynamic-source-trace — client/src/components/export/ExportDialog.tsx:248 → server/routes/export.ts:429
-- `POST /api/social/inbox/bulk/archive` via apiRequest:dynamic-source-trace — client/src/components/social/UnifiedInbox.tsx:327 → server/routes/socialMedia.ts:2077, server/routes/socialMedia.ts:2523
-- `POST /api/social/inbox/bulk/read` via apiRequest:dynamic-source-trace — client/src/components/social/UnifiedInbox.tsx:327 → server/routes/socialMedia.ts:2013, server/routes/socialMedia.ts:2140
-- `POST /api/social/inbox/bulk/unread` via apiRequest:dynamic-source-trace — client/src/components/social/UnifiedInbox.tsx:327 → server/routes/socialMedia.ts:2045
-- `POST /api/social/inbox/bulk/delete` via apiRequest:dynamic-source-trace — client/src/components/social/UnifiedInbox.tsx:327 → server/routes/socialMedia.ts:2109
+- `POST /api/social/inbox/bulk/archive` via apiRequest:dynamic-source-trace — client/src/components/social/UnifiedInbox.tsx:327 → server/routes/socialMedia.ts:2079, server/routes/socialMedia.ts:2525
+- `POST /api/social/inbox/bulk/read` via apiRequest:dynamic-source-trace — client/src/components/social/UnifiedInbox.tsx:327 → server/routes/socialMedia.ts:2015, server/routes/socialMedia.ts:2142
+- `POST /api/social/inbox/bulk/unread` via apiRequest:dynamic-source-trace — client/src/components/social/UnifiedInbox.tsx:327 → server/routes/socialMedia.ts:2047
+- `POST /api/social/inbox/bulk/delete` via apiRequest:dynamic-source-trace — client/src/components/social/UnifiedInbox.tsx:327 → server/routes/socialMedia.ts:2111
 - `POST /api/batch/releases/submit` via apiRequest:dynamic-source-trace — client/src/hooks/useBatchAction.ts:262 → server/routes/batch.ts:46
 - `POST /api/batch/releases/takedown` via apiRequest:dynamic-source-trace — client/src/hooks/useBatchAction.ts:262 → server/routes/batch.ts:92
 - `PUT /api/batch/releases/update` via apiRequest:dynamic-source-trace — client/src/hooks/useBatchAction.ts:262 → server/routes/batch.ts:138
@@ -983,7 +983,7 @@ None.
 - `GET ["/jobs/:jobId", "/status/:jobId"], requireAuth, handler(asy` — server/routes/durableExports.ts:76
 - `GET ["/jobs", "/history"], requireAuth, handler(async (req, res)` — server/routes/durableExports.ts:84
 - `GET ["/download/:jobId", "/download/zip/:jobId"], requireAuth, h` — server/routes/durableExports.ts:114
-- `apiRequest(request)` — client/src/components/content/LocalMediaRenderer.tsx:211
+- `apiRequest(request)` — client/src/components/content/LocalMediaRenderer.tsx:213
 - `apiRequest(request)` — client/src/components/content/ProductionWorkbench.tsx:139
 - `apiRequest(id)` — client/src/components/distribution/ReleaseWizard.tsx:258
 - `apiRequest(submitAsScheduledRelease)` — client/src/components/distribution/ReleaseWizard.tsx:332
@@ -996,7 +996,7 @@ None.
 ## Dynamically resolved frontend contracts
 
 Resolved source traces: **12**; generic/unverified call sites: **9**.
-- `client/src/components/autonomous/autonomous-dashboard.tsx:243` → POST /api/advertising/start [topology-matched], POST /api/advertising/stop [topology-matched]
+- `client/src/components/autonomous/autonomous-dashboard.tsx:244` → POST /api/advertising/start [topology-matched], POST /api/advertising/stop [topology-matched]
 - `client/src/components/autopilot/autopilot-dashboard.tsx:194` → POST /api/autopilot/start [topology-matched], POST /api/autopilot/stop [topology-matched]
 - `client/src/components/distribution/EmbedCodeGenerator.tsx:383` → POST /api/custom-workflows/:id/enable [topology-matched], POST /api/custom-workflows/:id/disable [topology-matched]
 - `client/src/components/distribution/HyperFollowBuilder.tsx:272` → POST /api/distribution/hyperfollow [topology-matched], PATCH /api/distribution/hyperfollow/:id [topology-matched]
@@ -1008,7 +1008,7 @@ Resolved source traces: **12**; generic/unverified call sites: **9**.
 - `client/src/lib/imageUpload.ts:19` → POST /api/storage/upload [topology-matched], POST /api/auth/avatar [topology-matched]
 - `client/src/pages/Assistant.tsx:90` → GET /api/assistant/history [topology-matched], POST /api/assistant/chat [topology-matched], DELETE /api/assistant/history [topology-matched]
 - `client/src/pages/MusicWorkflowAutomations.tsx:247` → POST /api/music-workflow-automations/:templateId/enable [topology-matched], POST /api/music-workflow-automations/:templateId/disable [topology-matched]
-- **Unverified:** `client/src/components/content/LocalMediaRenderer.tsx:211` — No finite in-repository value set could be established safely.
+- **Unverified:** `client/src/components/content/LocalMediaRenderer.tsx:213` — No finite in-repository value set could be established safely.
 - **Unverified:** `client/src/components/content/ProductionWorkbench.tsx:139` — No finite in-repository value set could be established safely.
 - **Unverified:** `client/src/components/distribution/ReleaseWizard.tsx:258` — No finite in-repository value set could be established safely.
 - **Unverified:** `client/src/components/distribution/ReleaseWizard.tsx:332` — No finite in-repository value set could be established safely.
@@ -1052,12 +1052,12 @@ Resolved source traces: **12**; generic/unverified call sites: **9**.
 - `cache-key: /api/custom-workflows` — client/src/components/automations/CustomWorkflowBuilder.tsx:511
 - `cache-key: /api/custom-workflows` — client/src/components/automations/CustomWorkflowBuilder.tsx:534
 - `cache-key: /api/custom-workflows` — client/src/components/automations/CustomWorkflowBuilder.tsx:557
-- `query-key-custom-fn: /api/advertising/status` — client/src/components/autonomous/autonomous-dashboard.tsx:198
-- `query-key-custom-fn: /api/generation/capabilities` — client/src/components/autonomous/autonomous-dashboard.tsx:208
-- `not-api-reference: /api/advertising/start` — client/src/components/autonomous/autonomous-dashboard.tsx:241
-- `not-api-reference: /api/advertising/stop` — client/src/components/autonomous/autonomous-dashboard.tsx:242
-- `cache-key: /api/advertising/status` — client/src/components/autonomous/autonomous-dashboard.tsx:247
-- `cache-key: /api/advertising/status` — client/src/components/autonomous/autonomous-dashboard.tsx:276
+- `query-key-custom-fn: /api/advertising/status` — client/src/components/autonomous/autonomous-dashboard.tsx:199
+- `query-key-custom-fn: /api/generation/capabilities` — client/src/components/autonomous/autonomous-dashboard.tsx:209
+- `not-api-reference: /api/advertising/start` — client/src/components/autonomous/autonomous-dashboard.tsx:242
+- `not-api-reference: /api/advertising/stop` — client/src/components/autonomous/autonomous-dashboard.tsx:243
+- `cache-key: /api/advertising/status` — client/src/components/autonomous/autonomous-dashboard.tsx:248
+- `cache-key: /api/advertising/status` — client/src/components/autonomous/autonomous-dashboard.tsx:277
 - `query-key-custom-fn: /api/autopilot/knowledge` — client/src/components/autopilot/AutopilotKnowledgeBase.tsx:81
 - `cache-key: /api/autopilot/knowledge` — client/src/components/autopilot/AutopilotKnowledgeBase.tsx:89
 - `not-api-reference: /api/autopilot/start` — client/src/components/autopilot/autopilot-dashboard.tsx:192
@@ -1095,9 +1095,9 @@ Resolved source traces: **12**; generic/unverified call sites: **9**.
 - `not-api-reference: /api/social/generate-image` — client/src/components/content/AIImageGenerator.tsx:238
 - `not-api-reference: /api/audio/upload` — client/src/components/content/ContentAnalyzer.tsx:224
 - `not-api-reference: /api/content-analysis/assets?kind=${kind}` — client/src/components/content/ContentAnalyzer.tsx:225
-- `not-api-reference: /api/generate/image` — client/src/components/content/LocalMediaRenderer.tsx:86
-- `not-api-reference: /api/generate/audio` — client/src/components/content/LocalMediaRenderer.tsx:99
-- `not-api-reference: /api/generate-video` — client/src/components/content/LocalMediaRenderer.tsx:111
+- `not-api-reference: /api/generate/image` — client/src/components/content/LocalMediaRenderer.tsx:88
+- `not-api-reference: /api/generate/audio` — client/src/components/content/LocalMediaRenderer.tsx:101
+- `not-api-reference: /api/generate-video` — client/src/components/content/LocalMediaRenderer.tsx:113
 - `comment: /api/social/generate-video` — client/src/components/content/ServerVideoGenerator.tsx:70
 - `comment: /api/social/video-job/:id` — client/src/components/content/ServerVideoGenerator.tsx:71
 - `not-api-reference: /api/social/generate-video` — client/src/components/content/ServerVideoGenerator.tsx:307
@@ -1624,8 +1624,8 @@ Resolved source traces: **12**; generic/unverified call sites: **9**.
 - `not-api-reference: /api/` — client/src/lib/audioEngine.ts:765
 - `not-api-reference: /api/marketplace/audio/${cleanPath}` — client/src/lib/audioEngine.ts:768
 - `not-api-reference: /api/marketplace/audio/${cleanPath}` — client/src/lib/daw/AudioWorkletEngine.ts:798
-- `not-api-reference: /api/storage/file/` — client/src/lib/generatedAssetDelivery.ts:10
 - `not-api-reference: /api/storage/file/` — client/src/lib/generatedAssetDelivery.ts:12
+- `not-api-reference: /api/storage/file/` — client/src/lib/generatedAssetDelivery.ts:14
 - `not-api-reference: /api/auth/me` — client/src/lib/idbPersister.ts:85
 - `comment: /api/auth/avatar` — client/src/lib/imageUpload.ts:8
 - `comment: /api/storage/upload` — client/src/lib/imageUpload.ts:8
@@ -1916,30 +1916,30 @@ Resolved source traces: **12**; generic/unverified call sites: **9**.
 - `query-key-custom-fn: /api/auth/onboarding-status` — client/src/pages/SimplifiedDashboard.tsx:33
 - `cache-key: /api/auth/onboarding-status` — client/src/pages/SimplifiedDashboard.tsx:60
 - `cache-key: /api/auth/me` — client/src/pages/SimplifiedDashboard.tsx:62
-- `browser-navigation: /api/social/platform-status` — client/src/pages/SocialMedia.tsx:1295
-- `browser-navigation: /api/social/connections` — client/src/pages/SocialMedia.tsx:1297
-- `cache-key: /api/social/posts` — client/src/pages/SocialMedia.tsx:1898
-- `cache-key: /api/social/posts` — client/src/pages/SocialMedia.tsx:2178
-- `cache-key: /api/social/calendar` — client/src/pages/SocialMedia.tsx:2253
-- `cache-key: /api/social/calendar/stats` — client/src/pages/SocialMedia.tsx:2255
-- `cache-key: /api/social/posts` — client/src/pages/SocialMedia.tsx:2257
-- `cache-key: /api/social/calendar` — client/src/pages/SocialMedia.tsx:2307
-- `cache-key: /api/social/posts` — client/src/pages/SocialMedia.tsx:2308
-- `cache-key: /api/social/calendar/stats` — client/src/pages/SocialMedia.tsx:2310
-- `cache-key: /api/social/calendar` — client/src/pages/SocialMedia.tsx:2337
-- `cache-key: /api/social/calendar/stats` — client/src/pages/SocialMedia.tsx:2339
-- `cache-key: /api/social/calendar` — client/src/pages/SocialMedia.tsx:2366
-- `cache-key: /api/social/calendar/stats` — client/src/pages/SocialMedia.tsx:2368
-- `cache-key: /api/social/calendar` — client/src/pages/SocialMedia.tsx:2401
-- `cache-key: /api/social/calendar/stats` — client/src/pages/SocialMedia.tsx:2403
-- `cache-key: /api/social/calendar` — client/src/pages/SocialMedia.tsx:2431
-- `cache-key: /api/social/calendar/stats` — client/src/pages/SocialMedia.tsx:2433
-- `cache-key: /api/social/calendar` — client/src/pages/SocialMedia.tsx:2461
-- `cache-key: /api/social/calendar/stats` — client/src/pages/SocialMedia.tsx:2463
-- `cache-key: /api/social/platform-status` — client/src/pages/SocialMedia.tsx:2569
-- `cache-key: /api/social/connections` — client/src/pages/SocialMedia.tsx:2572
-- `cache-key: /api/auth/connected-accounts` — client/src/pages/SocialMedia.tsx:2575
-- `not-api-reference: /api/social/generate-image` — client/src/pages/SocialMedia.tsx:3527
+- `browser-navigation: /api/social/platform-status` — client/src/pages/SocialMedia.tsx:1293
+- `browser-navigation: /api/social/connections` — client/src/pages/SocialMedia.tsx:1295
+- `cache-key: /api/social/posts` — client/src/pages/SocialMedia.tsx:1896
+- `cache-key: /api/social/posts` — client/src/pages/SocialMedia.tsx:2179
+- `cache-key: /api/social/calendar` — client/src/pages/SocialMedia.tsx:2254
+- `cache-key: /api/social/calendar/stats` — client/src/pages/SocialMedia.tsx:2256
+- `cache-key: /api/social/posts` — client/src/pages/SocialMedia.tsx:2258
+- `cache-key: /api/social/calendar` — client/src/pages/SocialMedia.tsx:2308
+- `cache-key: /api/social/posts` — client/src/pages/SocialMedia.tsx:2309
+- `cache-key: /api/social/calendar/stats` — client/src/pages/SocialMedia.tsx:2311
+- `cache-key: /api/social/calendar` — client/src/pages/SocialMedia.tsx:2338
+- `cache-key: /api/social/calendar/stats` — client/src/pages/SocialMedia.tsx:2340
+- `cache-key: /api/social/calendar` — client/src/pages/SocialMedia.tsx:2367
+- `cache-key: /api/social/calendar/stats` — client/src/pages/SocialMedia.tsx:2369
+- `cache-key: /api/social/calendar` — client/src/pages/SocialMedia.tsx:2402
+- `cache-key: /api/social/calendar/stats` — client/src/pages/SocialMedia.tsx:2404
+- `cache-key: /api/social/calendar` — client/src/pages/SocialMedia.tsx:2432
+- `cache-key: /api/social/calendar/stats` — client/src/pages/SocialMedia.tsx:2434
+- `cache-key: /api/social/calendar` — client/src/pages/SocialMedia.tsx:2462
+- `cache-key: /api/social/calendar/stats` — client/src/pages/SocialMedia.tsx:2464
+- `cache-key: /api/social/platform-status` — client/src/pages/SocialMedia.tsx:2570
+- `cache-key: /api/social/connections` — client/src/pages/SocialMedia.tsx:2573
+- `cache-key: /api/auth/connected-accounts` — client/src/pages/SocialMedia.tsx:2576
+- `not-api-reference: /api/social/generate-image` — client/src/pages/SocialMedia.tsx:3528
 - `not-api-reference: /api/marketplace/audio/${audioUrl}` — client/src/pages/Storefront.tsx:221
 - `not-api-reference: /api/` — client/src/pages/Storefront.tsx:222
 - `not-api-reference: /api/marketplace/audio/${audioUrl.replace(/^\/+/, "")}` — client/src/pages/Storefront.tsx:223

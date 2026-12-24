@@ -516,6 +516,8 @@ var init_store = __esm({
       // Sorted sets
       "ZADD",
       "ZREM",
+      "ZREMRANGEBYRANK",
+      "ZREMRANGEBYSCORE",
       "ZINCRBY",
       "ZPOPMIN",
       "ZPOPMAX",
@@ -1540,6 +1542,10 @@ var init_store = __esm({
             return this.cmdZAdd(args);
           case "ZREM":
             return this.cmdZRem(args);
+          case "ZREMRANGEBYRANK":
+            return this.cmdZRemRangeByRank(args);
+          case "ZREMRANGEBYSCORE":
+            return this.cmdZRemRangeByScore(args);
           case "ZSCORE":
             return this.cmdZScore(args);
           case "ZINCRBY":
@@ -3004,6 +3010,69 @@ var init_store = __esm({
               zset.splice(idx, 1);
               removed++;
             }
+          }
+        }
+        if (removed > 0) {
+          if (zset.length === 0) {
+            this.data.delete(key);
+            this.clearExpiry(key);
+            this.zsetIndex.delete(key);
+          }
+          this.dirty = true;
+        }
+        return removed;
+      }
+      cmdZRemRangeByRank(args) {
+        const [key, startStr, stopStr] = args;
+        if (!key || startStr === void 0 || stopStr === void 0) {
+          throw new Error("ERR wrong number of arguments for 'zremrangebyrank'");
+        }
+        const start = Number(startStr);
+        const stop = Number(stopStr);
+        if (!Number.isInteger(start) || !Number.isInteger(stop)) {
+          throw new Error("ERR value is not an integer or out of range");
+        }
+        const zset = this.resolveZSet(key);
+        const len = zset.length;
+        if (len === 0) return 0;
+        const s = start < 0 ? Math.max(0, len + start) : start;
+        const e = stop < 0 ? len + stop : Math.min(stop, len - 1);
+        if (s > e || s >= len || e < 0) return 0;
+        const removedEntries = zset.splice(s, e - s + 1);
+        if (removedEntries.length === 0) return 0;
+        const memberIdx = this.zsetIndex.get(key);
+        if (memberIdx) {
+          for (const entry of removedEntries) {
+            memberIdx.delete(entry.member);
+          }
+        }
+        if (zset.length === 0) {
+          this.data.delete(key);
+          this.clearExpiry(key);
+          this.zsetIndex.delete(key);
+        }
+        this.dirty = true;
+        return removedEntries.length;
+      }
+      cmdZRemRangeByScore(args) {
+        const [key, minStr, maxStr] = args;
+        if (!key || minStr === void 0 || maxStr === void 0) {
+          throw new Error("ERR wrong number of arguments for 'zremrangebyscore'");
+        }
+        const zset = this.resolveZSet(key);
+        if (zset.length === 0) return 0;
+        const minB = this.parseScoreBound(minStr);
+        const maxB = this.parseScoreBound(maxStr);
+        const memberIdx = this.zsetIndex.get(key);
+        let removed = 0;
+        for (let i = zset.length - 1; i >= 0; i--) {
+          const z3 = zset[i];
+          const aboveMin = minB.exclusive ? z3.score > minB.value : z3.score >= minB.value;
+          const belowMax = maxB.exclusive ? z3.score < maxB.value : z3.score <= maxB.value;
+          if (aboveMin && belowMax) {
+            zset.splice(i, 1);
+            memberIdx?.delete(z3.member);
+            removed++;
           }
         }
         if (removed > 0) {
@@ -12248,6 +12317,7 @@ var init_schema = __esm({
       password: true,
       firstName: true,
       lastName: true,
+      artistName: true,
       googleId: true
     });
     sessions = pgTable2(
@@ -12886,6 +12956,8 @@ var init_schema = __esm({
     beatMoneyLoopState = pgTable2("beat_money_loop_state", {
       id: text2("id").primaryKey().default("singleton"),
       enabled: boolean2("enabled").default(false).notNull(),
+      initialInventoryStartedAt: timestamp2("initial_inventory_started_at"),
+      initialInventoryCompletedAt: timestamp2("initial_inventory_completed_at"),
       nextRunAt: timestamp2("next_run_at"),
       lastCycleAt: timestamp2("last_cycle_at"),
       totalCycles: integer2("total_cycles").default(0).notNull(),

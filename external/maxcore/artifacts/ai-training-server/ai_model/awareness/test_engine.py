@@ -47,7 +47,7 @@ def resign(doc):
 class AwarenessTests(unittest.TestCase):
     def test_topic_selection_is_shared_across_modalities_and_preserves_evidence(self):
         from ai_model.generation.plan import GenerationPlan, active_plan
-from ai_model.generation.modalities import OUTPUT_MODALITIES
+        from ai_model.generation.modalities import OUTPUT_MODALITIES
         from ai_model.generation.awareness import require_context
         import json
         doc = self.snapshot.to_dict()
