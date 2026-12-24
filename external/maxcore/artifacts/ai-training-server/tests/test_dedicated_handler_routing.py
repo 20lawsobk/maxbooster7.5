@@ -54,7 +54,9 @@ def test_ads_meta_uses_social_awareness_but_keeps_network_identity(monkeypatch):
 
     async def creative(**kwargs):
         seen.append(kwargs)
-        return {"content_type": kwargs["ad_type"], "source": "model",
+        return {"content_type": kwargs["ad_type"], "hook": "A real hook",
+                "body": "Model-written campaign copy", "cta": "Listen now",
+                "source": "model",
                 "asset_status": "spec_only"}
 
     monkeypatch.setattr(server, "_generate_ad_creative", creative)
@@ -393,7 +395,7 @@ def test_ad_awareness_fallback_is_not_claimed_as_generated(monkeypatch):
             "meta", "audio", "Paper Lanterns", "streams",
             "June", None, 0, awareness="quiet harbor"))
     assert err.value.status_code == 503
-    assert "source=awareness" in err.value.detail
+    assert err.value.detail["source"] == "awareness"
 
 
 def test_campaign_passes_platform_specific_awareness_to_builder(monkeypatch):
@@ -786,29 +788,28 @@ def test_audio_reference_body_rejects_unfulfillable_piano_direction():
     ("calm", "calm"), (None, "mellow"),
 ])
 def test_audio_internal_body_caller_mood_and_targets_beat_fast_priors(
-        monkeypatch, request_mood, expected_mood):
+        monkeypatch, tmp_path, request_mood, expected_mood):
     import server
     import ai_model.request_intelligence as ri
     import ai_model.generation as generation
     import ai_model.isolated_audio as isolated
     import ai_model.media_contract as contract
     from contextlib import nullcontext
-    from ai_model.generation.plan import active_plan
 
-    jobs = {}
     seen = {}
+    rendered_requests = []
     monkeypatch.setattr(server, "_active_jobs", {})
     monkeypatch.setattr(server, "_model_ready", False)
+    jobs_path = tmp_path / "jobs"
+    uploads_path = tmp_path / "uploads"
+    jobs_path.mkdir()
+    uploads_path.mkdir()
+    monkeypatch.setattr(server, "_JOBS_DIR", str(jobs_path))
+    monkeypatch.setattr(server, "_UPLOADS_PATH", uploads_path)
     monkeypatch.setattr(server, "_merged_awareness_for", lambda req: "")
     monkeypatch.setattr(server, "_effective_awareness", lambda *args: "")
     monkeypatch.setattr(server, "_extract_awareness_genres", lambda text: ["dance"])
     monkeypatch.setattr(server, "_extract_awareness_moods", lambda text: ["vibrant"])
-    def write_job(key, data):
-        jobs[key] = {**data, "generation_plan": active_plan.get().to_dict()}
-    monkeypatch.setattr(server, "_job_write", write_job)
-    monkeypatch.setattr(server, "_job_read", lambda key: jobs.get(key))
-    monkeypatch.setattr(server, "_job_update",
-                        lambda key, data: jobs[key].update(data))
     monkeypatch.setattr(server, "_fw_ingest_audio_render", lambda *args: None)
     monkeypatch.setattr(server, "_get_gpu_pool", lambda: SimpleNamespace(spawn_sync=lambda *args: nullcontext()))
 
@@ -834,7 +835,10 @@ def test_audio_internal_body_caller_mood_and_targets_beat_fast_priors(
     monkeypatch.setattr(contract, "render_with_budget", lambda render, **kw: render())
 
     def render(exports, request, path, **kwargs):
-        seen.update(request["opts"])
+        rendered_requests.append(request)
+        seen.update(request.get("opts") or {})
+        output = path / "audio_test.mp3"
+        output.write_bytes(b"isolated generated audio fixture")
         return {"url": "/uploads/audio_test.mp3", "waveform_source": "digital_gpu_synthesis"}
 
     monkeypatch.setattr(isolated, "render_isolated", render)
@@ -842,16 +846,24 @@ def test_audio_internal_body_caller_mood_and_targets_beat_fast_priors(
         prompt="Mellow piano instrumental with soft drums", genre="hip-hop",
         mood=request_mood, target_bpm=82, target_key="C minor",
         duration=4, instrument="piano")
-    result = asyncio.run(server.api_generate_audio.__wrapped__(req, _key={}))
-    job = jobs[result["job_id"]]
-    assert seen["prompt"] == req.prompt
+    owner_token = server._request_job_owner.set("audio-fixture-owner")
+    try:
+        result = asyncio.run(server.api_generate_audio(req, _key={}))
+    finally:
+        server._request_job_owner.reset(owner_token)
+    job = server._job_read(result["job_id"])
+    assert rendered_requests, "the isolated renderer was not invoked by the completed job"
+    assert seen.get("prompt") == req.prompt, (
+        f"renderer options omitted the caller prompt; request={rendered_requests[-1]!r}"
+    )
     assert seen["instrument"] == "piano"
     assert seen["preferred_mood"] == expected_mood
     assert seen["target_bpm"] == 82 and seen["target_key"] == "C minor"
     assert seen["explicit_targets"] is True
     assert job["status"] == "done"
-    assert job["intelligence"]["producer_metadata"] == {
+    assert result["intelligence"]["producer_metadata"] == {
         "mood": expected_mood, "energy": None}
+    assert "intelligence" not in job, "request intelligence is returned but not persisted"
     assert "technique" not in job
 
 

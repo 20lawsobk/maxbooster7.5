@@ -2,6 +2,7 @@ import { build } from "esbuild";
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { readFile } from "node:fs/promises";
+import path from "node:path";
 
 // Bundle only actual commerce subjects; every external boundary is intercepted.
 // Run with env -i to prevent accidental credential/provider access.
@@ -10,16 +11,31 @@ process.env.SESSION_SECRET = "isolated-commerce-test-session-secret-over-32-byte
 
 async function subject(entry, mocks) {
   mocks={"./beatMoneyLoopService.js":"export const beatMoneyLoopService={};",...mocks};
+  const serverRoot = path.resolve("server") + path.sep;
+  const clientRoot = path.resolve("client") + path.sep;
+  const serverLogger = path.resolve("server/logger");
   const result = await build({
     entryPoints: [entry], bundle: true, write: false, platform: "node", format: "esm",
     // The production ESM bundle supplies Node require for bundled CommonJS
     // dependencies (including the verified HTTPS proxy transport).
-    banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(process.cwd() + '/package.json');" },
+    banner: { js: "import { createRequire as __isolatedCreateRequire } from 'node:module'; const require = __isolatedCreateRequire(process.cwd() + '/package.json');" },
     plugins: [{ name: "isolated-boundaries", setup(b) {
       b.onResolve({ filter: /.*/ }, args => {
+        const importer = args.importer ? path.resolve(args.importer) : "";
+        if (!importer.startsWith(serverRoot) && !importer.startsWith(clientRoot)) return undefined;
+        const resolved = path.resolve(path.dirname(importer), args.path)
+          .replace(/\.(?:[cm]?[jt]sx?)$/, "");
+        if (importer.startsWith(serverRoot) && resolved === serverLogger) {
+          return { path: "__server_logger__", namespace: "mock" };
+        }
         if (Object.hasOwn(mocks, args.path)) return { path: args.path, namespace: "mock" };
       });
-      b.onLoad({ filter: /.*/, namespace: "mock" }, args => ({ contents: mocks[args.path], loader: "js" }));
+      b.onLoad({ filter: /.*/, namespace: "mock" }, args => ({
+        contents: args.path === "__server_logger__"
+          ? "export const logger={info(){},warn(){},error(){},debug(){}};"
+          : mocks[args.path],
+        loader: "js",
+      }));
     } }],
   });
   return import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`);

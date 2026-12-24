@@ -19,6 +19,14 @@ from ai_model.awareness import AwarenessUnavailable, Snapshot, bound_snapshot
 from ai_model.awareness.engine import DOMAINS, canonical
 from ai_model.agents.script_agent import ScriptAgent
 from ai_model.generation.live_serving import LiveServingModel
+from ai_model.generation.modalities import (
+    MEDIA_OUTPUT_MODALITIES,
+    OUTPUT_MODALITIES,
+    OutputModality,
+    is_media_output_modality,
+    is_output_modality,
+    normalize_output_modality,
+)
 from ai_model.generation.plan import active_plan, live_awareness_generation
 
 
@@ -103,6 +111,12 @@ def planner_app(model, learning_loop=None, script_agent=None):
               "_ad_hook_score": lambda hook: 0.5,
               "_resolve_topic_from_url": lambda topic: topic,
               "_get_storage_mode": lambda: "live",
+              "OutputModality": OutputModality,
+              "OUTPUT_MODALITIES": OUTPUT_MODALITIES,
+              "MEDIA_OUTPUT_MODALITIES": MEDIA_OUTPUT_MODALITIES,
+              "is_output_modality": is_output_modality,
+              "is_media_output_modality": is_media_output_modality,
+              "normalize_output_modality": normalize_output_modality,
               "_get_pdim_orchestrator": lambda: Pdim(),
               "_get_async_coalescer": lambda: Coalescer(),
               "_in_thread": in_thread,
@@ -355,7 +369,7 @@ class LiveAwarenessPlannerHTTP(unittest.IsolatedAsyncioTestCase):
                 self.assertNotIn("text", result)
                 self.assertNotIn("caption", result)
                 self.assert_clean_context()
-        self.assertEqual(self.model.pin.call_count, 1)
+        self.model.pin.assert_not_called()
 
     async def test_missing_or_expired_awareness_does_not_become_planner_success(self):
         for snapshot in (None, fresh_snapshot(time.time() - 1000)):

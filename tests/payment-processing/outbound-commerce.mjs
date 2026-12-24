@@ -304,6 +304,7 @@ test("payout webhook verifies Connect account ownership before resuming the oper
   globalThis.__outboundPayoutEventRepo = {
     get: async () => ({ id: "wd_1", state: "awaiting", payload: { accountId: "acct_owner" } }),
     bankReturned: async () => "pending",
+    notifyTerminalWithdrawal: async () => {},
   };
   globalThis.__outboundPayoutEventEngine = { execute: async (id) => calls.push(id) };
   globalThis.__outboundPayoutEventStripe = {

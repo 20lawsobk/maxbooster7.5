@@ -5,6 +5,15 @@ import path from "node:path";
 let isolatedModuleSequence = 0;
 
 export async function loadIsolated(entry, mocks = {}) {
+  mocks = {
+    "../logger.js": "export const logger={info(){},warn(){},error(){},debug(){}};",
+    ...mocks,
+  };
+  const serverRoot = path.resolve("server") + path.sep;
+  const serverLogger = path.resolve("server/logger");
+  const appLoggerMock = Object.entries(mocks)
+    .find(([specifier]) => specifier.endsWith("/logger.js"))?.[1]
+    || "export const logger={info(){},warn(){},error(){},debug(){}};";
   const result = await build({
     entryPoints: [entry],
     bundle: true,
@@ -16,10 +25,17 @@ export async function loadIsolated(entry, mocks = {}) {
       name: "inbound-dependency-boundaries",
       setup(builder) {
         builder.onResolve({ filter: /.*/ }, args => {
+          const importer = args.importer ? path.resolve(args.importer) : "";
+          if (!importer.startsWith(serverRoot)) return undefined;
+          const resolved = path.resolve(path.dirname(importer), args.path)
+            .replace(/\.(?:[cm]?[jt]sx?)$/, "");
+          if (resolved === serverLogger) {
+            return { path: "__server_logger__", namespace: "inbound-mock" };
+          }
           if (Object.hasOwn(mocks, args.path)) return { path: args.path, namespace: "inbound-mock" };
         });
         builder.onLoad({ filter: /.*/, namespace: "inbound-mock" }, args => ({
-          contents: mocks[args.path],
+          contents: args.path === "__server_logger__" ? appLoggerMock : mocks[args.path],
           loader: "js",
         }));
       },

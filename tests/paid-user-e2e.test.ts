@@ -501,7 +501,7 @@ describe("PAID USER END-TO-END INTEGRATION TESTS", () => {
         expect(res.json.authUrl || res.json.url).toBeDefined();
       }
       if (res.status === 503) {
-        expect(res.json.message).toBeDefined();
+        expect(res.json.message || res.json.error).toBeDefined();
       }
     });
   });
@@ -705,13 +705,13 @@ describe("PAID USER END-TO-END INTEGRATION TESTS", () => {
   describe("Phase 15: OAuth Flow Structure Verification", () => {
     it("returns OAuth URLs only when configured and reports missing configuration explicitly", async () => {
       const platforms = [
-        "spotify",
         "tiktok",
         "youtube",
         "twitter",
         "meta",
         "threads",
         "linkedin",
+        "googlebusiness",
       ];
       for (const platform of platforms) {
         const res = await api("POST", `/api/social/connect/${platform}`);
@@ -727,6 +727,9 @@ describe("PAID USER END-TO-END INTEGRATION TESTS", () => {
         expect(url.protocol).toBe("https:");
         expect(url.searchParams.get("state")).toBeTruthy();
       }
+      const retiredSpotify = await api("POST", "/api/social/connect/spotify");
+      expect(retiredSpotify.status).toBe(400);
+      expect(retiredSpotify.json.error || retiredSpotify.json.message).toBeDefined();
     });
 
     it("should handle OAuth callback with missing code", async () => {

@@ -60,6 +60,7 @@ test('Beat Money Loop lifecycle on a disposable PostgreSQL database', { timeout:
   process.env.ADMIN_EMAIL = 'admin@fixture.invalid'; process.env.PUBLIC_BASE_URL = 'https://fixture.invalid'; process.env.BEAT_DURATION_SECONDS = '10';
   const fixture = globalThis.__beatLoopFixture = {
     db: drizzle(pg.pool), pool: pg.pool,
+    generations: new Map(),
     storage: {
       async uploadFile(bytes, category, filename) {
         if (failAudioUpload && category === 'beats') throw new Error('fixture audio storage unavailable');
@@ -78,7 +79,7 @@ test('Beat Money Loop lifecycle on a disposable PostgreSQL database', { timeout:
       requests.push({ endpoint, body });
       if (fixture.actualOrigin) {
         const response = await previous.fetch(`${fixture.actualOrigin}/api/awareness/unified/context`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${fixture.privateKey}` },
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${fixture.privateKey}`, 'X-MaxCore-User-Id': 'loop-admin' },
           body: JSON.stringify({ modality: endpoint.endsWith('/audio') ? 'audio' : 'image', platform: body.platform }),
           signal: AbortSignal.timeout(5000),
         });
@@ -138,11 +139,13 @@ test('Beat Money Loop lifecycle on a disposable PostgreSQL database', { timeout:
     '../infrastructure/distributedCache.js': 'export const distributedCache={invalidatePattern:async()=>{}};',
     './unifiedAIController.js': 'export const MaxCoreAIClient={infer:(...args)=>globalThis.__beatLoopFixture.infer(...args)};',
     './awarenessContext.js': 'export async function getAwarenessContext(){return {contextString:"Public fixture signals"};}',
-    './generationAwareness.js': 'export const prepareGenerationAwareness=(...args)=>globalThis.__beatLoopFixture.prepare(...args);',
+    './generationAwareness.js': 'export const prepareGenerationAwareness=(...args)=>globalThis.__beatLoopFixture.prepare(...args);export const usesGenerationAwareness=()=>true;',
+    './userPocketDimensionService.js': 'export const userPocketService={async recordGeneration(userId,record){if(!userId)throw new Error("Generation owner is required");const rows=globalThis.__beatLoopFixture.generations.get(userId)||new Map();rows.set(record.generationId,{...rows.get(record.generationId),...record,userId});globalThis.__beatLoopFixture.generations.set(userId,rows);return record.generationId;},async updateGeneration(userId,generationId,updates){const rows=globalThis.__beatLoopFixture.generations.get(userId);const row=rows?.get(generationId);if(!row)return false;rows.set(generationId,{...row,...updates,userId});return true;}};',
+    './maxcoreClient.js': 'export const MaxCoreAIClient={async acquireGenerationAdmission(){return ()=>{};},retainGenerationJob(){return false;},releaseGenerationJob(){return false;}};',
     './adaptiveGenerationEngine.js': 'export async function recordGeneration(){}',
     './advertisingDispatchService.js': 'export const advertisingDispatchService={activateCampaign:(...args)=>globalThis.__beatLoopFixture.dispatch(...args)};export const isSocialTokenOrConnectionError=()=>false;export async function notifySocialConnectionIssue(){}',
     '../instrument.js': 'export function captureSentryException(){}',
-    './maxcoreConnector.js': 'export const getMaxcoreOrigin=()=>globalThis.__beatLoopFixture.actualOrigin||"http://maxcore.fixture";export const getMaxcoreOriginOrDefault=getMaxcoreOrigin;export const getMaxcoreGenerationKey=()=>globalThis.__beatLoopFixture.privateKey||"fixture-private-channel";export const getMaxcoreGenerationHeaders=()=>({Authorization:`Bearer ${getMaxcoreGenerationKey()}`});export const isAllowedMaxcoreMediaPath=p=>/^\\/uploads\\//.test(p);',
+    './maxcoreConnector.js': 'export const getMaxcoreOrigin=()=>globalThis.__beatLoopFixture.actualOrigin||"http://maxcore.fixture";export const getMaxcoreOriginOrDefault=getMaxcoreOrigin;export const getMaxcoreGenerationKey=()=>globalThis.__beatLoopFixture.privateKey||"fixture-private-channel";export const getMaxcoreGenerationHeaders=()=>({Authorization:`Bearer ${getMaxcoreGenerationKey()}`,"X-MaxCore-User-Id":"loop-admin"});export const getMaxcoreAdminHeaders=()=>({});export const isAllowedMaxcoreMediaPath=p=>/^\\/uploads\\//.test(p);',
   };
   const service = (await loadDatabaseSubject(
     'server/services/beatMoneyLoopService.ts',
@@ -164,6 +167,10 @@ test('Beat Money Loop lifecycle on a disposable PostgreSQL database', { timeout:
     assert.equal(first.status, 'awaiting_sale'); assert.equal(first.advertised, true);
     const listing = (await pg.pool.query("SELECT * FROM listings WHERE metadata->>'beatId'=$1", [first.beatId])).rows[0];
     assert.equal(listing.user_id, 'loop-admin'); assert.equal(listing.metadata.key, 'D minor'); assert.equal(listing.metadata.bpm, 128);
+    const accountGenerations = [...(fixture.generations.get('loop-admin')?.values() ?? [])];
+    assert(accountGenerations.some(row => row.type === 'audio' && row.status === 'completed'));
+    assert(accountGenerations.some(row => row.type === 'image' && row.status === 'completed'));
+    assert(accountGenerations.every(row => row.userId === 'loop-admin' && row.metadata?.request_id === row.generationId));
     assert.notEqual(listing.audio_url, listing.preview_url); assert(listing.artwork_url);
     assert(listing.artwork_url.startsWith('/api/storage/public/storefronts'));
     const full = assets.get(listing.audio_url.slice('/api/marketplace/audio/'.length));

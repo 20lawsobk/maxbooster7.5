@@ -259,9 +259,18 @@ describe("AI Analytics & Fanbase Insights — Real Data Endpoints", () => {
       return { ownerId: owner.rows[0].id, foreignId: foreign.rows[0].id, date };
     });
     try {
-      expect((await api("POST", "/api/auth/update-onboarding", { hasCompletedOnboarding: true })).status).toBe(200);
+      const profile = await api("POST", "/api/onboarding/complete-profile", {
+        firstName: testUser.firstName,
+        lastName: testUser.lastName,
+        artistName: "AI Analytics Test Artist",
+        genres: ["pop"],
+        persona: "artist",
+        goals: ["analytics"],
+        experienceLevel: "intermediate",
+      });
+      expect(profile.status, JSON.stringify(profile.json)).toBe(200);
       const res = await api("GET", "/api/analytics/anomalies");
-      expect(res.status).toBe(200);
+      expect(res.status, JSON.stringify(res.json)).toBe(200);
       expect(res.json).toMatchObject({ data: [{ id: `streams:${fixture.date}`, metricType: "streams",
         severity: "critical", deviationPercentage: 900, acknowledged: false }] });
       expect((res.json as { data: unknown[] }).data).toHaveLength(1);
@@ -275,7 +284,6 @@ describe("AI Analytics & Fanbase Insights — Real Data Endpoints", () => {
         await client.query("DELETE FROM analytics WHERE user_id=ANY($1::varchar[])", [[fixture.ownerId, fixture.foreignId]]);
         await client.query("DELETE FROM users WHERE id=$1", [fixture.foreignId]);
       });
-      expect((await api("POST", "/api/auth/update-onboarding", { hasCompletedOnboarding: true })).status).toBe(200);
     }
   });
 

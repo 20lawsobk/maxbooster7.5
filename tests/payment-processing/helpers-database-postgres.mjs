@@ -173,6 +173,8 @@ export async function loadDatabaseSubject(entryPoint, boundaries = {}, defines =
   boundaries = { "../../logger.js": "export const logger={info(){},warn(){},error(){}};", ...boundaries };
   const directory = await mkdtemp(path.join(tmpdir(), "commerce-subject-"));
   const outfile = path.join(directory, "subject.mjs");
+  const serverRoot = path.resolve("server") + path.sep;
+  const serverLogger = path.resolve("server/logger");
   try {
     await build({
       entryPoints: [path.resolve(entryPoint)],
@@ -189,11 +191,20 @@ export async function loadDatabaseSubject(entryPoint, boundaries = {}, defines =
         name: "isolated-commerce-database-boundaries",
         setup(buildContext) {
           buildContext.onResolve({ filter: /.*/ }, (args) => {
+            const importer = args.importer ? path.resolve(args.importer) : "";
+            if (!importer.startsWith(serverRoot)) return undefined;
+            const resolved = path.resolve(path.dirname(importer), args.path)
+              .replace(/\.(?:[cm]?[jt]sx?)$/, "");
+            if (resolved === serverLogger) {
+              return { path: "__server_logger__", namespace: "isolated-commerce-database" };
+            }
             if (!Object.hasOwn(boundaries, args.path)) return undefined;
             return { path: args.path, namespace: "isolated-commerce-database" };
           });
           buildContext.onLoad({ filter: /.*/, namespace: "isolated-commerce-database" }, (args) => ({
-            contents: boundaries[args.path],
+            contents: args.path === "__server_logger__"
+              ? boundaries["../../logger.js"]
+              : boundaries[args.path],
             loader: "js",
           }));
         },

@@ -1,4 +1,5 @@
 import { build } from "esbuild";
+import path from "node:path";
 
 /**
  * Bundle a real production subject while replacing every explicitly named
@@ -7,6 +8,8 @@ import { build } from "esbuild";
  */
 export async function loadOutboundSubject(entryPoint, boundaries = {}) {
   boundaries = { "../../logger.js": "export const logger={info(){},warn(){},error(){}};", ...boundaries };
+  const serverRoot = path.resolve("server") + path.sep;
+  const serverLogger = path.resolve("server/logger");
   const result = await build({
     entryPoints: [entryPoint],
     bundle: true,
@@ -18,12 +21,21 @@ export async function loadOutboundSubject(entryPoint, boundaries = {}) {
       name: "outbound-payment-isolated-boundaries",
       setup(buildContext) {
         buildContext.onResolve({ filter: /.*/ }, (args) => {
+          const importer = args.importer ? path.resolve(args.importer) : "";
+          if (!importer.startsWith(serverRoot)) return undefined;
+          const resolved = path.resolve(path.dirname(importer), args.path)
+            .replace(/\.(?:[cm]?[jt]sx?)$/, "");
+          if (resolved === serverLogger) {
+            return { path: "__server_logger__", namespace: "outbound-mock" };
+          }
           if (Object.hasOwn(boundaries, args.path)) {
             return { path: args.path, namespace: "outbound-mock" };
           }
         });
         buildContext.onLoad({ filter: /.*/, namespace: "outbound-mock" }, (args) => ({
-          contents: boundaries[args.path],
+          contents: args.path === "__server_logger__"
+            ? boundaries["../../logger.js"]
+            : boundaries[args.path],
           loader: "js",
         }));
       },

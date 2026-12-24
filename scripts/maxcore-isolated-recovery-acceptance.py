@@ -37,6 +37,14 @@ def child(root, port):
     import uvicorn
     import ai_model.media_contract as media_contract
     from ai_model.generation import dedicated
+    from ai_model.generation.modalities import (
+        MEDIA_OUTPUT_MODALITIES,
+        OUTPUT_MODALITIES,
+        OutputModality,
+        is_media_output_modality,
+        is_output_modality,
+        normalize_output_modality,
+    )
 
     jobs = root / "jobs"
     jobs.mkdir(mode=0o700, exist_ok=True)
@@ -61,6 +69,14 @@ def child(root, port):
         "_live_serving_model": None,
         "_serving_release_status": {"mode": "live-awareness", "status": "waiting_for_candidate"},
     }
+    scope.update({
+        "OutputModality": OutputModality,
+        "OUTPUT_MODALITIES": OUTPUT_MODALITIES,
+        "MEDIA_OUTPUT_MODALITIES": MEDIA_OUTPUT_MODALITIES,
+        "is_output_modality": is_output_modality,
+        "is_media_output_modality": is_media_output_modality,
+        "normalize_output_modality": normalize_output_modality,
+    })
     exec(compile(ast.Module(body=nodes, type_ignores=[]), str(SERVICE / "server.py"), "exec"), scope)
 
     # Delivery is the REAL production validation + journal transition; only the

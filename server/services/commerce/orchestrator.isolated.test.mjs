@@ -4,7 +4,9 @@ import {loadDatabaseSubject as load} from "../../../tests/payment-processing/hel
 const {CommerceEngine}=await load("server/services/commerce/engine.ts");
 const {allocateNet}=await load("server/services/commerce/contract.ts");
 const {StripeCommerceProvider}=await load("server/services/commerce/provider.ts");
-const {CommerceRepository}=await load("server/services/commerce/repository.ts");
+const {CommerceRepository}=await load("server/services/commerce/repository.ts",{
+  "../notificationService.js":"export const notificationService={send:async()=>{}};",
+});
 
 test("cancellation reason is written in the same release transaction without replacing other metadata",async()=>{
   const calls=[];

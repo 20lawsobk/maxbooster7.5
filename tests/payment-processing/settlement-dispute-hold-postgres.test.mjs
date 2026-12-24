@@ -9,7 +9,10 @@ test("all settlement consumers use current dispute accounting under the source l
   await pool.query(`CREATE TABLE storefront_orders(id text PRIMARY KEY,buyer_id text,seller_id text,storefront_id text,amount_cents integer,currency text,status text,stripe_session_id text,stripe_payment_intent_id text,applied_promotion_id text,updated_at timestamptz DEFAULT now());
     CREATE TABLE merch_orders(id text PRIMARY KEY,user_id text,shipping_address jsonb);
     CREATE TABLE growth_merch_payments(order_id text PRIMARY KEY,checkout_id text,currency text,buyer_id text,subtotal_cents integer,state text);`);
-  const {CommerceRepository}=await loadIsolated("server/services/commerce/repository.ts",{"../../logger.js":"export const logger={warn(){}};"});
+  const {CommerceRepository}=await loadIsolated("server/services/commerce/repository.ts",{
+    "../../logger.js":"export const logger={warn(){}};",
+    "../notificationService.js":"export const notificationService={send:async()=>{}};",
+  });
   const repository=new CommerceRepository(pool);globalThis.__settlementHoldPool=pool;
   const mocks={
     "../../db":"export const pool=globalThis.__settlementHoldPool;",

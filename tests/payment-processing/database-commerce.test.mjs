@@ -24,7 +24,10 @@ before(async () => {
   await applyCommerceMigrations(pool);
   await createCommerceFixtureSchema(pool);
 
-  const { CommerceRepository } = await loadDatabaseSubject("server/services/commerce/repository.ts");
+  const { CommerceRepository } = await loadDatabaseSubject(
+    "server/services/commerce/repository.ts",
+    { "../notificationService.js": "export const notificationService={send:async()=>{}};" },
+  );
   repository = new CommerceRepository(pool);
   globalThis.__commercePool = pool;
   globalThis.__commerceRepository = repository;

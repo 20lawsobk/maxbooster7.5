@@ -686,7 +686,9 @@ remains credential-free. Select only this scope with
 
 | Group | Purpose | Direct entry point | Detailed instructions |
 | --- | --- | --- | --- |
-| `root` | Runtime/start/dependency contracts, Sharp security, default Vitest unit tests, converted example and deterministic simulation checks | `npm run test:ci`; `node node_modules/vitest/vitest.mjs run --config vitest.additional.config.ts` | [Catalog](catalog.md) |
+| `root` | Runtime/start/dependency contracts, Sharp security, payment preferences, storage recovery, and converted example/deterministic simulation checks | `npm run test:ci`; `node node_modules/vitest/vitest.mjs run --config vitest.additional.config.ts` | [Catalog](catalog.md) |
+| `frontend` | Client typecheck and Vitest unit suites grouped by referenced page/component/library service; each service has its own log and JUnit report | `python3 scripts/testing/run-vitest-services.py --area frontend`; `npm run test:master -- --group frontend` | [Catalog](catalog.md) |
+| `backend` | Server typecheck and backend Vitest suites grouped by service; cross-layer client/server contract suites run once in a dedicated backend group | `python3 scripts/testing/run-vitest-services.py --area backend`; `npm run test:master -- --group backend` | [Catalog](catalog.md) |
 | `coverage` | Instrumented statement, branch and function coverage across frontend, backend, shared code, DSP and imported JavaScript/TypeScript services; preserves existing thresholds | `npm run test:platform:coverage` | [Platform register](platform-coverage.md) |
 | `node` | All canonical isolated Node contracts and assertion scripts, including TypeScript Node tests outside the Vitest glob | `npm run test:node:all` | [Catalog](catalog.md) |
 | `python` | Root security/runtime tests, canonical MaxCore numeric/awareness/generation/fixture tests, evaluation protocol and Sophia runner tests | `npm run test:python:all -- --python /path/to/prepared/python` | [Python](python.md) |
@@ -697,7 +699,7 @@ remains credential-free. Select only this scope with
 | `pages` | 42 authenticated, 11 administrator and 27 public page journeys plus persisted-data/authentication assertions | `npm run test:pages:isolated` | [Browser/integration](integration-browser.md) |
 | `load` | Disposable authenticated HTTP baseline: 10 then 20 workers, measured success and latency thresholds | `npm run test:master -- --group load` | [Scale evidence](scale-evidence.md) |
 | `operations` | Bounded disposable journal/restart/load drill, read-only retained diagnostic verifiers, and original offline payment aggregator | `python3 scripts/testing/run-operations.py` | [Catalog](catalog.md) |
-| `checks` | Server/client types, lint, production build and production dependency audit | `npm run test:all -- --group checks` | [Recorded results](results.md) |
+| `checks` | Frontend/backend types, lint, production build and production dependency audit; includes both service-test lanes | `npm run test:all -- --group checks` | [Recorded results](results.md) |
 | `providers` | Opt-in dedicated Stripe TEST API, owned sandbox objects and cleanup | `npm run test:master -- --group providers --stripe-test-api` | [Commerce](commerce.md) |
 
 ## Run a particular file or case

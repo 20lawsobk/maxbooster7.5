@@ -294,7 +294,7 @@ class ManifestTests(unittest.TestCase):
                     Image.new("RGB", (8, 8), rgb).save(buf, format="PNG")
                     scene = types.SimpleNamespace(
                         reference_b64=base64.b64encode(buf.getvalue()).decode(),
-                        color_grade="", film_grain_amount=0)
+                        color_grade="", film_grain_amount=0, texts=[])
                     _, encoded, _ = scene_module._pil_bg_frame(scene, 8, 8)
                     self.assertEqual(tuple(np.array(Image.open(io.BytesIO(encoded)))[0, 0]), rgb)
                 scene.reference_b64 = "not-valid-base64!"
@@ -310,7 +310,8 @@ class ManifestTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             scene = types.SimpleNamespace(reference_b64=encoded("red"),
                                           logo_b64=encoded("blue"),
-                                          color_grade="", film_grain_amount=0)
+                                          color_grade="", film_grain_amount=0,
+                                          texts=[])
             with patch.object(scene_module, "TEMP_DIR", tmp):
                 _, png, _ = scene_module._pil_bg_frame(scene, 100, 100)
             image = Image.open(io.BytesIO(png))

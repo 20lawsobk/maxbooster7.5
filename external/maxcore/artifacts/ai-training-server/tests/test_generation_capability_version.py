@@ -15,7 +15,14 @@ from unittest.mock import patch
 
 from fastapi import Depends, FastAPI
 from ai_model.generation.plan import GenerationPlan
-from ai_model.generation.modalities import OUTPUT_MODALITIES
+from ai_model.generation.modalities import (
+    MEDIA_OUTPUT_MODALITIES,
+    OUTPUT_MODALITIES,
+    OutputModality,
+    is_media_output_modality,
+    is_output_modality,
+    normalize_output_modality,
+)
 
 SERVER = Path(__file__).parents[1] / "server.py"
 
@@ -82,6 +89,14 @@ class GenerationCapabilityVersion(unittest.IsolatedAsyncioTestCase):
             "time": SimpleNamespace(time=lambda: 110.0),
             "os": os,
         }
+        scope.update({
+            "OutputModality": OutputModality,
+            "OUTPUT_MODALITIES": OUTPUT_MODALITIES,
+            "MEDIA_OUTPUT_MODALITIES": MEDIA_OUTPUT_MODALITIES,
+            "is_output_modality": is_output_modality,
+            "is_media_output_modality": is_media_output_modality,
+            "normalize_output_modality": normalize_output_modality,
+        })
         exec(compile(ast.Module(body=nodes, type_ignores=[]), str(SERVER), "exec"), scope)
         self.app = app
         self.scope = scope

@@ -141,9 +141,10 @@ test("actual storefront membership service prices tiers, subscribes, and cancels
   }
 });
 
-test("legacy marketplace service delegates frozen checkout and creates/reuses Connect onboarding accounts", async () => {
+test("legacy marketplace service delegates frozen checkout and Connect onboarding", async () => {
   const records = {
     checkoutInputs: [],
+    accountLinkCalls: [],
     users: new Map([["seller", { id: "seller", email: "seller@example.invalid", stripeCustomerId: null }]]),
     writes: [],
     stripe: {
@@ -169,7 +170,7 @@ test("legacy marketplace service delegates frozen checkout and creates/reuses Co
       "stripe": "export default class Stripe {constructor(){return globalThis.__inboundLegacyMarketplace.stripe;}}",
       "@shared/schema": "export const adTouchpoints={},listingLicenseTiers={},listings={},notifications={},orders={},royaltySplits={},royaltyTransactions={},revenueEvents={};",
       "drizzle-orm": "export const and=(...x)=>x,desc=(...x)=>x,eq=(...x)=>x,gte=(...x)=>x,inArray=(...x)=>x,sql=(...x)=>x;",
-      "./instantPayoutService": "export const instantPayoutService={};",
+      "./instantPayoutService": "export const instantPayoutService={createAccountLink:async(...args)=>{globalThis.__inboundLegacyMarketplace.accountLinkCalls.push(args);return 'https://connect.invalid/onboarding';}};",
       "./notificationService.js": "export const notificationService={};",
       "../logger.js": loggerStub,
       "../config/defaults.js": "export const getBaseUrl=()=> 'https://inbound-test.invalid';",
@@ -194,14 +195,11 @@ test("legacy marketplace service delegates frozen checkout and creates/reuses Co
 
     const link = await service.setupStripeConnect("seller", "https://inbound-test.invalid/return", "https://inbound-test.invalid/retry");
     assert.equal(link.url, "https://connect.invalid/onboarding");
-    assert.deepEqual(records.accountInput, { type: "express", email: "seller@example.invalid" });
-    assert.equal(records.users.get("seller").stripeCustomerId, "acct_connect");
-    assert.deepEqual(records.accountLinkInput, {
-      account: "acct_connect", refresh_url: "https://inbound-test.invalid/retry",
-      return_url: "https://inbound-test.invalid/return", type: "account_onboarding",
-    });
+    assert.deepEqual(records.accountLinkCalls, [[
+      "seller", "https://inbound-test.invalid/retry", "https://inbound-test.invalid/return",
+    ]]);
     await service.setupStripeConnect("seller", "https://inbound-test.invalid/return", "https://inbound-test.invalid/retry");
-    assert.equal(records.writes.length, 1, "existing Connect account is reused");
+    assert.equal(records.accountLinkCalls.length, 2);
   } finally {
     if (previousKey === undefined) delete process.env.STRIPE_SECRET_KEY;
     else process.env.STRIPE_SECRET_KEY = previousKey;

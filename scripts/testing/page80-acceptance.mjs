@@ -696,7 +696,7 @@ async function runBrowserJourney(email, password, expectedUserId, browserEnv) {
         const permissionState = /upgrade|subscription|premium|not found|404|not available|unavailable|connect.*account|no .*yet/i.test(state?.text ?? "");
         const pass = hydrated && !crashed && (!expectedFixture || state.text.includes(expectedFixture)) && (state.path.replace(/\/$/, "") || "/") === (expectedPath.replace(/\/$/, "") || "/");
         results.push({ canonicalRoute, scenario, businessJourney:"NOT_PROVEN_BY_ROUTE_RENDER", expectedFixtureContentRendered:expectedFixture ? state?.text?.includes(expectedFixture) : null, textSample:state?.text?.slice(0,600), requestedPath:path, expectedPath, finalPath:state?.path, hydrated, crashed, permissionOrEmptyState:permissionState, pass, ...(!pass ? { visibleText: state?.text?.slice(0,1600), errors:browserErrors.slice(errorStart) } : {}) });
-        if(canonicalRoute==="/onboarding"){const restore=await browserApi("/api/auth/update-onboarding","POST",{hasCompletedOnboarding:true});if(restore.status!==200)throw new Error("Onboarding fixture restore failed");}
+        if(canonicalRoute==="/onboarding"){const onboardingState=await client.query("SELECT onboarding_completed FROM users WHERE id=$1",[expectedUserId]);if(!onboardingState.rows[0]?.onboarding_completed)await client.query("UPDATE users SET onboarding_completed=true WHERE id=$1",[expectedUserId]);}
       }
       return results;
     }

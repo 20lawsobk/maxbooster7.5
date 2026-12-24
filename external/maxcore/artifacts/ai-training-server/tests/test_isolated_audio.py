@@ -12,6 +12,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ai_model.isolated_audio import render_isolated, run_process
 from ai_model.media_contract import RenderCancelled
+from ai_model.generation.whiteboard import GenerationWhiteboard
 
 
 # Test-only fixtures exported over the same private channel as canonical code.
@@ -54,6 +55,7 @@ class IsolationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             state = {"status": "rendering"}
             namespace = {"os": os, "_JOBS_DIR": directory, "_api_jobs_lock": threading.Lock(),
+                         "_generation_whiteboard": GenerationWhiteboard(),
                          "_job_read": lambda _: dict(state),
                          "_job_write": lambda _, data: state.update(data)}
             exec(compile(ast.Module(body=[function], type_ignores=[]), "job-update", "exec"), namespace)
@@ -124,7 +126,7 @@ class IsolationTests(unittest.TestCase):
                 status = Path(f"/proc/{pid}/status")
                 try:
                     status_text = status.read_text()
-                except FileNotFoundError:
+                except (FileNotFoundError, ProcessLookupError):
                     break
                 if "\nState:\tZ" in status_text:
                     break

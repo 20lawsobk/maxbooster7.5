@@ -1,6 +1,6 @@
 # Static Frontend/Backend API Inventory
 
-Generated 2026-12-24T16:37:31.127Z without live requests.
+Generated 2026-12-24T19:22:57.332Z without live requests.
 
 - Backend route registrations: **2515** (2442 unique method/path pairs).
 - Mounted router files: **160**.

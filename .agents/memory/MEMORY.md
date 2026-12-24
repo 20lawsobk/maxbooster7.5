@@ -77,7 +77,7 @@
 - [PDIM startup exec-chain probe flood](pdim-startup-probe-flood.md) — startup-probes/maxcoreSync/sessionConfig all called getPdimClient().ping() via exec() chain; replace with native fetch(); also workers need consecutiveOk≥2 before starting to avoid HSET burst on a still-warming PDIM
 - [Beat loop orphan-recovery guard](beat-loop-orphan-guard.md) — scheduler calls recoverOrphanedCycles ~75s after boot; it must exclude cycles started in the current process (startedAt < process-start cutoff) or it kills live cycles
 - [CSRF pattern for curl tests](csrf-curl-pattern.md) — bootstrap with `/api/csrf-token` before authenticated POSTs, including login; send the cookie value as the header token
-- [Replit install quirks](replit-install-quirks.md) — pnpm postinstall exits 1 in Replit sandbox; tar npm blocked by firewall; pnpm.overrides cannot have object values
+- [Replit install quirks](replit-install-quirks.md) — pnpm postinstall/firewall constraints; `--ignore-scripts` also omits mediasoup's worker needed by local SFU tests.
 - [Beat loop self-optimization](beat-loop-self-optimization.md) — genre pick, price factor, and batch size now revenue-weighted from cycle history; optimizers must return applied:boolean so claims stay honest
 - [TypeScript cleanup hazards](ts6133-autofix-hazards.md) — prefixing is safe only for params/array destructures; [unused-parameter masking](unused-param-missing-impl.md) can hide missing implementations
 - [fix-all pipeline design](fix-all-pipeline.md) — resumable phase-per-invocation (5-min shell cap), esbuild syntax gate + snapshots, import fixes surface new TS2305, honest nonzero exit

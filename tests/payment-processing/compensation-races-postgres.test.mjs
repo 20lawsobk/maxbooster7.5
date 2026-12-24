@@ -16,6 +16,7 @@ test("refund reconciliation preserves newer dispute transitions in real isolated
   await applyCommerceMigrations(pool);
   const { CommerceRepository } = await loadIsolated("server/services/commerce/repository.ts", {
     "../../logger.js": "export const logger={warn(){}};",
+    "../notificationService.js": "export const notificationService={send:async()=>{}};",
   });
   const repository = new CommerceRepository(pool);
   globalThis.__raceRepo = repository;

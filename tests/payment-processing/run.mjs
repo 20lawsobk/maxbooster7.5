@@ -41,6 +41,7 @@ const env = {
     ["PATH", "HOME", "LANG", "TMPDIR"].filter((name) => process.env[name]).map((name) => [name, process.env[name]]),
   ),
   NODE_ENV: "test",
+  SESSION_SECRET: "isolated-payment-test-session-secret-over-32-bytes",
 };
 const remoteEnv = remote
   ? { ...env, ...Object.fromEntries(["HTTPS_PROXY", "NODE_EXTRA_CA_CERTS"].filter(key => process.env[key]).map(key => [key, process.env[key]])), STRIPE_TEST_SECRET: process.env.STRIPE_TEST_SECRET, STRIPE_TEST_CLIENT: process.env.STRIPE_TEST_CLIENT }

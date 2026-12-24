@@ -14,10 +14,10 @@
       "max_concurrency": 8,
       "expected_unready_responses": 32,
       "unexpected_responses": 0,
-      "wall_seconds": 0.45,
-      "p50_ms": 8.86,
-      "p95_ms": 350.18,
-      "p99_ms": 353.83
+      "wall_seconds": 0.29,
+      "p50_ms": 8.95,
+      "p95_ms": 173.06,
+      "p99_ms": 176.92
     },
     "idempotent_restart": "completed job remained terminal; no second fixture delivery"
   },

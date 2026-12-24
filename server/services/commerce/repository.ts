@@ -8,6 +8,14 @@ import { notificationService } from "../notificationService.js";
 export interface SqlClient { query(sql: string, params?: unknown[]): Promise<{ rows: any[] }>; release(): void }
 export interface SqlPool { connect(): Promise<SqlClient>; query(sql:string, params?:unknown[]): Promise<{rows:any[]}> }
 type Entry = { account:string; userId?:string; cents:number };
+type PayoutSourceKind = "marketplace" | "royalty";
+
+function payoutSourceKinds(sourceKind:PayoutSourceKind):string[] {
+  // The user-facing marketplace balance includes every non-royalty sale
+  // channel. These source kinds all fund the same marketplace payout account.
+  return sourceKind==="marketplace"?["marketplace","merchant","merch"]:["royalty"];
+}
+
 export type InitialCompensation = {refunded:number;disputed?:number;pendingRefund?:number};
 export class CommerceRepository {
   constructor(private pool:SqlPool) {}
@@ -133,20 +141,21 @@ export class CommerceRepository {
     });
   }
   /** Net payable can be negative while a paid transfer reversal is unresolved. */
-  async balance(userId:string,currency="usd",sourceKind="marketplace") {
+  async balance(userId:string,currency="usd",sourceKind:PayoutSourceKind="marketplace") {
     if(!["marketplace","royalty"].includes(sourceKind)) throw new Error("Unsupported payout source");
+    const sourceKinds=payoutSourceKinds(sourceKind);
     const eligible=(await this.pool.query(`SELECT COALESCE(sum(
         a.amount_cents-a.reversed_cents-a.drawn_cents),0)::text AS cents
       FROM commerce_allocations a JOIN commerce_sources s ON s.id=a.source_id
-      WHERE a.user_id=$1 AND a.currency=$2 AND s.kind=$3 AND NOT EXISTS(
+      WHERE a.user_id=$1 AND a.currency=$2 AND s.kind=ANY($3::text[]) AND NOT EXISTS(
         SELECT 1 FROM commerce_operations o WHERE o.kind='refund' AND o.payload->>'orderId'=a.source_id
-        AND o.state NOT IN ('completed','failed','cancelled'))`,[userId,currency,sourceKind])).rows[0];
+        AND o.state NOT IN ('completed','failed','cancelled'))`,[userId,currency,sourceKinds])).rows[0];
     // Earnings are net funded seller allocations, not cash paid out. Keeping
     // this independent from draws means recovering a refunded transfer never
     // turns a refunded sale back into earnings.
     const earnings=(await this.pool.query(`SELECT COALESCE(sum(a.amount_cents-a.reversed_cents),0)::text AS cents
       FROM commerce_allocations a JOIN commerce_sources s ON s.id=a.source_id
-      WHERE a.user_id=$1 AND a.currency=$2 AND s.kind=$3`,[userId,currency,sourceKind])).rows[0];
+      WHERE a.user_id=$1 AND a.currency=$2 AND s.kind=ANY($3::text[])`,[userId,currency,sourceKinds])).rows[0];
     const operations=(await this.pool.query(`SELECT
         COALESCE(sum(amount_cents) FILTER(WHERE state NOT IN ('completed','failed','cancelled')),0)::text AS reserved,
         COALESCE(sum(amount_cents) FILTER(WHERE state='completed'),0)::text AS paid
@@ -155,8 +164,9 @@ export class CommerceRepository {
     return {available:Number(eligible.cents),reserved:Number(operations?.reserved||0),paid:Number(operations?.paid||0),
       netEarnings:Number(earnings?.cents||0)};
   }
-  async reserve(userId:string,cents:number,currency:string,key:string,accountId:string,sourceKind="marketplace") {
+  async reserve(userId:string,cents:number,currency:string,key:string,accountId:string,sourceKind:PayoutSourceKind="marketplace") {
     if(!Number.isSafeInteger(cents)||cents<=0||!accountId||!key||key.length>180||!["marketplace","royalty"].includes(sourceKind)) throw new Error("Invalid payout request");
+    const sourceKinds=payoutSourceKinds(sourceKind);
     const id=`wd_${createHash("sha256").update(`${userId}:${key}`).digest("hex")}`;
     return this.tx(async c=>{
       await this.lock(c,`wallet:${userId}:${currency}`);
@@ -173,9 +183,9 @@ export class CommerceRepository {
       const balance=(await c.query(`SELECT COALESCE(sum(
           a.amount_cents-a.reversed_cents-a.drawn_cents),0)::text AS cents
         FROM commerce_allocations a JOIN commerce_sources s ON s.id=a.source_id
-        WHERE a.user_id=$1 AND a.currency=$2 AND s.kind=$3 AND NOT EXISTS(
+        WHERE a.user_id=$1 AND a.currency=$2 AND s.kind=ANY($3::text[]) AND NOT EXISTS(
           SELECT 1 FROM commerce_operations o WHERE o.kind='refund' AND o.payload->>'orderId'=a.source_id
-          AND o.state NOT IN ('completed','failed','cancelled'))`,[userId,currency,sourceKind])).rows[0];
+          AND o.state NOT IN ('completed','failed','cancelled'))`,[userId,currency,sourceKinds])).rows[0];
       if(Number(balance.cents)<cents) throw new Error("Insufficient funded unreserved balance");
       const activity=(await c.query(`SELECT count(*) FILTER(WHERE created_at>=now()-interval '1 day')::int AS daily_count,
         COALESCE(sum(amount_cents) FILTER(WHERE created_at>=now()-interval '1 day'),0)::text AS daily,
@@ -193,15 +203,15 @@ export class CommerceRepository {
       if(majorUnits(cents,currency)>2000) risk+=10;
       if(cents>Number(balance.cents)*0.9) risk+=15;
       const disputes=(await c.query(`SELECT count(*)::int AS count FROM commerce_allocations a JOIN commerce_sources s ON s.id=a.source_id
-        WHERE a.user_id=$1 AND s.kind=$2 AND s.disputed_cents>0`,[userId,sourceKind])).rows[0];
+        WHERE a.user_id=$1 AND s.kind=ANY($2::text[]) AND s.disputed_cents>0`,[userId,sourceKinds])).rows[0];
       if(Number(disputes.count)>0) risk+=60;
       if(risk>=60) throw new Error(`Payout requires risk review (score ${risk}); no money was reserved or sent`);
       await c.query("INSERT INTO commerce_operations(id,kind,user_id,currency,amount_cents,payload) VALUES($1,'withdrawal',$2,$3,$4,$5)",[id,userId,currency,cents,JSON.stringify({accountId,sourceKind})]);
       const allocations=(await c.query(`SELECT a.* FROM commerce_allocations a JOIN commerce_sources s ON s.id=a.source_id
-        WHERE a.user_id=$1 AND a.currency=$2 AND s.kind=$3
+        WHERE a.user_id=$1 AND a.currency=$2 AND s.kind=ANY($3::text[])
         AND a.amount_cents-a.reversed_cents-a.drawn_cents>0 AND NOT EXISTS(
           SELECT 1 FROM commerce_operations o WHERE o.kind='refund' AND o.payload->>'orderId'=a.source_id
-          AND o.state NOT IN ('completed','failed','cancelled')) ORDER BY a.created_at,a.id FOR UPDATE OF a`,[userId,currency,sourceKind])).rows;
+          AND o.state NOT IN ('completed','failed','cancelled')) ORDER BY a.created_at,a.id FOR UPDATE OF a`,[userId,currency,sourceKinds])).rows;
       let remaining=cents;
       for(const a of allocations) {
         const amount=Math.min(remaining,Number(a.amount_cents)-Number(a.reversed_cents)-Number(a.drawn_cents));

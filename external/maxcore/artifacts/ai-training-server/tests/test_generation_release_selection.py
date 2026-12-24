@@ -80,7 +80,9 @@ class ReleaseSelectionTests(unittest.TestCase):
 
     def test_release_metadata_comes_from_current_adapter_not_greedy_constants(self):
         model = SimpleNamespace(architecture="byte-causal-transformer-v1",
-                                tokenizer=None, context=128)
+                                tokenizer=None, context=128,
+                                supports_incremental_inference=False,
+                                inference_backend_exclusive=True)
         adapter = CandidateServingAdapter(model, runtime_only=False, training_exclusive=True)
         with tempfile.TemporaryDirectory() as directory:
             (Path(directory) / "selected.json").write_text(json.dumps({
@@ -105,7 +107,9 @@ class ReleaseSelectionTests(unittest.TestCase):
 
     def test_live_runtime_accepts_only_signed_internal_training_as_trained(self):
         model = SimpleNamespace(architecture="byte-causal-transformer-v1",
-                                tokenizer=None, context=128)
+                                tokenizer=None, context=128,
+                                supports_incremental_inference=False,
+                                inference_backend_exclusive=True)
         adapter = CandidateServingAdapter(model, runtime_only=False, training_exclusive=True)
         with tempfile.TemporaryDirectory() as directory:
             pointer = Path(directory) / "selected.json"
@@ -148,7 +152,9 @@ class ReleaseSelectionTests(unittest.TestCase):
         from ai_model.model.candidate_model import CandidateModel
         from ai_model.model.candidate_tokenizer import CandidateByteTokenizer
         model = SimpleNamespace(context=128, tokenizer=CandidateByteTokenizer(),
-                                architecture="byte-causal-transformer-v1", backend=Mock())
+                                architecture="byte-causal-transformer-v1", backend=Mock(),
+                                supports_incremental_inference=False,
+                                inference_backend_exclusive=True)
         model.generate = MethodType(CandidateModel.generate, model)
         adapter = CandidateServingAdapter(model, runtime_only=False)
         with self.assertRaisesRegex(ValueError, "no prompt truncation"):

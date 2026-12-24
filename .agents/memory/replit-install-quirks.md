@@ -18,3 +18,8 @@ Any `npm install` that tries to fetch `tar` from the registry gets hard-blocked.
 ## pnpm.overrides cannot have object values
 Object-valued entries under `npm.overrides` (e.g. `{ "version": "x", "bundled": true }`) crash pnpm's catalog-protocol parser with `bareSpecifier.startsWith is not a function`.
 **Fix:** Remove object-valued entries from `npm.overrides`; express nested overrides using pnpm `>` syntax under `pnpm.overrides` instead.
+
+## mediasoup worker after script-skipping installs
+Root installs with `npm ci --ignore-scripts` leave `mediasoup-worker` absent. The collaboration media plane then correctly reports unavailable, and its real local SFU test fails even when the service configuration is valid.
+**Why:** The mediasoup native worker is provisioned by its package postinstall; skipping scripts removes that runtime prerequisite rather than only optional build work.
+**How to apply:** For local verification, run `npm_config_ignore_scripts=false npm rebuild mediasoup --foreground-scripts`, verify `node_modules/mediasoup/worker/out/Release/mediasoup-worker` exists, then rerun the SFU test. Do not weaken readiness or represent a missing worker as healthy.

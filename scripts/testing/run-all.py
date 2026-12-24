@@ -243,7 +243,7 @@ def run_coverage_command(command, logfile, timeout, output, extra_env=None, repo
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--group', action='append', choices=('root', 'coverage', 'node', 'python', 'commerce', 'subsystems', 'browser', 'http', 'pages', 'load', 'operations', 'checks', 'providers'), help='Repeat to select groups; default runs all enabled groups')
+    parser.add_argument('--group', action='append', choices=('root', 'frontend', 'backend', 'coverage', 'node', 'python', 'commerce', 'subsystems', 'browser', 'http', 'pages', 'load', 'operations', 'checks', 'providers'), help='Repeat to select groups; default runs all enabled groups')
     parser.add_argument('--stripe-test-api', action='store_true', help='Enable dedicated Stripe TEST API journeys, including owned sandbox mutations and cleanup; never uses application Stripe credentials')
     parser.add_argument('--python', default=sys.executable, help='Prepared Python interpreter with testing requirements')
     parser.add_argument('--runtime-python', help='Prepared application Python runtime for integration and operational checks')
@@ -266,8 +266,38 @@ def main():
             subsystems += [flag, str(value.resolve())]
     jobs = [
         ('checks', 'build', ['npm', 'run', 'build'], 900),
-        ('root', 'ci', ['npm', 'run', 'test:ci'], 1200),
+        ('root', 'service-runner-contracts', [args.python, 'scripts/testing/run-vitest-services.py', '--self-test'], 60),
+        ('root', 'runtime-contracts', ['npm', 'run', 'test:runtime-contracts'], 900),
+        ('root', 'sharp-security', ['npm', 'run', 'test:sharp-security'], 180),
+        ('root', 'payment-preferences', ['npm', 'run', 'test:payment-preferences'], 180),
+        ('root', 'storage-recovery', ['npm', 'run', 'test:storage-recovery'], 420),
         ('root', 'additional', ['node', 'node_modules/vitest/vitest.mjs', 'run', '--config', 'vitest.additional.config.ts', '--reporter=verbose', '--reporter=junit', '--outputFile=' + str(output / 'root/additional.junit.xml')], 180),
+        ('frontend', 'unit-services', [args.python, 'scripts/testing/run-vitest-services.py', '--area', 'frontend', '--output', str(output / 'frontend/unit-services')], 1800),
+        ('frontend', 'types', ['npm', 'run', 'check:client'], 900),
+        ('backend', 'unit-services', [args.python, 'scripts/testing/run-vitest-services.py', '--area', 'backend', '--output', str(output / 'backend/unit-services')], 2400),
+        ('backend', 'types', ['bash', '-c', """set -euo pipefail
+bash scripts/typecheck-sections.sh reset
+complete=0
+for attempt in $(seq 1 16); do
+  section_output=$(bash scripts/typecheck-sections.sh all)
+  printf '%s\\n' "$section_output"
+  if [[ "$section_output" == *"all sections complete"* ]]; then
+    complete=1
+    break
+  fi
+  if [[ "$section_output" != *"budget spent"* ]]; then
+    echo "Sectioned server typecheck stopped before all sections completed" >&2
+    exit 1
+  fi
+done
+if [[ "$complete" != 1 ]]; then
+  echo "Sectioned server typecheck exceeded its invocation limit" >&2
+  exit 1
+fi
+section_report=$(bash scripts/typecheck-sections.sh report)
+printf '%s\\n' "$section_report"
+grep -qx 'AUTHORITATIVE TOTAL (deduped across sections): 0' <<<"$section_report"
+"""], 3600),
         ('coverage', 'coverage', ['node', 'node_modules/vitest/vitest.mjs', 'run', '--config', 'vitest.coverage.config.ts', '--reporter=junit', '--reporter=' + str(ROOT / 'scripts/testing/coverage-outcome-reporter.mjs'), '--outputFile=' + str(output / 'root/coverage-unit.junit.xml')], 1200),
         ('node', 'desktop-transport-setup', ['node', 'scripts/patch-electron-builder-transport.mjs'], 60),
         ('node', 'node', [args.python, 'scripts/testing/run-node-suites.py', '--output', str(output / 'node')], 2400),
@@ -279,7 +309,6 @@ def main():
         ('pages', 'pages', ['node', 'scripts/testing/page80-acceptance.mjs'], 900),
         ('load', 'bounded-http-load', ['node', 'scripts/testing/page80-acceptance.mjs', '--http-load'], 900),
         ('operations', 'operations', [args.python, 'scripts/testing/run-operations.py', '--python', runtime_python, '--output', str(output / 'operations')], 900),
-        ('checks', 'types', ['npm', 'run', 'check'], 900),
         ('checks', 'lint', ['npm', 'run', 'lint'], 900),
         ('checks', 'audit', ['npm', 'audit', '--omit=dev', '--audit-level=high', '--json'], 300),
     ]
@@ -288,6 +317,10 @@ def main():
     if args.group and 'providers' in args.group and not args.stripe_test_api:
         parser.error('The providers group requires --stripe-test-api and dedicated sandbox credentials')
     selected = set(args.group or [group for group, _, _, _ in jobs])
+    if 'checks' in selected:
+        # Preserve the old convenience group while exposing frontend and
+        # backend type/test lanes independently.
+        selected.update(('frontend', 'backend'))
     jobs = [job for job in jobs if job[0] in selected]
     if selected & {'http', 'pages', 'load'} and 'checks' not in selected:
         build_group = next(group for group in ('pages', 'http', 'load') if group in selected)
@@ -312,7 +345,6 @@ def main():
     # Test subprocesses get tool paths only. Never inherit application keys/URLs.
     for group, name, command, timeout in jobs:
         env = {}
-        unit_before = (ROOT / 'test-results.xml').stat().st_mtime_ns if (ROOT / 'test-results.xml').is_file() else None
         if group == 'coverage':
             env['MAXBOOSTER_TEST_COVERAGE_DIR'] = str(output / 'coverage')
             env['MAXBOOSTER_COVERAGE_PROFILE'] = 'platform'
@@ -336,7 +368,7 @@ def main():
                 env['NODE_EXTRA_CA_CERTS'] = '/etc/ssl/certs/ca-certificates.crt'
         execute = run_coverage_command if group == 'coverage' else run_command
         options = {'output': output} if group == 'coverage' else {}
-        result = execute(command, output / 'orchestration' / (name + '.txt'), timeout, extra_env=env, **options)
+        result = execute(command, output / 'orchestration' / (group + '__' + name + '.txt'), timeout, extra_env=env, **options)
         result.update(group=group, id=name)
         if group == 'coverage':
             result['coverageParseExclusions'] = coverage_parse_exclusions((ROOT / result['log']).read_text())
@@ -344,11 +376,6 @@ def main():
                 result['status'] = 'failed'  # Preserve the subprocess's actual exitCode.
         report['runs'].append(result)
         write_json(output / 'orchestration/results.json', report)
-        if group == 'root' and name == 'ci' and (ROOT / 'test-results.xml').is_file() and (ROOT / 'test-results.xml').stat().st_mtime_ns != unit_before:
-            (output / 'root/unit.junit.xml').write_bytes((ROOT / 'test-results.xml').read_bytes())
-            result['unitReportFresh'] = True
-        elif group == 'root' and name == 'ci':
-            result['unitReportFresh'] = False
         if group == 'browser':
             text = (ROOT / result['log']).read_text()
             counts = {key: int(value) for key, value in re.findall(r'^# (tests|pass|fail|skipped) (\d+)\s*$', text, re.M)}

@@ -51,19 +51,19 @@ describe("page read failures remain distinct from empty data", () => {
     vi.stubGlobal("window", { location: { search: "" } });
   });
   it.each([
-    [Royalties, "/api/royalties", "royalties"],
-    [Royalties, "/api/royalties/payment-methods", "royalties"],
-    [Shows, "/api/shows", "shows"],
-    [Shows, "/api/shows/stats", "shows"],
-    [SyncLicensing, "/api/sync-licensing", "sync licensing"],
-    [SyncLicensing, "/api/sync-licensing/stats", "sync licensing"],
-    [MerchStore, "/api/merch", "merchandise"],
-    [MerchStore, "/api/merch/stats", "merchandise"],
-  ] as const)("renders an unavailable state and retries failed data (case %#)", async (Component, failedKey, label) => {
+    [Royalties, "/api/royalties", "Royalty data could not load"],
+    [Royalties, "/api/royalties/payment-methods", "Royalty data could not load"],
+    [Shows, "/api/shows", "Unable to load shows"],
+    [Shows, "/api/shows/stats", "Unable to load shows"],
+    [SyncLicensing, "/api/sync-licensing", "Unable to load sync licensing"],
+    [SyncLicensing, "/api/sync-licensing/stats", "Unable to load sync licensing"],
+    [MerchStore, "/api/merch", "Unable to load merchandise"],
+    [MerchStore, "/api/merch/stats", "Unable to load merchandise"],
+  ] as const)("renders an unavailable state and retries failed data (case %#)", async (Component, failedKey, expectedHeading) => {
     state.failedKey = failedKey;
     const html = renderToStaticMarkup(React.createElement(Component));
     expect(html).toContain('role="alert"');
-    expect(html).toContain(`Unable to load ${label}`);
+    expect(html).toContain(expectedHeading);
     expect(html).toContain("Retry");
     expect(html).not.toContain("$0");
     expect(html).not.toContain("No upcoming shows");

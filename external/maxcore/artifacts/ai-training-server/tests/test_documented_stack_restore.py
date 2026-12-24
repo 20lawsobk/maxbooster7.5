@@ -8,7 +8,14 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException
-from ai_model.generation.modalities import OUTPUT_MODALITIES
+from ai_model.generation.modalities import (
+    MEDIA_OUTPUT_MODALITIES,
+    OUTPUT_MODALITIES,
+    OutputModality,
+    is_media_output_modality,
+    is_output_modality,
+    normalize_output_modality,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,7 +27,18 @@ def server_functions(*names, **namespace):
         node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in names]
     for node in nodes:
         node.decorator_list = []
-    ns = {"asyncio": asyncio, "HTTPException": HTTPException, **namespace}
+    ns = {
+        "asyncio": asyncio,
+        "HTTPException": HTTPException,
+        "json": json,
+        "OutputModality": OutputModality,
+        "OUTPUT_MODALITIES": OUTPUT_MODALITIES,
+        "MEDIA_OUTPUT_MODALITIES": MEDIA_OUTPUT_MODALITIES,
+        "is_output_modality": is_output_modality,
+        "is_media_output_modality": is_media_output_modality,
+        "normalize_output_modality": normalize_output_modality,
+        **namespace,
+    }
     exec(compile(ast.Module(body=nodes, type_ignores=[]), str(ROOT / "server.py"), "exec"), ns)
     return ns
 
@@ -161,7 +179,7 @@ def test_planner_topic_shorthand_retains_request_and_builds_real_slot():
     )
     fields = dict(mode="planner", inputs=None, topic="album release campaign",
                   prompt=None, platform="instagram", tone="excited", intent=None,
-                  format=None, slots=None, instruction="Keep the artist name",
+                  format="text", slots=None, instruction="Keep the artist name",
                   content_themes=["release"], awareness="Caller direction")
     req = SimpleNamespace(**fields, model_dump=lambda **kw:
                           {k: v for k, v in fields.items() if k != "inputs"})
@@ -304,6 +322,14 @@ def test_private_supervisor_auth_requires_secret_and_loopback(monkeypatch):
 
 def test_render_worker_owns_gpu_until_it_returns():
     from contextlib import contextmanager
+    from ai_model.generation.metadata_contract import (
+        GenerationMetadata,
+        ROUTE_DOMAINS,
+        ROUTE_INTENTS,
+        SCHEMA_VERSION,
+    )
+    from ai_model.generation.plan import GenerationPlan
+    from ai_model.generation.whiteboard import GenerationWhiteboard
 
     events = []
 
@@ -316,13 +342,25 @@ def test_render_worker_owns_gpu_until_it_returns():
             finally:
                 events.append(("dead", digest))
 
+    job_id = "job-1"
+    plan = GenerationPlan.from_request(
+        {"topic": "Saved render request", "seed": 12}, "video", "fixture",
+    )
+    metadata = GenerationMetadata(
+        schema_version=SCHEMA_VERSION,
+        request_id=job_id,
+        domain=ROUTE_DOMAINS["/api/generate-video"],
+        intent=ROUTE_INTENTS["/api/generate-video"],
+        modality="video",
+        endpoint="/api/generate-video",
+    )
+    whiteboard = GenerationWhiteboard()
+    whiteboard.retain(job_id, plan, metadata)
     ns = server_functions(
         "_run_gpu_job", _get_gpu_pool=lambda: Pool(),
+        _generation_whiteboard=whiteboard,
         _job_update=lambda *a: pytest.fail("unexpected render failure"),
-        _job_read=lambda _: {"generation_plan": {
-            "request": {"topic": "Saved render request"},
-            "modality": "video", "checkpoint": "fixture", "seed": 12,
-        }},
+        _job_read=lambda _: {"generation_plan": plan.to_dict()},
     )
-    ns["_run_gpu_job"]("job-1", lambda: events.append(("worker", "job-1")))
+    ns["_run_gpu_job"](job_id, lambda: events.append(("worker", job_id)))
     assert [event[0] for event in events] == ["born", "worker", "dead"]

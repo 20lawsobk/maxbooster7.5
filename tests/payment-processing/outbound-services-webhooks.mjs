@@ -95,7 +95,11 @@ test("Connect onboarding creates an Express account with requested capabilities 
   };
   globalThis.__outboundConnectDb = {
     select: () => ({ from: () => ({ where: () => ({ limit: async () => [user] }) }) }),
-    update: () => ({ set: (changes) => ({ where: async () => { saved.push(changes); } }) }),
+    update: () => ({ set: (changes) => ({ where: () => ({ returning: async () => {
+      saved.push(changes);
+      Object.assign(user, changes);
+      return [{ stripeConnectedAccountId: user.stripeConnectedAccountId }];
+    } }) }) }),
   };
   const priorKey = process.env.STRIPE_SECRET_KEY;
   process.env.STRIPE_SECRET_KEY = "sk_test_isolated_marker";
@@ -104,12 +108,14 @@ test("Connect onboarding creates an Express account with requested capabilities 
       stripe: "export default class Stripe { constructor(){ return globalThis.__outboundConnectStripe; } }",
       "../db": "export const db=globalThis.__outboundConnectDb;",
       "@shared/schema": "export const users={},instantPayouts={},notifications={},ledgerEntries={},splitPayments={};",
-      "drizzle-orm": "export const eq=()=>({}),and=()=>({}),sql=()=>({}),desc=()=>({});",
+      "drizzle-orm": "export const eq=()=>({}),and=()=>({}),isNull=()=>({}),sql=()=>({}),desc=()=>({});",
       "../logger.js": "export const logger={info(){},warn(){},error(){}};",
       "../safety/auditLogger": "export const auditConfirmed=async()=>{};",
       "./commerce/runtime": "export const commerceRepository={},commerceEngine=()=>({});",
       "./commerce/payouts": "export const requestCommercePayout=async()=>({}),payOrderBeneficiaries=async()=>({});",
-      "./commerce/readModels": "export const legacyReconciliation=async()=>({}),withdrawalView=()=>({}),commercePayoutReport=async()=>({});",
+      "./commerce/readModels": "export const legacyReconciliation=async()=>({}),payoutBalanceView=async()=>({}),withdrawalView=()=>({}),commercePayoutReport=async()=>({});",
+      "./notificationService.js": "export const notificationService={};",
+      "./commerce/connectReadiness": "export const getStripeConnectReadiness=async()=>({ready:false});",
     });
     const service = new InstantPayoutService();
     assert.equal(await service.createAccountLink(
@@ -366,7 +372,10 @@ test("repository payout idempotency cannot silently move a reserved withdrawal t
       if (sql.startsWith("SELECT * FROM commerce_operations WHERE id=$1")) {
         return { rows: operations.has(params[0]) ? [{ ...operations.get(params[0]) }] : [] };
       }
-      if (sql.startsWith("SELECT COALESCE(sum(e.amount_cents)")) return { rows: [{ cents: "10000" }] };
+      if (sql.includes("FROM commerce_allocations a JOIN commerce_sources s") &&
+          sql.includes("drawn_cents")) {
+        return { rows: [{ cents: "10000" }] };
+      }
       if (sql.startsWith("SELECT count(*) FILTER")) return { rows: [{ daily_count: 0, daily: "0", weekly: "0" }] };
       if (sql.startsWith("SELECT created_at FROM users")) {
         return { rows: [{ created_at: new Date(Date.now() - 45 * 86400000).toISOString() }] };
@@ -386,7 +395,9 @@ test("repository payout idempotency cannot silently move a reserved withdrawal t
     release() {},
   };
   const pool = { connect: async () => client, query: client.query.bind(client) };
-  const { CommerceRepository } = await loadOutboundSubject("server/services/commerce/repository.ts", {});
+  const { CommerceRepository } = await loadOutboundSubject("server/services/commerce/repository.ts", {
+    "../notificationService.js": "export const notificationService={};",
+  });
   const repository = new CommerceRepository(pool);
   const original = await repository.reserve("seller", 1000, "usd", "same-key", "acct_first");
   assert.equal(original.payload.accountId, "acct_first");
