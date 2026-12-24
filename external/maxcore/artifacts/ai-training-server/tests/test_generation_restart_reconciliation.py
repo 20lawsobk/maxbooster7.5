@@ -15,6 +15,9 @@ import unittest
 from unittest.mock import Mock, patch
 
 from fastapi import FastAPI
+from ai_model.generation.modalities import MEDIA_OUTPUT_MODALITIES, OUTPUT_MODALITIES
+from ai_model.generation.plan import GenerationPlan, active_plan
+from ai_model.generation.whiteboard import GenerationWhiteboard
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -45,6 +48,9 @@ class RestartTests(unittest.TestCase):
             "_model_init_error": None, "_serving_release_status": {},
             "_script_agent": SimpleNamespace(run_live_awareness=lambda _request: None),
             "_live_learning_loop": None, "_live_serving_model": None,
+            "_generation_whiteboard": GenerationWhiteboard(),
+            "MEDIA_OUTPUT_MODALITIES": MEDIA_OUTPUT_MODALITIES,
+            "OUTPUT_MODALITIES": OUTPUT_MODALITIES,
             "_fast_model_status": {"enabled": False, "training": "disabled"},
             "_fast_model_service": None,
             "_generation_runtime_dependencies": lambda _modality: {},
@@ -85,6 +91,25 @@ class RestartTests(unittest.TestCase):
         self.assertEqual(self.read("manager")["status"], "running")
         self.startup()  # Terminal records remain terminal on repeated reconciliation.
         self.assertEqual(self.read("running")["status"], "error")
+
+    def test_job_journal_stores_only_plan_metadata_and_clears_terminal_workspace(self):
+        plan = GenerationPlan.from_request(
+            {"topic": "private generation request"}, "text", "release",
+        )
+        token = active_plan.set(plan)
+        try:
+            self.scope["_job_write"]("private-job", {"status": "pending"})
+        finally:
+            active_plan.reset(token)
+
+        saved = self.read("private-job")
+        self.assertNotIn("request", saved["generation_plan"])
+        self.assertNotIn("topic", saved["generation_plan"])
+        self.assertNotIn("private generation request", json.dumps(saved))
+        self.assertIs(self.scope["_generation_whiteboard"].get("private-job"), plan)
+
+        self.scope["_job_update"]("private-job", {"status": "done"})
+        self.assertIsNone(self.scope["_generation_whiteboard"].get("private-job"))
 
     def test_delivery_outage_keeps_journal_bytes_and_allows_later_delivery_only_retry(self):
         artifact = self.root / "dedicated_retry.wav"

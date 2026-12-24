@@ -5,24 +5,11 @@ import {
   isOutputModality,
   type OutputModality,
 } from "@shared/types/multimodalGeneration.js";
+import metadataContract from "../../external/maxcore/artifacts/ai-training-server/ai_model/generation/metadata_contract.json";
 
-const generationRoutes: Readonly<Record<string, OutputModality>> = {
-  "/api/content/generate": "text",
-  "/api/generate/content": "text",
-  "/api/generate/text": "text",
-  "/api/platform/social/generate": "text",
-  "/api/platform/ads/generate": "text",
-  "/api/generate/image": "image",
-  "/api/generate/audio": "audio",
-  "/api/generate/video": "video",
-  "/api/generate/campaign": "text",
-  "/api/campaigns": "text",
-  "/api/generate-video": "video",
-  "/api/video/generate-ai": "video",
-  "/api/video/extend": "video",
-  "/api/platform/video/generate": "video",
-  "/api/platform/daw/generate": "audio",
-};
+const generationRoutes = metadataContract.route_modalities as Readonly<
+  Record<string, OutputModality>
+>;
 
 function boundedText(value: unknown, limit: number): string | undefined {
   if (typeof value !== "string") return undefined;
@@ -95,24 +82,43 @@ function getPrompt(body: Record<string, unknown>): string {
   return "";
 }
 
-const REQUEST_FIELDS = new Set([
-  "prompt", "topic", "idea", "description", "instruction", "intent", "goal",
-  "tone", "genre", "mood", "platform", "platforms", "artistProfileId",
-  "artist_name", "targetAudience", "direction", "content_themes", "constraints",
-  "style", "negative_prompt", "duration", "bpm", "key", "target_bpm",
-  "target_key", "format", "outputModality", "seed", "awareness",
-]);
-const PRIVATE_OR_BULKY_KEY =
-  /(?:authorization|api[_-]?key|token|secret|password|owner|user[_-]?id|base64|audio[_-]?data|image[_-]?data|signed[_-]?url|cookie)/i;
+const REQUEST_FIELDS = new Set(metadataContract.account_request.fields);
+const PRIVATE_OR_BULKY_KEY = new RegExp(
+  metadataContract.account_request.private_key_pattern,
+  "i",
+);
+const DOMAIN_SET = new Set(metadataContract.domains);
+const SOCIAL_PLATFORMS = new Set(
+  metadataContract.social_platforms.map((platform) => platform.toLowerCase()),
+);
+const MUSIC_SIGNAL_FIELDS = metadataContract.music_signal_fields;
+const ALL_INTENTS = new Set(Object.values(metadataContract.intents).flat());
+
+export interface GenerationMetadataEnvelope {
+  schema_version: number;
+  request_id: string;
+  domain: string;
+  intent: string;
+  modality: OutputModality;
+  endpoint: string;
+}
+
+export interface GenerationIntake {
+  generationId: string;
+  metadata: GenerationMetadataEnvelope;
+}
 
 function safeRequestValue(
   value: unknown,
   budget: { remaining: number },
   depth = 0,
 ): unknown {
-  if (budget.remaining <= 0 || depth > 4) return undefined;
+  if (budget.remaining <= 0 || depth > metadataContract.account_request.max_depth) return undefined;
   if (typeof value === "string") {
-    const safe = boundedText(value, Math.min(1_000, budget.remaining));
+    const safe = boundedText(
+      value,
+      Math.min(metadataContract.account_request.max_string_bytes, budget.remaining),
+    );
     if (!safe) return undefined;
     budget.remaining -= Buffer.byteLength(safe);
     return safe;
@@ -123,7 +129,7 @@ function safeRequestValue(
   }
   if (Array.isArray(value)) {
     const result: unknown[] = [];
-    for (const item of value.slice(0, 24)) {
+    for (const item of value.slice(0, metadataContract.account_request.max_array_items)) {
       const safe = safeRequestValue(item, budget, depth + 1);
       if (safe !== undefined) result.push(safe);
       if (budget.remaining <= 0) break;
@@ -133,7 +139,8 @@ function safeRequestValue(
   if (!value || typeof value !== "object") return undefined;
 
   const result: Record<string, unknown> = {};
-  for (const [key, item] of Object.entries(value as Record<string, unknown>).slice(0, 40)) {
+  for (const [key, item] of Object.entries(value as Record<string, unknown>)
+    .slice(0, metadataContract.account_request.max_object_entries)) {
     if (PRIVATE_OR_BULKY_KEY.test(key) || key.length > 80) continue;
     const safe = safeRequestValue(item, budget, depth + 1);
     if (safe !== undefined) result[key] = safe;
@@ -146,12 +153,74 @@ function accountRequest(request: Record<string, unknown>): Record<string, unknow
   const selected = Object.fromEntries(
     Object.entries(request).filter(([key]) => REQUEST_FIELDS.has(key)),
   );
-  const safe = safeRequestValue(selected, { remaining: 2_500 });
+  const safe = safeRequestValue(selected, {
+    remaining: metadataContract.account_request.value_budget_bytes,
+  });
   if (!safe || typeof safe !== "object" || Array.isArray(safe)) return {};
-  if (Buffer.byteLength(JSON.stringify(safe)) > 4_096) {
+  if (Buffer.byteLength(JSON.stringify(safe)) > metadataContract.account_request.max_serialized_bytes) {
     throw new RangeError("Generation request record exceeds its account storage limit");
   }
   return safe as Record<string, unknown>;
+}
+
+function normalizedDomain(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const normalized = value.trim().toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ");
+  const alias = (metadataContract.domain_aliases as Record<string, string>)[normalized];
+  const candidate = alias ?? normalized.replace(/ /g, "_");
+  return DOMAIN_SET.has(candidate) ? candidate : undefined;
+}
+
+function requestDomain(path: string, request: Record<string, unknown>): string {
+  for (const field of ["generation_domain", "domain", "industry_domain", "industry"]) {
+    const explicit = normalizedDomain(request[field]);
+    if (explicit) return explicit;
+  }
+  const platforms = Array.isArray(request.platforms)
+    ? request.platforms
+    : [request.platform];
+  const hasSocialContext = platforms.some(
+    (platform) => typeof platform === "string" &&
+      SOCIAL_PLATFORMS.has(platform.trim().toLowerCase()),
+  );
+  const hasMusicContext = MUSIC_SIGNAL_FIELDS.some((field) => {
+    const value = request[field];
+    return value !== undefined && value !== null && value !== "" &&
+      (!Array.isArray(value) || value.length > 0);
+  });
+  if (hasSocialContext && hasMusicContext) return "cross_domain";
+  if (hasSocialContext) return "social_media";
+  if (hasMusicContext) return "music_career";
+  return (metadataContract.route_domains as Record<string, string>)[path] ?? "general";
+}
+
+function requestIntent(path: string, domain: string, request: Record<string, unknown>): string {
+  const explicit = request.intent_category ?? request.request_intent;
+  const domainIntents = (metadataContract.intents as Record<string, string[]>)[domain] ?? [];
+  if (typeof explicit === "string" && ALL_INTENTS.has(explicit)) {
+    return domainIntents.includes(explicit) ? explicit : metadataContract.default_intent;
+  }
+  const routeIntent = (metadataContract.route_intents as Record<string, string>)[path];
+  return routeIntent && domainIntents.includes(routeIntent)
+    ? routeIntent
+    : metadataContract.default_intent;
+}
+
+function generationMetadata(
+  path: string,
+  request: Record<string, unknown>,
+  modality: OutputModality,
+  generationId: string,
+): GenerationMetadataEnvelope {
+  const domain = requestDomain(path, request);
+  return {
+    schema_version: metadataContract.schema_version,
+    request_id: generationId,
+    domain,
+    intent: requestIntent(path, domain, request),
+    modality,
+    endpoint: path,
+  };
 }
 
 function generationStatus(response: Record<string, unknown>): string {
@@ -162,6 +231,7 @@ function generationStatus(response: Record<string, unknown>): string {
 function accountFields(
   request: Record<string, unknown>,
   response?: Record<string, unknown>,
+  metadata?: GenerationMetadataEnvelope,
 ) {
   return {
     prompt: getPrompt(request),
@@ -172,6 +242,7 @@ function accountFields(
     status: response ? generationStatus(response) : "queued",
     genre: boundedText(request.genre, 80),
     mood: boundedText(request.mood, 80),
+    ...(metadata ? { metadata } : {}),
   };
 }
 
@@ -199,17 +270,25 @@ export async function beginGenerationRequest(
   userId: string | undefined,
   endpoint: string,
   request: Record<string, unknown>,
-): Promise<string | undefined> {
+): Promise<GenerationIntake | undefined> {
   const path = endpointPath(endpoint);
   const modality = modalityFor(path, request);
   if (!userId || !modality) return undefined;
 
   const generationId = randomUUID();
-  return await userPocketService.recordGeneration(userId, {
+  const metadata = generationMetadata(path, request, modality, generationId);
+  const storedId = await userPocketService.recordGeneration(userId, {
     generationId,
-    ...accountFields(request),
+    ...accountFields(request, undefined, metadata),
     type: modality,
   });
+  if (typeof storedId !== "string" || storedId !== generationId) {
+    throw new Error("Generation account record did not preserve its request identifier");
+  }
+  return {
+    generationId,
+    metadata,
+  };
 }
 
 /** Update an account-owned request when admission or MaxCore work fails. */
@@ -231,7 +310,7 @@ export async function captureGenerationResponse<T>(
   endpoint: string,
   request: Record<string, unknown>,
   response: T,
-  accountGenerationId?: string,
+  accountIntake?: GenerationIntake,
 ): Promise<T> {
   const path = endpointPath(endpoint);
   const modality = modalityFor(path, request);
@@ -240,21 +319,21 @@ export async function captureGenerationResponse<T>(
   }
 
   const data = response as Record<string, unknown>;
-  if (accountGenerationId) {
-    const fields = accountFields(request, data);
+  if (accountIntake) {
+    const fields = accountFields(request, data, accountIntake.metadata);
     const updated = await userPocketService.updateGeneration(
       userId,
-      accountGenerationId,
+      accountIntake.generationId,
       fields,
     );
     if (!updated) {
       await userPocketService.recordGeneration(userId, {
-        generationId: accountGenerationId,
+        generationId: accountIntake.generationId,
         ...fields,
         type: modality,
       });
     }
-    return { ...data, maxbooster_generation_id: accountGenerationId } as T;
+    return { ...data, maxbooster_generation_id: accountIntake.generationId } as T;
   }
 
   const suppliedGenerationId =

@@ -27,6 +27,7 @@ import { prepareGenerationAwareness, usesGenerationAwareness } from "./generatio
 import { prepareCognitiveGenerationRequest } from "./cognitiveGenerationContext.js";
 import { applyMaxcoreGenerationLimits } from "./maxcoreGenerationLimits.js";
 import { GenerationAdmission } from "./generationAdmission.js";
+import type { GenerationIntake } from "./generationLearningCapture.js";
 
 // Resolved through the shared connector — the single MaxCore contract boundary.
 const MC_AI_URL = getMaxcoreOrigin();
@@ -37,7 +38,7 @@ async function captureGeneration<T>(
   endpoint: string,
   request: Record<string, unknown>,
   response: T,
-  accountGenerationId?: string,
+  accountIntake?: GenerationIntake,
 ): Promise<T> {
   if (!ownerId) return response;
   try {
@@ -47,7 +48,7 @@ async function captureGeneration<T>(
       endpoint,
       request,
       response,
-      accountGenerationId,
+      accountIntake,
     );
   } catch (error) {
     logger.warn(
@@ -207,7 +208,7 @@ export class MaxCoreAIClient {
     ownerId: string | undefined,
     endpoint: string,
     request: Record<string, unknown>,
-  ): Promise<string | undefined> {
+  ): Promise<GenerationIntake | undefined> {
     try {
       const { beginGenerationRequest } =
         await import("./generationLearningCapture.js");
@@ -490,7 +491,7 @@ export class MaxCoreAIClient {
     if (!releaseSlot) {
       await MaxCoreAIClient.failAccountGeneration(
         owner,
-        generationRecordId,
+        generationRecordId?.generationId,
         "capacity_unavailable",
       );
       // Not a MaxCore failure — free the half-open probe slot if we held it.
@@ -520,6 +521,12 @@ export class MaxCoreAIClient {
             headers: {
               "Content-Type": "application/json",
               ...MaxCoreAIClient.authHeaders(owner),
+              ...(generationRecordId
+                ? {
+                    "X-MaxBooster-Generation-Metadata":
+                      JSON.stringify(generationRecordId.metadata),
+                  }
+                : {}),
             },
             body: JSON.stringify(conditioned),
             signal: AbortSignal.timeout(timeoutMs),
@@ -597,7 +604,11 @@ export class MaxCoreAIClient {
         error.status < 500
           ? "maxcore_rejected_request"
           : "maxcore_generation_unavailable";
-      await MaxCoreAIClient.failAccountGeneration(owner, generationRecordId, failure);
+      await MaxCoreAIClient.failAccountGeneration(
+        owner,
+        generationRecordId?.generationId,
+        failure,
+      );
       throw error;
     } finally {
       releaseSlot();
@@ -658,7 +669,7 @@ export class MaxCoreAIClient {
     if (!releaseSlot) {
       await MaxCoreAIClient.failAccountGeneration(
         owner,
-        generationRecordId,
+        generationRecordId?.generationId,
         "capacity_unavailable",
       );
       // Not a MaxCore failure — free the half-open probe slot if we held it.
@@ -688,6 +699,12 @@ export class MaxCoreAIClient {
             headers: {
               "Content-Type": "application/json",
               ...MaxCoreAIClient.authHeaders(owner),
+              ...(generationRecordId
+                ? {
+                    "X-MaxBooster-Generation-Metadata":
+                      JSON.stringify(generationRecordId.metadata),
+                  }
+                : {}),
             },
             body: JSON.stringify(conditioned),
             signal: AbortSignal.timeout(MaxCoreAIClient.INFER_TIMEOUT_MS),
@@ -765,7 +782,11 @@ export class MaxCoreAIClient {
         error.status < 500
           ? "maxcore_rejected_request"
           : "maxcore_generation_unavailable";
-      await MaxCoreAIClient.failAccountGeneration(owner, generationRecordId, failure);
+      await MaxCoreAIClient.failAccountGeneration(
+        owner,
+        generationRecordId?.generationId,
+        failure,
+      );
       throw error;
     } finally {
       releaseSlot();

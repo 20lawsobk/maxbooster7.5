@@ -29,6 +29,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from ai_model.awareness import AwarenessUnavailable, bound_snapshot
 from ai_model.generation.live_serving import LiveServingModel
+from ai_model.generation.modalities import MEDIA_OUTPUT_MODALITIES, OUTPUT_MODALITIES
 from ai_model.generation.plan import active_plan
 from ai_model.media_contract import commit_artifact, validate_artifact
 from test_live_awareness_planner_http import fresh_snapshot
@@ -95,6 +96,8 @@ def actual_media_app(root, model, persist, read):
              "require_scope": require_scope, "json": json, "time": time, "uuid": uuid,
              "Path": Path, "hashlib": __import__("hashlib"), "urlparse": urlparse,
              "os": os, "asyncio": asyncio, "_model_ready": False,
+              "MEDIA_OUTPUT_MODALITIES": MEDIA_OUTPUT_MODALITIES,
+              "OUTPUT_MODALITIES": OUTPUT_MODALITIES,
              "_live_serving_model": model, "_serving_release_status": {},
              "_UPLOADS_PATH": root, "_persist_generation_job": persist, "_job_read": read,
              "_request_job_owner": ContextVar("dedicated_http_owner", default=None)}

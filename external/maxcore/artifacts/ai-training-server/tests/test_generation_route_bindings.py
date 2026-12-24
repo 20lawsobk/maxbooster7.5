@@ -2,6 +2,7 @@
 import ast
 import asyncio
 from contextlib import nullcontext
+from dataclasses import replace
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -51,6 +52,7 @@ def production_gates():
     selected = [n for n in TREE.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
                 and n.name in names]
     ns = {"Request": Request, "HTTPException": HTTPException, "asyncio": asyncio,
+          "json": json,
           "_model_ready": True, "_serving_release_status": {"checkpoint_sha256": "release"}}
     ns.update({
         "MEDIA_OUTPUT_MODALITIES": MEDIA_OUTPUT_MODALITIES,
@@ -182,8 +184,7 @@ class RouteBindings(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(observed, [(self.snap.id, 55)])
         self.engine.require_snapshot.assert_not_called()
         old = snapshot(now=time.time() - 1000)
-        with bind(old):
-            expired_plan = GenerationPlan.from_request({"seed": 55}, "video", "release")
+        expired_plan = replace(plan, snapshot_json=canonical(old.to_dict()))
         saved["generation_plan"] = storage_metadata(expired_plan)
         self.ns["_generation_whiteboard"].retain("job", expired_plan)
         self.ns["_run_gpu_job"]("job", lambda: observed.append(
