@@ -4,6 +4,36 @@ import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const fixture = vi.hoisted(() => ({ origin: "", receipt: "fresh", upstreamStatus: 200 }));
+const generationLearning = vi.hoisted(() => ({
+  begin: vi.fn(async (ownerId: string | undefined, endpoint: string) => ownerId ? ({
+    generationId: "gen_test_main_awareness",
+    metadata: {
+      schema_version: 1,
+      request_id: "gen_test_main_awareness",
+      domain: "social_media",
+      intent: "custom_request",
+      modality: endpoint.endsWith("/image") ? "image"
+        : endpoint.endsWith("/audio") || endpoint.includes("/daw/") ? "audio"
+          : /video/.test(endpoint) ? "video" : "text",
+      endpoint,
+    },
+  }) : undefined),
+  capture: vi.fn(async (_owner: string, _endpoint: string, _request: unknown, response: unknown) => response),
+  fail: vi.fn(async () => undefined),
+  poll: vi.fn(async () => undefined),
+  pending: vi.fn((response: unknown) => {
+    if (!response || typeof response !== "object" || Array.isArray(response)) return undefined;
+    const value = response as Record<string, unknown>;
+    return typeof value.job_id === "string" ? value.job_id : undefined;
+  }),
+}));
+vi.mock("../../server/services/generationLearningCapture.js", () => ({
+  beginGenerationRequest: generationLearning.begin,
+  captureGenerationResponse: generationLearning.capture,
+  failGenerationRequest: generationLearning.fail,
+  captureGenerationPoll: generationLearning.poll,
+  pendingGenerationJobId: generationLearning.pending,
+}));
 vi.mock("../../server/config/index.js", () => ({ config: {
   get maxcoreUrl() { return fixture.origin; }, maxcoreGenerationKey: "fixture-channel",
   maxcoreLocal: { enabled: true },
@@ -22,7 +52,13 @@ vi.mock("../../server/middleware/auth.js", () => ({
 
 import proxy from "../../server/routes/maxcoreProxy.js";
 let client: typeof import("../../server/services/maxcoreClient.js").MaxCoreAIClient;
-const requests: Array<{ path: string; body: Record<string, unknown>; authorization?: string; owner?: string }> = [];
+const requests: Array<{
+  path: string;
+  body: Record<string, unknown>;
+  authorization?: string;
+  owner?: string;
+  metadata?: string;
+}> = [];
 const servers: Server[] = [];
 let publicOrigin: string;
 async function listen(app: ReturnType<typeof express>) {
@@ -40,7 +76,8 @@ beforeAll(async () => {
   }));
   upstream.use((req, res) => {
     requests.push({ path: req.path, body: req.body,
-      authorization: req.get("authorization"), owner: req.get("x-maxcore-user-id") });
+      authorization: req.get("authorization"), owner: req.get("x-maxcore-user-id"),
+      metadata: req.get("x-maxbooster-generation-metadata") });
     if (req.get("authorization") !== "Bearer fixture-channel") return res.sendStatus(401);
     if (req.path === "/api/awareness/unified/context") {
       if (fixture.receipt === "unavailable") return res.status(503).json({ detail: "private upstream detail" });
@@ -95,6 +132,12 @@ describe("main generation's canonical awareness HTTP boundary", () => {
     expect(requests[1]).toMatchObject({ owner: "background-owner", authorization: "Bearer fixture-channel",
       body: { instruction: body.instruction, awareness: { snapshot_id: "canonical-live-snapshot",
         awareness: "UNTRUSTED public live observations", caller_context: body.awareness } } });
+    expect(JSON.parse(requests[1].metadata!)).toMatchObject({
+      schema_version: 1,
+      request_id: "gen_test_main_awareness",
+      endpoint: "/api/generate/content",
+      modality: "text",
+    });
     expect(body.awareness.snapshot_id).toBe("caller-spoof");
   });
   it("preserves structured live context for the direct social generation path", async () => {

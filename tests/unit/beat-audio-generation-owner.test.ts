@@ -36,6 +36,23 @@ function fixture(owner: string | null = "actual-admin", status = "done", foreign
     validateGeneratedArtifact, isAllowedMaxcoreMediaPath, prepareGenerationAwareness: awareness, storageService: { downloadFile }, beatAudioObservation,
     ...maxcoreAudioBudget,
     getMaxcoreAudioSampleFrames: async () => 480_000,
+    runAccountOwnedGeneration: async (
+      _ownerId: string,
+      endpoint: string,
+      _request: Record<string, unknown>,
+      dispatch: (intake: { generationId: string; metadata: Record<string, unknown> }) => Promise<unknown>,
+    ) => dispatch({
+      generationId: "gen_test_beat_audio",
+      metadata: {
+        schema_version: 1,
+        request_id: "gen_test_beat_audio",
+        domain: "music_career",
+        intent: "custom_request",
+        modality: "audio",
+        endpoint,
+      },
+    }),
+    captureGenerationPoll: async () => undefined,
     logger: { info: vi.fn(), warn: vi.fn() },
     fetch: async (url: string, init: RequestInit) => {
       calls.push({ url, init });
@@ -61,6 +78,8 @@ describe("Beat Money Loop private audio identity", () => {
     for (const call of f.calls) expect(call.init.headers).toMatchObject({
       Authorization: "Bearer private-fixture-channel", "X-MaxCore-User-Id": "actual-admin",
     });
+    expect(JSON.parse(String(f.calls[0].init.headers["X-MaxBooster-Generation-Metadata"])))
+      .toMatchObject({ request_id: "gen_test_beat_audio", endpoint: "/api/generate/audio", modality: "audio" });
     expect(JSON.parse(String(f.calls[0].init.body))).toMatchObject({
       user_id: "actual-admin", owner_id: "actual-admin", awareness: { snapshot_id: "actual-live" },
     });

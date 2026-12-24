@@ -19,8 +19,40 @@ vi.mock("../../server/services/maxcoreConnector.js", () => ({
 vi.mock("../../server/services/cognitiveGenerationContext.js", () => ({
   prepareCognitiveGenerationRequest: async (body: Record<string, unknown>) => body,
 }));
+const generationLearning = vi.hoisted(() => ({
+  begin: vi.fn(async (ownerId: string | undefined, endpoint: string) => ownerId ? ({
+    generationId: "gen_test_awareness",
+    metadata: {
+      schema_version: 1,
+      request_id: "gen_test_awareness",
+      domain: "social_media",
+      intent: "custom_request",
+      modality: endpoint.endsWith("/audio") ? "audio" : "text",
+      endpoint,
+    },
+  }) : undefined),
+  capture: vi.fn(async (_owner: string, _endpoint: string, _request: unknown, response: unknown) => response),
+  fail: vi.fn(async () => undefined),
+  poll: vi.fn(async () => undefined),
+  pending: vi.fn((response: unknown) => {
+    if (!response || typeof response !== "object" || Array.isArray(response)) return undefined;
+    const value = response as Record<string, unknown>;
+    return typeof value.job_id === "string" ? value.job_id : undefined;
+  }),
+}));
+vi.mock("../../server/services/generationLearningCapture.js", () => ({
+  beginGenerationRequest: generationLearning.begin,
+  captureGenerationResponse: generationLearning.capture,
+  failGenerationRequest: generationLearning.fail,
+  captureGenerationPoll: generationLearning.poll,
+  pendingGenerationJobId: generationLearning.pending,
+}));
 
-type ClientState = { _inFlight: number; _cbProbing: boolean; _cbOpenUntil: number };
+type ClientState = {
+  _cbProbing: boolean;
+  _cbOpenUntil: number;
+  admission: { stats: () => { active: number; queued: number } };
+};
 const methods = ["generate", "infer"] as const;
 const statuses = [400, 401, 403, 404, 405, 408, 422, 429, 500, 502, 503, 504];
 
@@ -56,7 +88,8 @@ describe("required generation awareness is a fixed internal dependency", () => {
         modality: "social",
         include_connected_context: true,
       });
-      expect(state._inFlight).toBe(0);
+      expect(state.admission.stats().active).toBe(0);
+      expect(state.admission.stats().queued).toBe(0);
       expect(state._cbProbing).toBe(false);
       expect(MaxCoreAIClient.getCircuitBreakerState().consecutiveFailures).toBe(0);
     });
@@ -76,7 +109,9 @@ describe("required generation awareness is a fixed internal dependency", () => {
       expect(error.details).toBeInstanceOf(MaxCoreControlError);
       expect(error.details.status).toBe(failure === "network" || failure === "timeout" ? 503 : 502);
       expect(fetchMock).toHaveBeenCalledTimes(1);
-      expect(state._inFlight).toBe(0); expect(state._cbProbing).toBe(false);
+      expect(state.admission.stats().active).toBe(0);
+      expect(state.admission.stats().queued).toBe(0);
+      expect(state._cbProbing).toBe(false);
       expect(MaxCoreAIClient.getCircuitBreakerState().consecutiveFailures).toBe(0);
     });
 
@@ -92,7 +127,9 @@ describe("required generation awareness is a fixed internal dependency", () => {
       const { MaxCoreAIClient, state } = await client(fetchMock);
       await expect(MaxCoreAIClient[method]("/generate/audio", {})).rejects.toMatchObject({ status: 503 });
       expect(fetchMock).toHaveBeenCalledTimes(1);
-      expect(state._inFlight).toBe(0); expect(state._cbProbing).toBe(false);
+      expect(state.admission.stats().active).toBe(0);
+      expect(state.admission.stats().queued).toBe(0);
+      expect(state._cbProbing).toBe(false);
     });
 
     it.each(["/generate/content", "/generate/image", "/generate/audio"])(`${method} preserves valid required awareness and the caller body for %s`, async endpoint => {
@@ -109,7 +146,9 @@ describe("required generation awareness is a fixed internal dependency", () => {
       expect(urls.filter(url => url.endsWith(endpoint))).toHaveLength(1);
       const generationCall = fetchMock.mock.calls.find(([url]) => String(url).endsWith(endpoint));
       expect(JSON.parse(generationCall![1].body).awareness).toEqual({ ...receipt, caller_context: original.awareness });
-      expect(state._inFlight).toBe(0); expect(state._cbProbing).toBe(false);
+      expect(state.admission.stats().active).toBe(0);
+      expect(state.admission.stats().queued).toBe(0);
+      expect(state._cbProbing).toBe(false);
     });
   }
 

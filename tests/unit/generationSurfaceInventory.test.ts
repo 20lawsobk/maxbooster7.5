@@ -115,9 +115,14 @@ describe("MaxCore generation surface inventory", () => {
 
   it("keeps every shared generation endpoint on the canonical awareness map", () => {
     const awareness = readFileSync(path.join(root, "server/services/generationAwareness.ts"), "utf8");
+    const metadata = JSON.parse(readFileSync(path.join(
+      root,
+      "external/maxcore/artifacts/ai-training-server/ai_model/generation/metadata_contract.json",
+    ), "utf8"));
     const endpoints = new Set(inventory.surfaces.flatMap(surface => surface.maxCorePath));
+    expect(awareness).toContain("metadata_contract.json");
     for (const endpoint of endpoints) {
-      expect(awareness, endpoint).toContain(`"${endpoint}"`);
+      expect(metadata.route_awareness_modes, endpoint).toHaveProperty(endpoint);
     }
   });
 

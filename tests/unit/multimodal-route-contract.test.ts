@@ -17,6 +17,27 @@ const { handleGeneration, handleUrlContentMediaGeneration } = vi.hoisted(() => (
   handleGeneration: vi.fn(),
   handleUrlContentMediaGeneration: vi.fn(),
 }));
+const generationLearning = vi.hoisted(() => ({
+  begin: vi.fn(async (ownerId: string | undefined, endpoint: string) => ownerId ? ({
+    generationId: "gen_test_multimodal",
+    metadata: {
+      schema_version: 1,
+      request_id: "gen_test_multimodal",
+      domain: "social_media",
+      intent: "custom_request",
+      modality: "text",
+      endpoint,
+    },
+  }) : undefined),
+  capture: vi.fn(async (_owner: string, _endpoint: string, _request: unknown, response: unknown) => response),
+  fail: vi.fn(async () => undefined),
+  poll: vi.fn(async () => undefined),
+  pending: vi.fn((response: unknown) => {
+    if (!response || typeof response !== "object" || Array.isArray(response)) return undefined;
+    const value = response as Record<string, unknown>;
+    return typeof value.job_id === "string" ? value.job_id : undefined;
+  }),
+}));
 
 vi.mock("../../server/middleware/auth.js", () => ({
   requireAuthOnly: (
@@ -33,6 +54,13 @@ vi.mock("../../server/middleware/auth.js", () => ({
 vi.mock("../../server/services/multimodalGenerationService.js", () => ({
   handleGeneration,
   handleUrlContentMediaGeneration,
+}));
+vi.mock("../../server/services/generationLearningCapture.js", () => ({
+  beginGenerationRequest: generationLearning.begin,
+  captureGenerationResponse: generationLearning.capture,
+  failGenerationRequest: generationLearning.fail,
+  captureGenerationPoll: generationLearning.poll,
+  pendingGenerationJobId: generationLearning.pending,
 }));
 
 vi.mock("../../server/logger.js", () => ({

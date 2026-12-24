@@ -6,6 +6,29 @@ const cognitiveContextMocks = vi.hoisted(() => ({
     maxbooster_cognitive_context: { status: "available", evidence: [] },
   })),
 }));
+const generationLearning = vi.hoisted(() => ({
+  begin: vi.fn(async (ownerId: string | undefined, endpoint: string) => ownerId ? ({
+    generationId: "gen_test_thin_transport",
+    metadata: {
+      schema_version: 1,
+      request_id: "gen_test_thin_transport",
+      domain: "social_media",
+      intent: "custom_request",
+      modality: endpoint.endsWith("/image") ? "image"
+        : endpoint.endsWith("/audio") ? "audio"
+          : /video/.test(endpoint) ? "video" : "text",
+      endpoint,
+    },
+  }) : undefined),
+  capture: vi.fn(async (_owner: string, _endpoint: string, _request: unknown, response: unknown) => response),
+  fail: vi.fn(async () => undefined),
+  poll: vi.fn(async () => undefined),
+  pending: vi.fn((response: unknown) => {
+    if (!response || typeof response !== "object" || Array.isArray(response)) return undefined;
+    const value = response as Record<string, unknown>;
+    return typeof value.job_id === "string" ? value.job_id : undefined;
+  }),
+}));
 
 vi.mock("../../server/logger.js", () => ({
   logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
@@ -24,6 +47,13 @@ vi.mock("../../server/services/awarenessContext.js", () => {
 });
 vi.mock("../../server/services/cognitiveGenerationContext.js", () => ({
   prepareCognitiveGenerationRequest: cognitiveContextMocks.prepare,
+}));
+vi.mock("../../server/services/generationLearningCapture.js", () => ({
+  beginGenerationRequest: generationLearning.begin,
+  captureGenerationResponse: generationLearning.capture,
+  failGenerationRequest: generationLearning.fail,
+  captureGenerationPoll: generationLearning.poll,
+  pendingGenerationJobId: generationLearning.pending,
 }));
 
 describe("MaxCore client is transport, not another AI processing layer", () => {
@@ -74,6 +104,12 @@ describe("MaxCore client is transport, not another AI processing layer", () => {
       );
       expect(request.headers.Authorization).toBe("Bearer test-generation-key");
       expect(request.headers["X-MaxCore-User-Id"]).toBe("authenticated-caller");
+      expect(JSON.parse(request.headers["X-MaxBooster-Generation-Metadata"])).toMatchObject({
+        schema_version: 1,
+        request_id: "gen_test_thin_transport",
+        endpoint: "/api/platform/social/generate",
+        modality: "text",
+      });
     },
   );
 

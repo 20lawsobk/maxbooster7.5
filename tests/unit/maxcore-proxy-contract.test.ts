@@ -20,6 +20,29 @@ process.env.PDIM_LOCAL_CHANNEL_TOKEN = "local-channel-key";
 process.env.MAXCORE_ADMIN_KEY = "admin-key-456";
 process.env.ADMIN_EMAIL = "owner@example.test";
 const localMaxcoreOrigin = "http://127.0.0.1:8090";
+const generationLearning = vi.hoisted(() => ({
+  begin: vi.fn(async (ownerId: string | undefined, endpoint: string) => ownerId ? ({
+    generationId: "gen_test_proxy_contract",
+    metadata: {
+      schema_version: 1,
+      request_id: "gen_test_proxy_contract",
+      domain: "social_media",
+      intent: "custom_request",
+      modality: endpoint.endsWith("/image") ? "image"
+        : endpoint.endsWith("/audio") || endpoint.includes("/daw/") ? "audio"
+          : /video/.test(endpoint) ? "video" : "text",
+      endpoint,
+    },
+  }) : undefined),
+  capture: vi.fn(async (_owner: string, _endpoint: string, _request: unknown, response: unknown) => response),
+  fail: vi.fn(async () => undefined),
+  poll: vi.fn(async () => undefined),
+  pending: vi.fn((response: unknown) => {
+    if (!response || typeof response !== "object" || Array.isArray(response)) return undefined;
+    const value = response as Record<string, unknown>;
+    return typeof value.job_id === "string" ? value.job_id : undefined;
+  }),
+}));
 
 vi.mock("../../server/middleware/auth.js", () => ({
   requireAuthOnly: (req: express.Request, _res: express.Response, next: express.NextFunction) => {
@@ -40,6 +63,13 @@ vi.mock("../../server/middleware/auth.js", () => ({
     (req as express.Request & { user: unknown }).user = { id: "admin-1", role: "admin" };
     next();
   },
+}));
+vi.mock("../../server/services/generationLearningCapture.js", () => ({
+  beginGenerationRequest: generationLearning.begin,
+  captureGenerationResponse: generationLearning.capture,
+  failGenerationRequest: generationLearning.fail,
+  captureGenerationPoll: generationLearning.poll,
+  pendingGenerationJobId: generationLearning.pending,
 }));
 
 const upstreamCalls: { url: string; init: RequestInit }[] = [];
