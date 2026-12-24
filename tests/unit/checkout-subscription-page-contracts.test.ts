@@ -318,7 +318,7 @@ describe("Registration success page", () => {
     await Promise.all([first, second]);
     expect(h.exchanges).toHaveLength(1);
     expect(h.exchanges[0].data.id).toBe("unit-user");
-    expect(h.navigations).toContain("/dashboard");
+    expect(h.navigations).toContain("/onboarding");
   });
   it("does not claim account success if boundary verification fails", async () => {
     const h = await verified(); passwords(h);

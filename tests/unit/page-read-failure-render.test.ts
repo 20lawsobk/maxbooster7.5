@@ -16,7 +16,17 @@ vi.mock("@/hooks/useRequireAuth", () => ({ useRequireSubscription: () => ({ user
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock("@/hooks/useAnalyticsInvalidation", () => ({ useAnalyticsInvalidation: () => ({ invalidateOnRevenueChange: vi.fn() }) }));
 vi.mock("wouter", () => ({ useLocation: () => ["/", vi.fn()] }));
-vi.mock("@/lib/queryClient", () => ({ apiRequest: vi.fn(), queryClient: { invalidateQueries: vi.fn() } }));
+vi.mock("@/lib/queryClient", () => ({
+  ApiError: class ApiError extends Error {
+    userMessage: string;
+    constructor(message: string, userMessage = message) {
+      super(message);
+      this.userMessage = userMessage;
+    }
+  },
+  apiRequest: vi.fn(),
+  queryClient: { invalidateQueries: vi.fn() },
+}));
 vi.mock("@/components/layout/AppLayout", () => ({ AppLayout: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock("@/components/merch/MerchCheckout", () => ({ default: () => null }));
 vi.mock("@/components/ui/button", () => ({ Button: ({ children, onClick }: { children: React.ReactNode; onClick: () => void }) => {

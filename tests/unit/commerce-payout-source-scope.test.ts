@@ -108,7 +108,7 @@ describe("commerce payout source separation", () => {
     const { repository, statements } = makePool({ eligibleCents: "12000" });
     const balance = await repository.balance("creator-1", "usd", "royalty");
 
-    expect(balance).toEqual({ available: 12000, reserved: 0, paid: 0 });
+    expect(balance).toEqual({ available: 12000, reserved: 0, paid: 0, netEarnings: 12000 });
     expect(statements[0].sql).toContain("s.kind=$3");
     expect(statements[0].params).toEqual(["creator-1", "usd", "royalty"]);
   });
