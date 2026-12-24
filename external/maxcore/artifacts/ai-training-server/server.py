@@ -348,6 +348,11 @@ _request_job_owner: ContextVar[Optional[str]] = ContextVar(
 @app.middleware("http")
 async def bind_job_owner_middleware(request: Request, call_next):
     from ai_model.generation.owner import verify_owner
+    from ai_model.generation.metadata_contract import (
+        active_generation_metadata,
+        active_generation_path,
+        validate_metadata_header,
+    )
     from fastapi.responses import JSONResponse
     try:
         owner = verify_owner(
@@ -357,10 +362,23 @@ async def bind_job_owner_middleware(request: Request, call_next):
         )
     except ValueError as exc:
         return JSONResponse(status_code=403, content={"detail": str(exc)})
+    generation_metadata = None
+    metadata_header = request.headers.get("x-maxbooster-generation-metadata")
+    if metadata_header:
+        try:
+            generation_metadata = validate_metadata_header(
+                metadata_header, request.url.path,
+            )
+        except ValueError as exc:
+            return JSONResponse(status_code=422, content={"detail": str(exc)})
     token = _request_job_owner.set(owner)
+    metadata_token = active_generation_metadata.set(generation_metadata)
+    path_token = active_generation_path.set(request.url.path)
     try:
         return await call_next(request)
     finally:
+        active_generation_path.reset(path_token)
+        active_generation_metadata.reset(metadata_token)
         _request_job_owner.reset(token)
 
 # ─── Progressive latency observability (NO aborts) ──────────────────────────
@@ -5223,6 +5241,12 @@ def _planned_generation(modality, *, specification=False, deterministic_planner=
         live_awareness_generation as live_awareness_generation_context,
         validate_output,
     )
+    from ai_model.generation.metadata_contract import (
+        active_generation_metadata,
+        active_generation_path,
+        canonical_modality,
+        classify_generation_request,
+    )
 
     def decorate(handler):
         signature = inspect.signature(handler, eval_str=True)
@@ -5299,6 +5323,27 @@ def _planned_generation(modality, *, specification=False, deterministic_planner=
                 plan = GenerationPlan.from_request(plan_input, modality,
                     checkpoint=("" if model_independent else
                                 (pinned_release or _serving_release_status).get("checkpoint_sha256", "")))
+                http_request = bound.arguments.get("request")
+                if not isinstance(http_request, Request) and isinstance(req, Request):
+                    http_request = req
+                supplied_metadata = active_generation_metadata.get()
+                request_path = active_generation_path.get()
+                endpoint = (
+                    http_request.url.path if isinstance(http_request, Request)
+                    else request_path if request_path
+                    else supplied_metadata.endpoint if supplied_metadata
+                    else f"/api/{handler.__name__}"
+                )
+                if supplied_metadata:
+                    if supplied_metadata.endpoint != endpoint:
+                        raise ValueError("Generation metadata endpoint does not match the handler request")
+                    if supplied_metadata.modality != canonical_modality(plan.modality):
+                        raise ValueError("Generation metadata modality does not match the handler")
+                    generation_metadata = supplied_metadata
+                else:
+                    generation_metadata = classify_generation_request(
+                        endpoint, plan.modality, plan_input,
+                    )
             except AwarenessUnavailable as exc:
                 scope.close()
                 raise HTTPException(status_code=503, detail=str(exc)) from exc
@@ -5308,6 +5353,7 @@ def _planned_generation(modality, *, specification=False, deterministic_planner=
             except BaseException:
                 scope.close()
                 raise
+            metadata_token = active_generation_metadata.set(generation_metadata)
             token = active_plan.set(plan)
             live_mode_token = live_awareness_generation_context.set(
                 live_awareness_generation
@@ -5578,6 +5624,7 @@ def _planned_generation(modality, *, specification=False, deterministic_planner=
                 candidate_errors.reset(failure_token)
                 live_awareness_generation_context.reset(live_mode_token)
                 active_plan.reset(token)
+                active_generation_metadata.reset(metadata_token)
                 scope.close()
         wrapped.__signature__ = signature
         return wrapped
@@ -8593,7 +8640,10 @@ _active_jobs_lock = threading.Lock()
 _active_audio_job_workers: set[str] = set()
 _active_audio_job_workers_lock = threading.Lock()
 from ai_model.generation.whiteboard import GenerationWhiteboard
-_generation_whiteboard = GenerationWhiteboard(max_active=256)
+from ai_model.generation.metadata_contract import METADATA_CONTRACT
+_generation_whiteboard = GenerationWhiteboard(
+    max_active=METADATA_CONTRACT["whiteboard_policy"]["max_active_workspaces"],
+)
 
 
 def _job_digest(fields: dict) -> str:
@@ -8676,9 +8726,29 @@ def _job_path(job_id: str) -> str:
 def _job_write(job_id: str, data: dict) -> None:
     """Write job data atomically (create or overwrite)."""
     from ai_model.generation.plan import active_plan, storage_metadata
+    from ai_model.generation.metadata_contract import (
+        GenerationMetadata,
+        active_generation_metadata,
+        canonical_modality,
+        classify_generation_request,
+        sanitize_generation_job_record,
+    )
     plan = active_plan.get()
     if plan:
+        metadata = active_generation_metadata.get()
+        saved_metadata = data.get("generation_metadata")
+        if metadata is None and isinstance(saved_metadata, dict):
+            metadata = GenerationMetadata(**saved_metadata)
+        if metadata is None:
+            metadata = classify_generation_request(
+                f"/api/{plan.modality}",
+                plan.modality,
+                json.loads(plan.request_json),
+            )
+        if metadata.modality != canonical_modality(plan.modality):
+            raise RuntimeError("Generation metadata modality does not match its immutable plan")
         data = {**data, "generation_plan": storage_metadata(plan),
+                "generation_metadata": metadata.to_dict(),
                 "snapshot_expiry_policy": "optional_context_only"}
         if plan.snapshot_hash is not None:
             data["snapshot_id"] = plan.snapshot_hash
@@ -8689,10 +8759,12 @@ def _job_write(job_id: str, data: dict) -> None:
         }:
             _generation_whiteboard.clear(job_id)
         else:
-            _generation_whiteboard.retain(job_id, plan)
+            _generation_whiteboard.retain(job_id, plan, metadata)
     owner = _request_job_owner.get()
     if owner and not data.get("owner_ids"):
         data = {**data, "owner_ids": [owner]}
+    if isinstance(data.get("generation_metadata"), dict):
+        data = sanitize_generation_job_record(data)
     if data.get("status") == "done":
         asset_urls = [data.get("url"), data.get("audio_url")]
         if isinstance(data.get("stems"), dict):
@@ -8728,33 +8800,47 @@ def _run_gpu_job(job_id: str, worker) -> None:
         from dataclasses import replace
         from ai_model.awareness import Snapshot, bind, AwarenessUnavailable
         from ai_model.generation.plan import active_plan, GenerationPlan
-        saved = (_job_read(job_id) or {}).get("generation_plan")
+        from ai_model.generation.metadata_contract import (
+            GenerationMetadata,
+            active_generation_metadata,
+        )
+        job = _job_read(job_id) or {}
+        saved = job.get("generation_plan")
         plan = _generation_whiteboard.get(job_id)
+        saved_metadata = _generation_whiteboard.get_metadata(job_id)
         if not saved or not isinstance(plan, GenerationPlan):
             raise RuntimeError("Transient generation workspace unavailable; submit the request again")
+        if not isinstance(saved_metadata, dict):
+            raise RuntimeError("Generation metadata workspace unavailable; submit the request again")
+        metadata = GenerationMetadata(**saved_metadata)
         if saved.get("plan_hash") != plan.plan_hash:
             raise RuntimeError("Transient generation workspace does not match its job descriptor")
+        if metadata.modality != plan.modality and not (
+            metadata.modality == "text" and plan.modality in {"content", "campaign"}
+        ):
+            raise RuntimeError("Generation metadata modality does not match its transient plan")
         scope = ExitStack()
         snapshot_data = json.loads(plan.snapshot_json)
         if isinstance(snapshot_data, dict):
             try:
                 scope.enter_context(bind(Snapshot.parse(snapshot_data)))
             except AwarenessUnavailable:
+                preserved_seed = plan.seed
                 plan = GenerationPlan.from_request(
                     json.loads(plan.request_json), plan.modality, plan.checkpoint,
                 )
-                saved_seed = _job_read(job_id).get("generation_plan", {}).get("seed")
-                if isinstance(saved_seed, int) and not isinstance(saved_seed, bool) and 0 <= saved_seed < 2**32:
-                    plan = replace(plan, seed=saved_seed)
-                _generation_whiteboard.retain(job_id, plan)
+                plan = replace(plan, seed=preserved_seed)
+                _generation_whiteboard.retain(job_id, plan, metadata)
         with scope, _get_gpu_pool().spawn_sync(f"render:{job_id}"):
             if globals().get("_live_serving_model") is not None:
                 scope.enter_context(_live_serving_model.pin(plan.checkpoint))
+            metadata_token = active_generation_metadata.set(metadata)
             token = active_plan.set(plan)
             try:
                 worker()
             finally:
                 active_plan.reset(token)
+                active_generation_metadata.reset(metadata_token)
     except Exception as exc:
         _job_update(job_id, {"status": "error", "error": str(exc)})
     finally:

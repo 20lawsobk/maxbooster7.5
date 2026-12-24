@@ -445,6 +445,14 @@ export class UserPocketDimensionService {
       mood?: string;
       rating?: number;
       createdAt?: string;
+      metadata?: {
+        schema_version: number;
+        request_id: string;
+        domain: string;
+        intent: string;
+        modality: string;
+        endpoint: string;
+      };
     },
   ): Promise<string> {
     const pocket = await this.getUserPocket(userId);
@@ -496,9 +504,22 @@ export class UserPocketDimensionService {
           (item as Record<string, unknown>).generationId === generationId,
       );
       if (existingIndex >= 0) {
+        const existing = history[existingIndex] as Record<string, unknown>;
+        const shouldPreserveProgress =
+          event.status === "queued" &&
+          typeof existing.status === "string" &&
+          existing.status !== "queued";
         history[existingIndex] = {
-          ...(history[existingIndex] as Record<string, unknown>),
+          ...existing,
           ...event,
+          ...(shouldPreserveProgress
+            ? {
+                status: existing.status,
+                outputText: existing.outputText,
+                outputRef: existing.outputRef,
+                completedAt: existing.completedAt,
+              }
+            : {}),
         };
       } else {
         history.push(event);

@@ -7,6 +7,9 @@ import { modelAuthHeaders, modelOwnedBody } from "../../../external/maxcore/arti
 
 const pocket = vi.hoisted(() => ({
   getPerformanceHistory: vi.fn(async (_ownerId: string, _limit: number) => []),
+  recordGeneration: vi.fn(),
+  updateGeneration: vi.fn(async () => true),
+  updateGenerationByOutputRef: vi.fn(async () => true),
 }));
 vi.mock("../userPocketDimensionService.js", () => ({
   userPocketService: pocket,
@@ -33,11 +36,22 @@ describe("public Node session -> private MaxCore ownership", () => {
   });
   it("binds actual authenticated request owner, not public body/header or service argument", async () => {
     pocket.getPerformanceHistory.mockClear();
-    const context = vi.spyOn(maxCoreControlTransport, "request").mockResolvedValue({
-      snapshot_id: "canonical-public", awareness: "Public live signals", expires_at: Date.now() / 1000 + 60,
+    const order: string[] = [];
+    pocket.recordGeneration.mockImplementation(async (_ownerId, record) => {
+      order.push("account");
+      return record.generationId;
+    });
+    const context = vi.spyOn(maxCoreControlTransport, "request").mockImplementation(async () => {
+      order.push("awareness");
+      return {
+        snapshot_id: "canonical-public",
+        awareness: "Public live signals",
+        expires_at: Date.now() / 1000 + 60,
+      };
     });
     const sent: any[] = [];
     const transport = vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+      order.push("maxcore");
       sent.push(init);
       return new Response(JSON.stringify({ job_id: "job-1" }), { headers: { "content-type": "application/json" } });
     });
@@ -65,6 +79,14 @@ describe("public Node session -> private MaxCore ownership", () => {
       });
       const forwarded = sent.find(entry => entry.method === "POST");
       expect(forwarded.headers["X-MaxCore-User-Id"]).toBe("session-owner");
+      expect(JSON.parse(forwarded.headers["X-MaxBooster-Generation-Metadata"])).toMatchObject({
+        request_id: expect.any(String),
+        domain: "music_career",
+        intent: "music_creation",
+        modality: "audio",
+        endpoint: "/api/generate/audio",
+      });
+      expect(order).toEqual(["account", "awareness", "maxcore"]);
       const pythonHeaders = modelAuthHeaders({
         authorization: forwarded.headers.Authorization,
         "x-maxcore-user-id": forwarded.headers["X-MaxCore-User-Id"],
@@ -88,6 +110,7 @@ describe("public Node session -> private MaxCore ownership", () => {
       expect(searchCognitiveGraphContext).toHaveBeenCalledWith("session-owner", "music", 6);
       expect(searchUserProjects).toHaveBeenCalledWith("session-owner", "music", 3);
       expect(pocket.getPerformanceHistory).toHaveBeenCalledWith("session-owner", 200);
+      expect(MaxCoreAIClient.releaseGenerationJob("session-owner", "job-1")).toBe(true);
     } finally {
       context.mockRestore();
       transport.mockRestore();

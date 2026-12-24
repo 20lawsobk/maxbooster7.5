@@ -4,11 +4,22 @@ const connector = vi.hoisted(() => ({
   origin: "http://maxcore.internal",
 }));
 const learning = vi.hoisted(() => ({
+  beginGeneration: vi.fn(),
+  failGeneration: vi.fn(),
   captureResponse: vi.fn(async (_owner: string, _endpoint: string, _request: unknown, response: any) => ({
     ...response,
     maxbooster_generation_id: "stored-generation-id",
   })),
   capturePoll: vi.fn(),
+  pendingJobId: vi.fn((response: any) =>
+    response?.job_id && !["done", "completed", "failed", "error"].includes(response.status)
+      ? response.job_id
+      : undefined,
+  ),
+}));
+const admission = vi.hoisted(() => ({
+  acquire: vi.fn(async () => () => undefined),
+  retain: vi.fn(() => true),
 }));
 
 vi.mock("../../services/generationAwareness.js", () => {
@@ -37,8 +48,17 @@ vi.mock("../../services/cognitiveGenerationContext.js", () => ({
   }),
 }));
 vi.mock("../../services/generationLearningCapture.js", () => ({
+  beginGenerationRequest: learning.beginGeneration,
+  failGenerationRequest: learning.failGeneration,
   captureGenerationResponse: learning.captureResponse,
   captureGenerationPoll: learning.capturePoll,
+  pendingGenerationJobId: learning.pendingJobId,
+}));
+vi.mock("../../services/maxcoreClient.js", () => ({
+  MaxCoreAIClient: {
+    acquireGenerationAdmission: admission.acquire,
+    retainGenerationJob: admission.retain,
+  },
 }));
 vi.mock("../../services/maxcoreGenerationLimits.js", () => ({
   applyMaxcoreGenerationLimits: async (_endpoint: string, body: unknown) => body,
@@ -128,6 +148,41 @@ describe("MaxCore public proxy contract", () => {
   beforeEach(() => {
     connector.origin = "http://maxcore.internal";
     vi.restoreAllMocks();
+    learning.beginGeneration.mockReset();
+    learning.beginGeneration.mockImplementation(async (_owner: string, endpoint: string) => {
+      const path = endpoint.split("?", 1)[0];
+      if (!path.startsWith("/api/generate/") &&
+          !["/api/content/generate", "/api/platform/social/generate",
+            "/api/platform/social/autopilot", "/api/platform/ads/generate",
+            "/api/platform/ads/autopilot", "/api/platform/ads/audience",
+            "/api/platform/ads/optimize", "/api/platform/ads/plan",
+            "/api/platform/distribution/plan", "/api/platform/daw/generate",
+            "/api/generate-video", "/api/video/generate-ai", "/api/video/extend",
+            "/api/platform/video/generate", "/api/campaigns"].includes(path)) {
+        return undefined;
+      }
+      return {
+        generationId: "00000000-0000-4000-8000-000000000001",
+        metadata: {
+          schema_version: 1,
+          request_id: "00000000-0000-4000-8000-000000000001",
+          domain: "social_media",
+          intent: "custom_request",
+          modality: path.includes("image")
+            ? "image"
+            : path.includes("audio") || path.includes("/daw/")
+              ? "audio"
+              : path.includes("video") ? "video" : "text",
+          endpoint: path,
+        },
+      };
+    });
+    admission.acquire.mockReset();
+    admission.acquire.mockImplementation(async () => () => undefined);
+    admission.retain.mockReset();
+    admission.retain.mockReturnValue(true);
+    learning.failGeneration.mockReset();
+    learning.failGeneration.mockResolvedValue(undefined);
     learning.captureResponse.mockClear();
     learning.capturePoll.mockClear();
   });
@@ -249,16 +304,152 @@ describe("MaxCore public proxy contract", () => {
       path,
       expect.objectContaining({
         prompt: "A launch post",
-        awareness: { snapshot_id: "fresh-test-snapshot", awareness: "test context" },
-        maxbooster_cognitive_context: { personalPerformance: { status: "empty" } },
+        platform: "instagram",
+        user_id: "owner-1",
+        userId: "owner-1",
       }),
       { text: "Generated caption" },
+      expect.objectContaining({
+        generationId: "00000000-0000-4000-8000-000000000001",
+      }),
     );
     expect(res.payload).toEqual({
       text: "Generated caption",
       maxbooster_generation_id: "stored-generation-id",
     });
     expect(transport).toHaveBeenCalledOnce();
+    expect(admission.acquire).toHaveBeenCalledWith("owner-1");
+    const sentHeaders = vi.mocked(transport).mock.calls[0]?.[1]?.headers as Record<string, string>;
+    expect(JSON.parse(sentHeaders["X-MaxBooster-Generation-Metadata"])).toMatchObject({
+      request_id: "00000000-0000-4000-8000-000000000001",
+      endpoint: path,
+      modality: "text",
+    });
+  });
+
+  it("keeps fair-admission capacity for a running async MaxCore job", async () => {
+    const release = vi.fn();
+    admission.acquire.mockResolvedValueOnce(release);
+    const transport = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ job_id: "audio-job-1", status: "processing" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    const path = "/api/generate/audio";
+    const res = responseDouble();
+
+    await routeHandler("post", path)({
+      method: "POST",
+      originalUrl: path,
+      path,
+      params: {},
+      body: { prompt: "An instrumental loop" },
+      user: { id: "owner-1", role: "artist" },
+      headers: {},
+    }, res);
+
+    expect(admission.retain).toHaveBeenCalledWith(
+      "owner-1",
+      "audio-job-1",
+      release,
+    );
+    expect(release).not.toHaveBeenCalled();
+    expect(transport).toHaveBeenCalledOnce();
+  });
+
+  it("stores the account request before acquiring capacity or contacting MaxCore", async () => {
+    const order: string[] = [];
+    learning.beginGeneration.mockImplementation(async (_owner: string, endpoint: string) => {
+      order.push("account");
+      return {
+        generationId: "00000000-0000-4000-8000-000000000001",
+        metadata: {
+          schema_version: 1,
+          request_id: "00000000-0000-4000-8000-000000000001",
+          domain: "music_industry",
+          intent: "distribution",
+          modality: "text",
+          endpoint,
+        },
+      };
+    });
+    admission.acquire.mockImplementation(async () => {
+      order.push("admission");
+      return () => order.push("release");
+    });
+    const transport = vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+      order.push("maxcore");
+      return new Response(JSON.stringify({ plan: "distribution" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+    const path = "/api/platform/distribution/plan";
+    const res = responseDouble();
+    await routeHandler("post", path)({
+      method: "POST",
+      originalUrl: path,
+      path,
+      params: {},
+      body: { release: "EP", territories: ["US"] },
+      user: { id: "owner-1", role: "artist" },
+      headers: {},
+    }, res);
+
+    expect(order).toEqual(["account", "admission", "maxcore", "release"]);
+    expect(transport).toHaveBeenCalledOnce();
+    expect(res.statusCode).toBe(200);
+  });
+
+  it("fails closed before MaxCore when account-owned request persistence fails", async () => {
+    learning.beginGeneration.mockRejectedValueOnce(new Error("account storage unavailable"));
+    const transport = vi.spyOn(globalThis, "fetch");
+    const path = "/api/generate/text";
+    const res = responseDouble();
+
+    await routeHandler("post", path)({
+      method: "POST",
+      originalUrl: path,
+      path,
+      params: {},
+      body: { topic: "release copy" },
+      user: { id: "owner-1", role: "artist" },
+      headers: {},
+    }, res);
+
+    expect(res.statusCode).toBe(503);
+    expect(transport).not.toHaveBeenCalled();
+    expect(admission.acquire).not.toHaveBeenCalled();
+  });
+
+  it("keeps a failed request in the account when MaxCore is not configured", async () => {
+    connector.origin = "";
+    const release = vi.fn();
+    admission.acquire.mockResolvedValueOnce(release);
+    const transport = vi.spyOn(globalThis, "fetch");
+    const path = "/api/generate/text";
+    const res = responseDouble();
+
+    await routeHandler("post", path)({
+      method: "POST",
+      originalUrl: path,
+      path,
+      params: {},
+      body: { topic: "release copy" },
+      user: { id: "owner-1", role: "artist" },
+      headers: {},
+    }, res);
+
+    expect(res.statusCode).toBe(503);
+    expect(learning.beginGeneration).toHaveBeenCalledOnce();
+    expect(learning.failGeneration).toHaveBeenCalledWith(
+      "owner-1",
+      "00000000-0000-4000-8000-000000000001",
+      "maxcore_generation_unavailable",
+    );
+    expect(transport).not.toHaveBeenCalled();
+    expect(release).toHaveBeenCalledOnce();
   });
 
   it.each([
@@ -302,6 +493,7 @@ describe("MaxCore public proxy contract", () => {
       path,
       expect.objectContaining({ prompt: "Create original release copy" }),
       { text: "A real MaxCore response." },
+      expect.objectContaining({ generationId: "00000000-0000-4000-8000-000000000001" }),
     );
     expect(res.payload).toEqual({
       text: "A real MaxCore response.",
@@ -334,6 +526,35 @@ describe("MaxCore public proxy contract", () => {
       { status: "done", url: "/uploads/video.mp4" },
     );
     expect(res.payload).toEqual({ status: "done", url: "/uploads/video.mp4" });
+  });
+
+  it.each([
+    ["/api/video-job/:jobId", "/api/video-job/job-1"],
+    ["/api/audio-job/:jobId", "/api/audio-job/job-1"],
+  ])("captures an authenticated job cancellation at %s", async (route, path) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ ok: true, action: "cancelled", job_id: "job-1" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    const res = responseDouble();
+
+    await routeHandler("delete", route)({
+      method: "DELETE",
+      originalUrl: path,
+      path,
+      params: { jobId: "job-1" },
+      user: { id: "owner-1", role: "artist" },
+      headers: {},
+    }, res);
+
+    expect(learning.capturePoll).toHaveBeenCalledWith(
+      "owner-1",
+      path,
+      expect.objectContaining({ job_id: "job-1", status: "cancelled" }),
+    );
+    expect(res.payload).toMatchObject({ action: "cancelled" });
   });
 
   it("forwards local profile discovery through the authenticated app proxy", async () => {

@@ -25,6 +25,7 @@ Desktop/mobile and multi-application workflows are excluded from this web/API ga
 | [AUTH.md](AUTH.md) | Sessions, JWT fallback, CSRF, authenticator TOTP, RBAC, middleware stack |
 | [DATABASE.md](DATABASE.md) | Selected Drizzle/PostgreSQL schema reference |
 | [SERVICES.md](SERVICES.md) | Server-side business logic services — what each does and its key methods |
+| [generation-whiteboard.md](generation-whiteboard.md) | Account-owned generation requests, transient MaxCore plans, metadata contract, and process-local limits |
 | [BEAT_MONEY_LOOP.md](BEAT_MONEY_LOOP.md) | Beat Money Loop: lifecycle, self-optimization, admin API, MaxCore dependency |
 | [INTEGRATIONS.md](INTEGRATIONS.md) | MaxCore AI, PDIM, Stripe, SendGrid, Twilio, social OAuth, Cloudflare, Redis |
 | [FRONTEND.md](FRONTEND.md) | React architecture, routing, state, audio engine, service worker, offline |

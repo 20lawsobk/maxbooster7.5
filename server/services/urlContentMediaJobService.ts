@@ -13,6 +13,11 @@ import type {
   GenerationRequest,
   MediaOutputModality,
 } from "@shared/types/multimodalGeneration.js";
+import {
+  captureGenerationResponse,
+  failGenerationRequest,
+  type GenerationIntake,
+} from "./generationLearningCapture.js";
 
 export interface UrlContentMediaRetryRequest {
   url: string;
@@ -28,6 +33,7 @@ export interface StartUrlContentMediaJobInput {
   request: GenerationRequest;
   context: UrlContentMediaContext;
   retryRequest: UrlContentMediaRetryRequest;
+  generationIntake?: GenerationIntake;
 }
 
 export interface UrlContentMediaJobRenderer {
@@ -99,6 +105,23 @@ export class UrlContentMediaJobService {
           { jobId: input.jobId },
           "[URLMedia] Render lease was lost before MaxCore dispatch",
         );
+        if (input.generationIntake) {
+          try {
+            await failGenerationRequest(
+              input.ownerId,
+              input.generationIntake.generationId,
+              "maxcore_generation_unavailable",
+            );
+          } catch (statusError) {
+            logger.warn(
+              {
+                jobId: input.jobId,
+                errorType: statusError instanceof Error ? statusError.name : typeof statusError,
+              },
+              "[URLMedia] Could not update the account-owned unstarted request",
+            );
+          }
+        }
         return;
       }
       const result = await this.render(
@@ -112,6 +135,25 @@ export class UrlContentMediaJobService {
       });
       if (!persisted) {
         throw new Error("URL media job lease was lost before completion");
+      }
+      if (input.generationIntake) {
+        try {
+          await captureGenerationResponse(
+            input.ownerId,
+            "/api/multimodal/generate",
+            input.request as unknown as Record<string, unknown>,
+            result,
+            input.generationIntake,
+          );
+        } catch (error) {
+          logger.warn(
+            {
+              jobId: input.jobId,
+              errorType: error instanceof Error ? error.name : typeof error,
+            },
+            "[URLMedia] Could not update the account-owned generation result",
+          );
+        }
       }
       this.invalidateUserCache(input.ownerId);
     } catch (error) {
@@ -144,6 +186,23 @@ export class UrlContentMediaJobService {
           },
           "[URLMedia] Failed to persist render failure",
         );
+      }
+      if (input.generationIntake) {
+        try {
+          await failGenerationRequest(
+            input.ownerId,
+            input.generationIntake.generationId,
+            "maxcore_generation_unavailable",
+          );
+        } catch (statusError) {
+          logger.warn(
+            {
+              jobId: input.jobId,
+              errorType: statusError instanceof Error ? statusError.name : typeof statusError,
+            },
+            "[URLMedia] Could not update the account-owned generation failure",
+          );
+        }
       }
     } finally {
       stopHeartbeat();

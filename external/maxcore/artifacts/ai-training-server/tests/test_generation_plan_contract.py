@@ -86,6 +86,20 @@ class GenerationPlanTests(unittest.TestCase):
                 active_plan.reset(token)
         self.assertNotEqual(*hashes)
 
+    def test_retries_of_the_same_generation_request_keep_one_job_identity(self):
+        tools = handler_tools()
+        plan = GenerationPlan.from_request(
+            {"prompt": "A release announcement", "platform": "instagram"},
+            "text",
+        )
+        token = active_plan.set(plan)
+        try:
+            first = tools["_job_digest"]({"platform": "instagram"})
+            retry = tools["_job_digest"]({"platform": "instagram"})
+        finally:
+            active_plan.reset(token)
+        self.assertEqual(first, retry)
+
     def test_handler_context_lifecycle_and_spec_honesty(self):
         tools = handler_tools()
         async def handler(req):

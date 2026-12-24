@@ -7,6 +7,13 @@ type Waiter = {
   settled: boolean;
 };
 
+type JobLease = {
+  owner: string;
+  expiresAt: number;
+  release: AdmissionRelease;
+  timer: ReturnType<typeof setTimeout>;
+};
+
 export type GenerationAdmissionLimits = {
   maxActive: number;
   maxActivePerOwner: number;
@@ -16,7 +23,8 @@ export type GenerationAdmissionLimits = {
 };
 
 /**
- * A bounded, process-local fair admission gate for expensive MaxCore calls.
+ * A bounded, process-local fair admission gate for MaxCore generation work.
+ * Async job permits remain active until terminal polling or lease expiry.
  * Requests retain FIFO order per owner; owners take turns when slots open.
  */
 export class GenerationAdmission {
@@ -24,6 +32,7 @@ export class GenerationAdmission {
   private active = 0;
   private readonly activeByOwner = new Map<string, number>();
   private readonly queues = new Map<string, Waiter[]>();
+  private readonly jobLeases = new Map<string, JobLease>();
   private ownerOrder: string[] = [];
   private queued = 0;
 
@@ -41,6 +50,7 @@ export class GenerationAdmission {
   }
 
   acquire(ownerId: string | undefined): Promise<AdmissionRelease | null> {
+    this.expireJobLeases();
     const owner = ownerId && /^[A-Za-z0-9_-]{1,256}$/.test(ownerId)
       ? ownerId
       : "system";
@@ -69,18 +79,75 @@ export class GenerationAdmission {
     });
   }
 
+  retainForJob(
+    ownerId: string | undefined,
+    jobId: string,
+    release: AdmissionRelease,
+    leaseTtlMs: number,
+  ): boolean {
+    this.expireJobLeases();
+    if (
+      !ownerId ||
+      !/^[A-Za-z0-9_-]{1,256}$/.test(ownerId) ||
+      !/^[A-Za-z0-9_-]{1,128}$/.test(jobId) ||
+      !Number.isInteger(leaseTtlMs) ||
+      leaseTtlMs < 1
+    ) return false;
+
+    const existing = this.jobLeases.get(jobId);
+    if (existing) {
+      if (existing.owner !== ownerId) return false;
+      release();
+      return true;
+    }
+
+    const timer = setTimeout(
+      () => this.releaseJob(ownerId, jobId),
+      leaseTtlMs,
+    );
+    (timer as NodeJS.Timeout).unref?.();
+    this.jobLeases.set(jobId, {
+      owner: ownerId,
+      expiresAt: Date.now() + leaseTtlMs,
+      release,
+      timer,
+    });
+    return true;
+  }
+
+  releaseJob(ownerId: string | undefined, jobId: string): boolean {
+    const lease = this.jobLeases.get(jobId);
+    if (!lease || !ownerId || lease.owner !== ownerId) return false;
+    this.jobLeases.delete(jobId);
+    clearTimeout(lease.timer);
+    lease.release();
+    return true;
+  }
+
   stats(): {
     active: number;
     queued: number;
     ownersActive: number;
     ownersQueued: number;
   } {
+    this.expireJobLeases();
     return {
       active: this.active,
       queued: this.queued,
       ownersActive: this.activeByOwner.size,
       ownersQueued: this.queues.size,
     };
+  }
+
+  private expireJobLeases(): void {
+    const now = Date.now();
+    for (const [jobId, lease] of this.jobLeases) {
+      if (lease.expiresAt <= now) {
+        this.jobLeases.delete(jobId);
+        clearTimeout(lease.timer);
+        lease.release();
+      }
+    }
   }
 
   private expire(waiter: Waiter): void {

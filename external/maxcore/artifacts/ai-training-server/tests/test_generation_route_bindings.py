@@ -19,6 +19,11 @@ from ai_model.generation.plan import GenerationPlan, active_plan
 from ai_model.generation.plan import storage_metadata
 from ai_model.generation.modalities import MEDIA_OUTPUT_MODALITIES, OUTPUT_MODALITIES
 from ai_model.generation.whiteboard import GenerationWhiteboard
+from ai_model.generation.metadata_contract import (
+    active_generation_metadata,
+    active_generation_path,
+    classify_generation_request,
+)
 from ai_model.generation.release import FailClosedCandidateAdapter
 from ai_model.generation.dedicated import conditioned_controls
 
@@ -126,6 +131,27 @@ class RouteBindings(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(called, [True])
         self.assertIsNone(active_plan.get())
 
+    async def test_request_path_context_binds_the_shared_domain_metadata(self):
+        observed = []
+        path_token = active_generation_path.set("/api/platform/social/generate")
+        try:
+            @self.ns["_planned_generation"]("content")
+            async def generate(req):
+                observed.append(active_generation_metadata.get().to_dict())
+                return {"text": "generated"}
+            await generate({"platform": "instagram", "topic": "release"})
+        finally:
+            active_generation_path.reset(path_token)
+
+        self.assertEqual(observed, [{
+            "schema_version": 1,
+            "request_id": None,
+            "domain": "social_media",
+            "intent": "social_copy",
+            "modality": "text",
+            "endpoint": "/api/platform/social/generate",
+        }])
+
     async def test_missing_snapshot_does_not_gate_generation_but_bad_request_does(self):
         called = []
         @self.ns["_planned_generation"]("text")
@@ -177,21 +203,36 @@ class RouteBindings(unittest.IsolatedAsyncioTestCase):
         updates = []
         self.ns["_job_update"] = lambda _, value: updates.append(value)
         self.ns["_get_gpu_pool"] = lambda: SimpleNamespace(spawn_sync=lambda _: nullcontext())
-        self.ns["_generation_whiteboard"].retain("job", plan)
+        metadata = classify_generation_request(
+            "/api/generate/video", "video", {"seed": 55},
+        )
+        self.ns["_generation_whiteboard"].retain("job", plan, metadata)
         observed = []
         self.ns["_run_gpu_job"]("job", lambda: observed.append(
             (bound_snapshot().id, active_plan.get().seed)))
         self.assertEqual(observed, [(self.snap.id, 55)])
+        self.assertEqual(self.ns["_generation_whiteboard"].size(), 0)
         self.engine.require_snapshot.assert_not_called()
         old = snapshot(now=time.time() - 1000)
         expired_plan = replace(plan, snapshot_json=canonical(old.to_dict()))
         saved["generation_plan"] = storage_metadata(expired_plan)
-        self.ns["_generation_whiteboard"].retain("job", expired_plan)
+        self.ns["_generation_whiteboard"].retain("job", expired_plan, metadata)
         self.ns["_run_gpu_job"]("job", lambda: observed.append(
             (active_plan.get().snapshot_hash, active_plan.get().seed)))
         self.assertEqual(observed[-1], (self.snap.id, 55))
         self.assertEqual(updates, [])
         self.assertIsNone(active_plan.get())
+        self.assertEqual(self.ns["_generation_whiteboard"].size(), 0)
+
+        saved["generation_plan"] = storage_metadata(plan)
+        self.ns["_generation_whiteboard"].retain("job", plan, metadata)
+
+        def fail_worker():
+            raise RuntimeError("render failed")
+
+        self.ns["_run_gpu_job"]("job", fail_worker)
+        self.assertEqual(self.ns["_generation_whiteboard"].size(), 0)
+        self.assertEqual(updates[-1], {"status": "error", "error": "render failed"})
 
 
 class DirectContracts(unittest.TestCase):

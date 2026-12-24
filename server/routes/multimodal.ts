@@ -13,6 +13,12 @@ import { SocialMediaJobRepository } from "../services/socialMediaJobRepository.j
 import { UrlContentMediaJobService } from "../services/urlContentMediaJobService.js";
 import { normalizePublicUserUrl } from "../services/safeUrlFetch.js";
 import {
+  beginGenerationRequest,
+  captureGenerationResponse,
+  failGenerationRequest,
+  type GenerationIntake,
+} from "../services/generationLearningCapture.js";
+import {
   isInputModality,
   isMediaOutputModality,
   isOutputModality,
@@ -188,6 +194,7 @@ router.post(
   "/generate",
   requireAuthOnly,
   async (req: Request, res: Response) => {
+    let accountIntake: GenerationIntake | undefined;
     try {
       const body = req.body as Partial<GenerationRequest> & {
         userId?: string;
@@ -321,6 +328,29 @@ router.post(
         constraints: body.constraints,
       };
 
+      const beginAccountRequest = async () => {
+        try {
+          const intake = await beginGenerationRequest(
+            userId,
+            "/api/multimodal/generate",
+            genRequest as unknown as Record<string, unknown>,
+          );
+          if (!intake) {
+            throw new Error("Multimodal generation route is missing from the shared metadata contract");
+          }
+          return intake;
+        } catch (error) {
+          logger.warn(
+            {
+              requestId: genRequest.id,
+              errorType: error instanceof Error ? error.name : typeof error,
+            },
+            "[POST /multimodal/generate] Account request could not be saved",
+          );
+          return undefined;
+        }
+      };
+
       if (body.urlContentJob !== undefined) {
         if (!body.id) {
           return res.status(400).json({
@@ -348,6 +378,12 @@ router.post(
               ? body.constraints.tone
               : undefined,
         };
+        accountIntake = await beginAccountRequest();
+        if (!accountIntake) {
+          return res.status(503).json({
+            error: "Generation request could not be saved to your account",
+          });
+        }
         try {
           const job = await urlContentMediaJobs.start({
             ownerId: userId,
@@ -355,16 +391,51 @@ router.post(
             request: genRequest,
             context: parsed.context,
             retryRequest,
+            generationIntake: accountIntake,
           });
           if (job.status === "conflict") {
+            await failGenerationRequest(
+              userId,
+              accountIntake.generationId,
+              "maxcore_rejected_request",
+            );
             return res.status(409).json({
               error: "A URL media job with this identifier belongs to another request",
             });
           }
+          const response = {
+            success: true,
+            job_id: job.jobId,
+            status: job.status,
+          };
+          let capturedResponse = response;
+          try {
+            capturedResponse = await captureGenerationResponse(
+              userId,
+              "/api/multimodal/generate",
+              genRequest as unknown as Record<string, unknown>,
+              response,
+              accountIntake,
+            );
+          } catch (captureError) {
+            logger.warn(
+              {
+                requestId: genRequest.id,
+                errorType:
+                  captureError instanceof Error ? captureError.name : typeof captureError,
+              },
+              "[POST /multimodal/generate] Account job reference could not be updated",
+            );
+          }
           return res
             .status(job.status === "processing" ? 202 : 200)
-            .json({ success: true, job_id: job.jobId, status: job.status });
+            .json(capturedResponse);
         } catch (error) {
+          await failGenerationRequest(
+            userId,
+            accountIntake.generationId,
+            "maxcore_generation_unavailable",
+          ).catch(() => undefined);
           logger.warn(
             {
               errorType: error instanceof Error ? error.name : typeof error,
@@ -378,14 +449,44 @@ router.post(
         }
       }
 
+      accountIntake = await beginAccountRequest();
+      if (!accountIntake) {
+        return res.status(503).json({
+          error: "Generation request could not be saved to your account",
+        });
+      }
       const pkg = await handleGeneration(genRequest);
       if (!pkg || !Array.isArray(pkg.assets) || pkg.assets.length === 0) {
         throw new AIUnavailableError(
           "multimodal generation returned no validated assets",
         );
       }
-      return res.json(pkg);
+      try {
+        return res.json(await captureGenerationResponse(
+          userId,
+          "/api/multimodal/generate",
+          genRequest as unknown as Record<string, unknown>,
+          pkg,
+          accountIntake,
+        ));
+      } catch (captureError) {
+        logger.warn(
+          {
+            requestId: genRequest.id,
+            errorType: captureError instanceof Error ? captureError.name : typeof captureError,
+          },
+          "[POST /multimodal/generate] Account result could not be updated",
+        );
+        return res.json(pkg);
+      }
     } catch (err) {
+      if (accountIntake) {
+        await failGenerationRequest(
+          req.user?.id,
+          accountIntake.generationId,
+          "maxcore_generation_unavailable",
+        ).catch(() => undefined);
+      }
       logger.warn(
         { errorType: err instanceof Error ? err.name : typeof err },
         "[POST /multimodal/generate]",

@@ -28,10 +28,25 @@ import { prepareCognitiveGenerationRequest } from "./cognitiveGenerationContext.
 import { applyMaxcoreGenerationLimits } from "./maxcoreGenerationLimits.js";
 import { GenerationAdmission } from "./generationAdmission.js";
 import type { GenerationIntake } from "./generationLearningCapture.js";
+import generationMetadataContract from "../../external/maxcore/artifacts/ai-training-server/ai_model/generation/metadata_contract.json";
 
 // Resolved through the shared connector — the single MaxCore contract boundary.
 const MC_AI_URL = getMaxcoreOrigin();
 const MC_AI_KEY = config.maxcoreGenerationKey;
+const TERMINAL_GENERATION_STATUSES = new Set([
+  "ok", "success", "done", "completed", "succeeded",
+  "error", "failure", "failed", "cancelled", "canceled",
+  "timed_out", "timeout", "expired",
+]);
+
+function pendingGenerationJobId(response: unknown): string | undefined {
+  if (!response || typeof response !== "object" || Array.isArray(response)) return undefined;
+  const data = response as Record<string, unknown>;
+  const jobId = data.job_id;
+  if (typeof jobId !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(jobId)) return undefined;
+  const status = typeof data.status === "string" ? data.status.toLowerCase() : "";
+  return status && TERMINAL_GENERATION_STATUSES.has(status) ? undefined : jobId;
+}
 
 async function captureGeneration<T>(
   ownerId: string | undefined,
@@ -189,19 +204,39 @@ export class MaxCoreAIClient {
   }
 
   // ── Resilience: bulkhead + circuit breaker ────────────────────────────────
-  // Bulkhead: cap concurrent in-flight generation calls so a slow MaxCore
-  // can't exhaust the undici connection pool (each call may hold a socket
-  // for up to 10 min now that MaxCore has no server-side timeouts).
+  // Fair admission caps generation work; async jobs retain a permit until
+  // terminal polling rather than freeing capacity when MaxCore returns a job ID.
   private static readonly admission = new GenerationAdmission({
-    maxActive: 8,
-    maxActivePerOwner: 2,
-    maxQueued: 256,
-    maxQueuedPerOwner: 16,
-    waitMs: 30_000,
+    maxActive: generationMetadataContract.admission_policy.max_active,
+    maxActivePerOwner: generationMetadataContract.admission_policy.max_active_per_owner,
+    maxQueued: generationMetadataContract.admission_policy.max_queued,
+    maxQueuedPerOwner: generationMetadataContract.admission_policy.max_queued_per_owner,
+    waitMs: generationMetadataContract.admission_policy.wait_ms,
   });
 
   private static acquireSlot(ownerId?: string) {
     return MaxCoreAIClient.admission.acquire(ownerId);
+  }
+
+  static acquireGenerationAdmission(ownerId?: string) {
+    return MaxCoreAIClient.acquireSlot(ownerId);
+  }
+
+  static retainGenerationJob(
+    ownerId: string | undefined,
+    jobId: string,
+    release: () => void,
+  ): boolean {
+    return MaxCoreAIClient.admission.retainForJob(
+      ownerId,
+      jobId,
+      release,
+      generationMetadataContract.admission_policy.job_lease_ttl_ms,
+    );
+  }
+
+  static releaseGenerationJob(ownerId: string | undefined, jobId: string): boolean {
+    return MaxCoreAIClient.admission.releaseJob(ownerId, jobId);
   }
 
   private static async beginAccountGeneration(
@@ -418,7 +453,19 @@ export class MaxCoreAIClient {
         }
         return null;
       }
-      return (await r?.json()) as T;
+      const data = (await r?.json()) as T;
+      if (ownerId) {
+        try {
+          const { captureGenerationPoll } = await import("./generationLearningCapture.js");
+          await captureGenerationPoll(ownerId, path, data);
+        } catch (error) {
+          logger.warn(
+            { errorType: error instanceof Error ? error.name : "NonError", endpoint: path },
+            "Generation poll learning capture unavailable",
+          );
+        }
+      }
+      return data;
     } catch (e) {
       if (e instanceof MaxCoreControlError) throw e;
       if (throwOnError) {
@@ -449,11 +496,21 @@ export class MaxCoreAIClient {
   ): Promise<T | null> {
     const owner = trustedMaxcoreOwner(ownerId);
     if (bindOwnerToBody) body = bindMaxcoreOwner(body, owner);
-    if (!MC_AI_URL || !MC_AI_KEY) throw new MaxCoreControlError("MaxCore generation is not configured", 503);
-
     const path = endpoint?.startsWith("/api/") ? endpoint : `/api${endpoint}`;
+    const generationRecordId =
+      await MaxCoreAIClient.beginAccountGeneration(owner, path, body);
+
+    if (!MC_AI_URL || !MC_AI_KEY) {
+      await MaxCoreAIClient.failAccountGeneration(
+        owner, generationRecordId?.generationId, "maxcore_generation_unavailable",
+      );
+      throw new MaxCoreControlError("MaxCore generation is not configured", 503);
+    }
 
     if (MaxCoreAIClient.isEndpointSuppressed(path)) {
+      await MaxCoreAIClient.failAccountGeneration(
+        owner, generationRecordId?.generationId, "maxcore_generation_unavailable",
+      );
       logger.debug(
         `[MaxCoreAI] generate ${path} — skipping (endpoint suppressed)`,
       );
@@ -462,6 +519,9 @@ export class MaxCoreAIClient {
 
     // Circuit breaker: fail fast while MaxCore is known-down.
     if (MaxCoreAIClient.cbBlocked()) {
+      await MaxCoreAIClient.failAccountGeneration(
+        owner, generationRecordId?.generationId, "maxcore_generation_unavailable",
+      );
       logger.debug(`[MaxCoreAI] generate ${path} — circuit open, failing fast`);
       throw new MaxCoreControlError("MaxCore generation circuit open", 503);
     }
@@ -474,6 +534,9 @@ export class MaxCoreAIClient {
       // request did not make an HTTP round-trip, so release that reservation;
       // otherwise every later request remains blocked even after cooldown.
       MaxCoreAIClient.cbAbortProbe();
+      await MaxCoreAIClient.failAccountGeneration(
+        owner, generationRecordId?.generationId, "maxcore_generation_unavailable",
+      );
       logger.debug(`[MaxCoreAI] generate ${path} — health probe says unreachable, skipping`);
       throw new MaxCoreControlError("MaxCore generation unavailable", 503);
     }
@@ -481,9 +544,6 @@ export class MaxCoreAIClient {
     // Live-conditioned generation probes the canonical awareness endpoint and
     // lets the actual generation route enforce capability. Cached model-info
     // readiness must not prevent an independently healthy awareness request.
-
-    const generationRecordId =
-      await MaxCoreAIClient.beginAccountGeneration(owner, path, body);
 
     // Bounded per-owner fair queue: one account cannot fill every execution
     // slot, and overload fails explicitly instead of growing a waiter list.
@@ -500,6 +560,7 @@ export class MaxCoreAIClient {
       throw new MaxCoreControlError("MaxCore generation capacity unavailable", 503);
     }
 
+    let retainedForJob = false;
     try {
       const attempt = async (): Promise<{ r: Response; text: string } | null> => {
         let conditioned: Record<string, unknown>;
@@ -573,13 +634,22 @@ export class MaxCoreAIClient {
           MaxCoreAIClient._remoteAvailable = true;
           MaxCoreAIClient._endpointSuppressed.delete(path);
           logger.debug(`[MaxCoreAI] generate ${path} → success`);
-          return await captureGeneration(
+          const captured = await captureGeneration(
             owner,
             path,
             body,
             data as T,
             generationRecordId,
           );
+          const jobId = pendingGenerationJobId(data);
+          if (owner && jobId) {
+            retainedForJob = MaxCoreAIClient.retainGenerationJob(
+              owner,
+              jobId,
+              releaseSlot,
+            );
+          }
+          return captured;
         } catch {
           throw new MaxCoreControlError("Invalid MaxCore generation response", 503);
         }
@@ -611,7 +681,7 @@ export class MaxCoreAIClient {
       );
       throw error;
     } finally {
-      releaseSlot();
+      if (!retainedForJob) releaseSlot();
     }
   }
 
@@ -631,11 +701,20 @@ export class MaxCoreAIClient {
   ): Promise<T | null> {
     const owner = trustedMaxcoreOwner(ownerId);
     body = bindMaxcoreOwner(body, owner);
-    if (!MC_AI_URL || !MC_AI_KEY) throw new MaxCoreControlError("MaxCore inference is not configured", 503);
-
     const path = endpoint.startsWith("/api/") ? endpoint : `/api${endpoint}`;
+    const generationRecordId =
+      await MaxCoreAIClient.beginAccountGeneration(owner, path, body);
+    if (!MC_AI_URL || !MC_AI_KEY) {
+      await MaxCoreAIClient.failAccountGeneration(
+        owner, generationRecordId?.generationId, "maxcore_generation_unavailable",
+      );
+      throw new MaxCoreControlError("MaxCore inference is not configured", 503);
+    }
 
     if (MaxCoreAIClient.isEndpointSuppressed(path)) {
+      await MaxCoreAIClient.failAccountGeneration(
+        owner, generationRecordId?.generationId, "maxcore_generation_unavailable",
+      );
       logger.debug(
         `[MaxCoreAI] infer ${path} — skipping (endpoint suppressed, using fallback)`,
       );
@@ -644,6 +723,9 @@ export class MaxCoreAIClient {
 
     // Circuit breaker: fail fast while MaxCore is known-down.
     if (MaxCoreAIClient.cbBlocked()) {
+      await MaxCoreAIClient.failAccountGeneration(
+        owner, generationRecordId?.generationId, "maxcore_generation_unavailable",
+      );
       logger.debug(`[MaxCoreAI] infer ${path} — circuit open, failing fast`);
       throw new MaxCoreControlError("MaxCore inference circuit open", 503);
     }
@@ -654,15 +736,15 @@ export class MaxCoreAIClient {
       // Do not leak the half-open reservation when the cached health result
       // fast-fails before an HTTP request is attempted.
       MaxCoreAIClient.cbAbortProbe();
+      await MaxCoreAIClient.failAccountGeneration(
+        owner, generationRecordId?.generationId, "maxcore_generation_unavailable",
+      );
       logger.debug(`[MaxCoreAI] infer ${path} — health probe says unreachable, skipping`);
       throw new MaxCoreControlError("MaxCore inference unavailable", 503);
     }
 
     // MaxCore owns the canonical context and inference; attach its live
     // receipt after bulkhead admission, including before a circuit retry.
-
-    const generationRecordId =
-      await MaxCoreAIClient.beginAccountGeneration(owner, path, body);
 
     // Share the same bounded per-owner admission gate with generation calls.
     const releaseSlot = await MaxCoreAIClient.acquireSlot(owner);
@@ -678,6 +760,7 @@ export class MaxCoreAIClient {
       throw new MaxCoreControlError("MaxCore inference capacity unavailable", 503);
     }
 
+    let retainedForJob = false;
     try {
       const attempt = async (): Promise<{ r: Response; text: string } | null> => {
         let conditioned: Record<string, unknown>;
@@ -751,13 +834,22 @@ export class MaxCoreAIClient {
           logger.debug(`[MaxCoreAI] infer ${path} → success`);
           MaxCoreAIClient._remoteAvailable = true;
           MaxCoreAIClient._endpointSuppressed.delete(path);
-          return await captureGeneration(
+          const captured = await captureGeneration(
             owner,
             path,
             body,
             data as T,
             generationRecordId,
           );
+          const jobId = pendingGenerationJobId(data);
+          if (owner && jobId) {
+            retainedForJob = MaxCoreAIClient.retainGenerationJob(
+              owner,
+              jobId,
+              releaseSlot,
+            );
+          }
+          return captured;
         } catch {
           throw new MaxCoreControlError("Invalid MaxCore inference response", 503);
         }
@@ -789,7 +881,7 @@ export class MaxCoreAIClient {
       );
       throw error;
     } finally {
-      releaseSlot();
+      if (!retainedForJob) releaseSlot();
     }
   }
 }

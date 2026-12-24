@@ -67,4 +67,52 @@ describe("GenerationAdmission", () => {
     secondA!();
     firstB!();
   });
+
+  it("keeps async-job permits active and schedules other owners before retries", async () => {
+    const gate = new GenerationAdmission({ ...limits, maxActive: 2 });
+    const firstA = await gate.acquire("owner-a");
+    expect(gate.retainForJob("owner-a", "job-a", firstA!, 60_000)).toBe(true);
+
+    const retryA = gate.acquire("owner-a");
+    const firstB = await gate.acquire("owner-b");
+    const firstC = gate.acquire("owner-c");
+    expect(gate.stats()).toMatchObject({ active: 2, queued: 2 });
+    expect(gate.releaseJob("owner-b", "job-a")).toBe(false);
+
+    expect(gate.releaseJob("owner-a", "job-a")).toBe(true);
+    const retryARelease = await retryA;
+    expect(retryARelease).toBeTypeOf("function");
+    retryARelease!();
+    const cRelease = await firstC;
+    expect(cRelease).toBeTypeOf("function");
+    expect(gate.stats()).toMatchObject({ active: 2, queued: 0 });
+    cRelease!();
+    firstB!();
+    expect(gate.stats().active).toBe(0);
+  });
+
+  it("expires an abandoned job lease before granting the next admission", async () => {
+    const gate = new GenerationAdmission(limits);
+    const release = await gate.acquire("owner-a");
+    expect(gate.retainForJob("owner-a", "job-a", release!, 5)).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    const nextOwner = await gate.acquire("owner-b");
+    expect(nextOwner).toBeTypeOf("function");
+    expect(gate.stats()).toMatchObject({ active: 1, queued: 0 });
+    nextOwner!();
+    expect(gate.stats().active).toBe(0);
+  });
+
+  it("wakes queued owners when an abandoned job lease reaches its expiry", async () => {
+    const gate = new GenerationAdmission({ ...limits, waitMs: 100 });
+    const release = await gate.acquire("owner-a");
+    expect(gate.retainForJob("owner-a", "job-a", release!, 10)).toBe(true);
+
+    const waitingOwner = gate.acquire("owner-b");
+    const nextOwner = await waitingOwner;
+    expect(nextOwner).toBeTypeOf("function");
+    nextOwner!();
+    expect(gate.stats().active).toBe(0);
+  });
 });

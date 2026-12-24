@@ -120,7 +120,6 @@ def storage_metadata(plan: GenerationPlan) -> dict:
         "version": plan.version,
         "modality": plan.modality,
         "checkpoint": plan.checkpoint,
-        "seed": plan.seed,
         "plan_hash": plan.plan_hash,
         "snapshot_id": plan.snapshot_hash,
     }

@@ -82,6 +82,14 @@ describe("user pocket generation learning records", () => {
         prompt: "First",
         type: "text",
         platform: "instagram",
+        metadata: {
+          schema_version: 1,
+          request_id: "generation-a",
+          domain: "social_media",
+          intent: "social_copy",
+          modality: "text",
+          endpoint: "/api/platform/social/generate",
+        },
       }),
       userPocketService.recordGeneration("owner-1", {
         generationId: "generation-b",
@@ -97,6 +105,12 @@ describe("user pocket generation learning records", () => {
       outputText: "Completed text",
       status: "completed",
     });
+    await userPocketService.recordGeneration("owner-1", {
+      generationId: "generation-a",
+      prompt: "First",
+      type: "text",
+      status: "queued",
+    });
 
     const history = await userPocketService.getGenerationHistory("owner-1", 10);
     expect(history).toHaveLength(2);
@@ -104,6 +118,12 @@ describe("user pocket generation learning records", () => {
       prompt: "First",
       outputText: "Completed text",
       status: "completed",
+      metadata: {
+        schema_version: 1,
+        request_id: "generation-a",
+        domain: "social_media",
+        intent: "social_copy",
+      },
     });
     expect(history.find((event) => event.generationId === "generation-b")?.prompt).toBe("Second");
   });

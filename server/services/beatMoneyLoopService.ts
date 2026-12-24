@@ -57,6 +57,10 @@ import { storageService } from "./storageService.js";
 import { distributedCache } from "../infrastructure/distributedCache.js";
 import { MaxCoreAIClient } from "./unifiedAIController.js";
 import {
+  captureGenerationPoll,
+  runAccountOwnedGeneration,
+} from "./generationLearningCapture.js";
+import {
   getAwarenessContext,
 } from "./awarenessContext.js";
 import { prepareGenerationAwareness } from "./generationAwareness.js";
@@ -1696,7 +1700,6 @@ class BeatMoneyLoopService {
 
   // ── Internal helpers ───────────────────────────────────────────────────────
 
-
   /**
    * Call MaxCore /generate/audio directly.
    * Returns decoded WAV bytes + optional musical metadata from MaxCore.
@@ -1725,6 +1728,9 @@ class BeatMoneyLoopService {
     const ownerId = await this._requireAdminId();
     const base = getMaxcoreOriginOrDefault();
     const key = getMaxcoreGenerationKey();
+    const authHeaders: Record<string, string> = key
+      ? { Authorization: `Bearer ${key}`, "X-MaxCore-User-Id": ownerId }
+      : { "X-MaxCore-User-Id": ownerId };
     // Keep the chart-topper target (three minutes at release quality). Read
     // MaxCore's live render budget so a server-side limit change cannot make
     // this request stale again.
@@ -1778,58 +1784,7 @@ class BeatMoneyLoopService {
     // each cycle a different key rather than always defaulting to C Minor.
     if (scan.requestedKey) body.key = scan.requestedKey;
 
-    // This legacy raw transport must use the same canonical live receipt as
-    // the shared client, and bind the existing administrative listing owner.
-    body = await prepareGenerationAwareness("/api/generate/audio", body);
-    Object.assign(body, { user_id: ownerId, userId: ownerId, owner_id: ownerId });
-    const awarenessPayload = body.awareness as Record<string, unknown>;
-
-    // Bearer ONLY — MaxCore 401s the whole request when X-API-Key/X-Admin-Key
-    // are present (see replit.md / maxcore-auth-header memory).
-    const authHeaders: Record<string, string> = key
-      ? { Authorization: `Bearer ${key}`, "X-MaxCore-User-Id": ownerId }
-      : { "X-MaxCore-User-Id": ownerId };
-
-    logger.info(
-      `[BeatMoneyLoop] _maxcoreAudio → POST ${base}/api/generate/audio (duration=${durationSec}s)`,
-    );
-    // Retry the initial POST up to 3 times on transient network errors (ECONNRESET,
-    // ECONNREFUSED) — MaxCore can drop the connection while waking from sleep.
-    // Each attempt has a 15-min abort in case MaxCore holds the conn while warming.
-    let res: Response | null = null;
-    for (let attempt = 1; attempt <= 3; attempt++) {
-      try {
-        res = await fetch(`${base}/api/generate/audio`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", ...authHeaders },
-          body: JSON.stringify(body),
-          // MaxCore has NO server-side timeout — it holds the connection while it
-          // wakes/works, so every abort here is OUR side killing a request that
-          // would eventually succeed. Give the initial POST 15 min.
-          signal: AbortSignal.timeout(900_000),
-        });
-        break; // success — exit retry loop
-      } catch (fetchErr) {
-        const isTimeout =
-          (fetchErr as Error).name === "AbortError" ||
-          (fetchErr as Error).name === "TimeoutError";
-        if (isTimeout || attempt === 3) throw fetchErr;
-        logger.warn(
-          `[BeatMoneyLoop] _maxcoreAudio POST attempt ${attempt} failed (${(fetchErr as Error).message}) — retrying in 15 s`,
-        );
-        await new Promise((r) => setTimeout(r, 15_000));
-      }
-    }
-    logger.info(
-      `[BeatMoneyLoop] _maxcoreAudio POST → HTTP ${res!.status}`,
-    );
-    if (!res!.ok) {
-      const text = await res!.text().catch(() => "");
-      throw Object.assign(new Error(
-        `MaxCore /generate/audio HTTP ${res!.status}: ${text.slice(0, 200)}`,
-      ), { status: res!.status });
-    }
-    const data = (await res!.json()) as {
+    type MaxCoreAudioResponse = {
       wav_b64?: string;
       audio_b64?: string;
       url?: string;
@@ -1838,20 +1793,15 @@ class BeatMoneyLoopService {
       status?: string;
       mc_key?: string;
       mc_bpm?: number;
-      /** Real rendered BPM returned by the MaxCore audio engine */
       bpm?: number;
-      /** Musical key detected / used by MaxCore (e.g. "F# minor") */
       key?: string;
-      /** Post-render audio analysis block (new MaxCore server-side field) */
       audio_analysis?: {
         loudness_db?: number;
         energy?: number;
         spectral_brightness?: string;
         bass_weight?: string;
       };
-      /** Conceptual description MaxCore attached to the generated beat */
       concept?: string;
-      /** Style/production hook MaxCore used when generating */
       style_hook?: string;
       backend?: string;
       source?: string;
@@ -1859,6 +1809,67 @@ class BeatMoneyLoopService {
       generation_plan?: Record<string, unknown>;
       receipt?: { effective_controls?: Record<string, unknown> };
     };
+
+    let awarenessPayload: Record<string, unknown> = {};
+    const data = await runAccountOwnedGeneration<MaxCoreAudioResponse>(
+      ownerId,
+      "/api/generate/audio",
+      body,
+      async (intake) => {
+        const conditioned = await prepareGenerationAwareness(
+          "/api/generate/audio",
+          body,
+        );
+        Object.assign(conditioned, {
+          user_id: ownerId,
+          userId: ownerId,
+          owner_id: ownerId,
+        });
+        awarenessPayload =
+          conditioned.awareness && typeof conditioned.awareness === "object"
+            ? conditioned.awareness as Record<string, unknown>
+            : {};
+        logger.info(
+          `[BeatMoneyLoop] _maxcoreAudio → POST ${base}/api/generate/audio (duration=${durationSec}s)`,
+        );
+        let response: Response | null = null;
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          try {
+            response = await fetch(`${base}/api/generate/audio`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                ...authHeaders,
+                "X-MaxBooster-Generation-Metadata": JSON.stringify(intake.metadata),
+              },
+              body: JSON.stringify(conditioned),
+              signal: AbortSignal.timeout(900_000),
+            });
+            break;
+          } catch (fetchErr) {
+            const isTimeout =
+              (fetchErr as Error).name === "AbortError" ||
+              (fetchErr as Error).name === "TimeoutError";
+            if (isTimeout || attempt === 3) throw fetchErr;
+            logger.warn(
+              `[BeatMoneyLoop] _maxcoreAudio POST attempt ${attempt} failed; retrying in 15 s`,
+            );
+            await new Promise((resolve) => setTimeout(resolve, 15_000));
+          }
+        }
+        if (!response) {
+          throw new Error("MaxCore /generate/audio did not return an HTTP response");
+        }
+        logger.info(`[BeatMoneyLoop] _maxcoreAudio POST → HTTP ${response.status}`);
+        if (!response.ok) {
+          throw Object.assign(
+            new Error(`MaxCore /generate/audio HTTP ${response.status}`),
+            { status: response.status },
+          );
+        }
+        return await response.json() as MaxCoreAudioResponse;
+      },
+    );
 
     const backend = data.capability?.renderer ?? data.source ?? data.backend ?? "maxcore";
     const validateWav = async (bytes: Buffer): Promise<Buffer> => {
@@ -1989,69 +2000,80 @@ class BeatMoneyLoopService {
         `[BeatMoneyLoop] polling job ${data.job_id} (budget=${Math.round(pollBudgetMs / 1000)}s)`,
       );
       let lastLogAt = Date.now();
-      while (Date.now() < deadline) {
-        await new Promise((r) => setTimeout(r, 4_000));
-        // Periodic heartbeat so the log shows progress even during long renders.
-        if (Date.now() - lastLogAt >= 60_000) {
-          const elapsedSec = Math.round((Date.now() - (deadline - pollBudgetMs)) / 1000);
-          const remainSec = Math.round((deadline - Date.now()) / 1000);
-          logger.info(
-            `[BeatMoneyLoop] job ${data.job_id} still rendering… elapsed=${elapsedSec}s remain=${remainSec}s`,
+      try {
+        while (Date.now() < deadline) {
+          await new Promise((r) => setTimeout(r, 4_000));
+          // Periodic heartbeat so the log shows progress even during long renders.
+          if (Date.now() - lastLogAt >= 60_000) {
+            const elapsedSec = Math.round((Date.now() - (deadline - pollBudgetMs)) / 1000);
+            const remainSec = Math.round((deadline - Date.now()) / 1000);
+            logger.info(
+              `[BeatMoneyLoop] job ${data.job_id} still rendering… elapsed=${elapsedSec}s remain=${remainSec}s`,
+            );
+            lastLogAt = Date.now();
+          }
+          let jr: Response;
+          try {
+            jr = await fetch(`${base}/api/audio-job/${encodeURIComponent(data.job_id)}`, {
+              headers: authHeaders,
+              // MaxCore may hold the poll connection too — allow 60 s per poll.
+              signal: AbortSignal.timeout(60_000),
+            });
+          } catch (pollFetchErr) {
+            // Transient network error or per-request timeout — keep polling
+            // within the overall budget rather than aborting the whole job.
+            const name = (pollFetchErr as Error).name ?? "";
+            if (name === "AbortError" || name === "TimeoutError") continue;
+            throw pollFetchErr; // unexpected non-timeout error — propagate
+          }
+          // Terminal auth failures — will never recover within this budget.
+          if (jr.status === 401 || jr.status === 403) {
+            throw new Error(`MaxCore audio job poll HTTP ${jr.status}`);
+          }
+          // 404 on a poll = MaxCore cleaned up the job record after completion
+          // or the server restarted and lost in-memory job state. Treat as
+          // "job expired" — throw with a distinguishable message so the caller
+          // can log it rather than continuing to spin for 30 min on a dead job.
+          if (jr.status === 404) {
+            throw new Error(`MaxCore audio job ${data.job_id} expired (404) — job record no longer exists on server`);
+          }
+          if (!jr.ok) {
+            logger.warn(`[BeatMoneyLoop] job poll HTTP ${jr.status} — continuing`);
+            continue; // transient 5xx — keep polling within budget
+          }
+          const job = (await jr.json()) as typeof data & { error?: string };
+          await captureGenerationPoll(
+            ownerId,
+            `/api/audio-job/${data.job_id}`,
+            job,
           );
-          lastLogAt = Date.now();
+          const st = (job.status ?? "").toLowerCase();
+          logger.info(`[BeatMoneyLoop] job ${data.job_id} status=${st}`);
+          if (["error", "failed", "cancelled", "canceled", "timeout", "timed_out", "expired"].includes(st)) {
+            throw new Error(
+              `MaxCore audio job failed: ${(job.error ?? "unknown").slice(0, 200)}`,
+            );
+          }
+          if (
+            st === "done" ||
+            st === "completed" ||
+            job.wav_b64 ||
+            job.audio_b64 ||
+            job.url ||
+            job.audio_url
+          ) {
+            logger.info(`[BeatMoneyLoop] job ${data.job_id} ✅ complete`);
+            MaxCoreAIClient.releaseGenerationJob(ownerId, data.job_id);
+            return finish({ ...data, ...job });
+          }
         }
-        let jr: Response;
-        try {
-          jr = await fetch(`${base}/api/audio-job/${encodeURIComponent(data.job_id)}`, {
-            headers: authHeaders,
-            // MaxCore may hold the poll connection too — allow 60 s per poll.
-            signal: AbortSignal.timeout(60_000),
-          });
-        } catch (pollFetchErr) {
-          // Transient network error or per-request timeout — keep polling
-          // within the overall budget rather than aborting the whole job.
-          const name = (pollFetchErr as Error).name ?? "";
-          if (name === "AbortError" || name === "TimeoutError") continue;
-          throw pollFetchErr; // unexpected non-timeout error — propagate
-        }
-        // Terminal auth failures — will never recover within this budget.
-        if (jr.status === 401 || jr.status === 403) {
-          throw new Error(`MaxCore audio job poll HTTP ${jr.status}`);
-        }
-        // 404 on a poll = MaxCore cleaned up the job record after completion
-        // or the server restarted and lost in-memory job state. Treat as
-        // "job expired" — throw with a distinguishable message so the caller
-        // can log it rather than continuing to spin for 30 min on a dead job.
-        if (jr.status === 404) {
-          throw new Error(`MaxCore audio job ${data.job_id} expired (404) — job record no longer exists on server`);
-        }
-        if (!jr.ok) {
-          logger.warn(`[BeatMoneyLoop] job poll HTTP ${jr.status} — continuing`);
-          continue; // transient 5xx — keep polling within budget
-        }
-        const job = (await jr.json()) as typeof data & { error?: string };
-        const st = (job.status ?? "").toLowerCase();
-        logger.info(`[BeatMoneyLoop] job ${data.job_id} status=${st}`);
-        if (["error", "failed", "cancelled", "canceled", "timeout", "timed_out", "expired"].includes(st)) {
-          throw new Error(
-            `MaxCore audio job failed: ${(job.error ?? "unknown").slice(0, 200)}`,
-          );
-        }
-        if (
-          st === "done" ||
-          st === "completed" ||
-          job.wav_b64 ||
-          job.audio_b64 ||
-          job.url ||
-          job.audio_url
-        ) {
-          logger.info(`[BeatMoneyLoop] job ${data.job_id} ✅ complete`);
-          return finish({ ...data, ...job });
-        }
+        throw new Error(
+          `MaxCore audio job did not complete within ${Math.round(pollBudgetMs / 1000)} s`,
+        );
+      } catch (error) {
+        MaxCoreAIClient.releaseGenerationJob(ownerId, data.job_id);
+        throw error;
       }
-      throw new Error(
-        `MaxCore audio job did not complete within ${Math.round(pollBudgetMs / 1000)} s`,
-      );
     }
 
     throw new Error("MaxCore returned no wav_b64");
@@ -2485,22 +2507,50 @@ class BeatMoneyLoopService {
     try {
       const base = getMaxcoreOriginOrDefault();
       const aiKey = getMaxcoreGenerationKey();
-      const body = await prepareGenerationAwareness("/api/generate/image", {
+      const requestBody: Record<string, unknown> = {
         prompt: args.title,
         platform: "instagram",
         dedicated_controls: { headline: args.title, mode: "poster", width: 640, height: 640,
           color_scheme: "high_contrast", img_format: "png" },
         context: { artwork_scope: "typographic_poster", subject_synthesis: false },
-      });
-      Object.assign(body, { user_id: adminId, userId: adminId, owner_id: adminId });
-      const artRes = await fetch(`${base}/api/generate/image`, {
-        method: "POST", redirect: "manual",
-        headers: { "Content-Type": "application/json", "X-MaxCore-User-Id": adminId,
-          ...(aiKey ? { Authorization: `Bearer ${aiKey}` } : {}) },
-        body: JSON.stringify(body), signal: AbortSignal.timeout(30_000),
-      });
-      if (!artRes.ok) throw new Error(`MaxCore artwork HTTP ${artRes.status}`);
-      const rawUrl = generatedImageUrl(await artRes.json());
+      };
+      const imageData = await runAccountOwnedGeneration(
+        adminId,
+        "/api/generate/image",
+        requestBody,
+        async (intake) => {
+          const conditioned = await prepareGenerationAwareness(
+            "/api/generate/image",
+            requestBody,
+          );
+          Object.assign(conditioned, {
+            user_id: adminId,
+            userId: adminId,
+            owner_id: adminId,
+          });
+          const artRes = await fetch(`${base}/api/generate/image`, {
+            method: "POST",
+            redirect: "manual",
+            headers: {
+              "Content-Type": "application/json",
+              "X-MaxCore-User-Id": adminId,
+              "X-MaxBooster-Generation-Metadata": JSON.stringify(intake.metadata),
+              ...(aiKey ? { Authorization: `Bearer ${aiKey}` } : {}),
+            },
+            body: JSON.stringify(conditioned),
+            signal: AbortSignal.timeout(30_000),
+          });
+          if (!artRes.ok) {
+            throw new Error(`MaxCore artwork HTTP ${artRes.status}`);
+          }
+          const output = await artRes.json();
+          if (!generatedImageUrl(output)) {
+            throw new Error("MaxCore returned no artwork artifact");
+          }
+          return output as Record<string, unknown>;
+        },
+      );
+      const rawUrl = generatedImageUrl(imageData);
       if (!rawUrl) throw new Error("MaxCore returned no artwork artifact");
       const saved = await persistGeneratedImage(rawUrl, adminId);
       const savedKey = decodeURIComponent(saved.url.slice("/api/storage/file/".length));

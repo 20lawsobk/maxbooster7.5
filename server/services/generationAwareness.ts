@@ -3,24 +3,11 @@ import type {
   UnifiedAwarenessReceipt,
 } from "./awarenessContext.js";
 import { MaxCoreControlError, maxCoreControlTransport } from "./maxcoreControlTransport.js";
+import metadataContract from "../../external/maxcore/artifacts/ai-training-server/ai_model/generation/metadata_contract.json";
 
-const generationModes: Readonly<Record<string, AwarenessMode>> = {
-  "/api/content/generate": "content",
-  "/api/generate/content": "content",
-  "/api/generate/text": "content",
-  "/api/platform/social/generate": "social",
-  "/api/platform/ads/generate": "advertising",
-  "/api/generate/image": "image",
-  "/api/generate/audio": "audio",
-  "/api/generate/video": "video",
-  "/api/generate-video": "video",
-  "/api/campaigns": "content",
-  "/api/video/generate-ai": "video",
-  "/api/platform/video/generate": "video",
-  "/api/video/extend": "video",
-  "/api/platform/daw/generate": "music",
-  "/api/generate/campaign": "content",
-};
+const generationModes = metadataContract.route_awareness_modes as Readonly<
+  Record<string, AwarenessMode>
+>;
 
 export function usesGenerationAwareness(endpoint: string): boolean {
   return Object.hasOwn(generationModes, endpoint.split("?")[0]);

@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { logger } from "../logger.js";
 import { userPocketService } from "./userPocketDimensionService.js";
 import {
@@ -13,6 +13,7 @@ const generationRoutes = metadataContract.route_modalities as Readonly<
 
 function boundedText(value: unknown, limit: number): string | undefined {
   if (typeof value !== "string") return undefined;
+  if (value.length >= 128 && /^[A-Za-z0-9+/]+={0,2}$/.test(value.trim())) return undefined;
   const cleaned = value
     .replace(/bearer\s+\S+/gi, "[redacted]")
     .replace(/(?:api[_-]?key|token|secret|password)\s*[:=]\s*\S+/gi, "[redacted]")
@@ -74,10 +75,24 @@ function getPlatform(body: Record<string, unknown>): string | undefined {
   return undefined;
 }
 
-function getPrompt(body: Record<string, unknown>): string {
-  for (const key of ["prompt", "topic", "idea", "instruction", "intent", "goal"]) {
+function getPrompt(body: Record<string, unknown>, depth = 0): string {
+  if (depth > metadataContract.account_request.max_depth) return "";
+  for (const key of [
+    "prompt", "user_prompt", "prompt_text", "topic", "idea", "instruction", "intent", "goal", "text",
+    "payload",
+  ]) {
     const value = boundedText(body[key], 4000);
     if (value) return value;
+  }
+  for (const key of ["input", "request", "request_data"]) {
+    const nested = body[key];
+    if (typeof nested === "string") {
+      const value = boundedText(nested, 4000);
+      if (value) return value;
+    } else if (nested && typeof nested === "object" && !Array.isArray(nested)) {
+      const value = getPrompt(nested as Record<string, unknown>, depth + 1);
+      if (value) return value;
+    }
   }
   return "";
 }
@@ -93,6 +108,11 @@ const SOCIAL_PLATFORMS = new Set(
 );
 const MUSIC_SIGNAL_FIELDS = metadataContract.music_signal_fields;
 const ALL_INTENTS = new Set(Object.values(metadataContract.intents).flat());
+const TERMINAL_GENERATION_STATUSES = new Set([
+  "ok", "success", "done", "completed", "succeeded",
+  "error", "failure", "failed", "cancelled", "canceled",
+  "timed_out", "timeout", "expired",
+]);
 
 export interface GenerationMetadataEnvelope {
   schema_version: number;
@@ -106,6 +126,15 @@ export interface GenerationMetadataEnvelope {
 export interface GenerationIntake {
   generationId: string;
   metadata: GenerationMetadataEnvelope;
+}
+
+export function pendingGenerationJobId(response: unknown): string | undefined {
+  if (!response || typeof response !== "object" || Array.isArray(response)) return undefined;
+  const data = response as Record<string, unknown>;
+  const jobId = data.job_id;
+  if (typeof jobId !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(jobId)) return undefined;
+  const status = typeof data.status === "string" ? data.status.toLowerCase() : "";
+  return status && TERMINAL_GENERATION_STATUSES.has(status) ? undefined : jobId;
 }
 
 function safeRequestValue(
@@ -188,10 +217,14 @@ function requestDomain(path: string, request: Record<string, unknown>): string {
     return value !== undefined && value !== null && value !== "" &&
       (!Array.isArray(value) || value.length > 0);
   });
+  const routeDomain =
+    (metadataContract.route_domains as Record<string, string>)[path] ?? "general";
   if (hasSocialContext && hasMusicContext) return "cross_domain";
+  if (routeDomain === "music_industry") return "music_industry";
+  if (routeDomain === "social_media" && hasMusicContext) return "cross_domain";
   if (hasSocialContext) return "social_media";
   if (hasMusicContext) return "music_career";
-  return (metadataContract.route_domains as Record<string, string>)[path] ?? "general";
+  return routeDomain;
 }
 
 function requestIntent(path: string, domain: string, request: Record<string, unknown>): string {
@@ -223,8 +256,46 @@ function generationMetadata(
   };
 }
 
+function accountGenerationId(
+  userId: string,
+  path: string,
+  request: Record<string, unknown>,
+): string {
+  const suppliedId = [
+    request.idempotency_key,
+    request.request_id,
+    request.requestId,
+    request.generation_id,
+    request.generationId,
+    request.id,
+  ].find((value) => typeof value === "string" && value.trim().length > 0);
+  if (typeof suppliedId !== "string" || suppliedId.length > 128) return randomUUID();
+  const digest = createHash("sha256")
+    .update(userId)
+    .update("\0")
+    .update(path)
+    .update("\0")
+    .update(suppliedId.trim())
+    .digest("hex")
+    .slice(0, 48);
+  return `gen_${digest}`;
+}
+
 function generationStatus(response: Record<string, unknown>): string {
-  if (typeof response.status === "string") return response.status.slice(0, 40);
+  if (typeof response.status === "string") {
+    const status = response.status.slice(0, 40);
+    switch (status.toLowerCase()) {
+      case "ok":
+      case "success":
+      case "done":
+        return "completed";
+      case "error":
+      case "failure":
+        return "failed";
+      default:
+        return status;
+    }
+  }
   return typeof response.job_id === "string" ? "pending" : "completed";
 }
 
@@ -250,19 +321,22 @@ function modalityFor(
   path: string,
   request: Record<string, unknown>,
 ): OutputModality | undefined {
-  if (generationRoutes[path]) return generationRoutes[path];
-  if (path !== "/api/multimodal/generate") return undefined;
-  if (isOutputModality(request.outputModality)) return request.outputModality;
-  const constraints = request.constraints;
-  if (
-    constraints &&
-    typeof constraints === "object" &&
-    !Array.isArray(constraints) &&
-    isOutputModality((constraints as Record<string, unknown>).outputModality)
-  ) {
-    return (constraints as Record<string, unknown>).outputModality as OutputModality;
+  if (path === "/api/multimodal/generate") {
+    const constraints = request.constraints;
+    if (
+      constraints &&
+      typeof constraints === "object" &&
+      !Array.isArray(constraints)
+    ) {
+      const outputModality =
+        (constraints as Record<string, unknown>).outputModality ??
+        (constraints as Record<string, unknown>).output_modality;
+      if (isOutputModality(outputModality)) return outputModality;
+    }
+    if (isOutputModality(request.outputModality)) return request.outputModality;
+    return generationRoutes[path];
   }
-  return undefined;
+  return generationRoutes[path];
 }
 
 /** Persist user-owned request metadata before any MaxCore work is dispatched. */
@@ -275,7 +349,7 @@ export async function beginGenerationRequest(
   const modality = modalityFor(path, request);
   if (!userId || !modality) return undefined;
 
-  const generationId = randomUUID();
+  const generationId = accountGenerationId(userId, path, request);
   const metadata = generationMetadata(path, request, modality, generationId);
   const storedId = await userPocketService.recordGeneration(userId, {
     generationId,
@@ -295,7 +369,11 @@ export async function beginGenerationRequest(
 export async function failGenerationRequest(
   userId: string | undefined,
   generationId: string,
-  failure: "capacity_unavailable" | "maxcore_rejected_request" | "maxcore_generation_unavailable",
+  failure:
+    | "capacity_unavailable"
+    | "maxcore_rejected_request"
+    | "maxcore_generation_unavailable"
+    | "generation_capture_failed",
 ): Promise<void> {
   if (!userId) return;
   await userPocketService.updateGeneration(userId, generationId, {
@@ -303,6 +381,84 @@ export async function failGenerationRequest(
     failure,
     completedAt: new Date().toISOString(),
   });
+}
+
+/**
+ * Use for trusted internal generators that cannot use MaxCoreAIClient.generate
+ * directly. It preserves account-first persistence, shared admission, metadata
+ * headers supplied by the caller, and response/failure capture.
+ */
+export async function runAccountOwnedGeneration<T>(
+  userId: string,
+  endpoint: string,
+  request: Record<string, unknown>,
+  dispatch: (intake: GenerationIntake) => Promise<T>,
+): Promise<T> {
+  const intake = await beginGenerationRequest(userId, endpoint, request);
+  if (!intake) {
+    throw new Error(`Generation route is missing from the shared metadata contract: ${endpoint}`);
+  }
+
+  const { MaxCoreAIClient } = await import("./maxcoreClient.js");
+  const release = await MaxCoreAIClient.acquireGenerationAdmission(userId);
+  if (!release) {
+    await failGenerationRequest(userId, intake.generationId, "capacity_unavailable");
+    throw new Error("MaxCore generation capacity is temporarily unavailable");
+  }
+
+  let dispatched = false;
+  let retainedForJob = false;
+  const markFailed = async (
+    failure:
+      | "maxcore_rejected_request"
+      | "maxcore_generation_unavailable"
+      | "generation_capture_failed",
+  ) => {
+    try {
+      await failGenerationRequest(userId, intake.generationId, failure);
+    } catch (error) {
+      logger.error(
+        { errorType: error instanceof Error ? error.name : "NonError", endpoint },
+        "Could not update the account-owned generation status",
+      );
+    }
+  };
+
+  try {
+    const response = await dispatch(intake);
+    dispatched = true;
+    try {
+      const captured = await captureGenerationResponse(
+        userId,
+        endpoint,
+        request,
+        response,
+        intake,
+      );
+      const jobId = pendingGenerationJobId(response);
+      if (jobId) {
+        retainedForJob = MaxCoreAIClient.retainGenerationJob(
+          userId,
+          jobId,
+          release,
+        );
+      }
+      return captured;
+    } catch (error) {
+      await markFailed("generation_capture_failed");
+      throw error;
+    }
+  } catch (error) {
+    if (!dispatched) {
+      const isRejected = error instanceof Error && /HTTP 4\d\d/.test(error.message);
+      await markFailed(
+        isRejected ? "maxcore_rejected_request" : "maxcore_generation_unavailable",
+      );
+    }
+    throw error;
+  } finally {
+    if (!retainedForJob) release();
+  }
 }
 
 export async function captureGenerationResponse<T>(
@@ -377,6 +533,8 @@ export async function captureGenerationPoll(
   const status = data.status.toLowerCase();
   if (
     ![
+      "ok",
+      "success",
       "done",
       "completed",
       "succeeded",
@@ -407,6 +565,15 @@ export async function captureGenerationPoll(
     logger.warn(
       { errorType: error instanceof Error ? error.name : "NonError", endpoint: endpointPath(endpoint) },
       "Could not update completed generation in the owner PDIM pocket",
+    );
+  }
+  try {
+    const { MaxCoreAIClient } = await import("./maxcoreClient.js");
+    MaxCoreAIClient.releaseGenerationJob(userId, match[2]);
+  } catch (error) {
+    logger.warn(
+      { errorType: error instanceof Error ? error.name : "NonError", endpoint: endpointPath(endpoint) },
+      "Could not release the completed generation admission lease",
     );
   }
 }

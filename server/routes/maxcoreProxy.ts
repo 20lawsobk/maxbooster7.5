@@ -43,6 +43,7 @@ import {
   getMaxcoreOrigin,
   isAllowedMaxcoreMediaPath,
 } from "../services/maxcoreConnector.js";
+import type { GenerationIntake } from "../services/generationLearningCapture.js";
 
 const router = Router();
 
@@ -342,6 +343,25 @@ async function pipeUpstreamBody(
   );
 }
 
+async function failProxyGeneration(
+  ownerId: string | undefined,
+  intake: GenerationIntake | undefined,
+  failure: "capacity_unavailable" | "maxcore_rejected_request" | "maxcore_generation_unavailable",
+): Promise<void> {
+  if (!ownerId || !intake) return;
+  try {
+    const { failGenerationRequest } = await import(
+      "../services/generationLearningCapture.js"
+    );
+    await failGenerationRequest(ownerId, intake.generationId, failure);
+  } catch (error) {
+    logger.warn(
+      { errorType: error instanceof Error ? error.name : "NonError" },
+      "Could not update the account-owned generation failure status",
+    );
+  }
+}
+
 /**
  * Generic forwarder. Relays the incoming request to MaxCore at the same path.
  */
@@ -350,14 +370,6 @@ async function proxyToMaxCore(
   res: ExpressResponse,
 ): Promise<void> {
   const origin = getMaxcoreOrigin();
-  if (!origin) {
-    res.status(503).json({
-      error: "MaxCore not configured",
-      message: "The local MaxCore subsystem is disabled or unavailable",
-    });
-    return;
-  }
-
   // Enforce identity binding: a caller may only address their own user id in
   // path params (admins may address any). Prevents IDOR on routes like
   // /api/platform/ads/performance/:userId and /api/storage/artist/:profileId.
@@ -375,12 +387,12 @@ async function proxyToMaxCore(
   const requestSuffix = upstreamPath
     ? req.originalUrl.slice(req.path.length)
     : "";
-  const targetUrl = upstreamPath
-    ? `${origin}${upstreamPath}${requestSuffix}`
-    : `${origin}${req.originalUrl}`;
+  let targetUrl: string;
   const method = req.method.toUpperCase();
   const hasBody = method !== "GET" && method !== "HEAD" && method !== "DELETE";
-  let generationRequestBody: Record<string, unknown> | undefined;
+  let accountRequestBody: Record<string, unknown> | undefined;
+  let accountIntake: GenerationIntake | undefined;
+  let releaseAdmission: (() => void) | undefined;
 
   const headers: Record<string, string> = {
     ...getMaxcoreGenerationHeaders(),
@@ -417,6 +429,68 @@ async function proxyToMaxCore(
       src.user_id = authUser.id;
       src.userId = authUser.id;
     }
+    const submittedRequestBody = { ...src };
+    accountRequestBody = submittedRequestBody;
+    if (method === "POST" && authUser?.id) {
+      try {
+        const { beginGenerationRequest } = await import(
+          "../services/generationLearningCapture.js"
+        );
+        accountIntake = await beginGenerationRequest(
+          authUser.id,
+          req.originalUrl,
+          submittedRequestBody,
+        );
+        if (usesGenerationAwareness(req.originalUrl) && !accountIntake) {
+          throw new Error("Generation awareness route is missing from the shared metadata contract");
+        }
+        if (accountIntake) {
+          const { MaxCoreAIClient } = await import("../services/maxcoreClient.js");
+          releaseAdmission = await MaxCoreAIClient.acquireGenerationAdmission(authUser.id) ??
+            undefined;
+          if (!releaseAdmission) {
+            await failProxyGeneration(
+              authUser.id, accountIntake, "capacity_unavailable",
+            );
+            res.status(503).json({ error: "Generation capacity is temporarily unavailable" });
+            return;
+          }
+          headers["X-MaxBooster-Generation-Metadata"] =
+            JSON.stringify(accountIntake.metadata);
+        }
+      } catch (error) {
+        releaseAdmission?.();
+        releaseAdmission = undefined;
+        await failProxyGeneration(
+          authUser.id,
+          accountIntake,
+          "maxcore_generation_unavailable",
+        );
+        logger.warn(
+          {
+            endpoint: req.path,
+            errorType: error instanceof Error ? error.name : "NonError",
+          },
+          "Could not establish account-owned generation intake",
+        );
+        res.status(503).json({ error: "Generation request could not be admitted" });
+        return;
+      }
+    }
+    if (!origin) {
+      await failProxyGeneration(
+        authUser?.id,
+        accountIntake,
+        "maxcore_generation_unavailable",
+      );
+      releaseAdmission?.();
+      releaseAdmission = undefined;
+      res.status(503).json({
+        error: "MaxCore not configured",
+        message: "The local MaxCore subsystem is disabled or unavailable",
+      });
+      return;
+    }
     if (req.path.endsWith("/awareness/unified/context")) {
       // Connected-account metrics are admin data. The trusted server-side
       // generation path asks for them explicitly; a public user never does.
@@ -433,9 +507,17 @@ async function proxyToMaxCore(
       // Read MaxCore's live text/image/video budgets and clamp here, before the
       // renderer can reject an over-budget request with HTTP 422.
       prepared = await applyMaxcoreGenerationLimits(req.originalUrl, prepared);
-      generationRequestBody = prepared;
       body = JSON.stringify(prepared);
     } catch (error) {
+      await failProxyGeneration(
+        authUser?.id,
+        accountIntake,
+        error instanceof MaxCoreControlError
+          ? "maxcore_generation_unavailable"
+          : "maxcore_rejected_request",
+      );
+      releaseAdmission?.();
+      releaseAdmission = undefined;
       res.status(error instanceof MaxCoreControlError ? 503 : 400).json({
         error: error instanceof MaxCoreControlError
           ? "Live awareness unavailable for generation"
@@ -444,6 +526,17 @@ async function proxyToMaxCore(
       return;
     }
   }
+
+  if (!origin) {
+    res.status(503).json({
+      error: "MaxCore not configured",
+      message: "The local MaxCore subsystem is disabled or unavailable",
+    });
+    return;
+  }
+  targetUrl = upstreamPath
+    ? `${origin}${upstreamPath}${requestSuffix}`
+    : `${origin}${req.originalUrl}`;
 
   const abort = createUpstreamAbort(
     req,
@@ -458,6 +551,15 @@ async function proxyToMaxCore(
       signal: abort.signal,
     });
     abort.headersReceived();
+    if (!upstream.ok) {
+      await failProxyGeneration(
+        authUser?.id,
+        accountIntake,
+        upstream.status >= 500
+          ? "maxcore_generation_unavailable"
+          : "maxcore_rejected_request",
+      );
+    }
 
     const contentType = upstream.headers.get("content-type");
 
@@ -482,19 +584,38 @@ async function proxyToMaxCore(
         if (
           upstream.ok &&
           method === "POST" &&
-          generationRequestBody &&
-          usesGenerationAwareness(req.originalUrl)
+          accountRequestBody &&
+          accountIntake
         ) {
           try {
-            const { captureGenerationResponse } = await import(
+            const {
+              captureGenerationResponse,
+              pendingGenerationJobId,
+            } = await import(
               "../services/generationLearningCapture.js"
             );
             parsed = await captureGenerationResponse(
               authUser?.id,
               req.originalUrl,
-              generationRequestBody,
+              accountRequestBody,
               parsed,
+              accountIntake,
             );
+            const jobId = pendingGenerationJobId(parsed);
+            if (jobId && authUser?.id && releaseAdmission) {
+              const { MaxCoreAIClient } = await import(
+                "../services/maxcoreClient.js"
+              );
+              if (
+                MaxCoreAIClient.retainGenerationJob(
+                  authUser.id,
+                  jobId,
+                  releaseAdmission,
+                )
+              ) {
+                releaseAdmission = undefined;
+              }
+            }
           } catch (error) {
             logger.warn(
               { errorType: error instanceof Error ? error.name : "NonError" },
@@ -517,6 +638,46 @@ async function proxyToMaxCore(
               "Generation polling capture unavailable in MaxCore proxy",
             );
           }
+        } else if (upstream.ok && method === "DELETE" && authUser?.id) {
+          const match = req.originalUrl
+            .split("?", 1)[0]
+            .match(/\/(video|audio)-job\/([A-Za-z0-9_-]{1,128})$/);
+          const data =
+            parsed && typeof parsed === "object" && !Array.isArray(parsed)
+              ? parsed as Record<string, unknown>
+              : undefined;
+          if (
+            match &&
+            (data?.action === "cancelled" || data?.status === "cancelled")
+          ) {
+            try {
+              const { captureGenerationPoll } = await import(
+                "../services/generationLearningCapture.js"
+              );
+              await captureGenerationPoll(authUser.id, req.originalUrl, {
+                ...data,
+                job_id: match[2],
+                status: "cancelled",
+              });
+            } catch (error) {
+              logger.warn(
+                { errorType: error instanceof Error ? error.name : "NonError" },
+                "Generation cancellation capture unavailable in MaxCore proxy",
+              );
+            }
+          } else if (match && data?.action === "purged") {
+            try {
+              const { MaxCoreAIClient } = await import(
+                "../services/maxcoreClient.js"
+              );
+              MaxCoreAIClient.releaseGenerationJob(authUser.id, match[2]);
+            } catch (error) {
+              logger.warn(
+                { errorType: error instanceof Error ? error.name : "NonError" },
+                "Generation purge lease release unavailable in MaxCore proxy",
+              );
+            }
+          }
         }
         res.json(parsed);
         return;
@@ -527,6 +688,11 @@ async function proxyToMaxCore(
     if (contentType) res.setHeader("Content-Type", contentType);
     res.send(text);
   } catch (err) {
+    await failProxyGeneration(
+      authUser?.id,
+      accountIntake,
+      "maxcore_generation_unavailable",
+    );
     const message = err instanceof Error ? err.message : String(err);
     const aborted =
       (err instanceof Error &&
@@ -552,6 +718,8 @@ async function proxyToMaxCore(
     });
   } finally {
     abort.cleanup();
+    releaseAdmission?.();
+    releaseAdmission = undefined;
   }
 }
 
@@ -825,6 +993,7 @@ router.get("/api/campaigns", requireAuthOnly, proxyToMaxCore);
 router.get("/api/campaigns/:campaignId", requireAuthOnly, proxyToMaxCore);
 
 router.delete("/api/video-job/:jobId", requireAuthOnly, proxyToMaxCore);
+router.delete("/api/audio-job/:jobId", requireAuthOnly, proxyToMaxCore);
 router.delete("/api/campaigns/:campaignId", requireAuthOnly, proxyToMaxCore);
 router.patch(
   "/api/campaigns/:campaignId/posts/:postId",

@@ -19,8 +19,12 @@ MODALITIES = frozenset(METADATA_CONTRACT["modalities"])
 MODALITY_ALIASES = METADATA_CONTRACT["modality_aliases"]
 INTENTS = METADATA_CONTRACT["intents"]
 _PRIVATE_JOB_FIELDS = frozenset(METADATA_CONTRACT["maxcore_job_metadata"]["never_persist_request_fields"])
+_PRIVATE_JOB_SECTIONS = frozenset(METADATA_CONTRACT["maxcore_job_metadata"]["never_persist_job_sections"])
 active_generation_metadata: ContextVar["GenerationMetadata | None"] = ContextVar(
     "maxcore_generation_metadata", default=None,
+)
+active_generation_path: ContextVar[str | None] = ContextVar(
+    "maxcore_generation_path", default=None,
 )
 
 if set(INTENTS) != set(DOMAINS) or any(
@@ -29,6 +33,37 @@ if set(INTENTS) != set(DOMAINS) or any(
     raise RuntimeError("Generation metadata contract has invalid domain intent catalogs")
 if any(value not in MODALITIES for value in METADATA_CONTRACT["route_modalities"].values()):
     raise RuntimeError("Generation metadata contract maps an unsupported output modality")
+ROUTE_DOMAINS = METADATA_CONTRACT["route_domains"]
+ROUTE_INTENTS = METADATA_CONTRACT["route_intents"]
+ROUTE_AWARENESS_MODES = METADATA_CONTRACT["route_awareness_modes"]
+_GENERATION_ROUTES = set(METADATA_CONTRACT["route_modalities"])
+_DYNAMIC_MODALITY_ROUTES = set(METADATA_CONTRACT["dynamic_modality_routes"])
+if not _DYNAMIC_MODALITY_ROUTES.issubset(_GENERATION_ROUTES):
+    raise RuntimeError("Generation metadata contract marks an undeclared dynamic-modality route")
+if any(
+    set(routes) != _GENERATION_ROUTES
+    for routes in (ROUTE_DOMAINS, ROUTE_INTENTS, ROUTE_AWARENESS_MODES)
+):
+    raise RuntimeError("Generation metadata contract must classify every declared route")
+if any(domain not in DOMAINS for domain in ROUTE_DOMAINS.values()):
+    raise RuntimeError("Generation metadata contract maps an unsupported domain")
+if any(
+    route not in METADATA_CONTRACT["route_modalities"]
+    for route in (*ROUTE_DOMAINS, *ROUTE_INTENTS, *ROUTE_AWARENESS_MODES)
+):
+    raise RuntimeError("Generation metadata contract refers to an undeclared generation route")
+if any(route not in ROUTE_DOMAINS for route in ROUTE_INTENTS):
+    raise RuntimeError("Generation metadata contract gives an intent no default domain")
+if any(
+    intent not in INTENTS[ROUTE_DOMAINS[route]]
+    for route, intent in ROUTE_INTENTS.items()
+):
+    raise RuntimeError("Generation metadata contract maps an intent outside its route domain")
+if any(
+    mode not in {"content", "social", "advertising", "image", "audio", "video", "music"}
+    for mode in ROUTE_AWARENESS_MODES.values()
+):
+    raise RuntimeError("Generation metadata contract maps an unsupported awareness mode")
 
 
 @dataclass(frozen=True)
@@ -95,13 +130,18 @@ def _resolve_domain(request: dict, endpoint: str) -> str:
         field in request and request[field] not in (None, "", [], {})
         for field in METADATA_CONTRACT["music_signal_fields"]
     )
+    route_domain = METADATA_CONTRACT["route_domains"].get(endpoint, "general")
     if has_social_context and has_music_context:
+        return "cross_domain"
+    if route_domain == "music_industry":
+        return "music_industry"
+    if route_domain == "social_media" and has_music_context:
         return "cross_domain"
     if has_social_context:
         return "social_media"
     if has_music_context:
         return "music_career"
-    return METADATA_CONTRACT["route_domains"].get(endpoint, "general")
+    return route_domain
 
 
 def classify_generation_request(
@@ -142,15 +182,30 @@ def validate_metadata_header(raw: str, endpoint: str) -> GenerationMetadata:
         raise ValueError("Generation metadata header is invalid JSON") from exc
     if not isinstance(payload, dict) or set(payload) != set(limits["fields"]):
         raise ValueError("Generation metadata header has an unsupported shape")
-    if payload["schema_version"] != SCHEMA_VERSION:
+    if type(payload["schema_version"]) is not int or payload["schema_version"] != SCHEMA_VERSION:
         raise ValueError("Generation metadata schema version is unsupported")
     normalized_modality = canonical_modality(payload["modality"])
     path = endpoint.split("?", 1)[0]
-    if normalized_modality is None or payload["endpoint"] != path:
+    declared_modality = (
+        None if path in _DYNAMIC_MODALITY_ROUTES
+        else METADATA_CONTRACT["route_modalities"].get(path)
+    )
+    if (
+        normalized_modality is None
+        or not isinstance(payload["endpoint"], str)
+        or payload["endpoint"] != path
+        or (
+            declared_modality is not None
+            and normalized_modality != canonical_modality(declared_modality)
+        )
+    ):
         raise ValueError("Generation metadata route or modality does not match this request")
-    if payload["domain"] not in DOMAINS:
+    if not isinstance(payload["domain"], str) or payload["domain"] not in DOMAINS:
         raise ValueError("Generation metadata domain is unsupported")
-    if payload["intent"] not in INTENTS[payload["domain"]]:
+    if (
+        not isinstance(payload["intent"], str)
+        or payload["intent"] not in INTENTS[payload["domain"]]
+    ):
         raise ValueError("Generation metadata intent is unsupported for its domain")
     request_id = payload["request_id"]
     if not isinstance(request_id, str):
@@ -168,12 +223,18 @@ def validate_metadata_header(raw: str, endpoint: str) -> GenerationMetadata:
 def sanitize_generation_job_record(value: Any) -> Any:
     """Remove original user-request fields before a job record reaches disk."""
     if isinstance(value, dict):
-        return {
-            key: sanitize_generation_job_record(item)
-            for key, item in value.items()
-            if re.sub(r"(?<!^)(?=[A-Z])", "_", key).lower().replace("-", "_")
-            not in _PRIVATE_JOB_FIELDS
-        }
+        result = {}
+        for key, item in value.items():
+            if key == "generation_metadata":
+                result[key] = item
+                continue
+            normalized_key = re.sub(r"(?<!^)(?=[A-Z])", "_", key).lower().replace("-", "_")
+            if normalized_key in _PRIVATE_JOB_SECTIONS:
+                continue
+            if normalized_key in _PRIVATE_JOB_FIELDS:
+                continue
+            result[key] = sanitize_generation_job_record(item)
+        return result
     if isinstance(value, (list, tuple)):
         return [sanitize_generation_job_record(item) for item in value]
     return value

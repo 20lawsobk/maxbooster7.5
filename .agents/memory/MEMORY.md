@@ -130,7 +130,7 @@
 - [Multer storage-engine shape mismatch](multer-storage-engine-shape-mismatch.md) — a shared upload helper reading only file.buffer silently breaks for any route wired to a disk-storage multer instance (file.path)
 - [Cleanup-on-throw bug class](cleanup-try-finally-bug-class.md) — temp-resource cleanup placed after risky work instead of in finally leaks on every error path; found 4x in one session, an authorial habit not a one-off
 - [Storage-URL-shape migration mismatch](storage-url-shape-migration-mismatch.md) — a legacy local-path existence check silently evaluates false (not an error) once storage migrates to backend-issued URLs; feature degrades quietly
-- [PDIM-only storage mandate scope](pdim-disk-scope-boundary.md) — ephemeral scratch (always consumed+deleted) is fine; forbidden is disk/DB acting as durable or fallback source of truth for user content
+- [PDIM ownership and transient generation work](pdim-disk-scope-boundary.md) — user requests stay in account PDIM; MaxCore plans stay transient and process-local admission is not scale proof
 - [Parallel subagents vs shared route monolith](parallel-subagent-shared-monolith-ownership.md) — give each subagent disjoint feature files, name shared/monolith files as off-limits or slice-owned, restart once before dispatch
 - [Stem-export audio resolution](stem-export-audio-resolution.md) — @ts-nocheck+`as any` hid a nonexistent `clip.filePath` field (real column: `audioUrl`) in 3 render fns; reuse audioSourceResolver.ts's resolveAudioUrlToLocalFile, don't reinvent
 - [ffmpeg lavfi capability probe](ffmpeg-lavfi-capability-probe.md) — fluent-ffmpeg only parses `-formats` not `-devices`, so modern ffmpeg's lavfi is wrongly rejected; use /dev/zero raw PCM for silence instead
