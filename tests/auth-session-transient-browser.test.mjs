@@ -28,9 +28,9 @@ test("AuthProvider preserves verified identity and avoids false sign-out during 
     "@/lib/offline/studioOfflineLifecycle":"export const resetStudioOfflineState=async()=>{};",
   };
   const bundle=await build({stdin:{contents:`import React,{useEffect} from 'react';import {createRoot} from 'react-dom/client';import {QueryClient,QueryClientProvider} from '@tanstack/react-query';import {AuthProvider,useAuth} from './client/src/components/auth/AuthProvider.tsx';
-    window.fixture={owner:null,throttle:false,reads:0,redirects:0};window.fetch=async url=>{if(String(url).includes('/api/auth/me')){window.fixture.reads++;if(window.fixture.throttle){window.fixture.throttle=false;return new Response('{}',{status:429,headers:{'Retry-After':'1'}})}return new Response(JSON.stringify({id:'owner'}));}return new Response('{}');};
+    window.fixture={owner:null,failuresRemaining:0,reads:0,redirects:0};window.fetch=async url=>{if(String(url).includes('/api/auth/me')){window.fixture.reads++;if(window.fixture.failuresRemaining>0){window.fixture.failuresRemaining--;return new Response('{}',{status:429,headers:{'Retry-After':'1'}})}return new Response(JSON.stringify({id:'owner'}));}return new Response('{}');};
     function Probe(){const auth=useAuth();window.auth=auth;useEffect(()=>{if(!auth.isLoading&&!auth.user)window.fixture.redirects++},[auth.isLoading,auth.user]);return React.createElement('div',null,auth.user?'verified:'+auth.user.id:auth.isLoading?'checking session':'anonymous');}
-    const root=createRoot(document.getElementById('app'));let generation=0;window.mount=(throttle)=>{window.fixture.owner=null;window.fixture.throttle=throttle;window.fixture.redirects=0;window.fixture.reads=0;window.qc=new QueryClient({defaultOptions:{queries:{queryFn:async()=>({})}}});root.render(React.createElement(QueryClientProvider,{client:window.qc,key:++generation},React.createElement(AuthProvider,null,React.createElement(Probe))));};window.mount(false);`,resolveDir:root,sourcefile:'auth-transient-fixture.tsx'},bundle:true,write:false,format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"development"'},
+    const root=createRoot(document.getElementById('app'));let generation=0;window.mount=(failures=0)=>{window.fixture.owner=null;window.fixture.failuresRemaining=failures;window.fixture.redirects=0;window.fixture.reads=0;window.qc=new QueryClient({defaultOptions:{queries:{queryFn:async()=>({})}}});root.render(React.createElement(QueryClientProvider,{client:window.qc,key:++generation},React.createElement(AuthProvider,null,React.createElement(Probe))));};window.mount(0);`,resolveDir:root,sourcefile:'auth-transient-fixture.tsx'},bundle:true,write:false,format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"development"'},
     plugins:[{name:'private-io-fixtures',setup(api){api.onResolve({filter:/^@\//},args=>modules[args.path]?{path:args.path,namespace:'fixture'}:{path:path.join(root,'client/src',args.path.slice(2)+'.ts')});api.onLoad({filter:/.*/,namespace:'fixture'},args=>({contents:modules[args.path],loader:'js',resolveDir:root}));}}],
   });
   const server = http.createServer((req, res) => {
@@ -83,17 +83,21 @@ test("AuthProvider preserves verified identity and avoids false sign-out during 
     await command("Runtime.enable"); await command("Page.enable");
     await command("Page.navigate", { url: `http://127.0.0.1:${port}/` });
     await contains('verified:owner');
-    await evaluate('window.fixture.throttle=true;void window.qc.invalidateQueries({queryKey:["/api/auth/me"]})');
+    await evaluate('window.fixture.failuresRemaining=3;void window.qc.invalidateQueries({queryKey:["/api/auth/me"]})');
     await contains('Session verification is temporarily unavailable');
     assert.equal(await evaluate('window.auth.user.id'),'owner');
     assert.equal(await evaluate('window.fixture.redirects'),0);
+    assert.equal(await evaluate('window.fixture.reads'),4, 'the existing identity should survive all failed retries');
+    await evaluate('window.fixture.failuresRemaining=0;document.querySelector("[role=alert] button").click()');
     const recovered=Date.now()+5000;
     while(Date.now()<recovered&&await evaluate('Boolean(document.querySelector("[role=alert]"))'))await new Promise(resolve=>setTimeout(resolve,50));
     assert.equal(await evaluate('Boolean(document.querySelector("[role=alert]"))'),false);
-    await evaluate('window.mount(true)');
+    await evaluate('window.mount(3)');
     await contains('Session verification is temporarily unavailable');
     assert.equal(await evaluate('window.auth.isLoading'),true);
     assert.equal(await evaluate('window.fixture.redirects'),0);
+    assert.equal(await evaluate('window.fixture.reads'),3, 'initial auth must remain pending after all retries fail');
+    await evaluate('window.fixture.failuresRemaining=0;document.querySelector("[role=alert] button").click()');
     await contains('verified:owner');
     assert.equal(await evaluate('window.fixture.redirects'),0);
     assert.deepEqual(errors, []);

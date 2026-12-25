@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "17eb845637bb4be35d4d660a4d3e1d48229e69c2",
-  "workingTreeInputDigest": "dfa37c9a09ad79db3245ca93af8f6a4b6a47601283c535dd7d8bda3912b59cde",
+  "sourceRevision": "8217860310d3827684e24f39ffdf8ea4df8ff015",
+  "workingTreeInputDigest": "f33d11bfe20c18cc3c2651a8fa6c6ae6569af9eb5f8fcc84927d0b4fd169b74a",
   "scope": "Canonical first-party tracked tests, operational acceptance scripts, test support and newly added testing runners; not runtime execution evidence",
   "caseEnumeration": "Literal source labels only, not a count of runtime test cases or coverage percentage",
   "counts": {
-    "canonicalTestFiles": 845,
-    "supportSourceFiles": 111,
+    "canonicalTestFiles": 885,
+    "supportSourceFiles": 113,
     "retainedSnapshotFiles": 220,
     "nonExecutableSupportFiles": 14,
     "byGroup": {
       "commerce": 23,
       "integration-browser": 11,
       "manual-destructive-provider": 38,
-      "python": 173,
-      "root-node": 179,
-      "root-unit": 415,
-      "runner-support": 111,
+      "python": 184,
+      "root-node": 181,
+      "root-unit": 442,
+      "runner-support": 113,
       "subsystems": 6
     }
   },
@@ -359,7 +359,7 @@
     },
     {
       "path": "external/maxcore/artifacts/ai-training-server/ai_model/awareness/test_engine.py",
-      "sha256": "76aa059985dd2a636cd5c1630138feae51b82e4427c61f3e7b35198b76a9af87",
+      "sha256": "990b6525a5c451f60f7c731ff7916e3d1e418bc0993f6d3d8ba37966c5eca76b",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -699,6 +699,53 @@
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
     {
+      "path": "external/maxcore/artifacts/ai-training-server/ai_model/generation/test_whiteboard.py",
+      "sha256": "18512e2dc6bcf787b40c03d76a25e0dc3d39e2067b933456b0dcf69243d4bfca",
+      "category": "test",
+      "group": "python",
+      "runner": "isolated-python",
+      "cwd": ".",
+      "command": "python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/generation/test_whiteboard.py",
+      "prerequisites": [
+        "Python environment with the repository's locked runtime and pytest",
+        "See python.md for isolated PYTHONPATH/state and optional native dependencies"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "GenerationWhiteboardTests.test_active_plan_is_only_retained_in_memory_and_is_cleared; GenerationWhiteboardTests.test_active_workspace_capacity_is_bounded",
+      "caseTitles": [
+        "GenerationWhiteboardTests.test_active_plan_is_only_retained_in_memory_and_is_cleared",
+        "GenerationWhiteboardTests.test_active_workspace_capacity_is_bounded",
+        "GenerationWhiteboardTests.test_job_identity_is_validated",
+        "GenerationWhiteboardTests.test_durable_metadata_does_not_copy_the_user_request"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
+      "path": "external/maxcore/artifacts/ai-training-server/ai_model/gpu/native/cuda/tests/test_sm102_kernels.py",
+      "sha256": "b8301978466a1dece070b450957400e448dbd9ed05e3505d1adb943b6a4009c2",
+      "category": "test",
+      "group": "python",
+      "runner": "isolated-python",
+      "cwd": ".",
+      "command": "python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/gpu/native/cuda/tests/test_sm102_kernels.py",
+      "prerequisites": [
+        "Python environment with the repository's locked runtime and pytest",
+        "See python.md for isolated PYTHONPATH/state and optional native dependencies"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "CUDA-shaped launch tests for the software SM102 kernel implementations.",
+      "caseTitles": [
+        "SM102KernelTests.test_attention_executes_once_per_batch_head_block",
+        "SM102KernelTests.test_im2col_handles_rectangular_padded_strided_input_by_grid_chunk",
+        "SM102KernelTests.test_wmma_tiles_cover_partial_edges_once",
+        "SM102KernelTests.test_reductions_cover_each_grid_block_once",
+        "SM102KernelTests.test_reduction_rejects_mismatched_input_lengths"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
       "path": "external/maxcore/artifacts/ai-training-server/ai_model/gpu/native/tests/__init__.py",
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "category": "support",
@@ -950,6 +997,35 @@
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
     {
+      "path": "external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_kernel_spec.py",
+      "sha256": "73f09289c56f063463cdf84d7787f31fccd0f7a14594ab246b36aee4425da260",
+      "category": "test",
+      "group": "python",
+      "runner": "isolated-python",
+      "cwd": ".",
+      "command": "python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_kernel_spec.py",
+      "prerequisites": [
+        "Python environment with the repository's locked runtime and pytest",
+        "See python.md for isolated PYTHONPATH/state and optional native dependencies"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "Regression coverage for optimized awareness, media, and native kernels.",
+      "caseTitles": [
+        "AwarenessKernelTests.test_concurrent_rank_preserves_order_and_exact_telemetry",
+        "MediaKernelTests.test_rms_envelope_matches_same_length_reference_for_even_and_long_windows",
+        "MediaKernelTests.test_rms_compress_matches_reference_gain_envelope",
+        "MediaKernelTests.test_biquad_matches_reference_and_uses_native_kernel",
+        "MediaKernelTests.test_sidechain_matches_reference_and_handles_short_trigger",
+        "NativeKernelTests.test_saw_wave_native_and_fallback_match_and_keep_phase",
+        "NativeKernelTests.test_saw_wave_rejects_unsafe_native_shapes_and_rates",
+        "NativeKernelTests.test_white_noise_native_and_fallback_are_the_same_seeded_stream",
+        "NativeKernelTests.test_sidechain_native_and_fallback_match",
+        "NativeKernelTests.test_compressor_native_coefficients_match_fallback"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
       "path": "external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_kernels.py",
       "sha256": "8cef36f860fcacf5fa3d5677f9b631358504e0847d2d426ae0cbf766ac4231d4",
       "category": "test",
@@ -1035,6 +1111,97 @@
         "test_attaching_silicon_does_not_change_hypergpu_results",
         "test_mixed_gemm_with_silicon_does_not_crash",
         "test_concurrent_model_and_report_are_stable"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
+      "path": "external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_v2_archive_inventory.py",
+      "sha256": "9fd73064810df489518f9baa0cf5dc6b8d43ae11cee94fda06a45e5638a22bf3",
+      "category": "test",
+      "group": "python",
+      "runner": "isolated-python",
+      "cwd": ".",
+      "command": "python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_v2_archive_inventory.py",
+      "prerequisites": [
+        "Python environment with the repository's locked runtime and pytest",
+        "See python.md for isolated PYTHONPATH/state and optional native dependencies"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "Verify every member of the uploaded V2 archive by its proper role.",
+      "caseTitles": [
+        "V2ArchiveInventoryTests.test_all_36_archive_members_are_accounted_and_importable"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
+      "path": "external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_v2_backend_adapter.py",
+      "sha256": "eddf2aa2b51d97c211d39db25398e808b9ab060592aa77797d22fb7c5603fe97",
+      "category": "test",
+      "group": "python",
+      "runner": "isolated-python",
+      "cwd": ".",
+      "command": "python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_v2_backend_adapter.py",
+      "prerequisites": [
+        "Python environment with the repository's locked runtime and pytest",
+        "See python.md for isolated PYTHONPATH/state and optional native dependencies"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "Contract and parity tests for the staged Digital GPU V2 backend adapter.",
+      "caseTitles": [
+        "V2BackendAdapterTests.test_adapter_rejects_missing_backend_instead_of_falling_back",
+        "V2BackendAdapterTests.test_live_hypergpu_satisfies_v2_contract_and_matches_operations",
+        "V2BackendAdapterTests.test_adapter_propagates_compute_errors",
+        "V2BackendAdapterTests.test_large_decode_attention_stays_on_existing_hypergpu_path",
+        "V2BackendAdapterTests.test_small_decode_attention_uses_staged_fused_kernel"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
+      "path": "external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_v2_cpu_backend.py",
+      "sha256": "d06952c3825103142ac86ee96415d79c1790bc461ca184aa1a14db7ceed5ea47",
+      "category": "test",
+      "group": "python",
+      "runner": "isolated-python",
+      "cwd": ".",
+      "command": "python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_v2_cpu_backend.py",
+      "prerequisites": [
+        "Python environment with the repository's locked runtime and pytest",
+        "See python.md for isolated PYTHONPATH/state and optional native dependencies"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "Contract tests for the standalone CPU-only V2 candidate.",
+      "caseTitles": [
+        "CPUClassicalBackendTests.test_gemm_and_batched_gemm_match_numpy",
+        "CPUClassicalBackendTests.test_attention_matches_reference_for_decode_and_prefill",
+        "CPUClassicalBackendTests.test_conv2d_matches_naive_reference_with_stride_and_padding",
+        "CPUClassicalBackendTests.test_softmax_layer_norm_add_and_status",
+        "CPUClassicalBackendTests.test_shape_errors_are_explicit"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
+      "path": "external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_v2_native_attention.py",
+      "sha256": "5a37e703445b277a6145527da8cc5cba5370524d3b87d1ef270b919146cba34f",
+      "category": "test",
+      "group": "python",
+      "runner": "isolated-python",
+      "cwd": ".",
+      "command": "python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_v2_native_attention.py",
+      "prerequisites": [
+        "Python environment with the repository's locked runtime and pytest",
+        "See python.md for isolated PYTHONPATH/state and optional native dependencies"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "Correctness and failure-path coverage for V2's fused decode attention.",
+      "caseTitles": [
+        "FusedDecodeAttentionTests.test_matches_reference_for_batches_and_odd_dimensions",
+        "FusedDecodeAttentionTests.test_rejects_non_decode_or_incompatible_shapes",
+        "FusedDecodeAttentionTests.test_accepts_noncontiguous_inputs",
+        "FusedDecodeAttentionTests.test_does_not_fall_back_when_native_compilation_is_unavailable"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
@@ -1818,6 +1985,30 @@
         "CandidateTests.test_no_native_torch_training_kernels",
         "CandidateTests.test_benchmark_fails_closed_before_inference",
         "CandidateTests.test_attention_and_layernorm_gradients"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
+      "path": "external/maxcore/artifacts/ai-training-server/ai_model/training/test_candidate_custom_llm.py",
+      "sha256": "1702432ec9df9a8348fd04a6c708a04aca543ff538730819ec703b8109d911f8",
+      "category": "test",
+      "group": "python",
+      "runner": "isolated-python",
+      "cwd": ".",
+      "command": "python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/training/test_candidate_custom_llm.py",
+      "prerequisites": [
+        "Python environment with the repository's locked runtime and pytest",
+        "See python.md for isolated PYTHONPATH/state and optional native dependencies"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "CustomCandidateTests.test_bounded_rights_gated_train_load_generate_and_evaluate; CustomCandidateTests.test_rejects_license_labels_without_source_rights_proof",
+      "caseTitles": [
+        "CustomCandidateTests.test_bounded_rights_gated_train_load_generate_and_evaluate",
+        "CustomCandidateTests.test_rejects_license_labels_without_source_rights_proof",
+        "CustomCandidateTests.test_accepts_only_a_valid_owner_training_receipt",
+        "CustomCandidateTests.test_signed_owner_corpus_trains_without_quality_promotion",
+        "CustomCandidateTests.test_requires_a_pinned_frozen_holdout_before_training"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
@@ -2777,7 +2968,7 @@
     },
     {
       "path": "external/maxcore/artifacts/ai-training-server/tests/test_dedicated_handler_routing.py",
-      "sha256": "4876c289c0762b296587e14ff9f4fc8ede47d950cdfa793733a63302212b8d5b",
+      "sha256": "e0be5aadb8ca9cab3b2d1fb9e23f7748dfa82c169c0065576b3895328323ff65",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -2827,7 +3018,7 @@
     },
     {
       "path": "external/maxcore/artifacts/ai-training-server/tests/test_dedicated_media_http.py",
-      "sha256": "e501a94e363a89290f1fbd2c9fb13e4d7fe5947f7f80976e1bce178feccf10e5",
+      "sha256": "d0c66849b66a67c12139622511c828d0c5d201a3da1b340b0dc78412b703df66",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -2909,7 +3100,7 @@
     },
     {
       "path": "external/maxcore/artifacts/ai-training-server/tests/test_documented_stack_restore.py",
-      "sha256": "4aafa140738e620ed49fc5949f940fde5ddf90f14ff368ee461e643377f2b496",
+      "sha256": "6bf30a3c3f8e790b13a51ab1cafc39085b582dc2c899dd1aed52d473643a03f3",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -2993,7 +3184,7 @@
     },
     {
       "path": "external/maxcore/artifacts/ai-training-server/tests/test_generation_capability_version.py",
-      "sha256": "8e91bfa1939b4eb564b28bbd5fa9b63675e9c322b141c4d01edc783c8e9e95e0",
+      "sha256": "0376cf67bf9b8b03f0a6f559b0710b08fd5a60036ea372fceb05ce367ac0a718",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -3052,8 +3243,76 @@
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
     {
+      "path": "external/maxcore/artifacts/ai-training-server/tests/test_generation_metadata_contract.py",
+      "sha256": "bb47745a272b2b0e4f48d85e35dbeb8e6a14152806c734e18eafd28f7e6ce7fa",
+      "category": "test",
+      "group": "python",
+      "runner": "isolated-python",
+      "cwd": ".",
+      "command": "python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_generation_metadata_contract.py",
+      "prerequisites": [
+        "Python environment with the repository's locked runtime and pytest",
+        "See python.md for isolated PYTHONPATH/state and optional native dependencies"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "GenerationMetadataContractTests.test_classifies_social_music_and_cross_domain_requests; GenerationMetadataContractTests.test_validates_request_identity_endpoint_domain_and_modality",
+      "caseTitles": [
+        "GenerationMetadataContractTests.test_classifies_social_music_and_cross_domain_requests",
+        "GenerationMetadataContractTests.test_validates_request_identity_endpoint_domain_and_modality",
+        "GenerationMetadataContractTests.test_job_journal_sanitizer_preserves_metadata_but_removes_original_request_fields",
+        "GenerationMetadataContractTests.test_custom_requests_are_supported_without_assuming_a_domain",
+        "GenerationMetadataContractTests.test_multimodal_route_accepts_its_requested_output_modality"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
+      "path": "external/maxcore/artifacts/ai-training-server/tests/test_generation_modalities.py",
+      "sha256": "ff0f0935e764828e48401519a98fdb1f608497607d1559807d37884e909a358e",
+      "category": "test",
+      "group": "python",
+      "runner": "isolated-python",
+      "cwd": ".",
+      "command": "python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_generation_modalities.py",
+      "prerequisites": [
+        "Python environment with the repository's locked runtime and pytest",
+        "See python.md for isolated PYTHONPATH/state and optional native dependencies"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "Output modality contract tests that do not require the ASGI runtime.",
+      "caseTitles": [
+        "OutputModalityTests.test_python_type_and_runtime_contract_are_exactly_four_values",
+        "OutputModalityTests.test_only_an_omitted_modality_defaults_to_text",
+        "OutputModalityTests.test_text_planner_rejects_invalid_explicit_format"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
+      "path": "external/maxcore/artifacts/ai-training-server/tests/test_generation_modality_models.py",
+      "sha256": "43b14615229f4508a7f7d9e45a505f49764d2776abff22f457d4140754670000",
+      "category": "test",
+      "group": "python",
+      "runner": "isolated-python",
+      "cwd": ".",
+      "command": "python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_generation_modality_models.py",
+      "prerequisites": [
+        "Python environment with the repository's locked runtime and pytest",
+        "See python.md for isolated PYTHONPATH/state and optional native dependencies"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "Validate the actual MaxCore request models without importing server startup.",
+      "caseTitles": [
+        "GenerationModalityRequestModelTests.test_top_level_generation_formats_accept_the_four_outputs_only",
+        "GenerationModalityRequestModelTests.test_media_feedback_accepts_only_the_three_media_outputs",
+        "GenerationModalityRequestModelTests.test_parallel_request_rejects_empty_or_unknown_modalities"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
       "path": "external/maxcore/artifacts/ai-training-server/tests/test_generation_plan_contract.py",
-      "sha256": "0da0037a80adb11008299f8b045c68db9ec08206bd37b1bd905a0ba71f1df2fe",
+      "sha256": "5a47540f23deb2e685d71e3a8219cde35eaf60f1478934d2c10e42f8e2b86ad8",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -3070,6 +3329,7 @@
         "GenerationPlanTests.test_immutable_nested_data_and_stable_hash",
         "GenerationPlanTests.test_invalid_plan_and_real_text_validation",
         "GenerationPlanTests.test_job_cache_identity_includes_all_plan_context",
+        "GenerationPlanTests.test_retries_of_the_same_generation_request_keep_one_job_identity",
         "GenerationPlanTests.test_handler_context_lifecycle_and_spec_honesty",
         "GenerationPlanTests.test_handler_failure_does_not_retry_or_manufacture_copy",
         "GenerationPlanTests.test_dedicated_handler_preserves_exact_controls",
@@ -3084,7 +3344,7 @@
     },
     {
       "path": "external/maxcore/artifacts/ai-training-server/tests/test_generation_release_selection.py",
-      "sha256": "2f268afb33f8d308605b0ce9e5461107e89a313c2eb223b305c6470000bd2846",
+      "sha256": "b72be9b114b60ac25ed2c9b3076e2bcce985bfa3cc5c7542503f33d8e305b7e9",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -3112,7 +3372,7 @@
     },
     {
       "path": "external/maxcore/artifacts/ai-training-server/tests/test_generation_restart_reconciliation.py",
-      "sha256": "ed2f40e2fc547b0bd176edeaddc2a87c72aed42d8a64d6a67930f1b47431cf7c",
+      "sha256": "5a94e8af6b5fea5949d6ef11572cfdc8c6a5f219b4345adfd3565f3566fd303d",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -3127,6 +3387,7 @@
       "purpose": "Exercise registered startup handlers with isolated on-disk production journals.",
       "caseTitles": [
         "RestartTests.test_registered_startup_reconciles_legacy_without_touching_delivery_or_owners",
+        "RestartTests.test_job_journal_stores_only_plan_metadata_and_clears_terminal_workspace",
         "RestartTests.test_delivery_outage_keeps_journal_bytes_and_allows_later_delivery_only_retry",
         "RestartTests.test_dedicated_interrupt_and_completed_cleanup_are_ownership_scoped",
         "RestartTests.test_gc_retains_retryable_manager_delivery_but_expires_terminal_jobs",
@@ -3139,7 +3400,7 @@
     },
     {
       "path": "external/maxcore/artifacts/ai-training-server/tests/test_generation_route_bindings.py",
-      "sha256": "2c4cdf22a7078fe75431ae3b3147741f3bd6e17c51afe40c9b26c396b440633d",
+      "sha256": "0bbe9b6cff1932263bfb827e5d23d298a3b79a1d42df9686c7210c55a062ed4a",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -3156,6 +3417,7 @@
         "RouteBindings.test_main_generation_conditions_on_live_snapshot_even_with_large_corpus",
         "RouteBindings.test_raw_dictionary_nested_alias_calls_acquire_once",
         "RouteBindings.test_http_request_body_media_runs_without_snapshot_gate",
+        "RouteBindings.test_request_path_context_binds_the_shared_domain_metadata",
         "RouteBindings.test_missing_snapshot_does_not_gate_generation_but_bad_request_does",
         "RouteBindings.test_stream_and_thread_keep_snapshot_and_fail_before_headers",
         "RouteBindings.test_async_job_uses_fresh_saved_scan_and_continues_after_expiry",
@@ -3270,7 +3532,7 @@
     },
     {
       "path": "external/maxcore/artifacts/ai-training-server/tests/test_isolated_audio.py",
-      "sha256": "3edcfc8b2fedacbdd2de5711fcea21e18032490aa0ec1defff32f1d90ecb45c1",
+      "sha256": "be0079cfe00a9e0b1268cae750e1fba61dfe9d995e0d0f0845c2e9bf77df17df",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -3295,7 +3557,7 @@
     },
     {
       "path": "external/maxcore/artifacts/ai-training-server/tests/test_live_awareness_planner_http.py",
-      "sha256": "ef77ea86c039c59015a2ee291ac6844f660943f11e9a398c8c529ae15e6f980a",
+      "sha256": "4e8195c7e46ba1d5763014760e98439e254f50f3441652caaf8a1f1fb87214dc",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -3438,7 +3700,7 @@
     },
     {
       "path": "external/maxcore/artifacts/ai-training-server/tests/test_media_delivery_contract.py",
-      "sha256": "4858dc6369eca0bade2451b4a616aa13f01dc84035468e7994ed6ffd0c938804",
+      "sha256": "0617c5b6a5cfea1e8de4e394e9d488a54679ae921aefaf6bbbfc14df8c8b33d3",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -3681,7 +3943,7 @@
     },
     {
       "path": "external/maxcore/artifacts/ai-training-server/tests/test_parallel_script_engine.py",
-      "sha256": "77110e702f42e06548e8a9bf28f8c2e4ed06625fcef42f738fdb3108ea6fd84d",
+      "sha256": "99de4af6677b8c3cebd2cd940ec49ac11a4b1e2acbeba6dae9a9bcfbe1d4e787",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -4009,7 +4271,7 @@
     },
     {
       "path": "external/maxcore/artifacts/ai-training-server/tests/test_social_generation_controls.py",
-      "sha256": "89ce52b8b73e0fac2a6338bb4487eb9e2ee194717ed7d1decdacf611309f5196",
+      "sha256": "ed2abc6c2f3c3ebfb0077224695461b895bef9643508bf5e27f984bcc459f3e0",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -4021,9 +4283,10 @@
       ],
       "risks": [],
       "status": "execution_not_inferred_from_inventory",
-      "purpose": "test_pydantic_schema_accepts_every_social_url_ui_control; test_platform_endpoint_schema_inherits_the_real_control_contract",
+      "purpose": "test_pydantic_schema_accepts_every_social_url_ui_control; test_social_control_output_format_uses_the_shared_modalities",
       "caseTitles": [
         "test_pydantic_schema_accepts_every_social_url_ui_control",
+        "test_social_control_output_format_uses_the_shared_modalities",
         "test_platform_endpoint_schema_inherits_the_real_control_contract",
         "test_verified_first_party_context_enters_native_social_awareness",
         "test_pydantic_schema_rejects_unsupported_controls",
@@ -4454,7 +4717,7 @@
     },
     {
       "path": "scripts/maxcore-isolated-recovery-acceptance.py",
-      "sha256": "f9fd0b76abd097ca9056a1d18f618a7926eed87e6d5e25f48a2409f19867327b",
+      "sha256": "5339b5ad96419f385bb2d38182674ab2300282d71e537e9ffe41239d25015fdc",
       "category": "test",
       "group": "python",
       "runner": "python-script",
@@ -4686,7 +4949,7 @@
     },
     {
       "path": "scripts/testing/atlas-runtime.mjs",
-      "sha256": "96f3eddd86ec7543fd8287f69a2ac89dfdf390610ed2d765be09b827416679ca",
+      "sha256": "a661811ba52c37d4152a511e81835e07206c50e779f12f37597f9ac7c966639f",
       "category": "support",
       "group": "runner-support",
       "runner": "support",
@@ -5113,7 +5376,7 @@
     },
     {
       "path": "scripts/testing/generate-platform-plan.py",
-      "sha256": "0784a74e22c69926616b4fc834743eca9c7d89f176de849d750054eb2e28c51b",
+      "sha256": "f706f1494c422f5b2962f7f073047e31f1db97809c1974beaa6b7759f28d4aa6",
       "category": "support",
       "group": "runner-support",
       "runner": "support",
@@ -5129,8 +5392,25 @@
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
     {
+      "path": "scripts/testing/generation-reliability-cohorts.mjs",
+      "sha256": "4a2c17b8ccce9a59a2d0de5ef81a9d01f7b54f290c568cfe940e080317599027",
+      "category": "support",
+      "group": "runner-support",
+      "runner": "support",
+      "cwd": ".",
+      "command": null,
+      "prerequisites": [
+        "Invoked or imported by its owning test runner; do not run as a standalone test"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "generation reliability cohorts",
+      "caseTitles": [],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
       "path": "scripts/testing/generation-reliability-gate.mjs",
-      "sha256": "57f047e1e2bfcfb5dd09cd55ff3fb5d9a94f293467b5ea2be0875c1d4b0fce00",
+      "sha256": "750a952f9416005a07712d8e28d4779b52809f4523432e2579ec549b348517a4",
       "category": "support",
       "group": "runner-support",
       "runner": "support",
@@ -5181,7 +5461,7 @@
     },
     {
       "path": "scripts/testing/launch-readiness-audit.py",
-      "sha256": "d0a894aadb4e651656117845fc80c1d767e1bedc0891aebd542a8c570b27c7b2",
+      "sha256": "0aee2985f176e8907f04cc81f64addaf46df32f545bc1a86c20ca96147e7b127",
       "category": "support",
       "group": "runner-support",
       "runner": "support",
@@ -5198,7 +5478,7 @@
     },
     {
       "path": "scripts/testing/page80-acceptance.mjs",
-      "sha256": "d649229ae56c4e92a0de7f6d931500d58e7f78560129ad2a66be37b030da14a5",
+      "sha256": "b99de87293bac732df11de6f8addcba7913cf0e97da2a5d8a065f75ae33b0e55",
       "category": "support",
       "group": "runner-support",
       "runner": "support",
@@ -5209,7 +5489,7 @@
       ],
       "risks": [],
       "status": "execution_not_inferred_from_inventory",
-      "purpose": "Legacy filename retained: this suite now exercises all 81 registered routes. Explicit HTTP-load-only mode (the only mode that skips Chromium):",
+      "purpose": "Legacy filename retained: this suite now exercises all 82 registered routes. Explicit HTTP-load-only mode (the only mode that skips Chromium):",
       "caseTitles": [],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
@@ -5402,7 +5682,7 @@
     },
     {
       "path": "scripts/testing/repository-verification.mjs",
-      "sha256": "dea141085373c6724f5b113e62c17ced8c9f253112b20a1ff141ed3fa740cb4a",
+      "sha256": "5e513eaac4a8f6e4219896261ad13ca808d27ba492b0830c5678d29adc1f3ace",
       "category": "support",
       "group": "runner-support",
       "runner": "support",
@@ -5470,7 +5750,7 @@
     },
     {
       "path": "scripts/testing/run-all.py",
-      "sha256": "4387a0ccfaaea0ca43b7173b1b976d6d3e48d901c3dcfb883ffb4889cbc9e399",
+      "sha256": "ca818712bd1e83391ecdb5ab27b66c45e7e77c1da7cda8d95c019f67b832fd68",
       "category": "support",
       "group": "runner-support",
       "runner": "support",
@@ -5601,6 +5881,23 @@
       "risks": [],
       "status": "execution_not_inferred_from_inventory",
       "purpose": "Rerun canonical native/imported subsystem checks without application secrets.",
+      "caseTitles": [],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
+      "path": "scripts/testing/run-vitest-services.py",
+      "sha256": "cbc3983b0b3d272bad53bf78a0737a08a2b57ff10f68b065f5c4616aa851828f",
+      "category": "support",
+      "group": "runner-support",
+      "runner": "support",
+      "cwd": ".",
+      "command": null,
+      "prerequisites": [
+        "Invoked or imported by its owning test runner; do not run as a standalone test"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "run vitest services",
       "caseTitles": [],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
@@ -5842,7 +6139,7 @@
     },
     {
       "path": "server/routes/__tests__/maxcoreProxy.test.ts",
-      "sha256": "6a052ed91deba30889010b8a4d8ddf96a2ce99728f55f7de8ac29166f4f0637b",
+      "sha256": "72c721450efef8ea6b9b11227ce9afd1542f00c7772c194fcb842f65189ff8e4",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -5861,6 +6158,10 @@
         "registers the generation capability proxy exactly once",
         "forwards authenticated identity and preserves the MaxCore response",
         "captures a successful generation response in the authenticated owner's pocket",
+        "keeps fair-admission capacity for a running async MaxCore job",
+        "stores the account request before acquiring capacity or contacting MaxCore",
+        "fails closed before MaxCore when account-owned request persistence fails",
+        "keeps a failed request in the account when MaxCore is not configured",
         "captures terminal authenticated video-job polling responses",
         "forwards local profile discovery through the authenticated app proxy",
         "forwards generation capabilities through the authenticated app proxy",
@@ -6080,7 +6381,7 @@
     },
     {
       "path": "server/services/__tests__/aiContentMaxCoreRouting.test.ts",
-      "sha256": "8919a41e9fbd27b853a50723392ec9e128295fec6abcc4f999827585fd2c6468",
+      "sha256": "91b4b70b026b4e98ad3c4bf3470580ec0f27af379d5b4df429039b0a089d2333",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -6100,6 +6401,7 @@
         "routes images through MaxCore and returns verified owner storage",
         "routes audio through MaxCore's job-and-persistence service",
         "routes video script and rendering through MaxCore with the same owner",
+        "rejects an unsupported output modality instead of generating text",
         "does not render a blank video script",
         "uses bounded MaxCore text calls for multilingual creative output",
         "rejects ownerless media generation before calling MaxCore"
@@ -6594,8 +6896,38 @@
       ]
     },
     {
+      "path": "server/services/__tests__/generationAdmission.test.ts",
+      "sha256": "79c866cd90128df578f1a670930d2306e548abcd2d0e05559c4d5204438071a5",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts server/services/__tests__/generationAdmission.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "GenerationAdmission; gives owners round-robin turns while preserving each owner's FIFO order",
+      "caseTitles": [
+        "GenerationAdmission",
+        "gives owners round-robin turns while preserving each owner's FIFO order",
+        "rejects excess backlog instead of growing memory without a bound",
+        "expires a queued request and does not consume an execution slot",
+        "enforces per-owner concurrency without blocking another owner",
+        "keeps async-job permits active and schedules other owners before retries",
+        "expires an abandoned job lease before granting the next admission",
+        "wakes queued owners when an abandoned job lease reaches its expiry"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
       "path": "server/services/__tests__/generationLearningCapture.test.ts",
-      "sha256": "a92e9bea44a310f70a93ef23b254731a9e89c29f1898da31e9e9e7a45cebe654",
+      "sha256": "5b08bc24df6c3b1fb5416a8fd61f1ce792be86616aeff739d961c3bd32e7a781",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -6607,13 +6939,22 @@
       ],
       "risks": [],
       "status": "execution_not_inferred_from_inventory",
-      "purpose": "generation learning capture; stores generated text in the authenticated owner's PDIM pocket",
+      "purpose": "generation learning capture; stores a bounded, credential-free request in the owner account before dispatch",
       "caseTitles": [
         "generation learning capture",
+        "stores a bounded, credential-free request in the owner account before dispatch",
+        "persists an account request before fair admission and captures the dispatch result",
+        "reuses an owner- and endpoint-scoped account ID for request retries",
+        "does not dispatch when the shared fair-admission queue is full",
+        "holds a permit through an async job and releases it on terminal poll",
+        "derives the modality for multimodal requests from constraints",
+        "stores the multimodal input payload in the owner request record",
+        "applies the shared contract to every declared generation route",
         "stores generated text in the authenticated owner's PDIM pocket",
         "captures async job IDs without persisting signed media URLs",
-        "does not record non-generation endpoints or ownerless requests",
-        "updates only a terminal audio or video job status"
+        "does not record analysis endpoints or ownerless generation requests",
+        "updates only a terminal audio or video job status",
+        "releases an async job lease when a poll reports success"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
       "configMembership": [
@@ -6753,7 +7094,7 @@
     },
     {
       "path": "server/services/__tests__/maxcoreOwnerContext.test.ts",
-      "sha256": "1d6d293d0797181e4eefd87de1acfae0c02142b73f53cf74d103d8e9dd457a38",
+      "sha256": "4fc2cf1a217a526e17feaf04ce636887aa3c87512f297c005665088ae7b7a01f",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -6778,7 +7119,7 @@
     },
     {
       "path": "server/services/__tests__/maxcoreSyncTrainingFeedback.test.ts",
-      "sha256": "0b6204e2939ca2f6bb5b84b4590637374eb6001977a335eb6216a369b88664b9",
+      "sha256": "f586e6883321bc90566fd112a9e56cbb14f9c24303956b0b7de5e7cdcc7b975a",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -6796,6 +7137,7 @@
         "sends the account identity and measured performance to MaxCore",
         "rejects ownerless training signals instead of making them global",
         "carries image, audio, and video outcomes through the same path",
+        "accepts each canonical top-level output modality",
         "rejects an invalid media outcome before transport",
         "rejects a media-only signal without media entries before transport",
         "rejects a null or missing media rate instead of treating it as zero",
@@ -7090,8 +7432,34 @@
       ]
     },
     {
+      "path": "server/services/__tests__/urlContentMediaJobService.test.ts",
+      "sha256": "89f41e1ef26f07805cc8dd44d974a9569696f1207f608450a3cfd3c3473e2dc6",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts server/services/__tests__/urlContentMediaJobService.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "URL content media generation account history; updates the account record after its async media job is durably complete",
+      "caseTitles": [
+        "URL content media generation account history",
+        "updates the account record after its async media job is durably complete",
+        "marks the account request failed when its async render fails",
+        "marks the account request failed when the render lease expires before dispatch"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
       "path": "server/services/__tests__/userPocketDimensionService.test.ts",
-      "sha256": "46492bb79bb4e7284398f808c3a340af41cc88e6ec3be2e1e435b370dbad3a98",
+      "sha256": "cfa360aa54145943dcb22e68e1cfd160c44c5f4e1172b5d475448d62c0570d7d",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -7265,7 +7633,7 @@
     },
     {
       "path": "server/services/commerce.isolated.test.mjs",
-      "sha256": "84857fe462ce0dabdb9df74a1d8bc7764a590bacad23e4f1c2f106ac4ce93aa7",
+      "sha256": "797312cd04315ef67bb92f890da49a4a6ec32a2b15483c052cb0d2505d3c78a7",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -7294,7 +7662,7 @@
     },
     {
       "path": "server/services/commerce/orchestrator.isolated.test.mjs",
-      "sha256": "7928d4f89a02287bc3a13d33d79dda424e590c7203c49a06a5c3afef1e38527d",
+      "sha256": "1a9ebcc9d094d13aea842432bb659ac66a2a92fb7f8d4b832cf89c3d489300a1",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -7568,7 +7936,7 @@
     },
     {
       "path": "tests/admin-account-parity.test.ts",
-      "sha256": "121136883c5488b63d250e34ad84b7937e6593c24f94bdcd213849a72a94ae9b",
+      "sha256": "3b3e77904ad7684e30c84f414a01de1784dd43bad3d1c2a7aa1c3cbee361f219",
       "category": "test",
       "group": "integration-browser",
       "runner": "vitest",
@@ -7591,7 +7959,6 @@
         "free accounts cannot obtain paid access through forged request fields",
         "ordinary paid accounts cannot open admin-only endpoints",
         "anonymous access to private features remains denied",
-        "admin reaches AI input validation without being forced to buy a plan",
         "admin creates, lists and revokes an owned ${tier} API key without a public plan",
         "API key capacity cannot be obtained through forged admin fields or ordinary paid status",
         "admin API key creation remains denied when ${state}",
@@ -7663,7 +8030,7 @@
     },
     {
       "path": "tests/ai-analytics-integration.test.ts",
-      "sha256": "ce00b3fff3053902ddd17247571dfe750dd05e8b62b1395e50f68b5ef1693eb7",
+      "sha256": "12bf5bb1158402dd6d429cef8a1897b12506d49f5dd9764d5e2d66f4964074fe",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -7785,7 +8152,7 @@
     },
     {
       "path": "tests/atlas-runtime.test.mjs",
-      "sha256": "d294abe13364be319f2c95296ac5b2c701ec4f8437ba1a947dbc1747acf0dcb5",
+      "sha256": "09f5ddab20be93f0c3634a417f8e2718ce48c0cdd01dacf555e4211ae9593a9f",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -7803,6 +8170,7 @@
         "parses Atlas repository, audit, recursion, and evidence policies",
         "rejects executable or unbounded policy statements",
         "runs a bounded scan, reports evidence and uncertainty, and keeps readiness unverified",
+        "Atlas file inventory includes untracked documentation in the complete path scope",
         "rejects a modified dossier before using it for repair planning",
         "writes Atlas reports privately without changing product source",
         "runs the atlas CLI end to end against an isolated repository fixture"
@@ -7971,7 +8339,7 @@
     },
     {
       "path": "tests/auth-session-transient-browser.test.mjs",
-      "sha256": "7ef67e6cb240e2e69c4156b36462b3f50cffdb832037a666a2e292c1db7277b3",
+      "sha256": "9fe0e2f1a6aa44c49dddbe06d68cc4db6f4caa0aeca1f661fb7c11ea69302607",
       "category": "test",
       "group": "integration-browser",
       "runner": "node:test",
@@ -8915,7 +9283,7 @@
     },
     {
       "path": "tests/coverage/audio-worklet-engine.test.ts",
-      "sha256": "fd97363d28bc0000ecdfca04b736fab03ab4dde0dd9a9b146a7c2deb38f9f3c3",
+      "sha256": "23bd53455517dbac0db48525f30daca1ce8899daa75dc61087e09907bcf7851f",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-platform",
@@ -8935,6 +9303,7 @@
         "exposes stable defaults and safe no-context behavior",
         "initializes the worklet graph and resumes an existing suspended context",
         "resumes a newly created context that starts suspended",
+        "keeps transport stopped when browser audio resumption is denied",
         "propagates AudioContext construction failures and records the error",
         "converts worklet meter messages and ignores unrelated messages",
         "falls back to analyzer metering when the worklet module cannot load",
@@ -11328,6 +11697,50 @@
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
     {
+      "path": "tests/marketplace-audio-browser.test.mjs",
+      "sha256": "df51392c7de4539a388bca8476f8fb82ea350338eb9e43b109f5f642658f3cdf",
+      "category": "test",
+      "group": "root-node",
+      "runner": "node:test",
+      "cwd": ".",
+      "command": "python3 scripts/testing/run-node-suites.py --file tests/marketplace-audio-browser.test.mjs",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "Chromium decodes, plays, pauses, and range-fetches an isolated WAV preview",
+      "caseTitles": [
+        "Chromium decodes, plays, pauses, and range-fetches an isolated WAV preview"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
+      "path": "tests/marketplace-audio-route.cjs",
+      "sha256": "023f5c02bcf2b979a0b40d7bd213dcf4a747bd9e2e42c66ab5b8cdb1401a7521",
+      "category": "test",
+      "group": "root-node",
+      "runner": "node:test",
+      "cwd": ".",
+      "command": "python3 scripts/testing/run-node-suites.py --file tests/marketplace-audio-route.cjs",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "public beat preview returns fixture bytes and correct audio MIME type; audio route supports open, bounded, and suffix byte ranges",
+      "caseTitles": [
+        "public beat preview returns fixture bytes and correct audio MIME type",
+        "audio route supports open, bounded, and suffix byte ranges",
+        "missing preview media returns 404 instead of an empty audio response",
+        "absolute and uploads-prefixed source URLs remain purchase-protected",
+        "public preview key remains distinct while stem assets stay entitlement-protected"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
+    },
+    {
       "path": "tests/marketplace-purchase-signal.test.mjs",
       "sha256": "f96a599b1a2c4f1cbb87a8c9b33a3b089fbf34b07f40ded3b95f99d0eded657e",
       "category": "test",
@@ -11588,7 +12001,7 @@
     },
     {
       "path": "tests/paid-user-e2e.test.ts",
-      "sha256": "f4a7c3278f04175e638a3e1669fa373f6610831f35d7d0d69ffdd29b042a06d6",
+      "sha256": "b94fe6a5885173d52872f8d3f0a89399d2b378991c9e8f3cb8b39a492220beb2",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest-outside-default",
@@ -11745,7 +12158,7 @@
     },
     {
       "path": "tests/payment-processing/beat-loop-lifecycle-postgres.test.mjs",
-      "sha256": "75bc188773c43e1caa78e94aba300b376b4f2fb8624385ea6406f480cf4f5eae",
+      "sha256": "43d91bafcbf9fb603a511b6579389ddc4ed72a0578a2704361f971e3cc053072",
       "category": "test",
       "group": "commerce",
       "runner": "node:test",
@@ -11763,9 +12176,14 @@
         "Beat Money Loop lifecycle on a disposable PostgreSQL database",
         "concurrent initialization creates exactly one paused state row",
         "generates decoded audio, a shorter private preview, awareness artwork, atomic listing and royalty ownership",
+        "initial inventory progress survives a service restart and counts only playable listings",
+        "missing or invalid MaxCore audio is reported as beat-generation failure",
+        "audio storage failure is reported as upload/listing failure without a listing",
+        "failed ad rendering keeps the listing but creates no incomplete campaign",
         "a second replica cannot run or orphan an active cycle while its database lock is held",
         "only a completed marketplace settlement marks sold; replay does not duplicate seller earnings",
         "zero published posts is reported honestly while retaining the payable listing",
+        "promotion retries do not mark posts applied without provider success",
         "concurrent manual requests cannot overlap and pause clears queued cycles",
         "listing failure rolls back beat and royalty rows and removes public/audio uploads",
         "silent audio is rejected before listing even without renderer quality metadata",
@@ -11837,7 +12255,7 @@
     },
     {
       "path": "tests/payment-processing/compensation-races-postgres.test.mjs",
-      "sha256": "fa9428977a529d1183aae5121b47dea9593225c0fb12bb84f4d8c56227d5d5d7",
+      "sha256": "ac33812257a1d3623ac2298aca1634a501bcf1f197ba2caa8c2835f721224ccf",
       "category": "test",
       "group": "commerce",
       "runner": "node:test",
@@ -11865,7 +12283,7 @@
     },
     {
       "path": "tests/payment-processing/database-commerce.test.mjs",
-      "sha256": "540f1e0e023ea44a23c9cae2c2f0ac8efb61a56ec19579e8b41ffbd9532fdb4b",
+      "sha256": "9d6b98c100e2f0ba366442d2dd2b28b30d19dfde6ce3cee4b59bbd7af66142bb",
       "category": "test",
       "group": "commerce",
       "runner": "node:test",
@@ -11878,8 +12296,11 @@
       ],
       "risks": [],
       "status": "execution_not_inferred_from_inventory",
-      "purpose": "durable checkout SQL serializes retries, rolls back order receipts, and fences expired unknown payments; PostgreSQL migrations and real CommerceRepository settlement/fulfillment",
+      "purpose": "payout balance display separates recovery debt from withdrawable funds; reports recovery debt independently for marketplace and royalty payouts",
       "caseTitles": [
+        "payout balance display separates recovery debt from withdrawable funds",
+        "reports recovery debt independently for marketplace and royalty payouts",
+        "royalty recovery debt offsets future credits and clears after confirmed recovery",
         "durable checkout SQL serializes retries, rolls back order receipts, and fences expired unknown payments",
         "PostgreSQL migrations and real CommerceRepository settlement/fulfillment",
         "applies additive 0022/0023 migrations and books one balanced, allocated order atomically",
@@ -11893,6 +12314,9 @@
         "pays a claimed reservation through the engine's real SQL state transitions",
         "refund authorization, duplicate intent, partial reversal, and over-refund guardrails",
         "full refund creates balanced reversal, exposes the debt, then recovers it exactly once",
+        "PostgreSQL preserves payout and refund accounting across both pending-withdrawal overlap windows",
+        "refund confirmation before transfer creation cancels and releases the draw",
+        "refund after transfer creation waits for bank completion before recovery",
         "production commerce webhook inbox deduplicates concurrent duplicate events",
         "real Stripe test-mode checkout and PaymentIntent settle through production code in disposable SQL"
       ],
@@ -11956,7 +12380,7 @@
     },
     {
       "path": "tests/payment-processing/helpers-database-postgres.mjs",
-      "sha256": "a3d990b93434c3e00083d96cddca8ece319604f923c62e6d45fa5f192e831f9e",
+      "sha256": "32e80da2b820c5652acbef44eefb5e127e655d279ccddc6da14b7395826999cd",
       "category": "support",
       "group": "runner-support",
       "runner": "support",
@@ -11973,7 +12397,7 @@
     },
     {
       "path": "tests/payment-processing/helpers-inbound.mjs",
-      "sha256": "e884baef3c022540a82295c4528fe86d9dfdde767545bea16037a0e711609486",
+      "sha256": "88b59f6bde3d5af021ce052f1fe90bd85237a8c8d65a2f3f5a5fb5496dd7312c",
       "category": "support",
       "group": "runner-support",
       "runner": "support",
@@ -11990,7 +12414,7 @@
     },
     {
       "path": "tests/payment-processing/helpers-outbound-isolated.mjs",
-      "sha256": "b59eca8ec561def4b16e57df9b0f0337eda557eb245c9face53c3f149448a8d7",
+      "sha256": "a52d19e70c4cb6257246d995e48667395f000e0321d30e17350835a337d33f7f",
       "category": "support",
       "group": "runner-support",
       "runner": "support",
@@ -12128,7 +12552,7 @@
     },
     {
       "path": "tests/payment-processing/inbound-legacy-services.test.mjs",
-      "sha256": "4ba6e611761698fd12d234a16f928d7a1d340287bb9d67c8f01302767852f9dd",
+      "sha256": "bf0ec5a2dbb3150104940eee38e3a61532f9eb2cd52706864893eba0a9694023",
       "category": "test",
       "group": "commerce",
       "runner": "node:test",
@@ -12141,10 +12565,10 @@
       ],
       "risks": [],
       "status": "execution_not_inferred_from_inventory",
-      "purpose": "actual storefront membership service prices tiers, subscribes, and cancels with customer ownership; legacy marketplace service delegates frozen checkout and creates/reuses Connect onboarding accounts",
+      "purpose": "actual storefront membership service prices tiers, subscribes, and cancels with customer ownership; legacy marketplace service delegates frozen checkout and Connect onboarding",
       "caseTitles": [
         "actual storefront membership service prices tiers, subscribes, and cancels with customer ownership",
-        "legacy marketplace service delegates frozen checkout and creates/reuses Connect onboarding accounts",
+        "legacy marketplace service delegates frozen checkout and Connect onboarding",
         "legacy StripeService and BeatService execute subscription/payment-intent purchase functions"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
@@ -12234,7 +12658,7 @@
     },
     {
       "path": "tests/payment-processing/outbound-commerce.mjs",
-      "sha256": "14c8263681acfe15099eba0d33745de36878ea87a96b619880ba0c5604b1e746",
+      "sha256": "1ea51e6b5b4f87dd01136b881051af6cc3747f517c337fe98558d1a5a0aab9ef",
       "category": "test",
       "group": "commerce",
       "runner": "node:test",
@@ -12282,7 +12706,7 @@
     },
     {
       "path": "tests/payment-processing/outbound-services-webhooks.mjs",
-      "sha256": "62611f6919a0aef4467c08afd20f7c4c95e2fa479681d2b59ba5cd9117799069",
+      "sha256": "52a922920a70a52f8f509842989c850c930c885747860d3c9dd7051007a1323c",
       "category": "test",
       "group": "commerce",
       "runner": "node:test",
@@ -12447,7 +12871,7 @@
     },
     {
       "path": "tests/payment-processing/run.mjs",
-      "sha256": "b0b4fd8d27259dd0a6285f2279f1a78cd6d753b5986af5a702d3507172e8308d",
+      "sha256": "e49db2f06e2ce08619c6a518a3fdbacc25f046d245a19fc16d1d67d7fc31d5a5",
       "category": "test",
       "group": "commerce",
       "runner": "node",
@@ -12465,7 +12889,7 @@
     },
     {
       "path": "tests/payment-processing/settlement-dispute-hold-postgres.test.mjs",
-      "sha256": "cba70b0eed690688a2fea580e1dda2193b51000c7161cd299aecc9fa91251339",
+      "sha256": "f991519b120493b791bfd10cda68a1e72b225e5d74c8fd01baf4b0f04cb28a7e",
       "category": "test",
       "group": "commerce",
       "runner": "node:test",
@@ -13317,7 +13741,7 @@
     },
     {
       "path": "tests/repository-verification.test.mjs",
-      "sha256": "a2f6ad7d2bda9dc92f5bb6024aba7ed4e13c419673b59766a9b7aeaa469b3cc5",
+      "sha256": "6384ad5e5875058e53c5c59550fc1886aa4c01d7442c4e3583907ddd096f2da8",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -13329,9 +13753,9 @@
       ],
       "risks": [],
       "status": "execution_not_inferred_from_inventory",
-      "purpose": "inventory classifications retain explicit code, documentation, archive, generated, binary and report lifecycles; report integrity detects any mutation and canonical hashing ignores object key order",
+      "purpose": "every lifecycle stays in scope with a stable path ID and type-specific checks; report integrity detects any mutation and canonical hashing ignores object key order",
       "caseTitles": [
-        "inventory classifications retain explicit code, documentation, archive, generated, binary and report lifecycles",
+        "every lifecycle stays in scope with a stable path ID and type-specific checks",
         "report integrity detects any mutation and canonical hashing ignores object key order",
         "source and dirty-input identities change when a tracked input changes",
         "dirty-input identity ignores generated and documentation changes during verification",
@@ -13537,7 +13961,7 @@
     },
     {
       "path": "tests/security-alert-recipients-postgres.test.mjs",
-      "sha256": "e70b71cba793d47cc87bc0d58e5f4eb088c3c1ddc772ecd2b5fb4129ef7913d6",
+      "sha256": "56593fc079f7d76fe137b37e206cf4df045e05a2b84a99994c2843e5db951351",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -13996,7 +14420,7 @@
     },
     {
       "path": "tests/studio-plugin-audio-browser.test.mjs",
-      "sha256": "114a5d5347b858a4e4a2860c778c9c44949d900996bda33d4924b9320015c9bd",
+      "sha256": "daa8392aac0f5a01d0177982c6ffcdb4904eaa2e64f3b8cf470b934b50f4a54c",
       "category": "test",
       "group": "integration-browser",
       "runner": "node:test",
@@ -14510,7 +14934,7 @@
     },
     {
       "path": "tests/testing/test_launch_readiness_audit.py",
-      "sha256": "e0f018769d1f830e0299c14b7fe58a260a078662998d6914fd051d95ab90971a",
+      "sha256": "996d37af697aada60fccdf3acc48a513c25b17b4ffe7be0dbd834a6d93676bda",
       "category": "test",
       "group": "python",
       "runner": "isolated-python",
@@ -14529,6 +14953,7 @@
         "test_full_page_domain_score_cannot_override_production_blocker",
         "test_only_complete_conjunction_can_green",
         "test_all_81_alias_declarations_and_every_section_dimension_retained",
+        "test_current_page_inventory_can_grow_without_dropping_a_route",
         "test_inventory_loss_or_corruption_is_rejected",
         "test_empty_evidence_never_green_even_when_all_source_checks_pass",
         "test_full_page_criteria_and_global_gap_proofs_do_not_close_missing_exact_section_work",
@@ -15194,6 +15619,30 @@
       ]
     },
     {
+      "path": "tests/unit/admin-onboarding-eligibility.test.ts",
+      "sha256": "1df449e534f48eebc9f7eaa6ae363025ad372d61b38ea64b58e19691241aa1ab",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/admin-onboarding-eligibility.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "admin onboarding eligibility; does not mark existing or newly created admins as onboarded during bootstrap",
+      "caseTitles": [
+        "admin onboarding eligibility",
+        "does not mark existing or newly created admins as onboarded during bootstrap"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
       "path": "tests/unit/admin-platform-fixer-revert-route.test.ts",
       "sha256": "7bcfd6d84c256db66bf5a3d0e09696133e5e92038514cf17843dfb3567c897dd",
       "category": "test",
@@ -15515,7 +15964,7 @@
     },
     {
       "path": "tests/unit/audit-endpoints.test.ts",
-      "sha256": "42ae41bfd01f791142beb23ba70e6730ad716583dc0c96c2f64f864e8d24b1e2",
+      "sha256": "738033ae0dc4c15786d8be1f28fb8a25b21fd30e9432dbd0dd3751ba0d920b98",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -15532,6 +15981,33 @@
         "static endpoint audit inventory",
         "keeps the scanner in explicit static-only mode without probing routes",
         "produces matched, exact unresolved, and dynamic sections"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
+      "path": "tests/unit/auth-onboarding-redirect.test.ts",
+      "sha256": "c82a5cd6ee624a9bf74c0b54bedd1af047709d775e09608b49547fe13ca9cd53",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/auth-onboarding-redirect.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "post-login onboarding redirect; sends incomplete accounts to onboarding before requested destinations",
+      "caseTitles": [
+        "post-login onboarding redirect",
+        "sends incomplete accounts to onboarding before requested destinations",
+        "preserves safe requested destinations for completed accounts",
+        "keeps the dashboard fallback when completion status is absent",
+        "rejects unsafe login redirects"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
       "configMembership": [
@@ -15580,7 +16056,7 @@
     },
     {
       "path": "tests/unit/auth-page-contracts.test.ts",
-      "sha256": "400b5dfbdf63c54e3e1b9ce51e15448ed62c7bdcdf5923b0f7ae2958392aba11",
+      "sha256": "8caf5ca79924d9ac1b386b473c07f49e289c32ad04204c79aef67b1c940bc4dc",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -15592,13 +16068,14 @@
       ],
       "risks": [],
       "status": "execution_not_inferred_from_inventory",
-      "purpose": "Landing page demo authentication; uses the provider boundary and prevents duplicate demo exchanges",
+      "purpose": "Landing page demo authentication; sends signed-out visitors to the public live-demo entry",
       "caseTitles": [
         "Landing page demo authentication",
-        "uses the provider boundary and prevents duplicate demo exchanges",
+        "sends signed-out visitors to the public live-demo entry",
         "keeps an existing account instead of replacing it with a demo session",
-        "does not navigate when authoritative session verification fails",
-        "releases controls on malformed responses and waits for initial authentication",
+        "Direct live-demo page",
+        "starts the shared demo session and opens the dashboard",
+        "shows a useful setup error and retries when the visitor asks",
         "Login page contract and request lifecycle",
         "keeps demo and public registration controls hidden in private mode",
         "trims the identifier, handles MFA without caching a user, preserves fresh-code guidance",
@@ -15989,7 +16466,7 @@
     },
     {
       "path": "tests/unit/beat-audio-generation-owner.test.ts",
-      "sha256": "2d5a9df5a80a8961e97c41c0a0400c0a175f1036b3d3649f13afca076553d9a2",
+      "sha256": "6222a51c97564aedc226b28d2c493785e4325c43b4695a989cb96f875af82f07",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -16016,7 +16493,7 @@
     },
     {
       "path": "tests/unit/beat-money-loop-audio-access.test.ts",
-      "sha256": "868a5b0866f81dd2c774c0c0a85e59de620d46ba69d508af4e9f5c2a80eca626",
+      "sha256": "1073106f7143fec788184c47723c66fba713668eb0cc5d33a8514b1ce962c899",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -16031,7 +16508,12 @@
       "purpose": "Beat Money Loop full-audio access; returns only a distinct preview URL for public use",
       "caseTitles": [
         "Beat Money Loop full-audio access",
-        "returns only a distinct preview URL for public use"
+        "returns only a distinct preview URL for public use",
+        "recognizes the same protected source across URL encodings and origins",
+        "Marketplace audio URL resolution",
+        "uses the stored preview URL before any full-audio URL",
+        "clears player state and reports a failed audio load",
+        "Marketplace audio HTTP delivery helpers"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
       "configMembership": [
@@ -16065,8 +16547,37 @@
       ]
     },
     {
+      "path": "tests/unit/beat-money-loop-inventory.test.ts",
+      "sha256": "4a7bf5b92f01b789704cc77ff98b69f4128b4b3abc45655e0838f56d6eb610e4",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/beat-money-loop-inventory.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "Beat Money Loop inventory planning; targets twenty one-time playable listings in batches of at most three",
+      "caseTitles": [
+        "Beat Money Loop inventory planning",
+        "targets twenty one-time playable listings in batches of at most three",
+        "does not restart the one-time target after it was completed",
+        "grows from settled sales, revenue, and strong play-to-download conversion",
+        "contracts to zero for no demand or repeated plays without conversion",
+        "pauses production after repeated failures and when the loop is disabled",
+        "resumes from persisted listing count after a restart"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
       "path": "tests/unit/beat-money-loop-observation.test.ts",
-      "sha256": "52750bc4a6d6aaf9235464f6263679b56a87a9959b5c1fd37e0083155948031a",
+      "sha256": "096b88fe5d41d6e2f66190d3ea1d501062e618e5cc2b421cf2a7e7d6806564ae",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -16085,9 +16596,13 @@
         "honors caller-specified fields and falls back only for truly-unspecified ones",
         "keeps the listing awaiting sale when social promotion creates no posts",
         "requests the updated status while recording a generation failure",
+        "reports upload/listing failures separately from MaxCore generation failures",
+        "keeps a playable listing awaiting sale but records failed promotion-creative generation",
         "preserves a concurrently completed sale when campaign work fails",
         "dispatches the real BML campaign path and confirms posting only after posts exist",
         "uses the normal cadence when no numeric trend confidence was observed",
+        "runs initial inventory sequentially and stops the batch after a failed cycle",
+        "does not produce another beat when recent demand is zero after seeding",
         "Beat Money Loop \u2014 marketplace sale completion",
         "promotes each listing without treating social posts as marketplace sales",
         "requires a completed marketplace order for a loop-owned listing",
@@ -16105,7 +16620,7 @@
     },
     {
       "path": "tests/unit/beat-money-loop-review-pricing-alerts.test.ts",
-      "sha256": "ecd7cb97a7bcbcb43a4422d7159a1187fa71b9d8b7b670e9f73711d18aedb5e0",
+      "sha256": "264549067a0d23324efc37ca88e82238ba006e539cf98ca6e7ab46fda6819f1f",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -16124,7 +16639,10 @@
         "persists settings and uses the configured base price when no market history exists",
         "builds monotonic 4-tier license options from Day-1 base price and multipliers",
         "holds campaigns in pending_review and skips auto-dispatch when reviewBeforePost is enabled",
-        "detects expired/disconnected social token errors and deduplicates in-app notifications"
+        "detects expired/disconnected social token errors and deduplicates in-app notifications",
+        "alerts the affected platform when an active social profile has an expired token",
+        "alerts when an ordinary campaign has no connected social profiles",
+        "keeps the organic dispatch outcome when a provider OAuth alert cannot send"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
       "configMembership": [
@@ -16218,6 +16736,31 @@
         "bypasses HTTP caches, binds data to the account, and never replaces verified authentication",
         "discards a pending response after an account transition and allows the new account bootstrap",
         "rejects a mismatched account receipt even if the active account did not change"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
+      "path": "tests/unit/build-apps.test.ts",
+      "sha256": "ac2c26c2e5ddc6f47e5cf4a22168a00482e93fc367e88c7d78ad21c2644fa929",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/build-apps.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "desktop and mobile build entrypoints; reports the current app version without starting a build",
+      "caseTitles": [
+        "desktop and mobile build entrypoints",
+        "reports the current app version without starting a build",
+        "fails clearly when the Android project source is absent"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
       "configMembership": [
@@ -16546,7 +17089,7 @@
     },
     {
       "path": "tests/unit/checkout-subscription-page-contracts.test.ts",
-      "sha256": "7dd69dd23f73cbfff3fb1adf3f5e3f218701a92482e052c0bb1f0f22befa7c9a",
+      "sha256": "d6035dc71aa4040e51ac3198291c3df21e8d9498de92e6cd2703700de3d72888",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -16773,6 +17316,117 @@
         "collaboration notes fields",
         "keeps notes isolated by room and generation",
         "rejects invalid room generations"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
+      "path": "tests/unit/commerce-payout-notifications.test.ts",
+      "sha256": "9d405bd611c5f9a1fcba575f1ec5970bb894898950d9b8d292173f689a87cdc7",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/commerce-payout-notifications.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "CommerceRepository.notifyTerminalWithdrawal; retries delivery from the persisted terminal payout state",
+      "caseTitles": [
+        "CommerceRepository.notifyTerminalWithdrawal",
+        "retries delivery from the persisted terminal payout state",
+        "routes marketplace withdrawal alerts to marketplace payout history",
+        "does not notify while the withdrawal is nonterminal"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
+      "path": "tests/unit/commerce-payout-request.test.ts",
+      "sha256": "4a0f3d621ed55aad6ea6f8bcc4587e90163e40169751d74c71d5e95b9b3d3aee",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/commerce-payout-request.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "source-scoped Stripe payout requests; binds a royalty withdrawal to the owner's verified Connect account and royalty source",
+      "caseTitles": [
+        "source-scoped Stripe payout requests",
+        "binds a royalty withdrawal to the owner's verified Connect account and royalty source",
+        "uses the marketplace ledger when a marketplace payout omits its source kind",
+        "blocks withdrawal and reserves nothing when required Stripe capabilities are missing",
+        "blocks withdrawal when Stripe still has required onboarding information",
+        "reuses a previously completed operation without sending another payout",
+        "returns terminal failures so the user can start a fresh idempotent request"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
+      "path": "tests/unit/commerce-payout-source-scope.test.ts",
+      "sha256": "08d3a7650b8ca6942dda363326424decd0d7482e793ac7bfe75452f785fa69bf",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/commerce-payout-source-scope.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "commerce payout source separation; filters marketplace and royalty payout history by their stored source",
+      "caseTitles": [
+        "commerce payout source separation",
+        "filters marketplace and royalty payout history by their stored source",
+        "reports settled royalty balances separately from marketplace funds",
+        "includes legacy merchant aliases in marketplace balance filters",
+        "reserves only that user's eligible royalty allocations",
+        "rejects amounts beyond the user's settled, unreserved source balance",
+        "rejects reusing an idempotency key for a different source ledger"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
+      "path": "tests/unit/commerce-payout-webhook.test.ts",
+      "sha256": "7ee4d61c787ffb751a2bd5b7135905cef506c43a7c2d4ad6966c3f6c8f7958d6",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/commerce-payout-webhook.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "commerce payout webhook reconciliation; reconciles paid and failed events against the operation's connected account",
+      "caseTitles": [
+        "commerce payout webhook reconciliation",
+        "reconciles paid and failed events against the operation's connected account",
+        "checks persisted terminal status after cancellation webhooks and duplicate deliveries",
+        "rejects events for a different connected account",
+        "does not acknowledge a payout when the reconciler fails"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
       "configMembership": [
@@ -17034,7 +17688,7 @@
     },
     {
       "path": "tests/unit/dashboard-projects-page-regressions.test.ts",
-      "sha256": "4d49e52ba23468489d138b08d6bd96708b74da059a546678bb91c9f67c6bd9ae",
+      "sha256": "cf9db7de3a3141e3da737f072b8b654e7c8182387c8a15e9f2e45d795a1a1cff",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -17177,6 +17831,57 @@
         "reconstructs a real edited repetitive version without rescanning equivalent maximal matches",
         "decodes an existing mixed copy/literal wire program",
         "validates the complete program before allocating its declared output"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
+      "path": "tests/unit/demo-session.test.ts",
+      "sha256": "821b055779dfcaf3f6900b6106254a5352ed47da858a56b8c347716b6e9a1610",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/demo-session.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "public live-demo session bootstrap; creates a CSRF-protected demo session and accepts only the demo identity",
+      "caseTitles": [
+        "public live-demo session bootstrap",
+        "creates a CSRF-protected demo session and accepts only the demo identity",
+        "fails clearly when session setup fails and does not claim a demo session",
+        "does not continue when authoritative session verification rejects"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
+      "path": "tests/unit/demo-write-protection.test.ts",
+      "sha256": "0aa0be000ff7237548bf5066b8e4c3198d04545b4e701d8a5fd610747007bb37",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/demo-write-protection.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "demo account write protection; rejects a demo user's visitor-initiated write",
+      "caseTitles": [
+        "demo account write protection",
+        "rejects a demo user's visitor-initiated write",
+        "does not apply demo restrictions to an ordinary account"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
       "configMembership": [
@@ -18584,8 +19289,34 @@
       ]
     },
     {
+      "path": "tests/unit/generation-modality-contract.test.ts",
+      "sha256": "9c3b977b7b93c20de8bda1c2df0d43364cc47d9ccdfc7de1f90d8e142a0fb274",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/generation-modality-contract.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "canonical generation modality contract; defines exactly four output modalities and validates them at runtime",
+      "caseTitles": [
+        "canonical generation modality contract",
+        "defines exactly four output modalities and validates them at runtime",
+        "keeps URL as an input type without treating it as a generated output",
+        "matches MaxCore's Python contract exactly"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
       "path": "tests/unit/generation-reliability-gate.test.mjs",
-      "sha256": "09e9b6641da9104a8931f2a1712407eeff7eab294cea7a5e88f63bf7adc37676",
+      "sha256": "45278181003a55737db90e8d41ea6d371b3ecf3051c9d5c2190b2d3f599d2e2e",
       "category": "test",
       "group": "root-node",
       "runner": "node:test",
@@ -18601,16 +19332,17 @@
       "caseTitles": [
         "generation matrix lists the primary existing MaxBooster routes",
         "plan mode is read-only, emits every mapped path, and never contacts the app",
+        "cohort plan reports the complete per-path denominator for admin and standard accounts",
         "missing isolated-account prerequisites block before network access",
         "production publication origins are refused before login or generation",
-        "a network outage on an approved loopback origin is reported as BLOCKED, not FAIL",
+        "a network outage blocks runnable paths and leaves unsupported paths UNVERIFIED",
         "fixture-only runner test exercises authenticated text-route reporting without calling providers"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime"
     },
     {
       "path": "tests/unit/generationSurfaceInventory.test.ts",
-      "sha256": "520bcaf5b140f5e097d6cbb5a7da672371fdcc577ebb553303930366584c10e8",
+      "sha256": "05c078be71d3f8aa2cb7387fdba2b3501e0e66549d5bb702a55f8effd10fc6ce",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -18627,6 +19359,7 @@
         "MaxCore generation surface inventory",
         "lists unique, source-backed client entry points and non-creative generation operations",
         "covers the four modalities without treating procedural media as trained inference",
+        "maps every creative surface to an evidence-backed acceptance path",
         "keeps every shared generation endpoint on the canonical awareness map",
         "routes studio patterns, autopilot media, and owner-bound content through shared MaxCore clients"
       ],
@@ -18915,7 +19648,7 @@
     },
     {
       "path": "tests/unit/instant-payout-webhook-honesty.test.ts",
-      "sha256": "34cc651440231c8836ec4e5ff5c34550bdb28c675bd50cd132b94e00472af599",
+      "sha256": "f59f5c8a6b6cb4a0f28d1e00d8669cf6ce388e6719531bbfb7b31f51daf03944",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -18945,11 +19678,16 @@
         "throws when no local record matches metadata.payoutId or stripePayoutId",
         "confirms the write via returning() once the record is matched",
         "throws when payout.failed matches a record but the update matches no rows",
+        "retries idempotent delivery for a duplicate terminal event",
+        "does not reverse a persisted terminal status when an older event arrives",
+        "leaves the persisted payout result intact when delivery fails",
         "instantPayoutService.handleAccountWebhook",
         "throws when no user matches the Stripe connected account id",
-        "inserts a success notification once payouts and charges are both enabled",
+        "inserts a success notification once transfers and payouts are enabled",
         "inserts an onboarding-reminder notification when details are not yet submitted",
         "writes a confirmed audit record \u2014 not a silent success \u2014 when details are submitted but capabilities are still pending",
+        "keeps payout readiness pending when the transfers capability is not active",
+        "does not announce readiness while Stripe still requires account details",
         "rejects (does not report success) when the pending-capabilities audit write fails to persist",
         "throws when account.application.deauthorized matches a user but the update matches no rows",
         "confirms the deauthorize write and notifies once the update matches a row"
@@ -19249,7 +19987,7 @@
     },
     {
       "path": "tests/unit/main-generation-awareness-http.test.ts",
-      "sha256": "a97705cbfb2093389be53a51dfc62701bc087c2ee2adec8cf61739840e861d10",
+      "sha256": "d9ee281f0427ab415ad32c29c604234cf6baab1ac1cbb01bc86212df18407e17",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -19648,7 +20386,7 @@
     },
     {
       "path": "tests/unit/maxcore-client-thin-transport.test.ts",
-      "sha256": "ffdc1c89896116d031fec23ad08e02ed88da7160fa83a4ea1dbce712a697ba90",
+      "sha256": "850ebaa4ec8e4998b92f3f1078217069bded49316a6657a78a1adcb6e7b2a04f",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -20043,7 +20781,7 @@
     },
     {
       "path": "tests/unit/maxcore-proxy-contract.test.ts",
-      "sha256": "28b899bddcecf2dbda5be4d808a84320d5bc314d1677161e9f00fd18a5c0898d",
+      "sha256": "cfd4cc11f2411a851c96aef97b507d01507b3a20087c869f476b4c1a11d8d1a6",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -20421,7 +21159,7 @@
     },
     {
       "path": "tests/unit/multimodal-route-contract.test.ts",
-      "sha256": "c8c40235c904d778f01fa6dd6af47a28d5907ef46a57eacc222eba9879a72255",
+      "sha256": "a492c2765c2c82fda63c56f19ddc60e4bc60191ef44d482f135d2b0e1bf05678",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -20443,6 +21181,8 @@
         "rejects a mixed valid/invalid platform list instead of silently dropping one",
         "rejects an unsupported input modality instead of defaulting to text",
         "rejects an unsupported output modality instead of defaulting to text",
+        "rejects an explicit null output modality instead of defaulting to text",
+        "accepts each canonical output modality at the route boundary",
         "rejects an unsupported pack instead of silently generating a default plan",
         "does not return success when the service returns no assets",
         "does not expose MaxCore diagnostics in generation error responses",
@@ -20640,6 +21380,30 @@
       ]
     },
     {
+      "path": "tests/unit/notification-digest-idempotency.test.ts",
+      "sha256": "253691290b88f486e01ed1880ca289a5e21e64104c23037f9f4258355b0298cd",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/notification-digest-idempotency.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "notification digest idempotency; uses one durable digest row for retries of the same payout outcome",
+      "caseTitles": [
+        "notification digest idempotency",
+        "uses one durable digest row for retries of the same payout outcome"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
       "path": "tests/unit/notification-email-honesty.test.ts",
       "sha256": "a133c2a231d4a7fc60353a4dc62d3c1761e87811ba86a7b07da58ffd24b1d4bc",
       "category": "test",
@@ -20736,7 +21500,7 @@
     },
     {
       "path": "tests/unit/onboarding-completion-refresh.test.ts",
-      "sha256": "398021e7f560d1fe681fb60c122a5f9b1aa93547126e61b2db4e58fa89fad010",
+      "sha256": "7ced84aa9ac222be5c443b7b45f9ac38b19d9684352cdfc5f37f407408472259",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -20748,8 +21512,39 @@
       ],
       "risks": [],
       "status": "execution_not_inferred_from_inventory",
-      "purpose": "onboarding completion refresh",
-      "caseTitles": [],
+      "purpose": "refreshes account and onboarding state before completing setup navigates",
+      "caseTitles": [
+        "refreshes account and onboarding state before completing setup navigates"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
+      "path": "tests/unit/onboarding-core-profile.test.ts",
+      "sha256": "5e047b4e2f911bf18f91c74a16abd8cab088f77c54ea1f36668fead765e8665c",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/onboarding-core-profile.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "required core onboarding profile; requires account identity, artist identity, genre, role, goals, and experience",
+      "caseTitles": [
+        "required core onboarding profile",
+        "requires account identity, artist identity, genre, role, goals, and experience",
+        "allows optional profile details and rejects unsafe website protocols",
+        "persists profile fields and completion data to the authenticated owner row",
+        "does not report success when the owner row was not updated",
+        "recognizes only profiles with all required onboarding data",
+        "routes new signups into required setup and blocks legacy completion bypasses"
+      ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
       "configMembership": [
         "vitest.config.ts"
@@ -20782,7 +21577,7 @@
     },
     {
       "path": "tests/unit/page-access-policy.test.ts",
-      "sha256": "9e09a3ac9005ba36581af9b3e2cf81feda4b5382c71a8f16440598e53c42681f",
+      "sha256": "c5243ba952d377e21c92031a7f5e8a499f75a4b954dcb333894e691c57f37c6f",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -20794,9 +21589,11 @@
       ],
       "risks": [],
       "status": "execution_not_inferred_from_inventory",
-      "purpose": "client page access policy; allows anonymous published EPKs and storefront shortlinks",
+      "purpose": "client page access policy; keeps the landing, product overview, and pricing pages public",
       "caseTitles": [
         "client page access policy",
+        "keeps the landing, product overview, and pricing pages public",
+        "allows the direct live-demo entry without making dashboard routes public",
         "allows anonymous published EPKs and storefront shortlinks",
         "does not make owner tools, administration or route lookalikes public",
         "keeps auth and recovery pages accessible before native authentication resolves"
@@ -20808,7 +21605,7 @@
     },
     {
       "path": "tests/unit/page-read-failure-render.test.ts",
-      "sha256": "66d0a346e0c2aa1aae28fed62d93ae377f199dd22ee162b468e5d27f07bf4edb",
+      "sha256": "a03cfddfd49c8c11d214ca8192868c1eab9ef7d6a24b25ab8b9f16345493ff14",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -20823,6 +21620,30 @@
       "purpose": "page read failures remain distinct from empty data",
       "caseTitles": [
         "page read failures remain distinct from empty data"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
+      "path": "tests/unit/page80-route-inventory.test.ts",
+      "sha256": "74c1e1f12d7ac1a4bad27cc548bd99ccdb6ed0448529914a12d144bf2a13cee5",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/page80-route-inventory.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "isolated browser route acceptance inventory; includes the current public demo route and expects all 82 registered pages",
+      "caseTitles": [
+        "isolated browser route acceptance inventory",
+        "includes the current public demo route and expects all 82 registered pages"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
       "configMembership": [
@@ -20986,6 +21807,57 @@
       "caseTitles": [
         "new password bcrypt boundary",
         "rejects distinct passwords bcrypt would otherwise treat as equal"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
+      "path": "tests/unit/payout-cancellation-status-render.test.ts",
+      "sha256": "4a327ab960d1879b84c4eb77d59b21f2ed46e6f2c09a2afc805b9486b71e4091",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/payout-cancellation-status-render.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "cancelled payout history display; shows cancelled marketplace withdrawals as failed",
+      "caseTitles": [
+        "cancelled payout history display",
+        "shows cancelled marketplace withdrawals as failed",
+        "shows royalty cancellations as terminal failures without retry"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
+      "path": "tests/unit/payout-notification-delivery.test.ts",
+      "sha256": "08e36dff2cf7445a7eb15337ee04edc129ee3ed6cb9dd676740915a207c57796",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/payout-notification-delivery.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "payout notification delivery; honors saved channel preferences and suppresses provider-retry duplicates",
+      "caseTitles": [
+        "payout notification delivery",
+        "honors saved channel preferences and suppresses provider-retry duplicates",
+        "delivers in-app and push only when those saved channels are enabled",
+        "retries a confirmed failed email without changing the payout result"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
       "configMembership": [
@@ -21337,7 +22209,7 @@
     },
     {
       "path": "tests/unit/pdim-recovery-operator.test.ts",
-      "sha256": "84526293ca2f3dc1321459234e14eb741751e22b1d054eefdae86db173529969",
+      "sha256": "b9670eb340919144411c768d8c5f2066aa095c861b977863d48c45525fa43d9c",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -21411,6 +22283,32 @@
         "captures mutable entries synchronously and writes the original checkpoint",
         "does not overwrite an existing checkpoint",
         "rejects serialization failures after stopping the worker"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
+      "path": "tests/unit/pdim-zremrange-commands.test.ts",
+      "sha256": "70ef2de878ebebd370eaa5207e1cc27f737b5b65ac9a8da62734e3f647ccc26f",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/pdim-zremrange-commands.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "PDIM RedisStore ZREMRANGEBYRANK / ZREMRANGEBYSCORE; removes sorted set members by rank with positive and negative indices and cleans up empty keys",
+      "caseTitles": [
+        "PDIM RedisStore ZREMRANGEBYRANK / ZREMRANGEBYSCORE",
+        "removes sorted set members by rank with positive and negative indices and cleans up empty keys",
+        "removes sorted set members by score including exclusive bounds",
+        "executes ZREMRANGEBYRANK inside Lua EVAL scripts (BullMQ worker cleanup)"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
       "configMembership": [
@@ -22009,7 +22907,7 @@
     },
     {
       "path": "tests/unit/publishing-payload-cleanup.test.ts",
-      "sha256": "2d7a4df9337d2f1b19eb9cd3b6bf8c9ac13f75d1340e738e2974ee744cb4a6f8",
+      "sha256": "832ec3ef1e87369dc8de75dfe0e1a54d3497a9772413472b6835e3756978d285",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -22666,7 +23564,7 @@
     },
     {
       "path": "tests/unit/required-awareness-dependency.test.ts",
-      "sha256": "4e6fe185297c0e43c031a002153f9a4a149fb0f7043139f0c8941646c6ef33cf",
+      "sha256": "4849d37ef7f1cbde67acf72ffdf2b42d4f548c58885b74f53ed0177438f6526b",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -23323,6 +24221,33 @@
       ]
     },
     {
+      "path": "tests/unit/seo-crawlability.test.ts",
+      "sha256": "86cbcd9c5862369f8dffb4c1d1dce63af1365884b46fa61119c004933f374e93",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/seo-crawlability.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "public marketing page crawlability; allows the requested pages in both robots.txt rule groups",
+      "caseTitles": [
+        "public marketing page crawlability",
+        "allows the requested pages in both robots.txt rule groups",
+        "includes the landing, features, and pricing pages in the sitemap",
+        "serves a real XML sitemap response containing the public marketing pages",
+        "serves distinct titles, descriptions, and canonicals for each page"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
       "path": "tests/unit/session-probe-authority.test.ts",
       "sha256": "6d9cd6f5686279b99657e238a26670dc446a347ec3cc2ce3fff759cf0daa55a8",
       "category": "test",
@@ -23559,6 +24484,31 @@
       ]
     },
     {
+      "path": "tests/unit/social-legacy-content-ids.test.ts",
+      "sha256": "f7c521872593fd3cfcfd08f7ee1351b9b382696b54924f1fb8aff15ffcc9dea1",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/social-legacy-content-ids.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "SocialMediaJobRepository.getLatest legacy url-content ID backfill; backfills stable legacy IDs when persisted url-content items lack an id field",
+      "caseTitles": [
+        "SocialMediaJobRepository.getLatest legacy url-content ID backfill",
+        "backfills stable legacy IDs when persisted url-content items lack an id field",
+        "does not run an UPDATE when all persisted url-content items already have IDs"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
       "path": "tests/unit/social-listening-contract.test.ts",
       "sha256": "1389c88dcfeec587a586d37ac8aa54296ece260d821a346d771b1e413d9eea5c",
       "category": "test",
@@ -23585,8 +24535,33 @@
       ]
     },
     {
+      "path": "tests/unit/social-media-to-copy-contract.test.ts",
+      "sha256": "fd400973ffbff9d346b2f72cfaf49d92953284b1475299327039bfd9d8fa5ee0",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/social-media-to-copy-contract.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "media-to-copy MaxCore output; rejects a failed UnifiedAI result even when it includes partial data",
+      "caseTitles": [
+        "media-to-copy MaxCore output",
+        "rejects a failed UnifiedAI result even when it includes partial data",
+        "preserves structured MaxCore copy fields when no caption field is present"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
       "path": "tests/unit/social-oauth-contract.test.ts",
-      "sha256": "0b5fc9cec6dee5a3998942982307b22bcf44991cb1a5a92f0c4ed94f2d96e567",
+      "sha256": "83b41db4d1a03633a2e4212f194cb60c84908142acb1585cb4cdf3698da229d4",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -23608,6 +24583,7 @@
         "keeps the 7 social OAuth providers covering the 8 social platforms (excluding Google sign-in and Spotify)",
         "supports refresh for tokens stored by the live callback",
         "does not log the Google token response body",
+        "does not throw ERR_CRYPTO_INVALID_IV when decryptToken receives social:v1 envelopes or colon-containing plain tokens",
         "uses the verified sandbox TikTok callback when no override is supplied",
         "encrypts callback tokens with the per-user per-platform context"
       ],
@@ -23677,7 +24653,7 @@
     },
     {
       "path": "tests/unit/social-url-maxcore-contract.test.ts",
-      "sha256": "0c518991b744431b871d58271f0d14eddadea5b434fc5123844172f204f369bd",
+      "sha256": "beb553fcae25d7c95d3de75a209ee09c9a4619eaaca58d24cb565d28c965e493",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -23707,7 +24683,11 @@
         "keeps one active manual social route on the dedicated MaxCore adapter",
         "requires explicit direction in music-video studio and redacts its failures",
         "does not return or log MaxCore video diagnostics on failed renders",
-        "uses shared MaxCore transport for video submission and owner-bound polling"
+        "uses shared MaxCore transport for video submission and owner-bound polling",
+        "Social Suite generation endpoint wiring",
+        "keeps manual, enhanced, and URL workflows on their matching authenticated routes",
+        "keeps image, video, and music-video payloads aligned with their server handlers",
+        "does not reload after generation; job recovery and visible outcomes remain available"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
       "configMembership": [
@@ -24090,6 +25070,96 @@
       ]
     },
     {
+      "path": "tests/unit/stripe-connect-lifecycle.test.ts",
+      "sha256": "81d3bc8e2cd2d766509b31d6e6256fc738e605da061d7c75e2a203c424a5742e",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/stripe-connect-lifecycle.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "shared Stripe Connect onboarding lifecycle; creates one Express account and stores it only as the connected account",
+      "caseTitles": [
+        "shared Stripe Connect onboarding lifecycle",
+        "creates one Express account and stores it only as the connected account",
+        "opens the hosted Express dashboard for an existing submitted account with due requirements",
+        "keeps onboarding links for an existing Express account that has not submitted details",
+        "reports missing payout capabilities and Stripe requirements",
+        "reports the same account as ready only when transfers and payouts are enabled",
+        "creates an Express dashboard login link only for the verified owner's account",
+        "does not create an Express dashboard link for an unverified account",
+        "accepts only Stripe-hosted Express dashboard URLs",
+        "leaves refresh and return handling to the same onboarding link flow",
+        "Stripe payout status copy",
+        "does not describe a queued provider retry as completed"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
+      "path": "tests/unit/stripe-connect-setup-errors.test.ts",
+      "sha256": "a9b5238e63f4a9814ca8a4d82abe5dad88e7aeaa1bd2e9a51c5c1829cb49d816",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/stripe-connect-setup-errors.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "Stripe Connect setup failures; returns the same safe response without leaking a provider message",
+      "caseTitles": [
+        "Stripe Connect setup failures",
+        "returns the same safe response without leaking a provider message",
+        "classifies the platform Connect enrollment response without exposing it",
+        "drops provider codes and request IDs that do not match safe formats",
+        "uses an internal category for unknown errors and preserves no raw detail"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
+      "path": "tests/unit/stripe-connect-url.test.ts",
+      "sha256": "afa4282e938bac72cabd8f1432ef429d5a15a976be3c3a98852e9b8880782128",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/stripe-connect-url.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "Stripe Connect onboarding URL; accepts an HTTPS Stripe Connect account link",
+      "caseTitles": [
+        "Stripe Connect onboarding URL",
+        "accepts an HTTPS Stripe Connect account link",
+        "accepts the Express login link used to resume an existing payout account",
+        "Marketplace Stripe return navigation",
+        "honors the Analytics tab link and otherwise starts on browse",
+        "Royalties Stripe return navigation",
+        "honors the Payouts tab link and otherwise starts on overview"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
       "path": "tests/unit/stripe-credentials.test.ts",
       "sha256": "9f381a064a047091d44a0a5958b311b81ab89b5e2aaccfd4b63f9696f059121d",
       "category": "test",
@@ -24145,7 +25215,7 @@
     },
     {
       "path": "tests/unit/stripe-webhook-honesty.test.ts",
-      "sha256": "dcd5841c34a0f949f10cd2cd52e9ecd78248cdf2f8081fc3c53f747296f31311",
+      "sha256": "d1dfe5cf24927dbec407214edee43b3828645b905310cf5fa2844fe496a65013",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -24195,6 +25265,7 @@
         "payout.paid reports failure when instantPayoutService throws",
         "payout.failed reports success once instantPayoutService confirms the update",
         "payout.failed reports failure when instantPayoutService throws",
+        "payout.canceled reaches instantPayoutService and reports confirmed processing",
         "dispatcher-level regressions",
         "still reports success for an event type with no registered handler",
         "short-circuits an already-processed event instead of re-running the handler",
@@ -24456,6 +25527,32 @@
       ]
     },
     {
+      "path": "tests/unit/studio-track-controls.test.ts",
+      "sha256": "d3da64244c7ec6ace2e7cff9bb87fa4bb3d00c1c6bf6a5a0992fd0c7cd16124d",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/studio-track-controls.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "StudioOneDAW track & transport audio-engine wiring; forwards track mute, solo, pan, and volume updates to audioEngine in handleTrackUpdate",
+      "caseTitles": [
+        "StudioOneDAW track & transport audio-engine wiring",
+        "forwards track mute, solo, pan, and volume updates to audioEngine in handleTrackUpdate",
+        "merges rapid debounced track updates instead of dropping earlier fields",
+        "removes deleted tracks from audioEngine and syncs loop state to audioEngine"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
       "path": "tests/unit/studioPreferencesHydration.test.ts",
       "sha256": "ada0c5b714811ae166c6021a34f32500cae0f67118a6b663c45256f8ba76f78c",
       "category": "test",
@@ -24697,7 +25794,7 @@
     },
     {
       "path": "tests/unit/toolost-release-transport.test.ts",
-      "sha256": "d3d731771beb6ef70669ec0f92425e7a904fb220e0f99ae3fd209ca5a370b974",
+      "sha256": "651f07f9fadd42a6206ea743eaf99cdbea43cf55b622e1989448fa6c6246aca3",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -24714,6 +25811,7 @@
         "Too Lost release transport",
         "requests only Too Lost's published OAuth scopes",
         "uses the sandbox client ID and secret instead of production credentials",
+        "does not accept removed production credential aliases",
         "sends explicit compliance declarations through the real Too Lost choreography",
         "blocks before transport when a required declaration is absent",
         "never submits after a metadata update rejection",
@@ -24731,7 +25829,8 @@
         "rejects measure-less analytics rows and unqualified empty lists",
         "refuses to combine royalty totals across currencies",
         "does not fabricate zero from an unknown royalty envelope with USD",
-        "accepts a legitimate empty royalty row list and normalizes currency",
+        "does not infer zero from an empty sales overview without an explicit total",
+        "returns an explicit Too Lost sales overview total without calling it lifetime earnings",
         "rejects malformed royalty row amounts instead of converting them to zero"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
@@ -24741,7 +25840,7 @@
     },
     {
       "path": "tests/unit/toolost-runtime-config.test.ts",
-      "sha256": "132497218d6043e5e7a1603e6a125d4e666d6e60affe429eb4efdfeb1713be1b",
+      "sha256": "cb3b77d8b2953df04e83afa8da74db74c36aa8e0cd257e9bf9735ae5717ab838",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -24873,6 +25972,34 @@
       ]
     },
     {
+      "path": "tests/unit/url-content-media-job-service.test.ts",
+      "sha256": "4aa3d9a78ce1d3e9fa5ee38fc89f5b461e18c356542b19cbcd012017f6c96e5c",
+      "category": "test",
+      "group": "root-unit",
+      "runner": "vitest",
+      "cwd": ".",
+      "command": "env -i PATH=\"$PATH\" LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:-}\" HOME=/tmp LANG=C CI=1 npx vitest run --config vitest.config.ts tests/unit/url-content-media-job-service.test.ts",
+      "prerequisites": [
+        "Node.js >=22.12",
+        "npm ci"
+      ],
+      "risks": [],
+      "status": "execution_not_inferred_from_inventory",
+      "purpose": "URL media background job service; creates before rendering and never starts a second renderer for a duplicate request ID",
+      "caseTitles": [
+        "URL media background job service",
+        "creates before rendering and never starts a second renderer for a duplicate request ID",
+        "persists an explicit error when MaxCore rendering fails",
+        "marks a restart before MaxCore dispatch as safe to retry",
+        "does not start a second render when MaxCore completed before the app saved it",
+        "joins only actual media assets owned by the current user"
+      ],
+      "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
+      "configMembership": [
+        "vitest.config.ts"
+      ]
+    },
+    {
       "path": "tests/unit/url-parser-additive-shape.test.ts",
       "sha256": "ecd24cc12ef181869e21609631de6157b6e287633e012aa1e99ee8b45f5277e2",
       "category": "test",
@@ -24903,7 +26030,7 @@
     },
     {
       "path": "tests/unit/url-to-content-all-modalities.test.ts",
-      "sha256": "76504cf9b22c9f42c9d2b500297297424c3215912f65a07b931531f7a69a04ba",
+      "sha256": "12ad07545a5fba7a73ceacedb7a3a702c52544b42e32d48c39a74a029bc7c281",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -24919,8 +26046,14 @@
       "caseTitles": [
         "URL-to-content generation: unrestricted public URLs and all 4 content types (text, image, audio, video)",
         "accepts all public URL types without domain, TLD, path, or bare-domain limitations while keeping SSRF guards intact",
+        "persists URL media work before rendering, deduplicates starts, and owner-fences resumable status",
+        "restores partial per-platform media status from the latest saved job",
+        "marks every unresolved platform failed when its persisted render fails",
         "persists, decodes, reloads, and owner-fences all 4 URL-to-content formats (text, image, audio, video)",
-        "rejects failed/empty URL-content payloads and enforces duplicate-submit, failure, retry, and reload UI wiring"
+        "deletes only an owner's saved result and media, preserves shared post media, and retains results on storage failure",
+        "regenerates a saved result in place without changing its owner, identity, or attached media",
+        "rejects failed/empty URL-content payloads and enforces duplicate-submit, failure, retry, and reload UI wiring",
+        "recovers expired URL-media jobs conservatively and keeps recovery owner-fenced"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
       "configMembership": [
@@ -24929,7 +26062,7 @@
     },
     {
       "path": "tests/unit/video-generator-media-delivery.test.ts",
-      "sha256": "34ebb4a4f10f6dd9921de8540288138453189e276316efc38930be50372ee552",
+      "sha256": "6b3bc727e5cca3500ced888108ac564968fb5f0bad1491683bb108f80b4416a5",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -24955,7 +26088,7 @@
     },
     {
       "path": "tests/unit/video-generator-ui-state.test.ts",
-      "sha256": "3a23370d63ccf23df1995a543549b2bbdc009cc7ec62de455e390cf78a68cc66",
+      "sha256": "156414529ba782db274ab0a4f264d3c16d6e719d9ed3c4207d0a899f6a0f3794",
       "category": "test",
       "group": "root-unit",
       "runner": "vitest",
@@ -24971,7 +26104,8 @@
       "caseTitles": [
         "ServerVideoGenerator UI state: duplicate submit, failure/retry, and reload survival",
         "blocks rapid double-click duplicate submits, surfaces failure without claiming success, and retries cleanly",
-        "restores durable completed output on reload from /api/social/video-jobs/latest without firing a duplicate POST"
+        "restores durable completed output on reload from /api/social/media-jobs/latest without firing a duplicate POST",
+        "resumes and displays a persisted music-video job after a user reload"
       ],
       "caseEnumeration": "Static literal titles/definitions only; generated and parameterized cases expand at runtime",
       "configMembership": [
@@ -26656,12 +27790,12 @@
     },
     {
       "path": "tests/e2e/generation-path-matrix.json",
-      "sha256": "ddea6dda0c9cde5e18a77a08b125fe174723a01ae3d13931062cc5d3193e5294",
+      "sha256": "69907954f1fb359447328dbd8dba4615d494745055444ce9c2e69c15db541902",
       "reason": "Non-executable test data/documentation/fixture"
     },
     {
       "path": "tests/e2e/generation-surface-inventory.json",
-      "sha256": "053fea3994c14fe9fd49d47087f147a96c1f2bd888902974f45f658318177b4c",
+      "sha256": "b33fbd705598b6d5aeac4eeb39d26c71a7778a0220e4d148a9f81fc2df58c613",
       "reason": "Non-executable test data/documentation/fixture"
     },
     {

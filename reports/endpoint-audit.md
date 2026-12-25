@@ -1,6 +1,6 @@
 # Static Frontend/Backend API Inventory
 
-Generated 2026-12-24T19:22:57.332Z without live requests.
+Generated 2026-12-25T01:37:10.751Z without live requests.
 
 - Backend route registrations: **2515** (2442 unique method/path pairs).
 - Mounted router files: **160**.
@@ -51,10 +51,10 @@ Every entry below has a statically detected frontend transport and at least one 
 - `GET /api/analytics/dashboard?range=:param` via fetch — client/src/components/analytics/DataDenseAnalytics.tsx:172 → server/routes.ts:4629
 - `GET /api/ai/insights?range=:param` via fetch — client/src/components/analytics/DataDenseAnalytics.tsx:238 → server/routes/ai.ts:923
 - `GET /api/csrf-token` via fetch — client/src/components/auth/AuthProvider.tsx:44 → server/routes.ts:302
-- `GET /api/auth/preferences` via useQuery — client/src/components/auth/AuthProvider.tsx:109 → server/routes.ts:988
-- `POST /api/auth/login` via apiRequest — client/src/components/auth/AuthProvider.tsx:175 → server/routes.ts:555
-- `POST /api/auth/register` via apiRequest — client/src/components/auth/AuthProvider.tsx:193 → server/routes.ts:373
-- `POST /api/auth/logout` via fetch — client/src/components/auth/AuthProvider.tsx:204 → server/routes.ts:705
+- `GET /api/auth/preferences` via useQuery — client/src/components/auth/AuthProvider.tsx:113 → server/routes.ts:988
+- `POST /api/auth/login` via apiRequest — client/src/components/auth/AuthProvider.tsx:179 → server/routes.ts:555
+- `POST /api/auth/register` via apiRequest — client/src/components/auth/AuthProvider.tsx:197 → server/routes.ts:373
+- `POST /api/auth/logout` via fetch — client/src/components/auth/AuthProvider.tsx:208 → server/routes.ts:705
 - `GET /api/auth/session-status` via useQuery — client/src/components/auth/ConcurrentSessionAlert.tsx:66 → server/routes/auth.ts:293
 - `DELETE /api/auth/sessions/other` via apiRequest — client/src/components/auth/ConcurrentSessionAlert.tsx:81 → server/routes/auth.ts:154, server/routes/auth.ts:207
 - `GET /api/auth/sessions` via useQuery — client/src/components/auth/DeviceManagement.tsx:79 → server/routes/auth.ts:86
@@ -1040,9 +1040,9 @@ Resolved source traces: **12**; generic/unverified call sites: **9**.
 - `cache-key: /api/analytics/collection-agent` — client/src/components/analytics/AnalyticsCollectionAgent.tsx:69
 - `cache-key: /api/analytics/collection-agent` — client/src/components/analytics/AnalyticsCollectionAgent.tsx:98
 - `query-key-custom-fn: /api/auth/me` — client/src/components/auth/AuthProvider.tsx:73
-- `cache-key: /api/auth/me` — client/src/components/auth/AuthProvider.tsx:142
-- `cache-key: /api/auth/me` — client/src/components/auth/AuthProvider.tsx:165
-- `cache-key: /api/auth/me` — client/src/components/auth/AuthProvider.tsx:166
+- `cache-key: /api/auth/me` — client/src/components/auth/AuthProvider.tsx:146
+- `cache-key: /api/auth/me` — client/src/components/auth/AuthProvider.tsx:169
+- `cache-key: /api/auth/me` — client/src/components/auth/AuthProvider.tsx:170
 - `cache-key: /api/auth/sessions` — client/src/components/auth/DeviceManagement.tsx:96
 - `cache-key: /api/auth/sessions` — client/src/components/auth/DeviceManagement.tsx:119
 - `cache-key: /api/auth/sessions` — client/src/components/auth/DeviceManagement.tsx:154

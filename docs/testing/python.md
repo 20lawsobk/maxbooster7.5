@@ -44,15 +44,10 @@ A passing file may contain skipped cases; skips are counted separately. Blocked 
 
 ## Recorded run
 
-- Source baseline: `2a5ba24faea3e1bf425216c0be1669761ef11bde`; individual `sourceSha256` fields bind test-file contents, including reviewed fixture updates.
-- Files: {"blocked": 19, "empty": 0, "failed": 0, "passed": 156, "skipped": 2, "timeout": 1}.
-- JUnit cases: 2146; failures: 0; errors: 0; skipped: 18.
+- Source baseline: `8217860310d3827684e24f39ffdf8ea4df8ff015`; individual `sourceSha256` fields bind test-file contents, including reviewed fixture updates.
+- Files: {"blocked": 19, "empty": 0, "failed": 0, "passed": 168, "skipped": 2, "timeout": 1}.
+- JUnit cases: 2269; failures: 0; errors: 0; skipped: 18.
 - Original model quality, live provider delivery and a production deployment are not certified by these tests.
-
-The awareness-curriculum file that timed out in the full run was retried
-separately against the current source with a 240-second per-file bound. It
-passed 12 tests with zero failures, errors, skips or timeout. The aggregate
-full-run status remains one timeout; this retry does not rewrite that result.
 
 ## Every Python suite
 
@@ -533,6 +528,51 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 2}.
 
 </details>
 
+### `external/maxcore/artifacts/ai-training-server/ai_model/generation/test_whiteboard.py`
+
+test whiteboard
+
+Status: **passed**.
+
+```sh
+python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/generation/test_whiteboard.py --output /tmp/maxbooster-python-single
+```
+
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 7}.
+
+<details>
+<summary>What each case checks</summary>
+
+- `GenerationWhiteboardTests.test_active_plan_is_only_retained_in_memory_and_is_cleared`: active plan is only retained in memory and is cleared
+- `GenerationWhiteboardTests.test_active_workspace_capacity_is_bounded`: active workspace capacity is bounded
+- `GenerationWhiteboardTests.test_job_identity_is_validated`: job identity is validated
+- `GenerationWhiteboardTests.test_durable_metadata_does_not_copy_the_user_request`: durable metadata does not copy the user request
+
+</details>
+
+### `external/maxcore/artifacts/ai-training-server/ai_model/gpu/native/cuda/tests/test_sm102_kernels.py`
+
+CUDA-shaped launch tests for the software SM102 kernel implementations.
+
+Status: **passed**.
+
+```sh
+python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/gpu/native/cuda/tests/test_sm102_kernels.py --output /tmp/maxbooster-python-single
+```
+
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 7}.
+
+<details>
+<summary>What each case checks</summary>
+
+- `SM102KernelTests.test_attention_executes_once_per_batch_head_block`: attention executes once per batch head block
+- `SM102KernelTests.test_im2col_handles_rectangular_padded_strided_input_by_grid_chunk`: im2col handles rectangular padded strided input by grid chunk
+- `SM102KernelTests.test_wmma_tiles_cover_partial_edges_once`: wmma tiles cover partial edges once
+- `SM102KernelTests.test_reductions_cover_each_grid_block_once`: reductions cover each grid block once
+- `SM102KernelTests.test_reduction_rejects_mismatched_input_lengths`: reduction rejects mismatched input lengths
+
+</details>
+
 ### `external/maxcore/artifacts/ai-training-server/ai_model/gpu/native/tests/test_native_kernels.py`
 
 Tests for the native SIMD kernel library.
@@ -747,6 +787,34 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 137}.
 
 </details>
 
+### `external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_kernel_spec.py`
+
+Regression coverage for optimized awareness, media, and native kernels.
+
+Status: **passed**.
+
+```sh
+python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_kernel_spec.py --output /tmp/maxbooster-python-single
+```
+
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 17}.
+
+<details>
+<summary>What each case checks</summary>
+
+- `AwarenessKernelTests.test_concurrent_rank_preserves_order_and_exact_telemetry`: concurrent rank preserves order and exact telemetry
+- `MediaKernelTests.test_rms_envelope_matches_same_length_reference_for_even_and_long_windows`: rms envelope matches same length reference for even and long windows
+- `MediaKernelTests.test_rms_compress_matches_reference_gain_envelope`: rms compress matches reference gain envelope
+- `MediaKernelTests.test_biquad_matches_reference_and_uses_native_kernel`: biquad matches reference and uses native kernel
+- `MediaKernelTests.test_sidechain_matches_reference_and_handles_short_trigger`: sidechain matches reference and handles short trigger
+- `NativeKernelTests.test_saw_wave_native_and_fallback_match_and_keep_phase`: saw wave native and fallback match and keep phase
+- `NativeKernelTests.test_saw_wave_rejects_unsafe_native_shapes_and_rates`: saw wave rejects unsafe native shapes and rates
+- `NativeKernelTests.test_white_noise_native_and_fallback_are_the_same_seeded_stream`: white noise native and fallback are the same seeded stream
+- `NativeKernelTests.test_sidechain_native_and_fallback_match`: sidechain native and fallback match
+- `NativeKernelTests.test_compressor_native_coefficients_match_fallback`: compressor native coefficients match fallback
+
+</details>
+
 ### `external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_kernels.py`
 
 Regression tests for the redesigned HyperSIMDCore kernels.
@@ -829,6 +897,93 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 8}.
 - `test_attaching_silicon_does_not_change_hypergpu_results`: attaching silicon does not change hypergpu results
 - `test_mixed_gemm_with_silicon_does_not_crash`: mixed gemm with silicon does not crash
 - `test_concurrent_model_and_report_are_stable`: concurrent model and report are stable
+
+</details>
+
+### `external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_v2_archive_inventory.py`
+
+Verify every member of the uploaded V2 archive by its proper role.
+
+Status: **passed**.
+
+```sh
+python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_v2_archive_inventory.py --output /tmp/maxbooster-python-single
+```
+
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 1}.
+
+<details>
+<summary>What each case checks</summary>
+
+- `V2ArchiveInventoryTests.test_all_36_archive_members_are_accounted_and_importable`: all 36 archive members are accounted and importable
+
+</details>
+
+### `external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_v2_backend_adapter.py`
+
+Contract and parity tests for the staged Digital GPU V2 backend adapter.
+
+Status: **passed**.
+
+```sh
+python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_v2_backend_adapter.py --output /tmp/maxbooster-python-single
+```
+
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 5}.
+
+<details>
+<summary>What each case checks</summary>
+
+- `V2BackendAdapterTests.test_adapter_rejects_missing_backend_instead_of_falling_back`: adapter rejects missing backend instead of falling back
+- `V2BackendAdapterTests.test_live_hypergpu_satisfies_v2_contract_and_matches_operations`: live hypergpu satisfies v2 contract and matches operations
+- `V2BackendAdapterTests.test_adapter_propagates_compute_errors`: adapter propagates compute errors
+- `V2BackendAdapterTests.test_large_decode_attention_stays_on_existing_hypergpu_path`: large decode attention stays on existing hypergpu path
+- `V2BackendAdapterTests.test_small_decode_attention_uses_staged_fused_kernel`: small decode attention uses staged fused kernel
+
+</details>
+
+### `external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_v2_cpu_backend.py`
+
+Contract tests for the standalone CPU-only V2 candidate.
+
+Status: **passed**.
+
+```sh
+python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_v2_cpu_backend.py --output /tmp/maxbooster-python-single
+```
+
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 5}.
+
+<details>
+<summary>What each case checks</summary>
+
+- `CPUClassicalBackendTests.test_gemm_and_batched_gemm_match_numpy`: gemm and batched gemm match numpy
+- `CPUClassicalBackendTests.test_attention_matches_reference_for_decode_and_prefill`: attention matches reference for decode and prefill
+- `CPUClassicalBackendTests.test_conv2d_matches_naive_reference_with_stride_and_padding`: conv2d matches naive reference with stride and padding
+- `CPUClassicalBackendTests.test_softmax_layer_norm_add_and_status`: softmax layer norm add and status
+- `CPUClassicalBackendTests.test_shape_errors_are_explicit`: shape errors are explicit
+
+</details>
+
+### `external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_v2_native_attention.py`
+
+Correctness and failure-path coverage for V2's fused decode attention.
+
+Status: **passed**.
+
+```sh
+python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/gpu/tests/test_v2_native_attention.py --output /tmp/maxbooster-python-single
+```
+
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 4}.
+
+<details>
+<summary>What each case checks</summary>
+
+- `FusedDecodeAttentionTests.test_matches_reference_for_batches_and_odd_dimensions`: matches reference for batches and odd dimensions
+- `FusedDecodeAttentionTests.test_rejects_non_decode_or_incompatible_shapes`: rejects non decode or incompatible shapes
+- `FusedDecodeAttentionTests.test_accepts_noncontiguous_inputs`: accepts noncontiguous inputs
+- `FusedDecodeAttentionTests.test_does_not_fall_back_when_native_compilation_is_unavailable`: does not fall back when native compilation is unavailable
 
 </details>
 
@@ -1380,6 +1535,35 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 3}.
 
 </details>
 
+### `external/maxcore/artifacts/ai-training-server/ai_model/search/test_search_engine.py`
+
+Unit tests for MaxCore's first-party Search, Extract, Map, and Crawl engine.
+
+Status: **passed**.
+
+```sh
+python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/search/test_search_engine.py --output /tmp/maxbooster-python-single
+```
+
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 11}.
+
+<details>
+<summary>What each case checks</summary>
+
+- `MaxCoreSearchEngineTests.test_canonicalize_url_strips_tracking_params_and_normalizes_host`: canonicalize url strips tracking params and normalizes host
+- `MaxCoreSearchEngineTests.test_decode_bing_redirect_extracts_canonical_publisher_url`: decode bing redirect extracts canonical publisher url
+- `MaxCoreSearchEngineTests.test_extract_html_strips_boilerplate_and_extracts_metadata`: extract html strips boilerplate and extracts metadata
+- `MaxCoreSearchEngineTests.test_ranking_enforces_domain_filters_exact_match_and_recency`: ranking enforces domain filters exact match and recency
+- `MaxCoreSearchEngineTests.test_chunking_and_query_focused_reranking`: chunking and query focused reranking
+- `MaxCoreSearchEngineTests.test_engine_search_advanced_answer_and_ttl_cache`: engine search advanced answer and ttl cache
+- `MaxCoreSearchEngineTests.test_engine_extract_map_and_crawl`: engine extract map and crawl
+- `MaxCoreSearchEngineTests.test_awareness_platform_discovery_first_party_provider_integration`: awareness platform discovery first party provider integration
+- `MaxCoreSearchEngineTests.test_void_input_tag_does_not_drop_following_article_content`: void input tag does not drop following article content
+- `MaxCoreSearchEngineTests.test_invalid_path_regex_raises_value_error`: invalid path regex raises value error
+- `MaxCoreSearchEngineTests.test_cache_key_distinguishes_favicon_and_explicit_tavily_override`: cache key distinguishes favicon and explicit tavily override
+
+</details>
+
 ### `external/maxcore/artifacts/ai-training-server/ai_model/test_quality_awareness.py`
 
 Mandatory-awareness compatibility tests; replaces obsolete retirement tests.
@@ -1481,6 +1665,29 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 9}.
 - `CandidateTests.test_no_native_torch_training_kernels`: no native torch training kernels
 - `CandidateTests.test_benchmark_fails_closed_before_inference`: benchmark fails closed before inference
 - `CandidateTests.test_attention_and_layernorm_gradients`: attention and layernorm gradients
+
+</details>
+
+### `external/maxcore/artifacts/ai-training-server/ai_model/training/test_candidate_custom_llm.py`
+
+test candidate custom llm
+
+Status: **passed**.
+
+```sh
+python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/ai_model/training/test_candidate_custom_llm.py --output /tmp/maxbooster-python-single
+```
+
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 5}.
+
+<details>
+<summary>What each case checks</summary>
+
+- `CustomCandidateTests.test_bounded_rights_gated_train_load_generate_and_evaluate`: bounded rights gated train load generate and evaluate
+- `CustomCandidateTests.test_rejects_license_labels_without_source_rights_proof`: rejects license labels without source rights proof
+- `CustomCandidateTests.test_accepts_only_a_valid_owner_training_receipt`: accepts only a valid owner training receipt
+- `CustomCandidateTests.test_signed_owner_corpus_trains_without_quality_promotion`: signed owner corpus trains without quality promotion
+- `CustomCandidateTests.test_requires_a_pinned_frozen_holdout_before_training`: requires a pinned frozen holdout before training
 
 </details>
 
@@ -2653,6 +2860,71 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 18}.
 
 </details>
 
+### `external/maxcore/artifacts/ai-training-server/tests/test_generation_metadata_contract.py`
+
+test generation metadata contract
+
+Status: **passed**.
+
+```sh
+python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_generation_metadata_contract.py --output /tmp/maxbooster-python-single
+```
+
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 12}.
+
+<details>
+<summary>What each case checks</summary>
+
+- `GenerationMetadataContractTests.test_classifies_social_music_and_cross_domain_requests`: classifies social music and cross domain requests
+- `GenerationMetadataContractTests.test_validates_request_identity_endpoint_domain_and_modality`: validates request identity endpoint domain and modality
+- `GenerationMetadataContractTests.test_job_journal_sanitizer_preserves_metadata_but_removes_original_request_fields`: job journal sanitizer preserves metadata but removes original request fields
+- `GenerationMetadataContractTests.test_custom_requests_are_supported_without_assuming_a_domain`: custom requests are supported without assuming a domain
+- `GenerationMetadataContractTests.test_multimodal_route_accepts_its_requested_output_modality`: multimodal route accepts its requested output modality
+
+</details>
+
+### `external/maxcore/artifacts/ai-training-server/tests/test_generation_modalities.py`
+
+Output modality contract tests that do not require the ASGI runtime.
+
+Status: **passed**.
+
+```sh
+python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_generation_modalities.py --output /tmp/maxbooster-python-single
+```
+
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 11}.
+
+<details>
+<summary>What each case checks</summary>
+
+- `OutputModalityTests.test_python_type_and_runtime_contract_are_exactly_four_values`: python type and runtime contract are exactly four values
+- `OutputModalityTests.test_only_an_omitted_modality_defaults_to_text`: only an omitted modality defaults to text
+- `OutputModalityTests.test_text_planner_rejects_invalid_explicit_format`: text planner rejects invalid explicit format
+
+</details>
+
+### `external/maxcore/artifacts/ai-training-server/tests/test_generation_modality_models.py`
+
+Validate the actual MaxCore request models without importing server startup.
+
+Status: **passed**.
+
+```sh
+python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_generation_modality_models.py --output /tmp/maxbooster-python-single
+```
+
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 16}.
+
+<details>
+<summary>What each case checks</summary>
+
+- `GenerationModalityRequestModelTests.test_top_level_generation_formats_accept_the_four_outputs_only`: top level generation formats accept the four outputs only
+- `GenerationModalityRequestModelTests.test_media_feedback_accepts_only_the_three_media_outputs`: media feedback accepts only the three media outputs
+- `GenerationModalityRequestModelTests.test_parallel_request_rejects_empty_or_unknown_modalities`: parallel request rejects empty or unknown modalities
+
+</details>
+
 ### `external/maxcore/artifacts/ai-training-server/tests/test_generation_plan_contract.py`
 
 Offline handler-contract tests. No server startup, media render or weight access.
@@ -2663,7 +2935,7 @@ Status: **passed**.
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_generation_plan_contract.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 12}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 13}.
 
 <details>
 <summary>What each case checks</summary>
@@ -2671,6 +2943,7 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 12}.
 - `GenerationPlanTests.test_immutable_nested_data_and_stable_hash`: immutable nested data and stable hash
 - `GenerationPlanTests.test_invalid_plan_and_real_text_validation`: invalid plan and real text validation
 - `GenerationPlanTests.test_job_cache_identity_includes_all_plan_context`: job cache identity includes all plan context
+- `GenerationPlanTests.test_retries_of_the_same_generation_request_keep_one_job_identity`: retries of the same generation request keep one job identity
 - `GenerationPlanTests.test_handler_context_lifecycle_and_spec_honesty`: handler context lifecycle and spec honesty
 - `GenerationPlanTests.test_handler_failure_does_not_retry_or_manufacture_copy`: handler failure does not retry or manufacture copy
 - `GenerationPlanTests.test_dedicated_handler_preserves_exact_controls`: dedicated handler preserves exact controls
@@ -2720,12 +2993,13 @@ Status: **passed**.
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_generation_restart_reconciliation.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 11}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 12}.
 
 <details>
 <summary>What each case checks</summary>
 
 - `RestartTests.test_registered_startup_reconciles_legacy_without_touching_delivery_or_owners`: registered startup reconciles legacy without touching delivery or owners
+- `RestartTests.test_job_journal_stores_only_plan_metadata_and_clears_terminal_workspace`: job journal stores only plan metadata and clears terminal workspace
 - `RestartTests.test_delivery_outage_keeps_journal_bytes_and_allows_later_delivery_only_retry`: delivery outage keeps journal bytes and allows later delivery only retry
 - `RestartTests.test_dedicated_interrupt_and_completed_cleanup_are_ownership_scoped`: dedicated interrupt and completed cleanup are ownership scoped
 - `RestartTests.test_gc_retains_retryable_manager_delivery_but_expires_terminal_jobs`: gc retains retryable manager delivery but expires terminal jobs
@@ -2746,7 +3020,7 @@ Status: **passed**.
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_generation_route_bindings.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 17}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 18}.
 
 <details>
 <summary>What each case checks</summary>
@@ -2754,6 +3028,7 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 17}.
 - `RouteBindings.test_main_generation_conditions_on_live_snapshot_even_with_large_corpus`: main generation conditions on live snapshot even with large corpus
 - `RouteBindings.test_raw_dictionary_nested_alias_calls_acquire_once`: raw dictionary nested alias calls acquire once
 - `RouteBindings.test_http_request_body_media_runs_without_snapshot_gate`: http request body media runs without snapshot gate
+- `RouteBindings.test_request_path_context_binds_the_shared_domain_metadata`: request path context binds the shared domain metadata
 - `RouteBindings.test_missing_snapshot_does_not_gate_generation_but_bad_request_does`: missing snapshot does not gate generation but bad request does
 - `RouteBindings.test_stream_and_thread_keep_snapshot_and_fail_before_headers`: stream and thread keep snapshot and fail before headers
 - `RouteBindings.test_async_job_uses_fresh_saved_scan_and_continues_after_expiry`: async job uses fresh saved scan and continues after expiry
@@ -3294,7 +3569,7 @@ Status: **passed**.
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_platform_awareness_wiring.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 27}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 41}.
 
 <details>
 <summary>What each case checks</summary>
@@ -3305,7 +3580,8 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 27}.
 - `PlatformAwarenessWiringTests.test_non_social_targets_keep_existing_awareness`: non social targets keep existing awareness
 - `PlatformAwarenessWiringTests.test_awareness_bus_rejects_platforms_outside_the_closed_set`: awareness bus rejects platforms outside the closed set
 - `PlatformAwarenessWiringTests.test_media_generation_routes_apply_effective_platform_awareness`: media generation routes apply effective platform awareness
-- `PlatformAwarenessWiringTests.test_audio_and_video_job_poll_responses_expose_profile_revision`: audio and video job poll responses expose profile revision
+- `PlatformAwarenessWiringTests.test_all_8_suite_platforms_produce_distinct_optimization_blocks`: all 8 suite platforms produce distinct optimization blocks
+- `PlatformAwarenessWiringTests.test_social_audio_and_video_responses_expose_profile_revision`: social audio and video responses expose profile revision
 
 </details>
 
@@ -3567,12 +3843,13 @@ Status: **passed**.
 python3 scripts/testing/run-python-suites.py --file external/maxcore/artifacts/ai-training-server/tests/test_social_generation_controls.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 12}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 16}.
 
 <details>
 <summary>What each case checks</summary>
 
 - `test_pydantic_schema_accepts_every_social_url_ui_control`: pydantic schema accepts every social url ui control
+- `test_social_control_output_format_uses_the_shared_modalities`: social control output format uses the shared modalities
 - `test_platform_endpoint_schema_inherits_the_real_control_contract`: platform endpoint schema inherits the real control contract
 - `test_verified_first_party_context_enters_native_social_awareness`: verified first party context enters native social awareness
 - `test_pydantic_schema_rejects_unsupported_controls`: pydantic schema rejects unsupported controls
@@ -4252,7 +4529,7 @@ Status: **passed**.
 python3 scripts/testing/run-python-suites.py --file tests/testing/test_launch_readiness_audit.py --output /tmp/maxbooster-python-single
 ```
 
-JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 42}.
+JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 43}.
 
 <details>
 <summary>What each case checks</summary>
@@ -4262,6 +4539,7 @@ JUnit: {"errors": 0, "failures": 0, "skipped": 0, "tests": 42}.
 - `test_full_page_domain_score_cannot_override_production_blocker`: full page domain score cannot override production blocker
 - `test_only_complete_conjunction_can_green`: only complete conjunction can green
 - `test_all_81_alias_declarations_and_every_section_dimension_retained`: all 81 alias declarations and every section dimension retained
+- `test_current_page_inventory_can_grow_without_dropping_a_route`: current page inventory can grow without dropping a route
 - `test_inventory_loss_or_corruption_is_rejected`: inventory loss or corruption is rejected
 - `test_empty_evidence_never_green_even_when_all_source_checks_pass`: empty evidence never green even when all source checks pass
 - `test_full_page_criteria_and_global_gap_proofs_do_not_close_missing_exact_section_work`: full page criteria and global gap proofs do not close missing exact section work

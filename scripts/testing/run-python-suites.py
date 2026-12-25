@@ -57,6 +57,13 @@ QUIESCENT_REPOSITORY_SUITES = {
     'tests/testing/test_report_progress.py',
 }
 
+# Tiny-model awareness curriculum tests still exercise several real training
+# loops. Keep that CPU-heavy suite out of the normal worker pool so unrelated
+# Python tests cannot stretch its bounded per-file timeout.
+SERIAL_RESOURCE_SUITES = {
+    'external/maxcore/artifacts/ai-training-server/tests/test_awareness_curriculum.py',
+}
+
 GUARD = '''import ipaddress, socket
 _connect=socket.socket.connect
 _connect_ex=socket.socket.connect_ex
@@ -262,9 +269,13 @@ def execute_suites(suites, output, interpreter, timeout, workers, coverage_confi
     """Join normal workers before executing full-repository read-only checks.
 
     Every selected suite still executes once. Failed, blocked or timed-out normal
-    workers retain their results and do not suppress the quiescent phase.
+    workers retain their results and do not suppress serial or quiescent phases.
     """
     ordinary = [suite for suite in suites if suite['file'] not in QUIESCENT_REPOSITORY_SUITES]
+    resource_intensive = [suite for suite in ordinary
+                          if suite['file'] in SERIAL_RESOURCE_SUITES]
+    ordinary = [suite for suite in ordinary
+                if suite['file'] not in SERIAL_RESOURCE_SUITES]
     quiescent = [suite for suite in suites if suite['file'] in QUIESCENT_REPOSITORY_SUITES]
     results = []
     with ThreadPoolExecutor(max_workers=workers) as executor:
@@ -273,6 +284,10 @@ def execute_suites(suites, output, interpreter, timeout, workers, coverage_confi
         for future in as_completed(futures):
             result = future.result(); results.append(result)
             print(f'{result["status"]:8} {result["file"]}', flush=True)
+    for suite in resource_intensive:
+        result = run_suite(suite, output, interpreter, timeout, coverage_config, coverage_data)
+        results.append(result)
+        print(f'{result["status"]:8} {result["file"]}', flush=True)
     # run_suite returns only after child cleanup and final JUnit/log writes.
     # Keep the full-file snapshot assertion intact rather than ignoring outputs.
     for suite in quiescent:

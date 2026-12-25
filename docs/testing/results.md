@@ -1,6 +1,6 @@
 # Platform-wide master verification results
 
-Generated: `2026-12-20T22:28:01.617810+00:00`. Checkout baseline: `17eb845637bb4be35d4d660a4d3e1d48229e69c2`.
+Generated: `2026-12-25T02:04:48.705909+00:00`. Checkout baseline: `8217860310d3827684e24f39ffdf8ea4df8ff015`.
 
 **The master gate remains open.** Passing groups and unresolved checks are reported separately. No production-readiness or complete-feature claim follows from a passing subset.
 
@@ -16,11 +16,24 @@ Use [the setup guide](README.md) for dependencies and toolchain selectors, [the 
 
 | Group | Result | Measured scope |
 | --- | --- | --- |
-| `root-unit` | **failed** | passed: 3515, failed: 8 |
+| `root-unit` | **failed** | passed: 3743, failed: 1 |
 | `root-additional` | **passed** | passed: 18 |
-| `master-commands` | **failed** | ci: exit 1; additional: exit 0 |
+| `coverage-contracts` | **passed** | passed: 118 |
+| `node` | **failed** | 180 files; 3 failed files; TAP {"tests": 1057, "pass": 1051, "fail": 4, "skipped": 2, "cancelled": 0} |
+| `python` | **failed** | tests: 2269, failures: 0, errors: 0, skipped: 18 |
+| `commerce` | **passed** | passed: 150, skipped: 1 |
+| `subsystems` | **passed** | rust-boosterstate: passed; go-dns: passed; pdim-erasure: passed; maxcore-js-security: passed; rust-cleanup-concurrency: passed; pdim-http-load: passed |
+| `browser` | **passed** | tests: 5, pass: 5, fail: 0, skipped: 0 |
+| `page80` | **passed** | PASS_WITH_UNTESTED_CATEGORIES; 0 final acceptance failures; individual browser observations remain in the raw evidence |
+| `http` | **passed** | passed: 530, skipped: 7 |
+| `bounded-http-load` | **passed** | One source application and disposable database; 10/20 workers for 20/10 seconds, not global capacity or soak proof |
+| `checks` | **passed** | build: exit 0; lint: exit 0; audit: exit 0 |
+| `dependency-audit-recheck` | **passed** | {"vulnerabilities": {"info": 0, "low": 0, "moderate": 2, "high": 0, "critical": 0, "total": 2}, "dependencies": {"prod": 1038, "dev": 327, "optional": 151, "peer": 0, "peerOptional": 0, "total": 1508}} |
+| `operations` | **passed** | scripts/testing/platform-register.py: exit 0; external/maxcore/artifacts/ai-training-server/ai_model/maxcore/tests/load_test.py: exit 0; evaluations/maxcore-quality/verify_types.py: exit 0; evaluations/maxcore-quality/verify_evidence.py: exit 0; scripts/maxcore-isolated-recovery-acceptance.py: exit 0; tests/payment-processing/run.mjs: exit 0 |
+| `coverage` | **failed** | lines: 16.17%; statements: 15.99%; functions: 11.15%; branches: 12.62% |
+| `master-commands` | **failed** | build: exit 0; service-runner-contracts: exit 0; runtime-contracts: exit 1; sharp-security: exit 0; payment-preferences: exit 0; storage-recovery: exit 0; additional: exit 0; unit-services: exit 0; types: exit 0; unit-services: exit 0; types: exit 124; coverage: exit 1; desktop-transport-setup: exit 0; node: exit 1; python: exit 1; commerce: exit 0; subsystems: exit 0; browser: exit 0; http: exit 0; pages: exit 0; bounded-http-load: exit 0; operations: exit 0; lint: exit 0; audit: exit 0 |
 | `source-integrity` | **passed** | Git-visible code/configuration inputs remained unchanged throughout execution |
-| `evidence-gates` | **passed** | platform: exit 0; remediation: exit 0; completion-plan: exit 0 |
+| `evidence-gates` | **failed** | platform: exit 1; remediation: exit 1; completion-plan: exit 0 |
 
 Group counts overlap. CI repeats some Node contracts; instrumented unit tests repeat the same assertions under coverage; HTTP also runs cross-pod cache tests. Node TAP can count parents while JUnit counts leaf cases. Python suite counters include unittest subtests. No inflated grand total is claimed.
 
@@ -28,10 +41,7 @@ Group counts overlap. CI repeats some Node contracts; instrumented unit tests re
 
 | Source suite | Failed recorded cases |
 | --- | --- |
-| `tests/unit/publishing-payload-cleanup.test.ts` | 4 |
-| `tests/unit/readiness-gauge.test.ts` | 2 |
-| `server/services/__tests__/collaborationMediaPlane.test.ts` | 1 |
-| `tests/unit/pdim-recovery-operator.test.ts` | 1 |
+| `tests/unit/studio-loader-browser.test.ts` | 1 |
 
 The full case list and exact assertion messages are in [case-results.json](../../reports/test-verification/case-results.json). Assertion failures may identify an implementation defect, obsolete fixture or unmet dependency; the remediation guide distinguishes confirmed observations from likely diagnoses.
 
@@ -39,15 +49,15 @@ The strict master retains missing-source targets, browser-policy restrictions, u
 
 ## Platform coverage and required work
 
-Source catalog: `{"byGroup": {"commerce": 23, "integration-browser": 11, "manual-destructive-provider": 38, "python": 173, "root-node": 179, "root-unit": 415, "runner-support": 111, "subsystems": 6}, "canonicalTestFiles": 845, "nonExecutableSupportFiles": 14, "retainedSnapshotFiles": 220, "supportSourceFiles": 111}`.
+Source catalog: `{"byGroup": {"commerce": 23, "integration-browser": 11, "manual-destructive-provider": 38, "python": 184, "root-node": 181, "root-unit": 442, "runner-support": 113, "subsystems": 6}, "canonicalTestFiles": 885, "nonExecutableSupportFiles": 14, "retainedSnapshotFiles": 220, "supportSourceFiles": 113}`.
 
-File evidence status: `{"executed": 389, "failed": 4, "not_run": 452, "support": 111}`.
+File evidence status: `{"blocked_or_skipped": 18, "executed": 829, "failed": 4, "not_run": 34, "support": 113}`.
 
-Platform register: `{"actualCoverageFiles": 0, "backendRegistrations": 3076, "frontendApiContracts": 925, "invalidEvidenceLinks": 9, "requiredChecks": 34715, "routedPageDeclarations": 81, "scannedTypeScriptJavaScriptFiles": 3650, "uiInteractionDeclarations": 8455, "unknownMappings": 181, "unverifiedChecks": 34715}`.
+Platform register: `{"actualCoverageFiles": 2494, "backendRegistrations": 3084, "frontendApiContracts": 952, "invalidEvidenceLinks": 9, "requiredChecks": 34806, "routedPageDeclarations": 82, "scannedTypeScriptJavaScriptFiles": 3698, "uiInteractionDeclarations": 8475, "unknownMappings": 181, "unverifiedChecks": 34806}`.
 
 Required behavior checks are a test plan, not a count of proven product bugs or necessarily a count of missing test files. Existing tests can satisfy checks when their exact automated evidence is linked. Static candidate matches and line execution alone do not establish authorization, persistence, recovery or full UI behavior. No human approval/signature is required.
 
-Repair task categories: `{"assertion_failure": 8, "command_failure": 1, "feature_acceptance_gap": 845, "mapping_gap": 22, "missing_evidence": 2, "missing_execution": 452}`.
+Repair task categories: `{"assertion_failure": 5, "blocked_check": 21, "command_failure": 5, "coverage_gap": 2314, "feature_acceptance_gap": 847, "mapping_gap": 22, "missing_evidence": 1, "missing_execution": 34, "skipped_case": 27}`.
 
 The readable checklist is bounded for review; its JSON retains every task, location, reproduction command and required proof.
 

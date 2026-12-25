@@ -109,8 +109,23 @@ describe("commerce payout source separation", () => {
     const balance = await repository.balance("creator-1", "usd", "royalty");
 
     expect(balance).toEqual({ available: 12000, reserved: 0, paid: 0, netEarnings: 12000 });
-    expect(statements[0].sql).toContain("s.kind=$3");
-    expect(statements[0].params).toEqual(["creator-1", "usd", "royalty"]);
+    expect(statements[0].sql).toContain("s.kind=ANY($3::text[])");
+    expect(statements[0].params).toEqual(["creator-1", "usd", ["royalty"]]);
+  });
+
+  it("includes legacy merchant aliases in marketplace balance filters", async () => {
+    const { repository, statements } = makePool();
+    await repository.balance("creator-1", "usd", "marketplace");
+
+    const allocationReads = statements.filter(({ sql }) =>
+      sql.includes("FROM commerce_allocations a JOIN commerce_sources s"),
+    );
+    expect(allocationReads).toHaveLength(2);
+    expect(allocationReads[0].sql).toContain("s.kind=ANY($3::text[])");
+    expect(allocationReads.map(({ params }) => params)).toEqual([
+      ["creator-1", "usd", ["marketplace", "merchant", "merch"]],
+      ["creator-1", "usd", ["marketplace", "merchant", "merch"]],
+    ]);
   });
 
   it("reserves only that user's eligible royalty allocations", async () => {
@@ -127,8 +142,8 @@ describe("commerce payout source separation", () => {
     const allocationSelect = statements.find(({ sql }) =>
       sql.includes("SELECT a.* FROM commerce_allocations"),
     );
-    expect(allocationSelect?.sql).toContain("s.kind=$3");
-    expect(allocationSelect?.params).toEqual(["creator-1", "usd", "royalty"]);
+    expect(allocationSelect?.sql).toContain("s.kind=ANY($3::text[])");
+    expect(allocationSelect?.params).toEqual(["creator-1", "usd", ["royalty"]]);
     const storedOperation = statements.find(({ sql }) =>
       sql.includes("INSERT INTO commerce_operations"),
     );

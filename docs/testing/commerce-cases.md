@@ -14,9 +14,14 @@ Command: **passed**; exit 0.
 
 - PASSED: concurrent initialization creates exactly one paused state row
 - PASSED: generates decoded audio, a shorter private preview, awareness artwork, atomic listing and royalty ownership
+- PASSED: initial inventory progress survives a service restart and counts only playable listings
+- PASSED: missing or invalid MaxCore audio is reported as beat-generation failure
+- PASSED: audio storage failure is reported as upload/listing failure without a listing
+- PASSED: failed ad rendering keeps the listing but creates no incomplete campaign
 - PASSED: a second replica cannot run or orphan an active cycle while its database lock is held
 - PASSED: only a completed marketplace settlement marks sold; replay does not duplicate seller earnings
 - PASSED: zero published posts is reported honestly while retaining the payable listing
+- PASSED: promotion retries do not mark posts applied without provider success
 - PASSED: concurrent manual requests cannot overlap and pause clears queued cycles
 - PASSED: listing failure rolls back beat and royalty rows and removes public/audio uploads
 - PASSED: silent audio is rejected before listing even without renderer quality metadata
@@ -72,6 +77,9 @@ python3 scripts/testing/run-commerce.py --only database-commerce.test
 
 Command: **passed**; exit 0.
 
+- PASSED: payout balance display separates recovery debt from withdrawable funds
+- PASSED: reports recovery debt independently for marketplace and royalty payouts
+- PASSED: royalty recovery debt offsets future credits and clears after confirmed recovery
 - PASSED: durable checkout SQL serializes retries, rolls back order receipts, and fences expired unknown payments
 - PASSED: applies additive 0022/0023 migrations and books one balanced, allocated order atomically
 - PASSED: rolls back source, allocations, journal, revenue, and order status when fulfillment is not ready
@@ -83,8 +91,21 @@ Command: **passed**; exit 0.
 - PASSED: pays a claimed reservation through the engine's real SQL state transitions
 - PASSED: refund authorization, duplicate intent, partial reversal, and over-refund guardrails
 - PASSED: full refund creates balanced reversal, exposes the debt, then recovers it exactly once
+- PASSED: refund confirmation before transfer creation cancels and releases the draw
+- PASSED: refund after transfer creation waits for bank completion before recovery
 - PASSED: production commerce webhook inbox deduplicates concurrent duplicate events
 - SKIPPED: real Stripe test-mode checkout and PaymentIntent settle through production code in disposable SQL
+
+## `tests/payment-processing/guest-order-token.test.mjs`
+
+```sh
+python3 scripts/testing/run-commerce.py --only guest-order-token.test
+```
+
+Command: **passed**; exit 0.
+
+- PASSED: guest order tokens bind the order and allowed action and expire
+- PASSED: guest receipt email escapes listing-controlled content and includes both secure links
 
 ## `tests/payment-processing/inbound-billing.test.mjs`
 
@@ -105,6 +126,7 @@ python3 scripts/testing/run-commerce.py --only inbound-commerce.test
 Command: **passed**; exit 0.
 
 - PASSED: marketplace checkout freezes database pricing, metadata identity, and provider idempotency
+- PASSED: guest marketplace checkout collects email and webhook binds it to the frozen order
 - PASSED: merchant checkout enforces buyer ownership, trusts reserved cents, and settles only paid matching sessions
 - PASSED: growth merchandise checkout validates shipping and immutable subtotal before provider create
 - PASSED: growth merchandise reservation prices from catalog, fences command replay, and applies verified payment events once
@@ -133,7 +155,7 @@ python3 scripts/testing/run-commerce.py --only inbound-legacy-services.test
 Command: **passed**; exit 0.
 
 - PASSED: actual storefront membership service prices tiers, subscribes, and cancels with customer ownership
-- PASSED: legacy marketplace service delegates frozen checkout and creates/reuses Connect onboarding accounts
+- PASSED: legacy marketplace service delegates frozen checkout and Connect onboarding
 - PASSED: legacy StripeService and BeatService execute subscription/payment-intent purchase functions
 
 ## `tests/payment-processing/inbound-registration.test.mjs`

@@ -26,7 +26,7 @@ test("security alerts use real administrator recipients and retain honest delive
   const { SelfHealingSecurityEngine, selfHealingEngine } = await loadDatabaseSubject(
     "server/services/selfHealingSecurityEngine.ts", {
       "../db.js": `export const db={select(){const chain={from(){return chain},where(){return chain},async limit(){return []}};return chain}};`,
-      "../logger.js": `export const logger={info(){},error(){},warn(...args){globalThis.__securityAlertWarnings.push(args)}};`,
+      "../../logger.js": `export const logger={info(){},error(){},warn(...args){globalThis.__securityAlertWarnings.push(args)}};`,
     });
   await selfHealingEngine.ready();
   selfHealingEngine.stop();

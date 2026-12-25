@@ -126,7 +126,7 @@
       "recommendation": "Trace the variable assignment and verify its resolved path against the mounted backend inventory."
     }
   ],
-  "generatedAt": "2026-12-24T19:22:57.240Z",
+  "generatedAt": "2026-12-25T01:37:10.723Z",
   "baseUrl": null,
   "backendRoutes": [
     {
@@ -48572,13 +48572,13 @@
       "path": "/api/auth/preferences",
       "rawPath": "/api/auth/preferences",
       "file": "client/src/components/auth/AuthProvider.tsx",
-      "line": 109,
+      "line": 113,
       "source": "useQuery",
       "kind": "useQuery",
       "method": "GET",
       "methodConfidence": "detected",
       "occurrences": [
-        "client/src/components/auth/AuthProvider.tsx:109",
+        "client/src/components/auth/AuthProvider.tsx:113",
         "client/src/pages/Settings.tsx:266"
       ],
       "status": "matched",
@@ -48596,13 +48596,13 @@
       "path": "/api/auth/login",
       "rawPath": "/api/auth/login",
       "file": "client/src/components/auth/AuthProvider.tsx",
-      "line": 175,
+      "line": 179,
       "source": "apiRequest",
       "kind": "apiRequest",
       "method": "POST",
       "methodConfidence": "detected",
       "occurrences": [
-        "client/src/components/auth/AuthProvider.tsx:175",
+        "client/src/components/auth/AuthProvider.tsx:179",
         "client/src/pages/Login.tsx:323"
       ],
       "status": "matched",
@@ -48620,13 +48620,13 @@
       "path": "/api/auth/register",
       "rawPath": "/api/auth/register",
       "file": "client/src/components/auth/AuthProvider.tsx",
-      "line": 193,
+      "line": 197,
       "source": "apiRequest",
       "kind": "apiRequest",
       "method": "POST",
       "methodConfidence": "detected",
       "occurrences": [
-        "client/src/components/auth/AuthProvider.tsx:193",
+        "client/src/components/auth/AuthProvider.tsx:197",
         "client/src/pages/Register.tsx:279"
       ],
       "status": "matched",
@@ -48644,13 +48644,13 @@
       "path": "/api/auth/logout",
       "rawPath": "/api/auth/logout",
       "file": "client/src/components/auth/AuthProvider.tsx",
-      "line": 204,
+      "line": 208,
       "source": "fetch",
       "kind": "fetch",
       "method": "POST",
       "methodConfidence": "detected",
       "occurrences": [
-        "client/src/components/auth/AuthProvider.tsx:204"
+        "client/src/components/auth/AuthProvider.tsx:208"
       ],
       "status": "matched",
       "backendMatches": [
@@ -70782,7 +70782,7 @@
       "path": "/api/auth/me",
       "rawPath": "/api/auth/me",
       "file": "client/src/components/auth/AuthProvider.tsx",
-      "line": 142,
+      "line": 146,
       "source": null,
       "kind": "cache-key",
       "method": null,
@@ -70792,7 +70792,7 @@
       "path": "/api/auth/me",
       "rawPath": "/api/auth/me",
       "file": "client/src/components/auth/AuthProvider.tsx",
-      "line": 165,
+      "line": 169,
       "source": null,
       "kind": "cache-key",
       "method": null,
@@ -70802,7 +70802,7 @@
       "path": "/api/auth/me",
       "rawPath": "/api/auth/me",
       "file": "client/src/components/auth/AuthProvider.tsx",
-      "line": 166,
+      "line": 170,
       "source": null,
       "kind": "cache-key",
       "method": null,

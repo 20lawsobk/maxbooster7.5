@@ -23,6 +23,7 @@ TEST_PYTHON = (
     or os.environ.get('MAXBOOSTER_TEST_PYTHON', sys.executable)
 )
 QUIESCENT = 'tests/testing/test_report_progress.py'
+RESOURCE_INTENSIVE = 'external/maxcore/artifacts/ai-training-server/tests/test_awareness_curriculum.py'
 
 WRITER = '''from pathlib import Path
 import time
@@ -111,6 +112,29 @@ def test_worker_overlap():
         result, report = self.run_fixture()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(report['summary']['passed'], 2)
+
+    def test_resource_intensive_suite_runs_after_parallel_workers_finish(self):
+        self.put('tests/test_ordinary.py', '''from pathlib import Path
+import time
+
+def test_ordinary_worker_finishes():
+    root = Path(__file__).resolve().parents[1]
+    active = root / 'ordinary-active'
+    active.write_text('active')
+    time.sleep(0.3)
+    active.unlink()
+''')
+        self.put(RESOURCE_INTENSIVE, '''from pathlib import Path
+
+def test_resource_worker_starts_after_ordinary_batch():
+    root = Path(__file__).resolve().parents[5]
+    assert not (root / 'ordinary-active').exists()
+    assert (root / 'out/tests__test_ordinary.txt').is_file()
+''')
+        result, report = self.run_fixture(files=('tests/test_ordinary.py', RESOURCE_INTENSIVE))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(report['summary']['passed'], 2)
+        self.assertEqual(report['summary']['timeout'], 0)
 
     def test_failed_ordinary_suite_is_retained_and_does_not_suppress_reader(self):
         self.put('tests/test_failure.py', 'def test_real_failure():\n    assert False, "owned intentional failure"\n')

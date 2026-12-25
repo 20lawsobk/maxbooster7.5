@@ -44,7 +44,7 @@ for (const arrayHeaders of [true, false]) {
 
 test("patched Axios preserves JSON, redirects, binary downloads and cancellation", async t => {
   const axios = require("axios");
-  assert.equal(axios.VERSION, "1.20.0");
+  assert.equal(axios.VERSION, "1.23.0");
   const server = createServer(async (req, res) => {
     if (req.url === "/redirect") {
       res.writeHead(302, { location: "/json" }).end();

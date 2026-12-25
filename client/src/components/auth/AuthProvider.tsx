@@ -88,7 +88,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // an automatic transient retry — and auto-recover when the tab regains focus
   // or connectivity (e.g., returning from a mobile OAuth redirect).
   const sessionUnavailable = !accountLocked && authFailed;
-  const isLoading = (queryLoading && !isFetched) || (sessionUnavailable && !userData);
+  // Keep protected routes pending while an initial session probe is retrying.
+  // TanStack Query can clear isError as refetch starts while isFetched stays true.
+  const isLoading =
+    (queryLoading && !isFetched) ||
+    (!userData && (checkingSession || sessionUnavailable));
   useEffect(() => {
     if (!sessionUnavailable) return;
     const recover = () => {
