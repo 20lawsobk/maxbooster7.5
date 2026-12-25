@@ -27,7 +27,10 @@ SECTIONS=(
   "middleware:server/middleware"
   "routes-a:server/routes/[a-f]*.ts"
   "routes-b:server/routes/[g-r]*.ts"
-  "routes-c:server/routes/[s-z]*.ts server/routes/api"
+  "routes-c-social:server/routes/so*.ts"
+  "routes-c-studio:server/routes/studio*.ts"
+  "routes-c-s-rest:server/routes/s[!ot]*.ts server/routes/st[!u]*.ts"
+  "routes-c-tz:server/routes/[t-z]*.ts server/routes/api"
   "services-a:server/services/[a-c]*.ts"
   "services-b:server/services/[d-l]*.ts"
   "services-c:server/services/[m-r]*.ts"
@@ -95,6 +98,14 @@ run_section() {
 }
 
 case "${1:-next}" in
+  list)
+    for s in "${SECTIONS[@]}"; do
+      name="${s%%:*}"; globs="${s#*:}"
+      files=$(section_files "$globs")
+      while IFS= read -r file; do
+        [ -n "$file" ] && printf '%s\t%s\n' "$name" "$file"
+      done <<< "$files"
+    done;;
   reset)  rm -rf "$OUT"; mkdir -p "$OUT"; echo "state cleared";;
   report)
     incomplete=0
