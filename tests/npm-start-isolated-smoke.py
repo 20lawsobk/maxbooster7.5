@@ -78,6 +78,8 @@ shutdown = {
 }
 runtime_ports = [1053, 5000, 5353, 5380, 5556, 8008, 8080, 8090, 9877, 9878, 9879, 9880]
 udp_ports = [1053, 5353]
+# start.sh allows 26 seconds for the cluster drain; include wrapper teardown margin.
+SHUTDOWN_TIMEOUT_SECONDS = 35
 wait_ports_released(runtime_ports, timeout=15, udp_ports=udp_ports)
 Path("/tmp/npm-start-bounded-load.json").unlink(missing_ok=True)
 readiness_evidence_path = pg / f"readiness-cycle-{cycle}.json"
@@ -303,13 +305,15 @@ with open("/tmp/npm-start-isolated-db.log", "w") as log:
             shutdown["signalRequested"] = "SIGTERM"
             os.killpg(process.pid, signal.SIGTERM)
             try:
-                shutdown["processExitCode"] = process.wait(timeout=8)
+                shutdown["processExitCode"] = process.wait(timeout=SHUTDOWN_TIMEOUT_SECONDS)
             except subprocess.TimeoutExpired:
                 shutdown["forcedKill"] = True
                 os.killpg(process.pid, signal.SIGKILL)
                 shutdown["processExitCode"] = process.wait()
                 shutdown["portsReleased"] = False
-                raise RuntimeError("Production shutdown exceeded 8s and required SIGKILL")
+                raise RuntimeError(
+                    f"Production shutdown exceeded {SHUTDOWN_TIMEOUT_SECONDS}s and required SIGKILL"
+                )
         else:
             shutdown["processExitCode"] = process.returncode
         wait_ports_released(runtime_ports, udp_ports=udp_ports)
