@@ -40,6 +40,9 @@ jobs:
       - name: Run TypeScript type check
         run: npm run check
 
+      - name: Check for undefined names hidden by ts-nocheck
+        run: npm run check:undefined-names
+
   lint:
     name: Lint
     runs-on: ubuntu-latest

@@ -16,6 +16,7 @@
  *   await royaltySplitsDispatcher.dispatch({ beatId, orderId, grossAmountCents, currency });
  */
 
+import type Stripe from "stripe";
 import { createStripeClient, getStripeSecretKey } from "../lib/stripeClient";
 import { db } from "../db.js";
 import {

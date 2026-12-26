@@ -318,14 +318,15 @@ export class DAWCore {
     this.history.execute(
       createCommand(
         "update-track",
-        { trackId, before: beforeState, after: afterState },
-        (data: { trackId: string; before: DAWTrack; after: DAWTrack }) => {
-          const t = this.state.tracks?.find((t) => t?.id === data?.trackId);
+        { before: beforeState, after: afterState },
+        // createCommand passes the before or after value itself.
+        (snapshot: DAWTrack) => {
+          const t = this.state.tracks?.find((t) => t?.id === trackId);
           if (t) {
             Object.keys(t).forEach(
               (key) => delete (t as Record<string, unknown>)[key],
             );
-            Object.assign(t, data?.after);
+            Object.assign(t, structuredClone(snapshot));
           }
           this.notifyState();
         },
@@ -360,8 +361,8 @@ export class DAWCore {
       createCommand(
         "reorder-tracks",
         { before: beforeTracks, after: afterTracks },
-        (data: { before: DAWTrack[]; after: DAWTrack[] }) => {
-          this.state.tracks = structuredClone(data?.after);
+        (snapshot: DAWTrack[]) => {
+          this.state.tracks = structuredClone(snapshot);
           this.notifyState();
         },
       ),
@@ -381,10 +382,10 @@ export class DAWCore {
         createCommand(
           "set-track-volume",
           { trackId, before: beforeVolume, after: newVolume },
-          (data: { trackId: string; before: number; after: number }) => {
-            const t = this.state.tracks?.find((t) => t?.id === data?.trackId);
+          (value: number) => {
+            const t = this.state.tracks?.find((t) => t?.id === trackId);
             if (t) {
-              t.volume = data?.after;
+              t.volume = value;
               this.notifyState();
             }
           },
@@ -406,10 +407,10 @@ export class DAWCore {
         createCommand(
           "set-track-pan",
           { trackId, before: beforePan, after: newPan },
-          (data: { trackId: string; before: number; after: number }) => {
-            const t = this.state.tracks?.find((t) => t?.id === data?.trackId);
+          (value: number) => {
+            const t = this.state.tracks?.find((t) => t?.id === trackId);
             if (t) {
-              t.pan = data?.after;
+              t.pan = value;
               this.notifyState();
             }
           },
@@ -430,10 +431,10 @@ export class DAWCore {
         createCommand(
           "toggle-track-mute",
           { trackId, before: beforeMuted, after: track.muted },
-          (data: { trackId: string; before: boolean; after: boolean }) => {
-            const t = this.state.tracks?.find((t) => t?.id === data?.trackId);
+          (value: boolean) => {
+            const t = this.state.tracks?.find((t) => t?.id === trackId);
             if (t) {
-              t.muted = data?.after;
+              t.muted = value;
               this.notifyState();
             }
           },
@@ -454,10 +455,10 @@ export class DAWCore {
         createCommand(
           "toggle-track-solo",
           { trackId, before: beforeSolo, after: track.solo },
-          (data: { trackId: string; before: boolean; after: boolean }) => {
-            const t = this.state.tracks?.find((t) => t?.id === data?.trackId);
+          (value: boolean) => {
+            const t = this.state.tracks?.find((t) => t?.id === trackId);
             if (t) {
-              t.solo = data?.after;
+              t.solo = value;
               this.notifyState();
             }
           },

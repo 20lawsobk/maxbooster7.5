@@ -670,11 +670,12 @@ export const studioApi = {
       clipId: string,
       data: { originalBeat: number; warpedBeat: number },
     ): Promise<WarpMarker> {
-      return apiRequest(
+      const res = await apiRequest(
         "POST",
         `/api/studio/warping/clips/${clipId}/warp/markers`,
         data,
       );
+      return res.json();
     },
 
     async updateWarpMarker(
@@ -682,11 +683,12 @@ export const studioApi = {
       markerId: number | string,
       data: Partial<WarpMarker>,
     ): Promise<WarpMarker> {
-      return apiRequest(
+      const res = await apiRequest(
         "PUT",
         `/api/studio/warping/clips/${clipId}/warp/markers/${markerId}`,
         data,
       );
+      return res.json();
     },
 
     async deleteWarpMarker(
@@ -712,10 +714,11 @@ export const studioApi = {
       markerCount: number;
       markers: Array<Record<string, unknown>>;
     }> {
-      return apiRequest(
+      const res = await apiRequest(
         "GET",
         `/api/studio/warping/clips/${clipId}/warp/tempo`,
       );
+      return res.json();
     },
   },
 };

@@ -24,6 +24,7 @@ import {
   membershipTiers,
   customerMemberships,
 } from "@shared/schema";
+import type Stripe from "stripe";
 import { createStripeClient, getStripeSecretKey, hasStripeCredential } from "../lib/stripeClient";
 import { getBaseUrl } from "../config/defaults";
 import { storageService } from "../services/storageService.js";

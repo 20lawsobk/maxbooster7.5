@@ -142,7 +142,7 @@ export function RMSMeter({
         filtered[i] = y0 / (1 + alpha_hp);
         x2 = x1;
         x1 = x0;
-        y2 = y1;
+        _y2 = y1;
         y1 = y0;
       }
       return filtered;
