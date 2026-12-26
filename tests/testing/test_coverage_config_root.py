@@ -19,7 +19,7 @@ class CoverageConfigRootTests(unittest.TestCase):
             f"const loaded=await loadConfigFromFile({{command:'serve',mode:'test'}},{json.dumps(str(config_path))},process.cwd());"
             "const c=loaded.config;"
             "console.log(JSON.stringify({root:c.root,include:c.test.include??null,"
-            "coverageInclude:c.test.coverage.include,thresholds:c.test.coverage.thresholds,"
+            "coverageInclude:c.test.coverage.include,coverageExclude:c.test.coverage.exclude,thresholds:c.test.coverage.thresholds,"
             "reportsDirectory:c.test.coverage.reportsDirectory??null}));"
         )
         env = {
@@ -57,9 +57,15 @@ class CoverageConfigRootTests(unittest.TestCase):
         self.assertIsNone(unit["reportsDirectory"])
         self.assertIn("tests/coverage/**/*.test.ts", platform["include"])
         self.assertIn("tests/unit/**/*.test.ts", platform["include"])
-        self.assertIn("client/src/**/*.{ts,tsx,js,mjs,cjs}", platform["coverageInclude"])
         self.assertEqual(platform["reportsDirectory"], str(output))
         for config in (unit, platform):
+            # No folder list: every script under the root is in scope.
+            self.assertEqual(config["coverageInclude"], ["**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"])
+            self.assertEqual(
+                sorted(config["coverageExclude"]),
+                sorted(["**/node_modules/**", "**/.git/**", "**/.local/**", "**/.cache/**",
+                        "**/dist/**", "reports/**", "coverage/**", ".pdim-*/**"]),
+            )
             self.assertEqual(
                 config["thresholds"],
                 {"statements": 20, "functions": 20, "lines": 20},

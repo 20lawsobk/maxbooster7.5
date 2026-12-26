@@ -15,8 +15,10 @@ and not production approval. Keep the 100% global thresholds unchanged.
 the single root-level `vitest.coverage.config.ts`, which resolves the repository
 root from its own module URL rather than the caller's working directory.
 `MAXBOOSTER_COVERAGE_PROFILE=unit` selects the ordinary unit profile;
-`MAXBOOSTER_COVERAGE_PROFILE=platform` selects platform tests, their broader
-source set and the raw sidecar reporter. The package scripts and master runner
+`MAXBOOSTER_COVERAGE_PROFILE=platform` selects platform tests and the raw
+sidecar reporter. Both measure the same scope, every code file under the root
+(`coverage-scope.mjs`). The nine-file list in `coverage-shared-provider.mjs` is
+the exact subject of one conversion proof, not a coverage scope. The package scripts and master runner
 use that same config; the former `vitest.platform.config.ts` was removed.
 
 The current root/profile regression passes 2/2 and the post-fix TypeScript

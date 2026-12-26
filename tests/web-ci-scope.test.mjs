@@ -6,7 +6,11 @@ import { assessNpmAuditReport } from "../scripts/testing/check-npm-audit-report.
 test("web/API CI runs runtime contracts without desktop/mobile packaging gates", () => {
   const { scripts } = JSON.parse(fs.readFileSync("package.json", "utf8"));
   const ci = fs.readFileSync(".github/workflows/ci.yml", "utf8");
-  assert.match(ci, /run: npm run test:ci -- --coverage/);
+  // `test:ci -- --coverage` ended in a runner that rejects --coverage, so the
+  // job always stopped there and coverage never ran.
+  assert.match(ci, /run: npm run test:ci:coverage\n/);
+  assert.doesNotMatch(ci, /test:ci -- --coverage/);
+  assert.match(scripts["test:ci:coverage"], /npm run test:runtime-contracts .*&& npm run test:coverage$/);
   assert.match(scripts["test:ci"], /npm run test:runtime-contracts/);
 
   const lintStart = ci.indexOf("\n  lint:\n");

@@ -62,15 +62,41 @@ caller's own projects.
 - 952 client API calls match a mounted route.
 - Migrated and fresh schemas are identical for the changed tables.
 
+## Self-evolution (2026-12-26)
+
+Before: every evolution cycle crashed in its first phase (`lookupAdvantage`
+returns null for a feature nobody has assessed), nothing started the engine at
+boot, and `autonomous-updates.ts` invented trends and metrics from the clock.
+
+Now `autonomous-updates.ts` starts the real engine on worker 0 and audits every
+hourly cycle. Upgrades follow from what a source says: posting hours, formats
+and content settings from platform-algorithm news, and loudness targets used by
+release checks and audio analysis. A loudness target needs the platform's own
+announcement or two independent publications. Each upgrade is bounded, checked
+after it goes live and rolled back on failure. The kill switch, access policy
+and a stored admin pause all apply.
+
+The engine does not write or deploy source code. New features, API migrations
+and security patches are listed under "Needs Engineering" on the Autonomy page.
+
+**Production needs `ENABLE_SELF_EVOLUTION=true` once.** The gate stays off by
+default. Live sources were not reachable from the test environment, so feed
+availability must be confirmed after deployment.
+
+## Coverage (2026-12-26)
+
+Every coverage scope now takes all code under the root instead of a folder list;
+see [whole-repository coverage](testing/repo-coverage-2026-12-26.md). CI's
+coverage command had always failed (`run-vitest-services.py` rejects
+`--coverage`); it now runs `test:ci:coverage`. The 20% thresholds are unchanged,
+so the wider scope may fail them until more code is tested.
+
 ## Not finished
 
 Found and deliberately left alone:
 
 - **SSO/SCIM, multi-step approvals, bulk scheduling:** code expects columns and
   request shapes that do not exist. No reachable screen uses them.
-- **`server/autonomous-updates.ts`:** derives "industry trends" from the clock.
-  Its storage methods do not exist, so nothing is persisted. Completing it would
-  feed invented data into tuning; it should be removed or given a real source.
 - **`autonomousService` analytics and growth jobs:** call missing methods and
   contain fixed multipliers presented as predictions.
 - **Royalty CSV import and anomaly detection:** workers exist, nothing enqueues

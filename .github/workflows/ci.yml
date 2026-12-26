@@ -72,7 +72,7 @@ jobs:
   test:
     name: Unit Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 75
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -113,19 +113,36 @@ jobs:
         # Fixture suites launch private PostgreSQL processes as the runner user.
         # A configured DATABASE_URL does not supply initdb/postgres binaries.
         # Keep them separate from any provider or production database.
-        # Forward coverage to the final Vitest command so the suite runs once.
-        run: npm run test:ci -- --coverage
+        # test:ci:coverage ends in the coverage run, so the suite runs once.
+        # (The service runner behind test:ci does not accept --coverage.)
+        run: npm run test:ci:coverage
         env:
           NODE_ENV: test
           SESSION_SECRET: ci-test-session-secret-minimum-32-chars-xxxx
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/maxbooster_test
+
+      - name: Measure every code line in the repository
+        if: always()
+        run: |
+          python3 -m venv "$RUNNER_TEMP/coverage-python"
+          "$RUNNER_TEMP/coverage-python/bin/pip" install --quiet "coverage>=7.13,<8" pytest
+          python3 scripts/testing/run-python-suites.py --python "$RUNNER_TEMP/coverage-python/bin/python" --coverage --output reports/test-verification/python --docs reports/test-verification/python/suites.md || echo "::warning::Python suites reported failures; see the uploaded report"
+          args=()
+          test -f coverage/coverage-final.json && args+=(--istanbul coverage/coverage-final.json)
+          test -f reports/test-verification/python/coverage.json && args+=(--python reports/test-verification/python/coverage.json)
+          node scripts/testing/repo-coverage.mjs --node "${args[@]}"
+          cat reports/test-verification/repo-coverage/repo-coverage.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload coverage report
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: coverage-report
-          path: coverage/lcov.info
+          path: |
+            coverage/lcov.info
+            coverage/coverage-summary.json
+            reports/test-verification/repo-coverage/
+            reports/test-verification/python/
           if-no-files-found: ignore
           retention-days: 7
 

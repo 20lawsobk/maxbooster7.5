@@ -16,7 +16,8 @@ if (selected) {
   const session = new Session(); session.connect();
   const post = (method, params = {}) => new Promise((resolve, reject) => session.post(method, params, (error, value) => error ? reject(error) : resolve(value)));
   const scripts = new Map(), pending = new Set(), failures = [];
-  const inScope = file => ['server/', 'client/', 'shared/', 'external/', 'built-in plugins dsp/'].some(prefix => path.relative(root, file).split(path.sep).join('/').startsWith(prefix)) && !file.split(path.sep).includes('node_modules');
+  // Every script under the repository root, except installed packages and this run's own output.
+  const inScope = file => file.startsWith(root + path.sep) && !file.startsWith(reports + path.sep) && !file.split(path.sep).includes('node_modules');
   session.on('Debugger.scriptParsed', ({ params }) => {
     if (!params.url.startsWith('file:')) return;
     let file; try { file = fileURLToPath(params.url); } catch { return; }

@@ -306,14 +306,14 @@ def coverage_environment(home, interpreter):
 
 
 def coverage_configuration(directory):
-    source_roots = [MAXCORE, ROOT / 'server', ROOT / 'scripts',
-                    ROOT / 'tools/sophia-agent-runner/scripts']
-    sources = [str(path) for path in source_roots if path.is_dir()]
-    omissions = ['*/tests/*', '*/test_*.py', '*/__tests__/*', '*/node_modules/*',
-                 '*/vendor/*', '*/vendored/*', '*/third_party/*', '*/third-party/*',
-                 '*/.pdim-*/*', '*/python_runtime/*', '*/site-packages/*',
-                 '*/.venv/*', '*/venv/*', '*/.cache/*', '*/.local/*',
-                 '*/.prepared-release/*', '*/target/*', str(ROOT / 'scripts/testing/*')]
+    # Every Python line under the root, tests and test tooling included. Only
+    # installed packages, caches and generated copies of the same source are
+    # omitted; repo-coverage.mjs counts those copies in their own row.
+    sources = [str(ROOT)]
+    omissions = ['*/node_modules/*', '*/site-packages/*', '*/python_runtime/*',
+                 '*/.venv/*', '*/venv/*', '*/.cache/*', '*/.local/*', '*/.git/*',
+                 '*/.pdim-*/*', '*/.prepared-release/*', '*/dist/*',
+                 str(ROOT / 'reports/*'), str(ROOT / 'coverage/*')]
     config = directory / 'coverage.rc'
     config.write_text('[run]\nbranch = True\nsource =\n    ' + '\n    '.join(sources)
                       + '\nomit =\n    ' + '\n    '.join(omissions)
