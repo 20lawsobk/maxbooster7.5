@@ -1,11 +1,24 @@
 // @ts-nocheck
 import { db } from "../db.js";
 import { eq, and, inArray, sql } from "drizzle-orm";
-import { artistProfiles, artistProfileReleases, distroTracks, profileClaimPipeline, profileClaimEvents, artistIdentityLinks, artistDnaSnapshots, profileSplitEvents, distributorHistoryImports } from "@shared/schema";
+import { artistProfiles, artistProfileReleases, distroReleases, distroTracks, profileClaimPipeline, profileClaimEvents, artistIdentityLinks, artistDnaSnapshots, profileSplitEvents, distributorHistoryImports } from "@shared/schema";
 import type { ArtistProfile, InsertArtistProfile, ProfileClaimPipeline, ArtistIdentityLink, ArtistDnaSnapshot } from "@shared/schema";
 import { logger } from "../logger.js";
 import { MaxCoreAIClient } from "./maxcoreClient.js";
 import { distributionDataTransferService } from "./distributionDataTransferService.js";
+
+/** Compare titles the way listeners read them: case, punctuation, edition tags
+ *  and featured artists differ between distributors and stores. */
+export function normalizeReleaseTitle(title: string): string {
+  return title
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[([](?:feat|ft|featuring|with|prod)\b[^)\]]*[)\]]/g, " ")
+    .replace(/\s+-\s+(?:single|ep|album)\s*$/g, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
 
 // ── Claim pipeline state constants ────────────────────────────────────────────
 export const CLAIM_STATES = [
@@ -4192,6 +4205,7 @@ class ArtistProfileService {
     userId: string,
   ): Promise<{
     checked: string[];
+    unverified: string[];
     unauthorized: Array<{
       platform: string;
       title: string;
@@ -4202,18 +4216,20 @@ class ArtistProfileService {
     const profile = await this.getProfile(profileId, userId);
     if (!profile) throw new Error("Artist profile not found");
 
+    // A platform is only "checked" once its catalog was read and compared.
+    // Reporting an unreachable platform as checked would be a false all-clear.
     const checked: string[] = [];
+    const unverified: string[] = [];
     const unauthorized: Array<{
       platform: string;
       title: string;
       detectedAt: string;
     }> = [];
 
-    // Check Spotify: fetch latest albums and cross-reference ISRCs
+    // Check Spotify: compare the latest releases with the user's own catalog.
     if (profile.spotifyArtistId) {
-      checked.push("spotify");
       try {
-        const token = await (this as any)._getSpotifyToken();
+        const token = await this.getSpotifyToken();
         if (token) {
           const res = await fetch(
             `https://api.spotify.com/v1/artists/${profile.spotifyArtistId}/albums?limit=5&include_groups=single,album`,
@@ -4230,8 +4246,20 @@ class ArtistProfileService {
             logger.info(
               `[ArtistProfile] Watch: Spotify profile=${profileId} albums=${remoteAlbumNames.length}`,
             );
-            // Flag releases we don't recognize (not in distroReleases for this user)
-            // Simplified heuristic for now: if albums list is non-empty, profile is active
+            const known = await db
+              .select({ title: distroReleases.title })
+              .from(distroReleases)
+              .where(eq(distroReleases.artistId, userId));
+            const knownTitles = new Set(
+              known.map((r) => normalizeReleaseTitle(r.title)),
+            );
+            const detectedAt = new Date().toISOString();
+            for (const title of remoteAlbumNames as string[]) {
+              if (!knownTitles.has(normalizeReleaseTitle(title))) {
+                unauthorized.push({ platform: "spotify", title, detectedAt });
+              }
+            }
+            checked.push("spotify");
           }
         }
       } catch {
@@ -4239,6 +4267,10 @@ class ArtistProfileService {
           `[ArtistProfile] Watch: Spotify check failed for profile=${profileId}`,
         );
       }
+    }
+
+    if (profile.spotifyArtistId && !checked.includes("spotify")) {
+      unverified.push("spotify");
     }
 
     // Update lastWatchedAt
@@ -4249,6 +4281,7 @@ class ArtistProfileService {
 
     return {
       checked,
+      unverified,
       unauthorized,
       lastWatchedAt: new Date().toISOString(),
     };

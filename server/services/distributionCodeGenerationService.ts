@@ -1,44 +1,13 @@
-import { storage } from "../storage";
-
-export async function generateISRC(
-  userId: string,
-  trackId: string,
-  artist: string,
-  title: string,
-): Promise<string> {
-  const metadata = {
-    artist,
-    title,
-    timestamp: Date.now(),
-  };
-
-  const isrc = await (storage as any)?.generateISRC(userId, trackId, metadata);
-
-  return isrc;
-}
-
-export async function generateUPC(
-  userId: string,
-  releaseId: string,
-  title: string,
-): Promise<string> {
-  const metadata = {
-    title,
-    timestamp: Date.now(),
-  };
-
-  const upc = await (storage as any)?.generateUPC(userId, releaseId, metadata);
-
-  return upc;
-}
+import { eq } from "drizzle-orm";
+import { isrcRegistry, upcRegistry } from "@shared/schema";
+import { db } from "../db.js";
 
 export async function verifyISRC(isrc: string): Promise<{
   valid: boolean;
   exists: boolean;
   info?: {
-    userId: string;
     trackId: string | null;
-    issuedAt: Date;
+    issuedAt: Date | null;
   };
 }> {
   const isrcRegex = /^[A-Z]{2}[A-Z0-9]{3}\d{2}\d{5}$/;
@@ -50,7 +19,11 @@ export async function verifyISRC(isrc: string): Promise<{
     };
   }
 
-  const record = await (storage as any)?.getISRC(isrc);
+  const [record] = await db
+    .select()
+    .from(isrcRegistry)
+    .where(eq(isrcRegistry.isrc, isrc))
+    .limit(1);
 
   if (!record) {
     return {
@@ -63,9 +36,8 @@ export async function verifyISRC(isrc: string): Promise<{
     valid: true,
     exists: true,
     info: {
-      userId: record.userId,
       trackId: record.trackId,
-      issuedAt: record.issuedAt,
+      issuedAt: record.registeredAt,
     },
   };
 }
@@ -74,9 +46,8 @@ export async function verifyUPC(upc: string): Promise<{
   valid: boolean;
   exists: boolean;
   info?: {
-    userId: string;
     releaseId: string | null;
-    issuedAt: Date;
+    issuedAt: Date | null;
   };
 }> {
   const upcRegex = /^\d{12}$/;
@@ -99,7 +70,11 @@ export async function verifyUPC(upc: string): Promise<{
     };
   }
 
-  const record = await (storage as any)?.getUPC(upc);
+  const [record] = await db
+    .select()
+    .from(upcRegistry)
+    .where(eq(upcRegistry.upc, upc))
+    .limit(1);
 
   if (!record) {
     return {
@@ -112,9 +87,8 @@ export async function verifyUPC(upc: string): Promise<{
     valid: true,
     exists: true,
     info: {
-      userId: record.userId,
       releaseId: record.releaseId,
-      issuedAt: record.issuedAt,
+      issuedAt: record.registeredAt,
     },
   };
 }

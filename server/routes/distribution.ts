@@ -3188,17 +3188,9 @@ router.get(
               )
             : await labelGridService.getReleaseAnalytics(labelGridReleaseId!);
 
-          // Save analytics to database for historical tracking
-          await (storage as any).createAnalytics({
-            userId,
-            projectId: (release as any).projectId || undefined,
-            date: new Date(),
-            totalStreams: analytics.totalStreams,
-            totalRevenue: analytics.totalRevenue.toString(),
-            platformData: analytics.platforms,
-            trackData: analytics.timeline,
-          });
-
+          // This is a read endpoint: return the provider's live figures. They are
+          // cumulative, so appending them to the per-day `analytics` table on
+          // each page view would multiply the user's reported totals.
           res.json(analytics);
         } catch (error: unknown) {
           const provider = toolostReleaseId ? "Too Lost" : "LabelGrid";
@@ -7782,9 +7774,6 @@ router.post(
         if (!release || release.artistId !== userId) {
           return res.status(404).json({ error: "Track not found" });
         }
-        if (isOfficiallyRegistered) {
-          await codeGenerationService.generateISRC(userId, trackId, artist, title);
-        }
       }
 
       res.json({
@@ -7827,9 +7816,6 @@ router.post(
         const release = await storage.getDistroRelease(releaseId);
         if (!release || release.artistId !== userId) {
           return res.status(404).json({ error: "Release not found" });
-        }
-        if (isOfficiallyRegistered) {
-          await codeGenerationService.generateUPC(userId, releaseId, title);
         }
       }
 

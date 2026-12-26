@@ -9,6 +9,8 @@ import sharp from "sharp";
 
 import { logger } from "../logger.js";
 import { storageService } from "./storageService.js";
+import { buildPromoCardSvg, promoCardArtworkBox, type PromoCardOptions } from "./promoCardSvg.js";
+import { safeFetchBuffer } from "./safeUrlFetch.js";
 
 export interface ImageDimensions {
   width: number;
@@ -252,6 +254,48 @@ class SharpImageService {
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&apos;");
+  }
+
+  /**
+   * Render a release promo card. Cover art is optional: when it is missing or
+   * cannot be read the card is still produced with a typographic panel.
+   */
+  async createPromoCard(options: PromoCardOptions): Promise<Buffer> {
+    const box = promoCardArtworkBox(options.width, options.height);
+    const artwork = await this.loadPromoArtwork(options.coverArtUrl, box.size);
+    const layers: sharp.OverlayOptions[] = [];
+    if (artwork) layers.push({ input: artwork, left: box.left, top: box.top });
+
+    return sharp(
+      Buffer.from(buildPromoCardSvg(options, { hasArtwork: Boolean(artwork) })),
+    )
+      .resize(options.width, options.height, { fit: "fill" })
+      .composite(layers)
+      .png()
+      .toBuffer();
+  }
+
+  private async loadPromoArtwork(
+    url: string | null | undefined,
+    size: number,
+  ): Promise<Buffer | null> {
+    if (!url) return null;
+    try {
+      // Only public http(s) artwork is fetched, through the SSRF-guarded client.
+      const response = await safeFetchBuffer(url, {
+        timeoutMs: 8_000,
+        maxBytes: 20 * 1024 * 1024,
+      });
+      if (response.status !== 200) return null;
+      return await sharp(response.body)
+        .rotate()
+        .resize(size, size, { fit: "cover" })
+        .png()
+        .toBuffer();
+    } catch (error) {
+      logger.warn({ err: error }, "Promo card artwork could not be loaded");
+      return null;
+    }
   }
 
   /**

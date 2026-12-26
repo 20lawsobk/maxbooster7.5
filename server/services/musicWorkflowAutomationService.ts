@@ -1283,19 +1283,13 @@ class MusicWorkflowAutomationService {
 
     if (config?.generateISRC && trackId) {
       try {
-        const { generateISRC } = await import(
-          "./distributionCodeGenerationService.js"
-        );
-        const isrc = await generateISRC(
-          userId,
-          trackId,
-          ((eventData as Record<string, unknown>).artist as string | undefined) ??
-            "",
-          trackName,
-        );
+        const { musicCodesService } = await import("./musicCodes.js");
+        const { code } = await musicCodesService.generateISRC(userId);
+        // Locally generated codes are provisional and never registered, so the
+        // action must not claim an ISRC was assigned to the track.
         actions?.push(
-          isrc
-            ? `ISRC ${isrc} assigned`
+          code
+            ? `ISRC placeholder ${code} generated (not registered)`
             : "ISRC generation skipped",
         );
       } catch (err) {

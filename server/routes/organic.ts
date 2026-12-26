@@ -94,10 +94,10 @@ router.post(
         overall: score.overall,
         breakdown: {
           emotionalImpact: score.factors.emotionalResonance,
-          trendAlignment: (score.factors as any).trendRelevance,
-          formatOptimization: (score.factors as any).contentStructure,
-          timingScore: (score.factors as any).timingScore,
-          engagementPotential: (score.factors as any).engagementHooks,
+          trendAlignment: score.factors.trendAlignment,
+          formatOptimization: score.factors.visualAppeal,
+          hashtagOptimization: score.factors.hashtagOptimization,
+          engagementPotential: score.factors.hookStrength,
         },
         recommendations: score.recommendations,
         predictedReach: {

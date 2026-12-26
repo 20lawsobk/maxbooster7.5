@@ -1,5 +1,8 @@
 // @ts-nocheck
+import { randomUUID } from "node:crypto";
 import { storage } from "../storage";
+
+const MAX_LAYOUT_PRESETS = 20;
 
 export type ArtistType =
   | "solo"
@@ -25,6 +28,13 @@ export interface PersonalizationPreferences {
   notificationPriorities: Record<string, "high" | "medium" | "low">;
   quickActions: string[];
   hiddenFeatures: string[];
+  layoutPresets?: LayoutPreset[];
+}
+
+export interface LayoutPreset {
+  id: string;
+  name: string;
+  widgetIds: string[];
 }
 
 export interface DashboardWidget {
@@ -993,9 +1003,10 @@ class PersonalizationService {
   async getLayoutPresets(
     userId: string,
   ): Promise<{ id: string; name: string; widgetIds: string[] }[]> {
-    const userData = (this as any).userPreferencesCache.get(userId);
-    const presets = (userData as Record<string, unknown>)?.layoutPresets || [];
-    return presets;
+    const user = await storage.getUser(userId);
+    const presets = (user?.preferences as Record<string, any>)?.personalization
+      ?.layoutPresets;
+    return Array.isArray(presets) ? presets : [];
   }
 
   async createLayoutPreset(
@@ -1003,19 +1014,16 @@ class PersonalizationService {
     preset: { name: string; widgetIds: string[] },
   ): Promise<{ id: string; name: string; widgetIds: string[] }> {
     const newPreset = {
-      id: `preset-${Date?.now()}`,
+      id: `preset-${randomUUID()}`,
       name: preset.name,
       widgetIds: preset.widgetIds,
     };
 
-    const userData = (this as any).userPreferencesCache.get(userId) || {};
-    const presets = (userData as Record<string, unknown>).layoutPresets || [];
-    (presets as any)?.push(newPreset);
-    (userData as Record<string, unknown>).layoutPresets = presets;
-    (this as any).userPreferencesCache.set(
-      userId,
-      userData as PersonalizationPreferences,
-    );
+    const existing = await this.getLayoutPresets(userId);
+    await this.updatePreferences(userId, {
+      // Presets live in a jsonb column on the user row, so keep them bounded.
+      layoutPresets: [...existing, newPreset].slice(-MAX_LAYOUT_PRESETS),
+    });
 
     return newPreset;
   }

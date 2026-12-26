@@ -405,7 +405,12 @@ class ReleaseScheduler {
       const release = await db
         .select()
         .from(releases)
-        .where(eq(releases.id, request?.releaseId))
+        .where(
+          and(
+            eq(releases.id, request.releaseId),
+            eq(releases.userId, request.userId),
+          ),
+        )
         .limit(1);
 
       if (release?.length === 0) {

@@ -712,8 +712,13 @@ export default function AutoArtistSync({ profile, onUpdated }: Props) {
         title: "Profile watch complete",
         description:
           data.unauthorized?.length > 0
-            ? `${data.unauthorized.length} unauthorized release(s) detected`
-            : `Checked ${data.checked?.length ?? 0} platform(s) — all clear`,
+            ? `${data.unauthorized.length} release(s) not in your catalog: ${data.unauthorized
+                .slice(0, 3)
+                .map((r: { title: string }) => r.title)
+                .join(", ")}. Review them if you don't recognize them.`
+            : data.checked?.length > 0
+              ? `Checked ${data.checked.join(", ")}: every recent release matches your catalog`
+              : "No platform could be checked, so this is not an all-clear. Try again later.",
       });
     } catch {
       toast({ title: "Watch failed", variant: "destructive" });

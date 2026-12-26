@@ -93,7 +93,7 @@ class PromotionalToolsService {
     config: Partial<PreSavePage>,
   ): Promise<PreSavePage> {
     const release = await db.query.releases.findFirst({
-      where: eq(releases.id, releaseId),
+      where: and(eq(releases.id, releaseId), eq(releases.userId, userId)),
     });
 
     if (!release) {
@@ -248,7 +248,7 @@ class PromotionalToolsService {
     },
   ): Promise<PromoCard> {
     const release = await db.query.releases.findFirst({
-      where: eq(releases.id, releaseId),
+      where: and(eq(releases.id, releaseId), eq(releases.userId, userId)),
     });
 
     if (!release) throw new Error("Release not found");
@@ -292,7 +292,7 @@ class PromotionalToolsService {
 
     let generatedImageUrl: string | null = null;
     try {
-      const imageBuffer = await (sharpImageService as any)?.createPromoCard({
+      const imageBuffer = await sharpImageService.createPromoCard({
         width: dimensions.width,
         height: dimensions.height,
         backgroundColor: config.backgroundColor || "#1a1a2e",
@@ -303,7 +303,7 @@ class PromotionalToolsService {
           "Unknown Artist",
         trackTitle: release.title,
         releaseDate: release.releaseDate?.toLocaleDateString(),
-        template: config.template || "minimal",
+        customText: config.customText ?? aiGeneratedText,
         coverArtUrl: release.artworkUrl,
       });
 
@@ -397,7 +397,7 @@ class PromotionalToolsService {
     },
   ): Promise<MiniVideo> {
     const release = await db.query.releases.findFirst({
-      where: eq(releases.id, releaseId),
+      where: and(eq(releases.id, releaseId), eq(releases.userId, userId)),
     });
 
     if (!release) throw new Error("Release not found");

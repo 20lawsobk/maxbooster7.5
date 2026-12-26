@@ -325,8 +325,8 @@ class AutoPostGenerator {
     userId: string,
     request: ContentGenerationRequest,
   ): Promise<GeneratedContent> {
-    const user = await (storage as any).getUserById(userId);
-    const artistName = user.firstName || "Artist";
+    const user = await storage.getUser(userId);
+    const artistName = user?.firstName || "Artist";
     const topic = request.topic || "new music release";
     const tone = request.tone || "inspirational";
     const platforms = request.platforms || ["instagram", "facebook", "twitter"];
@@ -358,7 +358,7 @@ class AutoPostGenerator {
     const callToAction = mc.cta ?? "Check it out!";
     const hashtags =
       request.includeHashtags !== false
-        ? mc.hashtags!.length
+        ? mc.hashtags?.length
           ? mc.hashtags
           : this.generateHashtags(topic, platforms)
         : [];
@@ -402,8 +402,8 @@ class AutoPostGenerator {
     // as unavailable before any content is generated.
     await this.getAdvertisingAI(userId);
 
-    const user = await (storage as any).getUserById(userId);
-    const artistName = user.firstName || "Artist";
+    const user = await storage.getUser(userId);
+    const artistName = user?.firstName || "Artist";
     const topic = request.topic || "new music";
     const platforms = request.platforms || [
       "instagram",
@@ -532,7 +532,7 @@ class AutoPostGenerator {
     const content = await this.generateEnhancedContent(userId, request);
 
     logger.info(
-      `Generated social content for user ${userId}: "${content.headline}" (score=${content.qualityScores!.overall.toFixed(1) ?? "N/A"})`,
+      `Generated social content for user ${userId}: "${content.headline}" (score=${content.qualityScores?.overall.toFixed(1) ?? "N/A"})`,
     );
 
     let veoAssets: string[] = [];
@@ -600,7 +600,7 @@ class AutoPostGenerator {
     });
 
     logger.info(
-      `Generated viral content for user ${userId}: "${content.headline}" (score=${content.qualityScores!.overall.toFixed(1) ?? "N/A"})`,
+      `Generated viral content for user ${userId}: "${content.headline}" (score=${content.qualityScores?.overall.toFixed(1) ?? "N/A"})`,
     );
 
     // Prepare post content

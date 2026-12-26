@@ -131,7 +131,7 @@ class AutoPostingService {
     const results: PostResult[] = [];
 
     // Get user's connected platforms and tokens
-    const user = await (storage as any).getUserById(userId);
+    const user = await storage.getUser(userId);
     if (!user) {
       throw new Error("User not found");
     }
@@ -154,16 +154,15 @@ class AutoPostingService {
 
     await Promise.all(postPromises);
 
-    // Track in analytics
-    await (storage as any).trackSocialPost({
-      userId,
-      platforms,
-      content: content.text,
-      mediaType: content.mediaType || "text",
-      postedAt: new Date(),
-      results,
-      createdBy,
-    });
+    logger.info(
+      {
+        userId,
+        createdBy,
+        succeeded: results.filter((r) => r.success).map((r) => r.platform),
+        failed: results.filter((r) => !r.success).map((r) => r.platform),
+      },
+      "Immediate post finished",
+    );
 
     return results;
   }
@@ -719,34 +718,17 @@ class AutoPostingService {
     userId: string,
     platform: string,
   ): Promise<string | null> {
-    const tokens = await (storage as any)?.getSocialTokens(userId, platform);
-    if (!tokens || !tokens?.accessToken) {
-      return null;
-    }
+    // Decrypts the stored credential and returns null when it is missing or
+    // expired, in which case a refresh is attempted once.
+    const token = await storage.getUserSocialToken(userId, platform);
+    if (token) return token;
 
-    // Check if token is expired
-    if (tokens?.expiresAt && new Date(tokens?.expiresAt) < new Date()) {
-      // Token expired, refresh it
-      if (tokens?.refreshToken) {
-        try {
-          const refreshed = await this.refreshToken(
-            userId,
-            platform,
-            tokens?.refreshToken,
-          );
-          return refreshed?.accessToken;
-        } catch (error) {
-          logger.warn(
-            { err: error },
-            `Failed to refresh token for ${platform}:`,
-          );
-          return null;
-        }
-      }
-      return null;
+    try {
+      const refreshed = await this.refreshToken(userId, platform);
+      return refreshed.accessToken || null;
+    } catch {
+      return null; // refreshToken already logged the cause.
     }
-
-    return tokens?.accessToken;
   }
 
   /**
@@ -755,7 +737,6 @@ class AutoPostingService {
   private async refreshToken(
     userId: string,
     platform: string,
-    _refreshToken: string,
   ): Promise<{ accessToken: string; expiresIn?: number }> {
     try {
       const result = await socialOAuth?.refreshAccessToken(userId, platform);

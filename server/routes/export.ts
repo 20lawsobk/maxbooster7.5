@@ -84,16 +84,20 @@ const exportHistory: ExportHistoryItem[] = [];
 // Prevent unbounded memory growth: remove terminal-state jobs after 30 minutes.
 // exportJobs had set() calls but no delete() anywhere — every export leaked.
 const EXPORT_JOB_TTL_MS = 30 * 60 * 1000;
+const EXPORT_JOB_STUCK_MS = 6 * 60 * 60 * 1000;
 setInterval(
   () => {
-    const cutoff = Date.now() - EXPORT_JOB_TTL_MS;
     for (const [id, job] of exportJobs) {
       const terminal = ["complete", "failed", "cancelled", "expired"].includes(
-        job?.status,
+        job.status,
       );
-      const tooOld =
-        ((job as any)?.createdAt ? new Date((job as any)?.createdAt).getTime() : 0) < cutoff;
-      if (terminal || tooOld) exportJobs?.delete(id);
+      // Age is measured from the last known activity. A running job is only
+      // dropped once it is far past any plausible render time.
+      const lastActivity = (job.completedTime ?? job.startTime)?.getTime();
+      const maxAge = terminal ? EXPORT_JOB_TTL_MS : EXPORT_JOB_STUCK_MS;
+      if (lastActivity !== undefined && Date.now() - lastActivity > maxAge) {
+        exportJobs.delete(id);
+      }
     }
   },
   10 * 60 * 1000,
