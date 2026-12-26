@@ -9039,3 +9039,16 @@ export const socialAnalyticsSnapshots = pgTable(
     ),
   ],
 );
+
+// ============================================================================
+// PLATFORM SETTINGS (key/value)
+// Holds the ACME account key and the key that encrypts storefront certificate
+// private keys. Declared here so `db:push` creates it and never offers to drop
+// it: losing these rows makes stored certificate keys undecryptable.
+// ============================================================================
+export const platformSettings = pgTable("platform_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow(),
+});

@@ -37,6 +37,9 @@
     { "name": "0098_social_media_jobs.sql", "sha256": "990549b346a3add9f7a9789f068c0a041c8080247a92b19745b5b002b747ab0f" },
     { "name": "0099_fabric_migration_journal.sql", "sha256": "8faa7feabf1ee0151b9eb3085297bbfd9f7743322fff20f215c9a042a5fd6b27" },
     { "name": "0100_maxcore_cognitive_registry.sql", "sha256": "f805d18688b9cbce2f1252b8a494c00bb044d3b27180e4f3166ae0b48d2e27a5" },
+    { "name": "0103_advertising_first_party.sql", "sha256": "556c8a9046f12327ecd7f5488741211644cea74d7ad2f9a549ba96c84493293b" },
+    { "name": "0104_beat_money_loop_inventory.sql", "sha256": "3fc644832f6d33b26024d642cda963a87e2e42ffbba620e751fd67a6df7fcabd" },
+    { "name": "0105_platform_settings_key_value.sql", "sha256": "640f9dc12050a5eb937d8fc0203c20729e704efdef2cf8b963ee848b57e01393" },
     { "name": "approval-workflow.sql", "sha256": "4a3ac7628b2506dcbbb73d765e45077ec2e8a3b7be891c3fb4645330bcaa3e32" }
   ]
 }
