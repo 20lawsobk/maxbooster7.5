@@ -74,6 +74,14 @@ interface PostingKnob {
   engagementTargeting?: string;
 }
 
+interface BacklogItem {
+  id: string;
+  title: string;
+  urgency: string;
+  reason: string;
+  sourceUrl?: string;
+}
+
 interface AutoUpdateStatus {
   isRunning?: boolean;
   safety?: SafetyStatus;
@@ -85,6 +93,8 @@ interface AutoUpdateStatus {
   upgradesRecordedNotApplied?: number;
   lastCycle?: string;
   activePostingKnobs?: PostingKnob[];
+  engineeringBacklog?: number;
+  recentBacklog?: BacklogItem[];
 }
 
 interface SecurityMetrics {
@@ -626,6 +636,7 @@ export default function AdminAutonomy() {
   const isRunning = status?.isRunning ?? false;
   const safetyStatus = status?.safety;
   const recentChanges: IndustryChange[] = status?.recentChanges ?? [];
+  const recentBacklog: BacklogItem[] = status?.recentBacklog ?? [];
   const recentUpgrades: Upgrade[] = status?.recentUpgrades ?? [];
 
   return (
@@ -1045,7 +1056,7 @@ export default function AdminAutonomy() {
                   Upgrade History
                 </CardTitle>
                 <CardDescription>
-                  Code upgrades generated and deployed by the engine
+                  Bounded upgrades the engine applied, or tried to
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -1115,6 +1126,50 @@ export default function AdminAutonomy() {
               </CardContent>
             </Card>
           </div>
+
+          {recentBacklog.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <Wrench className="w-4 h-4 text-amber-600" />
+                  Needs Engineering ({status?.engineeringBacklog ?? recentBacklog.length})
+                </CardTitle>
+                <CardDescription>
+                  Changes the engine found but cannot make by itself
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ul className="divide-y">
+                  {recentBacklog.map((item) => (
+                    <li key={item.id} className="py-3 text-sm space-y-1">
+                      <div className="flex items-start justify-between gap-2">
+                        {/^https?:\/\//.test(item.sourceUrl ?? "") ? (
+                          <a
+                            href={item.sourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-medium hover:underline"
+                          >
+                            {item.title}
+                          </a>
+                        ) : (
+                          <span className="font-medium">{item.title}</span>
+                        )}
+                        <span
+                          className={`text-xs px-2 py-0.5 rounded border shrink-0 ${URGENCY_COLORS[item.urgency] ?? "bg-gray-100 text-gray-600"}`}
+                        >
+                          {item.urgency}
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {item.reason}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Simulation report */}
           {simReport && (

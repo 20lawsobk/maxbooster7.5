@@ -1755,29 +1755,30 @@ app.use((req: Request, res: Response, next: NextFunction) => {
     // 3. Autonomous Updates Orchestrator
     try {
       const mod = await import("./autonomous-updates.js");
-      const orchestrator =
-        mod?.autonomousUpdates ?? mod?.AutonomousUpdatesOrchestrator;
-      if (orchestrator) {
-        if (typeof orchestrator?.configure === "function") {
-          await orchestrator?.configure({
-            enabled: true,
-            frequency: "hourly",
-            industryMonitoringEnabled: true,
-            aiTuningEnabled: true,
-            platformOptimizationEnabled: true,
-          });
-        } else if (typeof orchestrator?.start === "function") {
-          await orchestrator?.start();
-        }
-        logger.info("✅ [Autonomy] Auto-Upgrade System ENABLED");
-        killSwitch?.registerSystem("autonomous-updates", {
-          kill: () => {
-            if (typeof orchestrator?.stop === "function") orchestrator?.stop();
-          },
-          resume: () => {
-            if (typeof orchestrator?.start === "function") orchestrator?.start();
-          },
-        });
+      const orchestrator = mod.autonomousUpdates;
+      killSwitch?.registerSystem("autonomous-updates", {
+        kill: () => {
+          orchestrator
+            .stop()
+            .catch((err) =>
+              logger.error({ err }, "[Autonomy] Autonomous updates did not stop"),
+            );
+        },
+        resume: () => {
+          if (!isBgWorker) return;
+          orchestrator
+            .start()
+            .catch((err) =>
+              logger.error({ err }, "[Autonomy] Autonomous updates did not resume"),
+            );
+        },
+      });
+      // One owner: the cycle writes shared state, so only worker 0 runs it.
+      if (isBgWorker) {
+        const { state, reason } = await orchestrator.start();
+        if (state === "running")
+          logger.info("✅ [Autonomy] Autonomous updates running every hour");
+        else logger.warn(`⚠️ [Autonomy] Autonomous updates ${state}: ${reason}`);
       }
     } catch (e) {
       logger.warn(`⚠️ [Autonomy] Autonomous Updates: ${(e as any)?.message}`);

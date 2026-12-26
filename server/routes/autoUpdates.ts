@@ -72,6 +72,12 @@ setInterval(
 
 router.get("/status", requireAuth, async (_req, res) => {
   try {
+    // The hourly cycle runs on one worker; read what it last recorded.
+    await selfEvolution
+      .syncSharedState()
+      .catch((err) =>
+        logger.warn({ err }, "Showing this worker's evolution state only"),
+      );
     const engineStatus = selfEvolution?.getStatus();
     const safetyStatus = selfEvolution?.getProductionSafetyStatus();
     const recentChanges = selfEvolution?.getIndustryChanges(10);
@@ -92,6 +98,11 @@ router.get("/status", requireAuth, async (_req, res) => {
       lastCycleError: engineStatus.lastCycleError,
       totalCyclesRun: engineStatus.totalCyclesRun,
       intervalHealthy: engineStatus.intervalHealthy,
+      paused: engineStatus.paused,
+      pendingChanges: engineStatus.pendingChanges,
+      engineeringBacklog: engineStatus.engineeringBacklog,
+      modules: engineStatus.modules,
+      recentBacklog: selfEvolution.getEngineeringBacklog(10),
       memoryUsage: engineStatus.memoryUsage,
       safety: safetyStatus,
       recentChanges,
@@ -115,6 +126,7 @@ router.post("/start", requireAdmin, async (req, res) => {
       });
     }
 
+    await selfEvolution.setPaused(false, String(req.user!.id));
     await selfEvolution?.start();
     const status = selfEvolution?.getStatus();
 
@@ -135,6 +147,7 @@ router.post("/start", requireAdmin, async (req, res) => {
 
 router.post("/stop", requireAdmin, async (req, res) => {
   try {
+    await selfEvolution.setPaused(true, String(req.user!.id));
     await selfEvolution?.stop();
     const status = selfEvolution?.getStatus();
 
@@ -180,6 +193,18 @@ router.get("/changes", requireAuth, async (req, res) => {
   } catch (error) {
     logger.warn({ err: error }, "Failed to get industry changes:");
     res.status(500).json({ error: "Failed to get industry changes" });
+  }
+});
+
+router.get("/backlog", requireAdmin, async (req, res) => {
+  try {
+    const limit = Math.min(parseInt(req.query.limit as string) || 50, 300);
+    await selfEvolution.syncSharedState();
+    const items = selfEvolution.getEngineeringBacklog(limit);
+    res.json({ items, total: selfEvolution.getStatus().engineeringBacklog });
+  } catch (error) {
+    logger.warn({ err: error }, "Failed to get engineering backlog:");
+    res.status(500).json({ error: "Failed to get engineering backlog" });
   }
 });
 

@@ -2,20 +2,21 @@
 /**
  * Max Booster Self-Evolution Engine
  *
- * REAL-TIME AUTONOMOUS PLATFORM UPGRADING SYSTEM
+
+ * Watches live industry sources, decides which changes Max Booster can absorb
+ * by itself, and applies those upgrades to the running platform.
  *
- * This system monitors the music industry, competitors, and technology landscape
- * then LITERALLY generates and deploys code changes to keep Max Booster ahead
- * of competition for all time.
+ * 1. Industry monitoring - RSS/Atom feeds, MaxCore Search, optional Exa
+ * 2. Evidence - an upgrade is only derived from what the source actually says
+ * 3. Validation - bounded payloads, checked before and after they go live
+ * 4. Apply - written to the evolution registry that live subsystems read
+ * 5. Verify - consumer canary plus health probe, with automatic rollback
  *
- * Core Capabilities:
- * 1. Industry Monitoring - Tracks competitor features, API changes, standards
- * 2. Code Generation - AI writes new features, optimizations, fixes
- * 3. Automated Testing - Validates generated code before deployment
- * 4. Safe Deployment - Canary releases with automatic rollback
- * 5. Continuous Learning - Improves based on user feedback and metrics
+ * It does not rewrite its own source code. A change that needs engineering
+ * (a new feature, an API migration, a security patch) goes to the engineering
+ * backlog, where admins can see it, and is never reported as applied.
  *
- * NO EXTERNAL AI APIS - All code generation is custom-built
+ * No external AI APIs.
  */
 
 import { EventEmitter } from "events";
@@ -31,6 +32,12 @@ import {
 } from "./services/evolutionRegistry.js";
 import { isProductionEnv } from "./lib/envHelpers.js";
 import { runEvolutionConsumerCanary } from "./services/evolutionCanary.js";
+import {
+  classifyEvidence,
+  type LoudnessClaim,
+} from "./services/evolutionEvidence.js";
+import { killSwitch } from "./safety/killSwitch.js";
+import { canPerformAction, recordAction } from "./safety/autonomousRBAC.js";
 
 interface IndustryChange {
   id: string;
@@ -54,6 +61,8 @@ interface IndustryChange {
   urgency: "critical" | "high" | "medium" | "low";
   affectedModules: string[];
   competitiveImpact: number; // 0-100, how much this affects our competitive position
+  sourceUrl?: string;
+  feedSource?: string;
   implementationComplexity:
     | "trivial"
     | "simple"
@@ -100,6 +109,35 @@ interface CodeUpgrade {
   notAppliedReason?: string;
 }
 
+/** A detected change that Max Booster cannot absorb without engineering work. */
+export interface EngineeringBacklogItem {
+  id: string;
+  title: string;
+  description: string;
+  source: IndustryChange["source"];
+  category: IndustryChange["category"];
+  urgency: IndustryChange["urgency"];
+  affectedModules: string[];
+  sourceUrl?: string;
+  detectedAt: string;
+  reason: string;
+}
+
+/** Everything other workers, and this one after a restart, need to know. */
+interface SharedEvolutionState {
+  seenChangeIds?: string[];
+  savedAt?: string;
+  ownerRunning?: boolean;
+  lastCycleAt?: string | null;
+  lastCycleError?: string | null;
+  lastSourceError?: string | null;
+  totalCyclesRun?: number;
+  pendingChanges?: IndustryChange[];
+  industryChanges?: IndustryChange[];
+  upgrades?: Array<Record<string, any>>;
+  backlog?: EngineeringBacklogItem[];
+  loudnessEvidence?: Record<string, string[]>;
+}
 
 interface PlatformStandard {
   platform: string; // Spotify, Apple Music, YouTube, etc.
@@ -1415,6 +1453,15 @@ export class SelfEvolutionEngine extends EventEmitter {
   private lastCycleError: string | null = null;
   private totalCyclesRun: number = 0;
   private platformStandards: PlatformStandard[] = [];
+  /** Detected but not yet handled. Survives restarts so nothing is dropped. */
+  private pendingChanges: IndustryChange[] = [];
+  private backlog: EngineeringBacklogItem[] = [];
+  /** "platform:target" -> independent hosts that reported it. */
+  private loudnessEvidence: Record<string, string[]> = {};
+  private lastSourceError: string | null = null;
+  private stateSavedAt = 0;
+  private ownerRunning = false;
+  private paused = false;
   // Competitive leadership tracking
   private competitivePositionScore: number = 0;
   private competitiveGapsAddressed: number = 0;
@@ -1423,53 +1470,120 @@ export class SelfEvolutionEngine extends EventEmitter {
   private lastSurpassedCount: number = 0;
   private lastParityCount: number = 0;
   private lastMissingCount: number = 0;
+  private lastUnassessedCount: number = 0;
+  private addressedChangeIds: Set<string> = new Set();
 
   private readonly MONITORING_INTERVAL_MS = 60 * 60 * 1000;
   private readonly MAX_CHANGES_IN_MEMORY = 500;
   private readonly MAX_UPGRADES_IN_MEMORY = 200;
   private readonly MAX_SEEN_IDS = 2000;
   private readonly STATE_KEY = "evolution-state/state.json";
+  private readonly CONTROL_KEY = "evolution-state/control.json";
+  private readonly MAX_PENDING = 500;
+  private readonly MAX_BACKLOG = 300;
+  private readonly MAX_UPGRADES_PER_CYCLE = 5;
+  /** Another worker (or a run before a restart) already covered this hour. */
+  private readonly MIN_CYCLE_GAP_MS = 50 * 60 * 1000;
 
   constructor() {
     super();
     this.initializeIndustryKnowledge();
-    this.seedSeenIdsFromDisk().catch(() => {});
+    this.syncSharedState().catch((err) =>
+      logger.warn({ err }, "Could not restore evolution state at startup"),
+    );
     logger.info("🧬 Self-Evolution Engine initialized");
   }
 
-  private async seedSeenIdsFromDisk(): Promise<void> {
+  private async readState<T>(key: string): Promise<T | null> {
     try {
-      const buf = await storageService?.downloadFile(this.STATE_KEY);
-      const state = JSON.parse(buf?.toString("utf-8")) as {
-        seenChangeIds?: string[];
-      };
-      if (Array.isArray(state?.seenChangeIds)) {
-        for (const id of state?.seenChangeIds ?? []) this.seenChangeIds.add(id);
-        logger.info(
-          `🧬 Restored ${this.seenChangeIds.size} seen change IDs from Pocket Dimension`,
-        );
-      }
+      const buf = await storageService.downloadFile(key);
+      return JSON.parse(buf.toString("utf-8")) as T;
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-        logger.error({ err: error }, "Failed to restore evolution state");
-        throw error;
-      }
-      logger.info("🧬 No prior evolution state found — starting fresh");
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+      throw error;
     }
   }
 
+  /**
+   * Adopt state saved by another worker or by this process before a restart.
+   * Local state wins unless the stored copy is newer.
+   */
+  async syncSharedState(): Promise<void> {
+    const control = await this.readState<{ paused?: boolean }>(
+      this.CONTROL_KEY,
+    );
+    this.paused = control?.paused === true;
+
+    const state = await this.readState<SharedEvolutionState>(this.STATE_KEY);
+    if (!state) return;
+    for (const id of state.seenChangeIds ?? []) this.seenChangeIds.add(id);
+
+    const savedAt = Date.parse(state.savedAt ?? "") || 0;
+    if (savedAt <= this.stateSavedAt || this.isCycleRunning) return;
+    this.stateSavedAt = savedAt;
+
+    const revive = (c: IndustryChange): IndustryChange => ({
+      ...c,
+      detectedAt: new Date(c.detectedAt),
+    });
+    this.ownerRunning = state.ownerRunning === true;
+    if (state.lastCycleAt) this.lastCycleAt = new Date(state.lastCycleAt);
+    this.lastCycleError = state.lastCycleError ?? null;
+    this.lastSourceError = state.lastSourceError ?? null;
+    this.totalCyclesRun = state.totalCyclesRun ?? this.totalCyclesRun;
+    this.pendingChanges = (state.pendingChanges ?? []).map(revive);
+    this.industryChanges = (state.industryChanges ?? []).map(revive);
+    this.backlog = state.backlog ?? [];
+    this.loudnessEvidence = state.loudnessEvidence ?? {};
+    this.upgradeQueue = (state.upgrades ?? []).map(
+      (u) =>
+        ({
+          ...u,
+          createdAt: new Date(u.createdAt),
+          deployedAt: u.deployedAt ? new Date(u.deployedAt) : undefined,
+          generatedCode: new Map(Object.entries(u.generatedCode ?? {})),
+        }) as CodeUpgrade,
+    );
+  }
+
   private async saveStateToDisk(): Promise<void> {
-    try {
-      const ids = Array.from(this.seenChangeIds);
-      const state = { seenChangeIds: ids, savedAt: new Date().toISOString() };
-      await storageService?.uploadFile(
-        Buffer?.from(JSON.stringify(state, null, 2), "utf-8"),
-        this.STATE_KEY,
-        "application/json",
-      );
-    } catch (e) {
-      logger.warn({ err: e }, "Failed to persist evolution state:");
-    }
+    const savedAt = new Date();
+    const state: SharedEvolutionState = {
+      seenChangeIds: Array.from(this.seenChangeIds),
+      savedAt: savedAt.toISOString(),
+      ownerRunning: this.isRunning || this.ownerRunning,
+      lastCycleAt: this.lastCycleAt?.toISOString() ?? null,
+      lastCycleError: this.lastCycleError,
+      lastSourceError: this.lastSourceError,
+      totalCyclesRun: this.totalCyclesRun,
+      pendingChanges: this.pendingChanges,
+      industryChanges: this.industryChanges.slice(-200),
+      upgrades: this.getUpgradeHistory(100),
+      backlog: this.backlog,
+      loudnessEvidence: this.loudnessEvidence,
+    };
+    await storageService.uploadFile(
+      Buffer.from(JSON.stringify(state, null, 2), "utf-8"),
+      this.STATE_KEY,
+      "application/json",
+    );
+    this.stateSavedAt = savedAt.getTime();
+  }
+
+  /**
+   * Admin pause/resume, stored so it reaches the worker that owns the hourly
+   * schedule and still holds after a restart.
+   */
+  async setPaused(paused: boolean, by: string): Promise<void> {
+    await storageService.uploadFile(
+      Buffer.from(
+        JSON.stringify({ paused, by, at: new Date().toISOString() }),
+        "utf-8",
+      ),
+      this.CONTROL_KEY,
+      "application/json",
+    );
+    this.paused = paused;
   }
 
   private pruneSeenIds(): void {
@@ -1664,20 +1778,22 @@ export class SelfEvolutionEngine extends EventEmitter {
       "   Max Booster will now autonomously upgrade itself to stay ahead of competition",
     );
 
-    this.runEvolutionCycle().catch((e) =>
+    this.runScheduledCycle().catch((e) =>
       logger.warn({ err: e }, "Initial evolution cycle error:"),
     );
 
     this.monitoringInterval = setInterval(() => {
-      this.runEvolutionCycle().catch((e) =>
+      this.runScheduledCycle().catch((e) =>
         logger.warn({ err: e }, "Scheduled evolution cycle error:"),
       );
     }, this.MONITORING_INTERVAL_MS);
+    this.monitoringInterval.unref?.();
 
     this.emit("started");
   }
 
   async stop(): Promise<void> {
+    this.ownerRunning = false;
     if (!this.isRunning) return;
     this.isRunning = false;
 
@@ -1690,7 +1806,39 @@ export class SelfEvolutionEngine extends EventEmitter {
     this.emit("stopped");
   }
 
+  /** Why upgrades may not run right now, or null when they may. */
+  private blockedReason(): string | null {
+    if (!killSwitch.isOperationAllowed("autonomous-updates"))
+      return "stopped by the kill switch";
+    const permission = canPerformAction(
+      "autonomous-updates",
+      "system:maintenance",
+    );
+    return permission.allowed
+      ? null
+      : (permission.reason ?? "not permitted by the autonomous access policy");
+  }
+
+  /** One hourly tick. Skips when paused or when this hour is already covered. */
+  async runScheduledCycle(): Promise<boolean> {
+    await this.syncSharedState();
+    if (!this.isRunning) return false;
+    if (this.paused) {
+      logger.info("[SelfEvolution] Paused by an admin; skipping this cycle");
+      return false;
+    }
+    const age = this.lastCycleAt
+      ? Date.now() - this.lastCycleAt.getTime()
+      : Infinity;
+    // A failed cycle is retried at the next tick rather than counted as done.
+    if (age < this.MIN_CYCLE_GAP_MS && !this.lastCycleError) return false;
+    await this.runEvolutionCycle();
+    return true;
+  }
+
   private async runEvolutionCycle(): Promise<void> {
+    const blocked = this.blockedReason();
+    if (blocked) throw new Error(`Evolution cycle not run: ${blocked}`);
     if (this.isCycleRunning) {
       logger.info("🔒 Evolution cycle already in progress — skipping overlap");
       return;
@@ -1704,7 +1852,7 @@ export class SelfEvolutionEngine extends EventEmitter {
       // Phase 0: Competitive leadership check — runs FIRST every cycle
       const leadershipGaps = await this.assessCompetitiveLeadership();
       logger.info(
-        `   🏆 Competitive leadership: ${leadershipGaps?.length} gaps vs competitors (score: ${this.competitivePositionScore}/100)`,
+        `   🏆 Competitive position: ${this.competitivePositionScore}/100 across assessed features`,
       );
 
       // Phase 1: Monitor the industry landscape
@@ -1722,9 +1870,13 @@ export class SelfEvolutionEngine extends EventEmitter {
       );
 
       // Phase 2: Analyze competitive position
-      const competitiveGaps = await this.analyzeCompetitivePosition(changes);
+      const queued = new Set(this.pendingChanges.map((c) => c.id));
+      this.pendingChanges.push(...changes.filter((c) => !queued.has(c.id)));
+      const competitiveGaps = await this.analyzeCompetitivePosition(
+        this.pendingChanges,
+      );
       logger.info(
-        `   🎯 Identified ${competitiveGaps?.length} competitive gaps to address`,
+        `   🎯 ${competitiveGaps?.length} change(s) can be absorbed now; ${this.pendingChanges.length} pending, ${this.backlog.length} need engineering`,
       );
 
       // Phase 3: Generate code upgrades for high-priority changes
@@ -1746,6 +1898,20 @@ export class SelfEvolutionEngine extends EventEmitter {
       // Phase 5: Deploy upgrades with canary pattern
       let deployedCount = await this.deployUpgrades(validatedUpgrades);
       logger.info(`   🚀 Deployed ${deployedCount} upgrades`);
+      // Nothing wrong with these changes: storage or a stop got in the way.
+      const retry = new Set(
+        validatedUpgrades
+          .filter(
+            (u) =>
+              u.status === "failed" &&
+              (u.notAppliedReason === this.blockedReason() ||
+                u.notAppliedReason?.startsWith("registry persistence failed")),
+          )
+          .map((u) => u.changeId),
+      );
+      this.pendingChanges.unshift(
+        ...competitiveGaps.filter((c) => retry.has(c.id)),
+      );
 
       // Phase 6: Monitor post-deployment metrics
       const appliedUpgradeIds = validatedUpgrades
@@ -1755,12 +1921,12 @@ export class SelfEvolutionEngine extends EventEmitter {
         await this.monitorDeploymentHealth(appliedUpgradeIds);
       if (!deploymentHealthy) deployedCount = 0;
 
-      // Phase 7: Learn from results and improve
-      await this.learnFromCycle(cycleId);
+      // Phase 7: Record what this cycle achieved
+      await this.learnFromCycle(cycleId, upgrades);
 
-      this.lastCycleError = null;
+      this.lastCycleError = this.lastSourceError;
       logger.info(
-        `✅ Evolution cycle ${cycleId} completed successfully (total: ${this.totalCyclesRun + 1})`,
+        `${this.lastSourceError ? "⚠️ Evolution cycle completed without live sources" : "✅ Evolution cycle completed"}: ${cycleId} (total: ${this.totalCyclesRun + 1})`,
       );
       this.emit("cycleCompleted", {
         cycleId,
@@ -1776,10 +1942,13 @@ export class SelfEvolutionEngine extends EventEmitter {
       this.lastCycleAt = new Date();
       this.totalCyclesRun++;
       this.pruneSeenIds();
-      this.saveStateToDisk().catch((e) =>
-        logger.warn({ err: e }, "Could not save state:"),
-      );
       this.isCycleRunning = false;
+      await this.saveStateToDisk().catch((e) =>
+        logger.error(
+          { err: e },
+          "Could not save evolution state; the next run may repeat this cycle",
+        ),
+      );
     }
   }
 
@@ -1788,157 +1957,43 @@ export class SelfEvolutionEngine extends EventEmitter {
   // ============================================
 
   /**
-   * Three-tier competitive assessment:
+   * Scores the maintained comparison table (COMPETITOR_PLATFORMS against
+   * MAX_BOOSTER_ADVANTAGES). It is reference data, not a detected change, so it
+   * never produces an upgrade. A competitor feature with no entry in our table
+   * is "unassessed": nobody has compared it, which is not proof that Max
+   * Booster lacks it, and it is left out of the score.
    *
-   *   MISSING    → Max Booster has nothing equivalent.
-   *                Generates a CRITICAL change (impact 98) — "Build this immediately."
+   *   surpassed = 3 pts, at_parity = 1 pt, missing = 0 pts
+   *   score = points / (assessed features x 3) x 100
    *
-   *   AT_PARITY  → Max Booster has an equivalent but no meaningful advantage.
-   *                Generates a HIGH change (impact 85) — "Surpass [competitor]'s version."
-   *                Parity is never acceptable — we must be definitively better.
-   *
-   *   SURPASSED  → Max Booster is measurably better.
-   *                No change generated. Score boosted.
-   *
-   * Score formula: only reaches 100 when every feature is SURPASSED.
-   *   surpassed = +3 pts, at_parity = +1 pt, missing = +0 pts
-   *   score = (Σ pts) / (totalFeatures × 3) × 100
+   * Live competitor news arrives through monitorIndustryLandscape().
    */
   private async assessCompetitiveLeadership(): Promise<IndustryChange[]> {
     this.lastCompetitiveScan = new Date();
-    const gaps: IndustryChange[] = [];
-
-    let totalPoints = 0;
-    let maxPoints = 0;
-    let missingCount = 0;
-    let parityCount = 0;
-    let surpassedCount = 0;
-
-    // ── 1. Three-tier assessment across all competitor features ──────────────
+    const counts = { surpassed: 0, at_parity: 0, missing: 0, unassessed: 0 };
     for (const competitor of COMPETITOR_PLATFORMS) {
       for (const feature of competitor.knownFeatures) {
-        maxPoints += 3;
-
-        // Look up our advantage status for this feature (fuzzy key match)
-        const advantageEntry = this.lookupAdvantage(feature);
-
-        if (advantageEntry!.level === "surpassed") {
-          // We win on this dimension — no action needed
-          totalPoints += 3;
-          surpassedCount++;
-          continue;
-        }
-
-        if (advantageEntry!.level === "at_parity") {
-          // Parity is not the goal — generate a change to SURPASS this feature
-          totalPoints += 1;
-          parityCount++;
-          const gapId = `surpass_${competitor.name}_${feature}`
-            .replace(/[^a-z0-9_]/gi, "_")
-            .toLowerCase();
-          if (!this.seenChangeIds.has(gapId)) {
-            gaps.push({
-              id: gapId,
-              source: "competitor",
-              category: "optimization",
-              title: `Surpass ${competitor.name}: "${feature}"`,
-              description: `Max Booster has an equivalent but has not meaningfully differentiated. ${advantageEntry!.reason} Target: be definitively better than ${competitor.name} on this dimension.`,
-              detectedAt: new Date(),
-              urgency: "high",
-              affectedModules: this.inferModulesFromFeature(feature),
-              competitiveImpact: 85,
-              implementationComplexity: "moderate",
-              estimatedImplementationHours: 16,
-            });
-            this.competitiveGapsDetected++;
-          }
-          continue;
-        }
-
-        // Missing entirely — most urgent
-        missingCount++;
-        const gapId = `missing_${competitor.name}_${feature}`
-          .replace(/[^a-z0-9_]/gi, "_")
-          .toLowerCase();
-        if (!this.seenChangeIds.has(gapId)) {
-          gaps.push({
-            id: gapId,
-            source: "competitor",
-            category: "feature",
-            title: `MISSING vs ${competitor.name}: "${feature}"`,
-            description: `${competitor.name} offers "${feature}" and Max Booster has no equivalent. This is a critical gap that must be closed — then exceeded.`,
-            detectedAt: new Date(),
-            urgency: "critical",
-            affectedModules: this.inferModulesFromFeature(feature),
-            competitiveImpact: 98,
-            implementationComplexity: "moderate",
-            estimatedImplementationHours: 24,
-          });
-          this.competitiveGapsDetected++;
-        }
+        counts[this.lookupAdvantage(feature)?.level ?? "unassessed"]++;
       }
     }
-
-    // ── 2. Live competitor signals from RSS/search ───────────────────────────
-    const liveCompetitorSignals = industryMonitor.getCompetitiveIntelligence();
-    for (const signal of liveCompetitorSignals.slice(0, 10)) {
-      const converted: IndustryChange = {
-        id: signal.id,
-        source: "competitor",
-        category: signal.category,
-        title: `SURPASS: ${signal.title}`,
-        description: `${signal.description} — this is a live competitive threat. The goal is not to match this but to do it better.`,
-        detectedAt: signal.detectedAt,
-        urgency: signal.urgency,
-        affectedModules: signal.affectedModules,
-        competitiveImpact: Math.max(signal.competitiveImpact, 88),
-        implementationComplexity: signal.implementationComplexity,
-        estimatedImplementationHours: signal.estimatedImplementationHours,
-      };
-      if (!this.seenChangeIds.has(converted.id)) {
-        gaps.push(converted);
-        this.competitiveGapsDetected++;
-      }
-    }
-
-    // ── 3. Score: 100 = surpassed on everything, 0 = missing everything ─────
-    const rawScore =
-      maxPoints > 0 ? Math.round((totalPoints / maxPoints) * 100) : 0;
-    this.competitivePositionScore = Math.min(100, rawScore);
-
-    logger.info(
-      `[SelfEvolution] Competitive scan — score: ${this.competitivePositionScore}/100` +
-        ` | surpassed: ${surpassedCount} | at_parity: ${parityCount} | missing: ${missingCount}` +
-        ` | action_items: ${gaps.length}`,
-    );
-
-    if (missingCount > 0) {
-      logger.warn(
-        `[SelfEvolution] ${missingCount} features MISSING entirely vs competitors — highest priority to build AND surpass.`,
-      );
-    }
-    if (parityCount > 0) {
-      logger.info(
-        `[SelfEvolution] ${parityCount} features at parity — must be surpassed, not just maintained.`,
-      );
-    }
-    if (surpassedCount > 0) {
-      logger.info(
-        `[SelfEvolution] ${surpassedCount} features where Max Booster is definitively ahead — maintain and extend lead.`,
-      );
-    }
-
-    // Persist for getStatus()
-    this.lastSurpassedCount = surpassedCount;
-    this.lastParityCount = parityCount;
-    this.lastMissingCount = missingCount;
-
-    return gaps;
+    const assessed = counts.surpassed + counts.at_parity + counts.missing;
+    this.competitivePositionScore = assessed
+      ? Math.round(
+          ((counts.surpassed * 3 + counts.at_parity) / (assessed * 3)) * 100,
+        )
+      : 0;
+    this.lastSurpassedCount = counts.surpassed;
+    this.lastParityCount = counts.at_parity;
+    this.lastMissingCount = counts.missing;
+    this.lastUnassessedCount = counts.unassessed;
+    this.competitiveGapsDetected = counts.at_parity + counts.missing;
+    logger.info({ counts }, "[SelfEvolution] Competitive comparison scored");
+    return [];
   }
 
   /**
    * Fuzzy-match a competitor feature string against MAX_BOOSTER_ADVANTAGES keys.
-   * Returns the advantage entry if found, or null if missing.
+   * Returns the advantage entry if found, or null if it was never assessed.
    */
   private lookupAdvantage(feature: string): AdvantageEntry | null {
     const featureLower = feature.toLowerCase();
@@ -1959,23 +2014,6 @@ export class SelfEvolutionEngine extends EventEmitter {
     }
 
     return null; // missing
-  }
-
-  private inferModulesFromFeature(feature: string): string[] {
-    const f = feature.toLowerCase();
-    const modules: string[] = [];
-    if (/distribut|dsp|isrc|upc|release/.test(f)) modules.push("distribution");
-    if (/analytic|stats|insight|report|dashboard/.test(f))
-      modules.push("analytics");
-    if (/social|tiktok|instagram|post|content/.test(f)) modules.push("social");
-    if (/market|advertis|campaign|brand|deal/.test(f))
-      modules.push("advertising");
-    if (/monetiz|revenue|royalt|payout|split|funding|advance/.test(f))
-      modules.push("monetization");
-    if (/mix|master|studio|plugin|vst|produc/.test(f)) modules.push("studio");
-    if (/marketplace|beat|sample|merch/.test(f)) modules.push("marketplace");
-    if (/securi|auth|encrypt/.test(f)) modules.push("security");
-    return modules.length > 0 ? modules : ["distribution", "analytics"];
   }
 
   // ============================================
@@ -2000,15 +2038,17 @@ export class SelfEvolutionEngine extends EventEmitter {
         competitiveImpact: c.competitiveImpact,
         implementationComplexity: c.implementationComplexity,
         estimatedImplementationHours: c.estimatedImplementationHours,
+        sourceUrl: c.sourceUrl,
+        feedSource: c.feedSource,
       }));
+      this.lastSourceError = null;
       logger.info(
         `[SelfEvolution] Live industry monitor: ${liveChanges.length} real changes fetched`,
       );
     } catch (error) {
-      logger.warn(
-        "[SelfEvolution] Live industry monitor failed — no simulated fallback, skipping cycle phase 1:",
-        (error as Error).message,
-      );
+      // No simulated fallback. The failure is kept so status shows it.
+      this.lastSourceError = `Industry sources unavailable: ${(error as Error).message}`;
+      logger.warn({ err: error }, "[SelfEvolution] Live industry monitor failed");
     }
 
     const newChanges = liveChanges.filter((c) => !this.seenChangeIds.has(c.id));
@@ -2026,21 +2066,98 @@ export class SelfEvolutionEngine extends EventEmitter {
   // PHASE 2: COMPETITIVE ANALYSIS
   // ============================================
 
+  /**
+   * Sorts pending changes into what Max Booster can absorb by itself and what
+   * needs engineering. Whatever exceeds this cycle's limit stays pending.
+   */
   private async analyzeCompetitivePosition(
     changes: IndustryChange[],
   ): Promise<IndustryChange[]> {
-    // Sort by competitive impact and urgency
-    const prioritized = changes
-      .filter((c) => c.competitiveImpact > 50) // Only address significant gaps
-      .sort((a, b) => {
-        const urgencyWeight = { critical: 4, high: 3, medium: 2, low: 1 };
-        const aScore = a.competitiveImpact * urgencyWeight[a.urgency];
-        const bScore = b.competitiveImpact * urgencyWeight[b.urgency];
-        return bScore - aScore;
-      });
+    const weight = { critical: 4, high: 3, medium: 2, low: 1 };
+    const actionable: IndustryChange[] = [];
+    for (const change of changes) {
+      const decision = this.decide(change);
+      if (decision.action === "apply") actionable.push(change);
+      else if (decision.action === "engineering")
+        this.addToBacklog(change, decision.reason);
+    }
+    actionable.sort(
+      (a, b) =>
+        b.competitiveImpact * weight[b.urgency] -
+        a.competitiveImpact * weight[a.urgency],
+    );
+    this.pendingChanges = actionable
+      .slice(this.MAX_UPGRADES_PER_CYCLE)
+      .slice(0, this.MAX_PENDING);
+    return actionable.slice(0, this.MAX_UPGRADES_PER_CYCLE);
+  }
 
-    // Take top priority changes to address this cycle
-    return prioritized.slice(0, 5);
+  /** What the evidence in a change supports doing about it. */
+  private decide(
+    change: IndustryChange,
+  ): { action: "apply" | "none" } | { action: "engineering"; reason: string } {
+    const evidence = classifyEvidence(change);
+    if (evidence.loudness) return this.weighLoudness(evidence.loudness, change);
+    const social =
+      change.source === "social_media" ||
+      (change.affectedModules ?? []).includes("social");
+    if (social && change.category === "optimization") return { action: "apply" };
+    return {
+      action: "engineering",
+      reason:
+        change.category === "api_change"
+          ? "Integration code must be reviewed against the provider's change"
+          : change.category === "security_patch"
+            ? "Needs a security review and a tested patch"
+            : "Needs product or engineering work; no runtime setting covers it",
+    };
+  }
+
+  /**
+   * A platform's own announcement is enough on its own. Otherwise two
+   * independent publications must report the same new target.
+   */
+  private weighLoudness(
+    claim: LoudnessClaim,
+    change: IndustryChange,
+  ): { action: "apply" } | { action: "engineering"; reason: string } {
+    const key = `${claim.platform}:${claim.targetLUFS}`;
+    const confirmed = (): { action: "apply" } => {
+      // Earlier single-source reports of this target are settled now.
+      this.backlog = this.backlog.filter((item) => {
+        const other = classifyEvidence(item).loudness;
+        return !other || `${other.platform}:${other.targetLUFS}` !== key;
+      });
+      return { action: "apply" };
+    };
+    if (claim.official) return confirmed();
+    const hosts = new Set(this.loudnessEvidence[key] ?? []);
+    if (claim.host) hosts.add(claim.host);
+    this.loudnessEvidence[key] = Array.from(hosts).slice(0, 10);
+    if (hosts.size >= 2) return confirmed();
+    return {
+      action: "engineering",
+      reason: `Reported by ${claim.host || change.feedSource || "one source"} only; applies automatically once the platform or a second publication confirms it`,
+    };
+  }
+
+  private addToBacklog(change: IndustryChange, reason: string): void {
+    const item: EngineeringBacklogItem = {
+      id: change.id,
+      title: change.title,
+      description: change.description,
+      source: change.source,
+      category: change.category,
+      urgency: change.urgency,
+      affectedModules: change.affectedModules ?? [],
+      sourceUrl: change.sourceUrl,
+      detectedAt: new Date(change.detectedAt).toISOString(),
+      reason,
+    };
+    this.backlog = [
+      ...this.backlog.filter((entry) => entry.id !== change.id),
+      item,
+    ].slice(-this.MAX_BACKLOG);
   }
 
   // ============================================
@@ -2099,6 +2216,7 @@ export class SelfEvolutionEngine extends EventEmitter {
    * engine will NOT report them as applied behavior changes.
    */
   private categorizeChange(change: IndustryChange): EnhancementCategory {
+    if (classifyEvidence(change).loudness) return "loudness_standard";
     const mods = change.affectedModules || [];
     const social = change.source === "social_media" || mods.includes("social");
     const timingSignal =
@@ -2132,18 +2250,31 @@ export class SelfEvolutionEngine extends EventEmitter {
     const platform = this.inferPlatformFromChange(change);
     const high =
       change.competitiveImpact >= 80 || change.urgency === "critical";
+    const evidence = classifyEvidence(change);
 
     switch (category) {
+      case "loudness_standard":
+        return {
+          platform: evidence.loudness?.platform,
+          targetLUFS: evidence.loudness?.targetLUFS,
+        };
       case "posting_optimization": {
+        // Hours and formats named by the source win over the heuristic window.
         // The ONLY posting knob a live consumer reads is `optimalHours`
-        // (getOptimalHoursOverride → autopilot posting-window selection). Emit a
+        // for timing (getOptimalHoursOverride → posting-window selection). Emit a
         // bounded heuristic engagement window so this enhancement produces a
         // REAL behavior change. It is a heuristic that sits BELOW per-artist
         // learned timing and ABOVE static defaults — fully reversible.
         const payload: Record<string, unknown> = {
-          optimalHours: high ? [11, 14, 17, 19, 21] : [12, 18, 20],
+          optimalHours: evidence.hours.length
+            ? evidence.hours
+            : high
+              ? [11, 14, 17, 19, 21]
+              : [12, 18, 20],
           engagementTargeting: high ? "high" : "standard",
         };
+        if (evidence.formats.length)
+          payload.contentFormatPriority = evidence.formats;
         if (platform) payload.platform = platform;
         return payload;
       }
@@ -2271,6 +2402,15 @@ export class SelfEvolutionEngine extends EventEmitter {
 
     for (const upgrade of upgrades) {
       try {
+        const blocked = this.blockedReason();
+        if (blocked) {
+          upgrade.status = "failed";
+          upgrade.applied = false;
+          upgrade.notAppliedReason = blocked;
+          logger.warn(`   ⛔ ${upgrade.id} not applied: ${blocked}`);
+          continue;
+        }
+        recordAction("autonomous-updates", "system:maintenance");
         upgrade.status = "deploying";
 
         if (!upgrade?.enhancementCategory || !upgrade?.enhancementPayload) {
@@ -2490,7 +2630,7 @@ export class SelfEvolutionEngine extends EventEmitter {
 
   private async performRollback(upgradeIds?: string[]): Promise<void> {
     logger.info(
-      "🔙 Performing automatic rollback — deactivating all active registry enhancements...",
+      "🔙 Performing rollback — deactivating registry enhancements...",
     );
 
     // The REAL revert: a canary failure deactivates only enhancements from that
@@ -2540,63 +2680,32 @@ export class SelfEvolutionEngine extends EventEmitter {
   // PHASE 7: LEARNING
   // ============================================
 
-  private async learnFromCycle(cycleId: string): Promise<void> {
-    logger.info(`   🧠 Learning from cycle ${cycleId}...`);
-
-    // Honest accounting: success = upgrades whose enhancement was genuinely
-    // APPLIED to a live-consumed registry category, not merely "deployed".
-    const appliedCount = this.upgradeQueue.filter(
-      (u) => u?.applied === true,
-    ).length;
-    const failedCount = this.upgradeQueue.filter(
-      (u) => u?.status === "failed",
-    ).length;
-    const total = appliedCount + failedCount;
-    const successRate = total > 0 ? appliedCount / (total || 1) : 1.0;
-    const deployedCount = appliedCount;
-
-    // Count how many of this cycle's applied upgrades addressed competitive gaps
-    const competitorGapsClosedThisCycle = this.upgradeQueue
-      .filter((u) => u?.applied === true)
-      .filter((u) => {
-        const change = this.industryChanges.find((c) => c?.id === u?.changeId);
-        return change?.source === "competitor";
-      }).length;
-
-    if (competitorGapsClosedThisCycle > 0) {
-      this.competitiveGapsAddressed += competitorGapsClosedThisCycle;
-      // Each closed gap nudges the score up (capped at 100)
-      this.competitivePositionScore = Math.min(
-        100,
-        this.competitivePositionScore + competitorGapsClosedThisCycle,
-      );
-      logger.info(
-        `   🏆 Competitive position improved: +${competitorGapsClosedThisCycle} gaps closed → score now ${this.competitivePositionScore}/100`,
-      );
-    }
-
-    // Log competitive leadership summary
-    const competitorChanges = this.industryChanges.filter(
-      (c) => c?.source === "competitor",
-    ).length;
-    logger.info(
-      `   📊 Competitive leadership summary: score=${this.competitivePositionScore}/100 | gaps_detected=${this.competitiveGapsDetected} | gaps_addressed=${this.competitiveGapsAddressed} | competitor_signals=${competitorChanges}`,
+  private async learnFromCycle(
+    cycleId: string,
+    upgrades: CodeUpgrade[],
+  ): Promise<void> {
+    // Only this cycle's upgrades, and only those still applied after the
+    // canary and health probe. The competitive score is not changed here: an
+    // applied setting does not mean a competitor feature was matched.
+    const applied = upgrades.filter((u) => u.applied === true);
+    const failed = upgrades.filter(
+      (u) => u.status === "failed" || u.status === "rolled_back",
     );
-
-    if (successRate > 0.9) {
-      customAI?.recordPerformance("self_evolution", {
-        cycleId,
-        successRate,
-        deployedCount,
-        failedCount,
-        competitivePositionScore: this.competitivePositionScore,
-        competitorGapsAddressed: this.competitiveGapsAddressed,
-        timestamp: new Date().toISOString(),
-      });
+    for (const upgrade of applied) {
+      const change = this.industryChanges.find((c) => c.id === upgrade.changeId);
+      if (change?.source === "competitor") this.addressedChangeIds.add(change.id);
     }
-
-    this.pruneSeenIds();
-    await this.saveStateToDisk();
+    this.competitiveGapsAddressed = this.addressedChangeIds.size;
+    if (upgrades.length === 0) return;
+    customAI?.recordPerformance("self_evolution", {
+      cycleId,
+      successRate: applied.length / upgrades.length,
+      deployedCount: applied.length,
+      failedCount: failed.length,
+      competitivePositionScore: this.competitivePositionScore,
+      competitorGapsAddressed: this.competitiveGapsAddressed,
+      timestamp: new Date().toISOString(),
+    });
   }
 
   // ============================================
@@ -2675,6 +2784,13 @@ export class SelfEvolutionEngine extends EventEmitter {
     lastCycle: Date | null;
     lastCycleAt: Date | null;
     lastCycleError: string | null;
+    paused: boolean;
+    pendingChanges: number;
+    engineeringBacklog: number;
+    modules: Record<
+      string,
+      { detected: number; applied: number; needsEngineering: number }
+    >;
     totalCyclesRun: number;
     intervalHealthy: boolean;
     competitiveLeadership: {
@@ -2684,6 +2800,7 @@ export class SelfEvolutionEngine extends EventEmitter {
       surpassed: number;
       atParity: number;
       missing: number;
+      unassessed: number;
       gapsDetected: number;
       gapsAddressed: number;
       lastScan: Date | null;
@@ -2693,17 +2810,25 @@ export class SelfEvolutionEngine extends EventEmitter {
   } {
     const now = Date.now();
     const expectedIntervalMs = this.MONITORING_INTERVAL_MS * 1.5;
-    const intervalHealthy =
-      !this.isRunning || !this.lastCycleAt
-        ? true
-        : now - this.lastCycleAt.getTime() < expectedIntervalMs;
+    const cycleIsRecent = this.lastCycleAt
+      ? now - this.lastCycleAt.getTime() < expectedIntervalMs
+      : false;
+    // The hourly schedule lives on one worker; the others report it from the
+    // shared state, and only while its last cycle is recent.
+    const running =
+      !this.paused && (this.isRunning || (this.ownerRunning && cycleIsRecent));
+    const intervalHealthy = !running || !this.lastCycleAt || cycleIsRecent;
 
     const competitorChanges = this.industryChanges.filter(
       (c) => c?.source === "competitor",
     );
     return {
-      isRunning: this.isRunning,
+      isRunning: running,
       isCycleRunning: this.isCycleRunning,
+      paused: this.paused,
+      pendingChanges: this.pendingChanges.length,
+      engineeringBacklog: this.backlog.length,
+      modules: this.summarizeModules(),
       changesDetected: this.industryChanges.length,
       upgradesGenerated: this.upgradeQueue.length,
       upgradesApplied: this.upgradeQueue.filter((u) => u?.applied === true)
@@ -2732,6 +2857,7 @@ export class SelfEvolutionEngine extends EventEmitter {
         surpassed: this.lastSurpassedCount,
         atParity: this.lastParityCount,
         missing: this.lastMissingCount,
+        unassessed: this.lastUnassessedCount,
         gapsDetected: this.competitiveGapsDetected,
         gapsAddressed: this.competitiveGapsAddressed,
         lastScan: this.lastCompetitiveScan,
@@ -2750,6 +2876,39 @@ export class SelfEvolutionEngine extends EventEmitter {
         seenIds: this.seenChangeIds.size,
       },
     };
+  }
+
+  /** Per product area: what was detected, applied, or needs engineering. */
+  private summarizeModules(): Record<
+    string,
+    { detected: number; applied: number; needsEngineering: number }
+  > {
+    const appliedIds = new Set(
+      this.upgradeQueue.filter((u) => u.applied === true).map((u) => u.changeId),
+    );
+    const backlogIds = new Set(this.backlog.map((item) => item.id));
+    const summary: Record<
+      string,
+      { detected: number; applied: number; needsEngineering: number }
+    > = {};
+    for (const change of this.industryChanges) {
+      for (const name of change.affectedModules ?? []) {
+        const row = (summary[name] ??= {
+          detected: 0,
+          applied: 0,
+          needsEngineering: 0,
+        });
+        row.detected++;
+        if (appliedIds.has(change.id)) row.applied++;
+        else if (backlogIds.has(change.id)) row.needsEngineering++;
+      }
+    }
+    return summary;
+  }
+
+  /** Most recent first. */
+  getEngineeringBacklog(limit: number = 50): EngineeringBacklogItem[] {
+    return this.backlog.slice(-limit).reverse();
   }
 
   getIndustryChanges(limit: number = 50): IndustryChange[] {

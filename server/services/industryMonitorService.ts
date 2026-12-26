@@ -6,12 +6,12 @@
  * Replaces all simulated/deterministic monitoring in the self-evolution engine.
  *
  * Live sources:
- *  - Music Business Worldwide  (musicbusinessworldwide?.com)
- *  - Digital Music News        (digitalmusicnews?.com)
- *  - Music Ally                (musically?.com)
- *  - MusicRadar                (musicradar?.com)
- *  - Spotify Newsroom          (newsroom?.spotify?.com)
- *  - Meta Creators Newsroom    (about?.fb?.com)
+ *  - Music Business Worldwide  (musicbusinessworldwide.com)
+ *  - Digital Music News        (digitalmusicnews.com)
+ *  - Music Ally                (musically.com)
+ *  - MusicRadar                (musicradar.com)
+ *  - Spotify Newsroom          (newsroom.spotify.com)
+ *  - Meta Creators Newsroom    (about.fb.com)
  *
  * Optional (activated when env vars are set):
  *  - MaxCore Search  → 1st-party search engine (/api/search) for real-time intelligence
@@ -129,19 +129,19 @@ const CACHE_TTL_MS = 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 10_000;
 
 const MUSIC_INDUSTRY_QUERIES = [
-  "streaming platform API changes music 2024 2025",
+  "streaming platform API changes music",
   "DAW software update release music production",
   "Spotify Apple Music algorithm change artists",
   "TikTok Instagram music creator policy update",
   "music copyright royalty legislation change",
   "AI music technology announcement",
   // Competitive leadership queries — monitor what competitor platforms are doing
-  "DistroKid TuneCore CD Baby new feature music distribution 2025",
-  "AWAL UnitedMasters Amuse Stem music distribution platform update 2025",
-  "independent artist music career management platform feature launch 2025",
-  "music distribution platform comparison new tools analytics 2025",
-  "indie artist viral marketing TikTok Instagram strategy winning 2025",
-  "music industry AI tools artists competitive advantage 2025",
+  "DistroKid TuneCore CD Baby new feature music distribution",
+  "AWAL UnitedMasters Amuse Stem music distribution platform update",
+  "independent artist music career management platform feature launch",
+  "music distribution platform comparison new tools analytics",
+  "indie artist viral marketing TikTok Instagram strategy winning",
+  "music industry AI tools artists competitive advantage",
 ];
 
 class IndustryMonitorService {
@@ -161,12 +161,23 @@ class IndustryMonitorService {
 
     logger.info("[IndustryMonitor] Fetching live music industry data...");
 
-    const [rssChanges, searchChanges] = await Promise.all([
+    // Search results still count when every feed is down, and the reverse.
+    const [rss, search] = await Promise.allSettled([
       this.fetchAllRssFeeds(),
       this.fetchSearchIntelligence(),
     ]);
+    const searchChanges = search.status === "fulfilled" ? search.value : [];
+    if (rss.status === "rejected") {
+      if (searchChanges.length === 0) throw rss.reason;
+      logger.warn({ err: rss.reason }, "[IndustryMonitor] Feeds unavailable; using search only");
+    }
+    if (search.status === "rejected")
+      logger.warn({ err: search.reason }, "[IndustryMonitor] Search unavailable; using feeds only");
 
-    const all: LiveIndustryChange[] = [...rssChanges, ...searchChanges];
+    const all: LiveIndustryChange[] = [
+      ...(rss.status === "fulfilled" ? rss.value : []),
+      ...searchChanges,
+    ];
 
     const unique = this.deduplicateByHash(all);
     this.cache = { changes: unique, fetchedAt: Date.now() };
@@ -239,14 +250,8 @@ class IndustryMonitorService {
 
     try {
       const parsed = this.parser.parse(xml);
-      const channel = parsed?.rss?.channel;
-      if (!channel) return changes;
-
-      const items: RssItem[] = Array.isArray(channel?.item)
-        ? channel?.item
-        : channel?.item
-          ? [channel?.item]
-          : [];
+      const items = this.feedItems(parsed);
+      if (!items) throw new Error("response is neither RSS nor Atom");
 
       for (const item of items?.slice(0, 20) ?? []) {
         const title = this.stripHtml(String(item?.title || "")).trim();
@@ -293,6 +298,29 @@ class IndustryMonitorService {
     }
 
     return changes;
+  }
+
+  /** Items of an RSS channel or an Atom feed; null when it is neither. */
+  private feedItems(parsed: any): RssItem[] | null {
+    const list = (value: any): any[] =>
+      value === undefined ? [] : Array.isArray(value) ? value : [value];
+    if (parsed?.rss?.channel) return list(parsed.rss.channel.item);
+    if (!parsed?.feed) return null;
+    const text = (value: any): string | undefined =>
+      typeof value === "object" ? value?.["#text"] : value;
+    return list(parsed.feed.entry).map((entry) => {
+      const links = list(entry.link);
+      const link =
+        links.find((l) => !l?.["@_rel"] || l["@_rel"] === "alternate") ??
+        links[0];
+      return {
+        title: text(entry.title),
+        description: text(entry.summary) ?? text(entry.content),
+        link: typeof link === "object" ? link?.["@_href"] : link,
+        pubDate: entry.published ?? entry.updated,
+        guid: text(entry.id),
+      };
+    });
   }
 
   private resolveFirstPartySearchEndpoint(): { url: string; apiKey: string } {
@@ -477,7 +505,7 @@ class IndustryMonitorService {
 
     // Security — highest priority, check first
     if (
-      /vulnerabilit|security patch|breach|exploit|cve-|zero.?day|ransomware|malware|data.?leak/.test(
+      /vulnerabilit|security patch|(?:data|security) breach|\bexploit(?:s|ed)? (?:in|for|code|kit)|\bcve-\d|zero.?day (?:exploit|flaw|attack|vuln)|ransomware|malware|data.?leak/.test(
         text,
       )
     ) {
@@ -494,7 +522,7 @@ class IndustryMonitorService {
 
     // Regulation — music-specific copyright/licensing laws
     if (
-      /copyright|dmca|gdpr|ccpa|royalt|compulsory license|mechanical license|neighbouring rights|eu.?copyright|digital services act|legislation|collect.?society|mma|music modernization/.test(
+      /copyright|dmca|gdpr|ccpa|royalt|compulsory license|mechanical license|neighbouring rights|eu.?copyright|digital services act|legislation|collect.?society|\bmma\b|music modernization/.test(
         text,
       )
     ) {
@@ -515,7 +543,7 @@ class IndustryMonitorService {
         text,
       )
     ) {
-      if (/api|deprecat|endpoint|oauth|sdk|developer/.test(text)) {
+      if (/\bapis?\b|deprecat|\bendpoints?\b|\boauth\b|\bsdks?\b|\bdevelopers?\b/.test(text)) {
         return {
           source: "streaming_platform",
           category: "api_change",
@@ -527,7 +555,7 @@ class IndustryMonitorService {
         };
       }
       if (
-        /loudness|lufs|normali[sz]|codec|format|bitrate|lossless|dolby|spatial audio|atmos/.test(
+        /loudness|lufs|normali[sz]|codec|\bformats?\b|bitrate|lossless|dolby|spatial audio|atmos/.test(
           text,
         )
       ) {
@@ -580,11 +608,11 @@ class IndustryMonitorService {
 
     // Social media — music-relevant creator/API changes
     if (
-      /tiktok|instagram|reels|shorts|youtube|twitter|x\.com|facebook|threads|snapchat|creator|influencer/.test(
+      /tiktok|instagram|reels|shorts|youtube|twitter|\bx\.com|facebook|threads|snapchat|creator|influencer/.test(
         text,
       )
     ) {
-      if (/api|deprecat|rate.?limit|oauth|token|developer/.test(text)) {
+      if (/\bapis?\b|deprecat|rate.?limit|\boauth\b|\baccess tokens?\b|\bdevelopers?\b/.test(text)) {
         return {
           source: "social_media",
           category: "api_change",
@@ -628,7 +656,7 @@ class IndustryMonitorService {
       )
     ) {
       if (/update|release|version|feature|add|launch|new/.test(text)) {
-        const isAI = /ai |artificial intelligence|machine learning|neural/.test(
+        const isAI = /\bai |artificial intelligence|machine learning|neural/.test(
           text,
         );
         return {
@@ -679,7 +707,7 @@ class IndustryMonitorService {
 
     // General AI in music
     if (
-      /ai |artificial intelligence|machine learning|generative|gpt|llm/.test(
+      /\bai |artificial intelligence|machine learning|generative|gpt|llm/.test(
         text,
       ) &&
       /music|audio|song|track|artist|production|sound/.test(text)
@@ -872,7 +900,7 @@ class IndustryMonitorService {
       )
     ) {
       if (
-        /ai |artificial intelligence|machine learning|neural|generate|stem|mastering|mixing/.test(
+        /\bai |artificial intelligence|machine learning|neural|generate|stem|mastering|mixing/.test(
           text,
         )
       ) {

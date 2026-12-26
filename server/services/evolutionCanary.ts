@@ -29,6 +29,13 @@ export function runEvolutionConsumerCanary(
     require(entries.length > 0, "No active candidate enhancements");
     for (const entry of entries) {
       require(registry.isCategoryConsumed(entry.category), "Candidate has no live consumer");
+      if (entry.category === "loudness_standard") {
+        const platform = String(entry.payload.platform);
+        require(evolutionConsumers.loudnessTarget(registry, platform, 0) === entry.payload.targetLUFS,
+          `${platform}: loudness target mismatch`);
+        result.observations.push(`${platform}:loudness-target`);
+        continue;
+      }
       const platforms = typeof entry.payload.platform === "string"
         ? [entry.payload.platform]
         : ["twitter", "instagram", "facebook", "linkedin", "tiktok", "youtube"];

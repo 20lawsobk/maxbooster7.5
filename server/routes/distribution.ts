@@ -56,6 +56,8 @@ import {
   type LintResult,
 } from "../services/labelCopyLinter";
 import { dspPolicyChecker, type ComplianceResult } from "../services/dspPolicyChecker";
+import { evolutionConsumers } from "../services/evolutionConsumers.js";
+import { evolutionRegistry } from "../services/evolutionRegistry.js";
 import {
   releaseWorkflowService,
   type TakedownReason,
@@ -453,6 +455,11 @@ async function buildOwnedDDEXInputs(
 }
 
 const router = Router();
+
+// Release checks follow loudness standards the evolution engine has verified.
+dspPolicyChecker.useLoudnessTargets((platform, fallback) =>
+  evolutionConsumers.loudnessTarget(evolutionRegistry, platform, fallback),
+);
 
 async function getCatalogToolostConnection(userId: string): Promise<{
   connection: Awaited<ReturnType<typeof storage.getToolostConnection>>;

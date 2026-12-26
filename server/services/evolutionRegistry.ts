@@ -27,6 +27,7 @@ import { storageService } from "./storageService.js";
 export type EnhancementCategory =
   | "posting_optimization"
   | "content_optimization"
+  | "loudness_standard"
   | "distribution_config"
   | "platform_compliance"
   | "feature_flag";
@@ -40,6 +41,7 @@ export const CONSUMED_CATEGORIES: ReadonlySet<EnhancementCategory> =
   new Set<EnhancementCategory>([
     "posting_optimization",
     "content_optimization",
+    "loudness_standard",
   ]);
 
 /**
@@ -74,6 +76,8 @@ const EFFECTIVE_FIELDS: Partial<
     "captionLength",
     "callToActionStrength",
   ],
+  // Read by getLoudnessTarget: distribution release checks and audio analysis.
+  loudness_standard: ["targetLUFS"],
 };
 
 export interface EvolutionEnhancement {
@@ -109,6 +113,14 @@ export interface ApplyResult {
   consumed: boolean;
   reason?: string;
   enhancement?: EvolutionEnhancement;
+}
+
+/** One key per platform whatever spelling a source, policy or route uses. */
+export function loudnessPlatformKey(name: string): string {
+  const key = name.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (key === "youtube") return "youtubemusic";
+  if (key === "amazon") return "amazonmusic";
+  return key;
 }
 
 const HASHTAG_STRATEGIES = [
@@ -256,6 +268,23 @@ export class EvolutionRegistry {
           };
         }
         return { ok: true, payload: out };
+      }
+      case "loudness_standard": {
+        const platform =
+          typeof p?.platform === "string" ? loudnessPlatformKey(p.platform) : "";
+        const target = Number(p?.targetLUFS);
+        // Out-of-range targets are rejected, not clamped: a wrong delivery
+        // specification is worse than keeping the current one.
+        if (!platform || !Number.isFinite(target) || target < -24 || target > -8)
+          return {
+            ok: false,
+            reason:
+              "loudness_standard requires a platform and a target from -24 to -8 LUFS",
+          };
+        return {
+          ok: true,
+          payload: { platform, targetLUFS: Math.round(target * 10) / 10 },
+        };
       }
       case "distribution_config": {
         const out: Record<string, unknown> = {};
@@ -526,6 +555,18 @@ export class EvolutionRegistry {
       ? (match?.payload as { optimalHours?: number[] }).optimalHours
       : undefined;
     return hours && hours?.length > 0 ? hours : null;
+  }
+
+  /** Loudness target an evidence-backed upgrade set for a platform, or null. */
+  getLoudnessTarget(platform: string): number | null {
+    this.maybeRefresh();
+    const key = loudnessPlatformKey(platform);
+    const latest = this.activeOfCategory("loudness_standard")
+      .filter((e) => e.payload.platform === key)
+      .sort((a, b) => b.appliedAt.localeCompare(a.appliedAt))[0];
+    return typeof latest?.payload.targetLUFS === "number"
+      ? latest.payload.targetLUFS
+      : null;
   }
 
   /** Merged active content-optimization knobs for a platform (or global), or null. */

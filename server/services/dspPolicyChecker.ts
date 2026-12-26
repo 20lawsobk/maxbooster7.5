@@ -760,12 +760,37 @@ export class DSPPolicyChecker {
     }
   }
 
+  private loudnessTarget: (platform: string, fallback: number) => number = (
+    _platform,
+    fallback,
+  ) => fallback;
+
+  /** Lets evidence-backed standard upgrades reach every policy reader. */
+  useLoudnessTargets(
+    resolve: (platform: string, fallback: number) => number,
+  ): void {
+    this.loudnessTarget = resolve;
+  }
+
+  private withCurrentStandards(policy: DSPPolicy): DSPPolicy {
+    const target = this.loudnessTarget(
+      policy.id,
+      policy.audio.loudnessTargetLUFS,
+    );
+    return target === policy.audio.loudnessTargetLUFS
+      ? policy
+      : { ...policy, audio: { ...policy.audio, loudnessTargetLUFS: target } };
+  }
+
   getPolicy(dsp: string): DSPPolicy | undefined {
-    return this.policies.get(dsp?.toLowerCase());
+    const policy = this.policies.get(dsp?.toLowerCase());
+    return policy && this.withCurrentStandards(policy);
   }
 
   getAllPolicies(): DSPPolicy[] {
-    return Array.from(this.policies.values());
+    return Array.from(this.policies.values(), (policy) =>
+      this.withCurrentStandards(policy),
+    );
   }
 
   listDSPs(): string[] {

@@ -3,6 +3,8 @@ import crypto from "crypto";
 import { LOUDNESS_TARGETS } from "../services/audioNormalizationService.js";
 import { audioMetadataService } from "../services/audioMetadataService.js";
 import { waveformCacheService } from "../services/waveformCacheService.js";
+import { evolutionConsumers } from "../services/evolutionConsumers.js";
+import { evolutionRegistry } from "../services/evolutionRegistry.js";
 import { logger } from "../logger.js";
 import { audioUpload } from "../middleware/uploadHandler.js";
 import { requireAuth } from "../middleware/auth.js";
@@ -16,6 +18,16 @@ function generateContentHash(buffer: Buffer): string {
 }
 
 const router = Router();
+
+/** Built-in streaming targets with any verified standard change applied. */
+function streamingTargets(): Record<string, number> {
+  return Object.fromEntries(
+    Object.entries(LOUDNESS_TARGETS.STREAMING).map(([platform, target]) => [
+      platform,
+      evolutionConsumers.loudnessTarget(evolutionRegistry, platform, target),
+    ]),
+  );
+}
 
 // File-upload endpoints require authentication — prevents unauthenticated CPU abuse.
 // Static info routes (loudness-targets, supported-formats) remain public.
@@ -77,11 +89,10 @@ router.post(
         req.file.mimetype,
       );
 
+      const platformTargets = streamingTargets();
       const targetPlatform = (req.body.platform as string) || "spotify";
       const targetLufs =
-        LOUDNESS_TARGETS.STREAMING[
-          targetPlatform as keyof typeof LOUDNESS_TARGETS.STREAMING
-        ] || -14;
+        platformTargets[targetPlatform] ?? -14;
 
       const bitrateKbps = metadata?.bitrate ? metadata?.bitrate / 1000 : 128;
       const channels = metadata?.channels || 2;
@@ -118,18 +129,18 @@ router.post(
           bitrate: metadata.bitrate,
           lossless: metadata.lossless,
         },
-        platformTargets: LOUDNESS_TARGETS.STREAMING,
+        platformTargets,
         recommendations: {
           spotify:
-            estimatedLufs > -14
+            estimatedLufs > platformTargets.spotify
               ? "Track may be turned down by Spotify"
               : "Track will be normalized up by Spotify",
           appleMusic:
-            estimatedLufs > -16
+            estimatedLufs > platformTargets.appleMusic
               ? "Track may be turned down by Apple Music"
               : "Track will be normalized up by Apple Music",
           youtube:
-            estimatedLufs > -14
+            estimatedLufs > platformTargets.youtube
               ? "Track may be turned down by YouTube"
               : "Track will be normalized up by YouTube",
           truePeak:
@@ -283,7 +294,7 @@ router.post(
 router.get("/loudness-targets", (_req: Request, res: Response) => {
   res.json({
     success: true,
-    targets: LOUDNESS_TARGETS,
+    targets: { ...LOUDNESS_TARGETS, STREAMING: streamingTargets() },
     description: {
       streaming: "Target loudness levels for major streaming platforms (LUFS)",
       broadcast: "Broadcast standard loudness targets for TV/radio (LUFS)",

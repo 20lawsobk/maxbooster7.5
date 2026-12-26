@@ -22,6 +22,15 @@ export const evolutionConsumers = {
     };
   },
 
+  /** The target release checks and audio analysis use for a platform. */
+  loudnessTarget(
+    registry: Pick<EvolutionRegistry, "getLoudnessTarget">,
+    platform: string,
+    fallback: number,
+  ): number {
+    return registry.getLoudnessTarget(platform) ?? fallback;
+  },
+
   preferredFormat(priority: readonly string[] | undefined) {
     return priority?.map((format) => formats[format.toLowerCase()]).find(Boolean);
   },
