@@ -20,6 +20,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { storage } from "../storage";
 import { logger } from "../logger";
+import { queryCache, createCacheKey } from "../lib/queryCache.js";
 import { db, pool } from "../db";
 import {
   SocialMediaJobRepository,

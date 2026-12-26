@@ -12627,6 +12627,7 @@ async def api_generate_audio(req: ApiGenerateAudioRequest, _key=Depends(require_
                     committed_job = _job_read(job_id)
                     if not committed_job or committed_job.get("status") != "done":
                         from ai_model.generation.audio_job_storage import purge_audio_job_artifacts
+                        from ai_model.media_contract import RenderCancelled
                         purge_audio_job_artifacts(job_id, _fp_hit, _UPLOADS_PATH)
                         raise RenderCancelled("Audio job was cancelled before cached output commit")
                     print(

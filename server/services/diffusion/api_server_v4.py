@@ -48,7 +48,7 @@ from typing import Any, AsyncGenerator, Dict, List, Optional
 
 import numpy as np
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
@@ -1233,7 +1233,8 @@ def dataset_status():
         bridge = _get_bridge()
         return bridge.status()
     except Exception as exc:
-        all_pairs = getattr(trainer, 'ALL_PAIRS', [])
+        from diffusion import trainer as _trainer
+        all_pairs = getattr(_trainer, 'ALL_PAIRS', [])
         return {
             'connected':    False,
             'source':       'local',

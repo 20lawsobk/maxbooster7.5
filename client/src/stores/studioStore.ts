@@ -167,6 +167,7 @@ export interface MixerState {
 export interface ProjectState {
   id: string;
   name: string;
+  description?: string;
   sampleRate: number;
   bitDepth: number;
   duration: number;

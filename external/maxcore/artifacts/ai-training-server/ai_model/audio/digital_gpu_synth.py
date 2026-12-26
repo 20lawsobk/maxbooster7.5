@@ -28,7 +28,7 @@ import struct
 import threading
 import wave as _wave
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 

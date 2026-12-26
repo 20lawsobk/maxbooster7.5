@@ -22,7 +22,7 @@ NOT GPU hardware and does not claim GPU throughput — ``describe()`` always rep
 """
 from __future__ import annotations
 
-from typing import Dict, Optional
+from typing import Dict, Optional, Tuple
 
 import numpy as np
 

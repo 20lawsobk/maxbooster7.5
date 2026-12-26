@@ -1456,7 +1456,7 @@ export async function processQuery(
       15_000,
     );
 
-    handleRequest(request, async (response: Record<string, unknown>) => {
+    handleDnsRequest(request, async (response: Record<string, unknown>) => {
       clearTimeout(timeout);
       try {
         // Serialize dns2 response to wire format
@@ -1510,6 +1510,11 @@ export async function processQuery(
       } catch (err) {
         reject(err);
       }
+    }).catch((err) => {
+      // Without this a handler failure is an unhandled rejection and the
+      // resolver only learns about it when the 15 s timeout fires.
+      clearTimeout(timeout);
+      reject(err);
     });
   });
 }

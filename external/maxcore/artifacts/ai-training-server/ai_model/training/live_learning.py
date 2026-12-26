@@ -18,7 +18,7 @@ from ai_model.training.candidate_corpus import (
     build_manifest, LICENSES, _valid_live_awareness_record,
 )
 from ai_model.training.rights_receipts import verify_training_record
-from ai_model.training.public_curriculum import PEAK_POLICY, peak_stream, validate_peak_record
+from ai_model.training.public_curriculum import PEAK_ARCHITECTURE, PEAK_POLICY, peak_stream, validate_peak_record
 
 ROOT = Path(__file__).resolve().parents[2]
 from ai_model.training.storage import training_root

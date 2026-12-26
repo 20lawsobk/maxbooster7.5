@@ -796,6 +796,9 @@ export class MarketplaceService {
     orderId: string,
     orderRow: Record<string, unknown>,
   ): Promise<void> {
+    // Declared outside the try so the outer catch can read it: a guest receipt
+    // failure must propagate, while every other delivery failure is non-fatal.
+    let guestReceiptFailure = false;
     try {
       // ── Atomic claim ────────────────────────────────────────────────────────
       // COALESCE(metadata->>'notifStatus', '') NOT IN ('sent','pending') ensures:
@@ -831,7 +834,7 @@ export class MarketplaceService {
       const isGuestOrder = Boolean(
         orderMetadata.isGuest || isGuestBuyerId(buyerId),
       );
-      let guestReceiptFailure = isGuestOrder;
+      guestReceiptFailure = isGuestOrder;
       try {
         const listing = await this.getListing((orderRow.listingId as string) ?? "");
         const beatTitle = (listing?.title as string) ?? "Your beat";

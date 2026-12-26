@@ -169,7 +169,10 @@ router.post(
         genre: req.body.genre,
         trackTitle: req.body.trackTitle,
         artistName: req.body.artistName,
-        customPrompt: req.body.customPrompt,
+        extraContext:
+          typeof req.body.customPrompt === "string"
+            ? req.body.customPrompt
+            : undefined,
         userId: req.user?.id,
         projectId: req.body.projectId,
       };

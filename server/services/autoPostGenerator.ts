@@ -295,6 +295,7 @@ class AutoPostGenerator {
       primary.headline,
       primary.hashtags,
       languages,
+      primary.platforms[0],
       userId,
     );
 
@@ -397,7 +398,9 @@ class AutoPostGenerator {
     userId: string,
     request: ContentGenerationRequest,
   ): Promise<GeneratedContent> {
-    const ai = await this.getAdvertisingAI(userId);
+    // Resolve the advertising model state first so an unready model is reported
+    // as unavailable before any content is generated.
+    await this.getAdvertisingAI(userId);
 
     const user = await (storage as any).getUserById(userId);
     const artistName = user.firstName || "Artist";
@@ -436,33 +439,12 @@ class AutoPostGenerator {
     const callToAction = mc.cta ?? "Share with someone who needs to hear this!";
     const hashtags = mc.hashtags ?? [];
 
-    // Get AI prediction for this content
-    const prediction = await ai.predictViralContent({
-      headline,
-      body,
-      hashtags,
-      mentions: [],
-      mediaType: this.toPredictionMediaType(request.mediaType),
-      callToAction,
-      platforms,
-      scheduledTime: new Date(),
-    });
-
-    // Get optimal distribution plan
-    const distributionPlan = await ai.generateContentDistributionPlan(
-      {
-        headline,
-        body,
-        hashtags,
-        mentions: [],
-        mediaType: request.mediaType || "video",
-        callToAction,
-      },
-      platforms,
-    );
-
-    // Use the optimal posting time from the highest priority platform
-    const optimalTime = distributionPlan[0].optimalPostingTime || new Date();
+    // MaxCore exposes no virality or distribution-plan contract, so the score
+    // fields stay absent rather than being invented here.
+    const now = new Date();
+    const optimalTime = new Date(now);
+    optimalTime.setHours(this.getOptimalPostingHour(platforms), 0, 0, 0);
+    if (optimalTime < now) optimalTime.setDate(optimalTime.getDate() + 1);
 
     // Normalize mediaType (photo -> image)
     const mediaType = this.normalizeMediaType(request.mediaType || "video");
@@ -481,11 +463,8 @@ class AutoPostGenerator {
       mentions: [],
       mediaType,
       callToAction,
-      viralScore: prediction.predictions.viralityScore,
-      expectedReach: prediction.predictions.expectedReach,
-      expectedEngagement: prediction.predictions.expectedEngagement,
       generatedBy: "advertising_autopilot",
-      platforms: distributionPlan.map((p) => p.platform),
+      platforms,
       optimalPostingTime: optimalTime,
       mediaGuidance,
     };
@@ -692,26 +671,6 @@ class AutoPostGenerator {
     }
 
     return baseHashtags.slice(0, 7); // Max 7 hashtags for optimal performance
-  }
-
-  /**
-   * Map the wide content media union to the ad-AI viral-prediction contract
-   * ("text" | "video" | "carousel" | "image"). photo→image, audio→video.
-   */
-  private toPredictionMediaType(
-    mediaType?: string,
-  ): "text" | "video" | "carousel" | "image" {
-    switch (mediaType) {
-      case "photo":
-      case "image":
-        return "image";
-      case "carousel":
-        return "carousel";
-      case "text":
-        return "text";
-      default:
-        return "video"; // video/audio/undefined → video
-    }
   }
 
   /**

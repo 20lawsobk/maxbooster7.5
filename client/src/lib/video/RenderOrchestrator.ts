@@ -13,7 +13,7 @@ import { LyricEngine } from "./LyricEngine";
 import { SpectrumVisualizer } from "./visualizers/SpectrumVisualizer";
 import { WaveformVisualizer } from "./visualizers/WaveformVisualizer";
 import { CircularVisualizer } from "./visualizers/CircularVisualizer";
-import { ParticleVisualizer } from "./visualizers/ParticleVisualizer";
+import { ParticleVisualizer, type ParticleShape } from "./visualizers/ParticleVisualizer";
 import type { AudioReactiveBinding } from "./TemplateCompiler";
 import {
   getBrowserCapabilities,
@@ -74,6 +74,8 @@ export class RenderOrchestrator {
   private width: number;
   private height: number;
   private fps: number;
+  private displayCanvas: HTMLCanvasElement | null = null;
+  private particleSystems = new WeakMap<ParticleConfig, ParticleVisualizer>();
 
   private audioAnalyzer: AudioAnalyzer | null = null;
   private audioElement: HTMLAudioElement | null = null;
@@ -275,9 +277,11 @@ export class RenderOrchestrator {
         type = "particle";
         instance = new ParticleVisualizer({
           maxParticles: 500,
-          color: config.color,
-          size: { min: 2, max: 6 },
-          speed: { min: 0.5, max: 2 },
+          ...(config.color ? { colors: [config.color] } : {}),
+          sizeMin: 2,
+          sizeMax: 6,
+          speedMin: 0.5,
+          speedMax: 2,
         });
         break;
 
@@ -426,6 +430,7 @@ export class RenderOrchestrator {
     }
 
     this.ctx.restore();
+    this.presentFrame();
 
     const frameNumber = Math.floor(time * this.fps);
     this.events.onFrameRendered?.(frameNumber, time);
@@ -433,6 +438,29 @@ export class RenderOrchestrator {
     if (this.exportFrameCallback) {
       this.exportFrameCallback(time);
     }
+  }
+
+  /**
+   * Mirror every rendered frame onto a visible canvas. Rendering still happens
+   * on the internal canvas, so the display size never affects export output.
+   */
+  attachCanvas(canvas: HTMLCanvasElement | null): void {
+    this.displayCanvas = canvas;
+    this.presentFrame();
+  }
+
+  private presentFrame(): void {
+    const target = this.displayCanvas;
+    const targetCtx = target?.getContext("2d");
+    if (!target || !targetCtx) return;
+    targetCtx.clearRect(0, 0, target.width, target.height);
+    targetCtx.drawImage(
+      this.canvas as CanvasImageSource,
+      0,
+      0,
+      target.width,
+      target.height,
+    );
   }
 
   private getAudioData(time: number): AudioAnalysisData {
@@ -775,18 +803,45 @@ export class RenderOrchestrator {
     time: number,
     audioData: AudioAnalysisData,
   ): void {
-    const particleVisualizer = new ParticleVisualizer({
-      maxParticles: config.count,
-      color: typeof config?.color === "string" ? config?.color : config?.color[0],
-      size: config.size,
-      speed: config.speed,
-      shape: config.shape,
-      emissionArea: config.emissionArea,
-      audioReactive: config.reactToAudio,
-      audioSensitivity: config.audioSensitivity,
-    });
+    // Particles live across frames, so each layer keeps one system. Building a
+    // new one per frame discarded every particle immediately after emitting it.
+    let particleVisualizer = this.particleSystems.get(config);
+    if (!particleVisualizer) {
+      const defaults = ParticleVisualizer.defaultOptions;
+      const sensitivity = config.audioSensitivity ?? 1;
+      const area = config.emissionArea;
+      particleVisualizer = new ParticleVisualizer({
+        maxParticles: config.count,
+        colors: Array.isArray(config.color) ? config.color : [config.color],
+        sizeMin: config.size.min,
+        sizeMax: config.size.max,
+        speedMin: config.speed.min,
+        speedMax: config.speed.max,
+        particleShape: (config.shape === "custom"
+          ? "circle"
+          : config.shape) as ParticleShape,
+        lifetime: Math.max(1, Math.round(config.lifetime * this.fps)),
+        // Layer configs use pixels; the visualizer uses fractions of the frame.
+        ...(area
+          ? {
+              emissionPattern: "rectangle" as const,
+              emissionArea: {
+                x: (area.x + area.width / 2) / this.width,
+                y: (area.y + area.height / 2) / this.height,
+                width: area.width / this.width,
+                height: area.height / this.height,
+              },
+            }
+          : {}),
+        audioReactive: config.reactToAudio ?? false,
+        audioEmissionMultiplier: defaults.audioEmissionMultiplier * sensitivity,
+        audioSizeMultiplier: defaults.audioSizeMultiplier * sensitivity,
+        audioSpeedMultiplier: defaults.audioSpeedMultiplier * sensitivity,
+      });
+      this.particleSystems.set(config, particleVisualizer);
+    }
 
-    particleVisualizer?.render(
+    particleVisualizer.render(
       this.ctx as CanvasRenderingContext2D,
       audioData,
       this.width,
@@ -893,6 +948,7 @@ export class RenderOrchestrator {
 
   dispose(): void {
     this.stopRenderLoop();
+    this.displayCanvas = null;
 
     if (this.audioAnalyzer) {
       this.audioAnalyzer.dispose();

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { useStudioStore as useNewStore } from "./studioStore";
 import { useStudioStore as useLegacyStore } from "@/lib/studioStore";
-import type { Track, AudioClip, MidiClip, PluginInstance, ViewState, TrackType } from "./studioStore";
+import type { Track, AudioClip, MidiClip, PluginInstance, ViewState, TrackType, ProjectState, TransportState } from "./studioStore";
 
 export interface UnifiedTrack {
   id: string;
@@ -34,6 +34,8 @@ export interface UnifiedTransport {
   loopEnd: number;
   tempo: number;
   timeSignature: string;
+  timeSignatureNumerator: number;
+  timeSignatureDenominator: number;
   metronomeEnabled: boolean;
 }
 
@@ -45,9 +47,11 @@ export interface UnifiedStoreState {
   project: {
     id: string;
     name: string;
+    description?: string;
     isDirty: boolean;
     sampleRate: number;
     bitDepth: number;
+    duration: number;
   };
 
   play: () => void;
@@ -57,6 +61,9 @@ export interface UnifiedStoreState {
   toggleLoop: () => void;
   setPosition: (position: number) => void;
   setTempo: (tempo: number) => void;
+  setProject: (project: Partial<ProjectState>) => void;
+  setTransport: (transport: Partial<TransportState>) => void;
+  markSaved: () => void;
 
   addTrack: (type: TrackType, name?: string) => string;
   removeTrack: (trackId: string) => void;
@@ -212,6 +219,8 @@ export function useUnifiedStore(): UnifiedStoreState {
       loopEnd: newStore.transport.loopEnd,
       tempo: newStore.transport.tempo,
       timeSignature: `${newStore?.transport.timeSignatureNumerator}/${newStore?.transport.timeSignatureDenominator}`,
+      timeSignatureNumerator: newStore.transport.timeSignatureNumerator,
+      timeSignatureDenominator: newStore.transport.timeSignatureDenominator,
       metronomeEnabled: newStore.transport.metronomeEnabled,
     }),
     [
@@ -235,9 +244,11 @@ export function useUnifiedStore(): UnifiedStoreState {
     () => ({
       id: newStore.project.id,
       name: newStore.project.name,
+      description: newStore.project.description,
       isDirty: newStore.project.isDirty,
       sampleRate: newStore.project.sampleRate,
       bitDepth: newStore.project.bitDepth,
+      duration: newStore.project.duration,
     }),
     [newStore?.project],
   );
@@ -295,6 +306,9 @@ export function useUnifiedStore(): UnifiedStoreState {
     toggleLoop,
     setPosition,
     setTempo,
+    setProject: newStore.setProject,
+    setTransport: newStore.setTransport,
+    markSaved: newStore.markSaved,
 
     addTrack: newStore.addTrack,
     removeTrack: newStore.removeTrack,

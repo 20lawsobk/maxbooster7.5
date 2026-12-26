@@ -670,7 +670,7 @@ export function CrossChannelAttribution() {
 
                     <div className="flex items-center gap-2 flex-wrap">
                       {path.path.map((step, stepIdx) => {
-                        const channelData = channelData.find(
+                        const stepChannel = channelData.find(
                           (c: any) => c.channel === step,
                         );
                         return (
@@ -681,12 +681,12 @@ export function CrossChannelAttribution() {
                             <Badge
                               className="flex items-center gap-1"
                               style={{
-                                backgroundColor: `${channelData?.color}20`,
-                                borderColor: `${channelData?.color}50`,
-                                color: channelData.color,
+                                backgroundColor: `${stepChannel?.color ?? "#64748b"}20`,
+                                borderColor: `${stepChannel?.color ?? "#64748b"}50`,
+                                color: stepChannel?.color ?? "#64748b",
                               }}
                             >
-                              {channelData?.icon}
+                              {stepChannel?.icon}
                               {step}
                             </Badge>
                             {stepIdx < path.path.length - 1 && (

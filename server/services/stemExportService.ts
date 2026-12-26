@@ -1030,6 +1030,4 @@ class StemExportService {
   }
 }
 
-import { sql } from "drizzle-orm";
-
 export const stemExportService = new StemExportService();

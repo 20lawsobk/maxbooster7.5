@@ -1009,7 +1009,7 @@ export function StudioOneDAW({ projectId }: StudioOneDAWProps) {
         masterTrack?.muted ? 0 : (masterTrack?.volume ?? 0.8),
       );
       audioEngine.setLoop(
-        transport.loopEnabled,
+        transport.isLooping,
         transport.loopStart,
         transport.loopEnd,
       );
@@ -1283,13 +1283,13 @@ export function StudioOneDAW({ projectId }: StudioOneDAWProps) {
   useEffect(() => {
     if (!audioInitializedRef.current) return;
     audioEngine.setLoop(
-      transport.loopEnabled,
+      transport.isLooping,
       transport.loopStart,
       transport.loopEnd,
     );
   }, [
     audioEngine,
-    transport.loopEnabled,
+    transport.isLooping,
     transport.loopStart,
     transport.loopEnd,
   ]);

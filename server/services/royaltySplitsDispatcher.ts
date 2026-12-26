@@ -212,6 +212,10 @@ class RoyaltySplitsDispatcher {
 
       const shareCents = Math.round((split.percentage / 100) * netAmountCents);
 
+      let transferId: string | undefined;
+      let status: DispatchResult["splits"][0]["status"] = "pending";
+      let errorMsg: string | undefined;
+
       // ── Suspicious payout check ──────────────────────────────────────────
       if (split.collaboratorId && shareCents >= 100) {
         const riskResult = await checkPayoutRisk({
@@ -238,10 +242,6 @@ class RoyaltySplitsDispatcher {
       }
 
       // ── Attempt Stripe Transfer ──
-      let transferId: string | undefined;
-      let status: DispatchResult["splits"][0]["status"] = "pending";
-      let errorMsg: string | undefined;
-
       if (stripe && split.stripeAccountId && shareCents >= 100) {
         try {
           const idempotencyKey = `split-${orderId}-${split.id}`;

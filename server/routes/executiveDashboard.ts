@@ -57,31 +57,16 @@ router.get(
 
           aiSystems: {
             status: "Operational",
+            // MaxCore owns model caching, so there is no local cache size to
+            // report utilisation from. Report the loads actually observed.
+            authority: aiMetrics.authority,
             socialMediaAI: {
-              active: aiMetrics.socialAutopilot.currentSize > 0,
-              utilizationLevel:
-                parseFloat(
-                  (
-                    (aiMetrics?.socialAutopilot.currentSize /
-                      aiMetrics?.socialAutopilot.maxSize) *
-                    100
-                  ).toFixed(1),
-                ) < 50
-                  ? "Low"
-                  : "Normal",
+              active: aiMetrics.socialLoads > 0,
+              modelLoads: aiMetrics.socialLoads,
             },
             advertisingAI: {
-              active: aiMetrics.advertisingAutopilot.currentSize > 0,
-              utilizationLevel:
-                parseFloat(
-                  (
-                    (aiMetrics?.advertisingAutopilot.currentSize /
-                      aiMetrics?.advertisingAutopilot.maxSize) *
-                    100
-                  ).toFixed(1),
-                ) < 50
-                  ? "Low"
-                  : "Normal",
+              active: aiMetrics.advertisingLoads > 0,
+              modelLoads: aiMetrics.advertisingLoads,
             },
           },
 
@@ -99,7 +84,8 @@ router.get(
         },
 
         keyIndicators: {
-          platformAvailability: queueHealth.healthy ? "99.9%" : "98.0%",
+          // No availability history is recorded, so do not present a figure.
+          platformAvailability: "Not measured",
           avgProcessingTime: `${dashboard?.summary.queue?.avgLatency.toFixed(0)}ms`,
           activeUsers: "N/A",
           postsToday: queueMetrics.completed || 0,

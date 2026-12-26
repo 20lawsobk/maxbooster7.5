@@ -13,6 +13,10 @@ import {
 import { MaxCoreAIClient } from "../services/maxcoreClient.js";
 import { requireMaxCore, AIUnavailableError } from "../lib/aiSource.js";
 import { maxCoreStudioJson } from "../services/studioMaxCoreTransport.js";
+import {
+  getMaxcoreGenerationKey,
+  getMaxcoreOriginOrDefault,
+} from "../services/maxcoreConnector.js";
 import { db } from "../db.js";
 import { studioSamples } from "../../shared/schema.js";
 import os from "os";
