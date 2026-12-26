@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+: "${ADMIN_EMAIL:?Set ADMIN_EMAIL}" "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}"
+export ADMIN_EMAIL ADMIN_PASSWORD
 # Test every MaxCore endpoint exposed through server/routes/maxcoreProxy.ts
 # plus the app-level MaxCore-backed routes. Reports HTTP status + body snippet.
 set -u
@@ -8,7 +10,7 @@ rm -f "$JAR"
 
 # ── Auth ──
 curl -s -c "$JAR" -X POST "$BASE/api/auth/login" -H "Content-Type: application/json" \
-  -d '{"email":"blawzmusic@gmail.com","password":"Iamadmin123!"}' > /dev/null
+  -d "$(python3 -c 'import json, os; print(json.dumps({"email": os.environ["ADMIN_EMAIL"], "password": os.environ["ADMIN_PASSWORD"]}))')" > /dev/null
 CSRF=$(curl -s -b "$JAR" -c "$JAR" "$BASE/api/csrf-token" | python3 -c "import sys,json; print(json.load(sys.stdin).get('csrfToken',''))")
 if [ -z "$CSRF" ]; then echo "FATAL: no CSRF token"; exit 1; fi
 echo "Auth OK, CSRF: ${CSRF:0:12}..."

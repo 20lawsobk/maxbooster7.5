@@ -23,12 +23,12 @@ Data flows via BullMQ queues backed by PDIM's Redis-compatible HTTP API. The sto
 ### Connection URL Format
 
 ```
-pdim://TOKEN@pocketdimensionstorage.replit.app/api/redis/instances/INSTANCE_ID
+pdim://<token>@pocketdimensionstorage.replit.app/api/redis/instances/INSTANCE_ID
 ```
 
 Example (agent):
 ```
-pdim://18cf0648abdc75cd8b904ada4d1712b928156e6b489a36c6e6b6f9bfa2447713@pocketdimensionstorage.replit.app/api/redis/instances/22c8e6d237afe8ae41541f87
+pdim://<token>@pocketdimensionstorage.replit.app/api/redis/instances/22c8e6d237afe8ae41541f87
 ```
 
 ---

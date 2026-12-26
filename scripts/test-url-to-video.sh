@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+: "${ADMIN_EMAIL:?Set ADMIN_EMAIL}" "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}"
+export ADMIN_EMAIL ADMIN_PASSWORD
 # Comprehensive URL-to-video test suite — backend + client contract validation
 # Run from workspace root: bash scripts/test-url-to-video.sh
 
@@ -26,7 +28,7 @@ rm -f "$COOKIE_JAR"
 LOGIN_RESP=$(curl -s -X POST "$BASE/api/auth/login" \
   -H "Content-Type: application/json" \
   -c "$COOKIE_JAR" -b "$COOKIE_JAR" \
-  -d '{"email":"blawzmusic@gmail.com","password":"Iamadmin123!"}')
+  -d "$(python3 -c 'import json, os; print(json.dumps({"email": os.environ["ADMIN_EMAIL"], "password": os.environ["ADMIN_PASSWORD"]}))')")
 echo "Login → $(echo "$LOGIN_RESP" | head -c 200)"
 
 if echo "$LOGIN_RESP" | grep -q '"id"\|"userId"\|"user"'; then
