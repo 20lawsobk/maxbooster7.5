@@ -43,6 +43,41 @@ const OAUTH_ERROR_MESSAGES: Record<
     title: "Access Denied",
     description: "You cancelled the Google sign-in or denied access.",
   },
+  sso_not_available: {
+    title: "Company Sign-In Not Found",
+    description:
+      "No company sign-in is set up for that email. Use another way to sign in, or ask your workspace administrator.",
+  },
+  sso_failed: {
+    title: "Company Sign-In Failed",
+    description:
+      "Your company's sign-in did not complete. Try again, or contact your workspace administrator.",
+  },
+  access_denied: {
+    title: "Sign-In Cancelled",
+    description: "Your company's sign-in was cancelled or refused.",
+  },
+  domain_not_allowed: {
+    title: "Email Not Allowed",
+    description: "That email address does not belong to this workspace's company.",
+  },
+  account_required: {
+    title: "Account Needed",
+    description:
+      "Create a Max Booster account with your work email first, then use company sign-in.",
+  },
+  not_a_member: {
+    title: "Not in This Workspace",
+    description: "Ask your workspace administrator to add you.",
+  },
+  access_removed: {
+    title: "Access Removed",
+    description: "Your company has removed your access to this workspace.",
+  },
+  not_available_for_this_account: {
+    title: "Use Your Password",
+    description: "This account cannot use company sign-in.",
+  },
   invalid_state: {
     title: "Security Error",
     description: "Invalid authentication state. Please try again.",
@@ -420,6 +455,19 @@ export default function Login() {
     window.location.href = "/api/auth/google";
   };
 
+  const handleCompanyLogin = () => {
+    if (requestInFlight.current) return;
+    const email = username.trim();
+    if (!/^[^\s@]+@[^\s@]+$/.test(email)) {
+      setFieldErrors((current) => ({
+        ...current,
+        username: "Enter your work email here, then try company sign-in again",
+      }));
+      return;
+    }
+    window.location.href = `/api/sso/start?email=${encodeURIComponent(email)}`;
+  };
+
   const handleDemoLogin = async () => {
     if (requestInFlight.current) return;
     requestInFlight.current = true;
@@ -685,6 +733,17 @@ export default function Login() {
           >
             <GoogleIcon className="mr-2 h-4 w-4" />
             Continue with Google
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            onClick={handleCompanyLogin}
+            disabled={isLoading || isDemoLoading}
+            data-testid="button-company-login"
+          >
+            <Shield className="mr-2 h-4 w-4" />
+            Continue with company sign-in
           </Button>
 
           {publicRegistrationEnabled && (

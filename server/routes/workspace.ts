@@ -4,14 +4,11 @@ import { z } from "zod";
 import { workspaceService, workspaceUpdateSchema } from "../services/workspaceService";
 import { rbacService, type Permission } from "../services/rbacService";
 import {
+  APPROVAL_TRIGGERS,
+  ApprovalError,
   approvalWorkflowService,
-  type WorkflowStep,
 } from "../services/approvalWorkflowService";
-import {
-  ssoService,
-  type SAMLMetadata,
-  type OIDCMetadata,
-} from "../services/ssoService";
+import { ssoService, SsoError } from "../services/ssoService";
 import { logger } from "../logger.js";
 import { requireAuth } from "../middleware/auth.js";
 import { db } from "../db";
@@ -623,237 +620,106 @@ router.get(
   },
 );
 
-router.get(
-  "/:id/workflows",
-  requireAuth,
-  requireWorkspaceMember,
+/** Shared wrapper: known problems keep their message, the rest stay private. */
+const answer =
+  (failure: string, work: (req: AuthenticatedRequest) => Promise<unknown>, status = 200) =>
   async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const workflows = await approvalWorkflowService?.getWorkspaceWorkflows(
-        (req.params.id as string),
-      );
-      res.json({ workflows });
+      return res.status(status).json(await work(req));
     } catch (error) {
-      logger.warn({ err: error }, "Get workflows error:");
-      res.status(500).json({ error: "Failed to get workflows" });
+      if (error instanceof z.ZodError)
+        return res.status(400).json({ error: "Invalid request data", details: error.issues });
+      if (error instanceof ApprovalError)
+        return res.status(error.status).json({ error: error.message });
+      if (error instanceof SsoError)
+        return res.status(400).json({ error: error.message });
+      logger.error({ err: error }, failure);
+      return res.status(500).json({ error: failure });
     }
-  },
-);
+  };
+const param = (req: Request, name: string) => String(req.params[name]);
 
-const createWorkflowSchema = z.object({
-  name: z.string().min(1).max(255),
-  description: z.string().optional(),
-  trigger: z.enum([
-    "release",
-    "payout",
-    "social_post",
-    "royalty_split",
-    "contract",
-    "catalog_change",
-  ]),
-  steps: z.array(
-    z.object({
-      stepNumber: z.number(),
-      name: z.string(),
-      approverType: z.enum(["user", "role", "any_admin"]),
-      approverId: z.string().optional(),
-      approverRoleId: z.string().optional(),
-      required: z.boolean(),
-      timeoutHours: z.number().optional(),
-    }),
-  ),
+const workflowSchema = z.object({
+  name: z.string().trim().min(1).max(255),
+  description: z.string().max(2000).optional(),
+  trigger: z.enum(APPROVAL_TRIGGERS),
+  steps: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(255),
+        approverType: z.enum(["user", "role", "any_admin"]),
+        approverId: z.string().max(64).optional(),
+        approverRoleId: z.string().max(64).optional(),
+        required: z.boolean(),
+        timeoutHours: z.number().int().min(1).max(8760).optional(),
+      }),
+    )
+    .min(1)
+    .max(20),
   escalationPolicy: z
     .object({
       enabled: z.boolean(),
-      timeoutHours: z.number(),
-      escalateTo: z.string().optional().nullable(),
-      notifyOnEscalate: z.boolean().optional(),
+      timeoutHours: z.number().int().min(1).max(8760),
+      escalateTo: z.string().max(64).optional().nullable(),
     })
     .optional(),
-  conditions: z.any().optional(),
+  isActive: z.boolean().optional(),
 });
 
-router.post(
-  "/:id/workflows",
-  requireAuth,
-  requireWorkspaceAdmin,
-  async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const validatedData = createWorkflowSchema?.parse(req.body);
+router.get("/:id/workflows", requireAuth, requireWorkspaceMember,
+  answer("Failed to get workflows", async (req) => ({
+    workflows: await approvalWorkflowService.listWorkflows(param(req, "id")),
+  })));
+router.post("/:id/workflows", requireAuth, requireWorkspaceAdmin,
+  answer("Failed to create workflow", async (req) => ({
+    workflow: await approvalWorkflowService.createWorkflow(
+      param(req, "id"), workflowSchema.parse(req.body), req.user!.id),
+  }), 201));
+router.put("/:id/workflows/:workflowId", requireAuth, requireWorkspaceAdmin,
+  answer("Failed to update workflow", async (req) => ({
+    workflow: await approvalWorkflowService.updateWorkflow(
+      param(req, "id"), param(req, "workflowId"), workflowSchema.partial().parse(req.body), req.user!.id),
+  })));
+router.delete("/:id/workflows/:workflowId", requireAuth, requireWorkspaceAdmin,
+  answer("Failed to delete workflow", async (req) => {
+    await approvalWorkflowService.deleteWorkflow(param(req, "id"), param(req, "workflowId"), req.user!.id);
+    return { success: true };
+  }));
 
-      const result = await approvalWorkflowService?.createWorkflow({
-        workspaceId: (req.params.id as string),
-        name: validatedData.name,
-        description: validatedData.description,
-        trigger: validatedData.trigger,
-        steps: validatedData.steps as WorkflowStep[],
-        escalationPolicy: validatedData.escalationPolicy,
-        conditions: validatedData.conditions,
-        createdBy: req.user!.id,
-      });
-
-      if (!result?.success) {
-        return res.status(400).json({ error: result.error });
-      }
-
-      res.status(201).json({ workflow: result.workflow });
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return res
-          .status(400)
-          .json({ error: "Invalid request data", details: error.issues });
-      }
-      logger.warn({ err: error }, "Create workflow error:");
-      res.status(500).json({ error: "Failed to create workflow" });
-    }
-  },
-);
-
-router.put(
-  "/:id/workflows/:workflowId",
-  requireAuth,
-  requireWorkspaceAdmin,
-  async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const result = await approvalWorkflowService?.updateWorkflow(
-        (req.params.workflowId as string),
-        req.body,
-        req.user!.id,
-      );
-
-      if (!result?.success) {
-        return res.status(400).json({ error: result.error });
-      }
-
-      res.json({ workflow: result.workflow });
-    } catch (error) {
-      logger.warn({ err: error }, "Update workflow error:");
-      res.status(500).json({ error: "Failed to update workflow" });
-    }
-  },
-);
-
-router.delete(
-  "/:id/workflows/:workflowId",
-  requireAuth,
-  requireWorkspaceAdmin,
-  async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const result = await approvalWorkflowService?.deleteWorkflow(
-        (req.params.workflowId as string),
-        req.user!.id,
-      );
-
-      if (!result?.success) {
-        return res.status(400).json({ error: result.error });
-      }
-
-      res.json({ success: true });
-    } catch (error) {
-      logger.warn({ err: error }, "Delete workflow error:");
-      res.status(500).json({ error: "Failed to delete workflow" });
-    }
-  },
-);
-
-router.get(
-  "/:id/approvals/pending",
-  requireAuth,
-  requireWorkspaceMember,
-  async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const pendingApprovals =
-        await approvalWorkflowService?.getPendingApprovals(
-          (req.params.id as string),
-          req.user!.id,
-        );
-      res.json({ approvals: pendingApprovals });
-    } catch (error) {
-      logger.warn({ err: error }, "Get pending approvals error:");
-      res.status(500).json({ error: "Failed to get pending approvals" });
-    }
-  },
-);
-
-router.get(
-  "/:id/approvals/history",
-  requireAuth,
-  requireWorkspaceMember,
-  async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const limit = Math.min(parseInt(req.query.limit as string) || 50, 500);
-      const history = await approvalWorkflowService?.getApprovalHistory(
-        (req.params.id as string),
-        limit,
-      );
-      res.json({ history });
-    } catch (error) {
-      logger.warn({ err: error }, "Get approval history error:");
-      res.status(500).json({ error: "Failed to get approval history" });
-    }
-  },
-);
-
-router.get(
-  "/:id/approvals/:requestId",
-  requireAuth,
-  requireWorkspaceMember,
-  async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const result = await approvalWorkflowService?.getApprovalRequestWithSteps(
-        (req.params.requestId as string),
-      );
-
-      if (!result) {
-        return res.status(404).json({ error: "Approval request not found" });
-      }
-
-      res.json(result);
-    } catch (error) {
-      logger.warn({ err: error }, "Get approval request error:");
-      res.status(500).json({ error: "Failed to get approval request" });
-    }
-  },
-);
+const approvalSubmitSchema = z.object({
+  trigger: z.enum(APPROVAL_TRIGGERS),
+  resourceId: z.string().min(1).max(64),
+  notes: z.string().max(2000).optional(),
+});
+router.post("/:id/approvals", requireAuth, requireWorkspaceMember,
+  answer("Failed to submit for approval", async (req) => {
+    const request = await approvalWorkflowService.submit(
+      param(req, "id"), req.user!.id, approvalSubmitSchema.parse(req.body));
+    return { approvalRequired: request !== null, request };
+  }));
+router.get("/:id/approvals/pending", requireAuth, requireWorkspaceMember,
+  answer("Failed to get pending approvals", async (req) => ({
+    approvals: await approvalWorkflowService.listOpen(param(req, "id"), req.user!.id),
+  })));
+router.get("/:id/approvals/history", requireAuth, requireWorkspaceMember,
+  answer("Failed to get approval history", async (req) => ({
+    history: await approvalWorkflowService.history(param(req, "id"),
+      Math.min(Math.max(parseInt(String(req.query.limit)) || 50, 1), 500)),
+  })));
+router.get("/:id/approvals/:requestId", requireAuth, requireWorkspaceMember,
+  answer("Failed to get approval request", (req) =>
+    approvalWorkflowService.getWithSteps(param(req, "id"), param(req, "requestId"))));
 
 const approvalDecisionSchema = z.object({
   decision: z.enum(["approved", "rejected"]),
-  comment: z.string().optional(),
+  comment: z.string().max(2000).optional(),
 });
-
-router.post(
-  "/:id/approvals/:requestId/decide",
-  requireAuth,
-  requireWorkspaceMember,
-  async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const validatedData = approvalDecisionSchema?.parse(req.body);
-      const { stepNumber } = req.body;
-
-      const result = await approvalWorkflowService?.processApprovalDecision(
-        (req.params.requestId as string),
-        stepNumber,
-        validatedData?.decision,
-        req.user!.id,
-        validatedData?.comment,
-      );
-
-      if (!result?.success) {
-        return res.status(400).json({ error: result.error });
-      }
-
-      res.json({ success: true });
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return res
-          .status(400)
-          .json({ error: "Invalid request data", details: error.issues });
-      }
-      logger.warn({ err: error }, "Process approval decision error:");
-      res.status(500).json({ error: "Failed to process decision" });
-    }
-  },
-);
+router.post("/:id/approvals/:requestId/decide", requireAuth, requireWorkspaceMember,
+  answer("Failed to process decision", async (req) => {
+    const { decision, comment } = approvalDecisionSchema.parse(req.body);
+    return { success: true, request: await approvalWorkflowService.decide(
+      param(req, "id"), param(req, "requestId"), req.user!.id, decision, comment) };
+  }));
 
 router.get(
   "/:id/activity",
@@ -1187,238 +1053,47 @@ router.post(
   },
 );
 
-router.get(
-  "/:id/sso/config",
-  requireAuth,
-  requireWorkspaceAdmin,
-  async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const config = await ssoService?.getSSOConfig((req.params.id as string));
-      res.json({ config });
-    } catch (error) {
-      logger.warn({ err: error }, "Get SSO config error:");
-      res.status(500).json({ error: "Failed to get SSO config" });
-    }
-  },
-);
-
-const samlConfigSchema = z.object({
-  entityId: z.string(),
-  ssoUrl: z.string().url(),
-  sloUrl: z.string().url().optional(),
-  certificate: z.string(),
-  signatureAlgorithm: z.string().optional(),
-  digestAlgorithm: z.string().optional(),
-});
-
-const oidcConfigSchema = z.object({
-  issuer: z.string().url(),
-  authorizationEndpoint: z.string().url(),
-  tokenEndpoint: z.string().url(),
-  userinfoEndpoint: z.string().url(),
-  jwksUri: z.string().url(),
-  clientId: z.string(),
-  clientSecret: z.string().optional(),
-  scopes: z.array(z.string()),
-});
-
 const ssoConfigSchema = z.object({
-  provider: z.enum(["saml", "oidc"]),
-  metadata: z.union([samlConfigSchema, oidcConfigSchema]),
-  attributeMapping: z
-    .object({
-      email: z.string(),
-      firstName: z.string(),
-      lastName: z.string(),
-      groups: z.string().optional(),
-    })
-    .optional(),
-  allowedDomains: z.array(z.string()).optional(),
-  autoProvision: z.boolean().optional(),
-  jitProvisioning: z.boolean().optional(),
-  defaultRoleId: z.string().optional(),
+  provider: z.literal("oidc", { message: "Only OpenID Connect (oidc) is supported" }),
+  issuer: z.string().url().max(500),
+  clientId: z.string().trim().min(1).max(500),
+  clientSecret: z.string().min(1).max(2000).optional(),
+  autoJoin: z.boolean().optional(),
 });
 
-router.put(
-  "/:id/sso/config",
-  requireAuth,
-  requireWorkspaceAdmin,
-  async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const validatedData = ssoConfigSchema?.parse(req.body);
+router.get("/:id/sso/config", requireAuth, requireWorkspaceAdmin,
+  answer("Failed to get SSO config", async (req) => ({ config: await ssoService.getConfig(param(req, "id")) })));
+router.put("/:id/sso/config", requireAuth, requireWorkspaceAdmin,
+  answer("Failed to configure SSO", async (req) => ({
+    config: await ssoService.configure(param(req, "id"), ssoConfigSchema.parse(req.body), req.user!.id),
+  })));
+router.post("/:id/sso/domains/verify", requireAuth, requireWorkspaceAdmin,
+  answer("Failed to verify the domain", async (req) => ({
+    config: await ssoService.verifyDomain(param(req, "id"),
+      z.object({ domain: z.string().min(4).max(253) }).parse(req.body).domain, req.user!.id),
+  })));
+router.post("/:id/sso/enable", requireAuth, requireWorkspaceAdmin,
+  answer("Failed to enable SSO", async (req) => ({
+    success: true, config: await ssoService.setActive(param(req, "id"), true, req.user!.id) })));
+router.post("/:id/sso/disable", requireAuth, requireWorkspaceAdmin,
+  answer("Failed to disable SSO", async (req) => ({
+    success: true, config: await ssoService.setActive(param(req, "id"), false, req.user!.id) })));
+router.post("/:id/sso/test", requireAuth, requireWorkspaceAdmin,
+  answer("Failed to test SSO", async (req) => ({
+    success: true, ...(await ssoService.testConnection(param(req, "id"))) })));
 
-      let result;
-      if (validatedData?.provider === "saml") {
-        result = await ssoService?.configureSAML(
-          (req.params.id as string),
-          validatedData?.metadata as SAMLMetadata,
-          {
-            attributeMapping: validatedData.attributeMapping,
-            allowedDomains: validatedData.allowedDomains,
-            autoProvision: validatedData.autoProvision,
-            jitProvisioning: validatedData.jitProvisioning,
-            defaultRoleId: validatedData.defaultRoleId,
-            configuredBy: req.user!.id,
-          },
-        );
-      } else {
-        result = await ssoService?.configureOIDC(
-          (req.params.id as string),
-          validatedData?.metadata as OIDCMetadata,
-          {
-            attributeMapping: validatedData.attributeMapping,
-            allowedDomains: validatedData.allowedDomains,
-            autoProvision: validatedData.autoProvision,
-            jitProvisioning: validatedData.jitProvisioning,
-            defaultRoleId: validatedData.defaultRoleId,
-            configuredBy: req.user!.id,
-          },
-        );
-      }
-
-      if (!result?.success) {
-        return res.status(400).json({ error: result.error });
-      }
-
-      res.json({ config: result.config });
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return res
-          .status(400)
-          .json({ error: "Invalid request data", details: error.issues });
-      }
-      logger.warn({ err: error }, "Configure SSO error:");
-      res.status(500).json({ error: "Failed to configure SSO" });
-    }
-  },
-);
-
-router.post(
-  "/:id/sso/enable",
-  requireAuth,
-  requireWorkspaceAdmin,
-  async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const result = await ssoService?.enableSSO((req.params.id as string), req.user!.id);
-
-      if (!result?.success) {
-        return res.status(400).json({ error: result.error });
-      }
-
-      res.json({ success: true });
-    } catch (error) {
-      logger.warn({ err: error }, "Enable SSO error:");
-      res.status(500).json({ error: "Failed to enable SSO" });
-    }
-  },
-);
-
-router.post(
-  "/:id/sso/disable",
-  requireAuth,
-  requireWorkspaceAdmin,
-  async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const result = await ssoService?.disableSSO((req.params.id as string), req.user!.id);
-
-      if (!result?.success) {
-        return res.status(400).json({ error: result.error });
-      }
-
-      res.json({ success: true });
-    } catch (error) {
-      logger.warn({ err: error }, "Disable SSO error:");
-      res.status(500).json({ error: "Failed to disable SSO" });
-    }
-  },
-);
-
-router.post(
-  "/:id/sso/test",
-  requireAuth,
-  requireWorkspaceAdmin,
-  async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const result = await ssoService?.testSSOConnection((req.params.id as string));
-
-      if (!result?.success) {
-        return res.status(400).json({ error: result.error });
-      }
-
-      res.json({ success: true, message: result.message });
-    } catch (error) {
-      logger.warn({ err: error }, "Test SSO error:");
-      res.status(500).json({ error: "Failed to test SSO connection" });
-    }
-  },
-);
-
-router.post(
-  "/:id/scim/enable",
-  requireAuth,
-  requireWorkspaceAdmin,
-  async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const result = await ssoService?.enableSCIM((req.params.id as string), req.user!.id);
-
-      if (!result?.success) {
-        return res.status(400).json({ error: result.error });
-      }
-
-      res.json({
-        success: true,
-        token: result.token,
-        endpoint: result.endpoint,
-      });
-    } catch (error) {
-      logger.warn({ err: error }, "Enable SCIM error:");
-      res.status(500).json({ error: "Failed to enable SCIM" });
-    }
-  },
-);
-
-router.post(
-  "/:id/scim/disable",
-  requireAuth,
-  requireWorkspaceAdmin,
-  async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const result = await ssoService?.disableSCIM((req.params.id as string), req.user!.id);
-
-      if (!result?.success) {
-        return res.status(400).json({ error: result.error });
-      }
-
-      res.json({ success: true });
-    } catch (error) {
-      logger.warn({ err: error }, "Disable SCIM error:");
-      res.status(500).json({ error: "Failed to disable SCIM" });
-    }
-  },
-);
-
-router.post(
-  "/:id/scim/rotate-token",
-  requireAuth,
-  requireWorkspaceAdmin,
-  async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const result = await ssoService?.rotateSCIMToken(
-        (req.params.id as string),
-        req.user!.id,
-      );
-
-      if (!result?.success) {
-        return res.status(400).json({ error: result.error });
-      }
-
-      res.json({ success: true, token: result.token });
-    } catch (error) {
-      logger.warn({ err: error }, "Rotate SCIM token error:");
-      res.status(500).json({ error: "Failed to rotate SCIM token" });
-    }
-  },
-);
+const issueScimToken = answer("Failed to issue a SCIM token", async (req) => ({
+  success: true,
+  token: await ssoService.issueScimToken(param(req, "id"), req.user!.id),
+  endpoint: `/api/scim/v2/${param(req, "id")}`,
+}));
+router.post("/:id/scim/enable", requireAuth, requireWorkspaceAdmin, issueScimToken);
+router.post("/:id/scim/rotate-token", requireAuth, requireWorkspaceAdmin, issueScimToken);
+router.post("/:id/scim/disable", requireAuth, requireWorkspaceAdmin,
+  answer("Failed to disable SCIM", async (req) => {
+    await ssoService.disableScim(param(req, "id"), req.user!.id);
+    return { success: true };
+  }));
 
 router.get(
   "/:id/audit-log",

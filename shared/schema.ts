@@ -10,6 +10,7 @@ import {
   real,
   date,
   bigint,
+  numeric,
   serial,
   index,
   unique,
@@ -3002,6 +3003,8 @@ export const posts = pgTable(
     scheduledAt: timestamp("scheduled_at"),
     publishedAt: timestamp("published_at"),
     platformPostId: text("platform_post_id"),
+    batchId: varchar("batch_id"),
+    socialAccountId: varchar("social_account_id"),
     engagement: jsonb("engagement"),
     createdAt: timestamp("created_at").defaultNow(),
   },
@@ -3009,6 +3012,7 @@ export const posts = pgTable(
     // Supports the default post listing query: WHERE user_id = ? ORDER BY created_at DESC.
     index("posts_user_id_created_at_idx").on(t.userId, t.createdAt),
     // Supports the scheduled post lookup: WHERE user_id = ? AND status IN ('scheduled','pending').
+    index("posts_batch_id_idx").on(t.batchId),
     index("posts_user_id_scheduled_at_idx").on(t.userId, t.scheduledAt),
   ],
 );
@@ -3709,10 +3713,22 @@ export const approvePostSchema = z.object({
 // ============================================================================
 // BULK SCHEDULE POST SCHEMA
 // ============================================================================
+// Loose enough for /validate to report every problem by row; /schedule applies
+// the same row checks before anything is written.
+export const bulkPostSchema = z.object({
+  platform: z.string().max(50),
+  content: z.string().max(100_000),
+  mediaUrls: z.array(z.string().url()).max(20).optional(),
+  scheduledAt: z.string().max(64).optional(),
+  socialAccountId: z.string().max(64).optional(),
+  campaignId: z.string().max(64).optional(),
+});
+export type BulkPost = z.infer<typeof bulkPostSchema>;
+
 export const bulkSchedulePostSchema = z.object({
-  postIds: z.array(z.string()),
-  scheduledAt: z.string(),
-  timezone: z.string().optional(),
+  name: z.string().trim().min(1).max(200).optional(),
+  posts: z.array(bulkPostSchema).min(1).max(500),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 // ============================================================================
@@ -3903,7 +3919,7 @@ export const rejectPostSchema = z.object({
 // BULK VALIDATE POST SCHEMA
 // ============================================================================
 export const bulkValidatePostSchema = z.object({
-  postIds: z.array(z.string()),
+  posts: z.array(bulkPostSchema).min(1).max(500),
 });
 
 // ============================================================================
@@ -4147,8 +4163,19 @@ export const approvalRequests = pgTable("approval_requests", {
   notes: text("notes"),
   approvedAt: timestamp("approved_at"),
   rejectedAt: timestamp("rejected_at"),
+  workflowId: varchar("workflow_id"),
+  currentStep: integer("current_step").notNull().default(1),
+  totalSteps: integer("total_steps").notNull().default(1),
+  metadata: jsonb("metadata"),
+  dueAt: timestamp("due_at"),
+  escalatedAt: timestamp("escalated_at"),
+  escalatedTo: varchar("escalated_to"),
+  completedAt: timestamp("completed_at"),
+  updatedAt: timestamp("updated_at").defaultNow(),
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (t) => [
+  index("approval_requests_workspace_status_idx").on(t.workspaceId, t.status, t.createdAt),
+]);
 
 export type ApprovalRequest = typeof approvalRequests.$inferSelect;
 
@@ -4161,12 +4188,20 @@ export const approvalSteps = pgTable("approval_steps", {
     .default(sql`gen_random_uuid()`),
   requestId: varchar("request_id").notNull(),
   stepOrder: integer("step_order").default(1),
-  approverId: varchar("approver_id").notNull(),
+  approverId: varchar("approver_id"),
+  name: text("name"),
+  approverType: text("approver_type").notNull().default("user"),
+  approverRoleId: varchar("approver_role_id"),
+  required: boolean("required").notNull().default(true),
+  timeoutHours: integer("timeout_hours"),
+  decidedBy: varchar("decided_by"),
   status: text("status").default("pending"),
   comment: text("comment"),
   actionTakenAt: timestamp("action_taken_at"),
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (t) => [
+  index("approval_steps_request_order_idx").on(t.requestId, t.stepOrder),
+]);
 
 export type ApprovalStep = typeof approvalSteps.$inferSelect;
 
@@ -4182,6 +4217,10 @@ export const approvalWorkflows = pgTable("approval_workflows", {
   resourceType: text("resource_type").notNull(),
   steps: jsonb("steps"),
   isActive: boolean("is_active").default(true),
+  description: text("description"),
+  escalationPolicy: jsonb("escalation_policy"),
+  createdBy: varchar("created_by"),
+  updatedAt: timestamp("updated_at").defaultNow(),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -4203,8 +4242,79 @@ export const ssoConfigs = pgTable("sso_configs", {
   oidcIssuer: text("oidc_issuer"),
   isActive: boolean("is_active").default(false),
   metadata: jsonb("metadata"),
+  verifiedDomains: text("verified_domains").array().notNull().default(sql`'{}'::text[]`),
+  domainVerificationToken: text("domain_verification_token"),
+  autoJoin: boolean("auto_join").notNull().default(false),
+  scimTokenHash: text("scim_token_hash"),
+  lastSyncAt: timestamp("last_sync_at"),
+  updatedAt: timestamp("updated_at").defaultNow(),
   createdAt: timestamp("created_at").defaultNow(),
 });
+
+/** People an identity provider manages. Separate from users: an account is only
+ * linked when one exists, never created or edited by the provider. */
+export const workspaceScimUsers = pgTable(
+  "workspace_scim_users",
+  {
+    id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+    workspaceId: varchar("workspace_id").notNull(),
+    userName: text("user_name").notNull(),
+    externalId: text("external_id"),
+    givenName: text("given_name"),
+    familyName: text("family_name"),
+    active: boolean("active").notNull().default(true),
+    userId: varchar("user_id"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [unique("workspace_scim_users_name_unique").on(t.workspaceId, t.userName)],
+);
+
+// ============================================================================
+// ROYALTY IMPORTS — statements brought from other distributors. Never payable.
+// ============================================================================
+export const royaltyImports = pgTable(
+  "royalty_imports",
+  {
+    id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+    userId: varchar("user_id").notNull(),
+    filename: text("filename").notNull(),
+    fileHash: text("file_hash").notNull(),
+    storageKey: text("storage_key"),
+    mapping: jsonb("mapping").notNull(),
+    status: text("status").notNull().default("queued"),
+    rowsTotal: integer("rows_total").notNull().default(0),
+    rowsImported: integer("rows_imported").notNull().default(0),
+    rowsRejected: integer("rows_rejected").notNull().default(0),
+    errors: jsonb("errors").notNull().default(sql`'[]'::jsonb`),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    completedAt: timestamp("completed_at"),
+  },
+  (t) => [unique("royalty_imports_user_file_unique").on(t.userId, t.fileHash)],
+);
+
+export const royaltyImportRows = pgTable(
+  "royalty_import_rows",
+  {
+    importId: varchar("import_id")
+      .notNull()
+      .references(() => royaltyImports.id, { onDelete: "cascade" }),
+    rowNumber: integer("row_number").notNull(),
+    userId: varchar("user_id").notNull(),
+    source: text("source").notNull(),
+    amount: numeric("amount", { precision: 18, scale: 6 }).notNull(),
+    currency: text("currency").notNull(),
+    occurredAt: timestamp("occurred_at").notNull(),
+    title: text("title"),
+    isrc: text("isrc"),
+    territory: text("territory"),
+    units: bigint("units", { mode: "number" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.importId, t.rowNumber] }),
+    index("royalty_import_rows_user_date_idx").on(t.userId, t.occurredAt),
+  ],
+);
 
 export type SsoConfig = typeof ssoConfigs.$inferSelect;
 

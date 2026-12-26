@@ -5,13 +5,12 @@ import { adCampaigns, posts } from "@shared/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { socialQueueService } from "./socialQueueService";
 import { advertisingDispatchService } from "./advertisingDispatchService";
-import { approvalService } from "./approvalService";
-import { viralScoringService } from "./viralScoring";
-import { timingOptimizerService as timingOptimizer } from "./timingOptimizer";
-import { contentVariantGeneratorService as contentVariantGenerator } from "./contentVariantGenerator";
-import { algorithmIntelligenceService as algorithmIntelligence } from "./algorithmIntelligence";
 import { notificationService } from "./notificationService.js";
-import type { SocialPost, AdCampaign, Release } from "@shared/schema";
+import type { AdCampaign, Release } from "@shared/schema";
+import {
+  analyzePerformance,
+  type PerformanceInsights,
+} from "./performanceInsights.js";
 import { logger } from "../logger.js";
 import { EventEmitter } from "events";
 import { cbIsOpen } from "../lib/pdimCircuitBreaker.js";
@@ -25,6 +24,7 @@ import {
 } from "./autonomousJobScheduler.js";
 
 const METRICS_CACHE_KEY = "autonomous:metrics";
+const INSIGHTS_TTL_SECONDS = 2 * 3600; // one missed hourly run at most
 let _lastPersistWarnAt = 0; // rate-limits persist-failure log to once per 60 s
 let _lastLoadWarnAt = 0; // rate-limits load-failure log to once per 60 s
 
@@ -58,15 +58,6 @@ interface AutonomousMetrics {
   aiDecisionsMade: number;
   revenueOptimized: number;
   lastUpdated: Date;
-}
-
-interface AutoContentResult {
-  success: boolean;
-  contentId?: string;
-  variants?: string[];
-  viralScore?: number;
-  optimalTiming?: Date;
-  platforms?: string[];
 }
 
 interface AutoDistributionResult {
@@ -240,77 +231,6 @@ export class AutonomousService extends EventEmitter {
     return { ...this.metrics };
   }
 
-  async postContent(
-    userId: string,
-    content: Partial<SocialPost>,
-    platforms: string[],
-  ): Promise<{ success: boolean; postId?: string; requiresApproval: boolean }> {
-    try {
-      const isAutonomous = this.isAutonomousEnabled(userId);
-
-      if (isAutonomous) {
-        logger.info(
-          `[AUTONOMOUS] Publishing content directly for user ${userId}`,
-        );
-
-        const post = await storage.createSocialPost({
-          ...content,
-          userId,
-          platforms,
-          status: "scheduled",
-          approvalStatus: "auto-approved",
-          approvedBy: "autonomous-system",
-          approvedAt: new Date(),
-        } as Record<string, unknown>);
-
-        await socialQueueService.schedulePost((post.id as string), new Date());
-        await this.dispatchAutonomousContent((post.id as string));
-
-        this.metrics.postsPublished++;
-        this.metrics.lastUpdated = new Date();
-
-        return {
-          success: true,
-          postId: post.id,
-          requiresApproval: false,
-        };
-      } else {
-        logger.info(
-          `[APPROVAL] Routing content through approval for user ${userId}`,
-        );
-
-        const post = await storage.createSocialPost({
-          ...content,
-          userId,
-          platforms,
-          status: "draft",
-          approvalStatus: "pending",
-        } as Record<string, unknown>);
-
-        await (approvalService as any).submitForApproval({
-          type: "social_post",
-          itemId: post.id,
-          userId,
-          metadata: { platforms, content: content.content },
-        });
-
-        this.metrics.postsScheduled++;
-
-        return {
-          success: true,
-          postId: post.id,
-          requiresApproval: true,
-        };
-      }
-    } catch (error: unknown) {
-      logger.warn({ err: error }, "Error in autonomous posting:");
-      return {
-        success: false,
-        requiresApproval: !this.isAutonomousEnabled(userId),
-      };
-    }
-  }
-
   async launchCampaign(
     userId: string,
     campaign: Partial<AdCampaign>,
@@ -417,65 +337,6 @@ export class AutonomousService extends EventEmitter {
         success: false,
         requiresApproval: !this.isAutonomousEnabled(userId),
       };
-    }
-  }
-
-  async autoGenerateContent(
-    userId: string,
-    topic: string,
-    platforms: string[],
-  ): Promise<AutoContentResult> {
-    try {
-      if (!this.config.contentOptimization) {
-        return { success: false };
-      }
-
-      logger.info(`[AUTO-CONTENT] Generating optimized content for ${userId}`);
-
-      const variants = await contentVariantGenerator?.generateVariants({
-        topic,
-        platforms,
-        count: 5,
-        styles: ["engaging", "professional", "casual", "viral", "educational"],
-      });
-
-      const scoredVariants = await Promise?.all(
-        (variants as any)?.map(async (variant: Record<string, unknown>) => {
-          const viralScore = await (viralScoringService as any)?.calculateViralScore({
-            content: variant.content,
-            platform: variant.platform,
-            hashtags: variant.hashtags,
-          });
-          return { ...variant, viralScore };
-        }),
-      );
-
-      const bestVariant = scoredVariants?.sort(
-        (a: any, b: any) => b?.viralScore - a?.viralScore,
-      )[0];
-
-      const optimalTiming = await (timingOptimizer as any)?.getOptimalPostingTime({
-        userId,
-        platforms,
-        contentType: "generated",
-      });
-
-      this.metrics.contentVariantsGenerated += (variants as any)?.length;
-      this.metrics.viralScoresComputed += scoredVariants?.length;
-      this.metrics.aiDecisionsMade++;
-      this.metrics.lastUpdated = new Date();
-
-      return {
-        success: true,
-        contentId: bestVariant.id,
-        variants: scoredVariants.map((v: Record<string, unknown>) => v?.content),
-        viralScore: bestVariant.viralScore,
-        optimalTiming: optimalTiming.recommendedTime,
-        platforms,
-      };
-    } catch (error: unknown) {
-      logger.warn({ err: error }, "Error in auto content generation:");
-      return { success: false };
     }
   }
 
@@ -632,187 +493,6 @@ export class AutonomousService extends EventEmitter {
       quality: 95,
       optimize: true,
     });
-  }
-
-  async autoAnalyzePerformance(userId: string): Promise<{
-    success: boolean;
-    insights?: Record<string, unknown>;
-    recommendations?: string[];
-    predictions?: Record<string, unknown>;
-  }> {
-    try {
-      if (!this.config.analytics) {
-        return { success: false };
-      }
-
-      logger.info(`[AUTO-ANALYTICS] Generating insights for ${userId}`);
-
-      const analyticsData = await (storage as any)?.getAnalyticsData(userId);
-
-      const insights = {
-        totalEngagement: analyticsData.totalEngagement || 0,
-        growthRate: analyticsData.growthRate || 0,
-        topPerformingContent: analyticsData.topContent || [],
-        audienceInsights: analyticsData.audienceData || {},
-        revenueMetrics: analyticsData.revenue || {},
-      };
-
-      const recommendations: string[] = [];
-
-      if (insights?.growthRate < 5) {
-        recommendations?.push("Increase posting frequency during peak hours");
-        recommendations?.push("Experiment with more video content");
-      }
-
-      if (insights?.totalEngagement < 1000) {
-        recommendations?.push("Use more trending hashtags");
-        recommendations?.push("Engage with audience comments within 1 hour");
-      }
-
-      recommendations?.push("Cross-promote content across all platforms");
-      recommendations?.push("Schedule posts during optimal engagement windows");
-
-      const predictions = {
-        projectedGrowth: insights.growthRate * 1.15,
-        estimatedReach: insights.totalEngagement * 12,
-        revenueProjection: (insights?.revenueMetrics.monthly || 0) * 1.2,
-        viralPotential: 0.35 + insights?.growthRate / 100,
-      };
-
-      this.metrics.analyticsGenerated++;
-      this.metrics.aiDecisionsMade++;
-      this.metrics.lastUpdated = new Date();
-
-      return {
-        success: true,
-        insights,
-        recommendations,
-        predictions,
-      };
-    } catch (error: unknown) {
-      logger.warn({ err: error }, "Error in auto analytics:");
-      return { success: false };
-    }
-  }
-
-  async autoOptimizeGrowth(userId: string): Promise<{
-    success: boolean;
-    optimizations?: string[];
-    viralScore?: number;
-    recommendations?: Record<string, unknown>;
-  }> {
-    try {
-      if (!this.config.growthHacking) {
-        return { success: false };
-      }
-
-      logger.info(`[AUTO-GROWTH] Optimizing growth for ${userId}`);
-
-      const algorithmInsights = await (algorithmIntelligence as any)?.analyzeAlgorithm({
-        platforms: ["instagram", "tiktok", "twitter", "youtube"],
-        timeframe: "7d",
-      });
-
-      const optimizations: string[] = [];
-
-      if (algorithmInsights?.trendingFormats) {
-        optimizations?.push(
-          `Focus on ${algorithmInsights?.trendingFormats.join(", ")} content formats`,
-        );
-      }
-
-      if (algorithmInsights?.optimalLength) {
-        optimizations?.push(
-          `Keep content under ${algorithmInsights?.optimalLength} seconds for maximum reach`,
-        );
-      }
-
-      optimizations?.push("Use hook in first 3 seconds");
-      optimizations?.push("Include call-to-action in every post");
-      optimizations?.push("Reply to all comments within 1 hour");
-      optimizations?.push("Post during algorithm boost windows");
-
-      const viralScore =
-        await (viralScoringService as any)?.getUserViralPotential(userId);
-
-      this.metrics.aiDecisionsMade++;
-      this.metrics.lastUpdated = new Date();
-
-      return {
-        success: true,
-        optimizations,
-        viralScore,
-        recommendations: algorithmInsights,
-      };
-    } catch (error: unknown) {
-      logger.warn({ err: error }, "Error in auto growth optimization:");
-      return { success: false };
-    }
-  }
-
-  async autoScheduleWeek(
-    userId: string,
-    contentPlan: { topic: string; platforms: string[] }[],
-  ): Promise<{
-    success: boolean;
-    scheduledPosts?: Record<string, unknown>[];
-    totalReach?: number;
-  }> {
-    try {
-      logger.info(`[AUTO-SCHEDULE] Creating week schedule for ${userId}`);
-
-      const scheduledPosts: Record<string, unknown>[] = [];
-      const now = new Date();
-
-      for (let i = 0; i < contentPlan?.length; i++) {
-        const plan = contentPlan[i];
-
-        const contentResult = await this.autoGenerateContent(
-          userId,
-          plan?.topic,
-          plan?.platforms,
-        );
-
-        if (contentResult?.success) {
-          const scheduledDate = new Date(now);
-          scheduledDate?.setDate(scheduledDate?.getDate() + Math.floor(i / 3));
-          scheduledDate?.setHours(9 + (i % 3) * 4);
-
-          const postResult = await this.postContent(
-            userId,
-            {
-              content: contentResult.variants?.[0],
-              scheduledAt: scheduledDate,
-            } as Record<string, unknown>,
-            plan?.platforms,
-          );
-
-          if (postResult?.success) {
-            scheduledPosts?.push({
-              postId: postResult.postId,
-              scheduledAt: scheduledDate,
-              topic: plan.topic,
-              platforms: plan.platforms,
-              viralScore: contentResult.viralScore,
-            });
-          }
-        }
-      }
-
-      const totalReach = scheduledPosts?.length * 5000;
-
-      this.metrics.postsScheduled += scheduledPosts?.length;
-      this.metrics.lastUpdated = new Date();
-
-      return {
-        success: true,
-        scheduledPosts,
-        totalReach,
-      };
-    } catch (error: unknown) {
-      logger.warn({ err: error }, "Error in auto week scheduling:");
-      return { success: false };
-    }
   }
 
   private async dispatchAutonomousContent(postId: string): Promise<void> {
@@ -998,17 +678,40 @@ export class AutonomousService extends EventEmitter {
     }
   }
 
+  /** Hourly job. Results are kept for GET /api/auto/social/insights. */
   async runPeriodicAnalytics(): Promise<void> {
-    try {
-      const autonomousUsers = Array.from(this.autonomousWhitelist);
-
-      for (const userId of autonomousUsers) {
-        await this.autoAnalyzePerformance(userId);
-        await this.autoOptimizeGrowth(userId);
+    if (!this.config.analytics) return;
+    for (const userId of this.autonomousWhitelist) {
+      try {
+        await this.refreshInsights(userId);
+        this.metrics.analyticsGenerated++;
+        this.metrics.lastUpdated = new Date();
+      } catch (error: unknown) {
+        logger.error(
+          { err: error, userId },
+          "[AUTONOMOUS] Performance analysis failed for one user",
+        );
       }
-    } catch (error: unknown) {
-      logger.warn({ err: error }, "[AUTONOMOUS] Error in analytics job:");
     }
+  }
+
+  private async refreshInsights(userId: string): Promise<PerformanceInsights> {
+    const insights = await analyzePerformance(userId);
+    await distributedCache.set(
+      `autonomous:insights:${userId}`,
+      insights,
+      INSIGHTS_TTL_SECONDS,
+    );
+    return insights;
+  }
+
+  /** The latest analysis, made now when none is stored. */
+  async getInsights(userId: string): Promise<PerformanceInsights> {
+    return (
+      (await distributedCache.get<PerformanceInsights>(
+        `autonomous:insights:${userId}`,
+      )) ?? this.refreshInsights(userId)
+    );
   }
 
   startAutonomousOperations(): void {

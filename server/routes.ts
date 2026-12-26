@@ -7793,6 +7793,13 @@ export async function registerRoutes(
       loader: () => import("./routes/workspace"),
     },
     {
+      path: "/api/royalties/imports",
+      name: "royaltyImports",
+      loader: () => import("./routes/royaltyImports"),
+    },
+    { path: "/api/sso", name: "sso", loader: () => import("./routes/sso") },
+    { path: "/api/scim/v2", name: "scim", loader: () => import("./routes/scim") },
+    {
       path: "/api/developer",
       name: "developerApi",
       loader: () => import("./routes/developerApi"),

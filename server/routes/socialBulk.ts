@@ -1,480 +1,325 @@
-// @ts-nocheck
 import { Router } from "express";
 import { z } from "zod";
-import { db } from "../db";
+import { and, desc, eq, inArray } from "drizzle-orm";
+import { db } from "../db.js";
 import {
+  bulkSchedulePostSchema,
+  bulkValidatePostSchema,
   posts,
   scheduledPostBatches,
   socialAccounts,
   socialCampaigns,
+  type BulkPost,
 } from "@shared/schema";
-import { bulkSchedulePostSchema, bulkValidatePostSchema } from "@shared/schema";
-import { socialQueueService } from "../services/socialQueueService";
-import { eq, and, desc, inArray } from "drizzle-orm";
 import { logger } from "../logger.js";
 import { requireAuth } from "../middleware/auth.js";
+import {
+  checkBulkPosts,
+  summarizeBatch,
+  type BulkIssue,
+} from "../services/bulkPostValidation.js";
+import { socialQueueService } from "../services/socialQueueService.js";
 
 const router = Router();
 
+/** Rows that point at an account or campaign the user does not own. */
+async function ownershipIssues(
+  userId: string,
+  rows: readonly BulkPost[],
+): Promise<BulkIssue[]> {
+  const unique = (field: "socialAccountId" | "campaignId") => [
+    ...new Set(rows.flatMap((row) => row[field] ?? [])),
+  ];
+  const accountIds = unique("socialAccountId");
+  const campaignIds = unique("campaignId");
+  const [accounts, campaigns] = await Promise.all([
+    accountIds.length
+      ? db
+          .select({ id: socialAccounts.id, platform: socialAccounts.platform })
+          .from(socialAccounts)
+          .where(
+            and(
+              inArray(socialAccounts.id, accountIds),
+              eq(socialAccounts.userId, userId),
+            ),
+          )
+      : [],
+    campaignIds.length
+      ? db
+          .select({ id: socialCampaigns.id })
+          .from(socialCampaigns)
+          .where(
+            and(
+              inArray(socialCampaigns.id, campaignIds),
+              eq(socialCampaigns.userId, userId),
+            ),
+          )
+      : [],
+  ]);
+  const platformOf = new Map<string, string>(
+    accounts.map((a) => [a.id, a.platform]),
+  );
+  const ownedCampaigns = new Set(campaigns.map((c) => c.id));
+  return rows.flatMap((row, index) => {
+    const issues: BulkIssue[] = [];
+    if (row.socialAccountId) {
+      const platform = platformOf.get(row.socialAccountId);
+      if (!platform)
+        issues.push({
+          index,
+          field: "socialAccountId",
+          message: "Social account not found",
+        });
+      else if (platform.toLowerCase() !== row.platform.trim().toLowerCase())
+        issues.push({
+          index,
+          field: "socialAccountId",
+          message: `That account is on ${platform}`,
+        });
+    }
+    if (row.campaignId && !ownedCampaigns.has(row.campaignId))
+      issues.push({
+        index,
+        field: "campaignId",
+        message: "Campaign not found",
+      });
+    return issues;
+  });
+}
+
+function reply(
+  res: import("express").Response,
+  error: unknown,
+  message: string,
+) {
+  if (error instanceof z.ZodError)
+    return res
+      .status(400)
+      .json({ error: "Validation failed", details: error.issues });
+  logger.error({ err: error }, message);
+  return res.status(500).json({ error: message });
+}
+
 router.post("/validate", requireAuth, async (req, res) => {
   try {
-    const userId = req.user!.id;
-    const validatedData = bulkValidatePostSchema?.parse(req.body);
-    const errors: Array<{ index: number; field: string; message: string }> = [];
-    const warnings: Array<{ index: number; message: string }> = [];
-
-    const validPlatforms = [
-      "twitter",
-      "facebook",
-      "instagram",
-      "linkedin",
-      "tiktok",
-      "youtube",
-      "threads",
-    ];
-
-    const platformLimits: Record<string, number> = {
-      twitter: 280,
-      linkedin: 3000,
-      facebook: 63206,
-      instagram: 2200,
-      tiktok: 2200,
-      youtube: 5000,
-      threads: 500,
-    };
-
-    const now = new Date();
-
-    // Batch-load all referenced socialAccountIds in a single query (avoid N+1)
-    const referencedAccountIds = [
-      ...new Set(
-        (validatedData as any)?.posts
-          .map((p: any) => p?.socialAccountId)
-          .filter(Boolean) as string[],
-      ),
-    ];
-    const ownedAccountIdSet = new Set<string>();
-    if (referencedAccountIds?.length > 0) {
-      const ownedAccounts = await db
-        .select({ id: socialAccounts.id })
-        .from(socialAccounts)
-        .where(
-          and(
-            inArray(socialAccounts.id, referencedAccountIds),
-            eq(socialAccounts.userId, userId),
-          ),
-        )
-        .limit(100);
-      for (const a of ownedAccounts) ownedAccountIdSet?.add(a?.id);
-    }
-
-    for (let i = 0; i < (validatedData as any)?.posts.length; i++) {
-      const post = (validatedData as any)?.posts[i];
-      const platform = (post?.platform || "").toLowerCase();
-
-      if (!post?.platform || post?.platform.trim() === "") {
-        errors?.push({
-          index: i,
-          field: "platform",
-          message: "Platform is required",
-        });
-      } else if (!validPlatforms?.includes(platform)) {
-        errors?.push({
-          index: i,
-          field: "platform",
-          message: `Invalid platform. Must be one of: ${validPlatforms?.join(", ")}`,
-        });
-      }
-
-      if (!post?.content || post?.content.trim() === "") {
-        errors?.push({
-          index: i,
-          field: "content",
-          message: "Content is required",
-        });
-      } else {
-        const limit = platformLimits[platform];
-        if (limit && post?.content.length > limit) {
-          errors?.push({
-            index: i,
-            field: "content",
-            message: `Content exceeds ${limit} character limit for ${post?.platform}`,
-          });
-        }
-      }
-
-      if (post?.scheduledAt) {
-        const scheduledDate = new Date(post?.scheduledAt);
-        if (isNaN(scheduledDate?.getTime())) {
-          errors?.push({
-            index: i,
-            field: "scheduledAt",
-            message: "Invalid date format",
-          });
-        } else if (scheduledDate < now) {
-          errors?.push({
-            index: i,
-            field: "scheduledAt",
-            message: "Scheduled time must be in the future",
-          });
-        } else if (scheduledDate?.getTime() - now?.getTime() < 5 * 60 * 1000) {
-          warnings?.push({
-            index: i,
-            message: "Post scheduled less than 5 minutes from now",
-          });
-        }
-      }
-
-      if (
-        post?.socialAccountId &&
-        !ownedAccountIdSet?.has(post?.socialAccountId)
-      ) {
-        errors?.push({
-          index: i,
-          field: "socialAccountId",
-          message: "Social account not found or does not belong to you",
-        });
-      }
-    }
-
+    const { posts: rows } = bulkValidatePostSchema.parse(req.body);
+    const { errors, warnings } = checkBulkPosts(rows);
+    errors.push(...(await ownershipIssues(req.user!.id, rows)));
     return res.json({
       valid: errors.length === 0,
-      totalPosts: (validatedData as any).posts.length,
+      totalPosts: rows.length,
       errors,
       warnings,
     });
-  } catch (error: unknown) {
-    logger.warn({ err: error }, "Bulk validation error:");
-    if (error instanceof z.ZodError) {
-      return res
-        .status(400)
-        .json({ error: "Validation failed", details: error.issues });
-    }
-    return res.status(500).json({ error: "Internal server error" });
+  } catch (error) {
+    return reply(res, error, "Could not validate the posts");
   }
 });
 
 router.post("/schedule", requireAuth, async (req, res) => {
   try {
     const userId = req.user!.id;
-    const validatedData = bulkSchedulePostSchema?.parse(req.body);
+    const { posts: rows, name, metadata } = bulkSchedulePostSchema.parse(
+      req.body,
+    );
+    const { errors } = checkBulkPosts(rows);
+    errors.push(...(await ownershipIssues(userId, rows)));
+    if (errors.length)
+      return res.status(400).json({ error: "Validation failed", errors });
 
-    if ((validatedData as any)?.posts.length === 0) {
-      return res.status(400).json({ error: "At least one post is required" });
-    }
-
-    if ((validatedData as any)?.posts.length > 500) {
-      return res
-        .status(400)
-        .json({ error: "Batch size exceeds maximum of 500 posts" });
-    }
-
-    const validationErrors: Array<{
-      index: number;
-      field: string;
-      message: string;
-    }> = [];
-    for (let i = 0; i < (validatedData as any)?.posts.length; i++) {
-      const post = (validatedData as any)?.posts[i];
-      if (!post?.content || post?.content.trim() === "") {
-        validationErrors?.push({
-          index: i,
-          field: "content",
-          message: "Content is required",
-        });
-      }
-    }
-    if (validationErrors?.length > 0) {
-      return res
-        .status(400)
-        .json({ error: "Validation failed", errors: validationErrors });
-    }
-
-    // Verify social account ownership in a single batch query
-    const accountIds = [
-      ...new Set(
-        (validatedData as any)?.posts
-          .map((p: any) => p?.socialAccountId)
-          .filter(Boolean) as string[],
-      ),
-    ];
-    if (accountIds?.length > 0) {
-      const ownedAccounts = await db
-        .select({ id: socialAccounts.id })
-        .from(socialAccounts)
-        .where(
-          and(
-            inArray(socialAccounts.id, accountIds),
-            eq(socialAccounts.userId, userId),
-          ),
-        )
-        .limit(100);
-      const ownedIds = new Set(ownedAccounts?.map((a) => a?.id));
-      const badIndex = (validatedData as any)?.posts.findIndex(
-        (p: any) => p?.socialAccountId && !ownedIds?.has(p?.socialAccountId),
-      );
-      if (badIndex !== -1) {
-        return res.status(403).json({
-          error: "One or more social accounts do not belong to you",
-          index: badIndex,
-        });
-      }
-    }
-
-    // Verify campaign ownership in a single batch query
-    const campaignIds = [
-      ...new Set(
-        (validatedData as any)?.posts
-          .map((p: any) => p?.campaignId)
-          .filter(Boolean) as string[],
-      ),
-    ];
-    if (campaignIds?.length > 0) {
-      const ownedCampaigns = await db
-        .select({ id: socialCampaigns.id })
-        .from(socialCampaigns)
-        .where(
-          and(
-            inArray(socialCampaigns.id, campaignIds),
-            eq(socialCampaigns.userId, userId),
-          ),
-        )
-        .limit(100);
-      const ownedCampaignIds = new Set(ownedCampaigns?.map((c) => c?.id));
-      const badCampaignIndex = (validatedData as any)?.posts.findIndex(
-        (p: any) => p?.campaignId && !ownedCampaignIds?.has(p?.campaignId),
-      );
-      if (badCampaignIndex !== -1) {
-        return res.status(403).json({
-          error: "One or more campaigns do not belong to you",
-          index: badCampaignIndex,
-        });
-      }
-    }
-
-    // Determine campaignId: use existing one from posts, or create a new campaign
-    let defaultCampaignId = (validatedData as any)?.posts[0]?.campaignId;
-    if (!defaultCampaignId) {
-      // Insert campaign first and retrieve its generated ID
-      const [newCampaign] = await db
-        .insert(socialCampaigns)
+    const now = new Date();
+    // Batch and posts are saved together, so a failure leaves neither behind.
+    const { batch, saved } = await db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(scheduledPostBatches)
         .values({
           userId,
-          name: `Bulk Schedule - ${new Date().toISOString()}`,
-          platforms: [...new Set((validatedData as any)?.posts.map((p: any) => p?.platform))],
-          status: "active",
+          name: name ?? `Bulk schedule ${now.toISOString().slice(0, 16)}`,
+          status: "processing",
+          metadata: metadata ?? {},
         })
-        .returning({ id: socialCampaigns.id });
-      defaultCampaignId = newCampaign?.id;
-    }
-
-    const [batch] = await db
-      .insert(scheduledPostBatches)
-      .values({
-        userId,
-        totalPosts: (validatedData as any).posts.length,
-        processedPosts: 0,
-        successfulPosts: 0,
-        failedPosts: 0,
-        status: "processing",
-        metadata: (validatedData as any).metadata || {},
-      })
-      .returning();
-
-    const postsToInsert = (validatedData as any)?.posts.map((post: any) => ({
-      userId,
-      campaignId: post.campaignId || defaultCampaignId,
-      batchId: batch.id,
-      platform: post.platform,
-      socialAccountId: post.socialAccountId || null,
-      content: post.content,
-      mediaUrls: post.mediaUrls || [],
-      status: "scheduled",
-      scheduledAt: post.scheduledAt ? new Date(post?.scheduledAt) : new Date(),
-    }));
-
-    const insertedPosts = await db
-      .insert(posts)
-      .values(postsToInsert)
-      .returning();
-
-    // Queue all posts — parallelise with Promise?.all for speed
-    await Promise?.all(
-      insertedPosts?.map((post) => {
-        const scheduledDate = post?.scheduledAt || new Date();
-        const delay = Math.max(0, scheduledDate?.getTime() - Date?.now());
-        return socialQueueService?.addSocialPostJob(
-          {
-            postId: post.id,
-            batchId: batch.id,
-            platform: post.platform,
-            content: post.content || "",
-            mediaUrls: (post?.mediaUrls as string[]) || [],
-            socialAccountId: (post as any).socialAccountId,
-            campaignId: post.campaignId,
-            scheduledAt: post.scheduledAt || undefined,
-          },
-          delay,
-        );
-      }),
-    );
-
-    return res.status(201).json({
-      success: true,
-      batchId: batch.id,
-      campaignId: defaultCampaignId,
-      totalPosts: (validatedData as any).posts.length,
-      message: "Batch scheduled successfully",
+        .returning();
+      const inserted = await tx
+        .insert(posts)
+        .values(
+          rows.map((row) => ({
+            userId,
+            batchId: created.id,
+            campaignId: row.campaignId ?? null,
+            socialAccountId: row.socialAccountId ?? null,
+            platform: row.platform.trim().toLowerCase(),
+            content: row.content,
+            mediaUrls: row.mediaUrls ?? [],
+            status: "scheduled",
+            scheduledAt: row.scheduledAt ? new Date(row.scheduledAt) : now,
+          })),
+        )
+        .returning();
+      await tx
+        .update(scheduledPostBatches)
+        .set({ postIds: inserted.map((post) => post.id) })
+        .where(eq(scheduledPostBatches.id, created.id));
+      return { batch: created, saved: inserted };
     });
-  } catch (error: unknown) {
-    logger.warn({ err: error }, "Bulk schedule error:");
-    if (error instanceof z.ZodError) {
-      return res
-        .status(400)
-        .json({ error: "Validation failed", details: error.issues });
+
+    const queued = await Promise.allSettled(
+      saved.map((post) =>
+        socialQueueService.addSocialPostJob({
+          postId: post.id,
+          batchId: batch.id,
+          platform: post.platform,
+          content: post.content ?? "",
+          mediaUrls: post.mediaUrls ?? [],
+          socialAccountId: post.socialAccountId ?? undefined,
+          campaignId: post.campaignId ?? undefined,
+          scheduledAt: post.scheduledAt ?? now,
+        } as Parameters<typeof socialQueueService.addSocialPostJob>[0]),
+      ),
+    );
+    const failures = queued.flatMap((result, index) =>
+      result.status === "rejected" ? [{ index, reason: result.reason }] : [],
+    );
+    if (failures.length) {
+      logger.error(
+        { err: failures[0].reason, batchId: batch.id, failed: failures.length },
+        "Some bulk posts could not be queued",
+      );
+      await db
+        .update(posts)
+        .set({ status: "failed" })
+        .where(
+          and(
+            inArray(posts.id, failures.map(({ index }) => saved[index].id)),
+            eq(posts.status, "scheduled"),
+          ),
+        );
     }
-    return res.status(500).json({ error: "Internal server error" });
+    return res.status(failures.length === saved.length ? 503 : 201).json({
+      success: failures.length === 0,
+      batchId: batch.id,
+      totalPosts: saved.length,
+      queuedPosts: saved.length - failures.length,
+      failed: failures.map(({ index }) => ({
+        index,
+        message: "This post could not be queued",
+      })),
+    });
+  } catch (error) {
+    return reply(res, error, "Could not schedule the posts");
   }
 });
 
 router.get("/status/:batchId", requireAuth, async (req, res) => {
   try {
     const userId = req.user!.id;
-    const { batchId } = req.params;
-
-    if (!batchId || typeof batchId !== "string") {
-      return res.status(400).json({ error: "Invalid batch ID" });
-    }
-
-    const batch = await db.query.scheduledPostBatches.findFirst({
-      where: and(
-        eq(scheduledPostBatches.id, batchId),
-        eq(scheduledPostBatches.userId, userId),
-      ),
-    });
-
-    if (!batch) {
-      return res.status(404).json({ error: "Batch not found" });
-    }
-
-    // Limit to 500 (the max batch size), ordered by schedule time
-    const batchPosts = await db.query.posts.findMany({
-      where: and(eq(posts.batchId, batchId), eq(posts.userId, userId)),
-      orderBy: [desc(posts.createdAt)],
-      limit: 500,
-    });
-
-    const statusBreakdown = batchPosts?.reduce(
-      (acc, post) => {
-        acc[post.status] = (acc[post?.status] || 0) + 1;
-        return acc;
-      },
-      {} as Record<string, number>,
-    );
-
-    const queueStats = await socialQueueService.getQueueStats(req.user!.id);
-
+    const batchId = String(req.params.batchId);
+    const [batch] = await db
+      .select()
+      .from(scheduledPostBatches)
+      .where(
+        and(
+          eq(scheduledPostBatches.id, batchId),
+          eq(scheduledPostBatches.userId, userId),
+        ),
+      )
+      .limit(1);
+    if (!batch) return res.status(404).json({ error: "Batch not found" });
+    const rows = await db
+      .select()
+      .from(posts)
+      .where(and(eq(posts.batchId, batchId), eq(posts.userId, userId)))
+      .orderBy(posts.scheduledAt)
+      .limit(500);
     return res.json({
       batchId: batch.id,
-      status: batch.status,
-      totalPosts: (batch as any).totalPosts,
-      processedPosts: (batch as any).processedPosts,
-      successfulPosts: (batch as any).successfulPosts,
-      failedPosts: (batch as any).failedPosts,
-      statusBreakdown,
+      name: batch.name,
       createdAt: batch.createdAt,
-      updatedAt: (batch as any).updatedAt,
-      completedAt: batch.completedAt,
-      queueStats,
-      posts: batchPosts.map((post) => ({
-        id: post.id,
-        platform: post.platform,
-        status: post.status,
-        scheduledAt: post.scheduledAt,
-        publishedAt: post.publishedAt,
-        error: (post as any).error,
+      ...summarizeBatch(batch.status, rows.map((post) => post.status)),
+      posts: rows.map(({ id, platform, status, scheduledAt, publishedAt }) => ({
+        id,
+        platform,
+        status,
+        scheduledAt,
+        publishedAt,
       })),
     });
-  } catch (error: unknown) {
-    logger.warn({ err: error }, "Batch status error:");
-    return res.status(500).json({ error: "Internal server error" });
+  } catch (error) {
+    return reply(res, error, "Could not read the batch");
   }
 });
 
 router.delete("/:batchId", requireAuth, async (req, res) => {
   try {
-    const userId = req.user!.id;
-    const { batchId } = req.params;
-
-    if (!batchId || typeof batchId !== "string") {
-      return res.status(400).json({ error: "Invalid batch ID" });
-    }
-
-    const cancelled = await socialQueueService?.cancelBatch(batchId, userId);
-
-    if (!cancelled) {
+    const cancelled = await socialQueueService.cancelBatch(
+      String(req.params.batchId),
+      req.user!.id,
+    );
+    if (!cancelled)
       return res
         .status(404)
-        .json({ error: "Batch not found or already completed" });
-    }
-
-    return res.json({ success: true, message: "Batch cancelled successfully" });
-  } catch (error: unknown) {
-    logger.warn({ err: error }, "Cancel batch error:");
-    return res.status(500).json({ error: "Internal server error" });
+        .json({ error: "Batch not found or already finished" });
+    return res.json({ success: true });
+  } catch (error) {
+    return reply(res, error, "Could not cancel the batch");
   }
 });
 
 router.get("/batches", requireAuth, async (req, res) => {
   try {
     const userId = req.user!.id;
-    const page = Math.max(1, parseInt(String(req.query.page || "1"), 10));
-    const pageSize = Math.min(
-      100,
-      Math.max(1, parseInt(String(req.query.pageSize || "50"), 10)),
-    );
-    const pageOffset = Math.min((page - 1) * pageSize, 100_000);
-
-    const batches = await db.query.scheduledPostBatches.findMany({
-      where: eq(scheduledPostBatches.userId, userId),
-      orderBy: [desc(scheduledPostBatches.createdAt)],
-      limit: pageSize,
-      offset: pageOffset,
-    });
-
+    const whole = (value: unknown, fallback: number, max: number) =>
+      Math.min(max, Math.max(1, parseInt(String(value), 10) || fallback));
+    const page = whole(req.query.page, 1, 1000);
+    const pageSize = whole(req.query.pageSize, 50, 100);
+    const batches = await db
+      .select()
+      .from(scheduledPostBatches)
+      .where(eq(scheduledPostBatches.userId, userId))
+      .orderBy(desc(scheduledPostBatches.createdAt))
+      .limit(pageSize)
+      .offset((page - 1) * pageSize);
+    const statuses = batches.length
+      ? await db
+          .select({ batchId: posts.batchId, status: posts.status })
+          .from(posts)
+          .where(
+            and(
+              inArray(posts.batchId, batches.map((batch) => batch.id)),
+              eq(posts.userId, userId),
+            ),
+          )
+      : [];
     return res.json({
       page,
       pageSize,
       batches: batches.map((batch) => ({
         id: batch.id,
-        totalPosts: (batch as any).totalPosts,
-        processedPosts: (batch as any).processedPosts,
-        successfulPosts: (batch as any).successfulPosts,
-        failedPosts: (batch as any).failedPosts,
-        status: batch.status,
+        name: batch.name,
         createdAt: batch.createdAt,
-        updatedAt: (batch as any).updatedAt,
-        completedAt: batch.completedAt,
+        ...summarizeBatch(
+          batch.status,
+          statuses.flatMap((row) =>
+            row.batchId === batch.id ? [row.status] : [],
+          ),
+        ),
       })),
     });
-  } catch (error: unknown) {
-    logger.warn({ err: error }, "Get batches error:");
-    return res.status(500).json({ error: "Internal server error" });
+  } catch (error) {
+    return reply(res, error, "Could not list the batches");
   }
 });
 
 router.get("/status", requireAuth, async (req, res) => {
   try {
-    const queueStats = await socialQueueService.getQueueStats(req.user!.id);
+    const stats = await socialQueueService.getQueueStats(req.user!.id);
     return res.json({
       status: "ready",
-      queuedPosts: queueStats.socialPosts.waiting,
-      processingPosts: queueStats.socialPosts.active,
+      queuedPosts: stats.socialPosts.waiting,
+      processingPosts: stats.socialPosts.active,
       source: "persisted-work",
     });
-  } catch (error: unknown) {
-    logger.warn({ err: error }, "Get bulk status error:");
-    return res.status(500).json({ error: "Internal server error" });
+  } catch (error) {
+    return reply(res, error, "Could not read the queue");
   }
 });
 

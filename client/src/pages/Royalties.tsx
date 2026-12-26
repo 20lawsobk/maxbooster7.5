@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { StatementImport } from "@/components/royalties/StatementImport";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   Dialog,
@@ -1558,6 +1559,7 @@ export default function Royalties() {
                   </CardContent>
                 </Card>
               </div>
+              <StatementImport />
             </TabsContent>
 
             <TabsContent value="payouts" className="space-y-6">

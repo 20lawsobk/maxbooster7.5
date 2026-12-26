@@ -174,6 +174,8 @@ const CSRF_EXEMPT_PATHS = [
   "/api/training/internal/",
   // S2S ad conversion postback — signature and AD_CONVERSION_KEY required
   "/api/ad-tracking/conversion",
+  // Identity-provider provisioning — workspace bearer token, never a cookie
+  "/api/scim/v2/",
 ];
 
 // These exact POST consumers verify provider signatures before any writes.

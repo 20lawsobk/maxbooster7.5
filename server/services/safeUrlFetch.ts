@@ -254,3 +254,34 @@ export async function safeFetchBuffer(
     body: Buffer.from(res.data),
   };
 }
+
+
+/**
+ * JSON request to a customer-supplied https endpoint. A form body sends a POST.
+ * Redirects are refused: they could forward a client secret to another host.
+ */
+export async function safeRequestJson(
+  rawUrl: string,
+  form?: Record<string, string>,
+): Promise<{ status: number; body: any }> {
+  const url = assertPublicHttpUrl(rawUrl);
+  if (url.protocol !== "https:") throw new Error("Only https is allowed");
+  const response = await axios.request({
+    url: url.href,
+    method: form ? "POST" : "GET",
+    data: form ? new URLSearchParams(form).toString() : undefined,
+    headers: {
+      Accept: "application/json",
+      ...(form ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
+    },
+    proxy: false,
+    signal: AbortSignal.timeout(10_000),
+    httpAgent: safeHttpAgent,
+    httpsAgent: safeHttpsAgent,
+    maxRedirects: 0,
+    maxContentLength: 1_000_000,
+    responseType: "json",
+    validateStatus: () => true,
+  });
+  return { status: response.status, body: response.data };
+}

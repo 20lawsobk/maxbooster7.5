@@ -2,7 +2,7 @@
 import { getBoosterStateClient } from "../lib/boosterStateClient.js";
 import { db } from "../db";
 import { posts, scheduledPostBatches, socialAccounts } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
+import { eq, and, inArray } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 import { logger } from "../logger.js";
 import { BoosterQueue } from "./queueService.js";
@@ -369,64 +369,6 @@ class SocialQueueService {
     }
   }
 
-  async getBatchStatus(batchId: string): Promise<{
-    total: number;
-    processed: number;
-    successful: number;
-    failed: number;
-    status: string;
-  } | null> {
-    const batch = await db.query.scheduledPostBatches.findFirst({
-      where: eq(scheduledPostBatches.id, batchId),
-    });
-
-    if (!batch) {
-      return null;
-    }
-
-    return {
-      total: (batch as any).totalPosts,
-      processed: (batch as any).processedPosts,
-      successful: (batch as any).successfulPosts,
-      failed: (batch as any).failedPosts,
-      status: batch.status,
-    };
-  }
-
-  async updateBatchProgress(
-    batchId: string,
-    increment: "processed" | "successful" | "failed",
-  ): Promise<void> {
-    const incrementField =
-      increment === "processed"
-        ? "processedPosts"
-        : increment === "successful"
-          ? "successfulPosts"
-          : "failedPosts";
-
-    await db
-      .update(scheduledPostBatches)
-      .set({
-        [incrementField]: sql`${scheduledPostBatches[incrementField]} + 1`,
-        updatedAt: new Date(),
-      })
-      .where(eq(scheduledPostBatches.id, batchId));
-
-    const batch = await db.query.scheduledPostBatches.findFirst({
-      where: eq(scheduledPostBatches.id, batchId),
-    });
-
-    if (batch && (batch as any)?.processedPosts >= (batch as any)?.totalPosts) {
-      await db
-        .update(scheduledPostBatches)
-        .set({
-          status: "completed",
-          completedAt: new Date(),
-        })
-        .where(eq(scheduledPostBatches.id, batchId));
-    }
-  }
-
   async cancelBatch(batchId: string, userId: string): Promise<boolean> {
     const batch = await db.query.scheduledPostBatches.findFirst({
       where: and(
@@ -435,25 +377,28 @@ class SocialQueueService {
       ),
     });
 
-    if (!batch) {
+    if (!batch || batch.status === "cancelled") {
       return false;
     }
 
+    // Queueing moves a post from scheduled to pending. Posts a worker has
+    // already claimed or delivered are left as they are.
+    const stopped = await db
+      .update(posts)
+      .set({ status: "cancelled" })
+      .where(
+        and(
+          eq(posts.batchId, batchId),
+          eq(posts.userId, userId),
+          inArray(posts.status, ["scheduled", "pending"]),
+        ),
+      )
+      .returning({ id: posts.id });
+    if (stopped.length === 0) return false;
     await db
       .update(scheduledPostBatches)
-      .set({
-        status: "cancelled",
-        updatedAt: new Date(),
-      })
+      .set({ status: "cancelled", completedAt: new Date() })
       .where(eq(scheduledPostBatches.id, batchId));
-
-    await db
-      .update(posts)
-      .set({
-        status: "cancelled",
-      })
-      .where(and(eq(posts.batchId, batchId), eq(posts.status, "scheduled")));
-
     return true;
   }
 

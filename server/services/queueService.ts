@@ -20,7 +20,8 @@ export interface AudioMixJobData {
 export interface CSVImportJobData {
   userId: string;
   storageKey: string;
-  type: "royalties" | "analytics";
+  importId: string;
+  type: "royalties";
 }
 
 export interface AnalyticsJobData {
@@ -52,6 +53,7 @@ export interface CSVImportResult {
   rowsProcessed: number;
   errors: number;
   duration: number;
+  imported: number;
 }
 
 function makeQueueOptions(): QueueOptions {

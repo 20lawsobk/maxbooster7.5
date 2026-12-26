@@ -30,7 +30,9 @@ import {
 } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
-import { Building2, Plus, Users, Crown, UserPlus, Music, Briefcase, Home, Shield, Activity, Eye } from "lucide-react";
+import { Building2, Plus, Users, Crown, UserPlus, Music, Briefcase, Home, Shield, Activity, Eye, ClipboardCheck, KeyRound } from "lucide-react";
+import { ApprovalsPanel } from "@/components/workspace/ApprovalsPanel";
+import { SignOnPanel } from "@/components/workspace/SignOnPanel";
 import { WorkspaceOutcomeHandler, useWorkspaceOutcome, MemberManagementCard, type WorkspaceMemberDetails, RolePermissionMatrix, type Role, PresenceAvatars, type Collaborator, ActivityFeed, type ActivityItem } from "@/components/workspace";
 
 interface Workspace {
@@ -800,7 +802,7 @@ export default function Workspaces() {
                     <CardContent className="p-0">
                       <Tabs value={activeTab} onValueChange={setActiveTab}>
                         <div className="border-b px-4">
-                          <TabsList className="bg-transparent h-12">
+                          <TabsList className="bg-transparent h-12 max-w-full justify-start overflow-x-auto">
                             <TabsTrigger
                               value="overview"
                               className="data-[state=active]:bg-transparent"
@@ -831,6 +833,22 @@ export default function Workspaces() {
                               <Activity className="h-4 w-4 mr-2" />
                               Activity
                             </TabsTrigger>
+                            <TabsTrigger
+                              value="approvals"
+                              className="data-[state=active]:bg-transparent"
+                            >
+                              <ClipboardCheck className="h-4 w-4 mr-2" />
+                              Approvals
+                            </TabsTrigger>
+                            {canManageMembers && (
+                              <TabsTrigger
+                                value="sign-on"
+                                className="data-[state=active]:bg-transparent"
+                              >
+                                <KeyRound className="h-4 w-4 mr-2" />
+                                Sign-on
+                              </TabsTrigger>
+                            )}
                           </TabsList>
                         </div>
 
@@ -1051,6 +1069,25 @@ export default function Workspaces() {
                               canExport={canManageMembers}
                             />
                           </TabsContent>
+
+                          <TabsContent value="approvals" className="m-0">
+                            <ApprovalsPanel
+                              key={selectedWorkspace.id}
+                              workspaceId={selectedWorkspace.id}
+                              people={formattedMembers.filter(
+                                (member) => member.status === "active",
+                              )}
+                              canManage={canManageMembers}
+                            />
+                          </TabsContent>
+                          {canManageMembers && (
+                            <TabsContent value="sign-on" className="m-0">
+                              <SignOnPanel
+                                key={selectedWorkspace.id}
+                                workspaceId={selectedWorkspace.id}
+                              />
+                            </TabsContent>
+                          )}
                         </div>
                       </Tabs>
                     </CardContent>

@@ -1,441 +1,127 @@
-// @ts-nocheck
-import { storage } from "../storage.js";
-import { notificationService } from "./notificationService.js";
-import { loggingService } from "./loggingService.js";
-import type { InsertAnalyticsAnomaly } from "@shared/schema";
-import { queueService } from "./queueService.js";
+/**
+ * Daily check for unusual days in a user's own recorded analytics.
+ *
+ * Only measured columns are compared. Listeners used to be guessed from
+ * streams, and "engagement" was streams times a constant; both are gone.
+ */
+import { sqlPool, type SqlClient } from "../lib/sqlTransaction.js";
+import { logger } from "../logger.js";
 import type { AnalyticsJobData } from "./queueService.js";
 
-export interface JobResponse {
-  jobId: string;
-  status: string;
-  statusUrl: string;
-}
+export const METRICS = ["streams", "revenue", "listeners"] as const;
+export type Metric = (typeof METRICS)[number];
+const BASELINE_DAYS = 7;
 
-interface MetricData {
-  date: Date;
+export interface DailyPoint {
+  date: string;
+  streams: number;
+  revenue: number;
+  listeners: number;
+  notified?: boolean;
+}
+export interface Anomaly {
+  metric: Metric;
+  date: string;
+  direction: "above" | "below";
   value: number;
+  baseline: number;
+  /** Null when the baseline is zero, where a percentage has no meaning. */
+  deviationPercentage: number | null;
+  zScore: number;
+  severity: "warning" | "critical";
 }
 
-interface AnomalyDetectionResult {
-  isAnomaly: boolean;
-  severity: "low" | "medium" | "high" | "critical";
-  anomalyType: "spike" | "drop" | "unusual_pattern";
-  baselineValue: number;
-  actualValue: number;
-  deviationPercentage: number;
-  zScore: number;
+/** Compares the last day with the 7 recorded days before it. */
+export function detectLatest(points: readonly DailyPoint[]): Anomaly[] {
+  if (points.length < BASELINE_DAYS + 1) return [];
+  const today = points[points.length - 1];
+  const history = points.slice(-1 - BASELINE_DAYS, -1);
+  return METRICS.flatMap((metric) => {
+    const values = history.map((point) => point[metric]);
+    const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+    const deviation = Math.sqrt(
+      values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / values.length,
+    );
+    const value = today[metric];
+    // Same rule as the anomalies page: no spread means no z-score.
+    if (deviation === 0) return [];
+    const zScore = (value - mean) / deviation;
+    if (Math.abs(zScore) < 2) return [];
+    return [{
+      metric, date: today.date, value, baseline: mean, zScore,
+      direction: zScore > 0 ? ("above" as const) : ("below" as const),
+      deviationPercentage: mean === 0 ? null : ((value - mean) / mean) * 100,
+      severity: Math.abs(zScore) >= 3 ? ("critical" as const) : ("warning" as const),
+    }];
+  });
 }
+
+type Notify = (options: {
+  userId: string; type: string; title: string; message: string; link?: string;
+  metadata?: Record<string, unknown>;
+}) => Promise<unknown>;
 
 export class AnalyticsAnomalyService {
-  private readonly MIN_DATA_POINTS = 7;
-  private readonly SHORT_BASELINE_DAYS = 7;
-  private readonly LONG_BASELINE_DAYS = 30;
+  constructor(
+    private readonly database: SqlClient = sqlPool,
+    private readonly notify: Notify = async (options) =>
+      (await import("./notificationService.js")).notificationService.send(options),
+  ) {}
 
-  calculateMean(values: number[]): number {
-    if (values?.length === 0) return 0;
-    const sum = values?.reduce((acc, val) => acc + val, 0);
-    return sum / values?.length;
+  /** Users with a complete day of data yesterday, in pages. */
+  async usersToCheck(after = "", limit = 500): Promise<string[]> {
+    const { rows } = await this.database.query(
+      `SELECT DISTINCT user_id FROM analytics
+       WHERE date >= current_date - 1 AND date < current_date AND user_id > $1
+       ORDER BY user_id LIMIT $2`, [after, limit]);
+    return rows.map((row) => row.user_id);
   }
 
-  calculateStdDev(values: number[], mean: number): number {
-    if (values?.length === 0) return 0;
-    const squaredDiffs = values?.map((val) => Math.pow(val - mean, 2));
-    const variance =
-      squaredDiffs?.reduce((acc, val) => acc + val, 0) / values?.length;
-    return Math.sqrt(variance);
-  }
-
-  calculateZScore(value: number, mean: number, stdDev: number): number {
-    if (stdDev === 0) return 0;
-    return (value - mean) / stdDev;
-  }
-
-  determineSeverity(zScore: number): "low" | "medium" | "high" | "critical" {
-    const absZScore = Math.abs(zScore);
-
-    if (absZScore > 5) return "critical";
-    if (absZScore > 4) return "high";
-    if (absZScore > 3) return "medium";
-    if (absZScore > 2) return "low";
-
-    return "low";
-  }
-
-  determineAnomalyType(
-    zScore: number,
-    _value: number,
-    _mean: number,
-  ): "spike" | "drop" | "unusual_pattern" {
-    if (zScore > 2) return "spike";
-    if (zScore < -2) return "drop";
-    return "unusual_pattern";
-  }
-
-  async detectAnomaly(
-    metricData: MetricData[],
-    currentValue: number,
-    _baselineDays: number = this.SHORT_BASELINE_DAYS,
-  ): Promise<AnomalyDetectionResult | null> {
-    if (metricData?.length < this.MIN_DATA_POINTS) {
-      return null;
-    }
-
-    const values = metricData?.map((d) => d?.value);
-    const mean = this.calculateMean(values);
-    const stdDev = this.calculateStdDev(values, mean);
-    const zScore = this.calculateZScore(currentValue, mean, stdDev);
-
-    const absZScore = Math.abs(zScore);
-    if (absZScore < 2) {
-      return null;
-    }
-
-    const severity = this.determineSeverity(zScore);
-    const anomalyType = this.determineAnomalyType(zScore, currentValue, mean);
-    const deviationPercentage =
-      mean !== 0 ? ((currentValue - mean) / mean) * 100 : 0;
-
-    return {
-      isAnomaly: true,
-      severity,
-      anomalyType,
-      baselineValue: mean,
-      actualValue: currentValue,
-      deviationPercentage,
-      zScore,
-    };
-  }
-
-  async getMetricDataForUser(
-    userId: string,
-    metricType: "streams" | "revenue" | "listeners" | "engagement",
-    days: number,
-  ): Promise<MetricData[]> {
-    new Date();
-    const startDate = new Date();
-    startDate?.setDate(startDate?.getDate() - days);
-
-    const analyticsData = await (storage as any)?.getStreamsAnalytics(userId, days);
-
-    const metricData: MetricData[] = [];
-
-    for (const data of analyticsData) {
-      let value = 0;
-
-      switch (metricType) {
-        case "streams":
-          value = Number(data?.streams) || 0;
-          break;
-        case "revenue":
-          value = Number(data?.revenue) || 0;
-          break;
-        case "listeners":
-          value = Number(data?.streams) / 1.5 || 0;
-          break;
-        case "engagement":
-          value = Number(data?.streams) * 0.8 || 0;
-          break;
-      }
-
-      metricData?.push({
-        date: new Date(data?.date),
-        value,
-      });
-    }
-
-    return metricData;
-  }
-
-  async detectAnomalies(userId: string): Promise<JobResponse> {
-    const job = await queueService?.addAnalyticsJob("anomaly-detection", {
-      userId,
-      type: "anomaly-detection",
-      params: { userId },
-    });
-
-    return {
-      jobId: job.id!,
-      status: "processing",
-      statusUrl: `/api/jobs/analytics/${job?.id}`,
-    };
-  }
-
-  async processAnomalyDetection(
-    data: AnalyticsJobData,
-  ): Promise<{ anomaliesFound: number }> {
+  async processAnomalyDetection(data: AnalyticsJobData): Promise<{ anomaliesFound: number }> {
     const { userId } = data;
-
-    if (!userId) {
-      throw new Error("userId is required for anomaly detection");
-    }
-
-    let anomaliesFound = 0;
-
-    try {
-      const metricTypes: Array<
-        "streams" | "revenue" | "listeners" | "engagement"
-      > = ["streams", "revenue", "listeners", "engagement"];
-
-      for (const metricType of metricTypes) {
-        const shortBaselineData = await this.getMetricDataForUser(
-          userId,
-          metricType,
-          this.SHORT_BASELINE_DAYS,
-        );
-
-        const longBaselineData = await this.getMetricDataForUser(
-          userId,
-          metricType,
-          this.LONG_BASELINE_DAYS,
-        );
-
-        if (shortBaselineData?.length === 0) {
-          continue;
-        }
-
-        const currentValue =
-          shortBaselineData[shortBaselineData?.length - 1]?.value || 0;
-        const baselineData =
-          longBaselineData?.length >= this.MIN_DATA_POINTS
-            ? longBaselineData?.slice(0, -1)
-            : shortBaselineData?.slice(0, -1);
-
-        const anomaly = await this.detectAnomaly(
-          baselineData,
-          currentValue,
-          this.LONG_BASELINE_DAYS,
-        );
-
-        if (anomaly) {
-          await this.createAnomalyRecord(userId, metricType, anomaly);
-          anomaliesFound++;
-        }
-      }
-
-      await loggingService?.logInfo(
-        "anomaly_detection",
-        `Anomaly detection completed for user ${userId}`,
-        { userId, anomaliesFound },
-        userId,
-      );
-
-      return { anomaliesFound };
-    } catch (error: unknown) {
-      await loggingService?.logError(
-        "anomaly_detection",
-        `Error detecting anomalies for user ${userId}: ${(error as any)?.message}`,
-        error,
-        { userId },
-        userId,
-      );
-      throw error;
-    }
+    if (!userId) throw new Error("userId is required for anomaly detection");
+    // Yesterday is the last full day; today's partial total would look like a drop.
+    const { rows } = await this.database.query(
+      `SELECT to_char(date, 'YYYY-MM-DD') AS date, sum(COALESCE(streams, 0))::float8 AS streams,
+         sum(COALESCE(revenue, 0))::float8 AS revenue, sum(COALESCE(total_listeners, 0))::float8 AS listeners,
+         bool_or(metadata ? 'anomalyNotifiedAt') AS notified
+       FROM analytics WHERE user_id = $1 AND date >= current_date - 30 AND date < current_date
+       GROUP BY 1 ORDER BY 1`, [userId]);
+    const points = rows as DailyPoint[];
+    const latest = points[points.length - 1];
+    if (!latest || latest.notified) return { anomaliesFound: 0 };
+    const anomalies = detectLatest(points);
+    if (!anomalies.length) return { anomaliesFound: 0 };
+    // Claimed first, so a retried job cannot notify twice for one day.
+    const claimed = await this.database.query(
+      `UPDATE analytics SET metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object('anomalyNotifiedAt', now())
+       WHERE user_id = $1 AND date >= $2::date AND date < $2::date + 1
+         AND NOT COALESCE(metadata ? 'anomalyNotifiedAt', false) RETURNING id`, [userId, latest.date]);
+    if (!claimed.rows.length) return { anomaliesFound: 0 };
+    const describe = (a: Anomaly) => {
+      const amount = (n: number) => (a.metric === "revenue" ? n.toFixed(2) : Math.round(n).toString());
+      const change = a.deviationPercentage === null ? "" : ` (${a.deviationPercentage > 0 ? "+" : ""}${a.deviationPercentage.toFixed(0)}%)`;
+      return `${a.metric} ${amount(a.value)} against a 7-day average of ${amount(a.baseline)}${change}`;
+    };
+    await this.notify({
+      userId, type: "analytics_anomaly", title: `Unusual activity on ${latest.date}`,
+      message: `${anomalies.map(describe).join("; ")}.`, link: "/analytics", metadata: { anomalies },
+    });
+    logger.info({ userId, anomalies: anomalies.length }, "[Anomalies] User notified");
+    return { anomaliesFound: anomalies.length };
   }
 
-  async detectAnomaliesForUser(userId: string): Promise<void> {
-    try {
-      const metricTypes: Array<
-        "streams" | "revenue" | "listeners" | "engagement"
-      > = ["streams", "revenue", "listeners", "engagement"];
-
-      for (const metricType of metricTypes) {
-        const shortBaselineData = await this.getMetricDataForUser(
-          userId,
-          metricType,
-          this.SHORT_BASELINE_DAYS,
-        );
-
-        const longBaselineData = await this.getMetricDataForUser(
-          userId,
-          metricType,
-          this.LONG_BASELINE_DAYS,
-        );
-
-        if (shortBaselineData?.length === 0) {
-          continue;
-        }
-
-        const currentValue =
-          shortBaselineData[shortBaselineData?.length - 1]?.value || 0;
-        const baselineData =
-          longBaselineData?.length >= this.MIN_DATA_POINTS
-            ? longBaselineData?.slice(0, -1)
-            : shortBaselineData?.slice(0, -1);
-
-        const anomaly = await this.detectAnomaly(
-          baselineData,
-          currentValue,
-          this.LONG_BASELINE_DAYS,
-        );
-
-        if (anomaly) {
-          await this.createAnomalyRecord(userId, metricType, anomaly);
-        }
+  /** Daily job: one queued check per user, so one failure cannot stop the rest. */
+  async enqueueDaily(): Promise<number> {
+    const { queueService } = await import("./queueService.js");
+    let queued = 0;
+    for (let page = await this.usersToCheck(); page.length; page = await this.usersToCheck(page[page.length - 1])) {
+      for (const userId of page) {
+        await queueService.addAnalyticsJob("anomaly-detection", { userId, type: "anomaly-detection" });
+        queued++;
       }
-
-      await loggingService?.logInfo(
-        "anomaly_detection",
-        `Anomaly detection completed for user ${userId}`,
-        { userId },
-        userId,
-      );
-    } catch (error: unknown) {
-      await loggingService?.logError(
-        "anomaly_detection",
-        `Error detecting anomalies for user ${userId}: ${(error as any)?.message}`,
-        error,
-        { userId },
-        userId,
-      );
     }
-  }
-
-  async createAnomalyRecord(
-    userId: string,
-    metricType: "streams" | "revenue" | "listeners" | "engagement",
-    anomaly: AnomalyDetectionResult,
-  ): Promise<void> {
-    try {
-      const recentAnomalies = await (storage as any)?.getUnacknowledgedAnomalies(userId);
-
-      const similarAnomaly = recentAnomalies?.find(
-        (a: any) =>
-          a?.metricType === metricType &&
-          a?.anomalyType === anomaly?.anomalyType &&
-          new Date(a?.detectedAt).getTime() > Date?.now() - 60 * 60 * 1000,
-      );
-
-      if (similarAnomaly) {
-        return;
-      }
-
-      const anomalyRecord: InsertAnalyticsAnomaly = {
-        userId,
-        projectId: null,
-        metricType,
-        anomalyType: anomaly.anomalyType,
-        severity: anomaly.severity,
-        baselineValue: anomaly.baselineValue.toString(),
-        actualValue: anomaly.actualValue.toString(),
-        deviationPercentage: anomaly.deviationPercentage.toString(),
-        acknowledgedAt: null,
-        notificationSent: false,
-      };
-
-      const createdAnomaly =
-        await (storage as any)?.createAnalyticsAnomaly(anomalyRecord);
-
-      const shouldNotify =
-        anomaly?.severity === "critical" ||
-        anomaly?.severity === "high" ||
-        anomaly?.severity === "medium";
-
-      if (shouldNotify) {
-        const anomalyEmoji =
-          anomaly?.anomalyType === "spike"
-            ? "📈"
-            : anomaly?.anomalyType === "drop"
-              ? "📉"
-              : "⚠️";
-        const metricLabel =
-          metricType === "streams"
-            ? "Streams"
-            : metricType === "revenue"
-              ? "Revenue"
-              : metricType === "listeners"
-                ? "Listeners"
-                : "Engagement";
-        const typeLabel =
-          anomaly?.anomalyType === "spike"
-            ? "spike detected"
-            : anomaly?.anomalyType === "drop"
-              ? "drop detected"
-              : "unusual pattern";
-        const severityLabel =
-          anomaly?.severity === "critical"
-            ? "Critical"
-            : anomaly?.severity === "high"
-              ? "High"
-              : "Medium";
-
-        await notificationService?.send({
-          userId,
-          type: "social_engagement_alert",
-          title: `${anomalyEmoji} ${severityLabel}: ${metricLabel} ${typeLabel}`,
-          message: `Your ${metricLabel?.toLowerCase()} deviated ${anomaly?.deviationPercentage.toFixed(1)}% from its baseline. Current: ${anomaly?.actualValue.toFixed(0)}, Expected: ~${anomaly?.baselineValue.toFixed(0)}.`,
-          link: `/analytics?tab=anomalies&id=${createdAnomaly?.id}`,
-          metadata: {
-            anomalyId: createdAnomaly.id,
-            metricType,
-            anomalyType: anomaly.anomalyType,
-            severity: anomaly.severity,
-            deviationPercentage: anomaly.deviationPercentage,
-          },
-        });
-      }
-
-      const logMethod =
-        anomaly?.severity === "critical"
-          ? loggingService?.logError
-          : loggingService?.logWarn;
-      await logMethod?.call(
-        loggingService,
-        "anomaly_detected",
-        `${anomaly?.severity} ${metricType} ${anomaly?.anomalyType} detected for user ${userId}`,
-        {
-          userId,
-          metricType,
-          anomalyType: anomaly.anomalyType,
-          severity: anomaly.severity,
-          baselineValue: anomaly.baselineValue,
-          actualValue: anomaly.actualValue,
-          deviationPercentage: anomaly.deviationPercentage,
-          zScore: anomaly.zScore,
-        },
-        userId,
-      );
-    } catch (error: unknown) {
-      await loggingService?.logError(
-        "anomaly_creation",
-        `Error creating anomaly record: ${(error as any)?.message}`,
-        error,
-        { userId, metricType },
-        userId,
-      );
-    }
-  }
-
-  async detectAnomaliesForAllUsers(): Promise<void> {
-    try {
-      const allUsers = await (storage as any)?.getAllUsers({ page: 1, limit: 1000 });
-
-      const realUsers = (allUsers?.data ?? []).filter(
-        (u: { email?: string }) =>
-          u?.email &&
-          !u.email.includes("maxbooster-test") &&
-          !u.email.endsWith("@test.invalid") &&
-          !u.email.endsWith("@test.com") &&
-          !u.email.endsWith("@maxbooster.test"),
-      );
-
-      for (const user of realUsers) {
-        await this.detectAnomaliesForUser(user?.id);
-      }
-
-      await loggingService?.logInfo(
-        "anomaly_detection",
-        `Anomaly detection completed for ${realUsers.length} users`,
-        { userCount: realUsers.length },
-      );
-    } catch (error: unknown) {
-      await loggingService?.logError(
-        "anomaly_detection",
-        `Error in batch anomaly detection: ${(error as any)?.message}`,
-        error,
-        {},
-      );
-    }
+    return queued;
   }
 }
 

@@ -1,945 +1,364 @@
-// @ts-nocheck
-import { db } from "../db";
-import { ssoConfigs, workspaceMembers, users, workspaceAuditLog, type SsoConfig } from "@shared/schema";
-import { eq, and, sql } from "drizzle-orm";
+/**
+ * Workspace single sign-on (OpenID Connect) and SCIM credentials.
+ *
+ * A workspace admin chooses the identity provider, so the provider alone is
+ * never trusted to say who someone is. It may only vouch for addresses on a
+ * domain the workspace has proved it controls with a DNS record. Sign-in never
+ * creates an account: age and consent are collected at registration.
+ *
+ * SAML is not offered: verifying signed XML needs a vetted library that this
+ * project does not include, and an unverified assertion is an open door.
+ */
+import crypto from "node:crypto";
+import dns from "node:dns/promises";
+import { sqlPool, type SqlClient } from "../lib/sqlTransaction.js";
 import { logger } from "../logger.js";
-import crypto from "crypto";
+import {
+  decryptSocialCredential,
+  encryptSocialCredential,
+} from "./socialCredentialCodec.js";
+import {
+  createAuthorization,
+  discoverProvider,
+  exchangeCode,
+  type JsonRequest,
+  type OidcProvider,
+} from "./oidcClient.js";
 
-export type SSOProvider = "saml" | "oidc";
+export const DOMAIN_RECORD_PREFIX = "_maxbooster-sso";
+const DOMAIN = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 
-export interface SAMLMetadata {
-  entityId: string;
-  ssoUrl: string;
-  sloUrl?: string;
-  certificate: string;
-  signatureAlgorithm?: string;
-  digestAlgorithm?: string;
-}
+/** A problem the workspace admin or the person signing in can act on. */
+export class SsoError extends Error {}
 
-export interface OIDCMetadata {
+export interface PublicSsoConfig {
+  provider: "oidc";
   issuer: string;
-  authorizationEndpoint: string;
-  tokenEndpoint: string;
-  userinfoEndpoint: string;
-  jwksUri: string;
   clientId: string;
-  clientSecret?: string;
-  scopes: string[];
+  hasClientSecret: boolean;
+  isActive: boolean;
+  autoJoin: boolean;
+  verifiedDomains: string[];
+  domainVerification: { recordPrefix: string; recordType: "TXT"; value: string };
+  scimEnabled: boolean;
+  lastSyncAt: string | null;
 }
 
-export interface AttributeMapping {
-  email: string;
-  firstName: string;
-  lastName: string;
-  groups?: string;
-}
-
-export interface SCIMUser {
-  schemas: string[];
-  userName: string;
-  name?: {
-    givenName?: string;
-    familyName?: string;
-  };
-  emails?: Array<{ value: string; primary?: boolean }>;
-  active: boolean;
-  externalId?: string;
-  groups?: Array<{ value: string; display?: string }>;
-}
-
-export interface SCIMGroup {
-  schemas: string[];
-  displayName: string;
-  members?: Array<{ value: string; display?: string }>;
-  externalId?: string;
-}
-
-interface ConfigureSSOParams {
+export interface SsoSignInRequest {
   workspaceId: string;
-  provider: SSOProvider;
-  metadata: SAMLMetadata | OIDCMetadata;
-  attributeMapping?: AttributeMapping;
-  allowedDomains?: string[];
-  autoProvision?: boolean;
-  jitProvisioning?: boolean;
-  defaultRoleId?: string;
-  configuredBy: string;
+  state: string;
+  nonce: string;
+  verifier: string;
+  expiresAt: number;
 }
+
+const hash = (value: string) =>
+  crypto.createHash("sha256").update(value).digest("hex");
+const secretContext = (workspaceId: string) => `workspace-sso:${workspaceId}`;
 
 export class SSOService {
-  private generateSCIMToken(): string {
-    return `scim_${crypto?.randomBytes(32).toString("hex")}`;
+  constructor(
+    private readonly database: SqlClient = sqlPool,
+    private readonly request?: JsonRequest,
+    private readonly resolveTxt: (name: string) => Promise<string[][]> = (name) =>
+      dns.resolveTxt(name),
+  ) {}
+
+  private async row(workspaceId: string): Promise<any | null> {
+    const { rows } = await this.database.query(
+      `SELECT * FROM sso_configs WHERE workspace_id = $1 AND provider = 'oidc'
+       ORDER BY created_at DESC LIMIT 1`,
+      [workspaceId],
+    );
+    return rows[0] ?? null;
   }
 
-  async configureSAML(
-    workspaceId: string,
-    metadata: SAMLMetadata,
-    options: {
-      attributeMapping?: AttributeMapping;
-      allowedDomains?: string[];
-      autoProvision?: boolean;
-      jitProvisioning?: boolean;
-      defaultRoleId?: string;
-      configuredBy: string;
-    },
-  ): Promise<{ success: boolean; config?: SsoConfig; error?: string }> {
-    return this.configureSSOInternal({
-      workspaceId,
-      provider: "saml",
-      metadata,
-      ...options,
-    });
+  private async requireRow(workspaceId: string): Promise<any> {
+    const row = await this.row(workspaceId);
+    if (!row) throw new SsoError("Single sign-on is not configured");
+    return row;
   }
 
-  async configureOIDC(
-    workspaceId: string,
-    metadata: OIDCMetadata,
-    options: {
-      attributeMapping?: AttributeMapping;
-      allowedDomains?: string[];
-      autoProvision?: boolean;
-      jitProvisioning?: boolean;
-      defaultRoleId?: string;
-      configuredBy: string;
-    },
-  ): Promise<{ success: boolean; config?: SsoConfig; error?: string }> {
-    return this.configureSSOInternal({
-      workspaceId,
+  /** Never returns the client secret or the SCIM token hash. */
+  async getConfig(workspaceId: string): Promise<PublicSsoConfig | null> {
+    const row = await this.row(workspaceId);
+    return row && this.present(row);
+  }
+
+  private present(row: any): PublicSsoConfig {
+    return {
       provider: "oidc",
-      metadata,
-      ...options,
-    });
+      issuer: row.oidc_issuer,
+      clientId: row.oidc_client_id,
+      hasClientSecret: Boolean(row.metadata?.clientSecret),
+      isActive: row.is_active === true,
+      autoJoin: row.auto_join === true,
+      verifiedDomains: row.verified_domains ?? [],
+      domainVerification: {
+        recordPrefix: DOMAIN_RECORD_PREFIX,
+        recordType: "TXT",
+        value: `maxbooster-sso=${row.domain_verification_token}`,
+      },
+      scimEnabled: Boolean(row.scim_token_hash),
+      lastSyncAt: row.last_sync_at ? new Date(row.last_sync_at).toISOString() : null,
+    };
   }
 
-  private async configureSSOInternal(
-    params: ConfigureSSOParams,
-  ): Promise<{ success: boolean; config?: SsoConfig; error?: string }> {
-    try {
-      const existingConfig = await this.getSSOConfig(params?.workspaceId);
-
-      if (existingConfig) {
-        const [config] = await db
-          .update(ssoConfigs)
-          .set({
-            provider: params.provider,
-            metadata: params.metadata,
-          } as any)
-          .where(eq(ssoConfigs.workspaceId, params?.workspaceId))
-          .returning();
-
-        await this.logAuditEvent({
-          workspaceId: params.workspaceId,
-          userId: params.configuredBy,
-          action: "sso.updated",
-          resourceType: "sso_config",
-          resourceId: config.id,
-          newValues: { provider: params.provider },
-        });
-
-        return { success: true, config };
-      }
-
-      const [config] = await db
-        .insert(ssoConfigs)
-        .values({
-          workspaceId: params.workspaceId,
-          provider: params.provider,
-          metadata: params.metadata,
-        } as any)
-        .returning();
-
-      await this.logAuditEvent({
-        workspaceId: params.workspaceId,
-        userId: params.configuredBy,
-        action: "sso.configured",
-        resourceType: "sso_config",
-        resourceId: config.id,
-        newValues: { provider: params.provider },
-      });
-
-      return { success: true, config };
-    } catch (error: unknown) {
-      logger.warn({ err: error }, "Configure SSO error:");
-      return { success: false, error: "Failed to configure SSO" };
-    }
-  }
-
-  async getSSOConfig(workspaceId: string): Promise<SsoConfig | null> {
-    try {
-      const [config] = await db
-        .select()
-        .from(ssoConfigs)
-        .where(eq(ssoConfigs.workspaceId, workspaceId))
-        .limit(1);
-      return config || null;
-    } catch (error: unknown) {
-      logger.warn({ err: error }, "Get SSO config error:");
-      return null;
-    }
-  }
-
-  async enableSSO(
+  async configure(
     workspaceId: string,
-    enabledBy: string,
-  ): Promise<{ success: boolean; error?: string }> {
+    input: {
+      issuer: string;
+      clientId: string;
+      clientSecret?: string;
+      autoJoin?: boolean;
+    },
+    actorId: string,
+  ): Promise<PublicSsoConfig> {
+    let provider: OidcProvider;
     try {
-      const config = await this.getSSOConfig(workspaceId);
-      if (!config) {
-        return {
-          success: false,
-          error: "SSO is not configured for this workspace",
-        };
-      }
+      provider = await discoverProvider(input.issuer, this.request);
+    } catch (error) {
+      throw new SsoError(
+        `Could not read the identity provider: ${(error as Error).message}`,
+      );
+    }
+    const existing = await this.row(workspaceId);
+    const sameClient =
+      existing?.oidc_issuer === provider.issuer &&
+      existing?.oidc_client_id === input.clientId;
+    const metadata = {
+      authorizationEndpoint: provider.authorizationEndpoint,
+      tokenEndpoint: provider.tokenEndpoint,
+      jwksUri: provider.jwksUri,
+      clientSecret: input.clientSecret
+        ? encryptSocialCredential(input.clientSecret, secretContext(workspaceId))
+        : sameClient
+          ? (existing.metadata?.clientSecret ?? null)
+          : null,
+    };
+    if (existing) {
+      // A different provider has to be switched on deliberately.
+      await this.database.query(
+        `UPDATE sso_configs SET oidc_issuer = $2, oidc_client_id = $3, metadata = $4,
+           auto_join = COALESCE($5, auto_join), is_active = is_active AND $6,
+           updated_at = now() WHERE id = $1`,
+        [existing.id, provider.issuer, input.clientId, JSON.stringify(metadata),
+          input.autoJoin ?? null, sameClient],
+      );
+    } else {
+      await this.database.query(
+        `INSERT INTO sso_configs (workspace_id, provider, oidc_issuer, oidc_client_id,
+           metadata, auto_join, is_active, domain_verification_token)
+         VALUES ($1, 'oidc', $2, $3, $4, $5, false, $6)`,
+        [workspaceId, provider.issuer, input.clientId, JSON.stringify(metadata),
+          input.autoJoin ?? false, crypto.randomBytes(24).toString("hex")],
+      );
+    }
+    await this.audit(workspaceId, actorId, "sso.configured", { issuer: provider.issuer });
+    return this.present(await this.requireRow(workspaceId));
+  }
 
-      await db
-        .update(ssoConfigs)
-        .set({ isActive: true } as any)
-        .where(eq(ssoConfigs.workspaceId, workspaceId));
+  /** Proves control of a domain through its DNS TXT record. */
+  async verifyDomain(
+    workspaceId: string,
+    rawDomain: string,
+    actorId: string,
+  ): Promise<PublicSsoConfig> {
+    const row = await this.requireRow(workspaceId);
+    const domain = rawDomain.trim().toLowerCase();
+    if (!DOMAIN.test(domain)) throw new SsoError("Enter a domain such as example.com");
+    const name = `${DOMAIN_RECORD_PREFIX}.${domain}`;
+    const expected = `maxbooster-sso=${row.domain_verification_token}`;
+    let records: string[][] = [];
+    try {
+      records = await this.resolveTxt(name);
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code !== "ENOTFOUND" && code !== "ENODATA") throw error;
+    }
+    if (!records.some((chunks) => chunks.join("") === expected))
+      throw new SsoError(`Add a TXT record at ${name} with the value ${expected}`);
+    await this.database.query(
+      `UPDATE sso_configs SET verified_domains = array_append(verified_domains, $2),
+         updated_at = now() WHERE id = $1 AND NOT ($2 = ANY(verified_domains))`,
+      [row.id, domain],
+    );
+    await this.audit(workspaceId, actorId, "sso.domain_verified", { domain });
+    return this.present(await this.requireRow(workspaceId));
+  }
 
-      await this.logAuditEvent({
-        workspaceId,
-        userId: enabledBy,
-        action: "sso.enabled",
-        resourceType: "sso_config",
-        resourceId: config.id,
-      });
+  async setActive(
+    workspaceId: string,
+    active: boolean,
+    actorId: string,
+  ): Promise<PublicSsoConfig> {
+    const row = await this.requireRow(workspaceId);
+    if (active && !(row.verified_domains?.length > 0))
+      throw new SsoError("Verify at least one email domain first");
+    await this.database.query(
+      "UPDATE sso_configs SET is_active = $2, updated_at = now() WHERE id = $1",
+      [row.id, active],
+    );
+    await this.audit(workspaceId, actorId, active ? "sso.enabled" : "sso.disabled");
+    return this.present(await this.requireRow(workspaceId));
+  }
 
-      return { success: true };
-    } catch (error: unknown) {
-      logger.warn({ err: error }, "Enable SSO error:");
-      return { success: false, error: "Failed to enable SSO" };
+  /** Contacts the provider again, so the result reflects it as it is now. */
+  async testConnection(workspaceId: string): Promise<{ issuer: string }> {
+    const row = await this.requireRow(workspaceId);
+    try {
+      const provider = await discoverProvider(row.oidc_issuer, this.request);
+      return { issuer: provider.issuer };
+    } catch (error) {
+      throw new SsoError(`Provider check failed: ${(error as Error).message}`);
     }
   }
 
-  async disableSSO(
-    workspaceId: string,
-    disabledBy: string,
-  ): Promise<{ success: boolean; error?: string }> {
-    try {
-      const config = await this.getSSOConfig(workspaceId);
-      if (!config) {
-        return {
-          success: false,
-          error: "SSO is not configured for this workspace",
-        };
-      }
-
-      await db
-        .update(ssoConfigs)
-        .set({ isActive: false } as any)
-        .where(eq(ssoConfigs.workspaceId, workspaceId));
-
-      await this.logAuditEvent({
-        workspaceId,
-        userId: disabledBy,
-        action: "sso.disabled",
-        resourceType: "sso_config",
-        resourceId: config.id,
-      });
-
-      return { success: true };
-    } catch (error: unknown) {
-      logger.warn({ err: error }, "Disable SSO error:");
-      return { success: false, error: "Failed to disable SSO" };
-    }
+  /** The workspace whose verified domain matches this email, if SSO is on. */
+  async findWorkspaceForEmail(email: string): Promise<string | null> {
+    const domain = email.trim().toLowerCase().split("@")[1] ?? "";
+    if (!DOMAIN.test(domain)) return null;
+    const { rows } = await this.database.query(
+      `SELECT workspace_id FROM sso_configs
+       WHERE provider = 'oidc' AND is_active AND $1 = ANY(verified_domains)
+       ORDER BY created_at LIMIT 2`,
+      [domain],
+    );
+    return rows.length === 1 ? rows[0].workspace_id : null;
   }
 
-  async enableSCIM(
-    workspaceId: string,
-    enabledBy: string,
-  ): Promise<{
-    success: boolean;
-    token?: string;
-    endpoint?: string;
-    error?: string;
-  }> {
-    try {
-      const config = await this.getSSOConfig(workspaceId);
-      if (!config) {
-        return {
-          success: false,
-          error: "SSO must be configured before enabling SCIM",
-        };
-      }
-
-      const token = this.generateSCIMToken();
-      const endpoint = `/api/scim/v2/${workspaceId}`;
-
-      await db
-        .update(ssoConfigs)
-        .set({
-          scimEnabled: true,
-          scimToken: token,
-          scimEndpoint: endpoint,
-        } as any)
-        .where(eq(ssoConfigs.workspaceId, workspaceId));
-
-      await this.logAuditEvent({
-        workspaceId,
-        userId: enabledBy,
-        action: "scim.enabled",
-        resourceType: "sso_config",
-        resourceId: config.id,
-      });
-
-      return { success: true, token, endpoint };
-    } catch (error: unknown) {
-      logger.warn({ err: error }, "Enable SCIM error:");
-      return { success: false, error: "Failed to enable SCIM" };
-    }
+  private provider(row: any): OidcProvider {
+    return {
+      issuer: row.oidc_issuer,
+      authorizationEndpoint: row.metadata.authorizationEndpoint,
+      tokenEndpoint: row.metadata.tokenEndpoint,
+      jwksUri: row.metadata.jwksUri,
+    };
   }
 
-  async disableSCIM(
-    workspaceId: string,
-    disabledBy: string,
-  ): Promise<{ success: boolean; error?: string }> {
-    try {
-      const config = await this.getSSOConfig(workspaceId);
-      if (!config) {
-        return {
-          success: false,
-          error: "SSO is not configured for this workspace",
-        };
-      }
-
-      await db
-        .update(ssoConfigs)
-        .set({
-          scimEnabled: false,
-          scimToken: null,
-        } as any)
-        .where(eq(ssoConfigs.workspaceId, workspaceId));
-
-      await this.logAuditEvent({
-        workspaceId,
-        userId: disabledBy,
-        action: "scim.disabled",
-        resourceType: "sso_config",
-        resourceId: config.id,
-      });
-
-      return { success: true };
-    } catch (error: unknown) {
-      logger.warn({ err: error }, "Disable SCIM error:");
-      return { success: false, error: "Failed to disable SCIM" };
-    }
+  private async activeRow(workspaceId: string): Promise<any> {
+    const row = await this.row(workspaceId);
+    if (!row?.is_active) throw new SsoError("Single sign-on is not enabled");
+    return row;
   }
 
-  async rotateSCIMToken(
+  async beginSignIn(
     workspaceId: string,
-    rotatedBy: string,
-  ): Promise<{ success: boolean; token?: string; error?: string }> {
-    try {
-      const config = await this.getSSOConfig(workspaceId);
-      if (!config || !(config as any)?.scimEnabled) {
-        return {
-          success: false,
-          error: "SCIM is not enabled for this workspace",
-        };
-      }
-
-      const newToken = this.generateSCIMToken();
-
-      await db
-        .update(ssoConfigs)
-        .set({ scimToken: newToken } as any)
-        .where(eq(ssoConfigs.workspaceId, workspaceId));
-
-      await this.logAuditEvent({
-        workspaceId,
-        userId: rotatedBy,
-        action: "scim.token_rotated",
-        resourceType: "sso_config",
-        resourceId: config.id,
-      });
-
-      return { success: true, token: newToken };
-    } catch (error: unknown) {
-      logger.warn({ err: error }, "Rotate SCIM token error:");
-      return { success: false, error: "Failed to rotate SCIM token" };
-    }
+    redirectUri: string,
+    email?: string,
+  ): Promise<{ url: string; pending: SsoSignInRequest }> {
+    const row = await this.activeRow(workspaceId);
+    const { url, state, nonce, verifier } = createAuthorization(
+      this.provider(row), row.oidc_client_id, redirectUri, email,
+    );
+    return {
+      url,
+      pending: { workspaceId, state, nonce, verifier, expiresAt: Date.now() + 600_000 },
+    };
   }
 
-  async validateSCIMToken(
-    workspaceId: string,
-    token: string,
-  ): Promise<boolean> {
-    try {
-      const config = await this.getSSOConfig(workspaceId);
-      return (config as any)?.scimEnabled === true && (config as any)?.scimToken === token;
-    } catch (error: unknown) {
-      logger.warn({ err: error }, "Validate SCIM token error:");
-      return false;
-    }
+  /** Returns the account to sign in. Throws SsoError with the reason if none. */
+  async completeSignIn(
+    pending: SsoSignInRequest,
+    response: { state: unknown; code: unknown },
+    redirectUri: string,
+  ): Promise<{ userId: string; joined: boolean }> {
+    const { state, code } = response;
+    if (
+      typeof state !== "string" || typeof code !== "string" || !code ||
+      state.length !== pending.state.length ||
+      !crypto.timingSafeEqual(Buffer.from(state), Buffer.from(pending.state)) ||
+      pending.expiresAt < Date.now()
+    )
+      throw new SsoError("invalid_state");
+    const row = await this.activeRow(pending.workspaceId);
+    const claims = await exchangeCode(
+      this.provider(row),
+      {
+        id: row.oidc_client_id,
+        secret: decryptSocialCredential(
+          row.metadata.clientSecret, secretContext(pending.workspaceId),
+        ),
+      },
+      { code, verifier: pending.verifier, nonce: pending.nonce, redirectUri },
+      this.request,
+    );
+    if (!(row.verified_domains ?? []).includes(claims.email.split("@")[1]))
+      throw new SsoError("domain_not_allowed");
+
+    const { rows } = await this.database.query(
+      `SELECT u.id, u.role, m.status AS member_status, s.active AS provisioned
+       FROM users u
+       LEFT JOIN workspace_members m ON m.user_id = u.id AND m.workspace_id = $2
+       LEFT JOIN workspace_scim_users s
+         ON s.workspace_id = $2 AND s.user_name = lower(u.email)
+       WHERE lower(u.email) = $1`,
+      [claims.email, pending.workspaceId],
+    );
+    if (rows.length !== 1) throw new SsoError("account_required");
+    const [account] = rows;
+    // A customer's provider must never open a platform administrator account.
+    if (/admin/i.test(account.role ?? ""))
+      throw new SsoError("not_available_for_this_account");
+    if (account.provisioned === false) throw new SsoError("access_removed");
+    if (account.member_status === "active") return { userId: account.id, joined: false };
+    if (account.member_status || !(row.auto_join || account.provisioned === true))
+      throw new SsoError("not_a_member");
+    await this.database.query(
+      `INSERT INTO workspace_members (workspace_id, user_id, role, status)
+       SELECT $1::varchar, $2::varchar, 'member', 'active' WHERE NOT EXISTS
+         (SELECT 1 FROM workspace_members WHERE workspace_id = $1 AND user_id = $2)`,
+      [pending.workspaceId, account.id],
+    );
+    await this.audit(pending.workspaceId, account.id, "sso.member_joined");
+    return { userId: account.id, joined: true };
   }
 
-  async handleSAMLResponse(
-    workspaceId: string,
-    samlResponse: Record<string, unknown>,
-  ): Promise<{
-    success: boolean;
-    userId?: string;
-    isNewUser?: boolean;
-    error?: string;
-  }> {
-    try {
-      const config = await this.getSSOConfig(workspaceId);
-      if (!config || !(config as any)?.enabled || config?.provider !== "saml") {
-        return {
-          success: false,
-          error: "SAML SSO is not enabled for this workspace",
-        };
-      }
-
-      const attributeMapping = (config as any)?.attributeMapping as AttributeMapping;
-      const email = samlResponse[attributeMapping?.email];
-      const firstName = samlResponse[attributeMapping?.firstName];
-      const lastName = samlResponse[attributeMapping?.lastName];
-
-      if (!email) {
-        return { success: false, error: "Email not found in SAML response" };
-      }
-
-      const allowedDomains = (config as any)?.allowedDomains as string[];
-      if (allowedDomains?.length > 0) {
-        const emailDomain = (email as any)?.split("@")[1];
-        if (!allowedDomains?.includes(emailDomain)) {
-          return { success: false, error: "Email domain not allowed" };
-        }
-      }
-
-      const [existingUser] = await db
-        .select()
-        .from(users)
-        .where(eq(users.email, email as string))
-        .limit(1);
-
-      let userId: string;
-      let isNewUser = false;
-
-      if (existingUser) {
-        userId = existingUser?.id;
-      } else if ((config as any)?.jitProvisioning || (config as any)?.autoProvision) {
-        const [newUser] = await db
-          .insert(users)
-          .values({
-            email: email as string,
-            firstName: firstName as string | undefined,
-            lastName: lastName as string | undefined,
-            password: "",
-          })
-          .returning();
-
-        userId = newUser?.id;
-        isNewUser = true;
-
-        const [existingMember] = await db
-          .select()
-          .from(workspaceMembers)
-          .where(
-            and(
-              eq(workspaceMembers.workspaceId, workspaceId),
-              eq(workspaceMembers.userId, userId),
-            ),
-          )
-          .limit(1);
-
-        if (!existingMember) {
-          await db.insert(workspaceMembers).values({
-            workspaceId,
-            userId,
-            role: "member",
-            joinedAt: new Date(),
-            status: "active",
-          });
-        }
-
-        await this.logAuditEvent({
-          workspaceId,
-          userId,
-          action: "sso.jit_provision",
-          resourceType: "user",
-          resourceId: userId,
-          newValues: { email, provider: "saml" },
-        });
-      } else {
-        return {
-          success: false,
-          error: "User does not exist and auto-provisioning is disabled",
-        };
-      }
-
-      return { success: true, userId, isNewUser };
-    } catch (error: unknown) {
-      logger.warn({ err: error }, "Handle SAML response error:");
-      return { success: false, error: "Failed to process SAML response" };
-    }
+  /** The token is shown once; only its hash is stored. */
+  async issueScimToken(workspaceId: string, actorId: string): Promise<string> {
+    const row = await this.requireRow(workspaceId);
+    if (!(row.verified_domains?.length > 0))
+      throw new SsoError("Verify at least one email domain first");
+    const token = `scim_${crypto.randomBytes(32).toString("hex")}`;
+    await this.database.query(
+      "UPDATE sso_configs SET scim_token_hash = $2, updated_at = now() WHERE id = $1",
+      [row.id, hash(token)],
+    );
+    await this.audit(workspaceId, actorId,
+      row.scim_token_hash ? "scim.token_rotated" : "scim.enabled");
+    return token;
   }
 
-  async handleOIDCCallback(
-    workspaceId: string,
-    _tokenData: Record<string, unknown>,
-    userInfo: Record<string, unknown>,
-  ): Promise<{
-    success: boolean;
-    userId?: string;
-    isNewUser?: boolean;
-    error?: string;
-  }> {
-    try {
-      const config = await this.getSSOConfig(workspaceId);
-      if (!config || !(config as any)?.enabled || config?.provider !== "oidc") {
-        return {
-          success: false,
-          error: "OIDC SSO is not enabled for this workspace",
-        };
-      }
-
-      const attributeMapping = (config as any)?.attributeMapping as AttributeMapping;
-      const email = userInfo[attributeMapping?.email];
-      const firstName = userInfo[attributeMapping?.firstName];
-      const lastName = userInfo[attributeMapping?.lastName];
-
-      if (!email) {
-        return { success: false, error: "Email not found in user info" };
-      }
-
-      const allowedDomains = (config as any)?.allowedDomains as string[];
-      if (allowedDomains?.length > 0) {
-        const emailDomain = (email as any)?.split("@")[1];
-        if (!allowedDomains?.includes(emailDomain)) {
-          return { success: false, error: "Email domain not allowed" };
-        }
-      }
-
-      const [existingUser] = await db
-        .select()
-        .from(users)
-        .where(eq(users.email, email as string))
-        .limit(1);
-
-      let userId: string;
-      let isNewUser = false;
-
-      if (existingUser) {
-        userId = existingUser?.id;
-      } else if ((config as any)?.jitProvisioning || (config as any)?.autoProvision) {
-        const [newUser] = await db
-          .insert(users)
-          .values({
-            email: email as string,
-            firstName: firstName as string | undefined,
-            lastName: lastName as string | undefined,
-            password: "",
-          })
-          .returning();
-
-        userId = newUser?.id;
-        isNewUser = true;
-
-        const [existingMember] = await db
-          .select()
-          .from(workspaceMembers)
-          .where(
-            and(
-              eq(workspaceMembers.workspaceId, workspaceId),
-              eq(workspaceMembers.userId, userId),
-            ),
-          )
-          .limit(1);
-
-        if (!existingMember) {
-          await db.insert(workspaceMembers).values({
-            workspaceId,
-            userId,
-            role: "member",
-            joinedAt: new Date(),
-            status: "active",
-          });
-        }
-
-        await this.logAuditEvent({
-          workspaceId,
-          userId,
-          action: "sso.jit_provision",
-          resourceType: "user",
-          resourceId: userId,
-          newValues: { email, provider: "oidc" },
-        });
-      } else {
-        return {
-          success: false,
-          error: "User does not exist and auto-provisioning is disabled",
-        };
-      }
-
-      return { success: true, userId, isNewUser };
-    } catch (error: unknown) {
-      logger.warn({ err: error }, "Handle OIDC callback error:");
-      return { success: false, error: "Failed to process OIDC callback" };
-    }
+  async disableScim(workspaceId: string, actorId: string): Promise<void> {
+    const row = await this.requireRow(workspaceId);
+    await this.database.query(
+      "UPDATE sso_configs SET scim_token_hash = NULL, updated_at = now() WHERE id = $1",
+      [row.id],
+    );
+    await this.audit(workspaceId, actorId, "scim.disabled");
   }
 
-  async createSCIMUser(
-    workspaceId: string,
-    scimUser: SCIMUser,
-  ): Promise<{
-    success: boolean;
-    user?: Record<string, unknown>;
-    error?: string;
-  }> {
-    try {
-      const config = await this.getSSOConfig(workspaceId);
-      if (!config || !(config as any)?.scimEnabled) {
-        return {
-          success: false,
-          error: "SCIM is not enabled for this workspace",
-        };
-      }
-
-      const email =
-        scimUser?.emails?.find((e) => e?.primary)?.value ||
-        scimUser?.emails?.[0]?.value ||
-        scimUser?.userName;
-      if (!email) {
-        return { success: false, error: "Email is required" };
-      }
-
-      const [existingUser] = await db
-        .select()
-        .from(users)
-        .where(eq(users.email, email))
-        .limit(1);
-
-      if (existingUser) {
-        return { success: false, error: "User already exists" };
-      }
-
-      const [newUser] = await db
-        .insert(users)
-        .values({
-          email,
-          firstName: scimUser.name?.givenName,
-          lastName: scimUser.name?.familyName,
-          password: "",
-        })
-        .returning();
-
-      if (scimUser?.active) {
-        await db.insert(workspaceMembers).values({
-          workspaceId,
-          userId: newUser.id,
-          role: "member",
-          joinedAt: new Date(),
-          status: "active",
-        });
-      }
-
-      await this.updateSyncStatus(workspaceId, "success");
-
-      await this.logAuditEvent({
-        workspaceId,
-        action: "scim.user_created",
-        resourceType: "user",
-        resourceId: newUser.id,
-        newValues: { email, externalId: scimUser.externalId },
-      });
-
-      return {
-        success: true,
-        user: {
-          schemas: ["urn:ietf:params:scim:schemas:core:2.0:User"],
-          id: newUser.id,
-          userName: email,
-          name: {
-            givenName: newUser.firstName,
-            familyName: newUser.lastName,
-          },
-          emails: [{ value: email, primary: true }],
-          active: scimUser.active,
-          externalId: scimUser.externalId,
-        },
-      };
-    } catch (error: unknown) {
-      logger.warn({ err: error }, "Create SCIM user error:");
-      await this.updateSyncStatus(workspaceId, "error", String(error));
-      return { success: false, error: "Failed to create user" };
-    }
+  /** Verified domains when the token is right, otherwise null. */
+  async authenticateScim(workspaceId: string, token: string): Promise<string[] | null> {
+    const row = await this.row(workspaceId);
+    if (!row?.scim_token_hash) return null;
+    const given = Buffer.from(hash(token)), stored = Buffer.from(row.scim_token_hash);
+    return given.length === stored.length && crypto.timingSafeEqual(given, stored)
+      ? (row.verified_domains ?? [])
+      : null;
   }
 
-  async updateSCIMUser(
-    workspaceId: string,
-    userId: string,
-    scimUser: Partial<SCIMUser>,
-  ): Promise<{
-    success: boolean;
-    user?: Record<string, unknown>;
-    error?: string;
-  }> {
-    try {
-      const config = await this.getSSOConfig(workspaceId);
-      if (!config || !(config as any)?.scimEnabled) {
-        return {
-          success: false,
-          error: "SCIM is not enabled for this workspace",
-        };
-      }
-
-      const [existingUser] = await db
-        .select()
-        .from(users)
-        .where(eq(users.id, userId))
-        .limit(1);
-
-      if (!existingUser) {
-        return { success: false, error: "User not found" };
-      }
-
-      const updates: Record<string, unknown> = {};
-      if (scimUser.name?.givenName) updates.firstName = scimUser.name.givenName;
-      if (scimUser?.name?.familyName)
-        updates.lastName = scimUser?.name.familyName;
-      if (scimUser.emails?.[0]?.value) updates.email = scimUser.emails[0].value;
-
-      if (Object.keys(updates).length > 0) {
-        await db
-          .update(users)
-          .set(updates as any)
-          .where(eq(users.id, userId));
-      }
-
-      if (scimUser?.active !== undefined) {
-        await db
-          .update(workspaceMembers)
-          .set({
-            status: scimUser.active ? "active" : "inactive",
-          } as any)
-          .where(
-            and(
-              eq(workspaceMembers.workspaceId, workspaceId),
-              eq(workspaceMembers.userId, userId),
-            ),
-          );
-      }
-
-      await this.updateSyncStatus(workspaceId, "success");
-
-      await this.logAuditEvent({
-        workspaceId,
-        action: "scim.user_updated",
-        resourceType: "user",
-        resourceId: userId,
-        previousValues: existingUser,
-        newValues: updates,
-      });
-
-      const [updatedUser] = await db
-        .select()
-        .from(users)
-        .where(eq(users.id, userId))
-        .limit(1);
-
-      return {
-        success: true,
-        user: {
-          schemas: ["urn:ietf:params:scim:schemas:core:2.0:User"],
-          id: updatedUser.id,
-          userName: updatedUser.email,
-          name: {
-            givenName: updatedUser.firstName,
-            familyName: updatedUser.lastName,
-          },
-          emails: [{ value: updatedUser.email, primary: true }],
-          active: scimUser.active ?? true,
-        },
-      };
-    } catch (error: unknown) {
-      logger.warn({ err: error }, "Update SCIM user error:");
-      await this.updateSyncStatus(workspaceId, "error", String(error));
-      return { success: false, error: "Failed to update user" };
-    }
-  }
-
-  async deleteSCIMUser(
-    workspaceId: string,
-    userId: string,
-  ): Promise<{ success: boolean; error?: string }> {
-    try {
-      const config = await this.getSSOConfig(workspaceId);
-      if (!config || !(config as any)?.scimEnabled) {
-        return {
-          success: false,
-          error: "SCIM is not enabled for this workspace",
-        };
-      }
-
-      await db
-        .update(workspaceMembers)
-        .set({ status: "removed" } as any)
-        .where(
-          and(
-            eq(workspaceMembers.workspaceId, workspaceId),
-            eq(workspaceMembers.userId, userId),
-          ),
-        );
-
-      await this.updateSyncStatus(workspaceId, "success");
-
-      await this.logAuditEvent({
-        workspaceId,
-        action: "scim.user_deleted",
-        resourceType: "user",
-        resourceId: userId,
-      });
-
-      return { success: true };
-    } catch (error: unknown) {
-      logger.warn({ err: error }, "Delete SCIM user error:");
-      await this.updateSyncStatus(workspaceId, "error", String(error));
-      return { success: false, error: "Failed to delete user" };
-    }
-  }
-
-  async getSCIMUsers(
-    workspaceId: string,
-    _filter?: string,
-    startIndex: number = 1,
-    count: number = 100,
-  ): Promise<{
-    totalResults: number;
-    itemsPerPage: number;
-    startIndex: number;
-    Resources: unknown[];
-  }> {
-    try {
-      const members = await db
-        .select({
-          id: users.id,
-          email: users.email,
-          firstName: users.firstName,
-          lastName: users.lastName,
-          status: workspaceMembers.status,
-        })
-        .from(workspaceMembers)
-        .innerJoin(users, eq(workspaceMembers.userId, users.id))
-        .where(eq(workspaceMembers.workspaceId, workspaceId))
-        .limit(count)
-        .offset(startIndex - 1);
-
-      const [countResult] = await db
-        .select({ count: sql<number>`count(*)` })
-        .from(workspaceMembers)
-        .where(eq(workspaceMembers.workspaceId, workspaceId))
-        .limit(1);
-
-      const resources = members?.map((member) => ({
-        schemas: ["urn:ietf:params:scim:schemas:core:2.0:User"],
-        id: member.id,
-        userName: member.email,
-        name: {
-          givenName: member.firstName,
-          familyName: member.lastName,
-        },
-        emails: [{ value: member.email, primary: true }],
-        active: member.status === "active",
-      }));
-
-      return {
-        totalResults: countResult.count || 0,
-        itemsPerPage: count,
-        startIndex,
-        Resources: resources,
-      };
-    } catch (error: unknown) {
-      logger.warn({ err: error }, "Get SCIM users error:");
-      return {
-        totalResults: 0,
-        itemsPerPage: count,
-        startIndex,
-        Resources: [],
-      };
-    }
-  }
-
-  private async updateSyncStatus(
-    workspaceId: string,
-    status: string,
-    error?: string,
+  private async audit(
+    workspaceId: string, userId: string, action: string, values: object = {},
   ): Promise<void> {
     try {
-      await db
-        .update(ssoConfigs)
-        .set({
-          syncStatus: status,
-          syncError: error || null,
-          lastSyncAt: new Date(),
-        } as any)
-        .where(eq(ssoConfigs.workspaceId, workspaceId));
-    } catch (err: unknown) {
-      logger.warn({ err: err }, "Update sync status error:");
-    }
-  }
-
-  private async logAuditEvent(params: Record<string, unknown>): Promise<void> {
-    try {
-      await db.insert(workspaceAuditLog).values(params as any);
-    } catch (error: unknown) {
-      logger.warn({ err: error }, "Log audit event error:");
-    }
-  }
-
-  async getIdPMetadata(
-    workspaceId: string,
-  ): Promise<{
-    success: boolean;
-    metadata?: Record<string, unknown>;
-    error?: string;
-  }> {
-    try {
-      const config = await this.getSSOConfig(workspaceId);
-      if (!config) {
-        return {
-          success: false,
-          error: "SSO is not configured for this workspace",
-        };
-      }
-
-      return { success: true, metadata: config.metadata };
-    } catch (error: unknown) {
-      logger.warn({ err: error }, "Get IdP metadata error:");
-      return { success: false, error: "Failed to get IdP metadata" };
-    }
-  }
-
-  async testSSOConnection(
-    workspaceId: string,
-  ): Promise<{ success: boolean; message?: string; error?: string }> {
-    try {
-      const config = await this.getSSOConfig(workspaceId);
-      if (!config) {
-        return { success: false, error: "SSO is not configured" };
-      }
-
-      if (config?.provider === "saml") {
-        const metadata = config?.metadata as SAMLMetadata;
-        if (!metadata?.entityId || !metadata?.ssoUrl || !metadata?.certificate) {
-          return { success: false, error: "Incomplete SAML configuration" };
-        }
-      } else if (config?.provider === "oidc") {
-        const metadata = config?.metadata as OIDCMetadata;
-        if (
-          !metadata?.issuer ||
-          !metadata?.authorizationEndpoint ||
-          !metadata?.clientId
-        ) {
-          return { success: false, error: "Incomplete OIDC configuration" };
-        }
-      }
-
-      return { success: true, message: "SSO configuration is valid" };
-    } catch (error: unknown) {
-      logger.warn({ err: error }, "Test SSO connection error:");
-      return { success: false, error: "Failed to test SSO connection" };
+      await this.database.query(
+        `INSERT INTO workspace_audit_log (workspace_id, user_id, action, resource_type, new_values)
+         VALUES ($1, $2, $3, 'sso_config', $4)`,
+        [workspaceId, userId, action, JSON.stringify(values)],
+      );
+    } catch (err) {
+      logger.error({ err, workspaceId, action }, "Could not write the SSO audit record");
     }
   }
 }

@@ -229,6 +229,23 @@ async function processAutonomousJob(job: Job): Promise<void> {
       );
       break;
     }
+    case "anomaly-scan": {
+      const { analyticsAnomalyService } = await import(
+        "./analyticsAnomalyService.js"
+      );
+      const queued = await analyticsAnomalyService.enqueueDaily();
+      logger.info(`[AutonomousScheduler] anomaly-scan queued ${queued} user(s)`);
+      break;
+    }
+    case "approval-escalations": {
+      const { approvalWorkflowService } = await import(
+        "./approvalWorkflowService.js"
+      );
+      const escalated = await approvalWorkflowService.escalateOverdue();
+      if (escalated)
+        logger.info(`[AutonomousScheduler] ${escalated} approval(s) escalated`);
+      break;
+    }
     case "metrics-persist": {
       const { autonomousService } = await import("./autonomousService.js");
       await autonomousService?.persistMetricsToCache();
@@ -418,6 +435,8 @@ const REPEATABLE_JOBS = [
   { name: "content-dispatch", every: 60_000 },
   { name: "analytics", every: 3_600_000 },
   { name: "social-analytics-agent-dispatch", every: 3_600_000 },
+  { name: "anomaly-scan", every: 86_400_000 },
+  { name: "approval-escalations", every: 3_600_000 },
   { name: "metrics-persist", every: 60_000 },
   { name: "prune-system-logs", every: 3_600_000 },
   { name: "prune-audit-log", every: 86_400_000 },

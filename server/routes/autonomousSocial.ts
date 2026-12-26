@@ -122,4 +122,17 @@ router.post("/stop", requireAuth, async (req, res) => {
   }
 });
 
+/** Measured changes in the user's own streams, revenue and post delivery. */
+router.get("/insights", requireAuth, async (req, res) => {
+  try {
+    const { autonomousService } = await import(
+      "../services/autonomousService.js"
+    );
+    res.json(await autonomousService.getInsights(req.user!.id));
+  } catch (error) {
+    logger.error({ err: error }, "Failed to read performance insights");
+    res.status(500).json({ error: "Failed to read performance insights" });
+  }
+});
+
 export default router;
