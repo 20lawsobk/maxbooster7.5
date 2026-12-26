@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Runtime Environment Detection
  *
@@ -32,7 +31,7 @@ export function getEnvironmentType(): EnvironmentType {
   }
 
   if (
-    (window as Record<string, unknown>).Capacitor !== undefined ||
+    (window as { Capacitor?: unknown }).Capacitor !== undefined ||
     userAgent?.includes("capacitor")
   ) {
     return "capacitor";

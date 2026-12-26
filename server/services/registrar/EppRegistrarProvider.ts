@@ -94,11 +94,16 @@ export class EppRegistrarProvider implements RegistrarProvider {
   async registerDomain(params: RegisterParams): Promise<RegisterResult> {
     if (!isConfigured()) notConfigured("registerDomain");
 
+    // The registry publishes who owns a domain; never send it a blank address.
+    const { address } = params.contact;
+    if (!address)
+      throw new Error("Add a postal address to your profile to register a domain");
+
     const session = await this.getSession();
     const contactId = this.generateContactId(params?.userId, params?.fqdn);
 
     // 1. Create contact
-    await session?.createContact(contactId, params?.contact);
+    await session?.createContact(contactId, { ...params.contact, address });
 
     // 2. Create domain
     const resp = await session?.registerDomain({

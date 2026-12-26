@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Production-Grade Audio Export Engine using OfflineAudioContext
  * Real audio rendering with full effects chain - NO mocks or placeholders
@@ -173,7 +172,9 @@ function normalizeAudioBuffer(
 /**
  * Create soft clipper curve for limiter
  */
-function createSoftClipperCurve(thresholdDb: number = -0.3): Float32Array {
+function createSoftClipperCurve(
+  thresholdDb: number = -0.3,
+): Float32Array<ArrayBuffer> {
   const samples = 4096;
   const curve = new Float32Array(samples);
   const threshold = Math.pow(10, thresholdDb / 20);

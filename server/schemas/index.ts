@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { z } from "zod";
 import { getAccountEligibilityError } from "../../shared/agePolicy.js";
 

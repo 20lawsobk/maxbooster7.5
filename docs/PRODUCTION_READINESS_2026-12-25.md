@@ -17,6 +17,7 @@ Apply before the new code starts, in this order. Both are additive and re-runnab
 
 1. `migrations/0105_platform_settings_key_value.sql`
 2. `migrations/0106_workspace_status_columns.sql`
+3. `migrations/0107_workspace_identity_approvals_imports.sql`
 
 Deploying the code first breaks the workspace roles, workspace invitations and
 status page queries until 0106 is applied.
@@ -91,19 +92,41 @@ coverage command had always failed (`run-vitest-services.py` rejects
 `--coverage`); it now runs `test:ci:coverage`. The 20% thresholds are unchanged,
 so the wider scope may fail them until more code is tested.
 
+## Gaps closed (2026-12-26)
+
+- **Company sign-in:** OpenID Connect with PKCE and verified ID tokens. A
+  workspace must prove its email domain by DNS before its provider is trusted.
+  It never creates accounts and never opens an administrator account.
+  **SAML is refused**, because no signed-XML verifier is installed.
+- **SCIM:** `/api/scim/v2/<workspace>/Users`, hashed tokens. It controls
+  workspace membership only and cannot create, rename or read accounts.
+- **Approvals:** ordered steps, real approver checks, deadlines and escalation.
+  The old code let any member decide any request. Approvals are recorded and
+  notified; **release and payout submission do not wait for them yet**.
+- **Bulk scheduling:** request and table now agree; batch and posts save together.
+- **Royalty statements:** CSV upload, preview and import. Rows are kept apart
+  from the payout ledger, so an uploaded file cannot become a payable balance.
+- **Unusual-day alerts and performance insights:** measured data only. The fixed
+  multipliers, "viral" scores and projections are gone.
+- **Domain registration:** contact text is escaped, transfer codes are random,
+  and a missing address is refused rather than sent as "undefined".
+
+Screens: Workspaces (Approvals, Sign-on), Login and Royalties.
+
 ## Not finished
 
-Found and deliberately left alone:
-
-- **SSO/SCIM, multi-step approvals, bulk scheduling:** code expects columns and
-  request shapes that do not exist. No reachable screen uses them.
-- **`autonomousService` analytics and growth jobs:** call missing methods and
-  contain fixed multipliers presented as predictions.
-- **Royalty CSV import and anomaly detection:** workers exist, nothing enqueues
-  jobs, and the storage methods are missing.
-- **640 unreachable source files (about 284,000 lines).** Includes a second refund
-  handler and royalty dispatcher that must not be wired in without review.
-- **592 `@ts-nocheck` files** still hide ordinary type errors.
+- **640 unreachable source files.** Kept, not deleted: most are unused screens
+  (141 of them studio components) and removing them is the owner's decision.
+  `npm run check:source-debt` lists them in `scripts/source-debt.json`, fails
+  when the list grows, and fails if six duplicate royalty and payout files are
+  ever wired into running code.
+- **568 files still have type checking off** (592 before). Only 62 could be
+  judged without the project's installed packages; the rest need `npm ci`. The
+  same check stops the number growing.
+- **GitHub Actions has not run.** GitHub refuses every job: "your account is
+  locked due to a billing issue". No CI result exists for these commits.
+- **Vercel** also attempts a production deployment on each push to `main`; the
+  latest attempt before this work failed.
 
 Required before a GO: `npm ci`, `npm run check`, `npm run lint`, `npm test`,
 `npm run build`, `npm audit`, the PostgreSQL and browser suites, a real MaxCore

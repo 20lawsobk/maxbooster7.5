@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Audio Analysis Service using Web Audio API
  * Mobile-safe: all heavy loops capped to prevent main thread stall.
@@ -42,7 +41,7 @@ class AudioAnalysisService {
   private getAudioContext(): AudioContext {
     if (!this.audioContext) {
       this.audioContext = new (window?.AudioContext ||
-        (window as Record<string, unknown>).webkitAudioContext)();
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
     }
     return this.audioContext;
   }

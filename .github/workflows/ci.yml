@@ -43,6 +43,9 @@ jobs:
       - name: Check for undefined names hidden by ts-nocheck
         run: npm run check:undefined-names
 
+      - name: Check that unreachable and unchecked source does not grow
+        run: npm run check:source-debt
+
   lint:
     name: Lint
     runs-on: ubuntu-latest

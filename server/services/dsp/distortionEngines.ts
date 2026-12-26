@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { AudioBuffer, DSPContext, DSPProcessor, copyBuffer, BiquadFilter, OnePoleFilter, msToSamples, dbToLinear, softClip, hardClip } from "./core";
 
 export class TubeDistortionProcessor implements DSPProcessor {
@@ -6,7 +5,6 @@ export class TubeDistortionProcessor implements DSPProcessor {
   private hpFilterR: BiquadFilter;
   private lpFilterL: BiquadFilter;
   private lpFilterR: BiquadFilter;
-  private bias: number = 0;
   private sampleRate: number = 44100;
 
   constructor() {
@@ -84,7 +82,6 @@ export class TubeDistortionProcessor implements DSPProcessor {
     this.hpFilterR.clear();
     this.lpFilterL.clear();
     this.lpFilterR.clear();
-    this.bias = 0;
   }
 }
 

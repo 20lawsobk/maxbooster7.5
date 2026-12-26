@@ -61,7 +61,6 @@ export class CircularVisualizer {
   private particles: Particle[] = [];
   private currentRotation: number = 0;
   private pulseScale: number = 1;
-  private lastBeatTime: number = 0;
 
   static readonly defaultOptions: CircularVisualizerOptions = {
     style: "bars",
@@ -222,7 +221,6 @@ export class CircularVisualizer {
   private updatePulse(audioData: AudioAnalysisData): void {
     if (audioData?.beatDetected) {
       this.pulseScale = 1 + this.options.beatPulseAmount / 100;
-      this.lastBeatTime = performance?.now();
     } else {
       const decay = 0.95;
       this.pulseScale = 1 + (this.pulseScale - 1) * decay;

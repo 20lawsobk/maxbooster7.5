@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { AudioBuffer, DSPContext, DSPProcessor, copyBuffer, DelayLine, BiquadFilter, OnePoleFilter, EnvelopeFollower, LFO, msToSamples, dbToLinear } from "./core";
 
 export class TapeDelayProcessor implements DSPProcessor {
@@ -364,7 +363,6 @@ export class DuckingDelayProcessor implements DSPProcessor {
   private envelope: EnvelopeFollower;
   private lpFilterL: OnePoleFilter;
   private lpFilterR: OnePoleFilter;
-  private duckAmount: number = 0;
   private sampleRate: number = 44100;
 
   constructor() {
@@ -433,7 +431,6 @@ export class DuckingDelayProcessor implements DSPProcessor {
     this.envelope.clear();
     this.lpFilterL.clear();
     this.lpFilterR.clear();
-    this.duckAmount = 0;
   }
 }
 

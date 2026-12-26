@@ -1,4 +1,3 @@
-// @ts-nocheck
 export interface AudioAnalysisData {
   frequencyData: Uint8Array;
   timeDomainData: Uint8Array;
@@ -25,8 +24,8 @@ export class AudioAnalyzer {
     | AudioBufferSourceNode
     | null = null;
   private audioBuffer: AudioBuffer | null = null;
-  private frequencyData: Uint8Array = new Uint8Array(0);
-  private timeDomainData: Uint8Array = new Uint8Array(0);
+  private frequencyData: Uint8Array<ArrayBuffer> = new Uint8Array(0);
+  private timeDomainData: Uint8Array<ArrayBuffer> = new Uint8Array(0);
   private fftSize: number = 2048;
   private smoothingTimeConstant: number = 0.8;
 

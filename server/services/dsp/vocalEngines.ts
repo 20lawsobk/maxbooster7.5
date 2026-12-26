@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { AudioBuffer, DSPContext, DSPProcessor, copyBuffer, BiquadFilter, OnePoleFilter, DelayLine, LFO, Oscillator, msToSamples, dbToLinear, linearToDb, clamp, softClip } from "./core";
 
 export class AutoTuneProcessor implements DSPProcessor {
@@ -6,12 +5,10 @@ export class AutoTuneProcessor implements DSPProcessor {
   private lastPitch: number = 0;
   private pitchBuffer: Float32Array;
   private bufferIndex: number = 0;
-  private correlationBuffer: Float32Array;
   private sampleRate: number = 44100;
 
   constructor() {
     this.pitchBuffer = new Float32Array(4096);
-    this.correlationBuffer = new Float32Array(2048);
   }
 
   process(
@@ -187,7 +184,6 @@ export class HarmonyProcessor implements DSPProcessor {
   private delayLines: DelayLine[] = [];
   private phases: number[] = [];
   private grainSize: number = 2048;
-  private sampleRate: number = 44100;
 
   constructor() {
     for (let i = 0; i < 4; i++) {
@@ -202,7 +198,6 @@ export class HarmonyProcessor implements DSPProcessor {
     _context: DSPContext,
   ): AudioBuffer {
     const output = copyBuffer(input);
-    this.sampleRate = input?.sampleRate;
 
     const voice1Interval = (params?.voice1 as number) ?? 4;
     const voice2Interval = (params?.voice2 as number) ?? 7;
@@ -429,7 +424,6 @@ export class FormantShifterProcessor implements DSPProcessor {
 
 export class VocalCompressorProcessor implements DSPProcessor {
   private envelope: number = 0;
-  private saturationState: number = 0;
   private hpFilterL: BiquadFilter;
   private hpFilterR: BiquadFilter;
   private lpFilterL: OnePoleFilter;
@@ -518,7 +512,6 @@ export class VocalCompressorProcessor implements DSPProcessor {
 
   reset(): void {
     this.envelope = 0;
-    this.saturationState = 0;
     this.hpFilterL.clear();
     this.hpFilterR.clear();
     this.lpFilterL.clear();

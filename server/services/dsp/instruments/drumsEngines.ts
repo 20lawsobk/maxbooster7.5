@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { AudioBuffer, DSPContext, createBuffer, BiquadFilter, OnePoleFilter, DelayLine, Oscillator, ADSR, msToSamples, softClip, hardClip } from "../core";
 
 export interface SynthesizerEngine {
@@ -220,7 +219,6 @@ export class ElectronicDrumsSynth implements SynthesizerEngine {
   private snareFilter: BiquadFilter;
   private hihatFilter: BiquadFilter;
   private distortionFilter: BiquadFilter;
-  private frequency: number = 60;
   private velocity: number = 0;
   private sampleRate: number = 44100;
   private drumType: "kick" | "snare" | "hihat" | "clap" = "kick";
@@ -240,7 +238,6 @@ export class ElectronicDrumsSynth implements SynthesizerEngine {
   }
 
   noteOn(frequency: number, velocity: number, context: DSPContext): void {
-    this.frequency = frequency;
     this.velocity = velocity / 127;
     this.sampleRate = context?.sampleRate;
 
@@ -377,7 +374,6 @@ export class BreakbeatDrumsSynth implements SynthesizerEngine {
   private snareBody: BiquadFilter;
   private hihatFilter: BiquadFilter;
   private saturationFilter: BiquadFilter;
-  private frequency: number = 60;
   private velocity: number = 0;
   private sampleRate: number = 44100;
   private drumType: "kick" | "snare" | "hihat" = "kick";
@@ -398,7 +394,6 @@ export class BreakbeatDrumsSynth implements SynthesizerEngine {
   }
 
   noteOn(frequency: number, velocity: number, context: DSPContext): void {
-    this.frequency = frequency;
     this.velocity = velocity / 127;
     this.sampleRate = context?.sampleRate;
 
@@ -523,7 +518,6 @@ export class TrapDrumsSynth implements SynthesizerEngine {
   private subFilter: OnePoleFilter;
   private snareFilter: BiquadFilter;
   private hihatFilter: BiquadFilter;
-  private frequency: number = 60;
   private velocity: number = 0;
   private sampleRate: number = 44100;
   private drumType: "kick" | "snare" | "hihat" = "kick";
@@ -545,7 +539,6 @@ export class TrapDrumsSynth implements SynthesizerEngine {
   }
 
   noteOn(frequency: number, velocity: number, context: DSPContext): void {
-    this.frequency = frequency;
     this.velocity = velocity / 127;
     this.sampleRate = context?.sampleRate;
 
@@ -691,7 +684,6 @@ export class JazzDrumsSynth implements SynthesizerEngine {
   private brushFilter: BiquadFilter;
   private rideFilter: BiquadFilter;
   private warmthFilter: BiquadFilter;
-  private frequency: number = 60;
   private velocity: number = 0;
   private sampleRate: number = 44100;
   private drumType: "kick" | "snare" | "brush" | "ride" = "kick";
@@ -712,7 +704,6 @@ export class JazzDrumsSynth implements SynthesizerEngine {
   }
 
   noteOn(frequency: number, velocity: number, context: DSPContext): void {
-    this.frequency = frequency;
     this.velocity = velocity / 127;
     this.sampleRate = context?.sampleRate;
 
@@ -1184,9 +1175,7 @@ export class IndustrialDrumsSynth implements SynthesizerEngine {
   private metalFilter: BiquadFilter;
   private distortionFilter: BiquadFilter;
   private resonanceFilter: BiquadFilter;
-  private frequency: number = 200;
   private velocity: number = 0;
-  private sampleRate: number = 44100;
   private hitType: "anvil" | "pipe" | "clang" | "slam" = "anvil";
 
   constructor() {
@@ -1202,9 +1191,7 @@ export class IndustrialDrumsSynth implements SynthesizerEngine {
   }
 
   noteOn(frequency: number, velocity: number, context: DSPContext): void {
-    this.frequency = frequency;
     this.velocity = velocity / 127;
-    this.sampleRate = context?.sampleRate;
 
     if (frequency < 100) {
       this.hitType = "slam";
@@ -1338,7 +1325,6 @@ export class LoFiDrumsSynth implements SynthesizerEngine {
   private hihatFilter: BiquadFilter;
   private lofiFilter: BiquadFilter;
   private bitcrushFilter: OnePoleFilter;
-  private frequency: number = 60;
   private velocity: number = 0;
   private sampleRate: number = 44100;
   private drumType: "kick" | "snare" | "hihat" = "kick";
@@ -1362,7 +1348,6 @@ export class LoFiDrumsSynth implements SynthesizerEngine {
   }
 
   noteOn(frequency: number, velocity: number, context: DSPContext): void {
-    this.frequency = frequency;
     this.velocity = velocity / 127;
     this.sampleRate = context?.sampleRate;
 

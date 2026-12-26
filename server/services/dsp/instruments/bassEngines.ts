@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { AudioBuffer, DSPContext, createBuffer, BiquadFilter, OnePoleFilter, DelayLine, LFO, Oscillator, ADSR, msToSamples, softClip, hardClip } from "../core";
 
 export interface SynthesizerEngine {
@@ -121,7 +120,6 @@ export class SynthBassSynth implements SynthesizerEngine {
   private lpFilter: BiquadFilter;
   private resonanceFilter: BiquadFilter;
   private warmthFilter: BiquadFilter;
-  private frequency: number = 82.4;
   private velocity: number = 0;
   private sampleRate: number = 44100;
 
@@ -137,7 +135,6 @@ export class SynthBassSynth implements SynthesizerEngine {
   }
 
   noteOn(frequency: number, velocity: number, context: DSPContext): void {
-    this.frequency = frequency;
     this.velocity = velocity / 127;
     this.sampleRate = context?.sampleRate;
 
@@ -338,9 +335,7 @@ export class SubBassSynth implements SynthesizerEngine {
   private envelope: ADSR;
   private lpFilter: OnePoleFilter;
   private subFilter: BiquadFilter;
-  private frequency: number = 41.2;
   private velocity: number = 0;
-  private sampleRate: number = 44100;
 
   constructor() {
     this.oscillator = new Oscillator();
@@ -351,9 +346,7 @@ export class SubBassSynth implements SynthesizerEngine {
   }
 
   noteOn(frequency: number, velocity: number, context: DSPContext): void {
-    this.frequency = frequency;
     this.velocity = velocity / 127;
-    this.sampleRate = context?.sampleRate;
 
     this.oscillator.setFrequency(frequency, context?.sampleRate);
     this.subOsc.setFrequency(frequency * 0.5, context?.sampleRate);
@@ -416,7 +409,6 @@ export class WobbleBassSynth implements SynthesizerEngine {
   private lpFilter: BiquadFilter;
   private resonanceFilter: BiquadFilter;
   private hpFilter: BiquadFilter;
-  private frequency: number = 41.2;
   private velocity: number = 0;
   private sampleRate: number = 44100;
   private wobbleRate: number = 4;
@@ -434,7 +426,6 @@ export class WobbleBassSynth implements SynthesizerEngine {
   }
 
   noteOn(frequency: number, velocity: number, context: DSPContext): void {
-    this.frequency = frequency;
     this.velocity = velocity / 127;
     this.sampleRate = context?.sampleRate;
 
@@ -641,7 +632,6 @@ export class ReesBassSynth implements SynthesizerEngine {
   private lpFilter: BiquadFilter;
   private hpFilter: BiquadFilter;
   private phaseOffsets: number[] = [];
-  private frequency: number = 41.2;
   private velocity: number = 0;
   private sampleRate: number = 44100;
 
@@ -657,7 +647,6 @@ export class ReesBassSynth implements SynthesizerEngine {
   }
 
   noteOn(frequency: number, velocity: number, context: DSPContext): void {
-    this.frequency = frequency;
     this.velocity = velocity / 127;
     this.sampleRate = context?.sampleRate;
 
@@ -842,7 +831,6 @@ export class PluckBassSynth implements SynthesizerEngine {
   private hpFilter: BiquadFilter;
   private pluckFilter: BiquadFilter;
   private stringDelay: DelayLine;
-  private frequency: number = 82.4;
   private velocity: number = 0;
   private sampleRate: number = 44100;
 
@@ -858,7 +846,6 @@ export class PluckBassSynth implements SynthesizerEngine {
   }
 
   noteOn(frequency: number, velocity: number, context: DSPContext): void {
-    this.frequency = frequency;
     this.velocity = velocity / 127;
     this.sampleRate = context?.sampleRate;
 
@@ -961,7 +948,6 @@ export class GrowlBassSynth implements SynthesizerEngine {
   private formant1: BiquadFilter;
   private formant2: BiquadFilter;
   private distortionFilter: BiquadFilter;
-  private frequency: number = 41.2;
   private velocity: number = 0;
   private sampleRate: number = 44100;
 
@@ -982,7 +968,6 @@ export class GrowlBassSynth implements SynthesizerEngine {
   }
 
   noteOn(frequency: number, velocity: number, context: DSPContext): void {
-    this.frequency = frequency;
     this.velocity = velocity / 127;
     this.sampleRate = context?.sampleRate;
 

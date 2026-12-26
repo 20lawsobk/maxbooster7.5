@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { AudioBuffer, DSPContext, createBuffer, BiquadFilter, OnePoleFilter, DelayLine, AllPassFilter, LFO, Oscillator, ADSR, msToSamples, clamp, softClip } from "../core";
 
 export interface SynthesizerEngine {
@@ -13,7 +12,6 @@ class BowModel {
   private velocity: number = 0;
   private pressure: number = 0.5;
   private friction: number = 0;
-  private sampleRate: number = 44100;
 
   setBowParameters(pressure: number, velocity: number): void {
     this.pressure = clamp(pressure, 0, 1);
@@ -1173,7 +1171,6 @@ export class SynthStringsSynth implements SynthesizerEngine {
   private hpFilter: BiquadFilter;
   private resonanceFilter: BiquadFilter;
   private chorusDelay: DelayLine;
-  private frequency: number = 440;
   private velocity: number = 0;
   private sampleRate: number = 44100;
 
@@ -1192,7 +1189,6 @@ export class SynthStringsSynth implements SynthesizerEngine {
   }
 
   noteOn(frequency: number, velocity: number, context: DSPContext): void {
-    this.frequency = frequency;
     this.velocity = velocity / 127;
     this.sampleRate = context?.sampleRate;
 

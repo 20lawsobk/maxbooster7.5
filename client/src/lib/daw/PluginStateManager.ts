@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { logger } from "../logger";
 export interface PluginPreset {
   id: string;
@@ -42,7 +41,7 @@ export interface PluginStateManagerState {
 type PluginParameterChangeListener = (
   instanceId: string,
   parameterId: string,
-  value: Record<string, unknown>,
+  value: number | boolean | string,
 ) => void;
 
 export class PluginStateManager {
@@ -324,10 +323,12 @@ export class PluginStateManager {
       maxValue,
     };
 
-    if (existingIndex !== -1) {
+    if (!bindings || existingIndex === undefined) {
+      this.state.automationBindings?.set(instanceId, [binding]);
+    } else if (existingIndex !== -1) {
       bindings[existingIndex] = binding;
     } else {
-      bindings?.push(binding);
+      bindings.push(binding);
     }
 
     this.notify();
@@ -404,7 +405,7 @@ export class PluginStateManager {
   private emitParameterChange(
     instanceId: string,
     parameterId: string,
-    value: Record<string, unknown>,
+    value: number | boolean | string,
   ): void {
     this.parameterListeners
       .get(instanceId)

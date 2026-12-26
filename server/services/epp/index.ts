@@ -13,7 +13,11 @@
  */
 
 import { EppClient } from "./EppClient.js";
-import { EppCommands } from "./EppCommands.js";
+import {
+  EppCommands,
+  type EppContact,
+  type EppDomain,
+} from "./EppCommands.js";
 import { EppParser } from "./EppParser.js";
 import type { EppConfig, EppResponse } from "./types.js";
 import { logger } from "../../logger.js";
@@ -128,12 +132,12 @@ export class EppSession {
 
   async createContact(
     id: string,
-    contact: Record<string, unknown>,
+    contact: EppContact,
   ): Promise<EppResponse> {
     return this.execute(EppCommands?.contactCreate(id, contact, this.trid()));
   }
 
-  async registerDomain(params: Record<string, unknown>): Promise<EppResponse> {
+  async registerDomain(params: EppDomain): Promise<EppResponse> {
     return this.execute(EppCommands?.domainCreate(params, this.trid()));
   }
 

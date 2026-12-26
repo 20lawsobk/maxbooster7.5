@@ -79,7 +79,6 @@ export class ParticleVisualizer {
   private particles: Particle[] = [];
   private emissionAccumulator: number = 0;
   private colorIndex: number = 0;
-  private time: number = 0;
 
   static readonly defaultOptions: ParticleVisualizerOptions = {
     maxParticles: 1000,
@@ -147,7 +146,6 @@ export class ParticleVisualizer {
     height: number,
     time: number,
   ): void {
-    this.time = time;
 
     const emissionMultiplier = this.options.audioReactive
       ? 1 + audioData?.average * this.options.audioEmissionMultiplier

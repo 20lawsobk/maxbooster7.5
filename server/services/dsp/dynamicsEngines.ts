@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { AudioBuffer, DSPContext, DSPProcessor, copyBuffer, BiquadFilter, OnePoleFilter, msToSamples, dbToLinear, linearToDb, clamp, softClip } from "./core";
 
 export class GateProcessor implements DSPProcessor {
@@ -6,7 +5,6 @@ export class GateProcessor implements DSPProcessor {
   private gateState: "closed" | "opening" | "open" | "hold" | "closing" =
     "closed";
   private holdCounter: number = 0;
-  private releaseCounter: number = 0;
   private hysteresisState: number = 0;
   private sampleRate: number = 44100;
 
@@ -90,7 +88,6 @@ export class GateProcessor implements DSPProcessor {
     this.envelope = 0;
     this.gateState = "closed";
     this.holdCounter = 0;
-    this.releaseCounter = 0;
     this.hysteresisState = 0;
   }
 }
@@ -654,7 +651,6 @@ export class MaximizerProcessor implements DSPProcessor {
 
 export class LevelerProcessor implements DSPProcessor {
   private envelope: number = 0;
-  private targetLevel: number = 0;
   private currentGain: number = 1;
   private sampleRate: number = 44100;
 
@@ -711,7 +707,6 @@ export class LevelerProcessor implements DSPProcessor {
 
   reset(): void {
     this.envelope = 0;
-    this.targetLevel = 0;
     this.currentGain = 1;
   }
 }

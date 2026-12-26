@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { AudioBuffer, DSPContext, DSPProcessor, copyBuffer, BiquadFilter, msToSamples, dbToLinear, linearToDb, softClip } from "./core";
 
 export class VCACompressorProcessor implements DSPProcessor {
@@ -132,7 +131,6 @@ export class OpticalCompressorProcessor implements DSPProcessor {
 
 export class FETCompressorProcessor implements DSPProcessor {
   private envelope: number = 0;
-  private saturationState: number = 0;
   private sampleRate: number = 44100;
 
   process(
@@ -197,13 +195,11 @@ export class FETCompressorProcessor implements DSPProcessor {
 
   reset(): void {
     this.envelope = 0;
-    this.saturationState = 0;
   }
 }
 
 export class TubeCompressorProcessor implements DSPProcessor {
   private envelope: number = 0;
-  private tubeState: number = 0;
   private sampleRate: number = 44100;
 
   process(
@@ -275,7 +271,6 @@ export class TubeCompressorProcessor implements DSPProcessor {
 
   reset(): void {
     this.envelope = 0;
-    this.tubeState = 0;
   }
 }
 

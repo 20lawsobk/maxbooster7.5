@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { requestContext } from "./requestContext.js";
 
 export type LogLevel = "debug" | "info" | "warn" | "error";
@@ -198,7 +197,7 @@ class StructuredLogger {
       return {
         message: error.message,
         stack: error.stack,
-        code: (error as unknown as Record<string, unknown>).code,
+        code: (error as NodeJS.ErrnoException).code,
       };
     }
     if (typeof error === "string") {

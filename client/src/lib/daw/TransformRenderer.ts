@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { peakCacheEngine, PeakData } from "./PeakCacheEngine";
 
 export interface ProcessingChain {
@@ -189,7 +188,7 @@ export class TransformRenderer {
       return new Float32Array(inputData);
     }
 
-    let currentData = new Float32Array(inputData);
+    let currentData: Float32Array = new Float32Array(inputData);
 
     for (let i = 0; i < activePlugins?.length; i++) {
       const plugin = activePlugins[i];

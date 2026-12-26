@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { AudioBuffer, DSPContext, DSPProcessor, copyBuffer, BiquadFilter, OnePoleFilter, DelayLine, AllPassFilter, EnvelopeFollower, msToSamples, dbToLinear, linearToDb, clamp, softClip } from "./core";
 
 export class U87ModelerProcessor implements DSPProcessor {
@@ -677,7 +676,6 @@ export class MicPreampProcessor implements DSPProcessor {
   private transformerLowShelfR: BiquadFilter;
   private transformerHighShelfL: BiquadFilter;
   private transformerHighShelfR: BiquadFilter;
-  private tubeStage: number = 0;
   private ironResonanceL: BiquadFilter;
   private ironResonanceR: BiquadFilter;
   private outputFilterL: OnePoleFilter;
@@ -823,7 +821,6 @@ export class MicPreampProcessor implements DSPProcessor {
     this.transformerLowShelfR.clear();
     this.transformerHighShelfL.clear();
     this.transformerHighShelfR.clear();
-    this.tubeStage = 0;
     this.ironResonanceL.clear();
     this.ironResonanceR.clear();
     this.outputFilterL.clear();
@@ -1222,7 +1219,6 @@ export class PlosiveReducerProcessor implements DSPProcessor {
 export class ChannelStripProcessor implements DSPProcessor {
   private inputHpFilterL: BiquadFilter;
   private inputHpFilterR: BiquadFilter;
-  private preampSaturation: number = 0;
   private lowShelfL: BiquadFilter;
   private lowShelfR: BiquadFilter;
   private lowMidL: BiquadFilter;
@@ -1408,7 +1404,6 @@ export class ChannelStripProcessor implements DSPProcessor {
   reset(): void {
     this.inputHpFilterL.clear();
     this.inputHpFilterR.clear();
-    this.preampSaturation = 0;
     this.lowShelfL.clear();
     this.lowShelfR.clear();
     this.lowMidL.clear();

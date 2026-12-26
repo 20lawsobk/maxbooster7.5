@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { logger } from "@/lib/logger";
 /**
  * External Link Utility
@@ -91,7 +90,7 @@ export function openExternalLink(
 export function isPWAStandalone(): boolean {
   return (
     window?.matchMedia("(display-mode: standalone)").matches ||
-    (window?.navigator as Record<string, unknown>).standalone === true ||
+    (window.navigator as { standalone?: boolean }).standalone === true ||
     document?.referrer.includes("android-app://")
   );
 }
