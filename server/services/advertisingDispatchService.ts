@@ -1186,13 +1186,14 @@ export class AdvertisingDispatchService {
       .values({
         userId,
         title: `${(campaign as any)?.name} - ${platform}`,
-        scheduledFor: new Date(), // Already published
-        platforms: [platform] as unknown as Record<string, unknown>,
+        scheduledAt: new Date(), // Already published
+        platform,
         status: "published",
-        postType: "campaign_post",
+        contentType: "campaign_post",
+        campaignId: (campaign as any)?.id ?? null,
         content: (creative as any)?.description || (creative as any)?.headline || "",
         mediaUrls: ((creative as unknown as any)?.mediaUrl ? [(creative as any).mediaUrl] : null) as Record<string, unknown>,
-        hashtags: this.extractHashtags(
+        tags: this.extractHashtags(
           (creative as any)?.description || (creative as any)?.headline || "",
         ) as Record<string, unknown>,
         publishedAt: new Date(),

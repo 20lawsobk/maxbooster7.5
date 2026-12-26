@@ -4,28 +4,21 @@ import { workspaceRoles, workspaceMembers, workspaces, type WorkspaceRole } from
 import { eq, and, desc, sql } from "drizzle-orm";
 import { logger } from "../logger.js";
 
-export type ResourceType =
-  | "releases"
-  | "analytics"
-  | "royalties"
-  | "social"
-  | "settings"
-  | "team"
-  | "catalog"
-  | "billing";
-export type ActionType =
-  | "create"
-  | "read"
-  | "update"
-  | "delete"
-  | "approve"
-  | "publish"
-  | "export";
+import {
+  decodePermissions,
+  encodePermissions,
+  hasUnreadablePermissions,
+  type ActionType,
+  type Permission,
+  type ResourceType,
+} from "./workspacePermissions.js";
 
-export interface Permission {
-  resource: ResourceType;
-  actions: ActionType[];
-}
+export type { ActionType, Permission, ResourceType };
+
+export type WorkspaceRoleView = Omit<WorkspaceRole, "permissions"> & {
+  permissions: Permission[];
+  isSystem: boolean;
+};
 
 export interface RoleTemplate {
   name: string;
@@ -134,6 +127,30 @@ export const DEFAULT_ROLE_TEMPLATES: Record<string, RoleTemplate> = {
   },
 };
 
+const templateForRole = (name: string): RoleTemplate | undefined =>
+  Object.values(DEFAULT_ROLE_TEMPLATES).find((t) => t.name === name);
+
+/**
+ * Convert a stored role to the shape the app uses. Default roles created before
+ * permissions were encoded hold unreadable text, so they fall back to the
+ * built-in template of the same name.
+ */
+export function toRoleView(role: WorkspaceRole): WorkspaceRoleView {
+  const template = templateForRole(role.name);
+  const legacyDefault =
+    Boolean(template) && hasUnreadablePermissions(role.permissions);
+  const isSystem = role.isDefault === true || legacyDefault;
+  return {
+    ...role,
+    description: role.description ?? (isSystem ? template?.description : null) ?? null,
+    priority: role.priority ?? (isSystem ? template?.priority : null) ?? 50,
+    permissions: legacyDefault
+      ? template!.permissions
+      : decodePermissions(role.permissions),
+    isSystem,
+  };
+}
+
 export class RBACService {
   async createRole(
     workspaceId: string,
@@ -144,7 +161,7 @@ export class RBACService {
       parentRoleId?: string;
       priority?: number;
     },
-  ): Promise<{ success: boolean; role?: WorkspaceRole; error?: string }> {
+  ): Promise<{ success: boolean; role?: WorkspaceRoleView; error?: string }> {
     try {
       const existingRole = await this.getRoleByName(workspaceId, params?.name);
       if (existingRole) {
@@ -157,9 +174,10 @@ export class RBACService {
       let effectivePermissions = params?.permissions;
       if (params?.parentRoleId) {
         const parentRole = await this.getRole(params?.parentRoleId);
-        if (parentRole) {
+        // A role may only inherit from its own workspace.
+        if (parentRole && parentRole.workspaceId === workspaceId) {
           effectivePermissions = this.mergePermissions(
-            parentRole?.permissions as unknown as Permission[],
+            parentRole.permissions,
             params?.permissions,
           );
         }
@@ -171,28 +189,27 @@ export class RBACService {
           workspaceId,
           name: params.name,
           description: params.description,
-          permissions: effectivePermissions,
-          isCustom: true,
-          parentRoleId: params.parentRoleId,
-          priority: params.priority || 50,
+          permissions: encodePermissions(effectivePermissions),
+          isDefault: false,
+          priority: params.priority ?? 50,
         })
         .returning();
 
-      return { success: true, role };
+      return { success: true, role: toRoleView(role) };
     } catch (error: unknown) {
       logger.warn({ err: error }, "Create role error:");
       return { success: false, error: "Failed to create role" };
     }
   }
 
-  async getRole(roleId: string): Promise<WorkspaceRole | null> {
+  async getRole(roleId: string): Promise<WorkspaceRoleView | null> {
     try {
       const [role] = await db
         .select()
         .from(workspaceRoles)
         .where(eq(workspaceRoles.id, roleId))
         .limit(1);
-      return role || null;
+      return role ? toRoleView(role) : null;
     } catch (error: unknown) {
       logger.warn({ err: error }, "Get role error:");
       return null;
@@ -202,7 +219,7 @@ export class RBACService {
   async getRoleByName(
     workspaceId: string,
     name: string,
-  ): Promise<WorkspaceRole | null> {
+  ): Promise<WorkspaceRoleView | null> {
     try {
       const [role] = await db
         .select()
@@ -214,14 +231,14 @@ export class RBACService {
           ),
         )
         .limit(1);
-      return role || null;
+      return role ? toRoleView(role) : null;
     } catch (error: unknown) {
       logger.warn({ err: error }, "Get role by name error:");
       return null;
     }
   }
 
-  async getWorkspaceRoles(workspaceId: string): Promise<WorkspaceRole[]> {
+  async getWorkspaceRoles(workspaceId: string): Promise<WorkspaceRoleView[]> {
     try {
       const roles = await db
         .select()
@@ -229,7 +246,7 @@ export class RBACService {
         .where(eq(workspaceRoles.workspaceId, workspaceId))
         .orderBy(desc(workspaceRoles.createdAt));
 
-      return roles;
+      return roles.map(toRoleView);
     } catch (error: unknown) {
       logger.warn({ err: error }, "Get workspace roles error:");
       return [];
@@ -244,27 +261,33 @@ export class RBACService {
       permissions: Permission[];
       priority: number;
     }>,
-  ): Promise<{ success: boolean; role?: WorkspaceRole; error?: string }> {
+  ): Promise<{ success: boolean; role?: WorkspaceRoleView; error?: string }> {
     try {
       const existingRole = await this.getRole(roleId);
       if (!existingRole) {
         return { success: false, error: "Role not found" };
       }
 
-      if ((existingRole as any)?.isSystem) {
+      if (existingRole.isSystem) {
         return { success: false, error: "System roles cannot be modified" };
       }
 
       const [role] = await db
         .update(workspaceRoles)
         .set({
-          ...updates,
-          updatedAt: new Date(),
+          // Listed one by one: spreading the request let a caller overwrite
+          // columns such as workspaceId and isDefault.
+          name: updates.name ?? existingRole.name,
+          description: updates.description ?? existingRole.description,
+          priority: updates.priority ?? existingRole.priority,
+          permissions: encodePermissions(
+            updates.permissions ?? existingRole.permissions,
+          ),
         })
         .where(eq(workspaceRoles.id, roleId))
         .returning();
 
-      return { success: true, role };
+      return { success: true, role: toRoleView(role) };
     } catch (error: unknown) {
       logger.warn({ err: error }, "Update role error:");
       return { success: false, error: "Failed to update role" };
@@ -280,7 +303,7 @@ export class RBACService {
         return { success: false, error: "Role not found" };
       }
 
-      if ((role as any)?.isSystem) {
+      if (role.isSystem) {
         return { success: false, error: "System roles cannot be deleted" };
       }
 
@@ -315,7 +338,6 @@ export class RBACService {
         .select({
           roleId: workspaceMembers.roleId,
           role: workspaceMembers.role,
-          customPermissions: workspaceMembers.permissions,
         })
         .from(workspaceMembers)
         .where(
@@ -336,20 +358,13 @@ export class RBACService {
       if (member?.roleId) {
         const role = await this.getRole(member?.roleId);
         if (role) {
-          permissions = role?.permissions as unknown as Permission[];
+          permissions = role.permissions;
         }
       } else if (member?.role) {
         const template = DEFAULT_ROLE_TEMPLATES[member?.role];
         if (template) {
           permissions = template?.permissions;
         }
-      }
-
-      if (member?.customPermissions) {
-        permissions = this.mergePermissions(
-          permissions,
-          member?.customPermissions as Permission[],
-        );
       }
 
       return permissions;
@@ -492,7 +507,7 @@ export class RBACService {
     workspaceId: string,
     templateKey: string,
     customName?: string,
-  ): Promise<{ success: boolean; role?: WorkspaceRole; error?: string }> {
+  ): Promise<{ success: boolean; role?: WorkspaceRoleView; error?: string }> {
     const template = DEFAULT_ROLE_TEMPLATES[templateKey];
     if (!template) {
       return { success: false, error: "Template not found" };
@@ -517,11 +532,11 @@ export class RBACService {
         return { success: false, error: "Role not found" };
       }
 
-      if ((role as any)?.isSystem) {
+      if (role.isSystem) {
         return { success: false, error: "System roles cannot be modified" };
       }
 
-      const currentPermissions = role?.permissions as unknown as Permission[];
+      const currentPermissions = role.permissions;
       const existingPermIndex = currentPermissions?.findIndex(
         (p) => p?.resource === resource,
       );
@@ -539,7 +554,7 @@ export class RBACService {
 
       await db
         .update(workspaceRoles)
-        .set({ permissions: currentPermissions, updatedAt: new Date() })
+        .set({ permissions: encodePermissions(currentPermissions) })
         .where(eq(workspaceRoles.id, roleId));
 
       return { success: true };
@@ -560,11 +575,11 @@ export class RBACService {
         return { success: false, error: "Role not found" };
       }
 
-      if ((role as any)?.isSystem) {
+      if (role.isSystem) {
         return { success: false, error: "System roles cannot be modified" };
       }
 
-      let currentPermissions = role?.permissions as unknown as Permission[];
+      let currentPermissions = role.permissions;
       const permIndex = currentPermissions?.findIndex(
         (p) => p?.resource === resource,
       );
@@ -588,7 +603,7 @@ export class RBACService {
 
       await db
         .update(workspaceRoles)
-        .set({ permissions: currentPermissions, updatedAt: new Date() })
+        .set({ permissions: encodePermissions(currentPermissions) })
         .where(eq(workspaceRoles.id, roleId));
 
       return { success: true };

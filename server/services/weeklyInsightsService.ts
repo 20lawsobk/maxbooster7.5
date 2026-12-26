@@ -138,7 +138,6 @@ class WeeklyInsightsService {
         .select({
           name: achievements.name,
           description: achievements.description,
-          icon: achievements.icon,
         })
         .from(userAchievements)
         .innerJoin(

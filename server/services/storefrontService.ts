@@ -918,7 +918,7 @@ export class StorefrontService {
           storefrontId: tier.storefrontId,
           stripeSubscriptionId: subscription.id,
           status: subscription.status,
-          startsAt: new Date(),
+          startDate: new Date(),
         })
         .returning();
 
@@ -960,23 +960,29 @@ export class StorefrontService {
         throw new Error("Unauthorized");
       }
 
+      // The customer keeps access until the paid period ends, so the status is
+      // left to the subscription webhook and only the end date is recorded.
+      let endDate = membership.endDate ?? new Date();
       if (membership.stripeSubscriptionId) {
-        await stripe.subscriptions.update(membership.stripeSubscriptionId, {
-          cancel_at_period_end: true,
-        });
+        const subscription = await stripe.subscriptions.update(
+          membership.stripeSubscriptionId,
+          { cancel_at_period_end: true },
+        );
+        if (subscription.cancel_at) {
+          endDate = new Date(subscription.cancel_at * 1000);
+        }
       }
 
       const [updatedMembership] = await db
         .update(customerMemberships)
         .set({
-          cancelAtPeriodEnd: true,
-          canceledAt: new Date(),
-          updatedAt: new Date(),
+          endDate,
+          ...(membership.stripeSubscriptionId ? {} : { status: "canceled" }),
         })
         .where(eq(customerMemberships.id, membershipId))
         .returning();
 
-      return updatedMembership;
+      return { ...updatedMembership, cancelAtPeriodEnd: true };
     } catch (error: unknown) {
       logger.warn({ err: error }, "Error canceling membership:");
       throw error;

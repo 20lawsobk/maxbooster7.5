@@ -1,57 +1,56 @@
 import { db } from "../db.js";
 import { systemMetrics, alertRules, alertIncidents } from "@shared/schema";
-type InsertAlertRule = typeof alertRules.$inferInsert;
 import { eq, desc, and, gte, lte, sql } from "drizzle-orm";
 import { logger } from "../logger.js";
 
+export interface AlertRuleInput {
+  name: string;
+  metricName: string;
+  condition: string;
+  threshold: number | string;
+  durationSecs?: number;
+  /** Either a list of names or a map such as `{ email: true }`. */
+  channels?: string[] | Record<string, unknown>;
+  isActive?: boolean;
+}
+
+/** The metric and window a rule watches live in its metadata. */
+function ruleSettings(rule: typeof alertRules.$inferSelect) {
+  const metadata = (rule.metadata ?? {}) as Record<string, unknown>;
+  return {
+    metricName:
+      typeof metadata.metricName === "string" ? metadata.metricName : null,
+    durationSecs: Number(metadata.durationSecs) || 300,
+  };
+}
+
+const incidentForRule = (ruleId: string) =>
+  and(
+    eq(alertIncidents.source, `alert_rule:${ruleId}`),
+    eq(alertIncidents.status, "triggered"),
+  );
+
 export class MetricsService {
   /**
-   * Record a system metric (batched by minute buckets)
+   * Record one sample. Samples are stored as they arrive and grouped into
+   * minute buckets when read.
    */
   async recordMetric(
     metricName: string,
     value: number,
     source: string = "server",
-    tags: Record<string, any> = {},
+    tags: Record<string, unknown> = {},
   ): Promise<void> {
-    try {
-      const now = new Date();
-      const bucketStart = new Date(Math.floor(now?.getTime() / 60000) * 60000);
-
-      await db
-        .insert(systemMetrics)
-        .values({
-          metricName,
-          source,
-          tags,
-          bucketStart,
-          resolutionSecs: 60,
-          avgValue: value.toString(),
-          minValue: value.toString(),
-          maxValue: value.toString(),
-          sampleCount: 1,
-        } as any)
-        .onConflictDoUpdate({
-          target: [
-            (systemMetrics as any)?.metricName,
-            systemMetrics.source,
-            (systemMetrics as any)?.bucketStart,
-            (systemMetrics as any)?.resolutionSecs,
-          ],
-          set: {
-            avgValue: sql`((${(systemMetrics as any)?.avgValue}::numeric * ${(systemMetrics as any)?.sampleCount}::numeric + ${value}::numeric) / (${(systemMetrics as any)?.sampleCount}::numeric + 1))::text`,
-            minValue: sql`LEAST(${(systemMetrics as any)?.minValue}::numeric, ${value}::numeric)::text`,
-            maxValue: sql`GREATEST(${(systemMetrics as any)?.maxValue}::numeric, ${value}::numeric)::text`,
-            sampleCount: sql`${(systemMetrics as any)?.sampleCount} + 1`,
-          },
-        } as any);
-    } catch (error: unknown) {
-      logger.warn({ err: error }, "Failed to record metric:");
+    if (!Number.isFinite(value)) {
+      throw new Error("Metric value must be a finite number");
     }
+    await db
+      .insert(systemMetrics)
+      .values({ metricType: metricName, value, source, tags });
   }
 
   /**
-   * Get metrics for a time period
+   * Get metrics for a time period, one row per minute
    */
   async getMetrics(
     metricName: string,
@@ -66,46 +65,61 @@ export class MetricsService {
       maxValue: number;
     }>
   > {
-    try {
-      const conditions = [
-        eq((systemMetrics as any)?.metricName, metricName),
-        gte((systemMetrics as any)?.bucketStart, startTime),
-        lte((systemMetrics as any)?.bucketStart, endTime),
-      ];
+    const conditions = [
+      eq(systemMetrics.metricType, metricName),
+      gte(systemMetrics.timestamp, startTime),
+      lte(systemMetrics.timestamp, endTime),
+    ];
+    if (source) conditions.push(eq(systemMetrics.source, source));
 
-      if (source) {
-        conditions?.push(eq(systemMetrics.source, source));
-      }
+    const bucket = sql`date_trunc('minute', ${systemMetrics.timestamp})`;
+    const rows = await db
+      .select({
+        bucketStart: sql<Date | string>`${bucket}`,
+        avgValue: sql<number>`avg(${systemMetrics.value})`,
+        minValue: sql<number>`min(${systemMetrics.value})`,
+        maxValue: sql<number>`max(${systemMetrics.value})`,
+      })
+      .from(systemMetrics)
+      .where(and(...conditions))
+      .groupBy(bucket)
+      .orderBy(desc(bucket))
+      .limit(1440);
 
-      const results = await db
-        .select({
-          bucketStart: (systemMetrics as any).bucketStart,
-          avgValue: (systemMetrics as any).avgValue,
-          minValue: (systemMetrics as any).minValue,
-          maxValue: (systemMetrics as any).maxValue,
-        })
-        .from(systemMetrics)
-        .where(and(...conditions))
-        .orderBy((systemMetrics as any)?.bucketStart);
-
-      return results?.map((r) => ({
-        bucketStart: r.bucketStart!,
-        avgValue: parseFloat(r?.avgValue || "0"),
-        minValue: parseFloat(r?.minValue || "0"),
-        maxValue: parseFloat(r?.maxValue || "0"),
-      }));
-    } catch (error: unknown) {
-      logger.warn({ err: error }, "Failed to get metrics:");
-      return [];
-    }
+    // The newest day of buckets, returned oldest first for charts and alerts.
+    return rows.reverse().map((row) => ({
+      bucketStart: new Date(row.bucketStart),
+      avgValue: Number(row.avgValue),
+      minValue: Number(row.minValue),
+      maxValue: Number(row.maxValue),
+    }));
   }
 
   /**
    * Create an alert rule
    */
-  async createAlertRule(data: InsertAlertRule): Promise<void> {
+  async createAlertRule(data: AlertRuleInput): Promise<void> {
     try {
-      await db.insert(alertRules).values(data);
+      const threshold = Number(data.threshold);
+      if (!Number.isFinite(threshold)) {
+        throw new Error("Alert threshold must be a number");
+      }
+      const channels = Array.isArray(data.channels)
+        ? data.channels
+        : Object.entries(data.channels ?? { email: true })
+            .filter(([, enabled]) => Boolean(enabled))
+            .map(([channel]) => channel);
+      await db.insert(alertRules).values({
+        name: data.name,
+        condition: data.condition,
+        threshold,
+        channels,
+        isActive: data.isActive ?? true,
+        metadata: {
+          metricName: data.metricName,
+          durationSecs: data.durationSecs ?? 300,
+        },
+      });
     } catch (error: unknown) {
       logger.warn({ err: error }, "Failed to create alert rule:");
       throw error;
@@ -124,16 +138,12 @@ export class MetricsService {
         .limit(200);
 
       for (const rule of activeRules) {
+        const { metricName, durationSecs } = ruleSettings(rule);
+        if (!metricName) continue;
         const endTime = new Date();
-        const startTime = new Date(
-          endTime?.getTime() - ((rule as any)?.durationSecs || 300) * 1000,
-        );
+        const startTime = new Date(endTime.getTime() - durationSecs * 1000);
 
-        const metrics = await this.getMetrics(
-          (rule as any)?.metricName,
-          startTime,
-          endTime,
-        );
+        const metrics = await this.getMetrics(metricName, startTime, endTime);
 
         if (metrics?.length === 0) continue;
 
@@ -158,27 +168,26 @@ export class MetricsService {
 
         if (shouldTrigger) {
           const existingIncidents = await db
-            .select()
+            .select({ id: alertIncidents.id })
             .from(alertIncidents)
-            .where(
-              and(
-                eq((alertIncidents as any)?.ruleId, rule?.id),
-                eq(alertIncidents.status, "triggered"),
-              ),
-            )
+            .where(incidentForRule(rule.id))
             .limit(1);
 
           if (existingIncidents?.length === 0) {
             await db.insert(alertIncidents).values({
-              ruleId: rule.id,
+              alertType: metricName,
+              severity: rule.severity ?? "warning",
+              message: `${rule.name}: ${metricName} is ${latestValue} (${rule.condition} ${threshold})`,
+              source: `alert_rule:${rule.id}`,
               status: "triggered",
-              context: {
-                metricName: (rule as any).metricName,
+              metadata: {
+                ruleId: rule.id,
+                metricName,
                 value: latestValue,
                 threshold,
                 condition: rule.condition,
               },
-            } as any);
+            });
 
             logger.info(
               `Alert triggered: ${rule?.name} (${latestValue} ${rule?.condition} ${threshold})`,
@@ -191,12 +200,7 @@ export class MetricsService {
               status: "resolved",
               resolvedAt: new Date(),
             })
-            .where(
-              and(
-                eq((alertIncidents as any)?.ruleId, rule?.id),
-                eq(alertIncidents.status, "triggered"),
-              ),
-            );
+            .where(incidentForRule(rule.id));
         }
       }
     } catch (error: unknown) {
@@ -215,9 +219,12 @@ export class MetricsService {
           rule: alertRules,
         })
         .from(alertIncidents)
-        .innerJoin(alertRules, eq((alertIncidents as any)?.ruleId, alertRules.id))
+        .innerJoin(
+          alertRules,
+          eq(alertIncidents.source, sql`'alert_rule:' || ${alertRules.id}`),
+        )
         .where(eq(alertIncidents.status, "triggered"))
-        .orderBy(desc((alertIncidents as any)?.triggeredAt));
+        .orderBy(desc(alertIncidents.createdAt));
 
       return incidents;
     } catch (error: unknown) {

@@ -298,9 +298,10 @@ class PromotionalToolsService {
         backgroundColor: config.backgroundColor || "#1a1a2e",
         textColor: config.textColor || "#ffffff",
         accentColor: config.accentColor || "#4ecdc4",
-        artistName:
-          (release?.metadata as Record<string, unknown>)?.artistName ||
-          "Unknown Artist",
+        artistName: String(
+          (release.metadata as Record<string, unknown> | null)?.artistName ||
+            "Unknown Artist",
+        ),
         trackTitle: release.title,
         releaseDate: release.releaseDate?.toLocaleDateString(),
         customText: config.customText ?? aiGeneratedText,

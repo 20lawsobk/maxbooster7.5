@@ -15,10 +15,6 @@ export type ApprovalStatus =
   | "published";
 export type UserRole = "content_creator" | "reviewer" | "manager" | "admin";
 
-// approvalHistory columns fromStatus/toStatus exist at runtime but not in the
-// schema type (schema has previousStatus/newStatus). Use `as any` scoped cast.
-const anyApprovalHistory = approvalHistory as any;
-
 // users.socialRole exists at runtime but not in the schema type.
 const anyUsers = users as any;
 
@@ -461,13 +457,10 @@ export class ApprovalService {
         postId: params.postId,
         userId: params.userId,
         action: params.action,
-        // Runtime columns: fromStatus/toStatus stored as previousStatus/newStatus in DB
-        // but service code uses fromStatus/toStatus names — cast to any
-        fromStatus: params.fromStatus,
-        toStatus: params.toStatus,
+        previousStatus: params.fromStatus,
+        newStatus: params.toStatus,
         comment: params.comment,
-        metadata: params.metadata || {},
-      } as any);
+      });
     } catch (error: unknown) {
       logger.warn({ err: error }, "Log approval action error:");
     }
@@ -480,8 +473,8 @@ export class ApprovalService {
           id: approvalHistory.id,
           userId: approvalHistory.userId,
           action: approvalHistory.action,
-          fromStatus: anyApprovalHistory.fromStatus,
-          toStatus: anyApprovalHistory.toStatus,
+          fromStatus: approvalHistory.previousStatus,
+          toStatus: approvalHistory.newStatus,
           comment: approvalHistory.comment,
           createdAt: approvalHistory.createdAt,
           userEmail: users.email,

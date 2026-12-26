@@ -1,10 +1,13 @@
 // @ts-nocheck
 import { db } from "../db";
-import { workspaces, workspaceMembers, workspaceRoles, workspaceInvitations, workspaceCatalogs, workspaceAuditLog, users, type Workspace, type WorkspaceMember, type WorkspaceRole, type WorkspaceInvitation, type InsertWorkspaceAuditLog } from "@shared/schema";
+import { workspaces, workspaceMembers, workspaceRoles, workspaceInvitations, workspaceCatalogs, workspaceAuditLog, projects, users, type Workspace, type WorkspaceMember, type WorkspaceRole, type WorkspaceInvitation, type InsertWorkspaceAuditLog } from "@shared/schema";
 import { eq, ne, and, or, isNull, desc, count } from "drizzle-orm";
 import { z } from "zod";
 import { logger } from "../logger.js";
 import crypto from "crypto";
+import { emailService } from "./emailService.js";
+import { DEFAULT_ROLE_TEMPLATES } from "./rbacService.js";
+import { encodePermissions } from "./workspacePermissions.js";
 
 export type WorkspaceType = "artist" | "label" | "agency" | "management";
 export type WorkspaceRoleType =
@@ -63,6 +66,23 @@ export const workspaceUpdateSchema = z.object({
   metadata: z.record(z.string(), z.unknown()).optional(),
 }).strict().refine(value => Object.keys(value).length > 0, "At least one setting is required");
 
+/** Expose the display details kept in `metadata` as top-level fields. */
+export function withWorkspaceMetadata(workspace: Workspace) {
+  const metadata = (workspace.metadata ?? {}) as Record<string, unknown>;
+  return {
+    ...workspace,
+    type: (metadata.type as WorkspaceType | undefined) ?? "artist",
+    branding: (metadata.branding as WorkspaceBranding | null | undefined) ?? null,
+  };
+}
+
+const escapeHtml = (value: string) =>
+  value.replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!,
+  );
+
 export class WorkspaceService {
   private generateSlug(name: string): string {
     return (
@@ -90,11 +110,11 @@ export class WorkspaceService {
         .values({
           name: params.name,
           slug,
-          type: params.type,
           ownerId: params.ownerId,
           description: params.description,
           settings: params.settings || undefined,
-          branding: params.branding || undefined,
+          // Type and branding are display details without columns of their own.
+          metadata: { type: params.type, branding: params.branding ?? null },
         })
         .returning();
 
@@ -119,7 +139,7 @@ export class WorkspaceService {
         newValues: { name: params.name, type: params.type },
       });
 
-      return { success: true, workspace };
+      return { success: true, workspace: withWorkspaceMetadata(workspace) };
     } catch (error: unknown) {
       logger.warn({ err: error }, "Create workspace error:");
       return { success: false, error: "Failed to create workspace" };
@@ -170,7 +190,7 @@ export class WorkspaceService {
           ),
         );
 
-      return memberships?.map((m) => m?.workspace);
+      return memberships.map((m) => withWorkspaceMetadata(m.workspace));
     } catch (error: unknown) {
       logger.warn({ err: error }, "Get user workspaces error:");
       return [];
@@ -246,110 +266,17 @@ export class WorkspaceService {
   }
 
   private async initializeDefaultRoles(workspaceId: string): Promise<void> {
-    const defaultRoles = [
-      {
-        name: "Owner",
-        description: "Full access to all workspace features",
-        permissions: [
-          {
-            resource: "releases",
-            actions: ["create", "read", "update", "delete", "approve"],
-          },
-          { resource: "analytics", actions: ["read"] },
-          {
-            resource: "royalties",
-            actions: ["create", "read", "update", "delete", "approve"],
-          },
-          {
-            resource: "social",
-            actions: ["create", "read", "update", "delete", "approve"],
-          },
-          { resource: "settings", actions: ["read", "update"] },
-          { resource: "team", actions: ["create", "read", "update", "delete"] },
-        ],
-        isSystem: true,
-        priority: 100,
-      },
-      {
-        name: "Admin",
-        description: "Administrative access with team management",
-        permissions: [
-          {
-            resource: "releases",
-            actions: ["create", "read", "update", "delete", "approve"],
-          },
-          { resource: "analytics", actions: ["read"] },
-          {
-            resource: "royalties",
-            actions: ["create", "read", "update", "approve"],
-          },
-          {
-            resource: "social",
-            actions: ["create", "read", "update", "delete", "approve"],
-          },
-          { resource: "settings", actions: ["read", "update"] },
-          { resource: "team", actions: ["create", "read", "update"] },
-        ],
-        isSystem: true,
-        priority: 80,
-      },
-      {
-        name: "Manager",
-        description: "Manage releases and approve content",
-        permissions: [
-          {
-            resource: "releases",
-            actions: ["create", "read", "update", "approve"],
-          },
-          { resource: "analytics", actions: ["read"] },
-          { resource: "royalties", actions: ["read"] },
-          {
-            resource: "social",
-            actions: ["create", "read", "update", "approve"],
-          },
-          { resource: "settings", actions: ["read"] },
-          { resource: "team", actions: ["read"] },
-        ],
-        isSystem: true,
-        priority: 60,
-      },
-      {
-        name: "Member",
-        description: "Standard team member access",
-        permissions: [
-          { resource: "releases", actions: ["create", "read", "update"] },
-          { resource: "analytics", actions: ["read"] },
-          { resource: "royalties", actions: ["read"] },
-          { resource: "social", actions: ["create", "read", "update"] },
-          { resource: "settings", actions: ["read"] },
-          { resource: "team", actions: ["read"] },
-        ],
-        isSystem: true,
-        priority: 40,
-      },
-      {
-        name: "Viewer",
-        description: "Read-only access",
-        permissions: [
-          { resource: "releases", actions: ["read"] },
-          { resource: "analytics", actions: ["read"] },
-          { resource: "royalties", actions: ["read"] },
-          { resource: "social", actions: ["read"] },
-          { resource: "settings", actions: ["read"] },
-          { resource: "team", actions: ["read"] },
-        ],
-        isSystem: true,
-        priority: 20,
-      },
-    ];
+    // One definition: a second copy here had drifted and lacked the catalog and
+    // billing permissions, so owners could not manage their own catalog.
+    const defaultRoles = Object.values(DEFAULT_ROLE_TEMPLATES);
 
     for (const role of defaultRoles) {
       await db.insert(workspaceRoles).values({
         workspaceId,
         name: role.name,
         description: role.description,
-        permissions: role.permissions,
-        isSystem: role.isSystem,
+        permissions: encodePermissions(role.permissions),
+        isDefault: true,
         priority: role.priority,
       });
     }
@@ -403,8 +330,6 @@ export class WorkspaceService {
           userId: params.userId,
           roleId: params.roleId,
           role: params.role,
-          invitedBy: params.invitedBy,
-          invitedAt: params.invitedBy ? new Date() : undefined,
           joinedAt: new Date(),
           status: "active",
         })
@@ -596,6 +521,7 @@ export class WorkspaceService {
   ): Promise<{
     success: boolean;
     invitation?: WorkspaceInvitation;
+    emailSent?: boolean;
     error?: string;
   }> {
     try {
@@ -664,10 +590,41 @@ export class WorkspaceService {
         newValues: { email: params.email, role: params.role },
       });
 
-      return { success: true, invitation };
+      const emailSent = await this.sendInvitationEmail(invitation, params);
+      return { success: true, invitation, emailSent };
     } catch (error: unknown) {
       logger.warn({ err: error }, "Invite member error:");
       return { success: false, error: "Failed to send invitation" };
+    }
+  }
+
+  /** Returns false when the invitation exists but could not be delivered. */
+  private async sendInvitationEmail(
+    invitation: WorkspaceInvitation,
+    params: InviteMemberParams,
+  ): Promise<boolean> {
+    try {
+      const workspace = await this.getWorkspace(params.workspaceId);
+      const name = workspace?.name ?? "a workspace";
+      const appUrl =
+        process.env.APP_URL || process.env.DOMAIN || "https://maxbooster.ai";
+      const baseUrl = /^https?:\/\//i.test(appUrl) ? appUrl : `https://${appUrl}`;
+      const link = `${baseUrl.replace(/\/+$/, "")}/workspaces?invite=${encodeURIComponent(invitation.token)}`;
+      const note = params.message?.trim();
+      return await emailService.send({
+        to: params.email,
+        subject: `You're invited to join ${name} on Max Booster`,
+        html:
+          `<h2>Join ${escapeHtml(name)}</h2>` +
+          `<p>You have been invited as ${escapeHtml(params.role)}.</p>` +
+          (note ? `<p>${escapeHtml(note)}</p>` : "") +
+          `<p><a href="${link}">Accept invitation</a></p>` +
+          "<p>Sign in with this email address to accept. The link expires in 7 days.</p>",
+        text: `You have been invited to join ${name} as ${params.role}.\n${note ? `${note}\n` : ""}Accept: ${link}\nSign in with this email address to accept. The link expires in 7 days.`,
+      });
+    } catch (error: unknown) {
+      logger.warn({ err: error }, "Workspace invitation email failed:");
+      return false;
     }
   }
 
@@ -800,10 +757,33 @@ export class WorkspaceService {
     addedBy: string,
   ): Promise<{ success: boolean; error?: string }> {
     try {
+      // The project must belong to whoever adds it; otherwise a member could
+      // publish somebody else's project into a shared workspace.
+      const [project] = await db
+        .select({ title: projects.title })
+        .from(projects)
+        .where(and(eq(projects.id, projectId), eq(projects.userId, addedBy)))
+        .limit(1);
+      if (!project) return { success: false, error: "Project not found" };
+
+      const [existing] = await db
+        .select({ id: workspaceCatalogs.id })
+        .from(workspaceCatalogs)
+        .where(
+          and(
+            eq(workspaceCatalogs.workspaceId, workspaceId),
+            eq(workspaceCatalogs.projectId, projectId),
+          ),
+        )
+        .limit(1);
+      if (existing) return { success: true };
+
       await db.insert(workspaceCatalogs).values({
         workspaceId,
         projectId,
-        addedBy,
+        name: project.title,
+        type: "project",
+        metadata: { addedBy },
       });
 
       await this.logAuditEvent({

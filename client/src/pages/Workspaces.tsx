@@ -207,11 +207,19 @@ export default function Workspaces() {
       if (!res.ok) throw new Error("Failed to send invitation");
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (data: { emailSent?: boolean }) => {
       setShowInviteDialog(false);
       const email = inviteEmail;
       setInviteEmail("");
-      workspaceOutcome.memberInvited(email);
+      if (data?.emailSent) {
+        workspaceOutcome.memberInvited(email);
+      } else {
+        toast({
+          title: "Invitation saved, but not emailed",
+          description: `We couldn't send an email to ${email}. Please try again later.`,
+          variant: "destructive",
+        });
+      }
     },
     onError: (error: Error) => {
       toast({
@@ -221,6 +229,44 @@ export default function Workspaces() {
       });
     },
   });
+
+  const acceptedInvite = useRef(false);
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.search).get("invite");
+    if (!user || !token || acceptedInvite.current) return;
+    acceptedInvite.current = true;
+    const accept = async () => {
+      try {
+        const csrfToken = getCsrfTokenFromCookie();
+        const res = await fetch("/api/workspace/invitations/accept", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(csrfToken ? { "x-csrf-token": csrfToken } : {}),
+          },
+          credentials: "include",
+          body: JSON.stringify({ token }),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(body.error || "Failed to accept invitation");
+        }
+        // Drop the single-use token from the address bar once it is spent.
+        window.history.replaceState({}, "", window.location.pathname);
+        queryClient.invalidateQueries({
+          queryKey: ["/api/workspace/user/workspaces"],
+        });
+        toast({ title: "You joined the workspace" });
+      } catch (error) {
+        toast({
+          title: "Invitation not accepted",
+          description: (error as Error).message,
+          variant: "destructive",
+        });
+      }
+    };
+    void accept();
+  }, [user, queryClient, toast]);
 
   const updateMemberRoleMutation = useMutation({
     mutationFn: async ({

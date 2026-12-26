@@ -1123,6 +1123,12 @@ export const statusPageIncidents = pgTable("status_page_incidents", {
   startedAt: timestamp("started_at").defaultNow(),
   resolvedAt: timestamp("resolved_at"),
   createdAt: timestamp("created_at").defaultNow(),
+  impact: text("impact").default("minor"),
+  message: text("message"),
+  isScheduled: boolean("is_scheduled").default(false),
+  scheduledFor: timestamp("scheduled_for"),
+  scheduledUntil: timestamp("scheduled_until"),
+  createdBy: varchar("created_by"),
 });
 
 // ============================================================================
@@ -1138,6 +1144,7 @@ export const statusPageIncidentServices = pgTable(
     serviceName: text("service_name").notNull(),
     status: text("status").default("degraded"),
     createdAt: timestamp("created_at").defaultNow(),
+    serviceId: varchar("service_id"),
   },
 );
 
@@ -1648,6 +1655,7 @@ export const statusPageIncidentUpdates = pgTable(
     message: text("message").notNull(),
     status: text("status").default("investigating"),
     createdAt: timestamp("created_at").defaultNow(),
+    createdBy: varchar("created_by"),
   },
 );
 
@@ -1666,6 +1674,7 @@ export const statusPageServices = pgTable("status_page_services", {
   displayOrder: integer("display_order").default(0),
   isPublic: boolean("is_public").default(true),
   createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 // ============================================================================
@@ -1760,6 +1769,12 @@ export const statusPageSubscribers = pgTable("status_page_subscribers", {
   isVerified: boolean("is_verified").default(false),
   notificationPreferences: jsonb("notification_preferences"),
   createdAt: timestamp("created_at").defaultNow(),
+  userId: varchar("user_id"),
+  notifyIncidents: boolean("notify_incidents").default(true),
+  notifyMaintenance: boolean("notify_maintenance").default(true),
+  verificationToken: text("verification_token"),
+  unsubscribeToken: text("unsubscribe_token"),
+  verifiedAt: timestamp("verified_at"),
 });
 
 // ============================================================================
@@ -1799,6 +1814,8 @@ export const statusPageUptimeMetrics = pgTable(
     downtime: integer("downtime").default(0),
     responseTime: integer("response_time"),
     createdAt: timestamp("created_at").defaultNow(),
+    totalChecks: integer("total_checks").default(0),
+    successfulChecks: integer("successful_checks").default(0),
   },
   (t) => ({
     serviceIdDateIdx: index(
@@ -3777,6 +3794,7 @@ export const workspaceInvitations = pgTable("workspace_invitations", {
   acceptedAt: timestamp("accepted_at"),
   acceptedByUserId: varchar("accepted_by_user_id"),
   createdAt: timestamp("created_at").defaultNow(),
+  message: text("message"),
 });
 
 export const insertWorkspaceInvitationSchema = createInsertSchema(
@@ -4049,6 +4067,8 @@ export const workspaceRoles = pgTable("workspace_roles", {
   permissions: text("permissions").array(),
   isDefault: boolean("is_default").default(false),
   createdAt: timestamp("created_at").defaultNow(),
+  description: text("description"),
+  priority: integer("priority"),
 });
 
 // ============================================================================

@@ -268,7 +268,9 @@ router.post(
         return res.status(400).json({ error: result.error });
       }
 
-      res.status(201).json({ invitation: result.invitation });
+      res
+        .status(201)
+        .json({ invitation: result.invitation, emailSent: result.emailSent });
     } catch (error) {
       if (error instanceof z.ZodError) {
         return res
@@ -533,7 +535,14 @@ router.put(
         return res.status(404).json({ error: "Role not found" });
       }
 
-      const result = await rbacService?.updateRole((req.params.roleId as string), req.body);
+      const updates = createRoleSchema
+        .omit({ parentRoleId: true })
+        .partial()
+        .parse(req.body);
+      const result = await rbacService?.updateRole(
+        req.params.roleId as string,
+        updates as Parameters<typeof rbacService.updateRole>[1],
+      );
 
       if (!result?.success) {
         return res.status(400).json({ error: result.error });
@@ -541,6 +550,11 @@ router.put(
 
       res.json({ role: result.role });
     } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res
+          .status(400)
+          .json({ error: "Invalid request data", details: error.issues });
+      }
       logger.warn({ err: error }, "Update role error:");
       res.status(500).json({ error: "Failed to update role" });
     }

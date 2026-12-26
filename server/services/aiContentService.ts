@@ -203,15 +203,19 @@ export class AIContentService {
         .insert(inferenceRuns)
         .values({
           modelId,
-          versionId: versions[0].id,
+          modelName,
           userId: userId || null,
-          inferenceType: "generation",
           inputData,
           outputData,
-          confidenceScore: (outputData as any).confidence || 0.85,
-          executionTimeMs,
-          success: true,
-          requestId: randomBytes(8).toString("hex"),
+          status: "completed",
+          latencyMs: executionTimeMs,
+          completedAt: new Date(),
+          metadata: {
+            versionId: versions[0].id,
+            inferenceType: "generation",
+            // Only a score the model returned; never a stand-in value.
+            confidence: (outputData as any)?.confidence ?? null,
+          },
         } as any)
         .returning();
 
@@ -229,13 +233,16 @@ export class AIContentService {
     if (!inferenceId) return;
     try {
       await db.insert(explanationLogs).values({
-        inferenceId,
-        explanationType: "feature_importance",
-        featureImportance: (explanation as any).features || {},
-        decisionPath: (explanation as any).path || {},
-        confidence: (explanation as any).confidence || 0.85,
-        humanReadable: (explanation as any).text || "Content generated using AI model",
-        visualizationData: (explanation as any).viz || {},
+        modelName: "content_generation",
+        decisionType: "feature_importance",
+        factors: (explanation as any).features || {},
+        confidence: (explanation as any).confidence ?? null,
+        explanation: (explanation as any).text ?? null,
+        metadata: {
+          inferenceId,
+          decisionPath: (explanation as any).path ?? null,
+          visualization: (explanation as any).viz ?? null,
+        },
       } as any);
     } catch (error: unknown) {
       logger.warn({ err: error }, "Failed to log explanation:");

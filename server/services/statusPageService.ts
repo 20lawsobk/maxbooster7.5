@@ -207,6 +207,7 @@ export class StatusPageService {
         title: request.title,
         status: request.status || "investigating",
         impact: request.impact || "minor",
+        severity: request.impact || "minor",
         message: request.message,
         isScheduled: request.isScheduled || false,
         scheduledFor: request.scheduledFor,
@@ -217,14 +218,20 @@ export class StatusPageService {
       .returning();
 
     for (const serviceId of request?.serviceIds ?? []) {
-      await db.insert(statusPageIncidentServices).values({
-        incidentId: incident.id,
-        serviceId,
-      } as any);
-
+      const service = await this.getService(serviceId);
+      if (!service) continue; // Unknown ids must not leave a dangling link.
       const impactStatus = this.impactToServiceStatus(
         request?.impact || "minor",
       );
+      await db.insert(statusPageIncidentServices).values({
+        incidentId: incident.id,
+        serviceId,
+        serviceName: service.name,
+        status: impactStatus,
+      });
+
+      // Planned work has not affected the service yet.
+      if (request.isScheduled) continue;
       await this.updateServiceStatus(serviceId, impactStatus);
     }
 
@@ -340,6 +347,10 @@ export class StatusPageService {
         and(
           isNull(statusPageIncidents.resolvedAt),
           or(
+            isNull(statusPageIncidents.isScheduled),
+            eq(statusPageIncidents.isScheduled, false),
+          ),
+          or(
             eq(statusPageIncidents.status, "investigating"),
             eq(statusPageIncidents.status, "identified"),
             eq(statusPageIncidents.status, "monitoring"),
@@ -350,9 +361,21 @@ export class StatusPageService {
   }
 
   async getScheduledMaintenance(): Promise<StatusPageIncident[]> {
-    // Return empty array - scheduled maintenance requires scheduledFor column which doesn't exist in current schema
-    // This is a graceful fallback until schema is updated
-    return [];
+    return db
+      .select()
+      .from(statusPageIncidents)
+      .where(
+        and(
+          eq(statusPageIncidents.isScheduled, true),
+          isNull(statusPageIncidents.resolvedAt),
+          or(
+            isNull(statusPageIncidents.scheduledUntil),
+            gte(statusPageIncidents.scheduledUntil, new Date()),
+          ),
+        ),
+      )
+      .orderBy(statusPageIncidents.scheduledFor)
+      .limit(50);
   }
 
   async getIncidentHistory(days: number = 90): Promise<StatusPageIncident[]> {

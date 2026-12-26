@@ -40,6 +40,7 @@
     { "name": "0103_advertising_first_party.sql", "sha256": "556c8a9046f12327ecd7f5488741211644cea74d7ad2f9a549ba96c84493293b" },
     { "name": "0104_beat_money_loop_inventory.sql", "sha256": "3fc644832f6d33b26024d642cda963a87e2e42ffbba620e751fd67a6df7fcabd" },
     { "name": "0105_platform_settings_key_value.sql", "sha256": "640f9dc12050a5eb937d8fc0203c20729e704efdef2cf8b963ee848b57e01393" },
+    { "name": "0106_workspace_status_columns.sql", "sha256": "8db6b88aca90f918e08cb32793afbd7f123d63d62c8bd459ac44021c1f917ef4" },
     { "name": "approval-workflow.sql", "sha256": "4a3ac7628b2506dcbbb73d765e45077ec2e8a3b7be891c3fb4645330bcaa3e32" }
   ]
 }
