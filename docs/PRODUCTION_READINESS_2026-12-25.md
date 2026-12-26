@@ -13,14 +13,15 @@ Drizzle read and write in reachable code with the declared columns.
 
 ## Deploy order
 
-Apply before the new code starts, in this order. Both are additive and re-runnable:
+Apply before the new code starts, in this order. All are additive and re-runnable:
 
 1. `migrations/0105_platform_settings_key_value.sql`
 2. `migrations/0106_workspace_status_columns.sql`
 3. `migrations/0107_workspace_identity_approvals_imports.sql`
 
 Deploying the code first breaks the workspace roles, workspace invitations and
-status page queries until 0106 is applied.
+status page queries until 0106 is applied, and **every social post query** until
+0107 is applied.
 
 ## Fixed
 
