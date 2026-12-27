@@ -1,3 +1,4 @@
+import { SupportLink } from "@/lib/contact";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -214,12 +215,7 @@ export default function SecurityPage() {
               Found a security vulnerability? We appreciate responsible
               disclosure. Please report security issues to our security team at:
             </p>
-            <a
-              href="mailto:security@maxbooster.com"
-              className="text-blue-600 hover:underline font-medium text-lg"
-            >
-              security@maxbooster.com
-            </a>
+            <SupportLink subject="Security report" className="text-blue-600 hover:underline font-medium text-lg" />
             <p className="text-gray-600 dark:text-gray-400 text-sm mt-4">
               We'll respond within 24 hours and work with you to resolve the
               issue.

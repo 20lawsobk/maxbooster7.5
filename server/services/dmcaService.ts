@@ -3,6 +3,7 @@ import { db } from "../db.js";
 import { dmcaNotices, dmcaStrikes, legalHolds, users, projects, type DmcaNotice as DMCANotice, type DmcaStrike as DMCAStrike, type LegalHold } from "@shared/schema";
 import { eq, and, desc, count } from "drizzle-orm";
 import { logger } from "../logger.js";
+import { senderEmail } from "../config/appAddress.js";
 import { emailService } from "./emailService.js";
 import { notificationService } from "./notificationService.js";
 import {
@@ -730,7 +731,7 @@ export class DMCAService {
       })
       .where(eq(dmcaNotices.id, counterNotice.id));
 
-    const appFrom = process.env.SENDGRID_FROM_EMAIL || "noreply@max-booster.com";
+    const appFrom = senderEmail();
     const result = await emailService.sendOnce({
       operationKey,
       to: originalNotice.claimantEmail,

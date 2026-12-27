@@ -122,7 +122,9 @@ export function reviewSettings(env) {
     const [secret, publishable] = [accountOf(env.STRIPE_SECRET_KEY), accountOf(env.STRIPE_PUBLISHABLE_KEY)];
     if (secret && publishable && secret !== publishable) problems.push("STRIPE_SECRET_KEY and STRIPE_PUBLISHABLE_KEY belong to different Stripe accounts.");
   }
-  if (missing(["SENDGRID_API_KEY", "RESEND_API_KEY"]).length === 2) problems.push("No email service is set, so sign-up emails cannot be sent.");
+  // Customer email goes out through Resend; SendGrid only carries the owner's alerts.
+  if (missing(["RESEND_API_KEY"]).length) problems.push("RESEND_API_KEY is missing, so customers get no emails (sign-up, password reset, receipts).");
+  if (missing(["SUPPORT_EMAIL"]).length) problems.push("SUPPORT_EMAIL is missing. Set it to a mailbox you read: the legal, refund and help pages send customers there.");
   if (missing(["SENDGRID_FROM_EMAIL", "RESEND_FROM_EMAIL"]).length === 2) problems.push("No sender address is set (SENDGRID_FROM_EMAIL).");
   if (missing(["ALERT_EMAIL_RECIPIENTS", "ALERT_WEBHOOK_URL"]).length === 2) problems.push("ALERT_EMAIL_RECIPIENTS is missing, so nobody is told when the app breaks.");
   for (const name of ["BASE_URL", "APP_URL", "PUBLIC_APP_URL"])
@@ -135,6 +137,28 @@ export function reviewSettings(env) {
   return { problems, notes };
 }
 
+/** Web addresses named by settings, as host -> setting names. The app's own address is left out. */
+export function namedHosts(env, site) {
+  const hosts = new Map();
+  for (const name of ["BASE_DOMAIN", "CORS_ORIGIN", "APP_URL", "BASE_URL", "DOMAIN", "PUBLIC_APP_URL", "SITE_URL"])
+    for (const value of (env[name] ?? "").split(",").map((item) => item.trim()).filter(Boolean)) {
+      let host; try { host = new URL(/^https?:/.test(value) ? value : `https://${value}`).host; } catch { host = value; }
+      if (host !== new URL(site).host) hosts.set(host, [...new Set([...(hosts.get(host) ?? []), name])]);
+    }
+  return hosts;
+}
+
+/** Can Resend send from the saved sender address? `reply` is its answer to "list my domains". */
+export function reviewResend(reply, sender = "") {
+  if (reply.status === 401 && reply.json?.name === "restricted_api_key") return null; // may send, may not list
+  if (reply.status === 401 || reply.status === 403) return "Resend refused the saved key (RESEND_API_KEY), so customers get no emails.";
+  if (reply.status !== 200 || !sender) return null;
+  const domain = sender.replace(/^.*@/, "").replace(/>\s*$/, "").toLowerCase();
+  const match = (reply.json?.data ?? []).find((item) => domain === item.name?.toLowerCase());
+  return match?.status === "verified" ? null
+    : "Resend will refuse the sender address (SENDGRID_FROM_EMAIL): its domain is not verified in Resend. You need a web domain you can manage.";
+}
+
 export const STRIPE_EVENTS = [
   "account.updated", "checkout.session.completed", "checkout.session.expired", "customer.subscription.created",
   "customer.subscription.deleted", "customer.subscription.updated", "invoice.paid", "invoice.payment_failed",
@@ -143,7 +167,8 @@ export const STRIPE_EVENTS = [
 export function reviewStripeWebhook(endpoints, origin) {
   const wanted = `${origin}/api/webhooks/stripe`;
   const match = endpoints.filter((item) => item.url?.replace(/\/$/, "") === wanted);
-  if (!match.length) return `Stripe has no live webhook pointing at ${wanted}.`;
+  const others = endpoints.map((item) => item.url).filter(Boolean);
+  if (!match.length) return `Stripe has no live webhook pointing at ${wanted}.${others.length ? ` It has: ${others.map((url) => url.split("?")[0]).join(", ")}.` : ""}`;
   if (match.every((item) => item.status !== "enabled")) return "Stripe's webhook for this app is switched off.";
   const events = new Set(match.filter((item) => item.status === "enabled").flatMap((item) => item.enabled_events ?? []));
   const absent = events.has("*") ? [] : STRIPE_EVENTS.filter((name) => !events.has(name));

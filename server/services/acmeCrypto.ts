@@ -326,7 +326,7 @@ export class NativeAcmeClient {
     const response = await this.post(
       directory.newAccount,
       {
-        contact: [`mailto:${contactEmail}`],
+        ...(contactEmail ? { contact: [`mailto:${contactEmail}`] } : {}),
         termsOfServiceAgreed: true,
       },
       false,

@@ -18,6 +18,8 @@ export function createClientViteConfig(mode: string): UserConfig {
   plugins: [react(), tailwindcss()],
   define: {
     "import.meta.env.VITE_STRIPE_PUBLIC_KEY": JSON.stringify(stripePublishableKey),
+    // The mailbox customers write to; links go to the Help page when it is empty.
+    "import.meta.env.VITE_SUPPORT_EMAIL": JSON.stringify(process.env.SUPPORT_EMAIL?.trim() ?? ""),
   },
   resolve: {
     alias: {

@@ -236,7 +236,7 @@ Controller provides general authorization for Processor to engage Sub-processors
 | SendGrid (Twilio)         | Email delivery services          | USA      | SCCs, GDPR compliant                |
 | Google Analytics          | Usage analytics (anonymized)     | USA      | Data Processing Amendment           |
 
-Complete and current list available at: https://maxbooster.com/sub-processors
+Complete and current list available on: the Max Booster Help page
 
 ### 4.3 Sub-processor Requirements
 
@@ -439,12 +439,12 @@ Data Subjects and Supervisory Authorities are third-party beneficiaries of this 
 **Processor Contact:**  
 Max Booster, Inc.  
 Attn: Data Protection Officer  
-Email: dpo@maxbooster.com  
+Email: the contact address on the Max Booster Help page  
 Phone: [Phone Number]  
 Address: [Address]
 
 **Data Protection Officer (DPO):**  
-Email: dpo@maxbooster.com
+Email: the contact address on the Max Booster Help page
 
 ## 12. Signatures
 
@@ -510,7 +510,7 @@ Current Sub-processors with data processing activities:
    - Safeguards: Twilio Data Protection Addendum, SCCs
    - Website: twilio.com/legal/data-protection-addendum
 
-**Sub-processor List:** Updated quarterly at https://maxbooster.com/sub-processors
+**Sub-processor List:** Updated quarterly on the Max Booster Help page
 
 ## Annex 3: Standard Contractual Clauses
 

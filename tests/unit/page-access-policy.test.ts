@@ -16,7 +16,7 @@ describe("client page access policy", () => {
   });
 
   it("allows anonymous published EPKs and storefront shortlinks", () => {
-    for (const path of ["/epk/artist-kit", "/s/producer", "/store/producer", "/storefront/producer", "/marketplace/beat/beat-1", "/marketplace/producer/producer-1"]) {
+    for (const path of ["/epk/artist-kit", "/pre-save/new-single", "/s/producer", "/store/producer", "/storefront/producer", "/marketplace/beat/beat-1", "/marketplace/producer/producer-1"]) {
       expect(isPublicPageRoute(path)).toBe(true);
       expect(isPublicPageRoute(`${path}?source=ad#preview`)).toBe(true);
     }

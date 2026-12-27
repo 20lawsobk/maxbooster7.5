@@ -116,7 +116,7 @@ const ENV_REQUIREMENTS: EnvRequirement[] = [
     name: "BASE_DOMAIN",
     required: false,
     category: "critical",
-    description: "Root domain (e.g. max-booster.com)",
+    description: "Domain for store addresses (e.g. example.com). Leave empty when you cannot manage one",
   },
   {
     name: "BASE_URL",
@@ -230,6 +230,12 @@ const ENV_REQUIREMENTS: EnvRequirement[] = [
     required: false,
     category: "email",
     description: "Verified SendGrid sender address",
+  },
+  {
+    name: "SUPPORT_EMAIL",
+    required: false,
+    category: "email",
+    description: "Mailbox customers write to, shown on the legal and help pages",
   },
   {
     name: "RESEND_API_KEY",

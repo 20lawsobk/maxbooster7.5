@@ -18,6 +18,7 @@ vi.mock("../../server/services/geoDns.js", () => ({
 }));
 
 import net from "node:net";
+import { platformZone } from "../../server/config/appAddress.js";
 import dns2 from "dns2";
 import {
   getDNSInfo,
@@ -30,7 +31,7 @@ import {
 } from "../../server/services/dnsServer.js";
 
 const Packet = (dns2 as any).Packet;
-const BASE_DOMAIN = process.env.BASE_DOMAIN || "max-booster.com";
+const BASE_DOMAIN = platformZone();
 
 function dnsRequest(name: string, type: number) {
   return {

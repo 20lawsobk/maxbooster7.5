@@ -20,7 +20,7 @@ import path from "node:path";
 import readline from "node:readline/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
-  cleanEnv, databaseUrl, openState, postgresEnv, redactor, reviewSettings, reviewStripeWebhook, run, stop, tail,
+  cleanEnv, databaseUrl, namedHosts, openState, postgresEnv, redactor, reviewResend, reviewSettings, reviewStripeWebhook, run, stop, tail,
 } from "./lib.mjs";
 import { unlockTypes } from "./unlock-types.mjs";
 
@@ -326,8 +326,15 @@ export async function autopilot({
           account.charges_enabled === false ? "Stripe says this account cannot take payments yet. Finish Stripe's setup steps." : null);
         await verify("Stripe webhook", "https://api.stripe.com/v1/webhook_endpoints?limit=100", headers, (list) => reviewStripeWebhook(list.data ?? [], site));
       }
-      if (env.SENDGRID_API_KEY) await verify("SendGrid email", "https://api.sendgrid.com/v3/scopes", { authorization: `Bearer ${env.SENDGRID_API_KEY}` },
+      if (env.SENDGRID_API_KEY) await verify("SendGrid (alerts to you)", "https://api.sendgrid.com/v3/scopes", { authorization: `Bearer ${env.SENDGRID_API_KEY}` },
         (reply) => reply.scopes?.includes("mail.send") ? null : "SendGrid's key is not allowed to send email.");
+      if (env.RESEND_API_KEY) {
+        const reply = await get("https://api.resend.com/domains", { headers: { authorization: `Bearer ${env.RESEND_API_KEY}` } });
+        const issue = reviewResend(reply, env.RESEND_FROM_EMAIL || env.SENDGRID_FROM_EMAIL);
+        if (issue) problems.push(issue); else tell("   ✓ Resend email");
+      }
+      for (const [host, names] of namedHosts(env, site))
+        if (!(await get(`https://${host}/`)).status) problems.push(`${names.join(", ")} ${names.length > 1 ? "name" : "names"} ${host}, which does not answer. Remove ${names.length > 1 ? "them" : "it"} until that address works.`);
       if (env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN) await verify("Twilio text messages", `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(env.TWILIO_ACCOUNT_SID)}.json`,
         basic(env.TWILIO_ACCOUNT_SID, env.TWILIO_AUTH_TOKEN), (account) => account.status === "active" ? null : "The Twilio account is not active.");
       notes.forEach((note) => tell(`   • ${note}`));

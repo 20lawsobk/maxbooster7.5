@@ -1,3 +1,4 @@
+import { SupportLink } from "@/lib/contact";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Shield, Lock, Eye, UserX, Download } from "lucide-react";
@@ -245,9 +246,7 @@ export default function Privacy() {
 
               <p className="mt-4">
                 To exercise these rights, contact us at{" "}
-                <a href="mailto:privacy@maxbooster.ai">
-                  privacy@maxbooster.ai
-                </a>
+                <SupportLink subject="Privacy request" />
               </p>
             </section>
 
@@ -329,15 +328,11 @@ export default function Privacy() {
               <ul className="list-none space-y-2">
                 <li>
                   <strong>Email:</strong>{" "}
-                  <a href="mailto:privacy@maxbooster.ai">
-                    privacy@maxbooster.ai
-                  </a>
+                  <SupportLink subject="Privacy request" />
                 </li>
                 <li>
                   <strong>Support:</strong>{" "}
-                  <a href="mailto:support@maxbooster.ai">
-                    support@maxbooster.ai
-                  </a>
+                  <SupportLink />
                 </li>
                 <li>
                   <strong>Entity:</strong> B-Lawz Music LLC, United States

@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test, { after, before, beforeEach } from "node:test";
 import { autopilot, withoutNeonMarkers } from "../scripts/launch/autopilot.mjs";
-import { cleanEnv, postgresEnv, redactor, reviewSettings, reviewStripeWebhook, run, STRIPE_EVENTS } from "../scripts/launch/lib.mjs";
+import { cleanEnv, namedHosts, postgresEnv, redactor, reviewResend, reviewSettings, reviewStripeWebhook, run, STRIPE_EVENTS } from "../scripts/launch/lib.mjs";
 import { unlockTypes } from "../scripts/launch/unlock-types.mjs";
 
 const source = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -94,7 +94,7 @@ function project({ drift = [] } = {}) {
     SESSION_SECRET: "s".repeat(40), TOKEN_ENCRYPTION_KEY: "a".repeat(64), STRIPE_SECRET_KEY: `sk_live_51${"A".repeat(14)}secretpart`,
     STRIPE_PUBLISHABLE_KEY: `pk_live_51${"A".repeat(14)}x`, STRIPE_WEBHOOK_SECRET: "whsec_abcdefghijk", TOOLOST_CLIENT_KEY: "clientkey1",
     TOOLOST_SECRET_KEY: "clientsecret1", TOOLOST_REDIRECT_URI: "https://app.example/callback", SENDGRID_API_KEY: "SG.abcdefghijklmnopqrstuvwxyz",
-    SENDGRID_FROM_EMAIL: "a@example.com", ALERT_EMAIL_RECIPIENTS: "owner@example.com",
+    RESEND_API_KEY: "re_abcdefghijk", SENDGRID_FROM_EMAIL: "a@example.com", SUPPORT_EMAIL: "help@example.com", ALERT_EMAIL_RECIPIENTS: "owner@example.com",
   };
   const context = { root, env, id, remote, git, drift, seen: [], calls: [], said: [], broken: new Set(), clock: 0, home: path.join(base, id, "home") };
   context.go = (args = [], answers = () => "y") => autopilot({
@@ -107,6 +107,8 @@ function project({ drift = [] } = {}) {
       if (url.startsWith("https://api.stripe.com/v1/account")) return json({ charges_enabled: true });
       if (url.startsWith("https://api.stripe.com/v1/webhook")) return json({ data: [{ url: `${origin}/api/webhooks/stripe`, status: "enabled", enabled_events: ["*"] }] });
       if (url.startsWith("https://api.sendgrid.com")) return json({ scopes: ["mail.send"] });
+      if (url.startsWith("https://api.resend.com")) return json({ data: [{ name: "example.com", status: "verified" }] });
+      if (url.startsWith("https://gone.example/")) throw new TypeError("fetch failed");
       assert.ok(String(url).startsWith(origin) || String(url) === origin, `unexpected request to ${url}`);
       return fetch(url, options);
     },
@@ -305,12 +307,30 @@ test("hand tests are refused while other posts are waiting, or without a separat
   assert.match(jobs(p).settings.details.join(), /real customer data/);
 });
 
+test("settings that name an address that does not answer are reported by name", async () => {
+  const p = project();
+  Object.assign(p.env, { BASE_DOMAIN: "gone.example", CORS_ORIGIN: "https://gone.example" });
+  assert.equal(await p.go(["--only", "settings"], helpful), 1);
+  assert.deepEqual(jobs(p).settings.details, ["BASE_DOMAIN, CORS_ORIGIN name gone.example, which does not answer. Remove them until that address works."]);
+});
+
 test("settings rules catch the mistakes that matter", () => {
   const good = project().env;
   assert.deepEqual(reviewSettings(good).problems, []);
   assert.match(reviewSettings({ ...good, STRIPE_PUBLISHABLE_KEY: `pk_live_51${"B".repeat(14)}x` }).problems.join(), /different Stripe accounts/);
   assert.match(reviewSettings({ ...good, STRIPE_SECRET_KEY: "sk_test_x" }).problems.join(), /not a live key/);
   assert.match(reviewSettings({}).problems.join(), /No database address/);
+  assert.match(reviewSettings({ ...good, SUPPORT_EMAIL: "" }).problems.join(), /SUPPORT_EMAIL is missing/);
+  assert.match(reviewSettings({ ...good, RESEND_API_KEY: "" }).problems.join(), /customers get no emails/);
+  assert.deepEqual([...namedHosts({ BASE_DOMAIN: "gone.example", CORS_ORIGIN: "https://gone.example, https://a.example", APP_URL: "https://a.example" }, "https://a.example")],
+    [["gone.example", ["BASE_DOMAIN", "CORS_ORIGIN"]]]);
+  const domains = { status: 200, json: { data: [{ name: "a.example", status: "verified" }, { name: "b.example", status: "pending" }] } };
+  assert.equal(reviewResend(domains, "Max <hi@a.example>"), null);
+  assert.match(reviewResend(domains, "hi@b.example"), /not verified/);
+  assert.match(reviewResend(domains, "owner@mail.example"), /web domain you can manage/);
+  assert.equal(reviewResend({ status: 401, json: { name: "restricted_api_key" } }, "hi@a.example"), null);
+  assert.match(reviewResend({ status: 401, json: { name: "validation_error" } }, "hi@a.example"), /refused the saved key/);
+  assert.match(reviewStripeWebhook([{ url: "https://old.example/hook?x=1", status: "enabled" }], "https://a.example"), /It has: https:\/\/old\.example\/hook\./);
   const hook = (extra) => reviewStripeWebhook([{ url: "https://a.example/api/webhooks/stripe", status: "enabled", enabled_events: STRIPE_EVENTS, ...extra }], "https://a.example");
   assert.equal(hook({}), null);
   assert.match(hook({ url: "https://b.example/api/webhooks/stripe" }), /no live webhook/);

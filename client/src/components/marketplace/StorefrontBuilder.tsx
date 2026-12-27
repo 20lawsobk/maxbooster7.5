@@ -38,6 +38,7 @@ import { useOnboardingProgress } from "@/hooks/useOnboardingProgress";
 import { Store, Upload, Plus, Trash2, Edit, Eye, Save, Check, CheckCircle, AlertCircle, Sparkles, DollarSign, Users, Crown, ExternalLink, Music, Instagram, Twitter, Youtube, Globe, EyeOff, Video, Megaphone, Shuffle, Copy } from "lucide-react";
 import { BogoPromotionsManager } from "./BogoPromotionsManager";
 import { StorefrontDnsZoneManager } from "./StorefrontDnsZoneManager";
+import { usePlatformDomain } from "@/hooks/usePlatformDomain";
 import { validateFreeDomain, SUPPORTED_TLDS } from "@shared/domainValidation";
 
 interface StorefrontTemplate {
@@ -130,7 +131,6 @@ interface MembershipTier {
 }
 
 const STOREFRONT_BASE = "https://maxbooster.replit.app";
-const PLATFORM_DOMAIN = "max-booster.com";
 
 /**
  * Strip protocol, trailing slashes, and path from user-entered domain input.
@@ -167,6 +167,7 @@ export default function StorefrontBuilder() {
 }
 
 function StorefrontEditor() {
+  const { domain: platformDomain } = usePlatformDomain();
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -1416,7 +1417,7 @@ function StorefrontEditor() {
                       </div>
 
                       {/* ── FREE PLATFORM DOMAIN (included with subscription) ── */}
-                      <div className="border-2 border-purple-500/60 rounded-lg p-4 space-y-3 bg-purple-50/40 dark:bg-purple-950/20">
+                      {platformDomain && <div className="border-2 border-purple-500/60 rounded-lg p-4 space-y-3 bg-purple-50/40 dark:bg-purple-950/20">
                         <div className="flex items-center justify-between">
                           <div>
                             <div className="flex items-center gap-2 mb-0.5">
@@ -1473,8 +1474,8 @@ function StorefrontEditor() {
                               </p>
                               {(
                                 [
-                                  `ns1.${PLATFORM_DOMAIN}`,
-                                  `ns2.${PLATFORM_DOMAIN}`,
+                                  `ns1.${platformDomain}`,
+                                  `ns2.${platformDomain}`,
                                 ] as const
                               ).map((ns) => (
                                 <div
@@ -1647,7 +1648,7 @@ function StorefrontEditor() {
                             )}
                           </div>
                         )}
-                      </div>
+                      </div>}
 
                       {/* ── PATH-BASED CUSTOM URL ── */}
                       <div className="border rounded-lg p-4 space-y-3">

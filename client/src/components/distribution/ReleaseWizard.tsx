@@ -848,7 +848,7 @@ export function ReleaseWizard({
                         <Label htmlFor="presave-slug">Campaign URL Slug</Label>
                         <div className="flex items-center gap-2">
                           <span className="text-sm text-muted-foreground">
-                            maxbooster.com/pre-save/
+                            {window.location.host}/pre-save/
                           </span>
                           <Input
                             id="presave-slug"
@@ -1044,7 +1044,7 @@ export function ReleaseWizard({
                           Campaign URL:
                         </span>
                         <code className="bg-background px-2 py-1 rounded text-xs">
-                          maxbooster.com/pre-save/
+                          {window.location.host}/pre-save/
                           {preSaveSlug ||
                             metadataData.title
                               .toLowerCase()

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Quick DNS probe — send A query for max-booster.com and print result."""
+"""Quick DNS probe — send A query for a domain and print result."""
 import socket, struct, sys
 
 port = int(sys.argv[1]) if len(sys.argv) > 1 else 5353
-name = sys.argv[2] if len(sys.argv) > 2 else 'max-booster.com'
+name = sys.argv[2] if len(sys.argv) > 2 else "example.com"
 
 def encode_name(n):
     out = b''

@@ -222,7 +222,7 @@ You have the right to:
 **Withdraw Consent:** Withdraw consent for processing  
 **Lodge Complaint:** File complaint with supervisory authority
 
-**How to Exercise Rights:** Email privacy@maxbooster.com or use in-app privacy settings
+**How to Exercise Rights:** Email the contact address on the Max Booster Help page or use in-app privacy settings
 
 **Response Time:** Within 30 days (may extend to 60 days for complex requests)
 
@@ -285,7 +285,7 @@ In the event of a data breach affecting your personal data:
 
 Max Booster is not directed to children under 16. We do not knowingly collect personal data from children under 16.
 
-If you believe a child under 16 has provided us with personal data, please contact us at privacy@maxbooster.com, and we will delete such information.
+If you believe a child under 16 has provided us with personal data, please contact us at the contact address on the Max Booster Help page, and we will delete such information.
 
 **Minimum account age:** A person must be at least 16 years old to create a new account. Parental consent does not lower this minimum; existing accounts are not automatically invalidated by this registration rule.
 
@@ -346,13 +346,13 @@ We may update this Privacy Policy to reflect:
 - Minor changes: Posted with "Last Updated" date
 - Continued use constitutes acceptance of updated policy
 
-**Version History:** Available at maxbooster.com/privacy/history
+**Version History:** Available on the Max Booster Help page
 
 ## 13. Contact Us
 
 ### 13.1 Data Protection Officer (DPO)
 
-**Email:** dpo@maxbooster.com  
+**Email:** the contact address on the Max Booster Help page  
 **Mailing Address:**  
 Max Booster, Inc.  
 Attn: Data Protection Officer  
@@ -360,9 +360,9 @@ Attn: Data Protection Officer
 
 ### 13.2 Privacy Inquiries
 
-**General Privacy Questions:** privacy@maxbooster.com  
-**Data Subject Requests:** privacy-requests@maxbooster.com  
-**Security Concerns:** security@maxbooster.com
+**General Privacy Questions:** the contact address on the Max Booster Help page  
+**Data Subject Requests:** the contact address on the Max Booster Help page  
+**Security Concerns:** the contact address on the Max Booster Help page
 
 **Response Time:** We respond to all inquiries within 5 business days.
 
@@ -406,4 +406,4 @@ We value your trust and work hard to earn it every day.
 **Version:** 1.0  
 **Effective Date:** November 11, 2025
 
-For previous versions, visit: maxbooster.com/privacy/history
+For previous versions, visit: the Max Booster Help page

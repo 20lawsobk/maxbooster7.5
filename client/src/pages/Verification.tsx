@@ -592,7 +592,7 @@ export default function Verification() {
                   <Button
                     variant="outline"
                     onClick={() =>
-                      window.open(`mailto:${status.supportContact.email}`)
+                      window.open(status.supportContact.email ? `mailto:${status.supportContact.email}` : "/help")
                     }
                   >
                     <Mail className="h-4 w-4 mr-2" />
@@ -1263,10 +1263,10 @@ function SupportContactCard({ contact }: { contact: SupportContact }) {
             <div>
               <p className="text-sm font-medium">Email Support</p>
               <a
-                href={`mailto:${contact.email}`}
+                href={contact.email ? `mailto:${contact.email}` : "/help"}
                 className="text-sm text-primary hover:underline"
               >
-                {contact.email}
+                {contact.email || "our Help page"}
               </a>
             </div>
           </div>

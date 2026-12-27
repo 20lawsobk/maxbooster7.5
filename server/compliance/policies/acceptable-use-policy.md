@@ -148,7 +148,7 @@ Users must immediately report:
 - Phishing attempts or social engineering attacks
 - Policy violations or suspicious activity
 
-**Reporting Contact:** security@maxbooster.com
+**Reporting Contact:** the contact address on the Max Booster Help page
 
 ## 10. Policy Violations
 

@@ -27,6 +27,7 @@
  *    so the user can fix DNS without losing their storefront routing.
  */
 
+import { platformZone, supportLink } from "../config/appAddress.js";
 import { pool } from "../db.js";
 import { logger } from "../logger.js";
 import crypto from "crypto";
@@ -45,9 +46,7 @@ async function poolQuery<T extends Record<string, unknown>>(
   return pool.query(text, values) as Promise<QueryResult<T>>;
 }
 
-const BASE_DOMAIN = (
-  process.env.BASE_DOMAIN || "max-booster.com"
-).toLowerCase();
+const BASE_DOMAIN = platformZone();
 const DNS_SERVER_IP = process.env.DNS_SERVER_IP || "34.111.179.208";
 const NS1 = `ns1.${BASE_DOMAIN}`;
 const NS2 = `ns2.${BASE_DOMAIN}`;
@@ -341,10 +340,7 @@ async function provisionCaaRecords(
     { value: '0 issue "letsencrypt.org"', note: "Let's Encrypt DV" },
     { value: '0 issue "pki.goog"', note: "Google Trust Services" },
     { value: '0 issuewild "letsencrypt.org"', note: "Let's Encrypt wildcard" },
-    {
-      value: `0 iodef "mailto:admin@${BASE_DOMAIN}"`,
-      note: "CAA violation reports",
-    },
+    { value: `0 iodef "${supportLink()}"`, note: "CAA violation reports" },
   ];
 
   for (const caa of caaRecords) {
@@ -464,7 +460,7 @@ export async function attachDomainToStorefront(
       [zoneId, userId, domain, DNS_SERVER_IP],
     );
 
-    // www CNAME → storefrontId.max-booster.com (for CNAME verification)
+    // www CNAME → storefrontId.<BASE_DOMAIN> (for CNAME verification)
     await client.query(
       `INSERT INTO dns_zone_records (zone_id, user_id, domain, type, name, value, ttl)
        VALUES ($1,$2,$3,'CNAME','www',$4,300) ON CONFLICT DO NOTHING`,

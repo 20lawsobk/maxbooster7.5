@@ -13,6 +13,7 @@
 
 import "dotenv/config";
 import { logger } from "./logger.js";
+import { platformZone } from "./config/appAddress.js";
 import {
   startDNSServer,
   isDNSRunning,
@@ -21,7 +22,7 @@ import {
 
 const ROLE = process.env.DNS_SERVER_ROLE || "ns1";
 const PORT = parseInt(process.env.DNS_PORT || "5353", 10);
-const BASE = process.env.BASE_DOMAIN || "max-booster.com";
+const BASE = platformZone();
 const HEALTH_INTERVAL_MS = 60_000;
 
 async function main() {

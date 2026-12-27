@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { appUrl, senderEmail } from "../config/appAddress.js";
 import { Resend } from "resend";
 import { db } from "../db";
 import { notifications, systemSettings, users } from "@shared/schema";
@@ -271,7 +272,7 @@ class NotificationService {
     }
 
     const template = this.getEmailTemplate(type, title, message, link);
-    const fromEmail = env?.SENDGRID_FROM_EMAIL || "noreply@max-booster.com";
+    const fromEmail = senderEmail(env);
 
     if (operationKey) {
       if (!(user as any)?.email) return "failed";
@@ -501,7 +502,7 @@ class NotificationService {
               </p>
               <p style="margin: 0; color: #9ca3af; font-size: 11px;">
                 You're receiving this email because you have notifications enabled for ${type} updates.
-                <br><a href="${link || "https://maxbooster.ai/settings"}" style="color: #667eea; text-decoration: none;">Manage notification preferences</a>
+                <br><a href="${link || appUrl("/settings")}" style="color: #667eea; text-decoration: none;">Manage notification preferences</a>
               </p>
             </td>
           </tr>
@@ -524,7 +525,7 @@ ${link ? `View details: ${link}` : ""}
 Max Booster - AI-Powered Music Platform
 © ${new Date().getFullYear()} Max Booster. All rights reserved.
 
-Manage your notification preferences: ${link || "https://maxbooster.ai/settings"}
+Manage your notification preferences: ${link || appUrl("/settings")}
     `.trim();
 
     return {
@@ -901,7 +902,7 @@ Manage your notification preferences: ${link || "https://maxbooster.ai/settings"
 
   private async getAdminUserId(): Promise<string | null> {
     try {
-      const adminEmail = process.env.ADMIN_EMAIL || "noreply@max-booster.com";
+      const adminEmail = process.env.ADMIN_EMAIL || "";
       const admin = await db.query.users.findFirst({
         where: eq(users.email, adminEmail),
         columns: { id: true },

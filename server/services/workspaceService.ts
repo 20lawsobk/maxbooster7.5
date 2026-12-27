@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { appOrigin } from "../config/appAddress.js";
 import { db } from "../db";
 import { workspaces, workspaceMembers, workspaceRoles, workspaceInvitations, workspaceCatalogs, workspaceAuditLog, projects, users, type Workspace, type WorkspaceMember, type WorkspaceRole, type WorkspaceInvitation, type InsertWorkspaceAuditLog } from "@shared/schema";
 import { eq, ne, and, or, isNull, desc, count } from "drizzle-orm";
@@ -607,7 +608,7 @@ export class WorkspaceService {
       const workspace = await this.getWorkspace(params.workspaceId);
       const name = workspace?.name ?? "a workspace";
       const appUrl =
-        process.env.APP_URL || process.env.DOMAIN || "https://maxbooster.ai";
+        appOrigin();
       const baseUrl = /^https?:\/\//i.test(appUrl) ? appUrl : `https://${appUrl}`;
       const link = `${baseUrl.replace(/\/+$/, "")}/workspaces?invite=${encodeURIComponent(invitation.token)}`;
       const note = params.message?.trim();

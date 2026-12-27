@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { senderEmail } from "../config/appAddress.js";
 import { storage } from "../storage";
 import { updateCommerceOrder } from "./commerceOrderRepository";
 import { bookMarketplace, snapshotMarketplaceTerms } from "./commerce/settlement";
@@ -950,7 +951,7 @@ export class MarketplaceService {
               expiresDays: Math.round(GUEST_FULFILLMENT_TTL_SECONDS / 86400),
             });
             const fromEmail =
-              process.env.SENDGRID_FROM_EMAIL || "noreply@max-booster.com";
+              senderEmail();
             const { emailService } = await import("./emailService.js");
             const sendResult = await emailService.sendOnce({
               operationKey: `guest-beat-order:${orderId}`,

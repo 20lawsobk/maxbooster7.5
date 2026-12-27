@@ -267,7 +267,7 @@ Under GDPR, you have rights regarding cookie data:
 **Right to Deletion:** Delete cookies via browser or contact us  
 **Right to Object:** Opt-out of analytics and marketing cookies
 
-**Exercise Your Rights:** Email privacy@maxbooster.com
+**Exercise Your Rights:** Email the contact address on the Max Booster Help page
 
 ## 9. Children's Privacy
 
@@ -291,11 +291,11 @@ We may update this policy to reflect:
 ## 11. Contact Us
 
 **Questions about cookies:**  
-Email: privacy@maxbooster.com  
+Email: the contact address on the Max Booster Help page  
 Subject: Cookie Policy Inquiry
 
 **Data Protection Officer:**  
-Email: dpo@maxbooster.com
+Email: the contact address on the Max Booster Help page
 
 **Mailing Address:**  
 Max Booster, Inc.  
@@ -318,7 +318,7 @@ Your cookie consent is logged and includes:
 - IP address (anonymized)
 - Consent banner version
 
-You can request your consent record: privacy@maxbooster.com
+You can request your consent record: the contact address on the Max Booster Help page
 
 ## 14. Compliance Certifications
 

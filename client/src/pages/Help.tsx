@@ -5,6 +5,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { supportEmail, supportHref } from "@/lib/contact";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -207,8 +208,8 @@ export default function Help() {
 
   // Button handlers
   const handleEmailSupport = () => {
-    window.location.href =
-      "mailto:support@maxbooster.ai?subject=Support Request";
+    if (supportEmail()) window.location.href = supportHref("Support Request");
+    else handleLiveChat();
   };
 
   const handleLiveChat = () => {
@@ -323,7 +324,7 @@ export default function Help() {
                 onClick={handleEmailSupport}
               >
                 <Mail className="w-4 h-4 mr-2" />
-                support@maxbooster.ai
+                {supportEmail() || "Message support"}
               </Button>
             </CardContent>
           </Card>

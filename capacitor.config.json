@@ -9,9 +9,7 @@
     "androidScheme": "https",
     "iosScheme": "https",
     "allowNavigation": [
-      "maxbooster.replit.app",
-      "max-booster.com",
-      "*.max-booster.com"
+      "maxbooster.replit.app"
     ]
   },
   "plugins": {

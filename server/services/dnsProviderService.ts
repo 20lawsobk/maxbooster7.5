@@ -24,6 +24,7 @@
  *   porkbun      — Porkbun API v3
  */
 
+import { supportLink } from "../config/appAddress.js";
 import { logger } from "../logger.js";
 
 // ── Timeout-guarded fetch: adds a 8s default signal so no outbound HTTP call
@@ -1525,7 +1526,7 @@ export function buildCaaRecords(_domain: string): DnsRecord[] {
     {
       type: "CAA",
       name: "@",
-      value: '0 iodef "mailto:admin@max-booster.com"',
+      value: `0 iodef "${supportLink()}"`,
       ttl: 3600,
     },
   ];

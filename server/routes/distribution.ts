@@ -25,6 +25,7 @@ import {
   isrcRegistry,
   upcRegistry,
   dmcaStrikes,
+  hyperFollowPages,
 } from "@shared/schema";
 import { storageService } from "../services/storageService";
 import * as codeGenerationService from "../services/distributionCodeGenerationService";
@@ -68,6 +69,8 @@ import { audioMetadataService } from "../services/audioMetadataService.js";
 import { resolveAudioUrlToLocalFile } from "../services/audioSourceResolver.js";
 import { sha256DistributionFile } from "../services/distributionFileDigest.js";
 import { logger } from "../logger";
+import { applyVisit, campaignTotals, ownerCampaign, publicCampaign } from "../services/hyperFollowPublic.js";
+import { appOrigin } from "../config/appAddress.js";
 import { notificationService } from "../services/notificationService.js";
 import { createHardenedUpload } from "../middleware/uploadHandler.js";
 import path from "path";
@@ -128,17 +131,6 @@ interface HyperFollowLinks {
     platformClicks: Record<string, number>;
   };
   emailList?: string[];
-}
-
-interface HyperFollowPage {
-  id: string;
-  userId: string;
-  title: string;
-  slug: string;
-  imageUrl?: string | null;
-  links: HyperFollowLinks;
-  clicks?: number;
-  presaves?: number;
 }
 
 function getOwnedDistributionAudioSource(
@@ -1971,7 +1963,7 @@ router.get("/hyperfollow", requireAuth, async (req: Request, res: Response) => {
   try {
     const userId = (req.user as AuthenticatedUser).id;
     const campaigns = await storage.getHyperFollowPages(userId);
-    res.json(campaigns);
+    res.json(campaigns.map((page) => ownerCampaign(page, appOrigin())));
   } catch (error: unknown) {
     logger.warn({ err: error }, "Error fetching HyperFollow campaigns:");
     res.status(500).json({ error: "Failed to fetch campaigns" });
@@ -1985,36 +1977,8 @@ router.get(
   async (req: Request, res: Response) => {
     try {
       const userId = (req.user as AuthenticatedUser).id;
-      const pages = (await storage.getHyperFollowPages(
-        userId,
-      )) as HyperFollowPage[];
-
-      if (pages.length === 0) {
-        return res.json({
-          totalClicks: 0,
-          totalPresaves: 0,
-          conversionRate: 0,
-          topPlatforms: [],
-        });
-      }
-
-      const totalClicks = pages.reduce(
-        (sum: number, p: HyperFollowPage) => sum + (p.clicks || 0),
-        0,
-      );
-      const totalPresaves = pages.reduce(
-        (sum: number, p: HyperFollowPage) => sum + (p.presaves || 0),
-        0,
-      );
-      const conversionRate =
-        totalClicks > 0 ? (totalPresaves / (totalClicks || 1)) * 100 : 0;
-
-      res.json({
-        totalClicks,
-        totalPresaves,
-        conversionRate,
-        topPlatforms: [],
-      });
+      const pages = await storage.getHyperFollowPages(userId);
+      res.json(campaignTotals(pages.map((page) => ownerCampaign(page, appOrigin()))));
     } catch (error: unknown) {
       logger.warn({ err: error }, "Error fetching hyperfollow analytics:");
       res.status(500).json({ error: "Failed to fetch hyperfollow analytics" });
@@ -2032,7 +1996,7 @@ router.get("/hyperfollow/:slug", async (req: Request, res: Response) => {
       return res.status(404).json({ error: "Campaign not found" });
     }
 
-    res.json(campaign);
+    res.json(publicCampaign(campaign));
   } catch (error: unknown) {
     logger.warn({ err: error }, "Error fetching HyperFollow campaign:");
     res.status(500).json({ error: "Failed to fetch campaign" });
@@ -2146,50 +2110,23 @@ router.post("/hyperfollow/:slug/track", async (req: Request, res: Response) => {
           "platformClick",
         ]),
         platform: z.string().optional(),
-        email: z.string().email().optional(),
+        email: z.string().email().max(254).optional(),
       })
       .parse(req.body);
 
-    const campaign = await storage.getHyperFollowPageBySlug(slug);
-    if (!campaign) {
-      return res.status(404).json({ error: "Campaign not found" });
-    }
-
-    const links = campaign.links as HyperFollowLinks;
-    const analytics = links.analytics || {
-      pageViews: 0,
-      preSaves: 0,
-      emailSignups: 0,
-      platformClicks: {} as Record<string, number>,
-    };
-
-    // Update analytics
-    if (eventType === "pageView") {
-      analytics.pageViews = (analytics.pageViews || 0) + 1;
-    } else if (eventType === "preSave") {
-      analytics.preSaves = (analytics.preSaves || 0) + 1;
-    } else if (eventType === "emailSignup" && email) {
-      analytics.emailSignups = (analytics.emailSignups || 0) + 1;
-      const emailList = links.emailList || [];
-      if (!emailList.includes(email)) {
-        emailList.push(email);
-        links.emailList = emailList;
-      }
-    } else if (eventType === "platformClick" && platform) {
-      analytics.platformClicks = analytics.platformClicks || {};
-      analytics.platformClicks[platform] =
-        (analytics.platformClicks[platform] || 0) + 1;
-    }
-
-    // Save updated analytics
-    await storage.updateHyperFollowPage(campaign.id, {
-      links: {
-        ...links,
-        analytics,
-      },
+    // One visitor at a time per campaign, so no visit or sign-up is lost.
+    const found = await db.transaction(async (tx) => {
+      const [campaign] = await tx.select().from(hyperFollowPages)
+        .where(eq(hyperFollowPages.slug, slug)).for("update").limit(1);
+      if (!campaign) return false;
+      await tx.update(hyperFollowPages)
+        .set({ links: applyVisit(campaign.links, { eventType, platform, email }) })
+        .where(eq(hyperFollowPages.id, campaign.id));
+      return true;
     });
+    if (!found) return res.status(404).json({ error: "Campaign not found" });
 
-    res.json({ success: true, analytics });
+    res.json({ success: true });
   } catch (error: unknown) {
     if (error instanceof z.ZodError) {
       return res

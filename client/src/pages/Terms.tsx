@@ -1,3 +1,4 @@
+import { SupportLink } from "@/lib/contact";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
@@ -227,8 +228,8 @@ export default function Terms() {
                 </li>
               </ul>
               <p className="mt-4">
-                To request a refund within the 90-day window, email{" "}
-                <a href="mailto:support@maxbooster.ai">support@maxbooster.ai</a>{" "}
+                To request a refund within the 90-day window, contact{" "}
+                <SupportLink />{" "}
                 with your account email and purchase
                 date.
               </p>
@@ -356,7 +357,7 @@ export default function Terms() {
               </h3>
               <p className="mb-4">
                 Before filing any formal claim or legal action, you agree to
-                contact us at <a href="mailto:legal@maxbooster.ai">legal@maxbooster.ai</a> to attempt to resolve the
+                contact us at <SupportLink subject="Legal question" /> to attempt to resolve the
                 dispute informally. We will attempt to resolve the dispute
                 within 30 days of receiving your notice.
               </p>
@@ -470,16 +471,16 @@ export default function Terms() {
               </p>
               <ul className="list-none space-y-2">
                 <li>
-                  <strong>General Inquiries:</strong> <a href="mailto:support@maxbooster.ai">support@maxbooster.ai</a>
+                  <strong>General Inquiries:</strong> <SupportLink />
                 </li>
                 <li>
-                  <strong>Legal Matters:</strong> <a href="mailto:legal@maxbooster.ai">legal@maxbooster.ai</a>
+                  <strong>Legal Matters:</strong> <SupportLink subject="Legal question" />
                 </li>
                 <li>
-                  <strong>DMCA Notices:</strong> <a href="mailto:dmca@maxbooster.com">dmca@maxbooster.com</a>
+                  <strong>DMCA Notices:</strong> <SupportLink subject="DMCA notice" />
                 </li>
                 <li>
-                  <strong>Privacy Concerns:</strong> <a href="mailto:privacy@maxbooster.ai">privacy@maxbooster.ai</a>
+                  <strong>Privacy Concerns:</strong> <SupportLink subject="Privacy request" />
                 </li>
               </ul>
             </section>
@@ -492,7 +493,7 @@ export default function Terms() {
                 We're committed to transparency. If anything in these Terms is
                 unclear or you have questions about how they apply to your
                 specific situation, please don't hesitate to reach out to our
-                team at <a href="mailto:legal@maxbooster.ai">legal@maxbooster.ai</a>.
+                team at <SupportLink subject="Legal question" />.
               </p>
             </div>
           </CardContent>

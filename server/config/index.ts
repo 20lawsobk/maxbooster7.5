@@ -18,6 +18,7 @@ export {
   isReplitWorkspace,
   getBaseUrl,
 } from "./defaults.js";
+import { platformZone } from "./appAddress.js";
 import { dnsNodeLocalHealthPort, loopbackUrl, runtimePorts } from "./ports.js";
 import {
   selectStripePublishableKey,
@@ -93,7 +94,7 @@ export const config = {
     enabled: p.DNS_NODE_LOCAL === "1",
     port: runtimePorts.dnsNodeLocal,
     healthPort: dnsNodeLocalHealthPort,
-    domain: p.DNS_NODE_LOCAL_DOMAIN || "max-booster.com",
+    domain: p.DNS_NODE_LOCAL_DOMAIN || platformZone(p),
   },
   // Internal DNS management API. It is supervised by this app, bound to
   // loopback, and isolated from existing application DNS tables.

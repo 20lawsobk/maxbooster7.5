@@ -17,6 +17,9 @@ if [[ -z "${NEON_DATABASE_URL:-}" ]]; then
   echo "[start-dev] FATAL: NEON_DATABASE_URL test database is required for development" >&2
   exit 1
 fi
+if [[ "$NEON_DATABASE_URL" == "${NEON_PRIMARY_URL:-}" ]]; then
+  echo "[start-dev] WARNING: NEON_DATABASE_URL is the LIVE database. Anything done in this practice app changes real data." >&2
+fi
 NEON_PRIMARY_URL="$NEON_DATABASE_URL"
 export NEON_PRIMARY_URL
 if [[ "${MAXBOOSTER_RECOVERY_TEST_MODE:-}" == "1" ]]; then

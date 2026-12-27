@@ -1,3 +1,4 @@
+import { senderEmail } from "../config/appAddress.js";
 import { sendSendGridAlert } from "../lib/sendgridAlertTransport.js";
 import { logger } from "../logger.js";
 import { env } from "../config/env.js";
@@ -187,7 +188,7 @@ export class AlertingService {
       const metadataHtml = alert.metadata ? escapeHtml(JSON.stringify(alert.metadata, null, 2)) : "";
       const msg = {
         to: this.config.emailRecipients,
-        from: env.SENDGRID_FROM_EMAIL || "alerts@maxbooster.ai",
+        from: senderEmail(env),
         subject: `${severityEmoji[alert?.severity]} Max Booster Alert: ${alert?.title}`,
         text: `
 ${alert?.title}

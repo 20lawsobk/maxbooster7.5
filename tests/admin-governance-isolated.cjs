@@ -43,6 +43,7 @@ function load(file, boundaries = {}, runtimeEnv = {}) {
       return load("server/lib/requestPath.ts");
     }
     if (name === "zod") return require("zod");
+    if (name === "../config/appAddress.js") return { supportEmail: () => "help@example.invalid" };
     if (name === "../../shared/supportTicketValidation.js") return load("shared/supportTicketValidation.ts");
     if (name === "./kycReviewRevision.js") return load("server/services/kycReviewRevision.ts");
     throw new Error(`Unmocked external boundary: ${name}`);

@@ -304,7 +304,7 @@ Pre-approved templates maintained for:
 
 ### 10.1 Reporting Channels
 
-**Primary:** security@maxbooster.com  
+**Primary:** the contact address on the Max Booster Help page  
 **Phone:** [Security Hotline Number]  
 **Internal Portal:** Security Incident Reporting Tool
 

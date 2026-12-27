@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { appOrigin } from "../config/appAddress.js";
 import { db } from "../db.js";
 import { statusPageServices, statusPageIncidents, statusPageIncidentServices, statusPageIncidentUpdates, statusPageUptimeMetrics, statusPageSubscribers, type StatusPageService as _StatusPageServiceRow, type StatusPageIncident, type StatusPageIncidentUpdate, type StatusPageSubscriber } from "@shared/schema";
 
@@ -644,7 +645,7 @@ export class StatusPageService {
 
     for (const subscriber of relevantSubscribers) {
       try {
-        const appUrl = process.env.APP_URL || process.env.DOMAIN || "https://maxbooster.ai";
+        const appUrl = appOrigin();
         const baseUrl = /^https?:\/\//i.test(appUrl) ? appUrl : `https://${appUrl}`;
         const unsubscribeUrl = `${baseUrl.replace(/\/+$/, "")}/status/unsubscribe?token=${encodeURIComponent(String((subscriber as any).unsubscribeToken))}`;
         const sent = await emailService.send({
@@ -682,7 +683,7 @@ export class StatusPageService {
     subscriber: StatusPageSubscriber,
   ): Promise<boolean> {
     try {
-      const appUrl = process.env.APP_URL || process.env.DOMAIN || "https://maxbooster.ai";
+      const appUrl = appOrigin();
       const baseUrl = /^https?:\/\//i.test(appUrl) ? appUrl : `https://${appUrl}`;
       const verificationUrl = `${baseUrl.replace(/\/+$/, "")}/status/verify?token=${encodeURIComponent(String((subscriber as any).verificationToken))}`;
       const sent = await emailService.send({

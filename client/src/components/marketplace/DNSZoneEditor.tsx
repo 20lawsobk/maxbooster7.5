@@ -1,3 +1,4 @@
+import { usePlatformDomain } from "@/hooks/usePlatformDomain";
 import { useState, useCallback, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -120,7 +121,6 @@ const RECORD_TYPE_INFO: Record<
   },
 };
 
-const MAXBOOSTER_NAMESERVERS = ["ns1.max-booster.com", "ns2.max-booster.com"];
 
 function formatTTL(seconds: number): string {
   if (seconds <= 1) return "Auto";
@@ -136,6 +136,7 @@ interface DNSZoneEditorProps {
 }
 
 export function DNSZoneEditor({ storefrontId, domain }: DNSZoneEditorProps) {
+  const { domain: platformDomain } = usePlatformDomain();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -612,7 +613,7 @@ export function DNSZoneEditor({ storefrontId, domain }: DNSZoneEditorProps) {
               Your Nameservers
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {MAXBOOSTER_NAMESERVERS.map((ns) => (
+              {(platformDomain ? [`ns1.${platformDomain}`, `ns2.${platformDomain}`] : []).map((ns) => (
                 <div
                   key={ns}
                   className="flex items-center justify-between p-2 rounded-md border bg-background/50 font-mono text-sm"

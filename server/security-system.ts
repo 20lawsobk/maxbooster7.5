@@ -1,3 +1,4 @@
+import { appOrigin } from "./config/appAddress.js";
 import { Request, Response, NextFunction } from "express";
 import * as crypto from "crypto";
 import rateLimit from "express-rate-limit";
@@ -2320,7 +2321,7 @@ export const securityHeadersMiddleware = helmet({
 
 // CORS middleware
 export const corsMiddleware = cors({
-  origin: isProductionEnv() ? ["https://maxbooster.com"] : true,
+  origin: isProductionEnv() ? [appOrigin()] : true,
   credentials: true,
   optionsSuccessStatus: 200,
 });

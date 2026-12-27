@@ -4,6 +4,7 @@ import { emailMonitor } from "../monitoring/emailMonitor";
 import { logger } from "../logger.js";
 import { queueForRetry } from "./externalServices.js";
 import { env } from "../config/env.js";
+import { appUrl, senderEmail } from "../config/appAddress.js";
 import { sendEmailOnce, type SendOnceRequest, type SendOnceResult } from "./emailSendOnce.js";
 export type { SendOnceRequest, SendOnceResult } from "./emailSendOnce.js";
 
@@ -88,6 +89,10 @@ class EmailService {
     shouldQueue: boolean = true,
   ): Promise<boolean> {
     if (!this.resend) return false;
+    if (!emailData.from) {
+      logger.warn("⚠️ Email not sent: no sender address is set (SENDGRID_FROM_EMAIL)");
+      return false;
+    }
     const startTime = Date?.now();
 
     try {
@@ -133,7 +138,7 @@ class EmailService {
     }
 
     const template = this.getInvitationTemplate(data);
-    const fromEmail = env?.SENDGRID_FROM_EMAIL || "noreply@max-booster.com";
+    const fromEmail = senderEmail(env);
 
     const emailData = {
       to: data.to,
@@ -212,7 +217,7 @@ class EmailService {
       return false;
     }
 
-    const fromEmail = env?.SENDGRID_FROM_EMAIL || "noreply@max-booster.com";
+    const fromEmail = senderEmail(env);
 
     const emailData = {
       to,
@@ -238,7 +243,7 @@ class EmailService {
                 </div>
                 <p>You can track the status of your ticket in your account dashboard.</p>
                 <div style="text-align: center; margin: 30px 0;">
-                  <a href="https://maxbooster.ai/support/tickets/${ticketId}" style="display: inline-block; padding: 12px 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 6px;">View Ticket</a>
+                  <a href="${appUrl(`/support/tickets/${ticketId}`)}" style="display: inline-block; padding: 12px 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 6px;">View Ticket</a>
                 </div>
                 <p style="color: #6b7280; font-size: 14px;">Thank you for using Max Booster!</p>
               </div>
@@ -247,7 +252,7 @@ class EmailService {
         </body>
         </html>
       `,
-      text: `Hi ${userName},\n\nYour support ticket has been created.\n\nSubject: ${ticketSubject}\nTicket ID: ${ticketId}\n\nOur team will respond as soon as possible.\n\nView your ticket: https://maxbooster.ai/support/tickets/${ticketId}`,
+      text: `Hi ${userName},\n\nYour support ticket has been created.\n\nSubject: ${ticketSubject}\nTicket ID: ${ticketId}\n\nOur team will respond as soon as possible.\n\nView your ticket: ${appUrl(`/support/tickets/${ticketId}`)}`,
     };
 
     return this.sendWithCircuitBreaker(emailData);
@@ -265,7 +270,7 @@ class EmailService {
       return false;
     }
 
-    const fromEmail = env?.SENDGRID_FROM_EMAIL || "noreply@max-booster.com";
+    const fromEmail = senderEmail(env);
     const truncatedMessage =
       replyMessage?.length > 200
         ? replyMessage?.substring(0, 200) + "..."
@@ -294,7 +299,7 @@ class EmailService {
                   <p style="margin: 5px 0 0;">${truncatedMessage}</p>
                 </div>
                 <div style="text-align: center; margin: 30px 0;">
-                  <a href="https://maxbooster.ai/support/tickets/${ticketId}" style="display: inline-block; padding: 12px 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 6px;">View Full Conversation</a>
+                  <a href="${appUrl(`/support/tickets/${ticketId}`)}" style="display: inline-block; padding: 12px 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 6px;">View Full Conversation</a>
                 </div>
               </div>
             </div>
@@ -302,7 +307,7 @@ class EmailService {
         </body>
         </html>
       `,
-      text: `Hi ${userName},\n\nYou have a new reply on your support ticket: ${ticketSubject}\n\nReply: ${truncatedMessage}\n\nView full conversation: https://maxbooster.ai/support/tickets/${ticketId}`,
+      text: `Hi ${userName},\n\nYou have a new reply on your support ticket: ${ticketSubject}\n\nReply: ${truncatedMessage}\n\nView full conversation: ${appUrl(`/support/tickets/${ticketId}`)}`,
     };
 
     return this.sendWithCircuitBreaker(emailData);
@@ -322,7 +327,7 @@ class EmailService {
       return false;
     }
 
-    const fromEmail = env?.SENDGRID_FROM_EMAIL || "noreply@max-booster.com";
+    const fromEmail = senderEmail(env);
     const statusMessages: Record<string, string> = {
       open: "Your ticket is now open and awaiting review.",
       in_progress: "Our team is actively working on your ticket.",
@@ -354,7 +359,7 @@ class EmailService {
                   <p style="margin: 10px 0 0; color: #6b7280;">${statusMessages[newStatus] || "Status has been updated."}</p>
                 </div>
                 <div style="text-align: center; margin: 30px 0;">
-                  <a href="https://maxbooster.ai/support/tickets/${ticketId}" style="display: inline-block; padding: 12px 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 6px;">View Ticket</a>
+                  <a href="${appUrl(`/support/tickets/${ticketId}`)}" style="display: inline-block; padding: 12px 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 6px;">View Ticket</a>
                 </div>
               </div>
             </div>
@@ -362,7 +367,7 @@ class EmailService {
         </body>
         </html>
       `,
-      text: `Hi ${userName},\n\nYour support ticket status has been updated to: ${newStatus?.replace("_", " ").toUpperCase()}\n\nTicket: ${ticketSubject}\n\n${statusMessages[newStatus] || "Status has been updated."}\n\nView ticket: https://maxbooster.ai/support/tickets/${ticketId}`,
+      text: `Hi ${userName},\n\nYour support ticket status has been updated to: ${newStatus?.replace("_", " ").toUpperCase()}\n\nTicket: ${ticketSubject}\n\n${statusMessages[newStatus] || "Status has been updated."}\n\nView ticket: ${appUrl(`/support/tickets/${ticketId}`)}`,
     };
 
     return this.sendWithCircuitBreaker(emailData);
@@ -374,7 +379,7 @@ class EmailService {
       return false;
     }
 
-    const fromEmail = env?.SENDGRID_FROM_EMAIL || "noreply@max-booster.com";
+    const fromEmail = senderEmail(env);
     const html = `
 <!DOCTYPE html>
 <html>
@@ -396,7 +401,7 @@ class EmailService {
           <li>📊 <strong>Analytics</strong> – Track your growth and earnings</li>
         </ul>
         <div style="text-align: center; margin: 30px 0;">
-          <a href="https://maxbooster.ai/dashboard" style="display: inline-block; padding: 12px 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 6px;">Go to Dashboard</a>
+          <a href="${appUrl("/dashboard")}" style="display: inline-block; padding: 12px 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 6px;">Go to Dashboard</a>
         </div>
         <p>Let's make some amazing music together! 🎶</p>
         <p>Best,<br>The Max Booster Team</p>
@@ -411,7 +416,7 @@ class EmailService {
       from: fromEmail,
       subject: "🎵 Welcome to Max Booster - Your Music Career Starts Here!",
       html,
-      text: `Hi ${data.firstName},\n\nWelcome to Max Booster!\n\nYou now have access to our complete platform including Studio, Distribution, Social Media Management, Marketplace, and Analytics.\n\nGet started: https://maxbooster.ai/dashboard\n\nBest,\nThe Max Booster Team`,
+      text: `Hi ${data.firstName},\n\nWelcome to Max Booster!\n\nYou now have access to our complete platform including Studio, Distribution, Social Media Management, Marketplace, and Analytics.\n\nGet started: ${appUrl("/dashboard")}\n\nBest,\nThe Max Booster Team`,
     };
 
     const success = await this.sendWithCircuitBreaker(emailData);
@@ -432,7 +437,7 @@ class EmailService {
       return false;
     }
 
-    const fromEmail = env.SENDGRID_FROM_EMAIL || "noreply@max-booster.com";
+    const fromEmail = senderEmail(env);
     const html = `
 <!DOCTYPE html>
 <html>
@@ -505,7 +510,7 @@ class EmailService {
       failed: "Distribution Failed",
     };
 
-    const fromEmail = env.SENDGRID_FROM_EMAIL || "noreply@max-booster.com";
+    const fromEmail = senderEmail(env);
     const platformsTags = data.platforms
       .map(
         (p) =>
@@ -539,7 +544,7 @@ class EmailService {
             : ""
         }
         <div style="text-align: center; margin: 30px 0;">
-          <a href="https://maxbooster.ai/distribution" style="display: inline-block; padding: 12px 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 6px;">View Distribution Status</a>
+          <a href="${appUrl("/distribution")}" style="display: inline-block; padding: 12px 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 6px;">View Distribution Status</a>
         </div>
         <p>Best,<br>The Max Booster Team</p>
       </div>
@@ -553,7 +558,7 @@ class EmailService {
       from: fromEmail,
       subject: `${statusEmojis[data.status]} ${statusTitles[data.status]}: ${data.releaseName}`,
       html,
-      text: `Hi ${data.firstName},\n\nYour release "${data.releaseName}" status: ${data.status}\n\nPlatforms: ${data.platforms.join(", ")}\n\n${data.errorMessage || ""}\n\nView status: https://maxbooster.ai/distribution\n\nBest,\nThe Max Booster Team`,
+      text: `Hi ${data.firstName},\n\nYour release "${data.releaseName}" status: ${data.status}\n\nPlatforms: ${data.platforms.join(", ")}\n\n${data.errorMessage || ""}\n\nView status: ${appUrl("/distribution")}\n\nBest,\nThe Max Booster Team`,
     };
 
     const success = await this.sendWithCircuitBreaker(emailData);
@@ -574,7 +579,7 @@ class EmailService {
       return false;
     }
 
-    const fromEmail = env.SENDGRID_FROM_EMAIL || "noreply@max-booster.com";
+    const fromEmail = senderEmail(env);
     const html = `
 <!DOCTYPE html>
 <html>
@@ -594,7 +599,7 @@ class EmailService {
         </div>
         <p>You now have full access to all Max Booster features!</p>
         <div style="text-align: center; margin: 30px 0;">
-          <a href="https://maxbooster.ai/dashboard" style="display: inline-block; padding: 12px 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 6px;">Go to Dashboard</a>
+          <a href="${appUrl("/dashboard")}" style="display: inline-block; padding: 12px 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 6px;">Go to Dashboard</a>
         </div>
         <p>Best,<br>The Max Booster Team</p>
       </div>
@@ -608,7 +613,7 @@ class EmailService {
       from: fromEmail,
       subject: "🎉 Welcome to Max Booster! Your Subscription is Active",
       html,
-      text: `Hi ${data.firstName},\n\nThank you for subscribing to Max Booster!\n\nPlan: ${data.plan}\nAmount: ${data.amount}\n${data.nextBillingDate ? `Next billing: ${data.nextBillingDate}` : "Lifetime Access"}\n\nView dashboard: https://maxbooster.ai/dashboard\n\nBest,\nThe Max Booster Team`,
+      text: `Hi ${data.firstName},\n\nThank you for subscribing to Max Booster!\n\nPlan: ${data.plan}\nAmount: ${data.amount}\n${data.nextBillingDate ? `Next billing: ${data.nextBillingDate}` : "Lifetime Access"}\n\nView dashboard: ${appUrl("/dashboard")}\n\nBest,\nThe Max Booster Team`,
     };
 
     const success = await this.sendWithCircuitBreaker(emailData);
@@ -650,7 +655,7 @@ class EmailService {
             Log in to Max Booster to view the project and start collaborating!
           </p>
         `;
-        actionButton = `<a href="https://maxbooster.ai/dashboard" style="display: inline-block; margin: 20px 0; padding: 12px 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 6px; font-weight: 600;">View Project</a>`;
+        actionButton = `<a href="${appUrl("/dashboard")}" style="display: inline-block; margin: 20px 0; padding: 12px 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 6px; font-weight: 600;">View Project</a>`;
         break;
 
       case "team":
@@ -666,7 +671,7 @@ class EmailService {
             Join their team to collaborate on music projects, manage releases, and grow together!
           </p>
         `;
-        actionButton = `<a href="https://maxbooster.ai/dashboard" style="display: inline-block; margin: 20px 0; padding: 12px 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 6px; font-weight: 600;">Accept Invitation</a>`;
+        actionButton = `<a href="${appUrl("/dashboard")}" style="display: inline-block; margin: 20px 0; padding: 12px 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 6px; font-weight: 600;">Accept Invitation</a>`;
         break;
 
       case "general":
@@ -681,7 +686,7 @@ class EmailService {
         `;
         actionButton = inviteLink
           ? `<a href="${inviteLink}" style="display: inline-block; margin: 20px 0; padding: 12px 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 6px; font-weight: 600;">Accept Invitation</a>`
-          : `<a href="https://maxbooster.ai/pricing" style="display: inline-block; margin: 20px 0; padding: 12px 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 6px; font-weight: 600;">Get Started</a>`;
+          : `<a href="${appUrl("/pricing")}" style="display: inline-block; margin: 20px 0; padding: 12px 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 6px; font-weight: 600;">Get Started</a>`;
         break;
     }
 
@@ -753,7 +758,7 @@ ${inviteType === "collaboration" ? "Log in to Max Booster to view the project an
 ${inviteType === "team" ? "Join their team to collaborate on music projects and grow together!" : ""}
 ${inviteType === "general" ? "Max Booster helps artists distribute music, manage royalties, create AI-powered content, and grow their music career." : ""}
 
-${inviteLink || "https://maxbooster.ai/dashboard"}
+${inviteLink || appUrl("/dashboard")}
 
 If you have any questions, feel free to contact ${inviterName} at ${inviterEmail}.
 
@@ -783,7 +788,7 @@ If you did not expect this invitation, you can safely ignore this email.
   ): Promise<boolean> {
     const emailData: sgMail.MailDataRequired = {
       to,
-      from: env.SENDGRID_FROM_EMAIL ?? "noreply@max-booster.com",
+      from: senderEmail(env),
       subject,
       html,
     };
@@ -808,7 +813,7 @@ If you did not expect this invitation, you can safely ignore this email.
     const emailData: sgMail.MailDataRequired = {
       to: options.to,
       from:
-        options?.from ?? env?.SENDGRID_FROM_EMAIL ?? "noreply@max-booster.com",
+        options?.from ?? senderEmail(env),
       subject: options.subject,
       html: options.html,
       text: options.text ?? options?.html.replace(/<[^>]+>/g, ""),

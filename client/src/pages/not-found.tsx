@@ -1,3 +1,4 @@
+import { supportHref } from "@/lib/contact";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -62,7 +63,7 @@ const helpResources = [
   { name: "Help Center", href: "/help", icon: HelpCircle },
   {
     name: "Contact Support",
-    href: "mailto:support@maxbooster.ai?subject=Support%20Request",
+    href: supportHref("Support Request"),
     icon: MessageSquare,
   },
   { name: "Documentation", href: "/documentation", icon: ExternalLink },
@@ -228,7 +229,7 @@ export default function NotFound() {
           <p className="text-sm text-gray-500 dark:text-gray-400">
             Still stuck?{" "}
             <a
-              href="mailto:support@maxbooster.ai?subject=Support%20Request"
+              href={supportHref("Support Request")}
               className="text-primary hover:underline"
             >
               Contact our support team

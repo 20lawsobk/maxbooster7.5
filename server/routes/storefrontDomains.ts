@@ -7,6 +7,7 @@ import {
   unpublishStorefront,
 } from "../modules/publish/publish.service.js";
 import { logger } from "../logger.js";
+import { platformDomain, platformZone, requirePlatformDomain } from "../config/appAddress.js";
 import { db, pool } from "../db.js";
 import {
   storefrontDomains,
@@ -80,7 +81,7 @@ async function isDomainRegisteredExternally(domain: string): Promise<boolean> {
   return false;
 }
 
-const BASE_DOMAIN = process.env.BASE_DOMAIN || "max-booster.com";
+const BASE_DOMAIN = platformZone();
 
 const router = Router();
 
@@ -111,8 +112,8 @@ router.get("/resolve/:label", async (req, res) => {
   }
 });
 
-router.post("/managed/check", checkManaged);
-router.post("/managed/reserve", reserveManaged);
+router.post("/managed/check", requirePlatformDomain, checkManaged);
+router.post("/managed/reserve", requirePlatformDomain, reserveManaged);
 
 /**
  * POST /api/storefront-domains/custom/request
@@ -121,7 +122,7 @@ router.post("/managed/reserve", reserveManaged);
  * Backed by the multi-method DoH verification service (replaces the old
  * system-resolver-based handler which always failed in Replit/cloud envs).
  */
-router.post("/custom/request", async (req, res) => {
+router.post("/custom/request", requirePlatformDomain, async (req, res) => {
   try {
     if (!req.isAuthenticated())
       return res.status(401).json({ ok: false, error: "Unauthorized." });
@@ -336,7 +337,7 @@ router.post("/storefront/:storefrontId/unpublish", async (req, res) => {
 // Performs two checks in parallel:
 //   1. Internal DB — is the domain already claimed on Max Booster?
 //   2. Real-world DNS — is the domain already registered globally?
-router.post("/platform/check", async (req, res) => {
+router.post("/platform/check", requirePlatformDomain, async (req, res) => {
   try {
     const { sld, tld } = req.body;
     const v = validateFreeDomain(sld, tld);
@@ -418,7 +419,7 @@ router.get("/registry/:domain", async (req, res) => {
 
 // Claim a free full domain — provisioned immediately, managed by Max Booster DNS
 // Subscription required; limit: 2 custom domains per user (shared with Bring Your Own Domain slots)
-router.post("/platform/claim", async (req, res) => {
+router.post("/platform/claim", requirePlatformDomain, async (req, res) => {
   try {
     if (!req.isAuthenticated())
       return res.status(401).json({ ok: false, error: "Unauthorized." });
@@ -679,7 +680,7 @@ router.get("/search", async (req, res) => {
     );
 
     const results = [
-      {
+      ...(platformDomain() ? [{
         domain: platformFqdn,
         type: "platform",
         tld: `.${BASE_DOMAIN}`,
@@ -687,7 +688,7 @@ router.get("/search", async (req, res) => {
         isFree: true,
         label: "Free — Instant, no setup required",
         registrar: null,
-      },
+      }] : []),
       ...externalChecks
         .filter(
           (
@@ -869,7 +870,7 @@ router.get("/dns/status", async (req, res) => {
  * records (NS, TXT verification, A, www CNAME), and returns nameserver info
  * so the artist can point their registrar.
  */
-router.post("/storefront/:storefrontId/attach-domain", async (req, res) => {
+router.post("/storefront/:storefrontId/attach-domain", requirePlatformDomain, async (req, res) => {
   try {
     if (!req.isAuthenticated())
       return res.status(401).json({ ok: false, error: "Unauthorized." });

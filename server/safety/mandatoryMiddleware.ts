@@ -5,6 +5,7 @@
  * Server will not start if any of these fail.
  */
 
+import { isPlatformOrigin, ownReplitOrigins } from "../config/appAddress.js";
 import { Express, Request, Response, NextFunction } from "express";
 import cors from "cors";
 import { logger } from "../logger.js";
@@ -320,24 +321,17 @@ export function applyMandatoryMiddleware(
             return;
           }
 
-          // Always allow Replit's own preview / webview / deployment domains.
-          const isReplitDomain =
-            origin.endsWith(".replit.dev") ||
-            origin.endsWith(".repl.co") ||
-            origin.endsWith(".replit.app");
+          // Anybody can host a site on Replit, so only this app's own Replit
+          // addresses are trusted. (Development allows everything below.)
+          const isReplitDomain = ownReplitOrigins().includes(origin);
 
           // Allow localhost / 127.0.0.1 origins (Replit webview preview)
           const isLocalOrigin =
             origin.startsWith("http://localhost:") ||
             origin.startsWith("http://127.0.0.1:");
 
-          // Always allow the platform's own custom domain and all its subdomains
-          // (artist storefronts live at *.max-booster?.com).
-          const isPlatformDomain =
-            origin === "https://maxbooster.replit.app" ||
-            origin === "https://max-booster.com" ||
-            origin === "https://www.max-booster.com" ||
-            origin?.endsWith(".max-booster.com");
+          // The platform domain and its store addresses, only while BASE_DOMAIN is set.
+          const isPlatformDomain = isPlatformOrigin(origin);
 
           if (isReplitDomain || isLocalOrigin || isPlatformDomain) {
             callback(null, true);

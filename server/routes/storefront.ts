@@ -224,8 +224,8 @@ router.get("/suggest-url", async (req, res) => {
     }
     const slug = await storefrontService.generateRandomSlug();
     // Storefront links use the deployed app's existing slug route.  Do not
-    // suggest a platform subdomain: the legacy max-booster.com zone is not
-    // available to this deployment.
+    // suggest a platform subdomain: the platform
+    // zone may be switched off for this deployment.
     const suggestedDomain = STOREFRONT_APP_ORIGIN;
     const publicUrl = getStorefrontPathUrl(slug);
 

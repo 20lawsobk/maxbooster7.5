@@ -229,6 +229,7 @@ interface DistributionAnalytics {
 
 interface HyperFollowPage {
   id: string;
+  title: string;
   releaseId: string;
   url: string;
   isActive: boolean;
@@ -1585,6 +1586,15 @@ export default function Distribution() {
         platformBreakdown: [],
       };
 
+  const copyForSharing = async (text: string, title: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast({ title });
+    } catch {
+      toast({ title: "Copying didn't work", description: text, variant: "destructive" });
+    }
+  };
+
   const { data: hyperFollowPages = [], isLoading: hyperFollowLoading } =
     useQuery<HyperFollowPage[]>({
       queryKey: ["/api/distribution/hyperfollow"],
@@ -2925,12 +2935,11 @@ export default function Distribution() {
                               variant="outline"
                               size="sm"
                               onClick={() => {
-                                const shareUrl = `https://maxbooster.ai/release/${release.id}`;
-                                navigator.clipboard.writeText(shareUrl);
-                                toast({
-                                  title: "Share Link Copied",
-                                  description:
-                                    "Release link copied to clipboard!",
+                                const page = hyperFollowPages.find((item) => item.releaseId === release.id);
+                                if (page) void copyForSharing(page.url, "Share link copied");
+                                else toast({
+                                  title: "No page to share yet",
+                                  description: "Create a HyperFollow page for this release first.",
                                 });
                               }}
                               data-testid={`button-share-release-${release.id}`}
@@ -3818,11 +3827,11 @@ export default function Distribution() {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-sm font-medium text-blue-700 dark:text-blue-300">
-                          Total Pre-Saves
+                          Music Link Clicks
                         </p>
                         <p className="text-3xl font-bold text-blue-900 dark:text-blue-100">
                           {hyperFollowPages
-                            .reduce((sum, page) => sum + page.preSaves, 0)
+                            .reduce((sum, page) => sum + page.clicks, 0)
                             .toLocaleString()}
                         </p>
                         <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
@@ -3956,11 +3965,30 @@ export default function Distribution() {
                   </CardContent>
                 </Card>
               ) : (
-                <div className="text-center py-8">
-                  <Link2 className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                  <p className="text-gray-500">
-                    HyperFollow pages will appear here
-                  </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {hyperFollowPages.map((page) => (
+                    <Card key={page.id} data-testid={`card-hyperfollow-${page.id}`}>
+                      <CardContent className="p-6 space-y-3">
+                        <h3 className="font-semibold">{page.title}</h3>
+                        <a href={page.url} target="_blank" rel="noopener noreferrer" className="block text-sm underline break-all">
+                          {page.url}
+                        </a>
+                        <p className="text-sm text-muted-foreground">
+                          {page.pageViews} views · {page.clicks} link clicks · {page.fanEmails.length} fan emails
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          <Button size="sm" variant="outline" onClick={() => copyForSharing(page.url, "Link copied")}>
+                            Copy link
+                          </Button>
+                          {page.fanEmails.length > 0 && (
+                            <Button size="sm" variant="outline" onClick={() => copyForSharing(page.fanEmails.join("\n"), "Fan emails copied")}>
+                              Copy fan emails
+                            </Button>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
                 </div>
               )}
             </TabsContent>

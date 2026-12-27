@@ -3,7 +3,7 @@
  * Domain Registrar API — Max Booster Registrar
  *
  * Max Booster IS the registrar. All domain registrations are handled natively
- * by Max Booster's own DNS infrastructure (ns1/ns2/ns3.max-booster.com).
+ * by Max Booster's own DNS infrastructure (ns1/ns2/ns3 of BASE_DOMAIN).
  * No third-party EPP or reseller API is required.
  *
  * Endpoints:
@@ -26,6 +26,7 @@ import { eq, inArray } from "drizzle-orm";
 import { db, pool } from "../db.js";
 import { claimedDomains, domainContacts, storefronts } from "@shared/schema";
 import { logger } from "../logger.js";
+import { DOMAINS_OFF, platformDomain, requirePlatformDomain } from "../config/appAddress.js";
 import {
   checkDomainAvailability,
   logClaim,
@@ -90,7 +91,9 @@ router.get("/config", async (_req, res) => {
     ns2: NS2,
     ns3: NS3,
     nameservers: ALL_NS,
-    platformDomain: PLATFORM_DOMAIN,
+    platformDomain: platformDomain(),
+    available: platformDomain() !== null,
+    message: platformDomain() ? null : DOMAINS_OFF,
     supportedTlds: SEARCH_TLDS,
     builtIn: true,
     provider: provider.name,
@@ -207,7 +210,7 @@ router.use(requireAuth);
 
 // ── Claim a domain ────────────────────────────────────────────────────────────
 
-router.post("/claim", async (req, res) => {
+router.post("/claim", requirePlatformDomain, async (req, res) => {
   try {
     const userId = (req.user as Record<string, unknown>).id;
     const { domain, storefrontId } = req.body;
@@ -219,7 +222,7 @@ router.post("/claim", async (req, res) => {
     const domainLower = domain.toLowerCase().trim();
     // Each DNS label: starts/ends with alnum, may contain hyphens internally.
     // Full domain: two or more labels separated by dots.
-    // Allows platform subdomains like {name}.max-booster.com as well as plain .com/.music etc.
+    // Allows platform subdomains like {name}.<BASE_DOMAIN> as well as plain .com/.music etc.
     const labelRe = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
     const labels = domainLower.split(".");
     const validFqdn =

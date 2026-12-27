@@ -17,7 +17,7 @@ export function isMarketingOrAuthPage(location: string): boolean {
 export function isPublicPageRoute(location: string): boolean {
   const path = pathname(location);
   return isMarketingOrAuthPage(path) || path === "/live-demo" || path === "/verification" || path === "/handle-link" ||
-    /^\/(?:storefront|store|s|epk)\/[^/]+$/.test(path) ||
+    /^\/(?:storefront|store|s|epk|pre-save)\/[^/]+$/.test(path) ||
     /^\/marketplace\/(?:beat|producer)\/[^/]+$/.test(path);
 }
 

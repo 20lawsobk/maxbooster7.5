@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { supportEmail } from "../config/appAddress.js";
 import { db } from "../db.js";
 import { kycVerifications, kycDocuments, users, type KYCVerification, type KYCDocument } from "@shared/schema";
 import { eq, desc, or, and, sql } from "drizzle-orm";
@@ -231,8 +232,7 @@ const DOCUMENT_NAMES: Record<
 };
 
 const SUPPORT_CONTACT: SupportContact = {
-  email: "kyc-support@maxbooster.ai",
-  phone: "+1 (888) 555-0123",
+  email: supportEmail() ?? "",
   hours: "Monday - Friday, 9:00 AM - 6:00 PM EST",
   responseTime: "Within 24 hours",
 };

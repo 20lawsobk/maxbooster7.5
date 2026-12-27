@@ -1,3 +1,4 @@
+import { appOrigin, appUrl } from "../config/appAddress.js";
 import { Router, Request, Response } from "express";
 import { weeklyInsightsService } from "../services/weeklyInsightsService.js";
 import { logger } from "../logger.js";
@@ -133,9 +134,10 @@ router.get(
   },
 );
 
-const EMAIL_CLICK_FALLBACK = "https://maxbooster.replit.app/dashboard";
+const EMAIL_CLICK_FALLBACK = appUrl("/dashboard");
 const ALLOWED_REDIRECT_HOSTS = new Set([
   "maxbooster.replit.app",
+  new URL(appOrigin()).hostname,
 ]);
 
 function sanitizeEmailRedirect(raw: unknown): string {

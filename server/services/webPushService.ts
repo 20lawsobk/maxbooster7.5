@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { appOrigin } from "../config/appAddress.js";
 import webpush from "web-push";
 import { db } from "../db";
 import { pushSubscriptions } from "@shared/schema";
@@ -33,7 +34,7 @@ class WebPushService {
     const publicKey = process.env.VAPID_PUBLIC_KEY;
     const privateKey = process.env.VAPID_PRIVATE_KEY;
     const subject =
-      process.env.VAPID_SUBJECT || "mailto:notifications@maxbooster.ai";
+      process.env.VAPID_SUBJECT || appOrigin();
 
     if (!publicKey || !privateKey) {
       logger.warn("VAPID keys not configured - Web Push disabled");

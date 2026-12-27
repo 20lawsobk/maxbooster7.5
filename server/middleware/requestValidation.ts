@@ -1,3 +1,4 @@
+import { platformDomain } from "../config/appAddress.js";
 import { RequestHandler, Request, Response, NextFunction } from "express";
 import { logger } from "../logger.js";
 import { isProductionEnv } from "../lib/envHelpers.js";
@@ -547,11 +548,9 @@ function getAllowedOrigins(req: Request): string[] {
     } catch {}
   }
 
-  origins.push(
-    "https://maxbooster.replit.app",
-    "https://max-booster.com",
-    "https://www.max-booster.com",
-  );
+  origins.push("https://maxbooster.replit.app");
+  const domain = platformDomain();
+  if (domain) origins.push(`https://${domain}`, `https://www.${domain}`);
 
   return origins;
 }

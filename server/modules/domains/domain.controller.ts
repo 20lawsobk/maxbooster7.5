@@ -10,9 +10,10 @@ import {
 } from "@shared/schema";
 import { validateDnsLabel, validateDomain } from "./dnsValidators.js";
 import { logger } from "../../logger.js";
+import { platformZone } from "../../config/appAddress.js";
 import { getStorefrontPathUrl } from "../../config/storefrontUrls.js";
 
-const BASE_DOMAIN = process.env.BASE_DOMAIN || "max-booster.com";
+const BASE_DOMAIN = platformZone();
 const PLATFORM_IP = process.env.DNS_SERVER_IP || "34.111.179.208";
 
 const SUBDOMAIN_MIN = 3;

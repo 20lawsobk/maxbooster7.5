@@ -23,6 +23,7 @@
  * the sole authoritative server for all claimed domains.
  */
 
+import { platformZone } from "../config/appAddress.js";
 import dns2 from "dns2";
 import { isIP } from "node:net";
 import { eq, and } from "drizzle-orm";
@@ -66,9 +67,7 @@ if (process.env.GEODNS_ENABLED === "true") {
 
 const { Packet, createServer, UDPClient } = dns2 as unknown as Record<string, unknown>;
 
-const BASE_DOMAIN = (
-  process.env.BASE_DOMAIN || "max-booster.com"
-).toLowerCase();
+const BASE_DOMAIN = platformZone();
 const DNS_SERVER_IP = process.env.DNS_SERVER_IP || "34.111.179.208";
 const DNS_PORT = runtimePorts.dnsAuthority;
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);

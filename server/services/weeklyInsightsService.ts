@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { appOrigin, appUrl, senderEmail } from "../config/appAddress.js";
 import { db } from "../db.js";
 import {
   users,
@@ -291,7 +292,7 @@ class WeeklyInsightsService {
       .returning();
 
     const emailId = sentEmailRecord?.id;
-    const baseUrl = process.env.APP_URL || "https://maxbooster.ai";
+    const baseUrl = appOrigin();
     const trackingPixel = `${baseUrl}/api/emails/track/${emailId}/open`;
     const clickTrackUrl = `${baseUrl}/api/emails/track/${emailId}/click`;
 
@@ -300,7 +301,7 @@ class WeeklyInsightsService {
       trackingPixel,
       clickTrackUrl,
     );
-    const fromEmail = env?.SENDGRID_FROM_EMAIL || "noreply@max-booster.com";
+    const fromEmail = senderEmail(env);
 
     try {
       await this.resend!.emails?.send({
@@ -470,7 +471,7 @@ class WeeklyInsightsService {
       }
       
       <div style="text-align: center; margin: 30px 0;">
-        <a href="${clickTrackUrl}?redirect=${encodeURIComponent("https://maxbooster.ai/dashboard")}" 
+        <a href="${clickTrackUrl}?redirect=${encodeURIComponent(appUrl("/dashboard"))}" 
            style="display: inline-block; padding: 14px 40px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px;">
           Log in to see more →
         </a>
@@ -479,8 +480,8 @@ class WeeklyInsightsService {
       <div style="border-top: 1px solid #e5e7eb; padding-top: 20px; margin-top: 30px;">
         <p style="margin: 0; font-size: 12px; color: #9ca3af; text-align: center;">
           You're receiving this because you opted in to weekly insights.<br>
-          <a href="${clickTrackUrl}?redirect=${encodeURIComponent("https://maxbooster.ai/settings")}" style="color: #6b7280;">Manage email preferences</a> | 
-          <a href="${clickTrackUrl}?redirect=${encodeURIComponent("https://maxbooster.ai/api/email-preferences/unsubscribe")}" style="color: #6b7280;">Unsubscribe</a>
+          <a href="${clickTrackUrl}?redirect=${encodeURIComponent(appUrl("/settings"))}" style="color: #6b7280;">Manage email preferences</a> | 
+          <a href="${clickTrackUrl}?redirect=${encodeURIComponent(appUrl("/api/email-preferences/unsubscribe"))}" style="color: #6b7280;">Unsubscribe</a>
         </p>
       </div>
     </div>
@@ -531,11 +532,11 @@ ${report?.upcomingPosts.map((p) => `- ${p?.platform}: ${new Date(p?.scheduledAt)
     : ""
 }
 
-Log in to see more: https://maxbooster.ai/dashboard
+Log in to see more: ${appUrl("/dashboard")}
 
 ---
-Manage preferences: https://maxbooster.ai/settings
-Unsubscribe: https://maxbooster.ai/api/email-preferences/unsubscribe
+Manage preferences: ${appUrl("/settings")}
+Unsubscribe: ${appUrl("/api/email-preferences/unsubscribe")}
 `;
   }
 

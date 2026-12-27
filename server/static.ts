@@ -5,6 +5,7 @@ import express, {
   type Response,
   type NextFunction,
 } from "express";
+import { platformDomain, platformZone } from "./config/appAddress.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -52,7 +53,7 @@ const metaCache = makeCache<{
 
 const BASE_DOMAINS = [
   "maxbooster.replit.app",
-  "max-booster.com", // legacy custom-domain storefront host
+  ...[platformDomain()].filter((name): name is string => name !== null),
 ];
 
 function extractSubdomain(hostname: string): string | null {
@@ -93,9 +94,7 @@ async function getStorefrontSlugForSubdomain(
 
     // Fallback: storefront_domains table for managed_subdomain rows created via the
     // "Find Domain" UI flow before the storefront?.subdomain field was backfilled.
-    // Always use max-booster.com as the platform base domain regardless of
-    // the BASE_DOMAIN env var (which can be set to a dev/preview value).
-    const baseDomainFqdn = `${subdomain}.max-booster.com`;
+    const baseDomainFqdn = `${subdomain}.${platformZone()}`;
     const [domRow] = await db
       .select({ slug: storefronts.slug })
       .from(storefrontDomains)

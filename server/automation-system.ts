@@ -1490,7 +1490,7 @@ export const WORKFLOW_TEMPLATES = {
         type: "generate-analytics-report",
         parameters: {
           reportType: "weekly",
-          recipients: ["admin@maxbooster.ai"],
+          recipients: [process.env.ADMIN_EMAIL].filter(Boolean),
         },
       },
       {

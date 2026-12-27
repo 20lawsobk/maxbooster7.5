@@ -44,6 +44,7 @@ const envSchema = z.object({
   SENDGRID_API_KEY: z.string().optional(),
   SENDGRID_FROM_EMAIL: z.string().email().optional(),
   RESEND_API_KEY: z.string().optional(),
+  RESEND_FROM_EMAIL: z.string().email().optional(),
   FROM_EMAIL: z.string().email().optional(),
 
   // ── Storage ───────────────────────────────────────────────────────────────

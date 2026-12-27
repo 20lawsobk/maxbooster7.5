@@ -8,7 +8,8 @@
  *   3) DNS Records       — full-featured zone editor (A / AAAA / CNAME / MX / TXT / NS / SRV / CAA)
  */
 
-import { useState } from "react";
+import { createContext, useState, useContext } from "react";
+import { CustomAddressesOff, usePlatformDomain } from "@/hooks/usePlatformDomain";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -104,10 +105,9 @@ interface DnsRecord {
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
-const PLATFORM_DOMAIN = "max-booster.com";
-const NS = PLATFORM_DOMAIN;
-// Artist stores live at {label}.max-booster.com — resolved via wildcard A/CNAME at registrar.
-// The domain value stored in DB is {label}.max-booster.com.
+// Artist stores live at {label}.{platform domain}. The server says which domain
+// that is; these screens are shown only while there is one.
+const PlatformDomainContext = createContext("");
 
 const FEATURED_TLDS = [
   ".com",
@@ -405,6 +405,7 @@ function DnsZoneEditor({
   storefrontId?: string;
   onCustomizeStorefront?: () => void;
 }) {
+  const NS = useContext(PlatformDomainContext);
   const { toast } = useToast();
   const qc = useQueryClient();
 
@@ -1636,11 +1637,20 @@ interface Props {
   onCustomizeStorefront?: () => void;
 }
 
-export function StorefrontDnsZoneManager({
-  storefrontId,
-  storefrontSlug,
-  onCustomizeStorefront,
-}: Props) {
+export function StorefrontDnsZoneManager(props: Props) {
+  const { domain, loading } = usePlatformDomain();
+  if (loading) return null;
+  if (!domain) return <CustomAddressesOff />;
+  return (
+    <PlatformDomainContext.Provider value={domain}>
+      <DomainHub {...props} />
+    </PlatformDomainContext.Provider>
+  );
+}
+
+function DomainHub({ storefrontId, storefrontSlug, onCustomizeStorefront }: Props) {
+  const PLATFORM_DOMAIN = useContext(PlatformDomainContext);
+  const NS = PLATFORM_DOMAIN;
   const { toast } = useToast();
   const qc = useQueryClient();
 

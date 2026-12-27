@@ -4,6 +4,7 @@
  * Provides interactive API documentation at /api-docs
  */
 
+import { appUrl } from "./config/appAddress.js";
 import swaggerJsdoc from "swagger-jsdoc";
 import swaggerUi from "swagger-ui-express";
 import type { Express } from "express";
@@ -54,7 +55,7 @@ All errors follow this format:
       `,
       contact: {
         name: "Max Booster Support",
-        email: "support@maxbooster.ai",
+        url: appUrl("/help"),
       },
       license: {
         name: "Proprietary",

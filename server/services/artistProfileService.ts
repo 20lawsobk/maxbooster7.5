@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { appOrigin } from "../config/appAddress.js";
 import { db } from "../db.js";
 import { eq, and, inArray, sql } from "drizzle-orm";
 import { artistProfiles, artistProfileReleases, distroReleases, distroTracks, profileClaimPipeline, profileClaimEvents, artistIdentityLinks, artistDnaSnapshots, profileSplitEvents, distributorHistoryImports } from "@shared/schema";
@@ -1167,7 +1168,7 @@ class ArtistProfileService {
   ): Promise<MusicBrainzArtistResult[]> {
     const mbHeaders = {
       "User-Agent":
-        "MaxBooster/1.0 (music career management platform; max@maxbooster.io)",
+        `MaxBooster/1.0 (${appOrigin()})`,
       Accept: "application/json",
     };
 

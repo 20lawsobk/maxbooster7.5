@@ -6,6 +6,7 @@ import { db, pool } from "../db";
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
 import { logger } from "../logger.js";
+import { platformZone, requirePlatformDomain } from "../config/appAddress.js";
 import {
   ensureDnsSyncSecret,
   hasValidDnsSyncSecret,
@@ -145,7 +146,7 @@ router.get("/health", (_req, res) => {
 /**
  * POST /api/dns/resolve  — Max Booster Public Recursive Resolver (Build 2)
  * RFC 8484 DNS-over-HTTPS endpoint backed by the full iterative resolver.
- * Resolves ANY domain from root — not just max-booster.com zones.
+ * Resolves ANY domain from root — not just the platform's own zones.
  * This is what makes the platform a full public DNS resolver (like 8.8.8.8).
  *
  * No authentication required — DNS is a public protocol.
@@ -1161,21 +1162,21 @@ router.get("/zone/:domain", async (req, res) => {
 /**
  * POST /api/dns/provision-wildcard
  *
- * Triggers ACME DNS-01 certificate issuance for *.max-booster.com.
+ * Triggers ACME DNS-01 certificate issuance for *.<BASE_DOMAIN>.
  * Requires the zone to be authoritative (NS records pointing to this app's
  * DNS server) before calling — otherwise DNS-01 validation will fail.
  *
  * Admin-only.
  */
-router.post("/provision-wildcard", async (req, res) => {
+router.post("/provision-wildcard", requirePlatformDomain, async (req, res) => {
   if (!req.isAuthenticated() || !(req.user as any)?.isAdmin) {
     return res.status(403).json({ error: "Admin required" });
   }
   try {
     const { provisionCertificate } = await import("../services/acmeClient.js");
     const [wildcardResult, rootResult] = await Promise.all([
-      provisionCertificate("*.max-booster.com"),
-      provisionCertificate("max-booster.com"),
+      provisionCertificate(`*.${platformZone()}`),
+      provisionCertificate(platformZone()),
     ]);
     res.json({ ok: true, wildcard: wildcardResult, root: rootResult });
   } catch (err) {
@@ -1198,7 +1199,7 @@ router.post("/provision-wildcard", async (req, res) => {
  *
  * Admin-only.
  */
-router.post("/activate-persist-validation", async (req, res) => {
+router.post("/activate-persist-validation", requirePlatformDomain, async (req, res) => {
   if (!req.isAuthenticated() || !(req.user as any)?.isAdmin) {
     return res.status(403).json({ error: "Admin required" });
   }
@@ -1206,7 +1207,7 @@ router.post("/activate-persist-validation", async (req, res) => {
     const { activateAcmePersistValidation } = await import(
       "../services/acmeClient.js"
     );
-    const result = await activateAcmePersistValidation("max-booster.com");
+    const result = await activateAcmePersistValidation(platformZone());
     res.json({ ok: true, ...result });
   } catch (err) {
     logger.error({ err }, "[dns] activate-persist-validation error");

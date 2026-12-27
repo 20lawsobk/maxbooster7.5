@@ -3,7 +3,7 @@ import path from "node:path";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Route, Router, Switch } from "wouter";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import NotFound from "../../client/src/pages/not-found";
 import { isPublicPageRoute } from "../../client/src/lib/pageAccess";
 
@@ -109,7 +109,8 @@ describe("NotFound wildcard route and registered route boundaries", () => {
     expect(isPublicPageRoute("/marketplace/producer/prod-456")).toBe(true);
   });
 
-  it("keeps NotFound recovery links pointing only to safe internal routes or support mailto", () => {
+  it.each(["", "help@artist.example"])("keeps NotFound recovery links on safe internal routes or the support mailbox (SUPPORT_EMAIL=%j)", (address) => {
+    vi.stubEnv("VITE_SUPPORT_EMAIL", address);
     const html = renderToStaticMarkup(
       React.createElement(
         Router,
@@ -121,8 +122,9 @@ describe("NotFound wildcard route and registered route boundaries", () => {
     expect(hrefs.length).toBeGreaterThanOrEqual(8);
     for (const href of hrefs) {
       const isSafeInternal = href.startsWith("/") && !href.startsWith("//");
-      const isSupportMailto = href.startsWith("mailto:support@maxbooster.ai");
+      const isSupportMailto = href.startsWith("mailto:help@artist.example");
       expect(isSafeInternal || isSupportMailto, `unsafe href: ${href}`).toBe(true);
     }
+    vi.unstubAllEnvs();
   });
 });

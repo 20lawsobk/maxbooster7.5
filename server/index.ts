@@ -19,6 +19,7 @@ import "./instrument.js";
 // Typed env — validates critical vars at startup, throws if DATABASE_URL/SESSION_SECRET missing
 import { env } from "./config/env.js";
 import { runtimePorts } from "./config/ports.js";
+import { platformDomain, platformZone, securityTxt } from "./config/appAddress.js";
 const recoveryTestMode = process.env.MAXBOOSTER_RECOVERY_TEST_MODE === "1";
 if (
   recoveryTestMode &&
@@ -271,14 +272,7 @@ app.get("/tiktokShgx3KxJb3b1mCeV8AHEsINRNKf2pmH5.txt", (_req, res) => {
 // Responsible-disclosure endpoint — industry standard for 90M-user platforms.
 // https://securitytxt.org/
 app.get("/.well-known/security.txt", (_req, res) => {
-  res
-    .type("text/plain")
-    .send(
-      "Contact: mailto:security@max-booster.com\n" +
-        "Expires: 2027-01-01T00:00:00.000Z\n" +
-        "Preferred-Languages: en\n" +
-        "Policy: https://maxbooster.replit.app/security-policy\n",
-    );
+  res.type("text/plain").send(securityTxt());
 });
 
 // Session middleware is configured in the async initialization block below
@@ -1391,16 +1385,17 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 
   // ── Platform Subdomain Router ────────────────────────────────────────────────
   // Handles requests to {label}.max-booster?.com — Max Booster's built-in
-  // storefront subdomain system.  Each artist can claim e.g. beatsby.max-booster.com
+  // storefront subdomain system.  Each artist can claim e.g. beatsby.<BASE_DOMAIN>
   // and this middleware resolves the label → storefront slug and serves the SPA.
   //
   // Requires a wildcard DNS record at the registrar:
-  //   *.max-booster.com  →  A/CNAME  →  this app's IP / deployed hostname
+  //   *.<BASE_DOMAIN>  →  A/CNAME  →  this app's IP / deployed hostname
   //
   // API + asset paths are passed through so the full app still works on the subdomain.
   app.use(async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const BASE = process.env.BASE_DOMAIN || "max-booster.com";
+      const BASE = platformDomain();
+      if (!BASE) return next();
       const host = req.hostname ?? "";
 
       // Only intercept true subdomains of the platform domain (not the root itself)
@@ -1475,7 +1470,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
         .where(eq(sStores.slug, label))
         .limit(1);
 
-      if (slugRow.slug) {
+      if (slugRow?.slug) {
         return res.redirect(302, `/storefront/${slugRow.slug}`);
       }
 
@@ -1496,7 +1491,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
         const { storefrontDomains: sDomains, storefronts: sStorefronts } =
           await import("@shared/schema");
         const { eq, and } = await import("drizzle-orm");
-        const BASE = process.env.BASE_DOMAIN || "max-booster.com";
+        const BASE = platformZone();
         const label = String(req.params.label)
           .toLowerCase()
           .replace(/[^a-z0-9-]/g, "");
@@ -1514,7 +1509,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
             ),
           )
           .limit(1);
-        if (domRow.slug) {
+        if (domRow?.slug) {
           return res.redirect(302, `/storefront/${domRow.slug}`);
         }
 
@@ -1524,7 +1519,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
           .from(sStorefronts)
           .where(eq(sStorefronts.slug, label))
           .limit(1);
-        if (slugRow.slug) {
+        if (slugRow?.slug) {
           return res.redirect(302, `/storefront/${slugRow.slug}`);
         }
 

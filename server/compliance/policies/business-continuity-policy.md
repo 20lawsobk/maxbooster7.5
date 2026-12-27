@@ -296,7 +296,7 @@ Critical dependencies identified:
 
 ### 8.3 Communication Channels
 
-- **Status Page:** status.maxbooster.com (automated updates)
+- **Status Page:** the in-app status page (automated updates)
 - **Email:** Broadcast to all users
 - **Social Media:** Twitter, LinkedIn for public updates
 - **In-App Notifications:** Alert banners for active users

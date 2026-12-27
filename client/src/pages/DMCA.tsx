@@ -1,3 +1,4 @@
+import { SupportLink } from "@/lib/contact";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -128,13 +129,8 @@ export default function DMCA() {
                   <br />
                   Max Booster
                   <br />
-                  Email:{" "}
-                  <a
-                    href="mailto:dmca@maxbooster.com"
-                    className="text-blue-600 hover:underline"
-                  >
-                    dmca@maxbooster.com
-                  </a>
+                  Contact:{" "}
+                  <SupportLink subject="DMCA notice" className="text-blue-600 hover:underline" />
                 </p>
                 <p className="text-sm text-gray-600 dark:text-gray-400">
                   Please allow 1-2 business days for processing. We will notify

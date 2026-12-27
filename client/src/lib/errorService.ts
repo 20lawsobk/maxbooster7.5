@@ -19,6 +19,7 @@
  *   captureException(err, { component: 'MyComponent', action: 'submit' });
  */
 
+import { supportEmail } from "./contact";
 import { toast } from "@/hooks/use-toast";
 import { logger } from "@/lib/logger";
 
@@ -590,7 +591,7 @@ Please describe what you were doing when the error occurred:
     );
 
     window?.open(
-      `mailto:support@maxbooster.com?subject=${subject}&body=${body}`,
+      supportEmail() ? `mailto:${supportEmail()}?subject=${subject}&body=${body}` : "/help",
     );
   }
 

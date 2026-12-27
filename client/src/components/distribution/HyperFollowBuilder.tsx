@@ -393,7 +393,7 @@ export function HyperFollowBuilder({
                 <Label htmlFor="slug">Custom URL Slug *</Label>
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-muted-foreground">
-                    maxbooster.com/pre-save/
+                    {window.location.host}/pre-save/
                   </span>
                   <Input
                     id="slug"
