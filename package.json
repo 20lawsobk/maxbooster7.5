@@ -33,7 +33,7 @@
     "postinstall": "SKIP_POSTINSTALL=1 node scripts/postinstall.mjs",
     "check": "node --max-old-space-size=4096 node_modules/typescript/bin/tsc -p tsconfig.server.json && node --max-old-space-size=4096 node_modules/typescript/bin/tsc -p tsconfig.client.json",
     "check:source-debt": "node scripts/check-source-debt.mjs",
-    "launch": "node scripts/launch/autopilot.mjs",
+    "launch:autopilot": "node scripts/launch/autopilot.mjs",
     "check:undefined-names": "node --max-old-space-size=6144 scripts/check-undefined-names.mjs",
     "check:server": "node --max-old-space-size=4096 node_modules/typescript/bin/tsc -p tsconfig.server.json",
     "check:client": "node --max-old-space-size=4096 node_modules/typescript/bin/tsc -p tsconfig.client.json",

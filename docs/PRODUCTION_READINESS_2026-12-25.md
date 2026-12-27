@@ -135,12 +135,12 @@ learning run, and sandbox evidence for Stripe, Too Lost, email and social postin
 
 ## Launch autopilot (2026-12-27)
 
-`npm run launch` follows the remaining launch jobs in order and saves its
+`npm run launch:autopilot` follows the remaining launch jobs in order and saves its
 progress in `.local/launch/` (not committed). It tests the code on a separate
 copy with no live settings, backs up the database and proves the backup opens,
 applies 0105 to 0107 only after a typed word, checks settings and services with
 read-only requests, and checks the live app. Publishing, hand tests and password
-changes stay with a person. `npm run launch -- --status` shows progress.
+changes stay with a person. `npm run launch:autopilot -- --status` shows progress.
 
 Also fixed: the file scan, rename, move, duplicate, conversion and preview
 endpoints no longer report work they did not do; private files are not cached;
