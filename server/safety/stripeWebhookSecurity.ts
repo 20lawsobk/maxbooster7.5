@@ -11,6 +11,7 @@ import { logger } from "../logger.js";
 import { pool } from "../db";
 import { env } from "../config/env.js";
 import { audit } from "./auditLogger";
+import { webhookSecrets } from "./stripeEventSource";
 import { processCommerceEvent } from "../services/commerceWebhookRepository";
 
 // Audit log for webhook events
@@ -35,9 +36,9 @@ export function stripeWebhookMiddleware(
   res: Response,
   next: NextFunction,
 ): void {
-  const webhookSecret = env?.STRIPE_WEBHOOK_SECRET;
+  const secrets = webhookSecrets(env);
 
-  if (!webhookSecret) {
+  if (!secrets.length) {
     logger.warn("[Stripe Webhook] STRIPE_WEBHOOK_SECRET is not configured");
     res.status(500).json({
       success: false,
@@ -67,11 +68,17 @@ export function stripeWebhookMiddleware(
     }
 
     // Local HMAC verification requires the endpoint secret, not an API key.
-    const event = Stripe.webhooks.constructEvent(
-      rawBody,
-      signature as string,
-      webhookSecret,
-    );
+    let event: Stripe.Event | undefined;
+    let refusal: unknown;
+    for (const secret of secrets) {
+      try {
+        event = Stripe.webhooks.constructEvent(rawBody, signature, secret);
+        break;
+      } catch (error) {
+        refusal = error;
+      }
+    }
+    if (!event) throw refusal;
 
     // Attach verified event to request
     (req as unknown as Record<string, unknown>).stripeEvent = event;

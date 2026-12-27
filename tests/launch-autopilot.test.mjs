@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test, { after, before, beforeEach } from "node:test";
 import { autopilot, withoutNeonMarkers } from "../scripts/launch/autopilot.mjs";
-import { cleanEnv, namedHosts, postgresEnv, redactor, reviewResend, reviewSettings, reviewStripeWebhook, run, STRIPE_EVENTS } from "../scripts/launch/lib.mjs";
+import { cleanEnv, namedHosts, postgresEnv, redactor, reviewResend, reviewSettings, reviewStripeWebhook, run, ARTIST_EVENTS, STRIPE_EVENTS } from "../scripts/launch/lib.mjs";
 import { unlockTypes } from "../scripts/launch/unlock-types.mjs";
 
 const source = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -92,7 +92,7 @@ function project({ drift = [] } = {}) {
     PATH: process.env.PATH, HOME: path.join(base, id), LAUNCH_SITE_URL: origin, LAUNCH_MIN_FREE_GB: "0",
     NEON_PRIMARY_URL: address(id), NEON_DATABASE_URL: address(`${id}_practice`),
     SESSION_SECRET: "s".repeat(40), TOKEN_ENCRYPTION_KEY: "a".repeat(64), STRIPE_SECRET_KEY: `sk_live_51${"A".repeat(14)}secretpart`,
-    STRIPE_PUBLISHABLE_KEY: `pk_live_51${"A".repeat(14)}x`, STRIPE_WEBHOOK_SECRET: "whsec_abcdefghijk", TOOLOST_CLIENT_KEY: "clientkey1",
+    STRIPE_PUBLISHABLE_KEY: `pk_live_51${"A".repeat(14)}x`, STRIPE_WEBHOOK_SECRET: "whsec_abcdefghijk", STRIPE_CONNECT_WEBHOOK_SECRET: "whsec_lmnopqrstuv", TOOLOST_CLIENT_KEY: "clientkey1",
     TOOLOST_SECRET_KEY: "clientsecret1", TOOLOST_REDIRECT_URI: "https://app.example/callback", SENDGRID_API_KEY: "SG.abcdefghijklmnopqrstuvwxyz",
     RESEND_API_KEY: "re_abcdefghijk", SENDGRID_FROM_EMAIL: "a@example.com", ALERT_EMAIL_RECIPIENTS: "owner@example.com",
   };
@@ -105,7 +105,7 @@ function project({ drift = [] } = {}) {
       context.calls.push([options?.method ?? "GET", String(url)]);
       const json = (body) => new Response(JSON.stringify(body));
       if (url.startsWith("https://api.stripe.com/v1/account")) return json({ charges_enabled: true });
-      if (url.startsWith("https://api.stripe.com/v1/webhook")) return json({ data: [{ url: `${origin}/api/webhooks/stripe`, status: "enabled", enabled_events: ["*"] }] });
+      if (url.startsWith("https://api.stripe.com/v1/webhook")) return json({ data: Array(2).fill({ url: `${origin}/api/webhooks/stripe`, status: "enabled", enabled_events: ["*"] }) });
       if (url.startsWith("https://api.sendgrid.com")) return json({ scopes: ["mail.send"] });
       if (url.startsWith("https://api.resend.com")) return json({ data: [{ name: "example.com", status: "verified" }] });
       if (url.startsWith("https://gone.example/")) throw new TypeError("fetch failed");
@@ -337,11 +337,14 @@ test("settings rules catch the mistakes that matter", () => {
   assert.equal(reviewResend({ status: 401, json: { name: "restricted_api_key" } }, "hi@a.example"), null);
   assert.match(reviewResend({ status: 401, json: { name: "validation_error" } }, "hi@a.example"), /refused the saved key/);
   assert.match(reviewStripeWebhook([{ url: "https://old.example/hook?x=1", status: "enabled" }], "https://a.example"), /It has: https:\/\/old\.example\/hook\./);
-  const hook = (extra) => reviewStripeWebhook([{ url: "https://a.example/api/webhooks/stripe", status: "enabled", enabled_events: STRIPE_EVENTS, ...extra }], "https://a.example");
+  const artists = { url: "https://a.example/api/webhooks/stripe", status: "enabled", enabled_events: ARTIST_EVENTS };
+  const hook = (extra, more = [artists]) => reviewStripeWebhook([{ ...artists, enabled_events: STRIPE_EVENTS, ...extra }, ...more], "https://a.example");
+  assert.match(hook({}, []), /second webhook .* "Connected accounts"/);
+  assert.match(hook({ enabled_events: ["*"] }, []), /second webhook/);
   assert.equal(hook({}), null);
-  assert.match(hook({ url: "https://b.example/api/webhooks/stripe" }), /no live webhook/);
-  assert.match(hook({ status: "disabled" }), /switched off/);
-  assert.match(hook({ enabled_events: STRIPE_EVENTS.slice(1) }), /missing these events: account\.updated/);
+  assert.match(hook({ url: "https://b.example/api/webhooks/stripe" }, []), /no live webhook/);
+  assert.match(hook({ status: "disabled" }, []), /switched off/);
+  assert.match(hook({ enabled_events: STRIPE_EVENTS.slice(1) }), /missing these events: charge\.dispute\.closed\./);
 });
 
 test("connection details stay off the command line and skip Neon's pooler", () => {

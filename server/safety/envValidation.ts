@@ -206,7 +206,14 @@ const ENV_REQUIREMENTS: EnvRequirement[] = [
     name: "STRIPE_WEBHOOK_SECRET",
     required: true,
     category: "payment",
-    description: "Stripe webhook signing secret",
+    description: "Stripe webhook signing secret (events on your account)",
+    validator: (v) => v?.startsWith("whsec_"),
+  },
+  {
+    name: "STRIPE_CONNECT_WEBHOOK_SECRET",
+    required: false,
+    category: "payment",
+    description: "Stripe webhook signing secret (events on connected accounts: artists' payouts)",
     validator: (v) => v?.startsWith("whsec_"),
   },
   {

@@ -120,7 +120,7 @@ export function reviewSettings(env) {
   if ((env.SESSION_SECRET ?? "").length < 32) problems.push("SESSION_SECRET is missing or shorter than 32 characters.");
   if (!/^[0-9a-f]{64}$/i.test(env.SOCIAL_CREDENTIAL_ENCRYPTION_KEY || env.TOKEN_ENCRYPTION_KEY || ""))
     problems.push("TOKEN_ENCRYPTION_KEY must be 64 letters and numbers (0-9, a-f). Do not change it if accounts are already connected.");
-  for (const name of missing(["STRIPE_SECRET_KEY", "STRIPE_PUBLISHABLE_KEY", "STRIPE_WEBHOOK_SECRET", "TOOLOST_CLIENT_KEY", "TOOLOST_SECRET_KEY", "TOOLOST_REDIRECT_URI"]))
+  for (const name of missing(["STRIPE_SECRET_KEY", "STRIPE_PUBLISHABLE_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_CONNECT_WEBHOOK_SECRET", "TOOLOST_CLIENT_KEY", "TOOLOST_SECRET_KEY", "TOOLOST_REDIRECT_URI"]))
     problems.push(`${name} is missing.`);
   if (!missing(["STRIPE_SECRET_KEY", "STRIPE_PUBLISHABLE_KEY"]).length) {
     if (!/^(?:sk|rk)_live_/.test(env.STRIPE_SECRET_KEY)) problems.push("STRIPE_SECRET_KEY is not a live key, so real customers could not pay.");
@@ -167,11 +167,15 @@ export function reviewResend(reply, sender = "") {
     : "Resend will refuse the sender address (SENDGRID_FROM_EMAIL): its domain is not verified in Resend. You need a web domain you can manage.";
 }
 
+/** For the webhook on "Your account". */
 export const STRIPE_EVENTS = [
-  "account.updated", "checkout.session.completed", "checkout.session.expired", "customer.subscription.created",
-  "customer.subscription.deleted", "customer.subscription.updated", "invoice.paid", "invoice.payment_failed",
-  "payment_intent.payment_failed", "payment_intent.succeeded", "payout.canceled", "payout.failed", "payout.paid", "transfer.created",
+  "charge.dispute.closed", "charge.dispute.created", "charge.dispute.updated", "charge.refunded",
+  "checkout.session.async_payment_succeeded", "checkout.session.completed", "checkout.session.expired",
+  "customer.subscription.created", "customer.subscription.deleted", "customer.subscription.updated", "invoice.paid", "invoice.payment_failed",
+  "payment_intent.payment_failed", "payment_intent.succeeded", "refund.created", "refund.failed", "refund.updated", "topup.reversed", "transfer.created",
 ];
+/** For the second webhook, on "Connected accounts": artists being paid out. */
+export const ARTIST_EVENTS = ["account.updated", "payout.canceled", "payout.failed", "payout.paid"];
 export function reviewStripeWebhook(endpoints, origin) {
   const wanted = `${origin}/api/webhooks/stripe`;
   const match = endpoints.filter((item) => item.url?.replace(/\/$/, "") === wanted);
@@ -180,6 +184,10 @@ export function reviewStripeWebhook(endpoints, origin) {
     : " This Stripe account has no live webhooks at all. One made in test mode, or in another account, does not count."}`;
   if (match.every((item) => item.status !== "enabled")) return "Stripe's webhook for this app is switched off.";
   const events = new Set(match.filter((item) => item.status === "enabled").flatMap((item) => item.enabled_events ?? []));
-  const absent = events.has("*") ? [] : STRIPE_EVENTS.filter((name) => !events.has(name));
-  return absent.length ? `Stripe's webhook is missing these events: ${absent.join(", ")}.` : null;
+  const absent = (names) => events.has("*") ? [] : names.filter((name) => !events.has(name));
+  if (absent(STRIPE_EVENTS).length) return `Stripe's webhook is missing these events: ${absent(STRIPE_EVENTS).join(", ")}.`;
+  // Stripe does not say which accounts a webhook listens to, so count them.
+  if (match.length < 2 || absent(ARTIST_EVENTS).length)
+    return `Stripe needs a second webhook with the same address, listening to "Connected accounts", for: ${ARTIST_EVENTS.join(", ")}. Without it, the app is not told when a payout to an artist bounces.`;
+  return null;
 }

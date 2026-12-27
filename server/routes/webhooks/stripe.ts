@@ -14,6 +14,7 @@ interface StripeWebhookRequest extends Omit<Request, "user"> {
 import Stripe from "stripe";
 import { logger } from "../../logger.js";
 import { stripeWebhookMiddleware, handleWebhookEvent, registerWebhookHandler } from "../../safety/stripeWebhookSecurity";
+import { fromExpectedAccount } from "../../safety/stripeEventSource";
 import { auditPayment } from "../../safety/auditLogger";
 import { db } from "../../db";
 import {
@@ -814,6 +815,10 @@ router.post(
 
       if (!event) {
         return res.status(400).json({ error: "No event found" });
+      }
+
+      if (!fromExpectedAccount(event)) {
+        return res.json({ received: true, message: "Not about this app's payments" });
       }
 
       // Process the event

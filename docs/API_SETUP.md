@@ -830,7 +830,8 @@ Required variables crash the process with a clear message if missing. `server/co
 | `REDIS_URL` | For PDIM | ioredis connection string |
 | `POCKET_DIMENSION_KEY` | For PDIM | Auth key for the Pocket Dimension storage VM |
 | `STRIPE_SECRET_KEY` | For billing | `sk_live_…` or `sk_test_…` |
-| `STRIPE_WEBHOOK_SECRET` | For billing | `whsec_…` from Stripe dashboard |
+| `STRIPE_WEBHOOK_SECRET` | For billing | `whsec_…` of the webhook that listens to "Your account" |
+| `STRIPE_CONNECT_WEBHOOK_SECRET` | For artists' payouts | `whsec_…` of the webhook that listens to "Connected accounts" |
 | `STRIPE_PRICE_ID_PRO_MONTHLY` | For billing | Stripe price IDs |
 | `STRIPE_PRICE_ID_PRO_ANNUAL` | For billing | " |
 | `STRIPE_PRICE_ID_ELITE_MONTHLY` | For billing | " |

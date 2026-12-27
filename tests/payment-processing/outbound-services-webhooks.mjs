@@ -202,7 +202,7 @@ test("actual webhook signature middleware preserves raw-byte signature boundary 
       stripe: `export default class Stripe {
         static webhooks={constructEvent(raw,signature,secret){
           if(!Buffer.isBuffer(raw)||!raw.equals(Buffer.from(${JSON.stringify(expectedRaw.toString())}))) throw new Error("wrong raw bytes");
-          if(secret!=="whsec_isolated_marker"||signature!=="t=1,v1=valid") throw new Error("signature mismatch");
+          if(!(secret==="whsec_isolated_marker"&&signature==="t=1,v1=valid")&&!(secret==="whsec_connected_marker"&&signature==="t=1,v1=artist")) throw new Error("signature mismatch");
           return globalThis.__outboundWebhookEvent;
         }};
       }`,
@@ -236,6 +236,15 @@ test("actual webhook signature middleware preserves raw-byte signature boundary 
   const missingRes = { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; } };
   stripeWebhookMiddleware(missingBody, missingRes, () => assert.fail("missing raw body must not continue"));
   assert.equal(missingRes.statusCode, 401);
+  // The second webhook (connected accounts) signs with its own secret, once that is configured.
+  const artist = { headers: { "stripe-signature": "t=1,v1=artist" }, rawBody: expectedRaw };
+  const artistRes = { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; } };
+  stripeWebhookMiddleware(artist, artistRes, () => assert.fail("an unknown secret must not continue"));
+  assert.equal(artistRes.statusCode, 401);
+  globalThis.__outboundWebhookEnv.STRIPE_CONNECT_WEBHOOK_SECRET = "whsec_connected_marker";
+  stripeWebhookMiddleware(artist, artistRes, () => {});
+  assert.equal(artist.stripeEvent.id, "evt_signed");
+  globalThis.__outboundWebhookEnv.STRIPE_CONNECT_WEBHOOK_SECRET = "";
   globalThis.__outboundWebhookEnv.STRIPE_WEBHOOK_SECRET = "";
   const unconfiguredRes = { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; } };
   stripeWebhookMiddleware({ headers: {}, rawBody: expectedRaw }, unconfiguredRes, () => assert.fail("unconfigured verifier must not continue"));
