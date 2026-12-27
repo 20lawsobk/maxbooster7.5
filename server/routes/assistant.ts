@@ -11,6 +11,7 @@ import { logger } from "../logger.js";
 import { aiRateLimiter } from "../middleware/rateLimiter.js";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
+import { sendToTeam, teamMessageSchema } from "../services/supportHandoff.js";
 
 // Unauthenticated callers get a tighter IP-based cap.
 // Authenticated users are handled by the Redis-backed aiRateLimiter (100/hr).
@@ -239,6 +240,7 @@ router.post(
         proactiveSuggestions: aiResponse.proactiveSuggestions ?? [],
         relatedTopics: aiResponse.relatedTopics ?? [],
         quickActions: aiResponse.quickActions ?? [],
+        handoffs: aiResponse.handoffs ?? [],
         messageId: userMessageId,
         assistantMessageId,
       });
@@ -250,6 +252,29 @@ router.post(
     }
   },
 );
+
+const teamMessageLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: (req) => (req.user ? 20 : 5),
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many messages in the last hour. Please try again later." },
+});
+
+// POST /api/assistant/team
+// Passes a message to the people who run Max Booster. Signed in, it becomes a
+// support ticket; signed out, it needs an email address to reply to.
+router.post("/team", teamMessageLimiter, async (req: Request, res: Response) => {
+  const parsed = teamMessageSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Please write a message of up to 5,000 characters." });
+  try {
+    const result = await sendToTeam(parsed.data, req.user ?? null);
+    return res.status(result.ok ? 201 : result.status).json(result.ok ? result : { error: result.error });
+  } catch (error) {
+    logger.warn({ err: error }, "[assistant] Message to the team failed");
+    return res.status(500).json({ error: "Your message was not sent. Please try again." });
+  }
+});
 
 // DELETE /api/assistant/history
 // Clears all messages and conversation records for the user.

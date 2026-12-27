@@ -46,14 +46,9 @@ const NPSSurvey = lazy(() =>
     default: m.NPSSurvey,
   })),
 );
-const AIAssistantPublic = lazy(() =>
-  import("@/components/support/AIAssistantPublic").then((m) => ({
-    default: m.AIAssistantPublic,
-  })),
-);
-const AIAssistantPersonalized = lazy(() =>
-  import("@/components/support/AIAssistantPersonalized").then((m) => ({
-    default: m.AIAssistantPersonalized,
+const AIAssistantBubble = lazy(() =>
+  import("@/components/support/AIAssistantBubble").then((m) => ({
+    default: m.AIAssistantBubble,
   })),
 );
 const InstallBanner = lazy(() =>
@@ -518,7 +513,8 @@ function AppWithKeyboardShortcuts() {
 
 function AIAssistantManager() {
   const { user } = useAuth();
-  return user ? <AIAssistantPersonalized /> : <AIAssistantPublic />;
+  // A new key per account, so nobody sees the previous person's chat.
+  return <AIAssistantBubble key={user?.id ?? "visitor"} />;
 }
 
 function NPSSurveyManager() {

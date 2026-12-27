@@ -9,14 +9,8 @@ import Terms from "../../client/src/pages/Terms";
 import Privacy from "../../client/src/pages/Privacy";
 
 // Match the app's JSX runtime without loading the app or any backend modules.
-beforeAll(() => {
-  vi.stubGlobal("React", React);
-  vi.stubEnv("VITE_SUPPORT_EMAIL", "help@artist.example");
-});
-afterAll(() => {
-  vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
-});
+beforeAll(() => vi.stubGlobal("React", React));
+afterAll(() => vi.unstubAllGlobals());
 
 function render(Page: React.ComponentType, path: string) {
   return renderToStaticMarkup(
@@ -68,7 +62,8 @@ describe("pricing and policy page rendering", () => {
       const html = render(Page, path);
       expect(html.toLowerCase()).toContain("90-day money-back guarantee");
       expect(html).not.toMatch(/\b7[- ](?:day|Day|days|Days)\b/);
-      expect(html).toContain("help@artist.example");
+      expect(html).toContain("Max");
+      expect(html).not.toContain("mailto:");
     }
   });
 
@@ -97,9 +92,9 @@ describe("pricing and policy page rendering", () => {
   it("links Terms contacts and related policies to existing destinations", () => {
     const html = render(Terms, "/terms");
     for (const href of [
-      "/privacy", "/dmca", "mailto:help@artist.example",
-      "mailto:help@artist.example?subject=Legal%20question", "mailto:help@artist.example?subject=Privacy%20request",
-      "mailto:help@artist.example?subject=DMCA%20notice",
+      "/privacy", "/dmca", "/help?ask=I%20need%20support",
+      "/help?ask=I%20have%20a%20legal%20question", "/help?ask=I%20have%20a%20privacy%20request",
+      "/help?ask=I%20want%20to%20file%20a%20copyright%20notice",
     ]) {
       expect(html).toContain(`href="${href}"`);
     }

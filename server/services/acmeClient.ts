@@ -35,7 +35,6 @@ import {
 import { createAcmeClientProvider } from "./acmeClientLifecycle.js";
 import { pool } from "../db.js";
 import { logger } from "../logger.js";
-import { supportEmail } from "../config/appAddress.js";
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -44,7 +43,7 @@ const ACME_DIRECTORY_URL =
   process.env.ACME_DIRECTORY_URL ||
   "https://acme-staging-v02.api.letsencrypt.org/directory";
 const ACME_CONTACT_EMAIL =
-  process.env.ACME_CONTACT_EMAIL || supportEmail() || "";
+  process.env.ACME_CONTACT_EMAIL || "";
 
 const RENEWAL_THRESHOLD_DAYS = 30; // Renew when < this many days remain
 const MAX_PROVISION_ATTEMPTS = 5;

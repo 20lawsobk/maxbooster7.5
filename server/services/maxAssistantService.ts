@@ -5,6 +5,7 @@ import {
   planIntervention,
   type CreativeState,
 } from "./maxPersona.js";
+import { supportAnswer, TALK_TO_TEAM, type SupportHandoff } from "./maxSupport.js";
 
 // ── Deterministic PRNG — FNV-1a 32-bit ──────────────────────────────────────
 function seededIndex(seed: string, length: number): number {
@@ -31,6 +32,8 @@ interface AssistantResponse {
   proactiveSuggestions?: string[];
   relatedTopics?: string[];
   quickActions?: QuickAction[];
+  /** Buttons that send a message to the team or open the right page. */
+  handoffs?: SupportHandoff[];
   /** Max persona layer: creative state derived for this turn. */
   personaState?: CreativeState;
 }
@@ -1873,7 +1876,7 @@ All plans include the complete Max Booster feature set. Plans differ by usage li
 **Managing your subscription:**
 Go to **Settings → Billing** to: view your current plan, update payment method, upgrade/downgrade, or cancel.
 
-For current specific pricing, visit the Pricing page or contact our support team.`,
+For current prices, see the Pricing page.`,
   },
   {
     keywords: [
@@ -1882,16 +1885,14 @@ For current specific pricing, visit the Pricing page or contact our support team
       "cancel subscription",
       "stop subscription",
       "end plan",
-      "pause subscription",
     ],
     category: "account",
     relatedKeywords: ["subscription", "billing", "refund"],
     nextSteps: [
       "Download your data before canceling",
       "Check your pending royalties before canceling — they still get paid out",
-      "Consider pausing instead of canceling if it's temporary",
     ],
-    answer: `Canceling or pausing your Max Booster subscription:
+    answer: `Canceling your Max Booster subscription:
 
 **How to cancel:**
 1. Go to **Settings → Billing**
@@ -1903,16 +1904,13 @@ For current specific pricing, visit the Pricing page or contact our support team
 • Your account stays active until your current period ends
 • Your music stays live on streaming platforms after cancellation
 • Royalties continue to be paid out (they're yours — we collect them for up to 12 months)
-• Your Studio projects are preserved for 90 days (download them before this period expires)
+• Your account data is kept for 30 days after cancellation, so download your projects before then
 • Your Beat Marketplace storefront goes offline (can reactivate when you resubscribe)
 
-**Pausing instead of canceling:**
-If you need a break but plan to return, you can pause your subscription for 1–3 months — your data, projects, and settings are fully preserved.
-
 **Refund policy:**
-• Monthly plans: No refunds for partial months (but can cancel and keep access until period ends)
-• Annual plans: Pro-rated refund available within 30 days of purchase
-• Contact support with any billing disputes
+• Every plan: full refund within 90 days of your first purchase
+• After 90 days: cancel any time to stop future charges and keep access until the paid period ends
+• To ask for a refund, just tell me "I want a refund"
 
 **Your royalties are always yours:**
 Even if you cancel, Max Booster continues collecting and paying out royalties from your distributed music for up to 12 months after cancellation.`,
@@ -1964,7 +1962,7 @@ Even if you cancel, Max Booster continues collecting and paying out royalties fr
 • Store your backup codes somewhere safe
 
 **Account temporarily locked:**
-After multiple failed login attempts, your account temporarily locks for 15 minutes as a security measure. Wait 15 minutes or contact support to unlock immediately.`,
+After multiple failed login attempts, your account temporarily locks for 15 minutes as a security measure. Wait 15 minutes and try again.`,
   },
   {
     keywords: [
@@ -2221,18 +2219,10 @@ What would you like to explore today?`,
 **Ask me (Max) first:**
 I can answer questions about any feature instantly — and I'm available 24/7.
 
-**In-App Support:**
-1. Go to **Support** in the sidebar
-2. Browse help articles organized by category
-3. Submit a support ticket for issues that require account access
+**Need a person?**
+Tell me "I need a person" and I'll pass your message to the team. If you're signed in, it becomes a support ticket and the reply appears in the app.
 
-**Support Response Times:**
-• Max AI (me): Instant, 24/7
-• Ticket support: Within 24 hours on business days
-• Priority support: Within 4 hours (included in all plans)
-• Emergency (account access lost, billing issue): Contact via live chat
-
-**For your support ticket, include:**
+**In your message, include:**
 • Your username or email address
 • Description of the issue
 • What you expected to happen vs. what happened
@@ -3761,12 +3751,27 @@ export function generateMaxResponse(
   userMessage: string,
   history: ConversationMessage[],
 ): AssistantResponse {
-  const base = generateKnowledgeResponse(userMessage, history);
+  // Support requests get a straight answer, without the motivational layer.
+  const support = supportAnswer(userMessage);
+  if (support) {
+    return {
+      content: support.content,
+      category: "support",
+      confidence: 1,
+      handoffs: support.handoffs,
+      personaState: deriveCreativeState(history, userMessage, "support"),
+    };
+  }
+
+  const answer = generateKnowledgeResponse(userMessage, history);
+  const signals = detectSignals(userMessage);
+  const base: AssistantResponse = answer.confidence < 0.5 || signals.frustration || answer.category === "support"
+    ? { ...answer, handoffs: [TALK_TO_TEAM] } : answer;
 
   const state = deriveCreativeState(history, userMessage, base.category);
   const intervention = planIntervention(
     state,
-    detectSignals(userMessage),
+    signals,
     base.category,
   );
 

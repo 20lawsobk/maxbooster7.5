@@ -536,17 +536,22 @@ What would you like to know more about?`,
   /**
    * Escalate to human support
    */
+  /** Saves a real ticket for members. Visitors have no account to attach one to. */
   async escalateToHuman(
-    sessionId: string,
-    _reason: string,
-  ): Promise<{ ticketId: string; message: string }> {
-    this.conversations.get(sessionId);
-    const ticketId = `TKT-${Date.now()}`;
-
-    return {
-      ticketId,
-      message: `I've created support ticket #${ticketId} for you. Our team at ${BUSINESS_CONFIG?.company.name} will review your case and get back to you within 24 hours. Is there anything else I can help you with in the meantime?`,
-    };
+    reason: string,
+    userId?: string,
+  ): Promise<{ ticketId: string | null; message: string }> {
+    if (!userId) {
+      return {
+        ticketId: null,
+        message: "Nothing has been sent yet. Ask Max for a person and leave your email address, or sign in to open a ticket.",
+      };
+    }
+    const { supportTicketService } = await import("./supportTicketService.js");
+    const ticket = await supportTicketService.createTicket(userId, {
+      subject: "Help desk: a person was asked for", description: reason, category: "general", priority: "medium", status: "open",
+    });
+    return { ticketId: ticket.id, message: "Your support ticket is saved, and the reply will appear there." };
   }
 }
 

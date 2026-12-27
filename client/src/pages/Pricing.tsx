@@ -1,4 +1,3 @@
-import { supportLabel } from "@/lib/contact";
 import { useState } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -102,17 +101,17 @@ export default function Pricing() {
     {
       question: "Can I change my plan later?",
       answer:
-        `Visit Settings → Billing to review subscription management options. Contact ${supportLabel()} if you need help changing plans.`,
+        "Visit Settings → Billing to review subscription management options. Ask Max, the assistant on this page, if you need help changing plans.",
     },
     {
       question: "What is your refund policy?",
       answer:
-        `All plans include a 90-day money-back guarantee. A full refund is available within 90 days of your initial purchase. To request a refund, contact ${supportLabel()} with your account email and purchase date.`,
+        "All plans include a 90-day money-back guarantee. A full refund is available within 90 days of your initial purchase. To request a refund, tell Max, the assistant on this page: include your account email and purchase date.",
     },
     {
       question: "What happens to my projects if I cancel?",
       answer:
-        `If you cancel a recurring plan at the end of its billing period, your access continues until that period ends. Download content you want to keep before your access ends. Contact ${supportLabel()} for help with your projects.`,
+        "If you cancel a recurring plan at the end of its billing period, your access continues until that period ends. Download content you want to keep before your access ends. Ask Max for help with your projects.",
     },
     {
       question: "Are there any hidden fees or feature top-ups?",

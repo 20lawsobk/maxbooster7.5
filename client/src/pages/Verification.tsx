@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { AskMax, openMax } from "@/lib/maxAssistant";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getCsrfTokenFromCookie } from "@/lib/queryClient";
@@ -59,7 +60,6 @@ interface DocumentChecklist {
 }
 
 interface SupportContact {
-  email: string;
   phone?: string;
   hours: string;
   responseTime: string;
@@ -592,7 +592,7 @@ export default function Verification() {
                   <Button
                     variant="outline"
                     onClick={() =>
-                      window.open(status.supportContact.email ? `mailto:${status.supportContact.email}` : "/help")
+                      openMax("I have a question about my identity check")
                     }
                   >
                     <Mail className="h-4 w-4 mr-2" />
@@ -1261,13 +1261,8 @@ function SupportContactCard({ contact }: { contact: SupportContact }) {
           <div className="flex items-center gap-3 p-3 bg-background rounded-lg">
             <Mail className="h-5 w-5 text-primary" />
             <div>
-              <p className="text-sm font-medium">Email Support</p>
-              <a
-                href={contact.email ? `mailto:${contact.email}` : "/help"}
-                className="text-sm text-primary hover:underline"
-              >
-                {contact.email || "our Help page"}
-              </a>
+              <p className="text-sm font-medium">Support</p>
+              <AskMax question="I have a question about my identity check" className="text-sm text-primary hover:underline" />
             </div>
           </div>
           {contact.phone && (

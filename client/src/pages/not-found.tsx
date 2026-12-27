@@ -1,4 +1,4 @@
-import { supportHref } from "@/lib/contact";
+import { AskMax, maxHref } from "@/lib/maxAssistant";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -63,7 +63,7 @@ const helpResources = [
   { name: "Help Center", href: "/help", icon: HelpCircle },
   {
     name: "Contact Support",
-    href: supportHref("Support Request"),
+    href: maxHref("I need support"),
     icon: MessageSquare,
   },
   { name: "Documentation", href: "/documentation", icon: ExternalLink },
@@ -228,12 +228,9 @@ export default function NotFound() {
         <div className="text-center mt-8">
           <p className="text-sm text-gray-500 dark:text-gray-400">
             Still stuck?{" "}
-            <a
-              href={supportHref("Support Request")}
-              className="text-primary hover:underline"
-            >
+            <AskMax question="I need support" className="text-primary hover:underline">
               Contact our support team
-            </a>
+            </AskMax>
           </p>
         </div>
       </div>

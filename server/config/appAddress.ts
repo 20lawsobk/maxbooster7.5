@@ -73,22 +73,15 @@ export function senderEmail(settings: Settings = process.env): string {
   return read(settings, "RESEND_FROM_EMAIL") || read(settings, "SENDGRID_FROM_EMAIL");
 }
 
-/** The mailbox customers write to (SUPPORT_EMAIL), or null when none is set. */
-export function supportEmail(settings: Settings = process.env): string | null {
-  const address = read(settings, "SUPPORT_EMAIL");
-  return /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(address) ? address : null;
-}
-
-/** A link that reaches support: an email address, or else the Help page. */
-export function supportLink(settings: Settings = process.env): string {
-  const address = supportEmail(settings);
-  return address ? `mailto:${address}` : appUrl("/help", settings);
+/** The Help page with Max open: how people and machines reach support. */
+export function supportLink(question = "I need support", settings: Settings = process.env): string {
+  return appUrl(`/help?ask=${encodeURIComponent(question)}`, settings);
 }
 
 /** /.well-known/security.txt (RFC 9116). It must always expire in the future. */
 export function securityTxt(now = new Date(), settings: Settings = process.env): string {
   return [
-    `Contact: ${supportLink(settings)}`,
+    `Contact: ${supportLink("I want to report a security issue", settings)}`,
     `Expires: ${new Date(now.getTime() + 180 * 86_400_000).toISOString()}`,
     "Preferred-Languages: en",
     `Policy: ${appUrl("/security", settings)}`,

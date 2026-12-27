@@ -1,9 +1,13 @@
-import { SupportLink } from "@/lib/contact";
+import { AskMax } from "@/lib/maxAssistant";
+import { CopyrightNoticeForm } from "@/components/support/CopyrightNoticeForm";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Logo } from "@/components/ui/Logo";
 import { Shield, AlertTriangle, FileText } from "lucide-react";
+
+const agentContact = (import.meta.env.VITE_DMCA_AGENT_CONTACT ?? "").split("|")
+  .map((line: string) => line.trim()).filter(Boolean) as string[];
 
 export default function DMCA() {
   return (
@@ -118,26 +122,20 @@ export default function DMCA() {
           <Card className="mb-8 dark:bg-gray-900 dark:border-gray-700">
             <CardContent className="p-8">
               <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
-                Contact for DMCA Notices
+                Send a Copyright Notice
               </h2>
-              <div className="bg-gray-50 dark:bg-gray-800 p-6 rounded-lg">
-                <p className="text-gray-700 dark:text-gray-300 mb-2">
-                  Send all DMCA notices to:
-                </p>
-                <p className="font-medium text-gray-900 dark:text-white mb-4">
-                  DMCA Agent
-                  <br />
-                  Max Booster
-                  <br />
-                  Contact:{" "}
-                  <SupportLink subject="DMCA notice" className="text-blue-600 hover:underline" />
-                </p>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Please allow 1-2 business days for processing. We will notify
-                  the affected user and may request additional information if
-                  needed.
-                </p>
-              </div>
+              {agentContact.length > 0 && (
+                <address className="mb-6 rounded-lg bg-gray-50 p-6 not-italic text-gray-900 dark:bg-gray-800 dark:text-white">
+                  <strong>Designated copyright agent</strong>
+                  {agentContact.map((line) => <span key={line} className="block">{line}</span>)}
+                </address>
+              )}
+              <p className="mb-4 text-gray-700 dark:text-gray-300">
+                Send your notice here. It is recorded right away, and you get a
+                notice number. For anything else, ask{" "}
+                <AskMax question="I have a copyright question" className="text-blue-600 hover:underline" />.
+              </p>
+              <CopyrightNoticeForm />
             </CardContent>
           </Card>
 

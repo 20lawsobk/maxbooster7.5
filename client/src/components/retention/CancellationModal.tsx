@@ -48,14 +48,14 @@ const RETENTION_OFFERS: Partial<
       "We'd hate to lose you over price. Use code STAY30 at checkout for 30% off your next 3 months.",
   },
   not_using_enough: {
-    title: "How about pausing instead?",
+    title: "Before you go",
     description:
-      "You can pause your subscription for up to 3 months and resume any time — no data loss, no setup.",
+      "If you cancel, you keep access until the end of the period you've paid for, and you can subscribe again any time.",
   },
   temporary_pause: {
-    title: "Pause, don't cancel",
+    title: "Taking a break?",
     description:
-      "No need to cancel — you can pause your subscription and come back whenever your schedule allows.",
+      "Cancel now and you keep access until the end of the period you've paid for. You can subscribe again whenever your schedule allows.",
   },
 };
 

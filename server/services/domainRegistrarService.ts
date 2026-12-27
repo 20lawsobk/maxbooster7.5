@@ -10,7 +10,7 @@
  */
 
 import { logger } from "../logger.js";
-import { appOrigin, platformZone, supportEmail } from "../config/appAddress.js";
+import { appOrigin, platformZone } from "../config/appAddress.js";
 import dns from "dns";
 
 export const PLATFORM_DOMAIN = platformZone();
@@ -26,8 +26,8 @@ export const ALL_NS = [NS1, NS2, NS3];
 export const REGISTRAR_NAME = "B-Lawz Music LLC";
 export const REGISTRAR_BRAND = "Max Booster";
 export const REGISTRAR_URL = appOrigin();
-export const REGISTRAR_EMAIL = supportEmail() ?? "";
-export const REGISTRAR_ABUSE = supportEmail() ?? "";
+export const REGISTRAR_EMAIL = "";
+export const REGISTRAR_ABUSE = "";
 
 // ── Domain pricing (internal reference only — domains are FREE to subscribers) ─
 // Not shown in the UI; kept for platform cost-tracking purposes.

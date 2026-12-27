@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { describe, expect, it, vi } from "vitest";
 import {
   appOrigin, appUrl, isPlatformOrigin, ownReplitOrigins, platformDomain, platformZone,
-  requirePlatformDomain, securityTxt, senderEmail, supportEmail, supportLink,
+  requirePlatformDomain, securityTxt, senderEmail, supportLink,
 } from "../../server/config/appAddress.js";
 
 const APP = "https://maxbooster.replit.app";
@@ -40,18 +40,16 @@ describe("the app's own addresses", () => {
     expect(own).not.toContain("https://somebody-else.replit.app");
   });
 
-  it("never invent a sender or a support mailbox", () => {
+  it("never invent a sender, and lead support to Max", () => {
     expect(senderEmail({})).toBe("");
     expect(senderEmail({ SENDGRID_FROM_EMAIL: "a@music.example" })).toBe("a@music.example");
-    expect(supportEmail({ SUPPORT_EMAIL: "not an address" })).toBeNull();
-    expect(supportLink({})).toBe(`${APP}/help`);
-    expect(supportLink({ SUPPORT_EMAIL: "help@music.example" })).toBe("mailto:help@music.example");
+    expect(supportLink(undefined, {})).toBe(`${APP}/help?ask=I%20need%20support`);
   });
 
   it("publish a security contact that has not expired", () => {
     const now = new Date("2027-03-01T00:00:00Z");
-    const file = securityTxt(now, { SUPPORT_EMAIL: "help@music.example" });
-    expect(file).toContain("Contact: mailto:help@music.example\n");
+    const file = securityTxt(now, { APP_URL: "https://music.example" });
+    expect(file).toContain("Contact: https://music.example/help?ask=");
     expect(new Date(/^Expires: (.+)$/m.exec(file)![1]).getTime()).toBeGreaterThan(now.getTime());
   });
 

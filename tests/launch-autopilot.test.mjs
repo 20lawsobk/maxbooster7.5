@@ -94,7 +94,7 @@ function project({ drift = [] } = {}) {
     SESSION_SECRET: "s".repeat(40), TOKEN_ENCRYPTION_KEY: "a".repeat(64), STRIPE_SECRET_KEY: `sk_live_51${"A".repeat(14)}secretpart`,
     STRIPE_PUBLISHABLE_KEY: `pk_live_51${"A".repeat(14)}x`, STRIPE_WEBHOOK_SECRET: "whsec_abcdefghijk", TOOLOST_CLIENT_KEY: "clientkey1",
     TOOLOST_SECRET_KEY: "clientsecret1", TOOLOST_REDIRECT_URI: "https://app.example/callback", SENDGRID_API_KEY: "SG.abcdefghijklmnopqrstuvwxyz",
-    RESEND_API_KEY: "re_abcdefghijk", SENDGRID_FROM_EMAIL: "a@example.com", SUPPORT_EMAIL: "help@example.com", ALERT_EMAIL_RECIPIENTS: "owner@example.com",
+    RESEND_API_KEY: "re_abcdefghijk", SENDGRID_FROM_EMAIL: "a@example.com", ALERT_EMAIL_RECIPIENTS: "owner@example.com",
   };
   const context = { root, env, id, remote, git, drift, seen: [], calls: [], said: [], broken: new Set(), clock: 0, home: path.join(base, id, "home") };
   context.go = (args = [], answers = () => "y") => autopilot({
@@ -320,7 +320,7 @@ test("settings rules catch the mistakes that matter", () => {
   assert.match(reviewSettings({ ...good, STRIPE_PUBLISHABLE_KEY: `pk_live_51${"B".repeat(14)}x` }).problems.join(), /different Stripe accounts/);
   assert.match(reviewSettings({ ...good, STRIPE_SECRET_KEY: "sk_test_x" }).problems.join(), /not a live key/);
   assert.match(reviewSettings({}).problems.join(), /No database address/);
-  assert.match(reviewSettings({ ...good, SUPPORT_EMAIL: "" }).problems.join(), /SUPPORT_EMAIL is missing/);
+  assert.match(reviewSettings(good).notes.join(), /DMCA_AGENT_CONTACT is not set/);
   assert.match(reviewSettings({ ...good, RESEND_API_KEY: "" }).problems.join(), /customers get no emails/);
   assert.deepEqual([...namedHosts({ BASE_DOMAIN: "gone.example", CORS_ORIGIN: "https://gone.example, https://a.example", APP_URL: "https://a.example" }, "https://a.example")],
     [["gone.example", ["BASE_DOMAIN", "CORS_ORIGIN"]]]);

@@ -19,7 +19,7 @@
  *   captureException(err, { component: 'MyComponent', action: 'submit' });
  */
 
-import { supportEmail } from "./contact";
+import { openMax } from "./maxAssistant";
 import { toast } from "@/hooks/use-toast";
 import { logger } from "@/lib/logger";
 
@@ -569,30 +569,15 @@ class ErrorService {
       breadcrumbs: this.breadcrumbs.slice(-10),
     };
 
-    // Create mailto link with error context
-    const subject = encodeURIComponent("Error Report - MAX Booster");
-    const body = encodeURIComponent(
-      `
-Error Report
-============
+    openMax("I want to report an error", `What I was doing:
 
-URL: ${errorContext?.url}
-Time: ${errorContext?.timestamp}
-Browser: ${errorContext?.userAgent}
-Screen: ${errorContext?.screenResolution}
-Window: ${errorContext?.windowSize}
-
-Recent Actions:
-${errorContext?.breadcrumbs.map((b) => `- ${b?.action} at ${b?.timestamp}`).join("\n")}
-
-Please describe what you were doing when the error occurred:
-[Your description here]
-    `.trim(),
-    );
-
-    window?.open(
-      supportEmail() ? `mailto:${supportEmail()}?subject=${subject}&body=${body}` : "/help",
-    );
+---
+Page: ${errorContext.url.split("?")[0]}
+Time: ${errorContext.timestamp}
+Browser: ${errorContext.userAgent}
+Screen: ${errorContext.screenResolution}, window: ${errorContext.windowSize}
+Recent actions:
+${errorContext.breadcrumbs.map((b) => `- ${b?.action} at ${b?.timestamp}`).join("\n")}`.slice(0, 5000));
   }
 
   // Utility method for manual error capture

@@ -2,7 +2,6 @@
  * B-Lawz Music LLC - Business Configuration
  * LLC Number: 900126446
  */
-import { supportEmail } from "./appAddress.js";
 
 export const BUSINESS_CONFIG = {
   company: {
@@ -21,8 +20,6 @@ export const BUSINESS_CONFIG = {
 
   branding: {
     platformName: "Max Booster",
-    supportEmail: supportEmail() ?? "",
-    legalEmail: supportEmail() ?? "",
     copyrightYear: new Date().getFullYear(),
     copyrightText: `© ${new Date().getFullYear()} B-Lawz Music LLC. All rights reserved.`,
   },

@@ -1,4 +1,4 @@
-import { SupportLink } from "@/lib/contact";
+import { AskMax } from "@/lib/maxAssistant";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
@@ -228,8 +228,8 @@ export default function Terms() {
                 </li>
               </ul>
               <p className="mt-4">
-                To request a refund within the 90-day window, contact{" "}
-                <SupportLink />{" "}
+                To request a refund within the 90-day window, ask{" "}
+                <AskMax question="I want a refund" />{" "}
                 with your account email and purchase
                 date.
               </p>
@@ -357,7 +357,7 @@ export default function Terms() {
               </h3>
               <p className="mb-4">
                 Before filing any formal claim or legal action, you agree to
-                contact us at <SupportLink subject="Legal question" /> to attempt to resolve the
+                contact us at <AskMax question="I have a legal question" /> to attempt to resolve the
                 dispute informally. We will attempt to resolve the dispute
                 within 30 days of receiving your notice.
               </p>
@@ -471,16 +471,16 @@ export default function Terms() {
               </p>
               <ul className="list-none space-y-2">
                 <li>
-                  <strong>General Inquiries:</strong> <SupportLink />
+                  <strong>General Inquiries:</strong> <AskMax question="I need support" />
                 </li>
                 <li>
-                  <strong>Legal Matters:</strong> <SupportLink subject="Legal question" />
+                  <strong>Legal Matters:</strong> <AskMax question="I have a legal question" />
                 </li>
                 <li>
-                  <strong>DMCA Notices:</strong> <SupportLink subject="DMCA notice" />
+                  <strong>DMCA Notices:</strong> <AskMax question="I want to file a copyright notice" />
                 </li>
                 <li>
-                  <strong>Privacy Concerns:</strong> <SupportLink subject="Privacy request" />
+                  <strong>Privacy Concerns:</strong> <AskMax question="I have a privacy request" />
                 </li>
               </ul>
             </section>
@@ -493,7 +493,7 @@ export default function Terms() {
                 We're committed to transparency. If anything in these Terms is
                 unclear or you have questions about how they apply to your
                 specific situation, please don't hesitate to reach out to our
-                team at <SupportLink subject="Legal question" />.
+                team at <AskMax question="I have a legal question" />.
               </p>
             </div>
           </CardContent>

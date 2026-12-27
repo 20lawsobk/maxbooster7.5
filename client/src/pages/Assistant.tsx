@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
+import { MaxHandoff, type Handoff } from "@/components/support/MaxHandoff";
 import {
   Sparkles,
   Send,
@@ -29,6 +30,8 @@ interface Message {
   timestamp: Date;
   quickActions?: { label: string; prompt: string }[];
   proactiveSuggestions?: string[];
+  handoffs?: Handoff[];
+  draft?: string;
 }
 
 interface ApiMessage {
@@ -251,6 +254,8 @@ export default function Assistant() {
         timestamp: new Date(),
         quickActions: data.quickActions,
         proactiveSuggestions: data.proactiveSuggestions,
+        handoffs: data.handoffs,
+        draft: textToSend,
       };
       setMessages((prev) => [
         ...prev.filter((m) => m.id !== optimistic.id),
@@ -442,8 +447,12 @@ export default function Assistant() {
                           : "bg-[#1e1e1e] text-gray-100 border border-gray-700/60 rounded-tl-sm",
                       )}
                     >
-                      {message.content}
+                      {message.content.replace(/\*\*/g, "")}
                     </div>
+
+                    {!!message.handoffs?.length && (
+                      <MaxHandoff handoffs={message.handoffs} draft={message.draft ?? ""} signedIn={!!user} />
+                    )}
 
                     {message.role === "assistant" &&
                       message.quickActions &&

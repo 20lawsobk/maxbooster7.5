@@ -455,8 +455,11 @@ class NotificationService {
     message: string,
     link?: string,
   ): EmailTemplate {
-    const actionButton = link
-      ? `<a href="${link}" style="display: inline-block; margin: 20px 0; padding: 12px 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 6px; font-weight: 600;">View Details</a>`
+    // Titles and messages can hold text that visitors typed, so it is never HTML.
+    const safe = (value: string) => String(value ?? "").replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+    const address = link ? appUrl(link) : "";
+    const actionButton = address
+      ? `<a href="${safe(address)}" style="display: inline-block; margin: 20px 0; padding: 12px 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 6px; font-weight: 600;">View Details</a>`
       : "";
 
     const html = `
@@ -465,7 +468,7 @@ class NotificationService {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${title}</title>
+  <title>${safe(title)}</title>
 </head>
 <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f3f4f6;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f3f4f6; padding: 40px 20px;">
@@ -483,8 +486,8 @@ class NotificationService {
           <!-- Content -->
           <tr>
             <td style="padding: 40px 30px;">
-              <h2 style="margin: 0 0 20px; color: #1f2937; font-size: 24px; font-weight: 600;">${title}</h2>
-              <p style="margin: 0 0 20px; color: #4b5563; font-size: 16px; line-height: 1.6;">${message}</p>
+              <h2 style="margin: 0 0 20px; color: #1f2937; font-size: 24px; font-weight: 600;">${safe(title)}</h2>
+              <p style="margin: 0 0 20px; color: #4b5563; font-size: 16px; line-height: 1.6; white-space: pre-line;">${safe(message)}</p>
               ${actionButton}
               <div style="margin-top: 30px; padding-top: 30px; border-top: 1px solid #e5e7eb;">
                 <p style="margin: 0; color: #6b7280; font-size: 14px;">
@@ -502,7 +505,7 @@ class NotificationService {
               </p>
               <p style="margin: 0; color: #9ca3af; font-size: 11px;">
                 You're receiving this email because you have notifications enabled for ${type} updates.
-                <br><a href="${link || appUrl("/settings")}" style="color: #667eea; text-decoration: none;">Manage notification preferences</a>
+                <br><a href="${appUrl("/settings")}" style="color: #667eea; text-decoration: none;">Manage notification preferences</a>
               </p>
             </td>
           </tr>
@@ -519,13 +522,13 @@ ${title}
 
 ${message}
 
-${link ? `View details: ${link}` : ""}
+${address ? `View details: ${address}` : ""}
 
 ---
 Max Booster - AI-Powered Music Platform
 © ${new Date().getFullYear()} Max Booster. All rights reserved.
 
-Manage your notification preferences: ${link || appUrl("/settings")}
+Manage your notification preferences: ${appUrl("/settings")}
     `.trim();
 
     return {
@@ -1051,6 +1054,21 @@ Manage your notification preferences: ${link || appUrl("/settings")}
       link: `/admin`,
       metadata: { userEmail, subject, ticketId },
     });
+  }
+
+  /** A message passed on by Max. True only when the owner's inbox or email has it. */
+  async sendAdminTeamMessage(from: string, subject: string, message: string, ticketId: string | null): Promise<boolean> {
+    const adminId = await this.getAdminUserId();
+    if (!adminId) return false;
+    const result = await this.send({
+      userId: adminId,
+      type: "admin_support_ticket",
+      title: ticketId ? "New Support Ticket" : "Message from a visitor",
+      message: `From: ${from}\nSubject: ${subject}\n\n${message}`,
+      link: ticketId ? `/admin/support/tickets/${ticketId}` : "/admin/support",
+      metadata: { from, subject, ticketId },
+    });
+    return result.delivered;
   }
 
   async sendSocialPostPublishedNotification(

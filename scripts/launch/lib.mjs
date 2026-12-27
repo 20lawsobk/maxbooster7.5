@@ -124,7 +124,7 @@ export function reviewSettings(env) {
   }
   // Customer email goes out through Resend; SendGrid only carries the owner's alerts.
   if (missing(["RESEND_API_KEY"]).length) problems.push("RESEND_API_KEY is missing, so customers get no emails (sign-up, password reset, receipts).");
-  if (missing(["SUPPORT_EMAIL"]).length) problems.push("SUPPORT_EMAIL is missing. Set it to a mailbox you read: the legal, refund and help pages send customers there.");
+  if (missing(["DMCA_AGENT_CONTACT"]).length) notes.push("DMCA_AGENT_CONTACT is not set. The copyright page should show your registered agent's name, address, phone and email, split by |.");
   if (missing(["SENDGRID_FROM_EMAIL", "RESEND_FROM_EMAIL"]).length === 2) problems.push("No sender address is set (SENDGRID_FROM_EMAIL).");
   if (missing(["ALERT_EMAIL_RECIPIENTS", "ALERT_WEBHOOK_URL"]).length === 2) problems.push("ALERT_EMAIL_RECIPIENTS is missing, so nobody is told when the app breaks.");
   for (const name of ["BASE_URL", "APP_URL", "PUBLIC_APP_URL"])

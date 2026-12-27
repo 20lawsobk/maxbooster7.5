@@ -207,7 +207,7 @@ export class SupportAIService {
       "how to contact support",
       {
         answer:
-          "You can contact support through:\n\n1. **Live Chat**: Click the chat button in the bottom-right corner for instant help (I am that assistant!)\n2. **Support Ticket**: Go to Help > Contact Support to create a ticket\n3. **Email or Help page**: " + supportLink().replace("mailto:", "") + "\n\nResponse times:\n- Live Chat: Instant AI assistance, human escalation available\n- Support Tickets: Within 24 hours\n- Email: Within 48 hours\n\nFor urgent issues, use live chat for fastest response.",
+          "You can contact support through:\n\n1. **Live Chat**: Click the chat button in the bottom-right corner for instant help (I am that assistant!)\n2. **Support Ticket**: Go to Help > Contact Support to create a ticket\n3. **Help page**: " + supportLink() + "\n\nResponse times:\n- Live Chat: Instant AI assistance, human escalation available\n- Support Tickets: Within 24 hours\n- Email: Within 48 hours\n\nFor urgent issues, use live chat for fastest response.",
         category: "support",
       },
     ],

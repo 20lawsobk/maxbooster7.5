@@ -20,12 +20,17 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
+import { useMaxOpener } from "@/lib/maxAssistant";
+import { MaxHandoff, type Handoff } from "./MaxHandoff";
 
 interface Message {
   id: string;
   role: "user" | "assistant";
   content: string;
   timestamp: Date;
+  handoffs?: Handoff[];
+  /** What to start a message to the team with. */
+  draft?: string;
 }
 
 interface Suggestion {
@@ -83,6 +88,13 @@ export function AIAssistantBubble() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const bottomAnchorRef = useRef<HTMLDivElement>(null);
   const shouldScrollToBottom = useRef(true);
+  // A question from a "contact support" link, asked once the chat is ready.
+  const [asked, setAsked] = useState<{ question: string; details: string } | null>(null);
+  useMaxOpener((question, details) => {
+    setIsOpen(true);
+    setIsMinimized(false);
+    if (question.trim()) setAsked({ question, details });
+  });
 
   // Scroll to bottom when new messages arrive (but not when loading older)
   useEffect(() => {
@@ -128,6 +140,13 @@ export function AIAssistantBubble() {
     if (isOpen) loadHistory();
   }, [isOpen, loadHistory]);
 
+  useEffect(() => {
+    if (!asked || !isOpen || isTyping || messages.length === 0) return;
+    setAsked(null);
+    void handleSendMessage(asked.question, asked.details);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked, isOpen, isTyping, messages.length]);
+
   const loadOlderMessages = async () => {
     if (isLoadingOlder || !hasMore) return;
 
@@ -172,7 +191,7 @@ export function AIAssistantBubble() {
     }
   };
 
-  const handleSendMessage = async (messageText?: string) => {
+  const handleSendMessage = async (messageText?: string, details = "") => {
     const textToSend = (messageText || inputValue).trim();
     if (!textToSend || isTyping) return;
 
@@ -207,6 +226,8 @@ export function AIAssistantBubble() {
         role: "assistant",
         content: data.content,
         timestamp: new Date(),
+        handoffs: data.handoffs,
+        draft: details || textToSend,
       };
 
       setMessages((prev) => [
@@ -260,12 +281,13 @@ export function AIAssistantBubble() {
 
   if (!isOpen) {
     return (
-      <div className="fixed bottom-6 right-6 z-50">
+      <div className="fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-[45]">
         <Button
           onClick={handleOpen}
           size="lg"
           className="h-14 w-14 rounded-full bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 shadow-lg hover:shadow-xl transition-all duration-200 group"
           data-testid="ai-assistant-bubble"
+          aria-label="Ask Max, the assistant"
         >
           <Sparkles className="h-6 w-6 text-white group-hover:scale-110 transition-transform" />
         </Button>
@@ -282,8 +304,8 @@ export function AIAssistantBubble() {
   return (
     <div
       className={cn(
-        "fixed bottom-6 right-6 z-50 transition-all duration-200",
-        isMinimized ? "w-80" : "w-96",
+        "fixed bottom-20 lg:bottom-6 right-2 sm:right-6 z-[45] w-[calc(100vw-1rem)] transition-all duration-200",
+        isMinimized ? "sm:w-80" : "sm:w-96",
       )}
     >
       <Card className="shadow-2xl border-2 border-cyan-500/20 bg-[#1a1a1a]">
@@ -376,8 +398,8 @@ export function AIAssistantBubble() {
                   <div
                     key={message.id}
                     className={cn(
-                      "flex",
-                      message.role === "user" ? "justify-end" : "justify-start",
+                      "flex flex-col gap-2",
+                      message.role === "user" ? "items-end" : "items-start",
                     )}
                   >
                     <div
@@ -388,8 +410,11 @@ export function AIAssistantBubble() {
                           : "bg-[#252525] text-gray-100 border border-gray-700",
                       )}
                     >
-                      {message.content}
+                      {message.content.replace(/\*\*/g, "")}
                     </div>
+                    {!!message.handoffs?.length && (
+                      <MaxHandoff handoffs={message.handoffs} draft={message.draft ?? ""} signedIn={!!user} />
+                    )}
                   </div>
                 ))}
 
@@ -471,8 +496,8 @@ export function AIAssistantBubble() {
               </div>
               <div className="mt-2 text-xs text-gray-500 text-center">
                 {user
-                  ? "Infinite history saved · All messages persisted"
-                  : "In-house AI · Sign in to save your conversation"}
+                  ? "Your conversation is saved"
+                  : "Sign in to save your conversation"}
               </div>
             </div>
           </CardContent>

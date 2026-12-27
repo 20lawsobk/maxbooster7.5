@@ -101,10 +101,9 @@ router.post("/escalate", async (req: Request, res: Response) => {
       });
     }
 
-    const { sessionId, reason } = parsed?.data ?? {};
-    const result = await aiHelpDeskService?.escalateToHuman(
-      sessionId,
-      reason || "User requested human support",
+    const result = await aiHelpDeskService.escalateToHuman(
+      parsed.data.reason || "The member asked for a person.",
+      req.user?.id,
     );
 
     res.json({

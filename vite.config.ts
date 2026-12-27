@@ -18,8 +18,8 @@ export function createClientViteConfig(mode: string): UserConfig {
   plugins: [react(), tailwindcss()],
   define: {
     "import.meta.env.VITE_STRIPE_PUBLIC_KEY": JSON.stringify(stripePublishableKey),
-    // The mailbox customers write to; links go to the Help page when it is empty.
-    "import.meta.env.VITE_SUPPORT_EMAIL": JSON.stringify(process.env.SUPPORT_EMAIL?.trim() ?? ""),
+    // The registered copyright agent's details, shown on the /dmca page.
+    "import.meta.env.VITE_DMCA_AGENT_CONTACT": JSON.stringify(process.env.DMCA_AGENT_CONTACT?.trim() ?? ""),
   },
   resolve: {
     alias: {

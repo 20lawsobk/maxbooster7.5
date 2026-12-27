@@ -5,7 +5,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { supportEmail, supportHref } from "@/lib/contact";
+import { openMax } from "@/lib/maxAssistant";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -207,30 +207,6 @@ export default function Help() {
     .filter((category) => category.questions.length > 0);
 
   // Button handlers
-  const handleEmailSupport = () => {
-    if (supportEmail()) window.location.href = supportHref("Support Request");
-    else handleLiveChat();
-  };
-
-  const handleLiveChat = () => {
-    const assistantButton = document.querySelector<HTMLButtonElement>(
-      '[data-testid="ai-assistant-bubble-public"], [data-testid="ai-assistant-bubble-personalized"]',
-    );
-
-    if (assistantButton) {
-      assistantButton.focus();
-      assistantButton.click();
-      return;
-    }
-
-    toast({
-      title: "AI Assistant unavailable",
-      description:
-        "The AI Assistant is still loading. Please try again in a moment.",
-      variant: "destructive",
-    });
-  };
-
   const handleResourceClick = (link: string) => {
     navigate(link);
   };
@@ -307,7 +283,7 @@ export default function Help() {
             <CardHeader>
               <CardTitle className="flex items-center space-x-2">
                 <Mail className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                <span>Email Support</span>
+                <span>Message the team</span>
               </CardTitle>
               <CardDescription>
                 Get personalized help and support
@@ -315,16 +291,16 @@ export default function Help() {
             </CardHeader>
             <CardContent>
               <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">
-                Send an email and I'll personally get back to you within 24
-                hours
+                Max passes your message on. Signed in, it becomes a support
+                ticket and the reply appears in the app.
               </p>
               <Button
                 className="w-full"
-                data-testid="button-email-support"
-                onClick={handleEmailSupport}
+                data-testid="button-message-team"
+                onClick={() => openMax("I need to talk to a person")}
               >
                 <Mail className="w-4 h-4 mr-2" />
-                {supportEmail() || "Message support"}
+                Write a message
               </Button>
             </CardContent>
           </Card>
@@ -348,7 +324,7 @@ export default function Help() {
                 className="w-full"
                 variant="outline"
                 data-testid="button-live-chat"
-                onClick={handleLiveChat}
+                onClick={() => openMax()}
               >
                 <MessageCircle className="w-4 h-4 mr-2" />
                 Find AI Assistant

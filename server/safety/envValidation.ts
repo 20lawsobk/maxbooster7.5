@@ -232,10 +232,10 @@ const ENV_REQUIREMENTS: EnvRequirement[] = [
     description: "Verified SendGrid sender address",
   },
   {
-    name: "SUPPORT_EMAIL",
+    name: "DMCA_AGENT_CONTACT",
     required: false,
     category: "email",
-    description: "Mailbox customers write to, shown on the legal and help pages",
+    description: "Registered copyright agent (name | address | phone | email), shown on /dmca",
   },
   {
     name: "RESEND_API_KEY",
