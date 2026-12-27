@@ -86,9 +86,11 @@ function project({ drift = [] } = {}) {
     ${["services", "incidents", "incident_services", "incident_updates", "subscribers", "uptime_metrics"].map((name) => `CREATE TABLE status_page_${name} (id varchar PRIMARY KEY);`).join("\n")}
     CREATE TABLE system_logs (id serial PRIMARY KEY, level text, service text, message text, metadata jsonb, "timestamp" timestamp DEFAULT now());
     INSERT INTO system_logs (service, message, metadata) SELECT 'optimization', 'ok', '{"taskType":"autonomous_update_cycle","status":"completed"}' FROM generate_series(1, 3);`);
+  psql("postgres", `CREATE DATABASE ${id}_practice TEMPLATE ${id}`);
+  const address = (name) => `postgresql://postgres:${SECRET}@localhost/${name}?host=${encodeURIComponent(socket)}`;
   const env = {
     PATH: process.env.PATH, HOME: path.join(base, id), LAUNCH_SITE_URL: origin, LAUNCH_MIN_FREE_GB: "0",
-    NEON_PRIMARY_URL: `postgresql://postgres:${SECRET}@localhost/${id}?host=${encodeURIComponent(socket)}`,
+    NEON_PRIMARY_URL: address(id), NEON_DATABASE_URL: address(`${id}_practice`),
     SESSION_SECRET: "s".repeat(40), TOKEN_ENCRYPTION_KEY: "a".repeat(64), STRIPE_SECRET_KEY: `sk_live_51${"A".repeat(14)}secretpart`,
     STRIPE_PUBLISHABLE_KEY: `pk_live_51${"A".repeat(14)}x`, STRIPE_WEBHOOK_SECRET: "whsec_abcdefghijk", TOOLOST_CLIENT_KEY: "clientkey1",
     TOOLOST_SECRET_KEY: "clientsecret1", TOOLOST_REDIRECT_URI: "https://app.example/callback", SENDGRID_API_KEY: "SG.abcdefghijklmnopqrstuvwxyz",
@@ -113,7 +115,7 @@ function project({ drift = [] } = {}) {
       if (/^(?:git|psql|pg_\w+|initdb) /.test(line)) return run(command, args, options);
       context.seen.push({ line, env: options.env, cwd: options.cwd });
       if (line.includes("check-neon-schema")) {
-        const applied = psql(id, "SELECT to_regclass('royalty_imports') IS NOT NULL") === "t";
+        const applied = psql(new URL(options.env.NEON_PRIMARY_URL).pathname.slice(1), "SELECT to_regclass('royalty_imports') IS NOT NULL") === "t";
         return { ok: applied, output: JSON.stringify({ drift: [...(applied ? [] : [{ table: "royalty_imports", missingTable: true, missingColumns: [] }]), ...drift] }), seconds: 0 };
       }
       const broken = [...context.broken].find((part) => line.includes(part));
@@ -138,6 +140,7 @@ test("a full run finishes everything, then needs 24 healthy hours before it says
   assert.match(p.said.join("\n"), /Healthy for 0\.0 hours/);
   assert.equal(psql(p.id, "SELECT to_regclass('royalty_imports') IS NOT NULL"), "t");
   assert.equal(psql(p.id, "SELECT count(*) FROM users"), "500");
+  assert.equal(psql(`${p.id}_practice`, "SELECT to_regclass('royalty_imports') IS NOT NULL"), "t", "the practice app gets the same updates");
   assert.equal(sh("git", ["rev-parse", "main"], { cwd: p.remote }).trim(), p.git("rev-parse", "HEAD"), "the checked version is on GitHub");
   const backup = path.join(p.root, JSON.parse(fs.readFileSync(path.join(p.root, ".local/launch/progress.json"))).backup.file);
   assert.equal(fs.statSync(backup).mode & 0o077, 0, "only this account can read the backup");
@@ -193,7 +196,7 @@ test("a failing update is undone completely", async () => {
   await p.go(["--only", "backup"]);
   fs.appendFileSync(path.join(p.root, "migrations/0107_workspace_identity_approvals_imports.sql"), "\nSELECT nothing_like_this();\n");
   assert.equal(await p.go(["--only", "database"], helpful), 1);
-  assert.match(jobs(p).database.note, /was undone/);
+  assert.match(jobs(p).database.note, /practice database update failed and was undone/);
   assert.equal(psql(p.id, "SELECT to_regclass('royalty_imports') IS NULL AND to_regclass('platform_settings') IS NULL"), "t");
 });
 
@@ -246,6 +249,19 @@ test("without a person to answer it stops instead of guessing", async () => {
   assert.equal(await p.go([], null), 2);
   assert.equal(jobs(p).database.status, "waiting");
   assert.equal(psql(p.id, "SELECT to_regclass('royalty_imports') IS NULL"), "t");
+});
+
+test("hand tests are refused while other posts are waiting, or without a separate practice database", async () => {
+  const p = project();
+  psql(`${p.id}_practice`, "INSERT INTO posts (id, user_id, platform, status) VALUES ('1','1','x','pending'),('2','1','x','completed')");
+  for (const job of ["services", "screens"]) {
+    assert.equal(await p.go(["--only", job], helpful), 1);
+    assert.match(jobs(p)[job].note, /1 post\(s\) are waiting/);
+  }
+  p.env.NEON_DATABASE_URL = p.env.NEON_PRIMARY_URL;
+  assert.equal(await p.go(["--only", "services"], helpful), 1);
+  assert.equal(await p.go(["--only", "settings"], helpful), 1);
+  assert.match(jobs(p).settings.details.join(), /real customer data/);
 });
 
 test("settings rules catch the mistakes that matter", () => {

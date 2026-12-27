@@ -44,9 +44,13 @@ class Problem extends Error {
 export async function autopilot({
   root = HERE, env = process.env, args = [], say = console.log, ask, fetch: request = globalThis.fetch,
   execute = run, now = Date.now, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-  home = path.join(os.homedir(), ".maxbooster-launch"),
+  home: chosenHome,
 } = {}) {
   const work = path.join(root, ".local/launch");
+  const freeGb = (folder) => { const disk = fs.statfsSync(folder); return (disk.bavail * disk.bsize) / 2 ** 30; };
+  const needGb = Number(env.LAUNCH_MIN_FREE_GB ?? 8);
+  // Outside the project is cleaner, but Replit gives the home folder only a few GB.
+  const home = chosenHome ?? (freeGb(os.homedir()) >= needGb ? path.join(os.homedir(), ".maxbooster-launch") : path.join(work, "copy"));
   const redact = redactor(env);
   const tell = (text = "") => say(redact(text));
   const { data: state, save } = openState(path.join(work, "progress.json"));
@@ -101,8 +105,21 @@ export async function autopilot({
     if (!result.ok) throw new Problem("The database did not answer.", tail(result.output, 4));
     return result.output.trim();
   };
+  /** The practice app has its own database (scripts/start-dev.sh), which needs the same updates. */
+  const databases = () => {
+    const live = databaseUrl(env), practice = env.NEON_DATABASE_URL?.trim();
+    return [["live", live], ...(practice && practice !== live ? [["practice", practice]] : [])];
+  };
   const needDatabase = () => {
     if (!databaseUrl(env)) throw new Problem("No database address is set. Add NEON_PRIMARY_URL in Replit Secrets.");
+  };
+
+  /** Posting once wakes the practice app's queue, which sends every waiting post to real accounts. */
+  const noWaitingPosts = async () => {
+    const practice = databases().find(([name]) => name === "practice");
+    if (!practice) throw new Problem("The practice app has no database of its own. Do not test in it yet.");
+    const waiting = Number(await sql("SELECT count(*) FROM posts WHERE status IN ('pending', 'scheduled')", { ...cleanEnv(env), ...postgresEnv(practice[1]) }));
+    if (waiting) throw new Problem(`${waiting} post(s) are waiting in the practice app. Testing one post would send all of them to real accounts. Delete or cancel them first.`);
   };
 
   // ── Jobs ──────────────────────────────────────────────────────────────────
@@ -127,9 +144,8 @@ export async function autopilot({
 
     { id: "inspection", title: "Run the full inspection on a separate copy", key: commit, async do(key) {
       fs.mkdirSync(home, { recursive: true });
-      const free = fs.statfsSync(home), space = (free.bavail * free.bsize) / 2 ** 30;
-      const need = Number(env.LAUNCH_MIN_FREE_GB ?? 8);
-      if (space < need) throw new Problem(`The inspection needs about ${need} GB of free space; ${space.toFixed(1)} GB is left.`);
+      const space = freeGb(home);
+      if (space < needGb) throw new Problem(`The inspection needs about ${needGb} GB of free space; ${space.toFixed(1)} GB is left.`);
       const copy = path.join(home, `copy-${crypto.createHash("sha256").update(root).digest("hex").slice(0, 8)}`);
       const done = (state.jobs.inspection?.steps?.key === key && fs.existsSync(copy) && state.jobs.inspection.steps.passed) || [];
       const steps = { key, passed: [...done] };
@@ -191,14 +207,15 @@ export async function autopilot({
 
       // Practise the rescue: open the backup in a private, throwaway database.
       tell("   … Opening the backup in a throwaway database");
-      const trial = fs.mkdtempSync(path.join(os.tmpdir(), "mb-restore-"));
+      const trial = fs.mkdtempSync(path.join(os.tmpdir(), "mb-restore-")); // short path for the socket
+      const files = fs.mkdtempSync(path.join(work, "restore-")); // the data goes where there is room
       const local = cleanEnv(env, { HOME: trial });
       const server = { ...local, PGHOST: trial, PGUSER: "postgres", PGDATABASE: "postgres" };
       let started = false;
       try {
         for (const [command, parts] of [
-          ["initdb", ["-D", path.join(trial, "data"), "-U", "postgres", "--auth-local=trust", "--auth-host=reject", "--encoding=UTF8", "--no-locale"]],
-          ["pg_ctl", ["-D", path.join(trial, "data"), "-w", "-l", path.join(trial, "log"), "-o", `-c listen_addresses='' -c unix_socket_directories='${trial}' -c fsync=off`, "start"]],
+          ["initdb", ["-D", path.join(files, "data"), "-U", "postgres", "--auth-local=trust", "--auth-host=reject", "--encoding=UTF8", "--no-locale"]],
+          ["pg_ctl", ["-D", path.join(files, "data"), "-w", "-l", path.join(files, "log"), "-o", `-c listen_addresses='' -c unix_socket_directories='${trial}' -c fsync=off`, "start"]],
         ]) {
           const result = await execute(command, parts, { cwd: trial, env: local, redact, timeoutMs: 120_000 });
           if (!result.ok) throw new Problem("Could not start a throwaway database to test the backup.", tail(result.output, 4));
@@ -210,8 +227,8 @@ export async function autopilot({
         const lost = restored.output.split("\n").filter((line) => /COPY failed|error:.*TABLE DATA/i.test(line));
         if (opened < expected || lost.length) throw new Problem(`The backup opened with ${opened} of ${expected} tables.`, tail(restored.output, 6));
       } finally {
-        if (started) await execute("pg_ctl", ["-D", path.join(trial, "data"), "-m", "immediate", "stop"], { cwd: trial, env: local });
-        fs.rmSync(trial, { recursive: true, force: true });
+        if (started) await execute("pg_ctl", ["-D", path.join(files, "data"), "-m", "immediate", "stop"], { cwd: trial, env: local });
+        for (const folder of [trial, files]) fs.rmSync(folder, { recursive: true, force: true });
       }
       state.backup = { file: path.relative(root, file), at: now(), tables: expected, sha256: await hashFile(file) };
       tell("   This file holds customer data. Download it somewhere safe and never share it.");
@@ -220,8 +237,8 @@ export async function autopilot({
 
     { id: "database", title: "Update the database", always: true, async do() {
       needDatabase();
-      const drift = async () => {
-        const result = await execute(process.execPath, ["--import", "tsx", "scripts/check-neon-schema.mjs"], { cwd: root, env, redact, timeoutMs: 120_000 });
+      const drift = async (url) => {
+        const result = await execute(process.execPath, ["--import", "tsx", "scripts/check-neon-schema.mjs"], { cwd: root, env: { ...env, NEON_PRIMARY_URL: url }, redact, timeoutMs: 120_000 });
         try { return JSON.parse(result.output.slice(result.output.indexOf("{"))).drift; }
         catch { throw new Problem("The database check could not run.", tail(result.output, 4)); }
       };
@@ -231,17 +248,22 @@ export async function autopilot({
           && new RegExp(`\\b${wanted}\\b`).test(fs.readFileSync(path.join(root, "migrations", name), "utf8")));
         return `${item.table}: ${item.missingTable ? "whole table" : item.missingColumns.join(", ")} (see ${files.at(-1) ?? "no update file"})`;
       });
-      let missing = await drift();
-      if (missing.length) {
+      const behind = [];
+      for (const [name, url] of databases()) if ((await drift(url)).length) behind.push([name, url]);
+      if (behind.length) {
         if (!state.backup || now() - state.backup.at > DAY || !fs.existsSync(path.join(root, state.backup.file))
           || await hashFile(path.join(root, state.backup.file)) !== state.backup.sha256)
           throw new Problem("There is no fresh backup. Run the script with: --redo backup");
-        await typed(`The live database is missing ${missing.length} item(s). Next step: apply three tested updates.\nThey only add things, and if any part fails, all of it is undone.`, "UPDATE");
-        const result = await execute("psql", ["-X", "-v", "ON_ERROR_STOP=1", "-1", "-c", "SET LOCAL lock_timeout = '15s'", ...MIGRATIONS.flatMap((file) => ["-f", file])],
-          { cwd: root, env: postgres(), redact, log: logFile("database"), timeoutMs: 15 * 60_000 });
-        if (!result.ok) throw new Problem("The update failed and was undone. The database is as it was.", tail(result.output, 5));
-        missing = await drift();
-        if (missing.length) throw new Problem("The three updates worked, but older ones were never applied. Do not publish yet; send this list to Claude.", describe(missing));
+        await typed(`These databases need updates: ${behind.map(([name]) => name).join(" and ")}. Next step: apply three tested updates.\nThey only add things, and if any part fails, all of it is undone.`, "UPDATE");
+        // Practice first: a surprise there leaves the live database alone.
+        for (const [name, url] of behind.toReversed()) {
+          const result = await execute("psql", ["-X", "-v", "ON_ERROR_STOP=1", "-1", "-c", "SET LOCAL lock_timeout = '15s'", ...MIGRATIONS.flatMap((file) => ["-f", file])],
+            { cwd: root, env: { ...cleanEnv(env), ...postgresEnv(url) }, redact, log: logFile(`database-${name}`), timeoutMs: 15 * 60_000 });
+          if (!result.ok) throw new Problem(`The ${name} database update failed and was undone. That database is as it was.`, tail(result.output, 5));
+          const missing = await drift(url);
+          if (missing.length) throw new Problem(`The three updates worked, but older ones were never applied to the ${name} database. Do not publish yet; send this list to Claude.`, describe(missing));
+          tell(`   ✓ ${name} database`);
+        }
         return "Updates applied; nothing is missing";
       }
       return "Nothing is missing";
@@ -249,6 +271,7 @@ export async function autopilot({
 
     { id: "settings", title: "Check the settings and connected services", always: true, async do() {
       const { problems, notes } = reviewSettings(env);
+      if (databases().length < 2) problems.push("NEON_DATABASE_URL is missing or the same as NEON_PRIMARY_URL, so the practice app would use real customer data. Point it at a separate Neon branch.");
       // Read-only questions to each service: "is this key valid?" Nothing is created or sent.
       const basic = (user, password) => ({ authorization: `Basic ${Buffer.from(`${user}:${password}`).toString("base64")}` });
       const verify = async (name, url, headers, review = () => null) => {
@@ -328,7 +351,9 @@ export async function autopilot({
       return "Home page, health, feeds and sign-in protection all work";
     } },
 
-    { id: "services", title: "Try payments, songs, emails and posts", do: () => walk("services", [
+    { id: "services", title: "Try payments, songs, emails and posts", async do() {
+      await noWaitingPosts();
+      return walk("services", [
       ["Payment", "Use the practice app (click Run in Replit), not the live one. It uses Stripe's test keys, so no real money moves.\nSubscribe with card 4242 4242 4242 4242, any future date and any 3 digits. The plan should switch on."],
       ["Cancel", "In the practice app, cancel that plan. It should show as cancelled."],
       ["Song", "Set TOOLOST_ENVIRONMENT to sandbox in Replit Secrets (not Production app secrets) and restart the practice app.\nConnect the Too Lost sandbox account and send one made-up song. It should appear in Too Lost."],
@@ -336,19 +361,20 @@ export async function autopilot({
       ["Post", "Connect a social account you own and post \"test\". It should appear once, and only once. It is a real post, so delete it after."],
       ["Text", "Ask for a code on your own phone. It should arrive and work."],
       ["Alert", "Ask Claude how to trigger one test warning. The email should reach the address in ALERT_EMAIL_RECIPIENTS."],
-    ]) },
+      ]);
+    } },
 
-    { id: "screens", title: "Click through the main screens", do: () => walk("screens", ["computer", "phone"].flatMap((device) => [
+    { id: "screens", title: "Click through the main screens", async do() { await noWaitingPosts(); return walk("screens", ["computer", "phone"].flatMap((device) => [
       ["sign-in", "Sign up, sign out and sign back in."],
       ["release", "Upload a song and prepare it for release."],
       ["studio", "In the Studio, record something, change it, undo it, save it and open it again."],
       ["generate", "Make a melody, a beat and a caption."],
-      ["schedule", "Schedule one social post, then several together."],
+      ["schedule", "Schedule one social post, then several together. These are real posts, so delete them after."],
       ["royalties", "Upload a royalty statement. The totals should match."],
       ["beats", "Put a beat up for sale and buy it from a second account with the test card."],
       ["workspace", "Create a workspace, invite someone, and send a release for approval. It must refuse to go out until approved."],
       ["privacy", "Open a private file's link from a second account. It must refuse."],
-    ].map(([id, text]) => [`${device} ${id}`, `On a ${device}, in the practice app: ${text}`]))) },
+    ].map(([id, text]) => [`${device} ${id}`, `On a ${device}, in the practice app: ${text}`]))); } },
 
     { id: "learning", title: "Confirm the app updates itself", async do() {
       needDatabase();
