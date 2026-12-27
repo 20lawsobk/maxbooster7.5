@@ -28,7 +28,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { useToast } from "@/hooks/use-toast";
 
 const faqs = [
   {
@@ -192,7 +191,6 @@ const resources = [
 
 export default function Help() {
   const [, navigate] = useLocation();
-  const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
 
   const filteredFAQs = faqs
