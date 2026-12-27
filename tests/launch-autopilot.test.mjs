@@ -170,9 +170,9 @@ test("no password reaches the screen, the logs, the report or the separate copy"
 
 test("a failed inspection lists every failure, blocks what follows, and resumes where it broke", async () => {
   const p = project();
-  p.broken.add("run check").add("run test:ci");
+  p.broken.add("run check").add("--area all");
   assert.equal(await p.go([], helpful), 1);
-  assert.match(jobs(p).inspection.details.join("\n"), /Type check:[\s\S]*All automatic tests:/);
+  assert.match(jobs(p).inspection.details.join("\n"), /Type check:[\s\S]*Tests: everything else:/);
   assert.equal(jobs(p).database, undefined);
   assert.equal(psql(p.id, "SELECT to_regclass('royalty_imports') IS NULL"), "t");
   p.broken.clear();
@@ -283,6 +283,7 @@ test("connection details stay off the command line and skip Neon's pooler", () =
   assert.equal(parts.PGPASSWORD, "p@ss"); assert.equal(parts.PGSSLMODE, "require");
   const hide = redactor({ NEON_PRIMARY_URL: "postgresql://u:p%40ssword@h/db", APP_URL: "https://maxbooster.example" });
   assert.equal(hide("p@ssword p%40ssword https://maxbooster.example"), "[hidden] [hidden] https://maxbooster.example");
+  assert.equal(redactor({ DATABASE_URL: "postgresql://postgres:password@helium/db" })("it holds no passwords"), "it holds no passwords");
   assert.deepEqual(cleanEnv({ PATH: "/bin", GITHUB_TOKEN: "x", npm_config_userconfig: "y" }), { PATH: "/bin" });
 });
 

@@ -12,13 +12,14 @@ export function redactor(env) {
   const values = new Set();
   for (const [name, raw] of Object.entries(env)) {
     const value = raw?.trim();
-    if (!SECRET_NAME.test(name) || !value || value.length < 8) continue;
+    if (!SECRET_NAME.test(name) || !value || value.length < 8 || value === "password") continue;
     const link = /^[a-z][a-z0-9+.-]*:\/\//i.test(value);
     if (!link) { values.add(value); continue; }
     try {
       const url = new URL(value);
       if (url.password || url.search) values.add(value);
-      if (url.password) { values.add(url.password); values.add(decodeURIComponent(url.password)); }
+      // Replit's local database really does use the word "password"; hiding it would garble every message.
+      if (url.password && url.password !== "password") { values.add(url.password); values.add(decodeURIComponent(url.password)); }
     } catch { values.add(value); }
   }
   const ordered = [...values].filter((value) => value.length >= 6).sort((a, b) => b.length - a.length);

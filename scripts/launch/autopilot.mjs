@@ -167,9 +167,14 @@ export async function autopilot({
         ["types", "Type check", "npm", ["run", "check"], {}],
         ["names", "Missing-name check", "npm", ["run", "check:undefined-names"], {}],
         ["debt", "Unused and unchecked file check", "npm", ["run", "check:source-debt"], {}],
-        ["style", "Code rules", "npx", ["eslint", "server/**/*.ts", "shared/**/*.ts", "client/src/**/*.ts", "client/src/**/*.tsx", "--quiet"], {}],
+        ["style", "Code rules", process.execPath, ["node_modules/eslint/bin/eslint.js", "server/**/*.ts", "shared/**/*.ts", "client/src/**/*.ts", "client/src/**/*.tsx", "--quiet"], {}],
         ["security", "Known security problems in packages", "npm", ["audit", "--omit=dev", "--audit-level=high"], {}],
-        ["tests", "All automatic tests", "npm", ["run", "test:ci"], test],
+        // The parts of test:ci, run separately so that one failure does not hide the rest.
+        ["tests-contracts", "Tests: core rules", "npm", ["run", "test:runtime-contracts"], test],
+        ["tests-images", "Tests: image safety", "npm", ["run", "test:sharp-security"], test],
+        ["tests-payments", "Tests: payment details", "npm", ["run", "test:payment-preferences"], test],
+        ["tests-recovery", "Tests: storage recovery", "npm", ["run", "test:storage-recovery"], test],
+        ["tests-all", "Tests: everything else", "python3", ["scripts/testing/run-vitest-services.py", "--area", "all"], test],
         ["build", "Production build", "npm", ["run", "build"], { NODE_ENV: "production" }],
       ];
       const failed = [];
