@@ -23,7 +23,7 @@ export interface TeamChannels {
 const live: TeamChannels = {
   async createTicket(userId, ticket) {
     const { supportTicketService } = await import("./supportTicketService.js");
-    return supportTicketService.createTicket(userId, ticket);
+    return supportTicketService.createTicket(userId, { ...ticket, userId });
   },
   async tellOwner(from, subject, message, ticketId) {
     const { notificationService } = await import("./notificationService.js");
