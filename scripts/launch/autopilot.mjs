@@ -326,7 +326,7 @@ export async function autopilot({
           account.charges_enabled === false ? "Stripe says this account cannot take payments yet. Finish Stripe's setup steps." : null);
         await verify("Stripe webhook", "https://api.stripe.com/v1/webhook_endpoints?limit=100", headers, (list) => reviewStripeWebhook(list.data ?? [], site));
       }
-      if (env.SENDGRID_API_KEY) await verify("SendGrid (alerts to you)", "https://api.sendgrid.com/v3/scopes", { authorization: `Bearer ${env.SENDGRID_API_KEY}` },
+      if (env.SENDGRID_API_KEY && !env.RESEND_API_KEY) await verify("SendGrid (alerts to you)", "https://api.sendgrid.com/v3/scopes", { authorization: `Bearer ${env.SENDGRID_API_KEY}` },
         (reply) => reply.scopes?.includes("mail.send") ? null : "SendGrid's key is not allowed to send email.");
       if (env.RESEND_API_KEY) {
         const reply = await get("https://api.resend.com/domains", { headers: { authorization: `Bearer ${env.RESEND_API_KEY}` } });

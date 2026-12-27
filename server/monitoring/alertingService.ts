@@ -1,4 +1,5 @@
 import { senderEmail } from "../config/appAddress.js";
+import { sendResendAlert } from "../lib/resendAlertTransport.js";
 import { sendSendGridAlert } from "../lib/sendgridAlertTransport.js";
 import { logger } from "../logger.js";
 import { env } from "../config/env.js";
@@ -46,7 +47,7 @@ export class AlertingService {
 
   constructor() {
     this.config = {
-      emailEnabled: env.SENDGRID_API_KEY ? true : false,
+      emailEnabled: Boolean(env.RESEND_API_KEY || env.SENDGRID_API_KEY),
       webhookEnabled: process.env.ALERT_WEBHOOK_URL ? true : false,
       emailRecipients: [...new Set((process.env.ALERT_EMAIL_RECIPIENTS || "").split(",").map(value => value.trim()).filter(Boolean))],
       webhookUrl: process.env.ALERT_WEBHOOK_URL,
@@ -172,8 +173,8 @@ export class AlertingService {
 
   private async sendEmailAlert(alert: Alert): Promise<boolean> {
     try {
-      if (!env.SENDGRID_API_KEY) {
-        logger.warn("Email alert skipped: SENDGRID_API_KEY not configured");
+      if (!env.RESEND_API_KEY && !env.SENDGRID_API_KEY) {
+        logger.warn("Email alert skipped: no email service is configured (RESEND_API_KEY)");
         return false;
       }
 
@@ -243,9 +244,18 @@ This is an automated alert from Max Booster Platform Monitoring System.
         `,
       };
 
-      await sendSendGridAlert(msg, env.SENDGRID_API_KEY);
+      let service = "SendGrid";
+      try {
+        if (!env.RESEND_API_KEY) throw new Error("Resend is not configured");
+        await sendResendAlert(msg, env.RESEND_API_KEY);
+        service = "Resend";
+      } catch (error) {
+        // A warning matters more than which service carries it.
+        if (!env.SENDGRID_API_KEY) throw error;
+        await sendSendGridAlert(msg, env.SENDGRID_API_KEY);
+      }
       logger.info(
-        `✅ Email alert accepted by SendGrid for ${this.config.emailRecipients.length} recipient(s)`,
+        `✅ Email alert accepted by ${service} for ${this.config.emailRecipients.length} recipient(s)`,
       );
       return true;
     } catch (error) {

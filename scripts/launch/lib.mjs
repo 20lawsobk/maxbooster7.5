@@ -106,6 +106,11 @@ export function openState(file) {
   return { data, save };
 }
 
+const WEB_SETTINGS = ["BASE_DOMAIN", "CORS_ORIGIN", "APP_URL", "BASE_URL", "DOMAIN", "PUBLIC_APP_URL", "SITE_URL"];
+const listed = (value) => (value ?? "").split(",").map((item) => item.trim()).filter(Boolean);
+/** "hthttps://…", "https://https://…": looks like an address but cannot be one. */
+const mistyped = (value) => listed(value).filter((item) => item.includes("://") && !/^https?:\/\/[^/:]+(?::\d+)?(?:\/(?!\/).*)?$/i.test(item));
+
 const accountOf = (key) => /^(?:sk|pk|rk)_(?:live|test)_(51\w{14})/.exec(key ?? "")?.[1];
 /** Local rules about settings. Returns problems (stop) and notes (advice); names only, never values. */
 export function reviewSettings(env) {
@@ -122,15 +127,17 @@ export function reviewSettings(env) {
     const [secret, publishable] = [accountOf(env.STRIPE_SECRET_KEY), accountOf(env.STRIPE_PUBLISHABLE_KEY)];
     if (secret && publishable && secret !== publishable) problems.push("STRIPE_SECRET_KEY and STRIPE_PUBLISHABLE_KEY belong to different Stripe accounts.");
   }
-  // Customer email goes out through Resend; SendGrid only carries the owner's alerts.
+  // All email goes out through Resend. SendGrid is only a spare for the owner's alerts.
   if (missing(["RESEND_API_KEY"]).length) problems.push("RESEND_API_KEY is missing, so customers get no emails (sign-up, password reset, receipts).");
   if (missing(["DMCA_AGENT_CONTACT"]).length) notes.push("DMCA_AGENT_CONTACT is not set. The copyright page should show your registered agent's name, address, phone and email, split by |.");
   if (missing(["SENDGRID_FROM_EMAIL", "RESEND_FROM_EMAIL"]).length === 2) problems.push("No sender address is set (SENDGRID_FROM_EMAIL).");
   if (missing(["ALERT_EMAIL_RECIPIENTS", "ALERT_WEBHOOK_URL"]).length === 2) problems.push("ALERT_EMAIL_RECIPIENTS is missing, so nobody is told when the app breaks.");
   for (const name of ["BASE_URL", "APP_URL", "PUBLIC_APP_URL"])
     if (env[name] && !/^https:\/\/[^/\s]+\/?$/.test(env[name])) problems.push(`${name} must be the app's https:// address with nothing after it.`);
+  for (const name of WEB_SETTINGS)
+    if (mistyped(env[name]).length) problems.push(`${name} has a typing mistake at the start. It must begin with https:// and nothing before it.`);
   for (const name of missing(["BASE_URL", "PUBLIC_APP_URL"])) notes.push(`${name} is not set. Set it to the app's web address.`);
-  if (env.SENDGRID_API_KEY && missing(["SENDGRID_WEBHOOK_PUBLIC_KEY"]).length) notes.push("SENDGRID_WEBHOOK_PUBLIC_KEY is not set, so email delivery reports are refused.");
+  if (!env.RESEND_API_KEY && env.SENDGRID_API_KEY && missing(["SENDGRID_WEBHOOK_PUBLIC_KEY"]).length) notes.push("SENDGRID_WEBHOOK_PUBLIC_KEY is not set, so email delivery reports are refused.");
   if (missing(["STRIPE_TEST_SECRET", "STRIPE_TEST_CLIENT"]).length) notes.push("STRIPE_TEST_SECRET and STRIPE_TEST_CLIENT are not both set. The practice app needs Stripe's test keys to try a payment.");
   if ((env.TIKTOK_ENV ?? "sandbox") === "sandbox") notes.push("TikTok is in practice mode. It stays that way until TikTok approves the app.");
   if (env.ENABLE_SELF_EVOLUTION !== "true") notes.push("ENABLE_SELF_EVOLUTION is not \"true\", so the app will not update itself.");
@@ -140,8 +147,9 @@ export function reviewSettings(env) {
 /** Web addresses named by settings, as host -> setting names. The app's own address is left out. */
 export function namedHosts(env, site) {
   const hosts = new Map();
-  for (const name of ["BASE_DOMAIN", "CORS_ORIGIN", "APP_URL", "BASE_URL", "DOMAIN", "PUBLIC_APP_URL", "SITE_URL"])
-    for (const value of (env[name] ?? "").split(",").map((item) => item.trim()).filter(Boolean)) {
+  for (const name of WEB_SETTINGS)
+    for (const value of listed(env[name])) {
+      if (mistyped(value).length) continue; // reported as a typing mistake instead
       let host; try { host = new URL(/^https?:/.test(value) ? value : `https://${value}`).host; } catch { host = value; }
       if (host !== new URL(site).host) hosts.set(host, [...new Set([...(hosts.get(host) ?? []), name])]);
     }
@@ -168,7 +176,8 @@ export function reviewStripeWebhook(endpoints, origin) {
   const wanted = `${origin}/api/webhooks/stripe`;
   const match = endpoints.filter((item) => item.url?.replace(/\/$/, "") === wanted);
   const others = endpoints.map((item) => item.url).filter(Boolean);
-  if (!match.length) return `Stripe has no live webhook pointing at ${wanted}.${others.length ? ` It has: ${others.map((url) => url.split("?")[0]).join(", ")}.` : ""}`;
+  if (!match.length) return `Stripe has no live webhook pointing at ${wanted}.${others.length ? ` It has: ${others.map((url) => url.split("?")[0]).join(", ")}.`
+    : " This Stripe account has no live webhooks at all. One made in test mode, or in another account, does not count."}`;
   if (match.every((item) => item.status !== "enabled")) return "Stripe's webhook for this app is switched off.";
   const events = new Set(match.filter((item) => item.status === "enabled").flatMap((item) => item.enabled_events ?? []));
   const absent = events.has("*") ? [] : STRIPE_EVENTS.filter((name) => !events.has(name));

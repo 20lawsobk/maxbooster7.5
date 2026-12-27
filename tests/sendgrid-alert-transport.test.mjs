@@ -7,12 +7,13 @@ import http from "node:http";
 import { build } from "esbuild";
 import express from "express";
 import { sendSendGridAlert } from "../server/lib/sendgridAlertTransport.ts";
+const resendKey = "owned-resend-fixture";
 
 const key = "owned-alert-fixture-token";
 const message = { to: ["first@example.test", "second@example.test"], from: "monitor@example.test", subject: "Queue alert 日本語", text: "Queue failed", html: "<p>Queue failed</p>" };
 const alert = { severity: "critical", title: "<img src=x onerror=alert(1)>", message: "A & B <script>unsafe</script>", timestamp: new Date("2026-10-27T12:00:00Z"), metadata: { detail: '<a href="bad">' } };
 
-async function service(t, fetcher, configured = true, webhook = false, routerMode = false) {
+async function service(t, fetcher, configured = true, webhook = false, routerMode = false, resend = false) {
   const id = `alert-test-${randomUUID()}`;
   globalThis[id] = [];
   t.after(() => { delete globalThis[id]; });
@@ -43,7 +44,7 @@ async function service(t, fetcher, configured = true, webhook = false, routerMod
       b.onLoad({ filter: /server\/monitoring\/alertingService\.ts$/ }, () => process.env.MAXBOOSTER_ALERT_BASELINE_FILE ? { contents: source, loader: "ts" } : undefined);
       b.onLoad({ filter: /server\/routes\/monitoring\.ts$/ }, async () => process.env.MAXBOOSTER_MONITORING_BASELINE_FILE ? { contents: await readFile(process.env.MAXBOOSTER_MONITORING_BASELINE_FILE, "utf8"), loader: "ts" } : undefined);
       b.onLoad({ filter: /.*/, namespace: "alert-fixture" }, args => ({ contents: args.path === "env"
-        ? `export const env = ${JSON.stringify({ SENDGRID_API_KEY: configured ? key : undefined, SENDGRID_FROM_EMAIL: message.from })};`
+        ? `export const env = ${JSON.stringify({ SENDGRID_API_KEY: configured ? key : undefined, RESEND_API_KEY: resend ? resendKey : undefined, SENDGRID_FROM_EMAIL: message.from })};`
         : args.path === "unused" ? "export const queueMonitor = {}, aiModelManager = {}, metricsCollector = {}, getMaxCoreModelStateSnapshot = () => null;"
         : args.path === "handler" ? "export const asyncHandler = handler => (req,res,next) => Promise.resolve(handler(req,res,next)).catch(next);"
         : args.path === "auth" ? `export const requireAdmin = (req,res,next) => !req.user ? res.status(401).json({error:'Unauthorized'}) : req.user.role !== 'admin' ? res.status(403).json({error:'Forbidden'}) : next(); export const require2FA = (req,res,next) => !req.user.mfaVerified ? res.status(403).json({error:'Two-factor verification required'}) : next();`
@@ -76,6 +77,32 @@ test("actual alert service reaches SendGrid, escapes HTML and keeps recipients p
   assert.ok(html.includes("&lt;a href=\\&quot;bad\\&quot;&gt;"));
   assert.ok(!html.includes("<script>unsafe"));
   assert.ok(logs.some(row => row.level === "info" && /accepted by SendGrid/.test(row.args.join(" "))));
+});
+
+test("warnings go through Resend, one private email each, without needing SendGrid", async t => {
+  const requests = [];
+  const { subject, logs } = await service(t, async (url, init) => { requests.push({ url, init }); return new Response("{}", { status: 200 }); }, false, false, false, true);
+  await subject.sendAlert(alert);
+  assert.deepEqual(requests.map(item => item.url), ["https://api.resend.com/emails/batch"]);
+  assert.equal(requests[0].init.headers.Authorization, `Bearer ${resendKey}`);
+  assert.deepEqual(JSON.parse(requests[0].init.body).map(item => [item.from, item.to]), message.to.map(email => [message.from, [email]]));
+  assert.ok(logs.some(row => /accepted by Resend/.test(row.args.join(" "))));
+});
+
+test("SendGrid is the spare when Resend refuses, and neither reply is logged", async t => {
+  const urls = [];
+  const { subject, logs } = await service(t, async url => { urls.push(new URL(url).host); return new Response("private-reply", { status: url.includes("resend") ? 403 : 202 }); }, true, false, false, true);
+  await subject.sendAlert(alert);
+  assert.deepEqual(urls, ["api.resend.com", "api.sendgrid.com"]);
+  assert.ok(logs.some(row => /accepted by SendGrid/.test(row.args.join(" "))));
+  assert.ok(!JSON.stringify(logs).includes("private-reply"));
+});
+
+test("a refused warning is retried later when there is no spare", async t => {
+  let calls = 0;
+  const { subject } = await service(t, async () => new Response("{}", { status: ++calls === 1 ? 500 : 200 }), false, false, false, true);
+  await subject.sendAlert(alert); await subject.sendAlert(alert); await subject.sendAlert(alert);
+  assert.equal(calls, 2);
 });
 
 test("provider rejection does not consume cooldown; a subsequent accepted attempt does", async t => {

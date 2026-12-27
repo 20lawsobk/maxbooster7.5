@@ -324,6 +324,12 @@ test("settings rules catch the mistakes that matter", () => {
   assert.match(reviewSettings({ ...good, RESEND_API_KEY: "" }).problems.join(), /customers get no emails/);
   assert.deepEqual([...namedHosts({ BASE_DOMAIN: "gone.example", CORS_ORIGIN: "https://gone.example, https://a.example", APP_URL: "https://a.example" }, "https://a.example")],
     [["gone.example", ["BASE_DOMAIN", "CORS_ORIGIN"]]]);
+  for (const value of ["hthttps://a.example", "https://https://a.example", "https://b.example, htps://a.example"]) {
+    assert.match(reviewSettings({ ...good, CORS_ORIGIN: value }).problems.join(), /CORS_ORIGIN has a typing mistake/);
+  }
+  assert.equal(reviewSettings({ ...good, CORS_ORIGIN: "https://a.example, http://localhost:5000" }).problems.join().includes("typing mistake"), false);
+  assert.equal(namedHosts({ CORS_ORIGIN: "hthttps://a.example" }, "https://a.example").size, 0);
+  assert.match(reviewStripeWebhook([], "https://a.example"), /no live webhooks at all/);
   const domains = { status: 200, json: { data: [{ name: "a.example", status: "verified" }, { name: "b.example", status: "pending" }] } };
   assert.equal(reviewResend(domains, "Max <hi@a.example>"), null);
   assert.match(reviewResend(domains, "hi@b.example"), /not verified/);

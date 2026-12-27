@@ -220,9 +220,9 @@ const ENV_REQUIREMENTS: EnvRequirement[] = [
   // ── Email ─────────────────────────────────────────────────────────────────
   {
     name: "SENDGRID_API_KEY",
-    required: true,
+    required: false,
     category: "email",
-    description: "SendGrid API key for email delivery",
+    description: "Spare service for the owner's warning emails, used when Resend fails",
     validator: (v) => v?.startsWith("SG."),
   },
   {
