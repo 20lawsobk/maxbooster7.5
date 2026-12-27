@@ -267,8 +267,10 @@ router.delete("/:batchId", requireAuth, async (req, res) => {
 router.get("/batches", requireAuth, async (req, res) => {
   try {
     const userId = req.user!.id;
-    const whole = (value: unknown, fallback: number, max: number) =>
-      Math.min(max, Math.max(1, parseInt(String(value), 10) || fallback));
+    const whole = (value: unknown, fallback: number, max: number) => {
+      const raw = parseInt(String(value), 10);
+      return Math.min(max, Math.max(1, Number.isFinite(raw) && raw !== 0 ? raw : fallback));
+    };
     const page = whole(req.query.page, 1, 1000);
     const pageSize = whole(req.query.pageSize, 50, 100);
     const batches = await db

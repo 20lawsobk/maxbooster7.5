@@ -38,9 +38,9 @@ export function detectLatest(points: readonly DailyPoint[]): Anomaly[] {
   const history = points.slice(-1 - BASELINE_DAYS, -1);
   return METRICS.flatMap((metric) => {
     const values = history.map((point) => point[metric]);
-    const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+    const mean = values.reduce((sum, value) => sum + value, 0) / (values.length || 1);
     const deviation = Math.sqrt(
-      values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / values.length,
+      values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (values.length || 1),
     );
     const value = today[metric];
     // Same rule as the anomalies page: no spread means no z-score.

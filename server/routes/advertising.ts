@@ -2645,7 +2645,7 @@ router.post(
           .json({ success: false, message: error.message });
       }
       if (error instanceof AIUnavailableError || error instanceof MaxCoreControlError && error.status === 503) {
-        return res.status(error.statusCode).json({
+        return res.status(503).json({
           success: false,
           code: error.code,
           error: "Advertising image generation is temporarily unavailable",

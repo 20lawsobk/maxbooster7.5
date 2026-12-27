@@ -2699,7 +2699,7 @@ export class SelfEvolutionEngine extends EventEmitter {
     if (upgrades.length === 0) return;
     customAI?.recordPerformance("self_evolution", {
       cycleId,
-      successRate: applied.length / upgrades.length,
+      successRate: applied.length / (upgrades.length || 1),
       deployedCount: applied.length,
       failedCount: failed.length,
       competitivePositionScore: this.competitivePositionScore,

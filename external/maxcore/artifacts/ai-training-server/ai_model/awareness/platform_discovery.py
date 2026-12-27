@@ -269,8 +269,13 @@ _ALLOWED_PROVENANCE_FIELDS = {
     "redaction_policy",
     "expires_at",
 }
-_EMAIL_OR_PHONE = re.compile(
-    r"(?:[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|\+?\d[\d(). -]{7,}\d)"
+_EMAIL = re.compile(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}")
+_PHONE = re.compile(r"\+?\d[\d(). -]{7,}\d")
+# Calendar dates (with an optional time) are digit runs the phone pattern would
+# otherwise match, which discards nearly every dated search snippet.
+_ISO_DATE = re.compile(
+    r"(?<![\d+])(?:19|20)\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])"
+    r"(?:[ T](?:[01]\d|2[0-3])(?::[0-5]\d){1,2})?(?!\d|-\d)"
 )
 
 
@@ -530,7 +535,7 @@ def safe_result_text(title, snippet) -> str:
             if text and text not in pieces:
                 pieces.append(text)
     result = " — ".join(pieces)[:MAX_RESULT_CHARS]
-    if not result or _EMAIL_OR_PHONE.search(result):
+    if not result or _EMAIL.search(result) or _PHONE.search(_ISO_DATE.sub("|", result)):
         return ""
     return result
 

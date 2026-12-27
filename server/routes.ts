@@ -1748,6 +1748,9 @@ export async function registerRoutes(
         wav: "audio/wav",
         flac: "audio/flac",
         ogg: "audio/ogg",
+        mp4: "video/mp4",
+        webm: "video/webm",
+        mov: "video/quicktime",
         pdf: "application/pdf",
       };
 

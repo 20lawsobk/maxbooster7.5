@@ -5,7 +5,7 @@ import { randomBytes } from "crypto";
  * Supports all platform dimensions and promotional graphics
  */
 
-import sharp from "sharp";
+import sharp, { type OverlayOptions } from "sharp";
 
 import { logger } from "../logger.js";
 import { storageService } from "./storageService.js";
@@ -263,7 +263,7 @@ class SharpImageService {
   async createPromoCard(options: PromoCardOptions): Promise<Buffer> {
     const box = promoCardArtworkBox(options.width, options.height);
     const artwork = await this.loadPromoArtwork(options.coverArtUrl, box.size);
-    const layers: sharp.OverlayOptions[] = [];
+    const layers: OverlayOptions[] = [];
     if (artwork) layers.push({ input: artwork, left: box.left, top: box.top });
 
     return sharp(

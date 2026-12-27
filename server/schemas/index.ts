@@ -95,7 +95,7 @@ export const resetPasswordSchema = z
 
 export const createCheckoutSessionSchema = z.object({
   tier: z.enum(["monthly", "yearly", "lifetime"], {
-    errorMap: () => ({ message: "Invalid subscription tier" }),
+    error: "Invalid subscription tier",
   }),
   userEmail: z.string().email("Invalid email address"),
   username: z

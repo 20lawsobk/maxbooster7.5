@@ -19,6 +19,7 @@ from ai_model.awareness.engine import (
     validate_source_observation_document,
 )
 from ai_model.awareness.platform_discovery import (
+    safe_result_text,
     DiscoveryRows,
     FRESHNESS_WINDOW_DAYS,
     PLATFORM_DISCOVERY,
@@ -929,6 +930,21 @@ class PlatformDiscoveryTests(unittest.TestCase):
         )
         engine._store_source_observations(name, "social", rows)
         self.assertEqual(engine.training_observations()["records"], [])
+
+    def test_dates_are_not_mistaken_for_phone_numbers(self):
+        for snippet in (
+            "New single out 2026-12-20 on all platforms",
+            "Premieres 2026-12-20 14:00 with a live chat",
+            "Posted 2026-12-20T09:15:00Z by the artist",
+        ):
+            self.assertIn("2026-12-20", safe_result_text("Release", snippet))
+        for snippet in (
+            "Call +1 (313) 555-0142 for bookings",
+            "Booking line 313-555-0142 since 2026-12-20",
+            "Released 2026-12-20, text 3135550142",
+            "Text 2026-12-20 13 555 0142",
+        ):
+            self.assertEqual(safe_result_text("Contact", snippet), "")
 
 
 if __name__ == "__main__":

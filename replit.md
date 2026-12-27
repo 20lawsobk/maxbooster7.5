@@ -121,6 +121,27 @@ Use `docs/sophia-agent-evaluation.md` as the acceptance scorecard for consequent
 
 Use the admin account for all further testing in this project, not Demo Mode. Use authorized access; do not alter real account data or perform destructive or externally consequential actions merely to test a feature.
 
+### Replit workspace setup (imported project)
+
+1. The project requires the `nodejs-24` module (`.replit` `modules`).
+2. Run the **Max Booster production build verification** workflow (installs all
+   dependency roots and the portable Python runtime, then builds).
+3. The install skips scripts; for collaboration media run
+   `npm_config_ignore_scripts=false npm rebuild mediasoup`.
+4. On a new bucket, initialise the development PDIM namespace once (see Startup Note).
+5. Development uses `NEON_DATABASE_URL` (test database).
+6. `MAXBOOSTER_RECOVERY_TEST_MODE=1` is set for development by owner choice.
+   It suppresses boot-time scheduled automation, DNS/BoosterState/diffusion
+   sidecars and MaxCore training loops. It is **not** a posting block: any
+   schedule or publish action starts `autoPostingServiceV2`, which can send
+   every pending post to real connected accounts, and manual publishing still
+   posts. Do not exercise those actions without the owner's approval. Removing
+   the variable also needs approval.
+
+7. `MAXCORE_AWARENESS_SEARCH_INTERVAL_SECONDS=900` is set for development by
+   owner choice (default 3600, minimum 900): faster awareness refresh and
+   recovery, at up to four times the paid search calls while the app runs.
+
 The main workflow is **"Start application"**. It starts the Express + Vite dev server and configured local services first, then runs the repository completion analysis after all configured listeners pass readiness. This keeps the full-repository analysis from consuming the app's startup window.
 
 ```bash

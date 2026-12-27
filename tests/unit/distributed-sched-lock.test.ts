@@ -142,13 +142,15 @@ describe("BullMQ autonomous scheduler — setupRepeatableJobs()", () => {
   beforeEach(resetMocks);
   afterEach(() => closeScheduler().catch(() => {}));
 
-  it("registers all 11 recurring tasks via queue.upsertJobScheduler()", async () => {
+  it("registers all 13 recurring tasks via queue.upsertJobScheduler()", async () => {
     await setupRepeatableJobs();
     const names = mocks.mockUpsertJobScheduler.mock.calls.map(
       ([n]: [string]) => n,
     );
     expect(names).toContain("content-dispatch");
     expect(names).toContain("analytics");
+    expect(names).toContain("anomaly-scan");
+    expect(names).toContain("approval-escalations");
     expect(names).toContain("metrics-persist");
     expect(names).toContain("prune-system-logs");
     expect(names).toContain("prune-audit-log");
@@ -158,8 +160,8 @@ describe("BullMQ autonomous scheduler — setupRepeatableJobs()", () => {
     expect(names).toContain("payout-drain");
     expect(names).toContain("advertising-autopilot-tick");
     expect(names).toContain("social-analytics-agent-dispatch");
-    expect(new Set(names).size).toBe(11);
-    expect(mocks.mockUpsertJobScheduler).toHaveBeenCalledTimes(11);
+    expect(new Set(names).size).toBe(13);
+    expect(mocks.mockUpsertJobScheduler).toHaveBeenCalledTimes(13);
   });
 
   it("passes repeat.every to every registered job (BullMQ dashboard visibility)", async () => {
