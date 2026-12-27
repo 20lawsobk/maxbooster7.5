@@ -1,9 +1,18 @@
 #!/usr/bin/env python3
-"""Run the repository's Vitest unit suites in isolated frontend/backend services."""
+"""Run the repository's Vitest unit suites and report them by frontend/backend service.
+
+Starting Vitest once per service cost more than the tests did (353 starts, most
+of them for one small file). Services now share two Vitest runs: one that uses
+every processor, and one capped at two workers for suites that start processes
+or watch the clock. Each file still gets its own process. A service that does
+not pass in the shared run is run again by itself, and that result decides.
+"""
 import argparse
+import copy
 import datetime
 import hashlib
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
@@ -224,16 +233,25 @@ def build_manifest(files):
     ]
 
 
-def junit_summary(path, expected_files):
+def read_junit(path):
+    """Return (suites, error)."""
     if not path.is_file():
-        return {"valid": False, "error": "Vitest did not produce a JUnit report"}
+        return [], "Vitest did not produce a JUnit report"
     try:
         root = ElementTree.parse(path).getroot()
     except ElementTree.ParseError as error:
-        return {"valid": False, "error": f"Invalid JUnit XML: {error}"}
+        return [], f"Invalid JUnit XML: {error}"
     if root.tag != "testsuites":
-        return {"valid": False, "error": "JUnit root element must be testsuites"}
-    suites = root.findall(".//testsuite")
+        return [], "JUnit root element must be testsuites"
+    return root.findall(".//testsuite"), None
+
+
+def junit_summary(path, expected_files):
+    suites, error = read_junit(path)
+    return {"valid": False, "error": error} if error else summarize_suites(suites, expected_files)
+
+
+def summarize_suites(suites, expected_files):
     names = [suite.attrib.get("name", "").replace("\\", "/") for suite in suites]
     missing = [
         file for file in expected_files
@@ -278,6 +296,102 @@ def junit_summary(path, expected_files):
         "unexpectedSuites": unexpected,
         "counts": counts,
     }
+
+
+# Suites whose waits are real time: they start other programs, databases or
+# clusters, and time out when every processor is busy.
+SENSITIVE_NAME = re.compile(r"pdim|cluster|capsule|deployment|postgres|supervisor|simulation|lifecycle|browser|release|deadline", re.I)
+SENSITIVE_SOURCE = re.compile(r"child_process|worker_threads|startDisposablePostgres|\bfork\(|\bspawn\(")
+ORIGIN = re.compile(r"""originated in ["']([^"']+)["']""")
+
+
+def is_sensitive(name, source):
+    return bool(SENSITIVE_NAME.search(PurePosixPath(name).name) or SENSITIVE_SOURCE.search(source))
+
+
+def worker_count():
+    """One worker per processor, with about 1.2 GB of free memory for each."""
+    processors = os.cpu_count() or 1
+    try:
+        free_kb = int(re.search(r"MemAvailable:\s+(\d+)", Path("/proc/meminfo").read_text())[1])
+    except (OSError, TypeError):
+        return max(1, min(processors, 2))
+    return max(1, min(processors, int(free_kb / 1024 / 1200)))
+
+
+def vitest_command(junit_path, files, workers=None):
+    return [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "vitest.config.ts",
+        "--reporter=junit",
+        f"--outputFile={junit_path}",
+        *([f"--maxWorkers={workers}"] if workers else []),
+        *files,
+    ]
+
+
+def run_shared(groups, output, run_id, timeout, workers):
+    """Run many services in shared Vitest runs. Returns {service key: result}; a
+    service is absent when the shared run cannot vouch for it."""
+    sources = {
+        name: (ROOT / name).read_text(encoding="utf-8", errors="replace")
+        for group in groups for name in group["files"]
+    }
+    sensitive = {name for name, source in sources.items() if is_sensitive(name, source)}
+    batches = [
+        ("shared", sorted(set(sources) - sensitive), workers),
+        ("sensitive", sorted(sensitive), min(workers, 2)),
+    ]
+    suites_of, run_of, doubtful = {}, {}, set()
+    for label, files, count in batches:
+        if not files:
+            continue
+        junit_path = output / "junit" / run_id / f"batch-{label}.xml"
+        log_path = output / "logs" / run_id / f"batch-{label}.txt"
+        junit_path.parent.mkdir(parents=True, exist_ok=True)
+        print(f"running: {label} ({len(files)} files, {count} at a time)", flush=True)
+        result = run_command(vitest_command(junit_path, files, count), log_path, timeout * 3)
+        result["junit"] = str(junit_path.relative_to(ROOT)) if junit_path.is_relative_to(ROOT) else str(junit_path)
+        suites, error = read_junit(junit_path)
+        for suite in suites:
+            name = suite.attrib.get("name", "").replace("\\", "/")
+            for file in files:
+                if name.endswith(file):
+                    suites_of.setdefault(file, []).append(suite)
+        for file in files:
+            run_of[file] = result
+        failed = {file for file in files if any(
+            case.find("failure") is not None or case.find("error") is not None
+            for suite in suites_of.get(file, []) for case in suite.findall("./testcase"))}
+        if result["exitCode"] != 0 or error:
+            # An error outside any test fails the run without failing a case.
+            log = (ROOT / result["log"]).read_text(errors="replace")
+            origins = {file for file in files for origin in ORIGIN.findall(log) if origin.endswith(file)}
+            doubtful |= failed | origins
+            if error or not (failed or origins):
+                doubtful |= set(files)
+        print(f"finished: {label} in {result['durationSeconds']}s", flush=True)
+    results = {}
+    for group in groups:
+        if doubtful & set(group["files"]):
+            continue
+        suites = [suite for file in group["files"] for suite in suites_of.get(file, [])]
+        summary = summarize_suites(suites, group["files"])
+        if not summary["valid"] or summary["counts"]["failures"] or summary["counts"]["errors"]:
+            continue
+        shared = copy.copy(run_of[group["files"][0]])
+        shared.update(
+            status="passed",
+            exitCode=0,
+            durationSeconds=round(sum(float(suite.attrib.get("time", "0")) for suite in suites), 3),
+            mode="shared",
+            junitSummary=summary,
+        )
+        results[(group["area"], group["service"])] = shared
+    return results
 
 
 def self_test():
@@ -334,11 +448,83 @@ def self_test():
     assigned = [name for group in manifest for name in group["files"]]
     if sorted(assigned) != sorted(files) or len(assigned) != len(set(assigned)):
         raise AssertionError("Discovered tests are not assigned exactly once")
+    shared_self_test()
     return {"classificationCases": len(examples), "discoveredFiles": len(files), "serviceGroups": len(manifest)}
 
 
-def run_area(area, files, manifest, output, timeout):
-    output.mkdir(parents=True, exist_ok=True)
+def shared_self_test():
+    """Prove the shared run never hides a failure, using a stand-in for Vitest."""
+    import tempfile
+
+    groups = [
+        {"area": "backend", "service": name, "files": [f"scripts/testing/self-test/{name}.test.ts"]}
+        for name in ("good", "failing", "missing", "outside", "pdim-slow")
+    ]
+    real = {key: globals()[key] for key in ("run_command", "ROOT")}
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder)
+        for group in groups:
+            path = root / group["files"][0]
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("test();")
+        seen, exits = [], {}
+
+        def fake(command, logfile, timeout=180, **_):
+            files = [part for part in command if part.endswith(".test.ts")]
+            seen.append((files, next((part for part in command if "maxWorkers" in part), None)))
+            report = ElementTree.Element("testsuites")
+            for file in files:
+                if "missing" in file:
+                    continue
+                failing = "failing" in file
+                suite = ElementTree.SubElement(report, "testsuite", name=file, tests="1",
+                                               failures=str(int(failing)), errors="0", skipped="0", time="0.5")
+                case = ElementTree.SubElement(suite, "testcase", name="case")
+                if failing:
+                    ElementTree.SubElement(case, "failure")
+            junit = Path(next(part for part in command if part.startswith("--outputFile=")).split("=", 1)[1])
+            ElementTree.ElementTree(report).write(junit)
+            Path(logfile).parent.mkdir(parents=True, exist_ok=True)
+            Path(logfile).write_text(exits.get("log", ""))
+            code = exits.get("code", int(any("failing" in file for file in files)))
+            return {"command": command, "exitCode": code, "status": "passed" if code == 0 else "failed",
+                    "durationSeconds": 1, "log": str(Path(logfile).relative_to(root))}
+
+        def services(selected=groups):
+            return {key[1] for key in run_shared(selected, root / "out", "run", 10, 4)}
+
+        globals().update(run_command=fake, ROOT=root)
+        try:
+            exits["log"] = 'This error originated in "scripts/testing/self-test/outside.test.ts" test file.'
+            if services() != {"good", "pdim-slow"}:
+                raise AssertionError("A failing, missing or erroring suite was accepted")
+            if [workers for _, workers in seen] != ["--maxWorkers=4", "--maxWorkers=2"] or "pdim" not in seen[1][0][0]:
+                raise AssertionError("Clock-sensitive suites must run with at most two workers")
+            exits.update(code=1, log="Unhandled error with no origin")
+            if services([groups[0], groups[3]]):
+                raise AssertionError("A failed run with no culprit must vouch for nothing")
+        finally:
+            globals().update(real)
+
+
+def run_alone(group, output, run_id, timeout):
+    service_slug = (
+        f"{slug(group['service'])}-"
+        f"{hashlib.sha256(group['service'].encode()).hexdigest()[:8]}"
+    )
+    junit_path = output / "junit" / run_id / f"{service_slug}.xml"
+    log_path = output / "logs" / run_id / f"{service_slug}.txt"
+    junit_path.parent.mkdir(parents=True, exist_ok=True)
+    result = run_command(vitest_command(junit_path, group["files"]), log_path, timeout)
+    result["junit"] = str(junit_path.relative_to(ROOT))
+    result["mode"] = "alone"
+    result["junitSummary"] = junit_summary(junit_path, group["files"])
+    if not result["junitSummary"]["valid"]:
+        result["status"] = "failed"
+    return result
+
+
+def select_groups(area, files, manifest):
     selected = [group for group in manifest if group["area"] == area]
     expected_files = sorted(name for group in selected for name in group["files"])
     other_files = sorted(set(files) - set(expected_files))
@@ -346,13 +532,18 @@ def run_area(area, files, manifest, output, timeout):
         raise ValueError(f"No Vitest unit suites were assigned to {area}")
     if len(expected_files) + len(other_files) != len(files) or set(expected_files) & set(other_files):
         raise ValueError("Frontend/backend partition is not complete and disjoint")
+    return selected, expected_files, other_files
 
+
+def run_area(area, files, manifest, output, timeout, shared, run_id, started_at):
+    output.mkdir(parents=True, exist_ok=True)
+    selected, expected_files, other_files = select_groups(area, files, manifest)
     report = {
         "schemaVersion": 1,
-        "runId": uuid.uuid4().hex,
+        "runId": run_id,
         "sourceRevision": source_revision(),
         "area": area,
-        "startedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "startedAt": started_at,
         "discoveredFiles": len(files),
         "selectedFiles": len(expected_files),
         "otherAreaFiles": len(other_files),
@@ -362,41 +553,25 @@ def run_area(area, files, manifest, output, timeout):
     write_json(output / "manifest.json", report)
 
     for group in selected:
-        service_slug = (
-            f"{slug(group['service'])}-"
-            f"{hashlib.sha256(group['service'].encode()).hexdigest()[:8]}"
-        )
-        junit_path = output / "junit" / report["runId"] / f"{service_slug}.xml"
-        log_path = output / "logs" / report["runId"] / f"{service_slug}.txt"
-        junit_path.parent.mkdir(parents=True, exist_ok=True)
-        command = [
-            "node",
-            "node_modules/vitest/vitest.mjs",
-            "run",
-            "--config",
-            "vitest.config.ts",
-            "--reporter=junit",
-            f"--outputFile={junit_path}",
-            *group["files"],
-        ]
-        result = run_command(command, log_path, timeout)
-        result.update(
-            area=area,
-            service=group["service"],
-            files=group["files"],
-            junit=str(junit_path.relative_to(ROOT)),
-        )
-        result["junitSummary"] = junit_summary(junit_path, group["files"])
-        if not result["junitSummary"]["valid"]:
-            result["status"] = "failed"
+        result = shared.get((area, group["service"])) if shared is not None else None
+        if result is None:
+            result = run_alone(group, output, run_id, timeout)
+            if shared is not None:
+                result["mode"] = "alone-after-shared"
+        result.update(area=area, service=group["service"], files=group["files"])
         report["runs"].append(result)
         report["finishedAt"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
-        write_json(output / "results.json", report)
-        print(f"{result['status']}: {area}/{group['service']} ({len(group['files'])} files)", flush=True)
+        if result["mode"] != "shared":
+            write_json(output / "results.json", report)
+        if result["mode"] != "shared" or result["status"] != "passed":
+            print(f"{result['status']}: {area}/{group['service']} ({len(group['files'])} files, {result['mode']})", flush=True)
 
     report["summary"] = {
         "serviceGroups": len(report["runs"]),
         "failedGroups": sum(row["status"] != "passed" for row in report["runs"]),
+        # Passed alone but not in the shared run: worth a look, not a failure.
+        "passedOnlyAlone": [row["service"] for row in report["runs"]
+                            if row["mode"] == "alone-after-shared" and row["status"] == "passed"],
         "files": sum(len(row["files"]) for row in report["runs"]),
         "tests": sum(row["junitSummary"].get("counts", {}).get("tests", 0) for row in report["runs"]),
         "failedTests": sum(
@@ -407,6 +582,7 @@ def run_area(area, files, manifest, output, timeout):
     }
     report["finishedAt"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
     write_json(output / "results.json", report)
+    print(f"{area}: {json.dumps(report['summary'])}", flush=True)
     return report
 
 
@@ -415,6 +591,8 @@ def main():
     parser.add_argument("--area", choices=("frontend", "backend", "all"), help="Run one or both product areas")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--timeout", type=int, default=600, help="Per-service timeout in seconds")
+    parser.add_argument("--workers", type=int, help="Files to run at once (default: by processors and free memory)")
+    parser.add_argument("--one-by-one", action="store_true", help="Start Vitest separately for every service, as before")
     parser.add_argument("--list", action="store_true", help="Print the exact service/file manifest without running tests")
     parser.add_argument("--self-test", action="store_true", help="Validate classifier examples and exhaustive assignment")
     args = parser.parse_args()
@@ -440,6 +618,11 @@ def main():
         else ROOT / ".local/repository-verification/unit-services"
     )
     areas = ("frontend", "backend") if args.area == "all" else (args.area,)
+    run_id = uuid.uuid4().hex
+    started_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    shared = None if args.one_by_one else run_shared(
+        [group for group in manifest if group["area"] in areas],
+        base_output / "shared", run_id, args.timeout, max(1, args.workers or worker_count()))
     reports = []
     for area in areas:
         area_output = (
@@ -447,7 +630,7 @@ def main():
             if args.area == "all" or not args.output
             else base_output
         )
-        reports.append(run_area(area, files, manifest, area_output, args.timeout))
+        reports.append(run_area(area, files, manifest, area_output, args.timeout, shared, run_id, started_at))
     return int(any(report["summary"]["failedGroups"] for report in reports))
 
 

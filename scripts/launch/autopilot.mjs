@@ -147,51 +147,73 @@ export async function autopilot({
       const space = freeGb(home);
       if (space < needGb) throw new Problem(`The inspection needs about ${needGb} GB of free space; ${space.toFixed(1)} GB is left.`);
       const copy = path.join(home, `copy-${crypto.createHash("sha256").update(root).digest("hex").slice(0, 8)}`);
-      const done = (state.jobs.inspection?.steps?.key === key && fs.existsSync(copy) && state.jobs.inspection.steps.passed) || [];
-      const steps = { key, passed: [...done] };
       const safe = cleanEnv(env, { HOME: path.join(home, "home"), CI: "1", NODE_OPTIONS: "--max-old-space-size=6144" });
       fs.mkdirSync(safe.HOME, { recursive: true });
-      const test = { NODE_ENV: "test", SESSION_SECRET: crypto.randomBytes(32).toString("hex"), DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/maxbooster_test" };
-      if (!done.includes("copy")) {
-        fs.rmSync(copy, { recursive: true, force: true });
-        const cloned = await git("clone", "--quiet", "--shared", "--no-checkout", root, copy);
-        const placed = cloned.ok && await execute("git", ["checkout", "--quiet", "--detach", key], { cwd: copy, env: safe, redact });
-        if (!placed?.ok) throw new Problem("Could not make the separate copy.", tail((placed || cloned).output, 4));
-        steps.passed = ["copy"];
-      }
-      const plan = [
-        ["packages", "Install packages", "npm", ["ci", "--no-audit", "--no-fund", "--legacy-peer-deps"], {}, true],
-        ["subsystems", "Install MaxCore and storage packages", process.execPath, ["scripts/reconcile-nested-dependencies.mjs", "--apply", "--online"], {}, true],
-        ["dns", "Install address-service packages", "npm", ["ci", "--prefix", "dns-os", "--ignore-scripts", "--no-audit", "--no-fund"], {}, true],
-        ["tls", "Install certificate-service packages", "npm", ["ci", "--prefix", "tls-proxy", "--ignore-scripts", "--no-audit", "--no-fund"], {}, true],
-        ["types", "Type check", "npm", ["run", "check"], {}],
-        ["names", "Missing-name check", "npm", ["run", "check:undefined-names"], {}],
-        ["debt", "Unused and unchecked file check", "npm", ["run", "check:source-debt"], {}],
-        ["style", "Code rules", process.execPath, ["node_modules/eslint/bin/eslint.js", "server/**/*.ts", "shared/**/*.ts", "client/src/**/*.ts", "client/src/**/*.tsx", "--quiet"], {}],
-        ["security", "Known security problems in packages", "npm", ["audit", "--omit=dev", "--audit-level=high"], {}],
-        // The parts of test:ci, run separately so that one failure does not hide the rest.
-        ["tests-contracts", "Tests: core rules", "npm", ["run", "test:runtime-contracts"], test],
-        ["tests-images", "Tests: image safety", "npm", ["run", "test:sharp-security"], test],
-        ["tests-payments", "Tests: payment details", "npm", ["run", "test:payment-preferences"], test],
-        ["tests-recovery", "Tests: storage recovery", "npm", ["run", "test:storage-recovery"], test],
-        ["tests-all", "Tests: everything else", "python3", ["scripts/testing/run-vitest-services.py", "--area", "all"], test],
-        ["build", "Production build", "npm", ["run", "build"], { NODE_ENV: "production" }],
-      ];
-      const failed = [];
-      for (const [id, title, command, parts, extra, essential] of plan) {
-        if (steps.passed.includes(id)) { tell(`   ✓ ${title} (done earlier)`); continue; }
-        tell(`   … ${title}`);
-        const result = await execute(command, parts, { cwd: copy, env: { ...safe, ...extra }, log: logFile(id), redact, timeoutMs: 90 * 60_000, onTick: minutes });
-        if (result.ok) { steps.passed.push(id); tell(`   ✓ ${title} (${result.seconds}s)`); }
-        else {
-          tell(`   ✗ ${title}`);
-          failed.push(`${title}:`, ...tail(result.output, 6).map((line) => `  ${line}`));
+      const before = fs.existsSync(copy) ? state.jobs.inspection?.steps : undefined;
+      // Installed packages depend only on these files, so a code change can keep them.
+      const listing = await git("ls-tree", "-r", key);
+      const installs = crypto.createHash("sha256").update(process.version + listing.output.split("\n").filter((line) =>
+        /(?:^|[\t/])(?:package\.json|package-lock\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc)$|\tscripts\/(?:postinstall|patch-|reconcile-nested)/.test(line)).join("\n")).digest("hex");
+      const INSTALLS = ["packages", "subsystems", "dns", "tls"];
+      const steps = { key, installs, passed: before?.key === key ? [...before.passed] : [] };
+      const keep = () => { state.jobs.inspection = { ...state.jobs.inspection, steps }; save(); };
+      if (!steps.passed.includes("copy")) {
+        const reuse = before?.installs === installs && INSTALLS.every((id) => before.passed.includes(id));
+        if (!reuse) {
+          fs.rmSync(copy, { recursive: true, force: true });
+          const cloned = await git("clone", "--quiet", "--shared", "--no-checkout", root, copy);
+          if (!cloned.ok) throw new Problem("Could not make the separate copy.", tail(cloned.output, 4));
         }
-        state.jobs.inspection = { ...state.jobs.inspection, steps }; save();
-        if (stop.requested || (!result.ok && essential)) break;
+        for (const parts of [...(reuse ? [["fetch", "--quiet", root, "HEAD"]] : []), ["checkout", "--quiet", "--force", "--detach", key], ["clean", "-fdq"]]) {
+          const placed = await execute("git", parts, { cwd: copy, env: safe, redact });
+          if (!placed.ok) throw new Problem("Could not prepare the separate copy.", tail(placed.output, 4));
+        }
+        steps.passed = ["copy", ...(reuse ? INSTALLS : [])];
+        keep();
+      }
+      const test = { NODE_ENV: "test", SESSION_SECRET: crypto.randomBytes(32).toString("hex"), DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/maxbooster_test" };
+      const npm = (id, title, script, extra = {}) => [id, title, "npm", ["run", script], extra];
+      const install = (id, title, folder) => [id, title, "npm", ["ci", ...(folder ? ["--prefix", folder, "--ignore-scripts"] : ["--legacy-peer-deps"]), "--no-audit", "--no-fund"], {}];
+      // Lanes in one stage run side by side. Each heavy compiler has a lane to
+      // itself in turn, so an 8 GB machine is not asked for two at once.
+      const stages = [
+        [[install("packages", "Install packages")]],
+        [[["subsystems", "Install MaxCore and storage packages", process.execPath, ["scripts/reconcile-nested-dependencies.mjs", "--apply", "--online"], {}]],
+          [install("dns", "Install address-service packages", "dns-os"), install("tls", "Install certificate-service packages", "tls-proxy")]],
+        [[npm("types", "Type check", "check"), npm("names", "Missing-name check", "check:undefined-names")],
+          [["style", "Code rules", process.execPath, ["node_modules/eslint/bin/eslint.js", "server/**/*.ts", "shared/**/*.ts", "client/src/**/*.ts", "client/src/**/*.tsx", "--quiet"], {}],
+            npm("debt", "Unused and unchecked file check", "check:source-debt"),
+            ["security", "Known security problems in packages", "npm", ["audit", "--omit=dev", "--audit-level=high"], {}],
+            npm("tests-contracts", "Tests: core rules", "test:runtime-contracts", test),
+            npm("tests-images", "Tests: image safety", "test:sharp-security", test),
+            npm("tests-payments", "Tests: payment details", "test:payment-preferences", test),
+            npm("tests-recovery", "Tests: storage recovery", "test:storage-recovery", test)]],
+        // The largest group gets the whole machine.
+        [[["tests-runner", "Tests: the test runner itself", "python3", ["scripts/testing/run-vitest-services.py", "--self-test"], test],
+          ["tests-all", "Tests: everything else", "python3", ["scripts/testing/run-vitest-services.py", "--area", "all"], test],
+          npm("build", "Production build", "build", { NODE_ENV: "production" })]],
+      ];
+      const total = stages.flat(2).length;
+      const failed = [];
+      for (const [stage, lanes] of stages.entries()) {
+        await Promise.all(lanes.map(async (lane) => {
+          for (const [id, title, command, parts, extra] of lane) {
+            if (steps.passed.includes(id)) { tell(`   ✓ ${title} (done earlier)`); continue; }
+            tell(`   … ${title}`);
+            const result = await execute(command, parts, { cwd: copy, env: { ...safe, ...extra }, log: logFile(id), redact, timeoutMs: 90 * 60_000 });
+            if (result.ok) { steps.passed.push(id); tell(`   ✓ ${title} (${result.seconds}s)`); }
+            else {
+              tell(`   ✗ ${title}`);
+              failed.push(`${title}:`, ...tail(result.output, 6).map((line) => `  ${line}`));
+            }
+            keep();
+            if (stop.requested) return;
+          }
+        }));
+        if (stop.requested || (failed.length && stage < 2)) break; // nothing works without its packages
       }
       if (failed.length) throw new Problem("The inspection found problems. Claude needs to fix these.", failed);
-      return `${plan.length} checks passed`;
+      return `${total} checks passed`;
     } },
 
     { id: "backup", title: "Back up the live database and prove the backup opens", async do() {
@@ -226,7 +248,20 @@ export async function autopilot({
           if (!result.ok) throw new Problem("Could not start a throwaway database to test the backup.", tail(result.output, 4));
         }
         started = true;
-        const restored = await execute("pg_restore", ["--no-owner", "--no-privileges", "--dbname", "postgres", file], { cwd: trial, env: server, redact, log: logFile("restore"), timeoutMs: 60 * 60_000, onTick: minutes });
+        // Table definitions go through a file so that Neon's private column marker, which
+        // ordinary PostgreSQL refuses, can be left out. The data itself is never touched.
+        const definitions = path.join(files, "definitions.sql"), plain = ["--no-owner", "--no-privileges"];
+        const written = await execute("pg_restore", [...plain, "--section=pre-data", `--file=${definitions}`, file], { cwd: trial, env: local, redact, timeoutMs: 10 * 60_000 });
+        if (!written.ok) throw new Problem("The backup's table definitions cannot be read.", tail(written.output, 4));
+        fs.writeFileSync(definitions, withoutNeonMarkers(fs.readFileSync(definitions, "utf8")));
+        const restored = { output: "" };
+        for (const [command, parts] of [
+          ["psql", ["-X", "-q", "-f", definitions]],
+          ["pg_restore", [...plain, "--section=data", "--dbname=postgres", file]],
+          ["pg_restore", [...plain, "--section=post-data", "--dbname=postgres", file]],
+        ]) restored.output += (await execute(command, parts, { cwd: trial, env: server, redact, timeoutMs: 60 * 60_000, onTick: minutes })).output;
+        fs.mkdirSync(path.dirname(logFile("restore")), { recursive: true });
+        fs.writeFileSync(logFile("restore"), restored.output, { mode: 0o600 });
         const opened = Number(await sql("SELECT count(*) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog','information_schema')", server));
         // Hosting add-ons can be absent here, so judge by the tables and their data, not the exit code.
         const lost = restored.output.split("\n").filter((line) => /COPY failed|error:.*TABLE DATA/i.test(line));
@@ -276,12 +311,12 @@ export async function autopilot({
 
     { id: "settings", title: "Check the settings and connected services", always: true, async do() {
       const { problems, notes } = reviewSettings(env);
-      if (databases().length < 2) problems.push("NEON_DATABASE_URL is missing or the same as NEON_PRIMARY_URL, so the practice app would use real customer data. Point it at a separate Neon branch.");
+      if (databases().length < 2) problems.push(`NEON_DATABASE_URL ${env.NEON_DATABASE_URL?.trim() ? "is the same as NEON_PRIMARY_URL" : "is missing"}, so the practice app would use real customer data. Point it at a separate Neon branch.`);
       // Read-only questions to each service: "is this key valid?" Nothing is created or sent.
       const basic = (user, password) => ({ authorization: `Basic ${Buffer.from(`${user}:${password}`).toString("base64")}` });
       const verify = async (name, url, headers, review = () => null) => {
         const reply = await get(url, { headers });
-        if (reply.status === 401 || reply.status === 403) problems.push(`${name} refused the saved key.`);
+        if (reply.status === 401 || reply.status === 403) problems.push(`${name} refused the saved key${reply.status === 401 ? " (it is wrong, expired or deleted)" : " (it is not allowed to do this)"}.`);
         else if (reply.status !== 200) notes.push(`${name} could not be checked just now (${reply.error ?? `answer ${reply.status}`}).`);
         else { const issue = review(reply.json ?? {}); if (issue) problems.push(issue); else tell(`   ✓ ${name}`); }
       };
@@ -504,6 +539,10 @@ export async function autopilot({
     : "\nNot finished yet. Your progress is saved; run the same command to carry on.");
   return ready ? 0 : outcome === "failed" ? 1 : 2;
 }
+
+/** Drops Neon's own per-column marker statements from table definitions. */
+export const withoutNeonMarkers = (definitions) =>
+  definitions.replace(/^ALTER TABLE (?:ONLY )?\S.* ALTER COLUMN \S.* SET \(pg_attver=\d+\);\n/gm, "");
 
 async function hashFile(file) {
   const hash = crypto.createHash("sha256");

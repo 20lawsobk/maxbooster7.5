@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test, { after, before, beforeEach } from "node:test";
-import { autopilot } from "../scripts/launch/autopilot.mjs";
+import { autopilot, withoutNeonMarkers } from "../scripts/launch/autopilot.mjs";
 import { cleanEnv, postgresEnv, redactor, reviewSettings, reviewStripeWebhook, run, STRIPE_EVENTS } from "../scripts/launch/lib.mjs";
 import { unlockTypes } from "../scripts/launch/unlock-types.mjs";
 
@@ -112,7 +112,14 @@ function project({ drift = [] } = {}) {
     },
     execute: async (command, args, options) => {
       const line = [path.basename(command), ...args].join(" ");
-      if (/^(?:git|psql|pg_\w+|initdb) /.test(line)) return run(command, args, options);
+      context.busy = (context.busy ?? 0) + 1; context.most = Math.max(context.most ?? 0, context.busy);
+      await new Promise((resolve) => setTimeout(resolve, 2)); context.busy--;
+      if (/^(?:git|psql|pg_\w+|initdb) /.test(line)) {
+        const result = await run(command, args, options);
+        const definitions = args.find((arg) => arg.startsWith("--file=") && args.includes("--section=pre-data"));
+        if (definitions) context.sabotage?.(definitions.slice(7));
+        return result;
+      }
       context.seen.push({ line, env: options.env, cwd: options.cwd });
       if (line.includes("check-neon-schema")) {
         const applied = psql(new URL(options.env.NEON_PRIMARY_URL).pathname.slice(1), "SELECT to_regclass('royalty_imports') IS NOT NULL") === "t";
@@ -180,6 +187,40 @@ test("a failed inspection lists every failure, blocks what follows, and resumes 
   await p.go([], () => "");
   const again = p.seen.slice(before).map(({ line }) => line);
   assert.ok(again.some((line) => line.includes("run check")) && !again.some((line) => line.startsWith("npm ci")));
+});
+
+test("a code change reuses installed packages; a dependency change does not", async () => {
+  const p = project();
+  await p.go(["--only", "inspection"]);
+  assert.equal(jobs(p).inspection.status, "done");
+  assert.ok(p.most > 1, "independent checks run side by side");
+  const commit = (file, text) => { fs.writeFileSync(path.join(p.root, file), text); p.git("commit", "-qam", file); };
+  const rerun = async () => { const before = p.seen.length; await p.go(["--only", "inspection"]); return p.seen.slice(before); };
+  const copyOf = (calls) => calls.find(({ line }) => line.includes("--area all")).cwd;
+
+  commit("feature.txt", "three");
+  let calls = await rerun();
+  assert.ok(!calls.some(({ line }) => /npm ci|reconcile/.test(line)));
+  assert.ok(["run check", "eslint", "--area all", "run build"].every((part) => calls.some(({ line }) => line.includes(part))), "every check runs again");
+  assert.equal(fs.readFileSync(path.join(copyOf(calls), "feature.txt"), "utf8"), "three", "on the new code");
+
+  commit("package.json", JSON.stringify({ name: "max-booster-fixture", version: "2.0.0" }));
+  calls = await rerun();
+  assert.ok(calls.some(({ line }) => line.startsWith("npm ci")));
+});
+
+test("Neon's private column markers are left out of the trial restore, and nothing else is", () => {
+  const kept = "CREATE TABLE public.a (\n    id text\n);\nALTER TABLE ONLY public.a ALTER COLUMN id SET DEFAULT 1;\nALTER TABLE ONLY public.a ALTER COLUMN id SET (n_distinct=5);\n";
+  assert.equal(withoutNeonMarkers(kept + "ALTER TABLE ONLY public.a ALTER COLUMN id SET (pg_attver=2067612304);\n\n"), `${kept}\n`);
+});
+
+test("a backup that loses a table is refused", async () => {
+  const p = project();
+  p.sabotage = (file) => fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("CREATE TABLE public.posts (", "CREATE TABEL public.posts ("));
+  assert.equal(await p.go(["--only", "backup"]), 1);
+  assert.match(jobs(p).backup.note, /opened with 17 of 18 tables/);
+  assert.equal(await p.go(["--only", "database"], helpful), 1, "so the database update stays blocked");
+  assert.match(jobs(p).database.note, /no fresh backup/);
 });
 
 test("the database is untouched without the typed word, and a stale backup is refused", async () => {
