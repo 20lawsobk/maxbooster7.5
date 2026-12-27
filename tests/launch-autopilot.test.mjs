@@ -1,0 +1,285 @@
+// Runs the launch autopilot against a real throwaway PostgreSQL, real Git
+// repositories and a real local web server. Only the long checks are stand-ins.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import test, { after, before, beforeEach } from "node:test";
+import { autopilot } from "../scripts/launch/autopilot.mjs";
+import { cleanEnv, postgresEnv, redactor, reviewSettings, reviewStripeWebhook, run, STRIPE_EVENTS } from "../scripts/launch/lib.mjs";
+import { unlockTypes } from "../scripts/launch/unlock-types.mjs";
+
+const source = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const SECRET = "npg_verySecretPassword1";
+let base, socket, server, origin, app;
+const quiet = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" }; // no personal Git settings
+const sh = (command, args, options = {}) => execFileSync(command, args, { encoding: "utf8", env: quiet, stdio: ["ignore", "pipe", "pipe"], ...options });
+const psql = (db, text) => sh("psql", ["-XAt", "-v", "ON_ERROR_STOP=1", "-h", socket, "-U", "postgres", "-d", db, "-c", text]).trim();
+
+before(async () => {
+  base = fs.mkdtempSync(path.join(os.tmpdir(), "autopilot-"));
+  socket = path.join(base, "s"); fs.mkdirSync(socket);
+  sh("initdb", ["-D", `${base}/data`, "-U", "postgres", "--auth=trust", "--encoding=UTF8", "--no-locale"]);
+  execFileSync("pg_ctl", ["-D", `${base}/data`, "-w", "-l", `${base}/log`, "-o", `-c listen_addresses='' -c unix_socket_directories='${socket}'`, "start"], { stdio: "ignore" });
+  server = http.createServer((req, res) => {
+    const reply = app.routes[req.url] ?? { status: 401, body: { error: "Authentication required" } };
+    res.writeHead(reply.status ?? 200, { "content-type": reply.type ?? "application/json", ...app.headers });
+    res.end(typeof reply.body === "string" ? reply.body : JSON.stringify(reply.body ?? {}));
+  }).listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  origin = `http://127.0.0.1:${server.address().port}`;
+});
+after(() => {
+  server?.close();
+  try { execFileSync("pg_ctl", ["-D", `${base}/data`, "-m", "immediate", "stop"], { stdio: "ignore" }); } catch { /* not started */ }
+  fs.rmSync(base, { recursive: true, force: true });
+});
+beforeEach(() => {
+  app = {
+    headers: { "strict-transport-security": "max-age=31536000", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'self'" },
+    routes: {
+      "/": { type: "text/html", body: "<div id=\"root\"></div>" },
+      "/api/health": { body: { status: "ok" } },
+      "/api/ready": { body: { status: "ok", subsystems: [] } },
+      "/api/health/awareness/ready": { body: { ready: true } },
+      "/api/version": { body: { buildId: "x", buildTimestamp: "2020-01-01T00:00:00Z" } },
+      "/api/scim/v2/launch-check/Users": { status: 401, type: "application/scim+json", body: {} },
+    },
+  };
+});
+
+let number = 0;
+/** A small project with its own GitHub stand-in, database and settings. */
+function project({ drift = [] } = {}) {
+  const id = `p${++number}`, root = path.join(base, id, "app"), remote = path.join(base, id, "github.git");
+  fs.mkdirSync(root, { recursive: true });
+  const write = (file, text) => { fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true }); fs.writeFileSync(path.join(root, file), text); };
+  write("package.json", JSON.stringify({ name: "max-booster-fixture" }));
+  write(".nvmrc", process.versions.node.split(".")[0]);
+  write(".gitignore", ".local/\nnode_modules/\n");
+  write("scripts/source-debt.json", JSON.stringify({ unchecked: [] }));
+  for (const file of ["0105_platform_settings_key_value", "0106_workspace_status_columns", "0107_workspace_identity_approvals_imports"])
+    fs.mkdirSync(path.join(root, "migrations"), { recursive: true }), fs.copyFileSync(path.join(source, `migrations/${file}.sql`), path.join(root, `migrations/${file}.sql`));
+  const git = (...args) => sh("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: root }).trim();
+  sh("git", ["init", "-q", "--bare", "-b", "main", remote]);
+  git("init", "-q", "-b", "main"); git("add", "."); git("commit", "-qm", "one");
+  git("remote", "add", "origin", remote); git("push", "-q", "origin", "main");
+  fs.mkdirSync(path.join(root, "node_modules"));
+  write("feature.txt", "two"); git("add", "."); git("commit", "-qm", "two");
+  psql("postgres", `CREATE DATABASE ${id}`);
+  psql(id, `
+    CREATE TABLE users (id varchar PRIMARY KEY, email text UNIQUE NOT NULL, role text, first_name text);
+    INSERT INTO users SELECT g, g || '@example.com' FROM generate_series(1, 500) g;
+    CREATE TABLE workspaces (id varchar PRIMARY KEY, owner_id varchar NOT NULL);
+    CREATE TABLE workspace_members (id varchar PRIMARY KEY, workspace_id varchar NOT NULL, user_id varchar NOT NULL, role text, role_id varchar);
+    CREATE TABLE workspace_roles (id varchar PRIMARY KEY, workspace_id varchar NOT NULL);
+    CREATE TABLE workspace_invitations (id varchar PRIMARY KEY, workspace_id varchar NOT NULL, email text);
+    CREATE TABLE workspace_audit_log (id varchar PRIMARY KEY, workspace_id varchar NOT NULL);
+    CREATE TABLE sso_configs (id varchar PRIMARY KEY, workspace_id varchar NOT NULL, provider text NOT NULL, is_active boolean, metadata jsonb, created_at timestamp);
+    CREATE TABLE approval_workflows (id varchar PRIMARY KEY, workspace_id varchar NOT NULL, name text NOT NULL, resource_type text NOT NULL, steps jsonb, is_active boolean, created_at timestamp);
+    CREATE TABLE approval_requests (id varchar PRIMARY KEY, workspace_id varchar NOT NULL, requester_id varchar NOT NULL, approver_id varchar, resource_type text NOT NULL, resource_id varchar NOT NULL, status text, notes text, created_at timestamp);
+    CREATE TABLE approval_steps (id varchar PRIMARY KEY, request_id varchar NOT NULL, step_order integer, approver_id varchar NOT NULL, status text, comment text, action_taken_at timestamp, created_at timestamp);
+    CREATE TABLE posts (id varchar PRIMARY KEY, user_id varchar NOT NULL, platform text NOT NULL, status text, scheduled_at timestamp, published_at timestamp);
+    ${["services", "incidents", "incident_services", "incident_updates", "subscribers", "uptime_metrics"].map((name) => `CREATE TABLE status_page_${name} (id varchar PRIMARY KEY);`).join("\n")}
+    CREATE TABLE system_logs (id serial PRIMARY KEY, level text, service text, message text, metadata jsonb, "timestamp" timestamp DEFAULT now());
+    INSERT INTO system_logs (service, message, metadata) SELECT 'optimization', 'ok', '{"taskType":"autonomous_update_cycle","status":"completed"}' FROM generate_series(1, 3);`);
+  const env = {
+    PATH: process.env.PATH, HOME: path.join(base, id), LAUNCH_SITE_URL: origin, LAUNCH_MIN_FREE_GB: "0",
+    NEON_PRIMARY_URL: `postgresql://postgres:${SECRET}@localhost/${id}?host=${encodeURIComponent(socket)}`,
+    SESSION_SECRET: "s".repeat(40), TOKEN_ENCRYPTION_KEY: "a".repeat(64), STRIPE_SECRET_KEY: `sk_live_51${"A".repeat(14)}secretpart`,
+    STRIPE_PUBLISHABLE_KEY: `pk_live_51${"A".repeat(14)}x`, STRIPE_WEBHOOK_SECRET: "whsec_abcdefghijk", TOOLOST_CLIENT_KEY: "clientkey1",
+    TOOLOST_SECRET_KEY: "clientsecret1", TOOLOST_REDIRECT_URI: "https://app.example/callback", SENDGRID_API_KEY: "SG.abcdefghijklmnopqrstuvwxyz",
+    SENDGRID_FROM_EMAIL: "a@example.com", ALERT_EMAIL_RECIPIENTS: "owner@example.com",
+  };
+  const context = { root, env, id, remote, git, drift, seen: [], calls: [], said: [], broken: new Set(), clock: 0, home: path.join(base, id, "home") };
+  context.go = (args = [], answers = () => "y") => autopilot({
+    root, env, args, home: context.home, say: (line) => context.said.push(line),
+    ask: answers && (async (text) => { context.said.push(text); return answers(text); }),
+    now: () => Date.now() + context.clock, wait: async (ms) => { context.clock += ms; },
+    fetch: async (url, options) => {
+      context.calls.push([options?.method ?? "GET", String(url)]);
+      const json = (body) => new Response(JSON.stringify(body));
+      if (url.startsWith("https://api.stripe.com/v1/account")) return json({ charges_enabled: true });
+      if (url.startsWith("https://api.stripe.com/v1/webhook")) return json({ data: [{ url: `${origin}/api/webhooks/stripe`, status: "enabled", enabled_events: ["*"] }] });
+      if (url.startsWith("https://api.sendgrid.com")) return json({ scopes: ["mail.send"] });
+      assert.ok(String(url).startsWith(origin) || String(url) === origin, `unexpected request to ${url}`);
+      return fetch(url, options);
+    },
+    execute: async (command, args, options) => {
+      const line = [path.basename(command), ...args].join(" ");
+      if (/^(?:git|psql|pg_\w+|initdb) /.test(line)) return run(command, args, options);
+      context.seen.push({ line, env: options.env, cwd: options.cwd });
+      if (line.includes("check-neon-schema")) {
+        const applied = psql(id, "SELECT to_regclass('royalty_imports') IS NOT NULL") === "t";
+        return { ok: applied, output: JSON.stringify({ drift: [...(applied ? [] : [{ table: "royalty_imports", missingTable: true, missingColumns: [] }]), ...drift] }), seconds: 0 };
+      }
+      const broken = [...context.broken].find((part) => line.includes(part));
+      return { ok: !broken, output: broken ? `error: ${broken} broke, key ${env.STRIPE_SECRET_KEY}` : "ok", seconds: 1 };
+    },
+  });
+  return context;
+}
+const jobs = (context) => JSON.parse(fs.readFileSync(path.join(context.root, ".local/launch/progress.json"), "utf8")).jobs;
+/** Answers like a careful person, and makes the "new version" appear once they publish. */
+const helpful = (text) => {
+  if (/Type UPDATE/.test(text)) return "UPDATE";
+  if (/Type SAVE/.test(text)) return "SAVE";
+  if (/Type PUBLISHED/.test(text)) { app.routes["/api/version"].body.buildTimestamp = new Date(Date.now() + 1000).toISOString(); return "PUBLISHED"; }
+  if (/Type REPLACED/.test(text)) return "KEEP";
+  return "y";
+};
+
+test("a full run finishes everything, then needs 24 healthy hours before it says ready", async () => {
+  const p = project();
+  assert.equal(await p.go([], helpful), 2, p.said.join("\n"));
+  assert.match(p.said.join("\n"), /Healthy for 0\.0 hours/);
+  assert.equal(psql(p.id, "SELECT to_regclass('royalty_imports') IS NOT NULL"), "t");
+  assert.equal(psql(p.id, "SELECT count(*) FROM users"), "500");
+  assert.equal(sh("git", ["rev-parse", "main"], { cwd: p.remote }).trim(), p.git("rev-parse", "HEAD"), "the checked version is on GitHub");
+  const backup = path.join(p.root, JSON.parse(fs.readFileSync(path.join(p.root, ".local/launch/progress.json"))).backup.file);
+  assert.equal(fs.statSync(backup).mode & 0o077, 0, "only this account can read the backup");
+
+  p.clock += 25 * 60 * 60_000;
+  const before = p.seen.length;
+  assert.equal(await p.go([], helpful), 0, p.said.join("\n"));
+  assert.ok(!p.seen.slice(before).some(({ line }) => /npm|--test/.test(line)), "finished checks are not repeated");
+  assert.match(fs.readFileSync(path.join(p.root, ".local/launch/report.md"), "utf8"), /READY TO LAUNCH/);
+  assert.ok(p.calls.every(([method]) => method === "GET"), "it only ever reads from outside services");
+});
+
+test("no password reaches the screen, the logs, the report or the separate copy", async () => {
+  const p = project();
+  p.broken.add("run check");
+  assert.equal(await p.go([], helpful), 1);
+  const files = fs.readdirSync(path.join(p.root, ".local/launch"), { recursive: true }).map((name) => path.join(p.root, ".local/launch", name)).filter((name) => fs.statSync(name).isFile());
+  const everything = p.said.join("\n") + files.map((name) => fs.readFileSync(name, "utf8")).join("\n");
+  for (const value of [SECRET, p.env.STRIPE_SECRET_KEY, p.env.SENDGRID_API_KEY]) assert.ok(!everything.includes(value));
+  const inspected = p.seen.filter(({ line }) => /^(?:npm|npx) /.test(line));
+  assert.ok(inspected.length > 5);
+  for (const call of inspected) {
+    assert.ok(!call.cwd.startsWith(p.root));
+    assert.ok(!JSON.stringify(call.env).includes(SECRET) && !call.env.STRIPE_SECRET_KEY && !call.env.NEON_PRIMARY_URL);
+  }
+});
+
+test("a failed inspection lists every failure, blocks what follows, and resumes where it broke", async () => {
+  const p = project();
+  p.broken.add("run check").add("run test:ci");
+  assert.equal(await p.go([], helpful), 1);
+  assert.match(jobs(p).inspection.details.join("\n"), /Type check:[\s\S]*All automatic tests:/);
+  assert.equal(jobs(p).database, undefined);
+  assert.equal(psql(p.id, "SELECT to_regclass('royalty_imports') IS NULL"), "t");
+  p.broken.clear();
+  const before = p.seen.length;
+  await p.go([], () => "");
+  const again = p.seen.slice(before).map(({ line }) => line);
+  assert.ok(again.some((line) => line.includes("run check")) && !again.some((line) => line.startsWith("npm ci")));
+});
+
+test("the database is untouched without the typed word, and a stale backup is refused", async () => {
+  const p = project();
+  assert.equal(await p.go([], (text) => (/UPDATE/.test(text) ? "yes" : helpful(text))), 2);
+  assert.equal(psql(p.id, "SELECT to_regclass('royalty_imports') IS NULL"), "t");
+  p.clock += 25 * 60 * 60_000;
+  assert.equal(await p.go(["--only", "database"], helpful), 1);
+  assert.match(jobs(p).database.note, /no fresh backup/);
+});
+
+test("a failing update is undone completely", async () => {
+  const p = project();
+  await p.go(["--only", "backup"]);
+  fs.appendFileSync(path.join(p.root, "migrations/0107_workspace_identity_approvals_imports.sql"), "\nSELECT nothing_like_this();\n");
+  assert.equal(await p.go(["--only", "database"], helpful), 1);
+  assert.match(jobs(p).database.note, /was undone/);
+  assert.equal(psql(p.id, "SELECT to_regclass('royalty_imports') IS NULL AND to_regclass('platform_settings') IS NULL"), "t");
+});
+
+test("older missing updates stop publishing and name the file", async () => {
+  const p = project({ drift: [{ table: "platform_settings", missingTable: false, missingColumns: ["value"] }] });
+  assert.equal(await p.go([], helpful), 1);
+  assert.match(jobs(p).database.details.join(), /platform_settings: value \(see 010\d_/);
+  assert.equal(jobs(p).publish, undefined);
+});
+
+test("an unready live app is described in plain words and restarts the 24 hours", async () => {
+  const p = project();
+  await p.go([], helpful);
+  app.routes["/api/ready"] = { status: 503, body: { subsystems: [{ name: "pdim", status: "down" }, { name: "maxcore", status: "unknown" }] } };
+  app.routes["/api/storage/quota"] = { status: 200, body: { used: 1 } };
+  delete app.headers["content-security-policy"];
+  p.clock += 30 * 60 * 60_000;
+  assert.equal(await p.go([], helpful), 1);
+  const text = jobs(p).live.details.join("\n");
+  assert.match(text, /pdim is down/); assert.doesNotMatch(text, /maxcore/);
+  assert.match(text, /storage\/quota should refuse/); assert.match(text, /content-security-policy is missing/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(p.root, ".local/launch/progress.json"))).firstHealthy, null);
+});
+
+test("publishing is not believed until the new version answers", async () => {
+  const p = project();
+  assert.equal(await p.go([], (text) => (/PUBLISHED/.test(text) ? "PUBLISHED" : helpful(text))), 1);
+  assert.match(jobs(p).publish.note, /did not appear/);
+});
+
+test("new code must be inspected again before it can be published", async () => {
+  const p = project();
+  await p.go([], helpful);
+  fs.writeFileSync(path.join(p.root, "feature.txt"), "three"); p.git("commit", "-qam", "three");
+  assert.equal(await p.go(["--only", "publish"], helpful), 1);
+  assert.match(jobs(p).publish.note, /has not passed the inspection/);
+});
+
+test("a failed hand test is recorded with its note, and progress survives stopping", async () => {
+  const p = project();
+  let asked = 0;
+  assert.equal(await p.go(["--only", "services"], () => (++asked <= 2 ? "y" : "")), 2);
+  assert.match(jobs(p).services.note, /2 of 7 done/);
+  assert.equal(await p.go(["--only", "services"], (text) => (/What happened/.test(text) ? "It said error 500" : /Too Lost/.test(text) ? "n" : "y")), 1);
+  assert.deepEqual(jobs(p).services.details, ["Song: It said error 500"]);
+});
+
+test("without a person to answer it stops instead of guessing", async () => {
+  const p = project();
+  assert.equal(await p.go([], null), 2);
+  assert.equal(jobs(p).database.status, "waiting");
+  assert.equal(psql(p.id, "SELECT to_regclass('royalty_imports') IS NULL"), "t");
+});
+
+test("settings rules catch the mistakes that matter", () => {
+  const good = project().env;
+  assert.deepEqual(reviewSettings(good).problems, []);
+  assert.match(reviewSettings({ ...good, STRIPE_PUBLISHABLE_KEY: `pk_live_51${"B".repeat(14)}x` }).problems.join(), /different Stripe accounts/);
+  assert.match(reviewSettings({ ...good, STRIPE_SECRET_KEY: "sk_test_x" }).problems.join(), /not a live key/);
+  assert.match(reviewSettings({}).problems.join(), /No database address/);
+  const hook = (extra) => reviewStripeWebhook([{ url: "https://a.example/api/webhooks/stripe", status: "enabled", enabled_events: STRIPE_EVENTS, ...extra }], "https://a.example");
+  assert.equal(hook({}), null);
+  assert.match(hook({ url: "https://b.example/api/webhooks/stripe" }), /no live webhook/);
+  assert.match(hook({ status: "disabled" }), /switched off/);
+  assert.match(hook({ enabled_events: STRIPE_EVENTS.slice(1) }), /missing these events: account\.updated/);
+});
+
+test("connection details stay off the command line and skip Neon's pooler", () => {
+  const parts = postgresEnv("postgresql://u:p%40ss@ep-a-b-pooler.us-east-2.aws.neon.tech/db?sslmode=require");
+  assert.equal(parts.PGHOST, "ep-a-b.us-east-2.aws.neon.tech");
+  assert.equal(parts.PGPASSWORD, "p@ss"); assert.equal(parts.PGSSLMODE, "require");
+  const hide = redactor({ NEON_PRIMARY_URL: "postgresql://u:p%40ssword@h/db", APP_URL: "https://maxbooster.example" });
+  assert.equal(hide("p@ssword p%40ssword https://maxbooster.example"), "[hidden] [hidden] https://maxbooster.example");
+  assert.deepEqual(cleanEnv({ PATH: "/bin", GITHUB_TOKEN: "x", npm_config_userconfig: "y" }), { PATH: "/bin" });
+});
+
+test("type checking returns only where it passes, and any surprise restores every file", async () => {
+  const root = fs.mkdtempSync(path.join(base, "types-"));
+  const text = { "a.ts": "// @ts-nocheck\nexport const a = 1;\n", "b.ts": "/* note */\n// @ts-nocheck\nbad\n", "c.ts": "export {};\n" };
+  const reset = () => { for (const [name, body] of Object.entries(text)) fs.writeFileSync(path.join(root, name), body); };
+  const read = (name) => fs.readFileSync(path.join(root, name), "utf8");
+  reset();
+  const result = await unlockTypes({ root, files: Object.keys(text), compile: async () => (read("b.ts").includes("nocheck") ? "" : "b.ts(2,1): error TS1: no") });
+  assert.deepEqual(result, { unlocked: ["a.ts"], stillOff: ["b.ts"] });
+  assert.equal(read("a.ts"), "export const a = 1;\n"); assert.equal(read("b.ts"), text["b.ts"]);
+  reset();
+  await assert.rejects(unlockTypes({ root, files: Object.keys(text), compile: async () => "c.ts(1,1): error TS1: old" }), /already checked/);
+  for (const name of Object.keys(text)) assert.equal(read(name), text[name]);
+});

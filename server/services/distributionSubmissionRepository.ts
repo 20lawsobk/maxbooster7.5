@@ -83,8 +83,25 @@ export async function completeToolostRetry(
   }
 }
 
+/**
+ * True when this user sent the release for workspace approval and the latest
+ * answer is not "approved". Only the submitter's own request in a workspace
+ * they still belong to counts, so nobody can hold up someone else's release.
+ */
+const AWAITING_APPROVAL = `EXISTS (
+  SELECT 1 FROM (
+    SELECT DISTINCT ON (a.workspace_id) a.workspace_id, a.status FROM approval_requests a
+    WHERE a.resource_type = 'release' AND a.resource_id = $3::text AND a.requester_id = $2::text
+    ORDER BY a.workspace_id, a.created_at DESC, a.id DESC
+  ) latest
+  JOIN workspace_members m ON m.workspace_id = latest.workspace_id
+    AND m.user_id = $2::text AND m.status = 'active'
+  WHERE latest.status IS DISTINCT FROM 'approved')`;
+
 /** Serialize a local release submission and retain ambiguous attempts for reconciliation.
  * This does not pretend providers support an idempotency header or remote lookup.
+ * The approval check shares the claim's statement, so an unapproved release
+ * leaves no submission row and never reaches the provider.
  */
 export async function submitDistributionOnce<T>(
   provider: "labelgrid" | "toolost", userId: string, releaseId: string,
@@ -94,7 +111,8 @@ export async function submitDistributionOnce<T>(
   const owner = randomUUID();
   const claim = await pool.query(
     `INSERT INTO integration_distribution_submissions(provider,user_id,release_id,payload_hash,owner,state)
-     VALUES($1,$2,$3,$4,$5,'started') ON CONFLICT(provider,user_id,release_id) DO NOTHING RETURNING owner`,
+     SELECT $1::text,$2::text,$3::text,$4::text,$5::uuid,'started' WHERE NOT ${AWAITING_APPROVAL}
+     ON CONFLICT(provider,user_id,release_id) DO NOTHING RETURNING owner`,
     [provider, userId, releaseId, hash, owner],
   );
   if (!claim.rows.length) {
@@ -103,7 +121,8 @@ export async function submitDistributionOnce<T>(
        WHERE provider=$1 AND user_id=$2 AND release_id=$3`, [provider, userId, releaseId],
     );
     const row = existing.rows[0];
-    if (row?.payload_hash !== hash) throw new Error("Distribution payload changed after submission began; reconcile the existing remote release before submitting again");
+    if (!row) throw new Error(`${provider === "toolost" ? "Too Lost" : "LabelGrid"} release blocked: this release is waiting for workspace approval`);
+    if (row.payload_hash !== hash) throw new Error("Distribution payload changed after submission began; reconcile the existing remote release before submitting again");
     if (row.state === "completed") return row.result as T;
     throw new Error("Distribution submission already started or has an unknown outcome; reconcile the recorded provider checkpoint before retrying");
   }

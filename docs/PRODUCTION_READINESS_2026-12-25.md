@@ -103,7 +103,7 @@ so the wider scope may fail them until more code is tested.
   workspace membership only and cannot create, rename or read accounts.
 - **Approvals:** ordered steps, real approver checks, deadlines and escalation.
   The old code let any member decide any request. Approvals are recorded and
-  notified; **release and payout submission do not wait for them yet**.
+  notified; a release sent for approval cannot reach the distributor until approved; **payouts do not wait yet**.
 - **Bulk scheduling:** request and table now agree; batch and posts save together.
 - **Royalty statements:** CSV upload, preview and import. Rows are kept apart
   from the payout ledger, so an uploaded file cannot become a payable balance.
@@ -132,3 +132,17 @@ Screens: Workspaces (Approvals, Sign-on), Login and Royalties.
 Required before a GO: `npm ci`, `npm run check`, `npm run lint`, `npm test`,
 `npm run build`, `npm audit`, the PostgreSQL and browser suites, a real MaxCore
 learning run, and sandbox evidence for Stripe, Too Lost, email and social posting.
+
+## Launch autopilot (2026-12-27)
+
+`npm run launch` follows the remaining launch jobs in order and saves its
+progress in `.local/launch/` (not committed). It tests the code on a separate
+copy with no live settings, backs up the database and proves the backup opens,
+applies 0105 to 0107 only after a typed word, checks settings and services with
+read-only requests, and checks the live app. Publishing, hand tests and password
+changes stay with a person. `npm run launch -- --status` shows progress.
+
+Also fixed: the file scan, rename, move, duplicate, conversion and preview
+endpoints no longer report work they did not do; private files are not cached;
+permanent delete needs a real true/false; removing an avatar no longer deletes a
+server path. Vercel deployments from Git are switched off in `vercel.json`.

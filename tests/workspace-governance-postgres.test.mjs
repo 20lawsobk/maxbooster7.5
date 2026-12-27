@@ -35,6 +35,7 @@ before(async () => {
   const migration = await readFile(path.join(root, "migrations/0107_workspace_identity_approvals_imports.sql"), "utf8");
   await pool.query(migration);
   await pool.query(migration); // applying it again must change nothing
+  await pool.query(await readFile(path.join(root, "migrations/0022_integrations_distribution_submissions.sql"), "utf8"));
 
   scratch = await mkdtemp(path.join(tmpdir(), "governance-"));
   await symlink(path.join(root, "node_modules"), path.join(scratch, "node_modules"), "dir");
@@ -51,6 +52,7 @@ before(async () => {
       ["RoyaltiesCSVImportService, parseAmount, parsePeriod", "royaltiesCSVImportService"],
       ["AnalyticsAnomalyService, detectLatest", "analyticsAnomalyService"],
       ["analyzePerformance", "performanceInsights"], ["checkBulkPosts, summarizeBatch", "bulkPostValidation"],
+      ["submitDistributionOnce", "distributionSubmissionRepository"],
     ].map(([names, file]) => `export { ${names} } from "./server/services/${file}.ts";`).join("\n") },
     outfile, bundle: true, format: "esm", platform: "node", packages: "external", logLevel: "silent",
     plugins: [{ name: "stubs", setup(ctx) {
@@ -70,7 +72,7 @@ after(async () => {
 });
 beforeEach(async () => {
   await pool.query(`TRUNCATE users, workspaces, workspace_members, workspace_roles, workspace_audit_log, sso_configs,
-    workspace_scim_users, approval_workflows, approval_requests, approval_steps, posts, analytics, royalty_imports CASCADE`);
+    workspace_scim_users, approval_workflows, approval_requests, approval_steps, posts, analytics, royalty_imports, integration_distribution_submissions CASCADE`);
   await pool.query(`
     INSERT INTO users (id, email, role) VALUES ('owner','owner@acme.com','user'),('ann','ann@acme.com','user'),('bob','bob@acme.com','user'),
       ('eve','eve@other.com','user'),('root','root@acme.com','admin');
@@ -342,4 +344,37 @@ test("bulk rows are checked one by one and progress comes from the posts themsel
   assert.equal(app.summarizeBatch("processing", ["published", "failed"]).status, "completed");
   assert.equal(app.summarizeBatch("processing", ["published", "pending"]).status, "processing");
   assert.equal(app.summarizeBatch("cancelled", ["cancelled", "published"]).status, "cancelled");
+});
+
+test("a release sent for approval reaches the distributor only once approved", async () => {
+  const approvals = new app.ApprovalWorkflowService(pool, undefined, async () => {});
+  let sent = 0;
+  const submit = (user, release) => app.submitDistributionOnce("toolost", user, release, { release }, async () => ({ id: ++sent }));
+  const claims = async (release) =>
+    (await pool.query("SELECT 1 FROM integration_distribution_submissions WHERE release_id = $1", [release])).rowCount;
+
+  await submit("ann", "never-sent");
+  assert.equal(sent, 1, "a release nobody sent for approval is unaffected");
+
+  await approvals.createWorkflow("w1", { name: "Releases", trigger: "release",
+    steps: [{ name: "Owner", approverType: "user", approverId: "owner", required: true }] }, "owner");
+  const first = await approvals.submit("w1", "ann", { trigger: "release", resourceId: "r1" });
+  await assert.rejects(submit("ann", "r1"), /Too Lost release blocked: .*waiting for workspace approval/);
+  assert.equal(await claims("r1"), 0, "a blocked release leaves nothing to reconcile");
+
+  await approvals.decide("w1", first.id, "owner", "rejected", "wrong artwork");
+  await assert.rejects(submit("ann", "r1"), /waiting for workspace approval/);
+  const second = await approvals.submit("w1", "ann", { trigger: "release", resourceId: "r1" });
+  await approvals.decide("w1", second.id, "owner", "approved");
+  await submit("ann", "r1");
+  assert.equal(sent, 2);
+  await submit("ann", "r1");
+  assert.equal(sent, 2, "a repeat returns the stored receipt");
+
+  await approvals.submit("w1", "bob", { trigger: "release", resourceId: "r2" });
+  await submit("ann", "r2");
+  assert.equal(sent, 3, "another member's request cannot hold up someone else's release");
+  await pool.query("UPDATE workspace_members SET status = 'removed' WHERE user_id = 'bob'");
+  await submit("bob", "r2");
+  assert.equal(sent, 4, "a workspace the user left has no say");
 });

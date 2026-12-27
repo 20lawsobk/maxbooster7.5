@@ -1,0 +1,150 @@
+// Shared helpers for the launch autopilot. Nothing here prints a secret.
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+
+export const DATABASE_NAMES = ["NEON_PRIMARY_URL", "NEON_DATABASE_URL", "DATABASE_URL"];
+export const databaseUrl = (env) => DATABASE_NAMES.map((name) => env[name]?.trim()).find(Boolean) ?? "";
+
+const SECRET_NAME = /KEY|SECRET|TOKEN|PASSWORD|_URL|DSN|_SID|PRIVATE|CREDENTIAL|_PAT$/i;
+/** Replaces every configured secret, and anything shaped like one, before text is shown or saved. */
+export function redactor(env) {
+  const values = new Set();
+  for (const [name, raw] of Object.entries(env)) {
+    const value = raw?.trim();
+    if (!SECRET_NAME.test(name) || !value || value.length < 8) continue;
+    const link = /^[a-z][a-z0-9+.-]*:\/\//i.test(value);
+    if (!link) { values.add(value); continue; }
+    try {
+      const url = new URL(value);
+      if (url.password || url.search) values.add(value);
+      if (url.password) { values.add(url.password); values.add(decodeURIComponent(url.password)); }
+    } catch { values.add(value); }
+  }
+  const ordered = [...values].filter((value) => value.length >= 6).sort((a, b) => b.length - a.length);
+  return (text) => {
+    let safe = String(text);
+    for (const value of ordered) safe = safe.replaceAll(value, "[hidden]");
+    return safe
+      .replace(/\b([a-z][a-z0-9+.-]*:\/\/[^\s:/@]+):[^\s@/]+@/gi, "$1:[hidden]@")
+      .replace(/\b(?:sk|rk|pk)_(?:live|test)_\w+|\bwhsec_\w+|\bSG\.[\w.-]{20,}|\bgh[pousr]_\w{20,}|\bnpg_\w+/g, "[hidden]");
+  };
+}
+
+/** Connection details for psql/pg_dump as environment, so no password reaches a process list. */
+export function postgresEnv(url) {
+  const parsed = new URL(url);
+  if (!/^postgres(?:ql)?:$/.test(parsed.protocol)) throw new Error("The database address is not a PostgreSQL address");
+  const query = parsed.searchParams;
+  const result = {
+    // Dumps and schema changes need a direct session, not Neon's shared pooler.
+    PGHOST: query.get("host") ?? parsed.hostname.replace(/^([^.]+)-pooler\./, "$1."),
+    PGUSER: decodeURIComponent(parsed.username),
+    PGPASSWORD: decodeURIComponent(parsed.password),
+    PGDATABASE: decodeURIComponent(parsed.pathname.slice(1)),
+    PGCONNECT_TIMEOUT: "20",
+  };
+  if (parsed.port) result.PGPORT = parsed.port;
+  if (query.get("sslmode")) result.PGSSLMODE = query.get("sslmode");
+  if (query.get("channel_binding")) result.PGCHANNELBINDING = query.get("channel_binding");
+  return result;
+}
+
+const KEEP = /^(?:PATH|LANG|LC_\w+|TERM|TZ|USER|LOGNAME|SHELL|LD_LIBRARY_PATH|REPLIT_LD_\w+|NIX_\w+|SSL_CERT_FILE|SSL_CERT_DIR|NODE_EXTRA_CA_CERTS|PKG_CONFIG_PATH|LIBRARY_PATH|C_INCLUDE_PATH|XDG_DATA_DIRS)$/;
+/** Tools only. The checks can never see a live database, payment key or provider login. */
+export function cleanEnv(env, extra = {}) {
+  return { ...Object.fromEntries(Object.entries(env).filter(([name]) => KEEP.test(name))), ...extra };
+}
+
+/** Set by Ctrl+C, so the current step can clean up before the script ends. */
+export const stop = { requested: false };
+
+/** Runs a program, optionally saving redacted output. Never throws for a failing program. */
+export function run(command, args, { cwd, env, log, redact = String, timeoutMs = 60 * 60_000, onTick } = {}) {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    let output = "", timedOut = false;
+    const child = spawn(command, args, { cwd, env, stdio: ["ignore", "pipe", "pipe"], detached: true });
+    const kill = (signal) => { try { process.kill(-child.pid, signal); } catch { /* already gone */ } };
+    const timer = setTimeout(() => { timedOut = true; kill("SIGTERM"); setTimeout(() => kill("SIGKILL"), 5000).unref(); }, timeoutMs);
+    const tick = onTick && setInterval(() => onTick(Math.round((Date.now() - started) / 60_000)), 60_000);
+    const interrupt = () => { stop.requested = true; kill("SIGTERM"); setTimeout(() => kill("SIGKILL"), 5000).unref(); };
+    process.on("SIGINT", interrupt);
+    const add = (chunk) => { output += chunk; if (output.length > 8e6) output = output.slice(-6e6); };
+    child.stdout.on("data", add);
+    child.stderr.on("data", add);
+    const finish = (code) => {
+      clearTimeout(timer); clearInterval(tick); process.off("SIGINT", interrupt);
+      const safe = redact(output);
+      if (log) { fs.mkdirSync(path.dirname(log), { recursive: true }); fs.writeFileSync(log, safe, { mode: 0o600 }); }
+      resolve({ ok: code === 0 && !timedOut, code, timedOut, output: safe, seconds: Math.round((Date.now() - started) / 1000) });
+    };
+    child.on("error", (error) => { output += `\n${command}: ${error.code ?? error.message}`; finish(127); });
+    child.on("close", finish);
+  });
+}
+
+/** The useful end of a log: lines naming a failure if there are any, else the last lines. */
+export function tail(output, count = 12) {
+  const lines = output.split("\n").map((line) => line.trimEnd()).filter(Boolean);
+  const marked = lines.filter((line) => /\berror\b|✖|not ok|FAIL|failed/i.test(line));
+  return (marked.length ? marked : lines).slice(-count).map((line) => line.slice(0, 240));
+}
+
+/** Progress survives closing the Shell. */
+export function openState(file) {
+  let data = { version: 1, jobs: {}, answers: {} };
+  try { data = { ...data, ...JSON.parse(fs.readFileSync(file, "utf8")) }; } catch (error) {
+    if (error.code !== "ENOENT") throw new Error(`The progress file is damaged. Move ${file} away and run again.`);
+  }
+  const save = () => {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(`${file}.new`, JSON.stringify(data, null, 2), { mode: 0o600 });
+    fs.renameSync(`${file}.new`, file);
+  };
+  return { data, save };
+}
+
+const accountOf = (key) => /^(?:sk|pk|rk)_(?:live|test)_(51\w{14})/.exec(key ?? "")?.[1];
+/** Local rules about settings. Returns problems (stop) and notes (advice); names only, never values. */
+export function reviewSettings(env) {
+  const problems = [], notes = [];
+  const missing = (names) => names.filter((name) => !env[name]?.trim());
+  if (!databaseUrl(env)) problems.push("No database address is set (NEON_PRIMARY_URL).");
+  if ((env.SESSION_SECRET ?? "").length < 32) problems.push("SESSION_SECRET is missing or shorter than 32 characters.");
+  if (!/^[0-9a-f]{64}$/i.test(env.SOCIAL_CREDENTIAL_ENCRYPTION_KEY || env.TOKEN_ENCRYPTION_KEY || ""))
+    problems.push("TOKEN_ENCRYPTION_KEY must be 64 letters and numbers (0-9, a-f). Do not change it if accounts are already connected.");
+  for (const name of missing(["STRIPE_SECRET_KEY", "STRIPE_PUBLISHABLE_KEY", "STRIPE_WEBHOOK_SECRET", "TOOLOST_CLIENT_KEY", "TOOLOST_SECRET_KEY", "TOOLOST_REDIRECT_URI"]))
+    problems.push(`${name} is missing.`);
+  if (!missing(["STRIPE_SECRET_KEY", "STRIPE_PUBLISHABLE_KEY"]).length) {
+    if (!/^(?:sk|rk)_live_/.test(env.STRIPE_SECRET_KEY)) problems.push("STRIPE_SECRET_KEY is not a live key, so real customers could not pay.");
+    const [secret, publishable] = [accountOf(env.STRIPE_SECRET_KEY), accountOf(env.STRIPE_PUBLISHABLE_KEY)];
+    if (secret && publishable && secret !== publishable) problems.push("STRIPE_SECRET_KEY and STRIPE_PUBLISHABLE_KEY belong to different Stripe accounts.");
+  }
+  if (missing(["SENDGRID_API_KEY", "RESEND_API_KEY"]).length === 2) problems.push("No email service is set, so sign-up emails cannot be sent.");
+  if (missing(["SENDGRID_FROM_EMAIL", "RESEND_FROM_EMAIL"]).length === 2) problems.push("No sender address is set (SENDGRID_FROM_EMAIL).");
+  if (missing(["ALERT_EMAIL_RECIPIENTS", "ALERT_WEBHOOK_URL"]).length === 2) problems.push("ALERT_EMAIL_RECIPIENTS is missing, so nobody is told when the app breaks.");
+  for (const name of ["BASE_URL", "APP_URL", "PUBLIC_APP_URL"])
+    if (env[name] && !/^https:\/\/[^/\s]+\/?$/.test(env[name])) problems.push(`${name} must be the app's https:// address with nothing after it.`);
+  for (const name of missing(["BASE_URL", "PUBLIC_APP_URL"])) notes.push(`${name} is not set. Set it to the app's web address.`);
+  if (env.SENDGRID_API_KEY && missing(["SENDGRID_WEBHOOK_PUBLIC_KEY"]).length) notes.push("SENDGRID_WEBHOOK_PUBLIC_KEY is not set, so email delivery reports are refused.");
+  if (missing(["STRIPE_TEST_SECRET", "STRIPE_TEST_CLIENT"]).length) notes.push("STRIPE_TEST_SECRET and STRIPE_TEST_CLIENT are not both set. The practice app needs Stripe's test keys to try a payment.");
+  if ((env.TIKTOK_ENV ?? "sandbox") === "sandbox") notes.push("TikTok is in practice mode. It stays that way until TikTok approves the app.");
+  if (env.ENABLE_SELF_EVOLUTION !== "true") notes.push("ENABLE_SELF_EVOLUTION is not \"true\", so the app will not update itself.");
+  return { problems, notes };
+}
+
+export const STRIPE_EVENTS = [
+  "account.updated", "checkout.session.completed", "checkout.session.expired", "customer.subscription.created",
+  "customer.subscription.deleted", "customer.subscription.updated", "invoice.paid", "invoice.payment_failed",
+  "payment_intent.payment_failed", "payment_intent.succeeded", "payout.canceled", "payout.failed", "payout.paid", "transfer.created",
+];
+export function reviewStripeWebhook(endpoints, origin) {
+  const wanted = `${origin}/api/webhooks/stripe`;
+  const match = endpoints.filter((item) => item.url?.replace(/\/$/, "") === wanted);
+  if (!match.length) return `Stripe has no live webhook pointing at ${wanted}.`;
+  if (match.every((item) => item.status !== "enabled")) return "Stripe's webhook for this app is switched off.";
+  const events = new Set(match.filter((item) => item.status === "enabled").flatMap((item) => item.enabled_events ?? []));
+  const absent = events.has("*") ? [] : STRIPE_EVENTS.filter((name) => !events.has(name));
+  return absent.length ? `Stripe's webhook is missing these events: ${absent.join(", ")}.` : null;
+}
