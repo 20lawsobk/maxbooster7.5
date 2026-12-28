@@ -256,7 +256,9 @@ export function OrganicReachDashboard() {
                 />
               </div>
             </div>
-            <Progress value={data.overallHealth} className="mt-4" />
+            {data.overallHealth !== null && (
+              <Progress value={data.overallHealth} className="mt-4" />
+            )}
           </CardContent>
         </Card>
 
@@ -380,7 +382,9 @@ export function OrganicReachDashboard() {
                         {outOf100(health.overallScore)}
                       </span>
                     </div>
-                    <Progress value={health.overallScore} />
+                    {health.overallScore !== null && (
+                      <Progress value={health.overallScore} />
+                    )}
 
                     <div className="space-y-2 mt-4">
                       <div className="flex items-center justify-between text-sm">

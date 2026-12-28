@@ -176,8 +176,8 @@ test("no password reaches the screen, the logs, the report or the separate copy"
     assert.ok(!JSON.stringify(call.env).includes(SECRET) && !call.env.STRIPE_SECRET_KEY && !call.env.NEON_PRIMARY_URL);
   }
   // The whole-app tests refuse to start when a setting could belong to a real account.
-  const whole = p.seen.filter(({ line }) => /page80-acceptance|integration-browser|run-commerce|test:browser/.test(line));
-  assert.equal(whole.length, 5);
+  const whole = p.seen.filter(({ line }) => /page80-acceptance|integration-browser|run-commerce|test:browser|published-recovery/.test(line));
+  assert.equal(whole.length, 6);
   for (const { env } of whole) assert.deepEqual(Object.keys(env).filter((name) => env[name] !== undefined && /DATABASE|PG|NEON|STRIPE|TOKEN|SECRET|KEY|NODE_OPTIONS/i.test(name)), []);
 });
 
