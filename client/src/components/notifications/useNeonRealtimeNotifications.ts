@@ -35,6 +35,7 @@ export function useNeonRealtimeNotifications(
 
     const getSealedQuery = async (): Promise<SealedLiveQuery<Record<string, unknown>>> => {
       const response = await fetch("/api/notifications/live", {
+        method: "GET",
         credentials: "include",
         headers: { Accept: "application/json" },
       });

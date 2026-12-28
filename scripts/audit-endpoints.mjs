@@ -240,6 +240,16 @@ function buildMountPrefixMap(serverFiles) {
       // unmounted instead of inventing a complete relative URL.
     }
 
+    // inline: app.use("<prefix>", (await import("<spec>")).default)
+    const inlineMountRe =
+      /\bapp\.use\(\s*(['"`])([^'"`]*)\1\s*,\s*\(\s*await\s+import\(\s*["'`]([^"'`]+)["'`]\s*\)\s*\)\s*\.default\s*\)/g;
+    for (const m of src.matchAll(inlineMountRe)) {
+      const resolved = resolveSpecifier(file, m[3]);
+      if (!resolved) continue;
+      const loc = `${relative(ROOT, file)}:${lineAt(src, m.index)}`;
+      addContext(resolved, { prefix: m[2], processScope: processFor(file, src), mountedFrom: [loc], chain: [file, resolved] });
+    }
+
     // lazy-loader registry: { path: "<prefix>", ..., loader: () => import("<spec>") }
     // This codebase mounts a large share of its routers through an array of
     // these objects (resolved dynamically at boot and then app.use(path, mod)'d
