@@ -4,12 +4,10 @@ import path from "node:path";
 import dotenv from "dotenv";
 
 const root = process.cwd();
-const localEnvPath = [".env.local", ".env"]
-  .map((name) => path.join(root, name))
-  .find((candidate) => existsSync(candidate));
+const localEnvPath = path.join(root, ".env.local");
 
-if (!localEnvPath) {
-  throw new Error("Neon development requires .env.local or .env; run `neon env pull` first.");
+if (!existsSync(localEnvPath)) {
+  throw new Error("Neon development requires .env.local; run `neon env pull` first.");
 }
 
 const neonEnv = dotenv.parse(readFileSync(localEnvPath));
@@ -41,6 +39,7 @@ if (database.protocol !== "postgresql:" || !database.hostname.endsWith(".neon.te
 
 const childEnv = {
   ...process.env,
+  MAXBOOSTER_NEON_LINKED: "1", // tells start-dev.sh that this step is done
   DATABASE_URL: neonEnv.DATABASE_URL,
   // start-dev.sh replaces the primary target with NEON_DATABASE_URL. Leave it
   // empty here so its production-data warning is not triggered when both

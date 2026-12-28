@@ -10,7 +10,7 @@ The runtime resolves its database URL in this order:
 The selected URL is consumed by `server/db.ts`.
 
 For `npm run dev`, `scripts/start-neon-dev.mjs` loads the linked Neon branch's
-`DATABASE_URL` from `.env.local` (or `.env`) and passes it as the development
+`DATABASE_URL` from `.env.local` and passes it as the development
 database target. It does not modify Replit Secrets. Production startup continues
 to use its existing environment-based database selection.
 
@@ -25,7 +25,7 @@ production Secrets.
 
 **How to apply — before full-app tests or database work:**
 
-1. Keep development pointed at the linked Neon branch through `.env.local` or `.env`.
+1. Keep development pointed at the linked Neon branch through `.env.local`.
 2. Keep production on its existing `NEON_PRIMARY_URL`; do not change production secret routing.
 3. Keep Replit's managed `DATABASE_URL` distinct from the app-selected Neon database.
 4. Do not inspect or expose connection-string values in logs or chat.

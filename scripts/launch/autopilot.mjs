@@ -20,7 +20,7 @@ import path from "node:path";
 import readline from "node:readline/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
-  cleanEnv, databaseUrl, namedHosts, openState, postgresEnv, redactor, reviewResend, reviewSettings, reviewStripeWebhook, run, stop, tail,
+  cleanEnv, databaseUrl, namedHosts, openState, postgresEnv, practiceUrl, redactor, reviewResend, reviewSettings, reviewStripeWebhook, run, stop, tail,
 } from "./lib.mjs";
 import { unlockTypes } from "./unlock-types.mjs";
 
@@ -51,7 +51,8 @@ export async function autopilot({
   const needGb = Number(env.LAUNCH_MIN_FREE_GB ?? 8);
   // Outside the project is cleaner, but Replit gives the home folder only a few GB.
   const home = chosenHome ?? (freeGb(os.homedir()) >= needGb ? path.join(os.homedir(), ".maxbooster-launch") : path.join(work, "copy"));
-  const redact = redactor(env);
+  const practiceAddress = practiceUrl(root, env);
+  const redact = redactor({ ...env, PRACTICE_DATABASE_URL: practiceAddress });
   const tell = (text = "") => say(redact(text));
   const { data: state, save } = openState(path.join(work, "progress.json"));
   const site = (env.LAUNCH_SITE_URL || env.PUBLIC_APP_URL || env.BASE_URL || env.APP_URL || "https://maxbooster.replit.app").replace(/\/+$/, "");
@@ -107,7 +108,7 @@ export async function autopilot({
   };
   /** The practice app has its own database (scripts/start-dev.sh), which needs the same updates. */
   const databases = () => {
-    const live = databaseUrl(env), practice = env.NEON_DATABASE_URL?.trim();
+    const live = databaseUrl(env), practice = practiceAddress;
     return [["live", live], ...(practice && practice !== live ? [["practice", practice]] : [])];
   };
   const needDatabase = () => {
@@ -311,7 +312,7 @@ export async function autopilot({
 
     { id: "settings", title: "Check the settings and connected services", always: true, async do() {
       const { problems, notes } = reviewSettings(env);
-      if (databases().length < 2) problems.push(`NEON_DATABASE_URL ${env.NEON_DATABASE_URL?.trim() ? "is the same as NEON_PRIMARY_URL" : "is missing"}, so the practice app would use real customer data. Point it at a separate Neon branch.`);
+      if (databases().length < 2) problems.push(`NEON_DATABASE_URL ${practiceAddress ? "is the same as NEON_PRIMARY_URL" : "is missing"}, so the practice app would use real customer data. Point it at a separate Neon branch.`);
       // Read-only questions to each service: "is this key valid?" Nothing is created or sent.
       const basic = (user, password) => ({ authorization: `Basic ${Buffer.from(`${user}:${password}`).toString("base64")}` });
       const verify = async (name, url, headers, review = () => null) => {
@@ -345,8 +346,10 @@ export async function autopilot({
     { id: "publish", title: "Publish the checked version", key: commit, async do(key) {
       if (state.jobs.inspection?.key !== key || state.jobs.inspection.status !== "done") throw new Problem("This exact version has not passed the inspection yet.");
       const saved = await git("ls-remote", "origin", "refs/heads/main");
-      if (!saved.ok) throw new Problem("GitHub could not be reached.", tail(saved.output, 3));
-      if (saved.output.split(/\s/)[0] !== key) {
+      // Replit cannot read a private repository unless the two accounts are linked. That is
+      // no reason to stop: what goes live is this checked copy, not the one on GitHub.
+      if (!saved.ok) tell("   • Replit cannot see GitHub, so make sure this version is saved there too.");
+      else if (saved.output.split(/\s/)[0] !== key) {
         await typed("This checked version is not on GitHub's main branch yet. Next step: send it there.", "SAVE");
         const pushed = await git("push", "origin", `${key}:refs/heads/main`);
         if (!pushed.ok) throw new Problem("GitHub did not accept it. Nothing was overwritten.", tail(pushed.output, 4));

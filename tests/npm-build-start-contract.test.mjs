@@ -582,3 +582,20 @@ test("load runner initializes isolated PostgreSQL and waits for an application r
   assert.doesNotMatch(loadJob, /TARGET_URL:/);
   assert.doesNotMatch(loadJob, /api\/health/);
 });
+
+test("the practice app always opens the linked Neon branch when there is one", () => {
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), "linked-branch-"));
+  try {
+    fs.mkdirSync(path.join(project, "scripts"));
+    fs.copyFileSync("scripts/start-dev.sh", path.join(project, "scripts/start-dev.sh"));
+    fs.writeFileSync(path.join(project, "scripts/start-neon-dev.mjs"), "console.log('opened the linked branch');");
+    const start = (extra = {}) => {
+      const result = spawnSync("bash", ["scripts/start-dev.sh"], { cwd: project, encoding: "utf8", env: { PATH: process.env.PATH, HOME: project, ...extra } });
+      return result.stdout + result.stderr;
+    };
+    assert.match(start(), /Replit_storage_bucket_id is required/); // no link: the usual start-up
+    fs.writeFileSync(path.join(project, ".env.local"), "DATABASE_URL=x\n");
+    assert.match(start(), /opened the linked branch/);
+    assert.match(start({ MAXBOOSTER_NEON_LINKED: "1" }), /Replit_storage_bucket_id is required/); // and only once
+  } finally { fs.rmSync(project, { recursive: true, force: true }); }
+});

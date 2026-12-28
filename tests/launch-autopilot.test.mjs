@@ -96,7 +96,7 @@ function project({ drift = [] } = {}) {
     TOOLOST_SECRET_KEY: "clientsecret1", TOOLOST_REDIRECT_URI: "https://app.example/callback", SENDGRID_API_KEY: "SG.abcdefghijklmnopqrstuvwxyz",
     RESEND_API_KEY: "re_abcdefghijk", SENDGRID_FROM_EMAIL: "a@example.com", ALERT_EMAIL_RECIPIENTS: "owner@example.com",
   };
-  const context = { root, env, id, remote, git, drift, seen: [], calls: [], said: [], broken: new Set(), clock: 0, home: path.join(base, id, "home") };
+  const context = { root, env, id, address, remote, git, drift, seen: [], calls: [], said: [], broken: new Set(), clock: 0, home: path.join(base, id, "home") };
   context.go = (args = [], answers = () => "y") => autopilot({
     root, env, args, home: context.home, say: (line) => context.said.push(line),
     ask: answers && (async (text) => { context.said.push(text); return answers(text); }),
@@ -234,6 +234,16 @@ test("the database is untouched without the typed word, and a stale backup is re
   assert.match(jobs(p).database.note, /no fresh backup/);
 });
 
+test("a private GitHub that Replit cannot read does not stop publishing", async () => {
+  const p = project();
+  await p.go([], (text) => (/Type PUBLISHED/.test(text) ? "" : helpful(text)));
+  p.git("remote", "set-url", "origin", path.join(p.remote, "not-here"));
+  p.said.length = 0;
+  await p.go(["--only", "publish"], helpful);
+  assert.match(p.said.join("\n"), /cannot see GitHub/);
+  assert.equal(jobs(p).publish.status, "done");
+});
+
 test("a failing update is undone completely", async () => {
   const p = project();
   await p.go(["--only", "backup"]);
@@ -305,6 +315,12 @@ test("hand tests are refused while other posts are waiting, or without a separat
   assert.equal(await p.go(["--only", "services"], helpful), 1);
   assert.equal(await p.go(["--only", "settings"], helpful), 1);
   assert.match(jobs(p).settings.details.join(), /real customer data/);
+  // A linked Neon branch counts as the practice database, whatever the setting says.
+  fs.writeFileSync(path.join(p.root, ".env.local"), `# linked branch\nNEON_BRANCH=practice\nDATABASE_URL="${p.address(`${p.id}_practice`)}"\n`);
+  await p.go(["--only", "settings"], helpful);
+  assert.doesNotMatch(JSON.stringify(jobs(p).settings), /real customer data/);
+  assert.equal(await p.go(["--only", "services"], helpful), 1);
+  assert.match(jobs(p).services.note, /1 post\(s\) are waiting/);
 });
 
 test("settings that name an address that does not answer are reported by name", async () => {

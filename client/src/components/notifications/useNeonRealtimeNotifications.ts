@@ -5,14 +5,12 @@ import type {
   SealedLiveQuery,
 } from "@neon/realtime/client";
 import { getNeonRealtimeClient } from "@/lib/neonRealtime";
-import type { Notification } from "./types";
 
-const NOTIFICATIONS_QUERY_KEY = ["/api/notifications"];
+// The server's own answer carries each item's category, priority and button, which
+// the live rows do not. So a live change reloads these lists instead of copying rows.
+const NOTIFICATION_LISTS = ["/api/notifications", "/api/notifications/unread-count"];
 const SEALED_QUERY_REFRESH_MARGIN_MS = 10_000;
 const RETRY_DELAY_MS = 15_000;
-type RealtimeNotification = Omit<Notification, "createdAt"> & {
-  createdAt: string | Date | null;
-};
 
 export function useNeonRealtimeNotifications(
   userId: string | undefined,
@@ -32,10 +30,10 @@ export function useNeonRealtimeNotifications(
     let retryScheduled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let subscription:
-      | MaterializedLiveQuerySubscription<RealtimeNotification>
+      | MaterializedLiveQuerySubscription<Record<string, unknown>>
       | undefined;
 
-    const getSealedQuery = async (): Promise<SealedLiveQuery<RealtimeNotification>> => {
+    const getSealedQuery = async (): Promise<SealedLiveQuery<Record<string, unknown>>> => {
       const response = await fetch("/api/notifications/live", {
         credentials: "include",
         headers: { Accept: "application/json" },
@@ -43,10 +41,10 @@ export function useNeonRealtimeNotifications(
       if (!response.ok) {
         throw new Error(`Notification live-query request failed (${response.status}).`);
       }
-      return (await response.json()) as SealedLiveQuery<RealtimeNotification>;
+      return (await response.json()) as SealedLiveQuery<Record<string, unknown>>;
     };
 
-    const scheduleRenewal = (sealed: SealedLiveQuery<RealtimeNotification>) => {
+    const scheduleRenewal = (sealed: SealedLiveQuery<Record<string, unknown>>) => {
       clearTimeout(timer);
       const delay = Math.max(0, sealed.expiresAt - Date.now() - SEALED_QUERY_REFRESH_MARGIN_MS);
       timer = setTimeout(() => void renew(), delay);
@@ -90,22 +88,9 @@ export function useNeonRealtimeNotifications(
           if (stopped) return;
           if (snapshot.status === "live") {
             setIsLive(true);
-            if (snapshot.data) {
-              const notifications = snapshot.data.map((notification) => ({
-                ...notification,
-                createdAt:
-                  notification.createdAt instanceof Date
-                    ? notification.createdAt.toISOString()
-                    : notification.createdAt,
-              }));
-              queryClient.setQueryData<Notification[]>(
-                NOTIFICATIONS_QUERY_KEY,
-                notifications as Notification[],
-              );
+            for (const list of NOTIFICATION_LISTS) {
+              void queryClient.invalidateQueries({ queryKey: [list] });
             }
-            void queryClient.invalidateQueries({
-              queryKey: ["/api/notifications/unread-count"],
-            });
           } else {
             setIsLive(false);
             if (snapshot.status === "error") scheduleRestart();

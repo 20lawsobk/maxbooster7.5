@@ -130,7 +130,7 @@ Use the admin account for all further testing in this project, not Demo Mode. Us
    `npm_config_ignore_scripts=false npm rebuild mediasoup`.
 4. On a new bucket, initialise the development PDIM namespace once (see Startup Note).
 5. Development `npm run dev` loads the linked Neon branch's `DATABASE_URL`
-   from `.env.local` (or `.env`) and uses it for that process only. The
+   from `.env.local` and uses it for that process only. The
    launcher does not change Replit Secrets; production startup keeps using its
    existing database selection.
 6. `MAXBOOSTER_RECOVERY_TEST_MODE=1` is set for development by owner choice.

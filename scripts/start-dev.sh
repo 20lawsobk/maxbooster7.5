@@ -1,6 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# A linked Neon branch (.env.local) is the practice database. Load it first, so
+# that no way of starting the practice app can reach live data by mistake.
+if [[ -z "${MAXBOOSTER_NEON_LINKED:-}" ]]; then
+  _PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+  if [[ -f "${_PROJECT_DIR}/.env.local" ]]; then
+    cd "${_PROJECT_DIR}"
+    exec node scripts/start-neon-dev.mjs
+  fi
+fi
+
 # Development PDIM is durable in the app's private Replit bucket. The offline
 # migration initializes this isolated namespace before this workflow is restarted.
 if [[ -z "${Replit_storage_bucket_id:-}" ]]; then

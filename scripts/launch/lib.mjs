@@ -111,6 +111,14 @@ const listed = (value) => (value ?? "").split(",").map((item) => item.trim()).fi
 /** "hthttps://…", "https://https://…": looks like an address but cannot be one. */
 const mistyped = (value) => listed(value).filter((item) => item.includes("://") && !/^https?:\/\/[^/:]+(?::\d+)?(?:\/(?!\/).*)?$/i.test(item));
 
+/** The practice database: the linked Neon branch if there is one (scripts/start-dev.sh), else the setting. */
+export function practiceUrl(root, env) {
+  let linked;
+  try { linked = /^\s*DATABASE_URL\s*=\s*(["']?)(.+?)\1\s*$/m.exec(fs.readFileSync(path.join(root, ".env.local"), "utf8"))?.[2]; }
+  catch (error) { if (error.code !== "ENOENT") throw error; }
+  return linked?.trim() || env.NEON_DATABASE_URL?.trim() || "";
+}
+
 const accountOf = (key) => /^(?:sk|pk|rk)_(?:live|test)_(51\w{14})/.exec(key ?? "")?.[1];
 /** Local rules about settings. Returns problems (stop) and notes (advice); names only, never values. */
 export function reviewSettings(env) {
