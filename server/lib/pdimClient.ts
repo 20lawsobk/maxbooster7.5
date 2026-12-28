@@ -673,7 +673,19 @@ function _l1Read(key: string): string | null | undefined {
   return e.value; // may legitimately be null ("key exists but empty")
 }
 
+/**
+ * Stored files keep their own index. Answering from memory during an outage
+ * could show an old index, or none, and the next save would then drop files.
+ * Long values would fill the memory of the app.
+ */
+const L1_MAX_VALUE_LENGTH = 64 * 1024;
+const _l1Allowed = (key: string): boolean => !key.startsWith("pdim:");
+
 function _l1Write(key: string, value: string | null): void {
+  if (!_l1Allowed(key) || (value?.length ?? 0) > L1_MAX_VALUE_LENGTH) {
+    _l1.delete(key);
+    return;
+  }
   if (_l1.size >= L1_MAX_ENTRIES && !_l1.has(key)) {
     // Evict the oldest (insertion-order head) entry.
     const oldest = _l1.keys().next().value;

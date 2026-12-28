@@ -225,6 +225,7 @@ async function main() {
     const signedIn = await customer("POST", "/api/auth/login", { email: person.email, password: person.password });
     if (signedIn.status !== 200) throw new Error(`the customer could not sign in (${signedIn.status})`);
   }
+  const keptFiles = new Map(); // address → what the customer heard the first time
   const useFeatures = async (when) => {
     if (!withMaxcore) return;
     const refused = [];
@@ -233,9 +234,15 @@ async function main() {
       let ok = false;
       try { ok = status === 200 && Boolean(real(json)); } catch { /* not the promised shape */ }
       if (!ok) refused.push(`${name}: ${status} ${(text ?? JSON.stringify(json)).slice(0, 300)}`);
+      else if (json.publicUrl) keptFiles.set(json.publicUrl, undefined);
+    }
+    for (const [address, before] of keptFiles) {
+      const { status, text } = await customer("GET", address);
+      if (status !== 200 || !text || (before && before !== text)) refused.push(`A saved recording is no longer the same: ${status}, ${text?.length ?? 0} characters`);
+      else keptFiles.set(address, text);
     }
     if (refused.length) throw new Error(`features that did not answer ${when}:\n  ${refused.join("\n  ")}`);
-    say(`✓ all ${FEATURES.length} features that once refused give a real answer ${when}`);
+    say(`✓ all ${FEATURES.length} features that once refused give a real answer ${when}; ${keptFiles.size} saved recording(s) intact`);
   };
   await useFeatures("without a trained model or trend report");
 

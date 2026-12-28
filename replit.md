@@ -120,6 +120,8 @@ Owner direction (2026-12-28): no single failure may stop the platform. No code c
 - A message may say "queued" only when a durable queue with a running worker has it.
 - Trend reports and stored account history improve an answer; they are not a condition for one. Without them MaxCore answers from the request, says so (`trends_used`, `account_history: "unavailable"`), and never uses old or invented data instead.
 - Every request to MaxCore must match what its address accepts: `npm run check:maxcore-callers`.
+- An outage is not an empty record. Stored files (`server/pocket-dimension/index.ts`) are changed one at a time on top of what is saved now, because two app processes overlap during a replacement; only a missing file (`ENOENT`) may start fresh, never a failed read.
+- What sign-up prepares in the background must also be created on first use (`getUserPocket`).
 
 The definition of done is evidence, not a code-volume target: root cause corrected, regression coverage added, relevant checks passing, user-facing claims aligned with actual behavior, and remaining limitations stated plainly.
 

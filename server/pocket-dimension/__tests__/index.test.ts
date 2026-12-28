@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { randomUUID, createHash } from "crypto";
+import { randomBytes, randomUUID, createHash } from "crypto";
 import { gzipSync } from "zlib";
-import { PocketDimension, type PocketChunk, type PocketEntry, type PocketMetadata } from "../index.js";
+import { chunkCacheSize, PocketDimension, pocketManager, type PocketChunk, type PocketEntry, type PocketMetadata } from "../index.js";
 
 // PocketDimension persists metadata/index/chunks through getPdimClient(),
 // an HTTP-backed Redis-compatible adapter. These are unit tests (per
 // vitest.config.ts, "no running server required"), so we replace it with an
 // in-memory Map that behaves like the subset of the interface PocketDimension
 // actually calls (get/set as raw string values, matching real PDIM semantics).
-const { mockPdimStore, mockPdimWrites, mockGetFailure } = vi.hoisted(() => ({
+const { mockPdimStore, mockPdimWrites, mockGetFailure, mockBeforeSet } = vi.hoisted(() => ({
+  mockBeforeSet: { value: null as null | ((key: string) => Promise<void> | void) },
   mockPdimStore: new Map<string, string>(),
   mockPdimWrites: [] as string[],
   mockGetFailure: { value: null as Error | null },
@@ -21,6 +22,7 @@ vi.mock("../../lib/pdimClient.js", () => ({
       return mockPdimStore.has(key) ? (mockPdimStore.get(key) as string) : null;
     },
     set: async (key: string, value: string) => {
+      await mockBeforeSet.value?.(key);
       mockPdimWrites.push(key);
       mockPdimStore.set(key, value);
       return "OK";
@@ -32,6 +34,7 @@ beforeEach(() => {
   mockPdimStore.clear();
   mockPdimWrites.length = 0;
   mockGetFailure.value = null;
+  mockBeforeSet.value = null;
 });
 
 function findChunkBytes(id: string): Buffer {
@@ -263,4 +266,101 @@ describe("PocketDimension recovery initialization", () => {
     await expect(dim.open()).resolves.toBeUndefined();
     expect(mockPdimWrites).toEqual([]);
   });
+});
+
+describe("PocketDimension keeps every saved file", () => {
+  const text = async (pocket: PocketDimension, name: string) => (await pocket.read(name)).toString();
+  const reopen = (id: string, encryptionKey?: string) => new PocketDimension({ id, name: id, encryptionKey });
+
+  it("when the old and the new app process save at the same time", async () => {
+    const id = `test-two-${randomUUID()}`;
+    const old = reopen(id), fresh = reopen(id);
+    await old.write("a", "first");
+    await fresh.open();
+    await old.write("b", "saved by the old process");
+    await fresh.write("c", "saved by the new process");
+    expect(await text(old, "c")).toBe("saved by the new process");
+    await old.close(); // must not put its older index back
+    const later = reopen(id);
+    expect((await later.list()).map(({ path }) => path).sort()).toEqual(["a", "b", "c"]);
+    expect(await text(fresh, "b")).toBe("saved by the old process");
+  });
+
+  it("when many are saved at once and the store answers out of order", async () => {
+    const id = `test-order-${randomUUID()}`;
+    const pocket = reopen(id);
+    let delay = 40;
+    mockBeforeSet.value = () => new Promise((done) => setTimeout(done, (delay = Math.max(0, delay - 3))));
+    const names = Array.from({ length: 12 }, (_, index) => `song-${index}`);
+    await Promise.all(names.map((name) => pocket.write(name, `bytes of ${name}`)));
+    const later = reopen(id);
+    for (const name of names) expect(await text(later, name)).toBe(`bytes of ${name}`);
+  });
+
+  it("when a different key is given later", async () => {
+    const id = `test-key-${randomUUID()}`;
+    await reopen(id, "first key").write("a", "one");
+    const second = reopen(id, "second key");
+    expect(await text(second, "a")).toBe("one");
+    await second.write("b", "two");
+    const later = reopen(id);
+    expect([await text(later, "a"), await text(later, "b")]).toEqual(["one", "two"]);
+  });
+
+  it("when a key is given to a pocket that had none", async () => {
+    const id = `test-later-key-${randomUUID()}`;
+    await reopen(id).write("a", "plain");
+    await reopen(id, "a key").write("b", "secret");
+    const later = reopen(id);
+    expect([await text(later, "a"), await text(later, "b")]).toEqual(["plain", "secret"]);
+  });
+
+  it.each([0, 1, 2, 3, 4])("when the app dies during the first or a later save (after %i steps)", async (steps) => {
+    const dieAfter = (count: number) => {
+      let left = count;
+      mockBeforeSet.value = () => { if (left-- <= 0) throw new Error("the process ended"); };
+    };
+    const id = `test-crash-${randomUUID()}`;
+    dieAfter(steps);
+    await expect(reopen(id, "key").write("a", "one")).rejects.toThrow("the process ended");
+    mockBeforeSet.value = null;
+    // A new process makes its own key and tries again.
+    await reopen(id, "another key").write("a", "one");
+
+    dieAfter(steps);
+    await reopen(id).write("b", "two").catch(() => undefined);
+    mockBeforeSet.value = null;
+    const later = reopen(id);
+    expect(await text(later, "a")).toBe("one");
+    await later.write("b", "two");
+    expect(await text(reopen(id), "b")).toBe("two");
+  });
+
+  it("and forgets a change that could not be saved", async () => {
+    const id = `test-unsaved-${randomUUID()}`;
+    const pocket = reopen(id);
+    await pocket.write("a", "one");
+    mockBeforeSet.value = (key) => { if (key.endsWith(":index")) throw new Error("synthetic outage"); };
+    await expect(pocket.write("b", "two")).rejects.toThrow("synthetic outage");
+    mockBeforeSet.value = null;
+    await expect(pocket.read("b")).rejects.toMatchObject({ code: "ENOENT" });
+    expect(await text(pocket, "a")).toBe("one");
+  });
+
+  it("and opens one copy however many ask at once", async () => {
+    const id = `test-manager-${randomUUID()}`;
+    const [one, two] = await Promise.all([pocketManager.openPocket(id), pocketManager.openPocket(id)]);
+    await Promise.all([one.write("a", "1"), two.write("b", "2")]);
+    const later = reopen(id);
+    expect([await text(later, "a"), await text(later, "b")]).toEqual(["1", "2"]);
+    await pocketManager.closePocket(id);
+  });
+
+  it("without keeping all of them in memory", async () => {
+    const pocket = reopen(`test-memory-${randomUUID()}`);
+    const songs = Array.from({ length: 6 }, () => randomBytes(30 * 1024 * 1024));
+    for (const [index, song] of songs.entries()) await pocket.write(`song-${index}`, song);
+    expect(chunkCacheSize()).toBeLessThanOrEqual(128 * 1024 * 1024);
+    expect((await pocket.read("song-0")).equals(songs[0])).toBe(true);
+  }, 60_000);
 });

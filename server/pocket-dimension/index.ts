@@ -23,6 +23,7 @@ import {
   createCipheriv,
   createDecipheriv,
   randomBytes,
+  randomUUID,
   scryptSync,
 } from "crypto";
 import { createGunzip } from "zlib";
@@ -67,6 +68,8 @@ export interface PocketMetadata {
   maxDepth: number;
   encrypted: boolean;
   version: number;
+  /** Changes with every saved change, so another process notices it. */
+  revision?: string;
   parentDimension?: string; // For nested dimensions
 }
 
@@ -215,6 +218,33 @@ function parsePocketIndex(raw: string): {
   return { entries, chunks };
 }
 
+/**
+ * Recently used stored bytes. One limit covers every pocket: without it each
+ * uploaded song stayed in memory until the app ran out and was replaced.
+ */
+const CHUNK_CACHE_BYTES = 128 * 1024 * 1024;
+const chunkCache = new Map<string, Buffer>();
+let chunkCacheBytes = 0;
+
+function forgetChunk(key: string): void {
+  chunkCacheBytes -= chunkCache.get(key)?.length ?? 0;
+  chunkCache.delete(key);
+}
+
+function rememberChunk(key: string, data: Buffer): void {
+  forgetChunk(key);
+  if (data.length > CHUNK_CACHE_BYTES / 3) return;
+  chunkCache.set(key, data);
+  chunkCacheBytes += data.length;
+  for (const oldest of chunkCache.keys()) {
+    if (chunkCacheBytes <= CHUNK_CACHE_BYTES) break;
+    forgetChunk(oldest);
+  }
+}
+
+export const chunkCacheSize = () => chunkCacheBytes;
+let pocketCount = 0;
+
 // ============================================================================
 // POCKET DIMENSION CORE ENGINE
 // ============================================================================
@@ -233,7 +263,13 @@ export class PocketDimension extends EventEmitter {
   // In-memory indices (would be persisted in production)
   private chunks: Map<string, PocketChunk> = new Map();
   private entries: Map<string, PocketEntry> = new Map();
-  private chunkData: Map<string, Buffer> = new Map(); // Chunk storage
+  private readonly cachePrefix = `${++pocketCount}:`;
+  /** Chunks that are saved but not yet part of a saved entry. */
+  private readonly unclaimed = new Map<string, number>();
+  private changes: Promise<unknown> = Promise.resolve();
+  /** Whether the store already knows this pocket, and its key. */
+  private known = false;
+  private keySaved = false;
   private nestedDimensions: Map<string, PocketDimension> = new Map();
 
   private metadata: PocketMetadata;
@@ -347,39 +383,50 @@ export class PocketDimension extends EventEmitter {
         if (indexRaw !== null) {
           throw new Error("pocket index exists without metadata");
         }
+        this.known = false;
+        this.entries = new Map();
+        this.chunks = new Map();
       } else {
-        if (indexRaw === null) {
+        const metadata = parsePocketMetadata(metaRaw, this.id);
+        // The metadata of a new pocket is saved before its first index. Only a
+        // pocket that never held anything may be without one.
+        if (indexRaw === null && !(metadata.revision && metadata.chunkCount === 0 && metadata.totalSize === 0)) {
           throw new Error("pocket metadata exists without index");
         }
-        const metadata = parsePocketMetadata(metaRaw, this.id);
-        const index = parsePocketIndex(indexRaw);
-        let restoredRawKey: string | null = null;
-        let restoredKey: Buffer | null = this.encryptionKey;
+        const index = indexRaw === null
+          ? { entries: new Map<string, PocketEntry>(), chunks: new Map<string, PocketChunk>() }
+          : parsePocketIndex(indexRaw);
 
-        if (metadata.encrypted && !restoredKey) {
+        if (metadata.encrypted && !this.keySaved) {
+          // The saved key opened everything written so far. A key given by the
+          // caller may be a new one, and must not replace it.
           const keyRaw = await this.backingStore.get(
             `pdim:meta:${this.id}:keyfile`,
           );
-          if (keyRaw === null) {
+          if (keyRaw === null && !this.encryptionKey) {
             throw new Error("encrypted pocket is missing its keyfile");
           }
-          const keyInfo: unknown = JSON.parse(keyRaw);
-          if (
-            !isRecord(keyInfo) ||
-            typeof keyInfo.key !== "string" ||
-            keyInfo.key.length === 0
-          ) {
-            throw new Error("encrypted pocket keyfile is invalid");
+          if (keyRaw !== null) {
+            const keyInfo: unknown = JSON.parse(keyRaw);
+            if (
+              !isRecord(keyInfo) ||
+              typeof keyInfo.key !== "string" ||
+              keyInfo.key.length === 0
+            ) {
+              throw new Error("encrypted pocket keyfile is invalid");
+            }
+            if (keyInfo.key !== this.rawEncryptionKey) {
+              this.encryptionKey = scryptSync(keyInfo.key, "pocket-dimension-salt", 32);
+              this.rawEncryptionKey = keyInfo.key;
+            }
+            this.keySaved = true;
           }
-          restoredRawKey = keyInfo.key;
-          restoredKey = scryptSync(keyInfo.key, "pocket-dimension-salt", 32);
         }
 
+        this.known = true;
         this.metadata = metadata;
         this.entries = index.entries;
         this.chunks = index.chunks;
-        if (restoredRawKey) this.rawEncryptionKey = restoredRawKey;
-        this.encryptionKey = restoredKey;
       }
     } catch (error) {
       throw new Error(
@@ -395,8 +442,9 @@ export class PocketDimension extends EventEmitter {
   async close(): Promise<void> {
     if (!this.isOpen) return;
 
-    // Persist metadata
-    await this.persistMetadata();
+    // Every change is saved as it is made. Saving again here would put back an
+    // old index over changes that another process made in the meantime.
+    await this.changes;
 
     // Close nested dimensions
     for (const [, nested] of this.nestedDimensions) {
@@ -409,15 +457,70 @@ export class PocketDimension extends EventEmitter {
 
   /** Fabric callers hold the database fence while refreshing shared backing state. */
   async refresh(): Promise<void> {
-    this.isOpen = false;
+    await this.inTurn(async () => {
+      this.isOpen = false;
+      await this.open();
+    });
+  }
+
+  /** Every save writes the whole index, so changes go one after another. */
+  private inTurn<T>(work: () => Promise<T>): Promise<T> {
+    const turn = this.changes.then(work);
+    this.changes = turn.catch(() => undefined);
+    return turn;
+  }
+
+  /**
+   * Make one change on top of what is saved now. While the app is being
+   * replaced two processes use the same pocket, and the one with the older
+   * index would otherwise drop the files that the other one just saved.
+   */
+  private change<T>(work: () => Promise<T>): Promise<T> {
+    return this.inTurn(async () => {
+      await this.catchUp();
+      try {
+        return await work();
+      } catch (error) {
+        // Memory may now hold a change that was never saved.
+        this.isOpen = false;
+        throw error;
+      }
+    });
+  }
+
+  private async catchUp(): Promise<void> {
+    if (this.isOpen) {
+      const raw = await this.backingStore.get(`pdim:meta:${this.id}:metadata`);
+      const saved: unknown = raw === null ? null : JSON.parse(raw);
+      if (isRecord(saved) ? this.known && saved.revision === this.metadata.revision : !this.known) return;
+      this.isOpen = false;
+    }
     await this.open();
   }
 
   private async persistMetadata(): Promise<void> {
-    await this.backingStore.set(
-      `pdim:meta:${this.id}:metadata`,
-      JSON.stringify(this.metadata),
-    );
+    const metadataKey = `pdim:meta:${this.id}:metadata`;
+    // First the key, then what it opens. A crash in between leaves nothing
+    // that can no longer be read.
+    if (this.rawEncryptionKey && !this.keySaved) {
+      await this.backingStore.set(
+        `pdim:meta:${this.id}:keyfile`,
+        JSON.stringify({
+          key: this.rawEncryptionKey,
+          createdAt: new Date().toISOString(),
+        }),
+      );
+      this.keySaved = true;
+    }
+    this.metadata.encrypted = !!this.encryptionKey;
+    this.metadata.revision = randomUUID();
+    if (!this.known) {
+      await this.backingStore.set(
+        metadataKey,
+        JSON.stringify({ ...this.metadata, revision: randomUUID(), totalSize: 0, compressedSize: 0, chunkCount: 0 }),
+      );
+      this.known = true;
+    }
 
     await this.backingStore.set(
       `pdim:meta:${this.id}:index`,
@@ -426,17 +529,8 @@ export class PocketDimension extends EventEmitter {
         chunks: Object.fromEntries(this.chunks),
       }),
     );
-
-    // Persist encryption key if encrypted
-    if (this.rawEncryptionKey) {
-    await this.backingStore.set(
-        `pdim:meta:${this.id}:keyfile`,
-        JSON.stringify({
-          key: this.rawEncryptionKey,
-          createdAt: new Date().toISOString(),
-        }),
-      );
-    }
+    // The new revision comes last: who sees it also sees the new index.
+    await this.backingStore.set(metadataKey, JSON.stringify(this.metadata));
   }
 
   // ============================================================================
@@ -460,63 +554,80 @@ export class PocketDimension extends EventEmitter {
     }
 
     const originalSize = buffer?.length;
-    const chunks: string[] = [];
-    let compressedSize = 0;
-
-    // Split into chunks
+    const pieces: Buffer[] = [];
     for (let offset = 0; offset < buffer.length; offset += this.chunkSize) {
-      const chunkData = buffer?.subarray(
-        offset,
-        Math.min(offset + this.chunkSize, buffer?.length),
-      );
-      const chunk = await this.processChunk(chunkData, depth);
-      chunks?.push(chunk?.id);
-      compressedSize += chunk?.compressedSize;
+      pieces.push(buffer.subarray(offset, Math.min(offset + this.chunkSize, buffer.length)));
     }
+    const ids = pieces.map((piece) => this.hashContent(piece));
+    for (const id of ids) this.unclaimed.set(id, (this.unclaimed.get(id) ?? 0) + 1);
 
-    const entry: PocketEntry = {
-      path: entryPath,
-      type: "file",
-      size: originalSize,
-      compressedSize,
-      chunks,
-      createdAt: this.entries.has(entryPath)
-        ? this.entries.get(entryPath)!.createdAt
-        : new Date(),
-      modifiedAt: new Date(),
-      version: (this.entries.get(entryPath)?.version || 0) + 1,
-      metadata: {},
-    };
+    let entry: PocketEntry;
+    try {
+      // The slow part, so that a large file does not hold up the others.
+      const key = this.encryptionKey;
+      const prepared = new Map<string, PocketChunk>();
+      for (const [index, piece] of pieces.entries()) {
+        const id = ids[index];
+        if (!prepared.has(id) && !(this.enableDeduplication && this.chunks.has(id))) {
+          prepared.set(id, await this.processChunk(id, piece, depth));
+        }
+      }
 
-    this.entries.set(entryPath, entry);
-    this.updateMetadata(originalSize, compressedSize);
-
-    await this.persistMetadata();
+      entry = await this.change(async () => {
+        let compressedSize = 0;
+        for (const [index, piece] of pieces.entries()) {
+          const id = ids[index];
+          const existing = this.enableDeduplication ? this.chunks.get(id) : undefined;
+          if (existing) {
+            existing.accessCount++;
+            existing.lastAccessed = new Date();
+          }
+          // A chunk that was there a moment ago may have been deleted since.
+          const ready = this.encryptionKey === key ? prepared.get(id) : undefined;
+          const chunk = existing ?? ready ?? await this.processChunk(id, piece, depth);
+          this.chunks.set(id, chunk);
+          compressedSize += chunk.compressedSize;
+        }
+        const previous = this.entries.get(entryPath);
+        const saved: PocketEntry = {
+          path: entryPath,
+          type: "file",
+          size: originalSize,
+          compressedSize,
+          chunks: ids,
+          createdAt: previous?.createdAt ?? new Date(),
+          modifiedAt: new Date(),
+          version: (previous?.version || 0) + 1,
+          metadata: {},
+        };
+        this.entries.set(entryPath, saved);
+        this.updateMetadata();
+        await this.persistMetadata();
+        return saved;
+      });
+    } finally {
+      for (const id of ids) {
+        const left = (this.unclaimed.get(id) ?? 1) - 1;
+        if (left > 0) this.unclaimed.set(id, left);
+        else this.unclaimed.delete(id);
+      }
+    }
 
     this.emit("written", {
       path: entryPath,
       size: originalSize,
-      compressedSize,
+      compressedSize: entry.compressedSize,
     });
 
     return entry;
   }
 
+  /** Compress, encrypt and save one chunk. The index learns about it later. */
   private async processChunk(
+    hash: string,
     data: Buffer,
     depth: number,
   ): Promise<PocketChunk> {
-    // Generate content-addressed hash
-    const hash = this.hashContent(data);
-
-    // Check for deduplication
-    if (this.enableDeduplication && this.chunks.has(hash)) {
-      const existing = this.chunks.get(hash)!;
-      existing.accessCount++;
-      existing.lastAccessed = new Date();
-      return existing;
-    }
-
     // Compress the chunk
     const compressed = await this.compress(data);
 
@@ -526,10 +637,10 @@ export class PocketDimension extends EventEmitter {
       : compressed;
 
     // Store the chunk
-    this.chunkData.set(hash, finalData);
     await this.persistChunk(hash, finalData);
+    rememberChunk(this.cachePrefix + hash, finalData);
 
-    const chunk: PocketChunk = {
+    return {
       id: hash,
       size: data.length,
       compressedSize: finalData.length,
@@ -540,10 +651,6 @@ export class PocketDimension extends EventEmitter {
       encrypted: !!this.encryptionKey,
       depth,
     };
-
-    this.chunks.set(hash, chunk);
-
-    return chunk;
   }
 
   private async persistChunk(id: string, data: Buffer): Promise<void> {
@@ -558,9 +665,13 @@ export class PocketDimension extends EventEmitter {
   async read(entryPath: string): Promise<Buffer> {
     if (!this.isOpen) await this.open();
 
-    const entry = this.entries.get(entryPath);
+    let entry = this.entries.get(entryPath);
     if (!entry) {
-      throw new Error(`Entry not found in pocket dimension: ${entryPath}`);
+      // Another process may have saved it after this one read the index.
+      if (await this.has(entryPath)) entry = this.entries.get(entryPath);
+    }
+    if (!entry) {
+      throw Object.assign(new Error(`Entry not found in pocket dimension: ${entryPath}`), { code: "ENOENT" });
     }
 
     const chunks: Buffer[] = [];
@@ -577,7 +688,7 @@ export class PocketDimension extends EventEmitter {
 
   private async readChunk(id: string): Promise<Buffer> {
     // Check in-memory cache first
-    let data = this.chunkData.get(id);
+    let data = chunkCache.get(this.cachePrefix + id);
 
     if (!data) {
       const key = `pdim:chunk:${this.id}:${id}`;
@@ -586,17 +697,17 @@ export class PocketDimension extends EventEmitter {
         throw new Error(`Chunk not found in PDIM: ${id}`);
       }
       data = Buffer?.from(encoded, "base64");
-      this.chunkData.set(id, data);
+      rememberChunk(this.cachePrefix + id, data);
     }
 
     // Decrypt if needed
-    const decrypted = this.encryptionKey ? this.decrypt(data) : data;
+    const chunk = this.chunks.get(id);
+    const decrypted = (chunk?.encrypted ?? this.encryptionKey) ? this.decrypt(data) : data;
 
     // Decompress
     const decompressed = await this.decompress(decrypted);
 
     // Update access stats
-    const chunk = this.chunks.get(id);
     if (chunk) {
       chunk.accessCount++;
       chunk.lastAccessed = new Date();
@@ -649,6 +760,8 @@ export class PocketDimension extends EventEmitter {
     await nested?.open();
     this.nestedDimensions.set(dimensionPath, nested);
 
+    if (this.entries.get(dimensionPath)?.type === "dimension") return nested;
+
     // Create directory entry
     const entry: PocketEntry = {
       path: dimensionPath,
@@ -662,11 +775,14 @@ export class PocketDimension extends EventEmitter {
       metadata: { dimensionId: nested.id },
     };
 
-    this.entries.set(dimensionPath, entry);
-    this.metadata.maxDepth = Math.max(
-      this.metadata.maxDepth,
-      this.currentDepth + 1,
-    );
+    await this.change(async () => {
+      this.entries.set(dimensionPath, entry);
+      this.metadata.maxDepth = Math.max(
+        this.metadata.maxDepth,
+        this.currentDepth + 1,
+      );
+      await this.persistMetadata();
+    });
 
     this.emit("dimensionCreated", {
       path: dimensionPath,
@@ -688,8 +804,18 @@ export class PocketDimension extends EventEmitter {
     return this.entries.has(entryPath);
   }
 
-  async delete(entryPath: string): Promise<boolean> {
+  /** Like exists(), but also sees what another process saved. */
+  async has(entryPath: string): Promise<boolean> {
     if (!this.isOpen) await this.open();
+    if (!this.exists(entryPath)) await this.inTurn(() => this.catchUp());
+    return this.exists(entryPath);
+  }
+
+  delete(entryPath: string): Promise<boolean> {
+    return this.change(() => this.deleteEntry(entryPath));
+  }
+
+  private async deleteEntry(entryPath: string): Promise<boolean> {
     const entry = this.entries.get(entryPath);
     const store = this.backingStore;
     const reclaim = !this.enableVersioning && typeof store.del === "function";
@@ -711,13 +837,13 @@ export class PocketDimension extends EventEmitter {
       if (nested) { await nested.close(); this.nestedDimensions.delete(entryPath); }
     }
     this.entries.delete(entryPath);
-    const liveChunks = new Set([...this.entries.values()].flatMap(value => value.chunks));
+    const liveChunks = new Set([...this.unclaimed.keys(), ...[...this.entries.values()].flatMap(value => value.chunks)]);
     if (reclaim) {
       for (const id of pending) {
-        if (!liveChunks.has(id)) { this.chunks.delete(id); this.chunkData.delete(id); }
+        if (!liveChunks.has(id)) { this.chunks.delete(id); forgetChunk(this.cachePrefix + id); }
       }
     }
-    this.updateMetadata(0, 0);
+    this.updateMetadata();
     await this.persistMetadata();
     if (reclaim) {
       for (const id of pending) {
@@ -884,7 +1010,7 @@ export class PocketDimension extends EventEmitter {
     return createHash("sha256").update(data).digest("hex");
   }
 
-  private updateMetadata(_originalSize: number, _compressedSize: number): void {
+  private updateMetadata(): void {
     this.metadata.totalSize = [...this.entries.values()].reduce((size, entry) => size + entry.size, 0);
     this.metadata.compressedSize = [...this.entries.values()].reduce((size, entry) => size + entry.compressedSize, 0);
     this.metadata.chunkCount = this.chunks.size;
@@ -930,6 +1056,8 @@ export interface PocketBracketAccessor {
 export class PocketDimensionManager {
   private static instance: PocketDimensionManager;
   private dimensions: Map<string, PocketDimension> = new Map();
+  /** Two copies of one pocket would overwrite each other's index. */
+  private opening: Map<string, Promise<PocketDimension>> = new Map();
   private storagePath: string;
 
   private constructor(storagePath: string = "./pocket-dimensions") {
@@ -957,21 +1085,28 @@ export class PocketDimensionManager {
       return dimension as PocketDimension & PocketBracketAccessor;
     }
 
-    const dimension = new PocketDimension({
-      id,
-      storage: config?.storage,
-      name: config?.name || id,
-      encryptionKey: config?.encryptionKey,
-      chunkSize: config?.chunkSize,
-      maxRecursionDepth: config?.maxRecursionDepth,
-      compressionLevel: config?.compressionLevel,
-      enableDeduplication: config?.enableDeduplication,
-      enableVersioning: config?.enableVersioning,
-      storagePath: this.storagePath,
-    });
-
-    await dimension?.open();
-    this.dimensions.set(id, dimension);
+    let opening = this.opening.get(id);
+    if (!opening) {
+      opening = (async () => {
+        const dimension = new PocketDimension({
+          id,
+          storage: config?.storage,
+          name: config?.name || id,
+          encryptionKey: config?.encryptionKey,
+          chunkSize: config?.chunkSize,
+          maxRecursionDepth: config?.maxRecursionDepth,
+          compressionLevel: config?.compressionLevel,
+          enableDeduplication: config?.enableDeduplication,
+          enableVersioning: config?.enableVersioning,
+          storagePath: this.storagePath,
+        });
+        await dimension.open();
+        this.dimensions.set(id, dimension);
+        return dimension;
+      })().finally(() => this.opening.delete(id));
+      this.opening.set(id, opening);
+    }
+    const dimension = await opening;
 
     // Return dimension with bracket accessor capability
     return new Proxy(dimension, {

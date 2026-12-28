@@ -9,6 +9,7 @@
 import { pocketManager, PocketDimension } from "../pocket-dimension/index.js";
 import { db } from "../db.js";
 import {
+  users,
   userStorage,
   userStorageFiles,
   type UserStorage,
@@ -23,6 +24,8 @@ const DEFAULT_QUOTA_BYTES = 5 * 1024 * 1024 * 1024; // 5GB default quota
 export class UserPocketDimensionService {
   private static instance: UserPocketDimensionService;
   private activePockets: Map<string, PocketDimension> = new Map();
+  /** Storage spaces being opened or created right now, one attempt per user. */
+  private opening: Map<string, Promise<PocketDimension | null>> = new Map();
   /** Per-user write locks — serialises concurrent read-modify-write operations per user. */
   private writeLocks: Map<string, Promise<void>> = new Map();
 
@@ -102,7 +105,7 @@ export class UserPocketDimensionService {
         await pocket?.write(`${folder}/.gitkeep`, "");
       }
 
-      const [storage] = await db
+      const [created] = await db
         .insert(userStorage)
         .values({
           userId,
@@ -113,7 +116,14 @@ export class UserPocketDimensionService {
           isActive: true,
           lastAccessedAt: new Date(),
         })
+        .onConflictDoNothing()
         .returning();
+      // Sign-up and the first upload may both get here.
+      const storage = created ?? (await db
+        .select()
+        .from(userStorage)
+        .where(eq(userStorage.userId, userId))
+        .limit(1))[0];
 
       this.activePockets.set(userId, pocket);
 
@@ -133,19 +143,40 @@ export class UserPocketDimensionService {
    * Get or open a user's pocket dimension
    */
   async getUserPocket(userId: string): Promise<PocketDimension | null> {
-    if (this.activePockets.has(userId)) {
-      return this.activePockets.get(userId)!;
+    const active = this.activePockets.get(userId);
+    if (active) return active;
+    let opening = this.opening.get(userId);
+    if (!opening) {
+      opening = this.openUserPocket(userId).finally(() => this.opening.delete(userId));
+      this.opening.set(userId, opening);
     }
+    return opening;
+  }
 
+  private async openUserPocket(userId: string): Promise<PocketDimension | null> {
     const [storage] = await db
       .select()
       .from(userStorage)
       .where(eq(userStorage.userId, userId))
       .limit(1);
 
-    if (!storage || !storage.isActive) {
-      return null;
+    if (!storage) {
+      // Sign-up creates the space in the background. When that is not finished,
+      // or failed, the customer's first upload or creation does it instead.
+      const [owner] = await db
+        .select({ email: users.email })
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1);
+      if (!owner) return null;
+      try {
+        await this.initializeUserStorage(userId, owner.email);
+      } catch {
+        return null; // logged there; the next request tries again
+      }
+      return this.activePockets.get(userId) ?? null;
     }
+    if (!storage.isActive) return null;
 
     try {
       const pocket = await pocketManager.openPocket(`user-${userId}`);
@@ -470,13 +501,7 @@ export class UserPocketDimensionService {
     const release = await this.acquireWriteLock(userId);
     try {
       const KEY = "ai-journey/generation-history.json";
-      let history: unknown[] = [];
-      try {
-        const raw = await pocket.read(KEY);
-        history = JSON.parse(raw.toString());
-      } catch {
-        /* intentional: missing or unparseable history JSON → starts fresh */
-      }
+      let history = await this.savedList(pocket, KEY);
 
       const request = meta.request && typeof meta.request === "object" &&
           !Array.isArray(meta.request)
@@ -534,6 +559,32 @@ export class UserPocketDimensionService {
       `[AIJourney] Recorded ${meta.type} generation for user ${userId}`,
     );
     return generationId;
+  }
+
+  /**
+   * Read a saved file that is about to be changed and written back. Only a file
+   * that does not exist, or is unreadable for good, counts as empty: treating a
+   * short storage outage as empty would erase the customer's history.
+   */
+  private async savedJson(pocket: PocketDimension, key: string): Promise<unknown> {
+    let raw: Buffer;
+    try {
+      raw = await pocket.read(key);
+    } catch (error) {
+      if ((error as { code?: string }).code === "ENOENT") return undefined;
+      throw error;
+    }
+    try {
+      return JSON.parse(raw.toString());
+    } catch {
+      logger.warn({ key }, "[AIJourney] A saved record was not readable and starts again");
+      return undefined;
+    }
+  }
+
+  private async savedList(pocket: PocketDimension, key: string): Promise<Record<string, unknown>[]> {
+    const saved = await this.savedJson(pocket, key);
+    return Array.isArray(saved) ? saved : [];
   }
 
   async updateGeneration(
@@ -623,13 +674,7 @@ export class UserPocketDimensionService {
     const release = await this.acquireWriteLock(userId);
     try {
       const key = "ai-journey/performance-history.json";
-      let history: Record<string, unknown>[] = [];
-      try {
-        history = JSON.parse((await pocket.read(key)).toString());
-        if (!Array.isArray(history)) history = [];
-      } catch {
-        history = [];
-      }
+      let history = await this.savedList(pocket, key);
       const entry = {
         ...record,
         recordId,
@@ -696,7 +741,8 @@ export class UserPocketDimensionService {
     // Serialise concurrent updates to prevent last-write-wins overwrite.
     const release = await this.acquireWriteLock(userId);
     try {
-      const current = await this.getAiProfile(userId);
+      const saved = await this.savedJson(pocket, "ai-journey/profile.json");
+      const current = saved && typeof saved === "object" ? saved : {};
       const merged = {
         ...current,
         ...updates,

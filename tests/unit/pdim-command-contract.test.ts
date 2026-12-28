@@ -51,6 +51,18 @@ describe("PDIM command argument contract (PdimRedisClient)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("answers from memory in an outage, but never for stored files or long values", async () => {
+    const client = new PdimRedisClient(EXEC_URL, TOKEN);
+    await client.set("sess:one", "session");
+    await client.set("pdim:meta:songs:index", "old index");
+    await client.set("report", "x".repeat(70_000));
+    fetchMock.mockImplementation(async () => new Response("bad request", { status: 400 }));
+
+    await expect(client.get("sess:one")).resolves.toBe("session");
+    await expect(client.get("pdim:meta:songs:index")).rejects.toThrow();
+    await expect(client.get("report")).rejects.toThrow();
+  });
+
   it("reports ready after two consecutive successful PINGs", async () => {
     fetchMock.mockImplementation(async () =>
       new Response(JSON.stringify({ result: "PONG" }), {

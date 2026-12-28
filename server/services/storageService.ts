@@ -195,7 +195,7 @@ class PocketDimensionStorageProvider implements StorageProvider {
       await this.ensure();
       return await (
         this.pocket as Record<string, (...a: unknown[]) => Promise<boolean>>
-      ).exists(`files/${key}`);
+      ).has(`files/${key}`);
     } catch {
       return false;
     }
