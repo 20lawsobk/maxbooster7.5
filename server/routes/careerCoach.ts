@@ -59,7 +59,7 @@ router.get(
         (error as any)?.message,
       );
       if (error instanceof AIUnavailableError ||
-          (error instanceof MaxCoreControlError && error.status === 503)) {
+          (error instanceof MaxCoreControlError && (error.status >= 500 || error.status === 404))) {
         return res.status(503).json({ error: "Career coaching is temporarily unavailable. Please try again." });
       }
       res.status(500).json({ error: "Failed to process request" });
@@ -369,7 +369,7 @@ router.get(
     } catch (error) {
       logger.warn("Error analyzing career gaps:", (error as any)?.message);
       if (error instanceof AIUnavailableError ||
-          (error instanceof MaxCoreControlError && error.status === 503)) {
+          (error instanceof MaxCoreControlError && (error.status >= 500 || error.status === 404))) {
         return res.status(503).json({ error: "Career coaching is temporarily unavailable. Please try again." });
       }
       res.status(500).json({ error: "Failed to process request" });

@@ -1760,7 +1760,7 @@ export function measuredHealthAverage(
   const scores = Object.values(health)
     .map((entry) => entry?.overallScore)
     .filter((score): score is number => typeof score === "number");
-  return scores.length
+  return scores.length > 0
     ? Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length)
     : null;
 }

@@ -492,7 +492,7 @@ router.post(
         "[POST /multimodal/generate]",
       );
       if (err instanceof AIUnavailableError ||
-          (err instanceof MaxCoreControlError && err.status === 503)) {
+          (err instanceof MaxCoreControlError && (err.status >= 500 || err.status === 404))) {
         return res
           .status(503)
           .json({ error: "AI generation is temporarily unavailable" });

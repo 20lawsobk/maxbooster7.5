@@ -1157,9 +1157,8 @@ try {
   }
 
   // This deliberately sealed fixture has no model or MaxCore child process.
-  // Assert its degraded contract rather than falsely treating it as full readiness.
+  // Assert its own contract rather than falsely treating it as full readiness.
   const ready = await waitFor("/api/ready", (response) => {
-    if (response.status !== 503) return false;
     try {
       const body = JSON.parse(response.body);
       return isExpectedIsolatedReadiness(response.status, body);
@@ -1190,7 +1189,7 @@ try {
   evidence.readiness = {
     scope: "sealed non-ML authentication, projects, and frontend acceptance",
     fullStackReadiness: "NOT_PROVEN: separate real imported MaxCore/model acceptance required",
-    expectedDegradedReadinessAsserted: true,
+    isolatedReadinessAsserted: true,
     unifiedAwarenessReady: readyBody.unifiedAwareness?.ready,
     status: ready.status,
     aggregate: readyBody.status ?? readyBody.phase ?? readyBody.ready ?? "unknown",
@@ -1207,7 +1206,7 @@ try {
       ? "A real headless Chromium page hydrated the login UI, submitted the login form, persisted its cookie session, logged out, and captured a pre-credential screenshot."
       : "A real headless Chromium page hydrated the login UI and captured a pre-credential screenshot, but the assembled browser login failed; HTTP auth evidence remains distinct and the artifact prerequisite is recorded.",
   );
-  if (ready.status !== 503 || readyBody.unifiedAwareness?.ready !== false) {
+  if (!isExpectedIsolatedReadiness(ready.status, readyBody)) {
     failures.push(
       `critical readiness gate did not pass: HTTP ${ready.status}, aggregate ${evidence.readiness.aggregate}`,
     );

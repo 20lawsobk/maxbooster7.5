@@ -5273,20 +5273,10 @@ async def url_parser_inspect(url: str = "", _key = Depends(require_scope("genera
     }
 
 
-_request_notes: ContextVar[Optional[dict]] = ContextVar("maxcore_request_notes", default=None)
-
-
-def _note_history_unavailable(feature: str, exc: BaseException) -> None:
-    """Continue without an account's stored results, and say so in the answer.
-
-    Past results sharpen a suggestion; they are not needed to make one. A storage
-    hiccup must not stop someone's post, and must not look like real learning
-    either, so the response carries ``account_history: "unavailable"``.
-    """
-    notes = _request_notes.get()
-    if notes is not None:
-        notes["account_history"] = "unavailable"
-    _srv_logger.warning("[History] unavailable for %s: %s", feature, type(exc).__name__)
+from ai_model.generation.request_notes import (
+    note_history_unavailable as _note_history_unavailable,
+    request_notes as _request_notes,
+)
 
 
 def _planned_generation(modality, *, specification=False, deterministic_planner=False,
@@ -5310,6 +5300,7 @@ def _planned_generation(modality, *, specification=False, deterministic_planner=
         canonical_modality,
         classify_generation_request,
     )
+    from ai_model.generation.request_notes import request_notes as _request_notes
 
     def decorate(handler):
         signature = inspect.signature(handler, eval_str=True)

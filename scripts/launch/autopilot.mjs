@@ -199,7 +199,7 @@ export async function autopilot({
           [["style", "Code rules", process.execPath, ["node_modules/eslint/bin/eslint.js", "server/**/*.ts", "shared/**/*.ts", "client/src/**/*.ts", "client/src/**/*.tsx", "--quiet"], {}],
             npm("debt", "Unused and unchecked file check", "check:source-debt"),
             npm("callers", "Every feature asks MaxCore for something it can do", "check:maxcore-callers"),
-            ["engine", "MaxCore answers with nothing trained and no trend report", "python3", ["scripts/testing/run-python-suites.py", ...ENGINE_TESTS.flatMap((file) => ["--file", file])], test],
+            ["engine", "MaxCore answers with nothing trained and no trend report", "python3", ["scripts/testing/run-python-suites.py", "--prepare", "--timeout", "600", ...ENGINE_TESTS.flatMap((file) => ["--file", file])], test],
             ["security", "Known security problems in packages", "npm", ["audit", "--omit=dev", "--audit-level=high"], {}],
             npm("tests-contracts", "Tests: core rules", "test:runtime-contracts", test),
             npm("tests-images", "Tests: image safety", "test:sharp-security", test),

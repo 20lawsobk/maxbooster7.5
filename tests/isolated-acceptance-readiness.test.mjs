@@ -7,7 +7,10 @@ const sealed = () => ({ status: "degraded", unifiedAwareness: { ready: false }, 
 ] });
 test("sealed ML absence is asserted explicitly without establishing full readiness", () => {
   assert.equal(isExpectedIsolatedReadiness(503, sealed()), true);
+  assert.equal(isExpectedIsolatedReadiness(200, { ...sealed(), status: "ok" }), true);
+  // The number and the word must agree.
   assert.equal(isExpectedIsolatedReadiness(200, sealed()), false);
+  assert.equal(isExpectedIsolatedReadiness(503, { ...sealed(), status: "ok" }), false);
   const actualReady = sealed(); actualReady.unifiedAwareness.ready = true;
   assert.equal(isExpectedIsolatedReadiness(503, actualReady), false);
 });

@@ -193,7 +193,7 @@ router.post(
       if (error instanceof AIUnavailableError) {
         return res.status(error.statusCode).json({ error: error.message });
       }
-      if (error instanceof MaxCoreControlError && error.status === 503) {
+      if (error instanceof MaxCoreControlError && (error.status >= 500 || error.status === 404)) {
         return res.status(503).json({ error: "Content generation is temporarily unavailable" });
       }
       logger.warn({ err: error }, "Content generation route error:");

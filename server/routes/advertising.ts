@@ -2644,7 +2644,7 @@ router.post(
           .status(400)
           .json({ success: false, message: error.message });
       }
-      if (error instanceof AIUnavailableError || error instanceof MaxCoreControlError && error.status === 503) {
+      if (error instanceof AIUnavailableError || error instanceof MaxCoreControlError && (error.status >= 500 || error.status === 404)) {
         return res.status(503).json({
           success: false,
           code: error.code,

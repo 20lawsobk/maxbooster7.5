@@ -18,7 +18,8 @@ import {
 import { screenContent } from "../../server/services/contentSafetyScreen.js";
 import { VOICE_PROFILES, speechRequest } from "../../server/services/voiceSynthesisService.js";
 
-beforeEach(() => request.mockReset());
+// Braces matter: a returned mock would be run by Vitest as clean-up.
+beforeEach(() => { request.mockReset(); });
 
 describe("account health and reach", () => {
   it("shows an account without history as having no score yet", async () => {

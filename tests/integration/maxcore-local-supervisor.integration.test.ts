@@ -79,7 +79,7 @@ describe("MaxCore local subsystem (real spawn)", () => {
   });
 
   it(
-    "launches real Python and storage while keeping an absent inference candidate unready",
+    "launches real Python and storage, ready to answer without a trained model",
     { timeout: 240_000 },
     async () => {
       await supervisor.startMaxcoreLocal();
@@ -90,16 +90,16 @@ describe("MaxCore local subsystem (real spawn)", () => {
       expect(status.running).toBe(true);
       expect(status.pid).toBeGreaterThan(0);
 
-      // An empty private model directory is deliberate. Process health is
-      // executable evidence; generation admission remains false without a
-      // candidate. This is not a production-generation acceptance test.
+      // An empty private model directory is deliberate: the live writer and the
+      // renderers work without a trained model, and health still says that none
+      // is loaded. This is not a production-generation acceptance test.
       expect(await waitForHealthy(210_000)).toBe(true);
       const health = await fetch(`http://127.0.0.1:${PORT}/api/health`, {
         headers: getMaxcoreGenerationHeaders(), signal: AbortSignal.timeout(5_000),
       });
       expect(health.status).toBe(200);
       expect(await health.json()).toMatchObject({ status: "healthy", model_loaded: false });
-      expect(await supervisor.checkMaxcoreLocalReady()).toBe(false);
+      expect(await supervisor.checkMaxcoreLocalReady()).toBe(true);
       const storage = await fetch(process.env.STORAGE_HTTP_URL!, {
         method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.PDIM_LOCAL_CHANNEL_TOKEN}` },
         body: JSON.stringify({ cmd: "PING", args: [] }), signal: AbortSignal.timeout(5_000),

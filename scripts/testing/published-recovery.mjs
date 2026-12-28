@@ -42,14 +42,15 @@ const run = (command, args, options = {}) => {
   return done.stdout;
 };
 
-/** Every process below the app: { pid, parent, command, state }. */
+/** Every process below the app: { pid, parent, command, folder, state }. */
 function family(ancestor) {
   const all = fs.readdirSync("/proc").filter((name) => /^\d+$/.test(name)).flatMap((pid) => {
     try {
       const stat = fs.readFileSync(`/proc/${pid}/stat`, "utf8");
       const [state, parent] = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
       const command = fs.readFileSync(`/proc/${pid}/cmdline`, "utf8").replaceAll("\0", " ").trim();
-      return state === "Z" ? [] : [{ pid: Number(pid), parent: Number(parent), command, state }];
+      const folder = fs.readlinkSync(`/proc/${pid}/cwd`);
+      return state === "Z" ? [] : [{ pid: Number(pid), parent: Number(parent), command, folder, state }];
     } catch { return []; }
   });
   const found = [];
@@ -147,14 +148,18 @@ async function main() {
   // Reads the database through the pool that every feature uses.
   const databaseWorks = async () => (await ask("/api/ready", 10_000)).json?.subsystems?.find(({ name }) => name === "database")?.status === "ok";
   const maxcoreWorks = async () => (await ask("/api/ready", 10_000)).json?.subsystems?.find(({ name }) => name === "maxcore")?.status === "ok";
-  const process_ = (match) => family(app.pid).filter(({ command }) => match.test(command));
-  const worker = () => process_(/dist\/index\.mjs/)[0]?.pid;
-  const python = () => process_(/server\.py/)[0]?.pid;
+  // MaxCore's front layer is an index.mjs as well; it runs in its own folder.
+  const isFront = ({ folder }) => folder.endsWith("/api-server");
+  const children = () => family(app.pid).filter(({ parent, command }) => parent === app.pid && /index\.mjs/.test(command));
+  const workers = () => children().filter((item) => !isFront(item)).map(({ pid }) => pid);
+  const worker = () => workers()[0];
+  const front = () => children().find(isFront)?.pid;
+  const python = () => family(app.pid).find(({ command }) => /python\S* .*server\.py/.test(command))?.pid;
 
   const ready = await until("every page works", 240, working);
   say(`✓ ready after ${ready} s, worker ${worker()}`);
   if (withMaxcore) say(`✓ MaxCore works after another ${await until("MaxCore works", 600, maxcoreWorks)} s`);
-  if (process_(/dist\/index\.mjs/).length !== 1) throw new Error("expected exactly one worker");
+  if (workers().length !== 1) throw new Error(`expected exactly one worker, found ${workers().length}`);
 
   // A visitor who never stops clicking.
   const visitor = (async () => {
@@ -201,9 +206,9 @@ async function main() {
       return until("MaxCore works again", 420, async () => python() && python() !== old && await maxcoreWorks());
     });
     await trial("maxcore", "MaxCore crashes completely", 6, async () => {
-      const old = process_(/api-server\/dist\/index\.mjs/)[0];
-      process.kill(old.pid, "SIGKILL");
-      return until("MaxCore works again", 600, async () => { const now = process_(/api-server\/dist\/index\.mjs/)[0]; return now && now.pid !== old.pid && await maxcoreWorks(); });
+      const old = front();
+      process.kill(old, "SIGKILL");
+      return until("MaxCore works again", 600, async () => front() && front() !== old && await maxcoreWorks());
     });
   }
 

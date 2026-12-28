@@ -44,6 +44,32 @@ class SuiteDiscovery(unittest.TestCase):
             paths = module.python_package_paths(sys.executable, str(fixture))
             self.assertEqual(paths, (str(runtime), str(test_packages)))
 
+    def test_missing_test_tools_are_installed_beside_the_runtime_only_once(self):
+        spec = importlib.util.spec_from_file_location(
+            "python_runner_prepare", ROOT / "scripts/testing/run-python-suites.py"
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        calls = []
+
+        def run(answers):
+            def answer(command, **_options):
+                calls.append(command)
+                return subprocess.CompletedProcess(command, *answers.pop(0))
+            return answer
+
+        with tempfile.TemporaryDirectory(prefix="python-prepare-") as temporary:
+            fixture = Path(temporary)
+            self.assertTrue(module.prepare_test_tools("python3", fixture, run([(1, ""), (0, "3.12\n"), (0, "")])))
+            install = calls[-1]
+            self.assertEqual(install[install.index("--target") + 1], str(fixture / ".pythonlibs/lib/python3.12/site-packages"))
+            self.assertEqual([item.split("==")[0] for item in install[-2:]], ["pytest", "httpx2"])
+            calls.clear()
+            self.assertFalse(module.prepare_test_tools("python3", fixture, run([(0, "")])))
+            self.assertEqual(len(calls), 1)
+            with self.assertRaisesRegex(SystemExit, "no network"):
+                module.prepare_test_tools("python3", fixture, run([(1, ""), (0, "3.12\n"), (1, "no network")]))
+
     def check_discovery(self, script, extension, body, python=False, catalog=False, directory="tests"):
         spec = importlib.util.spec_from_file_location("discovery_candidate", ROOT / "scripts/testing" / script)
         module = importlib.util.module_from_spec(spec)

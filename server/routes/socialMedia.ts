@@ -1600,7 +1600,7 @@ router.get(
       );
     } catch (error) {
       if (error instanceof AIUnavailableError ||
-          (error instanceof MaxCoreControlError && error.status === 503)) {
+          (error instanceof MaxCoreControlError && (error.status >= 500 || error.status === 404))) {
         return res.status(503).json({
           success: false,
           code: "AI_UNAVAILABLE",
@@ -5937,7 +5937,7 @@ router.post(
       res.json({ success: true, ...media, image_url: media.url,
         platform: resolvedPlatform, tone: resolvedTone });
     } catch (error) {
-      if (error instanceof AIUnavailableError || error instanceof MaxCoreControlError && error.status === 503) {
+      if (error instanceof AIUnavailableError || error instanceof MaxCoreControlError && (error.status >= 500 || error.status === 404)) {
         return res.status(503).json({
           success: false,
           code: error.code,

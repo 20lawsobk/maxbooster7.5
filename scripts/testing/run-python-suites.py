@@ -190,6 +190,30 @@ def python_package_paths(interpreter, root_path):
     return tuple(str(path) for path in paths if path.is_dir())
 
 
+def prepare_test_tools(interpreter, root=None, run=subprocess.run):
+    """Add the test tools beside the packaged runtime, which ships without them.
+
+    The published app does not need pytest, so it is never put into
+    python_runtime. Versions come from scripts/testing/requirements.txt.
+    """
+    root = ROOT if root is None else root
+    probe = run([interpreter, '-c', 'import sys, pytest, httpx2'], env=coverage_environment('/tmp', interpreter),
+                cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60)
+    if probe.returncode == 0: return False
+    wanted = [line.strip() for line in (ROOT / 'scripts/testing/requirements.txt').read_text().splitlines()
+              if re.match(r'(?:pytest|httpx2)==', line)]
+    version = run([interpreter, '-I', '-c', 'import sys; print("%d.%d" % sys.version_info[:2])'],
+                  cwd=root, stdout=subprocess.PIPE, text=True, timeout=15).stdout.strip()
+    target = root / '.pythonlibs' / 'lib' / f'python{version}' / 'site-packages'
+    installed = run([interpreter, '-I', '-m', 'pip', 'install', '--quiet', '--disable-pip-version-check',
+                     '--upgrade', '--target', str(target), *wanted],
+                    cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=600)
+    if installed.returncode:
+        raise SystemExit('Could not install the Python test tools:\n' + installed.stdout[-1500:])
+    python_package_paths.cache_clear()
+    return True
+
+
 def clean_environment(home, guard, suite, interpreter):
     paths = [str(guard), str(ROOT), str(ROOT / 'tests')]
     if suite['file'].startswith('external/maxcore/'):
@@ -284,6 +308,10 @@ def execute_suites(suites, output, interpreter, timeout, workers, coverage_confi
         for future in as_completed(futures):
             result = future.result(); results.append(result)
             print(f'{result["status"]:8} {result["file"]}', flush=True)
+            if result['status'] in ('failed', 'timeout') and result.get('log'):
+                # The reason, not only the name: pytest's own short summary.
+                lines = (output / result['log']).read_text().rstrip().splitlines()
+                print('\n'.join('         ' + line[:300] for line in lines[-12:]), flush=True)
     for suite in resource_intensive:
         result = run_suite(suite, output, interpreter, timeout, coverage_config, coverage_data)
         results.append(result)
@@ -503,6 +531,7 @@ def main():
     parser.add_argument('--workers', type=int, choices=range(1, 5), default=2)
     parser.add_argument('--list', action='store_true')
     parser.add_argument('--coverage', action='store_true', help='Measure first-party Python branches/statements using a fresh coverage.py data set')
+    parser.add_argument('--prepare', action='store_true', help='Install pytest and httpx2 into .pythonlibs first when they are missing')
     parser.add_argument('--docs', type=Path, help='Also write a per-file/case Markdown guide for this run')
     args = parser.parse_args()
     suites, duplicates = discover()
@@ -513,6 +542,7 @@ def main():
     if args.list:
         print(json.dumps({'suites': suites, 'duplicateSnapshots': duplicates}, indent=2)); return 0
     if args.timeout <= 0: parser.error('--timeout must be positive')
+    if args.prepare: prepare_test_tools(args.python)
     output = args.output.resolve(); output.mkdir(parents=True, exist_ok=True)
     started = dt.datetime.now(dt.timezone.utc).isoformat()
     results = []
