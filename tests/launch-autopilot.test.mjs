@@ -175,6 +175,10 @@ test("no password reaches the screen, the logs, the report or the separate copy"
     assert.ok(!call.cwd.startsWith(p.root));
     assert.ok(!JSON.stringify(call.env).includes(SECRET) && !call.env.STRIPE_SECRET_KEY && !call.env.NEON_PRIMARY_URL);
   }
+  // The whole-app tests refuse to start when a setting could belong to a real account.
+  const whole = p.seen.filter(({ line }) => /page80-acceptance|integration-browser|run-commerce|test:browser/.test(line));
+  assert.equal(whole.length, 5);
+  for (const { env } of whole) assert.deepEqual(Object.keys(env).filter((name) => env[name] !== undefined && /DATABASE|PG|NEON|STRIPE|TOKEN|SECRET|KEY|NODE_OPTIONS/i.test(name)), []);
 });
 
 test("a failed inspection lists every failure, blocks what follows, and resumes where it broke", async () => {
@@ -203,7 +207,7 @@ test("a code change reuses installed packages; a dependency change does not", as
   commit("feature.txt", "three");
   let calls = await rerun();
   assert.ok(!calls.some(({ line }) => /npm ci|reconcile/.test(line)));
-  assert.ok(["run check", "eslint", "--area all", "run build"].every((part) => calls.some(({ line }) => line.includes(part))), "every check runs again");
+  assert.ok(["run check", "eslint", "--area all", "run build", "page80-acceptance", "run-commerce"].every((part) => calls.some(({ line }) => line.includes(part))), "every check runs again");
   assert.equal(fs.readFileSync(path.join(copyOf(calls), "feature.txt"), "utf8"), "three", "on the new code");
 
   commit("package.json", JSON.stringify({ name: "max-booster-fixture", version: "2.0.0" }));

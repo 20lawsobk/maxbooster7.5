@@ -175,6 +175,11 @@ export async function autopilot({
       const test = { NODE_ENV: "test", SESSION_SECRET: crypto.randomBytes(32).toString("hex"), DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/maxbooster_test" };
       const npm = (id, title, script, extra = {}) => [id, title, "npm", ["run", script], extra];
       const install = (id, title, folder) => [id, title, "npm", ["ci", ...(folder ? ["--prefix", folder, "--ignore-scripts"] : ["--legacy-peer-deps"]), "--no-audit", "--no-fund"], {}];
+      // The whole app, on throwaway databases with no way out to the internet. These
+      // refuse to start if any setting could belong to a real account.
+      const sealed = { NODE_OPTIONS: undefined };
+      const python = path.join(root, "python_runtime"); // prepared packages, not kept in Git
+      if (fs.existsSync(python) && !fs.existsSync(path.join(copy, "python_runtime"))) fs.symlinkSync(python, path.join(copy, "python_runtime"));
       // Lanes in one stage run side by side. Each heavy compiler has a lane to
       // itself in turn, so an 8 GB machine is not asked for two at once.
       const stages = [
@@ -193,6 +198,11 @@ export async function autopilot({
         [[["tests-runner", "Tests: the test runner itself", "python3", ["scripts/testing/run-vitest-services.py", "--self-test"], test],
           ["tests-all", "Tests: everything else", "python3", ["scripts/testing/run-vitest-services.py", "--area", "all"], test],
           npm("build", "Production build", "build", { NODE_ENV: "production" })]],
+        [[ ["pages", "Every page in a real browser", process.execPath, ["scripts/testing/page80-acceptance.mjs"], sealed],
+          ["journeys", "Sign-up, uploads, selling and other customer journeys", process.execPath, ["scripts/testing/integration-browser.mjs"], sealed],
+          ["commerce", "Payments, refunds and payouts", "python3", ["scripts/testing/run-commerce.py"], sealed],
+          npm("browser", "Studio and media in a real browser", "test:browser", sealed),
+          ["load", "Many visitors at once", process.execPath, ["scripts/testing/page80-acceptance.mjs", "--http-load"], sealed]]],
       ];
       const total = stages.flat(2).length;
       const failed = [];
@@ -211,7 +221,8 @@ export async function autopilot({
             if (stop.requested) return;
           }
         }));
-        if (stop.requested || (failed.length && stage < 2)) break; // nothing works without its packages
+        // Nothing works without its packages, and the last stage opens the built app.
+        if (stop.requested || (failed.length && stage < 2) || (stage === 3 && !steps.passed.includes("build"))) break;
       }
       if (failed.length) throw new Problem("The inspection found problems. Claude needs to fix these.", failed);
       return `${total} checks passed`;
