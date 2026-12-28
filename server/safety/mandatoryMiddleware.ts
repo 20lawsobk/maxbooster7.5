@@ -395,7 +395,11 @@ export function applyMandatoryMiddleware(
     const isLoadTest =
       process.env.LOAD_TEST_MODE === "true" ||
       process.env.DISABLE_RATE_LIMIT === "true";
-    const maxRequests = isLoadTest ? 1_000_000 : isDev ? 100_000 : 1_000;
+    // One address can be a whole studio, school or mobile network, and one person
+    // moving through the app makes dozens of requests a minute. 1,000 in 15 minutes
+    // locked out ordinary customers; this is what the administrator's own limit
+    // (1,000 a minute) allows. Pages' files are answered before and never counted.
+    const maxRequests = isLoadTest ? 1_000_000 : isDev ? 100_000 : 15_000;
     const windowMs = 15 * 60 * 1000;
 
     let redisClient: SlidingWindowRedis | null = null;

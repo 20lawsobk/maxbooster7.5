@@ -7,7 +7,7 @@ const brotliCompressAsync = promisify(brotliCompress);
 const COMPRESSIBLE_MIME_PATTERN =
   /^(text\/|application\/(json|javascript|xml|x-www-form-urlencoded|manifest\+json)|image\/svg)/;
 
-const MIN_SIZE = 256;
+const MIN_SIZE = 1024;
 
 /**
  * Brotli compression middleware for Express.

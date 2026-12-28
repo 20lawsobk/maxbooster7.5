@@ -1,10 +1,12 @@
 import type { Request, Response, NextFunction } from "express";
-import { sessionAuthority } from "../services/sessionAuthority.js";
+import { justRead, sessionAuthority } from "../services/sessionAuthority.js";
 
 /** Mount after express-session, before user hydration and all routers. */
 export async function validateSessionAuthority(req: Request, res: Response, next: NextFunction) {
   const session = req.session as unknown as { userId?: string; authGeneration?: string };
   if (!session?.userId) return next();
+  // Still the same moment in which the store read and checked this very session.
+  if (justRead.session && justRead.session.userId === String(session.userId) && justRead.session.generation === session.authGeneration) return next();
   try {
     if (await (await sessionAuthority()).validate(session.userId, session.authGeneration)) return next();
     await new Promise<void>((resolve, reject) =>

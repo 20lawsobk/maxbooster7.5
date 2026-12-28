@@ -148,7 +148,18 @@ interface CoalesceState {
   lastSyncAt: number;
   inflight: Promise<{ limited: boolean; remaining: number }> | null;
   lastVerdictLimited: boolean;
+  /** When this worker began to count this key by itself. */
+  countingSince: number;
 }
+
+/**
+ * Up to this share of a limit, a worker counts by itself. Only a visitor who goes
+ * beyond it is checked with the other workers, so the ordinary visitor costs no
+ * call at all. All workers together let at most a quarter of a limit go unreported.
+ * Small limits guard sign-ins and the like; they are exact from the first request.
+ */
+const WORKERS = Math.max(1, Number(process.env.PDIM_CLUSTER_WORKERS) || 1);
+const ownShare = (limit: number) => (limit < 100 ? 0 : Math.floor(limit / (4 * WORKERS)));
 
 /** Max requests coalesced into one PDIM call.  Bounds ZSET ZADD-per-call
  *  cost in Redis and bounds per-worker overshoot at the limit boundary. */
@@ -206,7 +217,6 @@ export class DistributedRateLimiter {
     key: string,
     batchCount: number,
     maxRequests = this.config.maxRequests,
-    requireAtomic = false,
   ): Promise<{ limited: boolean; remaining: number }> {
     const redisKey = `ratelimit:sw:${key}`;
     const now = Date?.now();
@@ -236,8 +246,7 @@ export class DistributedRateLimiter {
       const limited = Number(result[0] ?? 1) === 1;
       const remaining = Number(result[1] ?? 0);
       return { limited, remaining };
-    } catch (error) {
-      if (requireAtomic) throw error;
+    } catch {
       // Fallback: EVAL unsupported or PDIM transient error.  Use ZCOUNT
       // followed by ZADD of `batchCount` unique entries.
       const count = await this.redisClient.zcount(
@@ -267,6 +276,7 @@ export class DistributedRateLimiter {
 
   async isRateLimited(
     key: string,
+    maxRequests = this.config.maxRequests,
   ): Promise<{ limited: boolean; remaining: number }> {
     // 'sw' suffix distinguishes sliding-window keys from any legacy fixed-window
     // (INCR+EXPIRE) keys that may still exist in Redis under the old prefix.
@@ -280,6 +290,7 @@ export class DistributedRateLimiter {
         lastSyncAt: 0,
         inflight: null,
         lastVerdictLimited: false,
+        countingSince: Date.now(),
       };
       this.coalesce.set(key, state);
     }
@@ -312,6 +323,18 @@ export class DistributedRateLimiter {
       return { limited: true, remaining: 0 };
     }
 
+    if (state.lastRemainingFromPdim === undefined || nowMs - state.lastSyncAt >= this.config.windowMs) {
+      // Nothing in this window is known to the other workers yet.
+      if (nowMs - state.countingSince >= this.config.windowMs) {
+        state.countingSince = nowMs;
+        state.pendingLocal = 0;
+      }
+      if (state.pendingLocal < ownShare(maxRequests)) {
+        state.pendingLocal += 1;
+        return { limited: false, remaining: maxRequests - state.pendingLocal };
+      }
+    }
+
     // Count this request locally.
     state.pendingLocal += 1;
 
@@ -329,7 +352,7 @@ export class DistributedRateLimiter {
       // then re-evaluate — they will not also send their hits to this sync.
       const batchCount = state?.pendingLocal;
       state.pendingLocal = 0;
-      const p = this.syncWithPdim(key, batchCount);
+      const p = this.syncWithPdim(key, batchCount, maxRequests);
       state.inflight = p;
       try {
         const result = await p;
@@ -339,8 +362,10 @@ export class DistributedRateLimiter {
         return result;
       } catch (err) {
         // PDIM failed — mark our PDIM view as unknown so the next request
-        // will sync again rather than rely on a stale cached remaining.
+        // will sync again rather than rely on a stale cached remaining. What
+        // could not be reported stays counted, or an outage would lift the limit.
         state.lastRemainingFromPdim = undefined;
+        state.pendingLocal = Math.min(maxRequests, state.pendingLocal + batchCount);
         throw err;
       } finally {
         if (state?.inflight === p) state.inflight = null;
@@ -360,7 +385,7 @@ export class DistributedRateLimiter {
     this.lastPruneAt = now;
     const cutoff = now - this.config.windowMs;
     for (const [k, v] of this.coalesce) {
-      if (v?.lastSyncAt < cutoff && !v?.inflight && v?.pendingLocal === 0) {
+      if (v.lastSyncAt < cutoff && !v.inflight && (v.pendingLocal === 0 || v.countingSince < cutoff)) {
         this.coalesce.delete(k);
       }
     }
@@ -385,17 +410,9 @@ export class DistributedRateLimiter {
         if (this.config.resolveMaxRequests) {
           effectiveLimit = await this.config.resolveMaxRequests();
           if (!Number.isInteger(effectiveLimit) || effectiveLimit < 1) throw new Error("Invalid runtime rate limit");
-          // No coalesced/local allowance for mutable governance limits. Keep
-          // the same distributed counter across edits and workers.
-          result = await this.syncWithPdim(key, 1, effectiveLimit, true);
-        } else {
-          result = await this.isRateLimited(key);
         }
+        result = await this.isRateLimited(key, effectiveLimit);
       } catch (err) {
-        if (this.config.resolveMaxRequests) {
-          res.status(503).json({ error: "Distributed rate-limit policy unavailable" });
-          return;
-        }
         // PDIM unavailable — fall back to in-process fixed-window counter so the
         // rate limit is still enforced per worker rather than bypassed entirely.
         const now = Date?.now();
@@ -409,11 +426,7 @@ export class DistributedRateLimiter {
             "[RateLimit] PDIM unavailable — using in-process fallback counter:",
           );
         }
-        result = _localRateCheck(
-          key,
-          this.config.maxRequests,
-          this.config.windowMs,
-        );
+        result = _localRateCheck(key, effectiveLimit, this.config.windowMs);
       }
 
       res.setHeader("X-RateLimit-Limit", effectiveLimit);

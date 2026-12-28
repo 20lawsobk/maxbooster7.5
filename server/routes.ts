@@ -196,19 +196,6 @@ async function attachUser(req: Request, _res: Response, next: NextFunction) {
     } catch (error) {
       logger.warn({ err: error }, "Error fetching user for request");
     }
-  } else if (
-    isProduction &&
-    isApiRoute &&
-    req.path !== "/api/auth/me" &&
-    req.path !== "/api/csrf-token" &&
-    req.path !== "/api/health" &&
-    req.path !== "/api/version"
-  ) {
-    const sessionCookie =
-      req.cookies?.sessionId || req.headers.cookie?.includes("sessionId");
-    logger.info(
-      `[Session] No userId in session for ${req.path}, cookie present: ${!!sessionCookie}, session exists: ${!!req.session}`,
-    );
   }
 
   // Add isAuthenticated method
@@ -324,28 +311,6 @@ export async function registerRoutes(
   });
 
   app.get("/api/auth/me", async (req: Request, res: Response) => {
-    const isProduction = isProductionEnv();
-
-    // Production debugging for session issues
-    if (isProduction) {
-      const hasCookie = !!req.headers.cookie?.includes("sessionId");
-      const hasSession = !!req.session;
-      const hasUserId = !!req.session?.userId;
-      const sessionPrefix = req.session?.id?.substring(0, 8) ?? "none";
-
-      logger.info({ hasSession, hasUserId, sessionPrefix }, "[Auth/me] Auth check");
-
-      if (!req.user) {
-        if (hasCookie && !hasUserId) {
-          logger.info(
-            "[Auth/me] Cookie present but no userId - session may have expired or Redis issue",
-          );
-        } else if (!hasCookie) {
-          logger.info("[Auth/me] No sessionId cookie present in request");
-        }
-      }
-    }
-
     if (req.user) {
       const {
         password,

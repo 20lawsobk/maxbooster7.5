@@ -49,7 +49,10 @@ import {
   cloudflareMiddleware,
   buildTrustProxyValue,
 } from "./middleware/cloudflare.js";
+import fs from "node:fs";
 import path from "path";
+import { assetMemory, onlyFiles } from "./lib/assetMemory.js";
+import { admissionControl } from "./middleware/admissionControl.js";
 import { isProductionEnv } from "./lib/envHelpers.js";
 import type { ViteRuntime } from "./vite.js";
 import {
@@ -107,6 +110,12 @@ const app = express();
 // silently override the stricter headers set by securityMiddleware.
 app.use(securityMiddleware as import("express").RequestHandler);
 
+// The pages' own files come first: they cost next to nothing, and a page whose
+// script was refused would stay empty. Everything after this line may be asked
+// to come back in a moment when the worker is overloaded.
+if (isProductionEnv() && fs.existsSync(path.resolve("dist/public"))) app.use(assetMemory(path.resolve("dist/public")));
+app.use(admissionControl());
+
 setupStartupEndpoints(app);
 
 // Optionally start an internal-only dns-node instance (backend testing of the
@@ -127,8 +136,8 @@ import("./lib/configValidator.js")
 app.use(brotliMiddleware());
 
 // VM Reserve: use compression level 6 — better ratio, extra CPU cores absorb the cost.
-// Threshold at 256 B (lowered from 512) so more small JSON responses get compressed.
-app.use(compression({ level: 6, threshold: 256 }));
+// Below 1 KB an answer fits into one network packet either way; compressing it only costs time.
+app.use(compression({ level: 6, threshold: 1024 }));
 app.use(cookieParser());
 
 // Global + per-endpoint response-time tracking. Feeds responseTimeTracker
@@ -305,7 +314,7 @@ app.use(express?.urlencoded({ extended: true, limit: "1mb" }));
 
 // Serve client/public static files (sw?.js, manifest?.json, etc.) early — before
 // session/PDIM middleware so the service worker and PWA assets are always available.
-app.use(
+app.use(onlyFiles(
   express?.static(path?.join(process.cwd(), "client", "public"), {
     maxAge: 0,
     setHeaders: (res, filePath) => {
@@ -316,7 +325,7 @@ app.use(
       }
     },
   }),
-);
+));
 
 // NOTE: generated audio/images and uploaded audio/images are no longer served
 // from local disk. Every writer now uploads to PDIM-backed storage and returns
@@ -338,7 +347,8 @@ export function log(message: string, source = "express") {
   logger.info(`${formattedTime} [${source}] ${message}`);
 }
 
-app.use((req, res, next) => {
+// In production the mandatory request log (server/safety) already has one line per request.
+if (!isProductionEnv()) app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;
   let capturedJsonResponse: Record<string, any> | undefined = undefined;
@@ -353,7 +363,7 @@ app.use((req, res, next) => {
     const duration = Date.now() - start;
     if (path?.startsWith("/api")) {
       let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse && !isProductionEnv()) {
+      if (capturedJsonResponse) {
         const responseStr = serializeResponseForLog(capturedJsonResponse);
         if (responseStr !== undefined) {
           logLine += ` :: ${responseStr.length > 500 ? responseStr.substring(0, 500) + "...[truncated]" : responseStr}`;
@@ -985,16 +995,15 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   // Autonomous systems initialization is deferred to after server starts
   // to ensure fast cold start times for landing page loading
 
-  // Import the three /api middleware modules concurrently — their initialization is
+  // Import the two /api middleware modules concurrently — their initialization is
   // independent so there is no reason to await them one at a time (~1s saved).
   // NOTE: blockDemoWrite is intentionally NOT loaded/mounted here. It must run
   // after attachUser populates req.user, and attachUser is only mounted inside
   // registerRoutes() (called later, below). It is now statically imported and
   // mounted directly in server/routes.ts, immediately after attachUser.
-  const [rateLimiterResult, admissionResult, apiCacheResult] =
+  const [rateLimiterResult, apiCacheResult] =
     await Promise.allSettled([
       import("./middleware/scalableRateLimiter.js"),
-      import("./middleware/admissionControl.js"),
       import("./middleware/apiCache.js"),
     ]);
 
@@ -1005,19 +1014,6 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   } else {
     logger.warn(
       `⚠️ Rate limiter not available: ${((rateLimiterResult as PromiseRejectedResult).reason as Error)?.message}`,
-    );
-  }
-
-  if (admissionResult?.status === "fulfilled") {
-    app.use("/api", admissionResult?.value.admissionControl);
-    logger.info(
-      "✅ Admission control applied (max concurrent: " +
-        (process.env.MAX_CONCURRENT_REQUESTS ?? "5000") +
-        ")",
-    );
-  } else {
-    logger.warn(
-      `⚠️ Admission control not available: ${((admissionResult as PromiseRejectedResult).reason as Error)?.message}`,
     );
   }
 
@@ -1092,10 +1088,8 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   app.use((req: Request, res: Response, next: NextFunction) => {
     const start = Date.now();
     res.on("finish", () => {
-      const route =
-        req.route?.path ||
-        req.path.replace(/\/[0-9a-f-]{36}/gi, "/:id") ||
-        "unknown";
+      // Never the address itself: everybody can make one up, and each would be kept for good.
+      const route = typeof req.route?.path === "string" ? req.route.path : "(page or file)";
       const durationSecs = (Date.now() - start) / 1000;
       const labels = {
         method: req.method,

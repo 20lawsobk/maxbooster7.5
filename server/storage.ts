@@ -9,6 +9,7 @@ import { randomBytes } from "crypto";
 import { users, dspProviders, projects, releases, posts, socialAccounts, socialCampaigns, adCampaigns, adCreatives, adDeliveryLogs, contentCalendar, aiModels, notifications, analytics, pluginCatalog, pluginPresets, distroReleases, distroTracks, artistProfiles, instantPayouts, royaltyTransactions, hyperFollowPages, jwtTokens, refreshTokens, listings, listingLicenseTiers, sessions, collabSnapshots, orders, autopilotLearningData, inferenceRuns, socialKeywords, socialMentions, socialAutopilotContent, systemSettings, workspaceAuditLog, contractTemplates, systemLogs, toolostConnection, youtubeConnections, youtubeUploads, type User, type InsertUser, type DSPProvider, type InsertProject, type CollabSnapshot, type InsertCollabSnapshot, type ToolostConnection, type InsertToolostConnection, type YoutubeConnection, type InsertYoutubeConnection, type YoutubeUpload, type InsertYoutubeUpload } from "@shared/schema";
 import { resolveMarketplaceLicenses } from "@shared/marketplaceLicenses";
 import { db, dbRead } from "./db";
+import { batchedRead } from "./lib/freshRead.js";
 import {
   canAccessBeatMoneyLoopSourceAudio,
   getDistinctBeatMoneyLoopPreviewUrl,
@@ -152,12 +153,18 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUser(id: string): Promise<User | undefined> {
-    const [user] = await this._retryQuery(
-      () => db.select().from(users).where(eq(users.id, id)).limit(1),
+    const user = await this.usersTogether(String(id));
+    return user && { ...user }; // callers may change their copy
+  }
+
+  /** Almost every request needs its user, so those of the same moment are read together. */
+  private readonly usersTogether = batchedRead<User>(async (ids) => {
+    const rows = await this._retryQuery(
+      () => db.select().from(users).where(ids.length === 1 ? eq(users.id, ids[0]) : inArray(users.id, ids)),
       "getUser",
     );
-    return user || undefined;
-  }
+    return new Map(rows.map((row) => [row.id, row]));
+  });
 
   // Persistent audit trail for self-evolution / silent-deployment / autonomous
   // update tasks. Backed by the existing system_logs table (service:

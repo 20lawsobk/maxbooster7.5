@@ -4,6 +4,7 @@ import { isAdminOnlyMode } from "../../shared/adminAccessPolicy.mjs";
 import { isRegularE2eUser } from "./regularE2eAccountPolicy.js";
 export { isAdminOnlyMode } from "../../shared/adminAccessPolicy.mjs";
 import { inArray } from "drizzle-orm";
+import { sharedRead } from "../lib/freshRead.js";
 import type { RequestHandler } from "express";
 
 export class GovernancePolicyUnavailableError extends Error {
@@ -35,11 +36,14 @@ async function readStoredGovernancePolicy() {
   return policy;
 }
 
-/** Deliberately uncached: successful writes are visible across workers. */
+const readTogether = sharedRead(readStoredGovernancePolicy);
+
+/** Deliberately uncached: successful writes are visible across workers.
+ * Visitors who ask at the same moment share one read, which starts after they asked. */
 export async function readGovernancePolicy(): Promise<{
   maintenanceMode: boolean; userRegistrationEnabled: boolean; apiRateLimit: number;
 }> {
-  try { return await readStoredGovernancePolicy(); }
+  try { return { ...await readTogether() }; }
   catch { throw new GovernancePolicyUnavailableError(); }
 }
 

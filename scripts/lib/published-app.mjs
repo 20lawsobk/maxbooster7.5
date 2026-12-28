@@ -4,7 +4,7 @@
  * and an environment without a single key, so nothing can reach a real account.
  */
 import { spawn, spawnSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
@@ -66,8 +66,9 @@ export function browser(origin, address = "198.51.100.7") {
   return Object.assign(visit, { headers });
 }
 
-export async function startPublishedApp({ root, name, withMaxcore = true, settings = {}, say = console.log }) {
+export async function startPublishedApp({ root, name, withMaxcore = true, appWorkers = 1, settings = {}, say = console.log }) {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), `${name}-`));
+  const secret = randomBytes(48).toString("hex");
   const env = cleanEnv(process.env, { HOME: path.join(temp, "home"), LANG: "C", TZ: "UTC" });
   const logFile = path.join(temp, "app.log");
   const pgdata = path.join(temp, "pg");
@@ -141,12 +142,13 @@ export async function startPublishedApp({ root, name, withMaxcore = true, settin
       stdio: ["ignore", fs.openSync(logFile, "w"), fs.openSync(logFile, "a")],
       env: {
         ...env,
-        NODE_ENV: "production", ENABLE_CLUSTER: "true", CLUSTER_WORKERS: "1",
+        NODE_ENV: "production", ENABLE_CLUSTER: "true", CLUSTER_WORKERS: String(appWorkers),
+        ...(appWorkers > 1 ? { APP_WORKER_CPU_SHARE: String(0.99 / appWorkers) } : {}),
         PORT: String(ports[0]), LOCAL_PDIM_PORT: String(ports[1]), MAXCORE_LOCAL_PORT: String(ports[2]),
         MODEL_API_PORT: String(ports[3]), MODEL_API_HEALTH_PORT: String(ports[4]), BOOSTERSTATE_SIDECAR_PORT: String(ports[5]),
         DNS_API_PORT: String(ports[6]), DNS_AUTHORITY_PORT: String(ports[7]), DNS_NODE_LOCAL: "0",
         DATABASE_URL: url, READINESS_ISOLATED_PG: "1", READINESS_EGRESS_GUARD: "1", DB_POOL_SIZE: "10",
-        SESSION_SECRET: randomBytes(48).toString("hex"), TOKEN_ENCRYPTION_KEY: randomBytes(32).toString("hex"),
+        SESSION_SECRET: secret, TOKEN_ENCRYPTION_KEY: randomBytes(32).toString("hex"),
         ADMIN_KEY: randomBytes(24).toString("hex"), AI_SERVER_KEY: randomBytes(24).toString("hex"),
         MAXCORE_LOCAL: withMaxcore ? "1" : "0", MAXCORE_SERVING_RELEASE: "live-awareness", PDIM_FORCE_REMOTE: "0",
         PDIM_PERSISTENCE: "disk", LOCAL_PDIM_STORE_FILE: path.join(temp, "pdim.json"), MAXCORE_PRIVATE_STATE_DIR: path.join(temp, "maxcore"),
@@ -191,7 +193,7 @@ export async function startPublishedApp({ root, name, withMaxcore = true, settin
     const ready = await until("every page works", 240, working);
     say(`✓ ready after ${ready} s, worker ${worker()}`);
     if (withMaxcore) say(`✓ MaxCore works after another ${await until("MaxCore works", 600, maxcoreWorks)} s`);
-    if (workers().length !== 1) throw new Error(`expected exactly one worker, found ${workers().length}`);
+    if (workers().length !== appWorkers) throw new Error(`expected ${appWorkers} app workers, found ${workers().length}`);
 
     let registrationsOpen = false;
     /** A paying customer who is signed in. Each has an address of their own. */
@@ -214,7 +216,31 @@ export async function startPublishedApp({ root, name, withMaxcore = true, settin
       return customer;
     };
 
-    return { app, origin, ports, temp, logFile, sql, ask, until, working, databaseWorks, maxcoreWorks, workers, worker, front, python,
+    /**
+     * Many signed-in customers at once: copies of a real one, each with an account,
+     * a sign-in and an address of their own. Returns what each browser would send.
+     */
+    const manyCustomers = async (count) => {
+      const model = await newCustomer("198.18.0.1");
+      const { rows: [{ sess, expire, user }] } = await sql("SELECT sess, expire, sess::jsonb->>'userId' AS user FROM pg_sessions WHERE sess::jsonb->>'userId' IS NOT NULL ORDER BY expire DESC LIMIT 1");
+      const people = Array.from({ length: count }, (_, index) => ({ id: randomUUID(), sid: randomBytes(24).toString("base64url"), name: `copy_${index}_${randomBytes(4).toString("hex")}` }));
+      const ids = people.map(({ id }) => id);
+      await sql(`INSERT INTO users SELECT (jsonb_populate_record(u, jsonb_build_object('id', n.id, 'email', n.name || '@maxbooster-test.invalid', 'username', n.name))).*
+        FROM users u, unnest($2::text[], $3::text[]) AS n(id, name) WHERE u.id = $1`, [user, ids, people.map(({ name: own }) => own)]);
+      await sql(`INSERT INTO auth_session_epochs SELECT (jsonb_populate_record(e, jsonb_build_object('user_id', n))).*
+        FROM auth_session_epochs e, unnest($2::text[]) AS n WHERE e.user_id = $1`, [user, ids]);
+      await sql("INSERT INTO pg_sessions (sid, sess, expire) SELECT * FROM unnest($1::text[], $2::text[], $3::bigint[])",
+        [people.map(({ sid }) => sid), ids.map((id) => sess.replaceAll(user, id)), people.map(() => expire)]);
+      const token = model.headers("POST")["x-csrf-token"];
+      return people.map(({ sid }, index) => {
+        const signature = createHmac("sha256", secret).update(sid).digest("base64").replace(/=+$/, "");
+        const cookie = `sessionId=${encodeURIComponent(`s:${sid}.${signature}`)}; csrf-token=${token}`;
+        return (method) => ({ "content-type": "application/json", "x-forwarded-proto": "https", "x-forwarded-for": `198.18.${1 + (index >> 8)}.${index & 255}`, cookie,
+          ...(method === "GET" ? {} : { "x-csrf-token": token }) });
+      });
+    };
+
+    return { app, origin, ports, temp, logFile, sql, manyCustomers, ask, until, working, databaseWorks, maxcoreWorks, workers, worker, front, python,
       newCustomer, startDatabase, stopDatabase, stop, lastWords, exited: () => exit };
   } catch (error) {
     const words = lastWords();

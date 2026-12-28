@@ -140,7 +140,8 @@ export function metricsMiddleware(
   // Track response
   res.on("finish", () => {
     const duration = Date?.now() - start;
-    const endpoint = req.route?.path || req.path;
+    // Not the address itself: everybody can make one up, and each would be counted for good.
+    const endpoint = typeof req.route?.path === "string" ? req.route.path : "(page or file)";
 
     metrics?.trackAPICall(endpoint, duration, res.statusCode);
     responseTimeTracker.record(duration);

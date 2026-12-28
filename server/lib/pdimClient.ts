@@ -138,14 +138,17 @@ const autoMultiplier = clusterWorkers * Math.max(1, Math.ceil(cpuCores / 2));
 // (10ms gap, dedicated chain) and are NOT subject to this floor.  Their
 // throughput is bounded indirectly: any 429 they receive raises
 // _rateLimitedUntil which BOTH chains honour on the next call.
-const _PDIM_GAP_FLOOR_BASE_MS = 6;
-const _PDIM_GAP_FLOOR_WORKER_MIN = Math.max(
-  _PDIM_GAP_FLOOR_BASE_MS,
-  clusterWorkers * _PDIM_GAP_FLOOR_BASE_MS,
-);
+//
+// 2026-12-28: all of the above was measured against a shared storage service on
+// the internet. The only storage this client accepts today is the one on this
+// machine (assertLocalPdimEndpoint above), which has no rate limit. A pause after every
+// call capped the whole app at about 1,000 calls a second, so there is none.
+// A 429 answer still makes the gap grow, as before.
+const _PDIM_GAP_FLOOR_BASE_MS = 0;
+const _PDIM_GAP_FLOOR_WORKER_MIN = clusterWorkers * _PDIM_GAP_FLOOR_BASE_MS;
 let _PDIM_GAP_FLOOR_MS = _PDIM_GAP_FLOOR_WORKER_MIN;
 const _PDIM_GAP_CEIL_MS = 2_000;
-const _PDIM_GAP_INIT_MS = 1; // start at minimum — AIMD self-tunes from here
+const _PDIM_GAP_INIT_MS = 0; // no pause until the storage asks for one
 // 2.5× matches the research-backed AIMD recommendation: aggressive multiplicative
 // decrease so the ceiling is reached in ~9 consecutive 429s instead of ~60.
 // With 1.5× the gap grows: 1ms→1.5→2.25→…→2000ms (60 steps).
@@ -157,7 +160,7 @@ logger.info(
   `[PDIM] Auto multiplier: ${autoMultiplier} ` +
     `(clusterWorkers=${clusterWorkers} × ceil(cpuCores=${cpuCores}/2)=` +
     `${Math.max(1, Math.ceil(cpuCores / 2))}) — ` +
-    `AIMD init=1ms, floor=${_PDIM_GAP_FLOOR_MS}ms (${clusterWorkers}workers×${_PDIM_GAP_FLOOR_BASE_MS}ms, combined≤${Math.round(1000 / _PDIM_GAP_FLOOR_BASE_MS)} req/s), ` +
+    `gap floor=${_PDIM_GAP_FLOOR_MS}ms, ` +
     `ZPOPMIN gap=${Math.max(1, autoMultiplier)}ms`,
 );
 
@@ -227,7 +230,9 @@ let _pdimQueueDepth = 0; // callers waiting in the chain (not yet executing)
 // occasionally over with bursts to 209.  8 lanes halves the per-lane depth:
 // 209/8×48=1254ms — well clear of the 2500ms threshold with full burst headroom.
 // Prod uses 2 lanes/worker to stay modest per-worker.
-const _PDIM_DIRECT_LANES = clusterWorkers <= 1 ? 8 : 2;
+const _PDIM_DIRECT_LANES = 32;
+/** More waiting callers than this are told at once to use their fallback. */
+const _PDIM_MOST_WAITING = 5_000;
 const _pdimDirectChains: Promise<unknown>[] = Array.from(
   { length: _PDIM_DIRECT_LANES },
   () => Promise.resolve(),
@@ -307,7 +312,7 @@ function _pdimAdapt429(): number {
   const jitter = 0.75 + Math.random() * 0.5; // uniform [0.75, 1.25]
   _pdimGapMs = Math.min(
     _PDIM_GAP_CEIL_MS,
-    _pdimGapMs * _PDIM_MULT_429 * jitter,
+    Math.max(_pdimGapMs, 4) * _PDIM_MULT_429 * jitter,
   );
   _last429At = Date?.now();
   return _pdimGapMs;
@@ -327,7 +332,7 @@ function _pdimAdaptTimeout(): void {
   // without permanently disabling passive decay.  The passive timer (0.8×
   // every 2s, 5s quiet guard) will pull it back to floor within ~30s as long
   // as no real 429s are arriving.
-  _pdimGapMs = Math.min(_PDIM_GAP_CEIL_MS, _pdimGapMs + _PDIM_GAP_FLOOR_MS);
+  _pdimGapMs = Math.min(_PDIM_GAP_CEIL_MS, _pdimGapMs + Math.max(1, _PDIM_GAP_FLOOR_MS));
   // _last429At is intentionally NOT updated here.
 }
 
@@ -435,8 +440,8 @@ function _enqueueExec(fn: () => Promise<unknown>): Promise<unknown> {
   const gapForFastFail = Math.min(_pdimGapMs, _PDIM_GAP_FLOOR_MS * 8);
   const perLaneDirectWaitMs =
     (_directQueueDepth / _PDIM_DIRECT_LANES) * gapForFastFail;
-  const estimatedWaitMs = perLaneDirectWaitMs + _scriptQueueDepth * 10;
-  if (estimatedWaitMs > _MAX_DIRECT_WAIT_MS) {
+  const estimatedWaitMs = perLaneDirectWaitMs + _scriptQueueDepth * _SCRIPT_CALL_GAP_MS;
+  if (estimatedWaitMs > _MAX_DIRECT_WAIT_MS || _directQueueDepth >= _PDIM_MOST_WAITING) {
     const now = Date?.now();
     if (now - _fastFailLoggedAt > 5_000) {
       _fastFailLoggedAt = now;
@@ -517,7 +522,8 @@ function _enqueueBlockingExec<T>(fn: () => Promise<T>): Promise<T> {
 //   Both chains can fire one request concurrently — PDIM handles that fine.
 //
 // Throughput: 35 calls × (PDIM RTT ≈ 200ms + 10ms gap) = ~7.35s per script.
-const _SCRIPT_CALL_GAP_MS = 10;
+// On this machine's own storage no pause is needed; see _PDIM_GAP_FLOOR_BASE_MS.
+const _SCRIPT_CALL_GAP_MS = 0;
 
 function _enqueueScriptExec(fn: () => Promise<unknown>): Promise<unknown> {
   // Track both shared and per-category depth so:
@@ -530,16 +536,11 @@ function _enqueueScriptExec(fn: () => Promise<unknown>): Promise<unknown> {
     .then(async () => {
       _scriptQueueDepth = Math.max(0, _scriptQueueDepth - 1);
       _pdimQueueDepth = Math.max(0, _pdimQueueDepth - 1);
-      const result = await fn();
-      // 10ms minimal gap — script calls are Atomics-serialized so there is
-      // no parallel-call risk; the gap exists only to yield the event loop.
-      await new Promise((r) => setTimeout(r, _SCRIPT_CALL_GAP_MS));
-      return result;
+      return await fn();
     })
     .catch(async (err: unknown) => {
       _scriptQueueDepth = Math.max(0, _scriptQueueDepth - 1);
       _pdimQueueDepth = Math.max(0, _pdimQueueDepth - 1);
-      await new Promise((r) => setTimeout(r, _SCRIPT_CALL_GAP_MS));
       throw err;
     });
   _pdimScriptChain = next.catch(() => {});

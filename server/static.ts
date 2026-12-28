@@ -13,7 +13,7 @@ import { listings, storefrontDomains, storefronts } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
 import { isProductionEnv } from "./lib/envHelpers.js";
 import { PUBLIC_SEO_PAGES } from "@shared/publicSeoPages";
-import { assetCacheControl, assetMemory } from "./lib/assetMemory.js";
+import { assetCacheControl, onlyFiles, pageSender } from "./lib/assetMemory.js";
 
 const __filename = fileURLToPath(import.meta.url);
 path?.dirname(__filename);
@@ -416,9 +416,8 @@ function staticFileMiddlewareOptions() {
  */
 export function serveStaticFiles(app: Express) {
   if (!fs.existsSync(DIST_PATH)) return;
-  // During development the files change under a running app.
-  if (isProductionEnv()) app.use(assetMemory(DIST_PATH));
-  app.use(express.static(DIST_PATH, staticFileMiddlewareOptions()));
+  // In production server/index.ts already answers most of them from memory.
+  app.use(onlyFiles(express.static(DIST_PATH, staticFileMiddlewareOptions())));
 }
 
 export function serveStatic(app: Express) {
@@ -431,6 +430,7 @@ export function serveStatic(app: Express) {
 
   const indexPath = path.resolve(distPath, "index.html");
   const baseHtml = fs.readFileSync(indexPath, "utf-8");
+  const sendPage = pageSender();
 
   app.use("/{*splat}", async (req: Request, res: Response) => {
     res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
@@ -456,7 +456,7 @@ export function serveStatic(app: Express) {
         "</head>",
         `<meta name="x-maxbooster-subdomain" content="${safeSlug}"></head>`,
       );
-      return res.send(html);
+      return sendPage(req, res, `store:${safeSlug}`, () => html);
     }
 
     const subdomain = extractSubdomain(req.hostname);
@@ -469,7 +469,7 @@ export function serveStatic(app: Express) {
           "</head>",
           `<meta name="x-maxbooster-subdomain" content="${safeSlug}"></head>`,
         );
-        return res.send(html);
+        return sendPage(req, res, `store:${safeSlug}`, () => html);
       }
     }
 
@@ -482,16 +482,15 @@ export function serveStatic(app: Express) {
           "</head>",
           `<meta name="x-maxbooster-subdomain" content="${safeSlug}"></head>`,
         );
-        return res.send(html);
+        return sendPage(req, res, `store:${safeSlug}`, () => html);
       }
     }
 
     const meta = await getMetaForPath(req.originalUrl);
     if (meta) {
-      const injected = injectMeta(baseHtml, meta);
-      return res.send(injected);
+      return sendPage(req, res, `meta:${JSON.stringify(meta)}`, () => injectMeta(baseHtml, meta));
     }
 
-    return res.send(baseHtml);
+    return sendPage(req, res, "plain", () => baseHtml);
   });
 }

@@ -2,7 +2,7 @@
 /**
  * How many requests a minute one machine really answers, and what happens beyond that.
  *
- *   npm run build && node scripts/testing/capacity.mjs [--steps=1000,10000] [--seconds=15] [--without-maxcore] [--profile]
+ *   npm run build && node scripts/testing/capacity.mjs [--steps=1000,10000] [--seconds=15] [--workers=2] [--without-maxcore] [--profile]
  *
  * Starts the published app (scripts/lib/published-app.mjs) and sends requests at a
  * fixed rate, whether or not earlier ones were answered, as real visitors do. The
@@ -132,18 +132,17 @@ async function main() {
   const seconds = Number(option("seconds", 15));
   const withMaxcore = !process.argv.includes("--without-maxcore");
   const mustHold = Number(option("must-hold", 0));
-  const published = await startPublishedApp({ root, name: "capacity", withMaxcore, say });
-  const { app, origin, ports, ask, until, working, worker, newCustomer, exited } = published;
+  const published = await startPublishedApp({ root, name: "capacity", withMaxcore, appWorkers: Number(option("workers", 1)), say });
+  const { app, origin, ports, ask, until, working, worker, workers, manyCustomers, exited } = published;
   let failed = false;
   const children = [];
   try {
-    const customers = [];
-    for (let index = 0; index < 40; index++) customers.push(await newCustomer(`198.18.${index}.7`));
+    const customers = await manyCustomers(4_000);
     const page = (await ask("/")).text;
     const script = page.match(/\/assets\/[^"']+\.js/)?.[0];
     if (!script) throw new Error("the start page names no script");
-    const signedIn = (method) => customers.map((customer) => customer.headers(method));
-    const strangers = Array.from({ length: 200 }, (_, index) => ({ "x-forwarded-proto": "https", "x-forwarded-for": `198.19.${index}.9`, "accept-encoding": "br, gzip" }));
+    const signedIn = (method) => customers.map((headers) => headers(method));
+    const strangers = Array.from({ length: 4_000 }, (_, index) => ({ "x-forwarded-proto": "https", "x-forwarded-for": `198.19.${index >> 8}.${index & 255}`, "accept-encoding": "br, gzip" }));
     const plan = [
       { name: "start page", weight: 20, method: "GET", address: "/", visitors: strangers },
       { name: "script file", weight: 20, method: "GET", address: script, visitors: strangers },
@@ -169,7 +168,7 @@ async function main() {
     say(`\n${os.availableParallelism()} processor cores, ${(os.totalmem() / 2 ** 30).toFixed(1)} GB memory, visitors included`);
     say("requests/min  answered/min  good      refused   failed    half in   95% in    99% in    app cores  memory MB");
     const results = [];
-    let misses = 0, first = worker();
+    let misses = 0, first = String(workers());
     for (const [number, perMinute] of steps.entries()) {
       const before = usage(family, app), began = performance.now();
       const watching = process.argv.includes("--profile") && perMinute >= Number(option("profile-at", 25_000)) && !results.some((item) => item.profiled)
@@ -207,7 +206,7 @@ async function main() {
 
       if (exited()) throw new Error(`the app ended at ${perMinute.toLocaleString("en-US")} requests a minute`);
       const calm = await until("the app works normally after the wave", 60, async () => { const from = Date.now(); return await working() && Date.now() - from < 1_000; });
-      if (worker() !== first) { say(`   ! the app worker was replaced during this step`); results.at(-1).replaced = true; first = worker(); }
+      if (String(workers()) !== first) { say(`   ! an app worker was replaced during this step`); results.at(-1).replaced = true; first = String(workers()); }
       if (calm > 2) say(`   back to normal after ${calm} s`);
       misses = passed ? 0 : misses + 1;
       if (misses === 2 && !process.argv.includes("--all") && number < steps.length) break;

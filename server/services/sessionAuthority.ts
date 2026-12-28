@@ -3,6 +3,17 @@ export interface AuthorityDatabase {
   query(text: string, values: unknown[]): Promise<{ rows: Array<Record<string, unknown>> }>;
 }
 
+const GENERATION = /^[1-9]\d*$/;
+
+/** The same rule as `validate`, for a row that was just read. */
+export function isCurrentAuthority(row: { generation: string | null; status: string | null } | undefined, generation: unknown): boolean {
+  return row !== undefined && typeof generation === "string" && GENERATION.test(generation) && row.generation === generation &&
+    row.status !== "suspended" && row.status !== "banned";
+}
+
+/** Set only while the session store hands a freshly checked session to its request. */
+export const justRead: { session: { userId: string; generation: unknown } | null } = { session: null };
+
 export function createSessionAuthority(database: AuthorityDatabase) {
   return {
     async validateBearer(userId: string, issuedAt: unknown): Promise<boolean> {
@@ -22,7 +33,7 @@ export function createSessionAuthority(database: AuthorityDatabase) {
       return String(result.rows[0].generation);
     },
     async validate(userId: string, generation: unknown): Promise<boolean> {
-      if (typeof generation !== "string" || !/^[1-9]\d*$/.test(generation)) return false;
+      if (typeof generation !== "string" || !GENERATION.test(generation)) return false;
       const result = await database.query(
         `SELECT 1 FROM auth_session_epochs e JOIN users u ON u.id = e.user_id
          WHERE e.user_id = $1 AND e.generation = $2::bigint

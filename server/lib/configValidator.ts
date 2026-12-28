@@ -36,22 +36,6 @@ export function validateScaleConfig(): ValidationResult {
     );
   }
 
-  // ── Redis ─────────────────────────────────────────────────────────────────
-  if (!process.env.REDIS_URL && !process.env.REDIS_CLUSTER_URLS) {
-    errors?.push(
-      "[ScaleConfig] Neither REDIS_URL nor REDIS_CLUSTER_URLS is set. Redis is required in production.",
-    );
-  }
-
-  if (process.env.REDIS_URL && !process.env.REDIS_CLUSTER_URLS) {
-    warnings?.push(
-      "[ScaleConfig] Redis is running in standalone mode (REDIS_URL set, REDIS_CLUSTER_URLS not set). " +
-        "A single Redis node handles ~100k ops/sec. " +
-        "At 90M active users, switch to a Redis cluster plan and set REDIS_CLUSTER_URLS " +
-        "to enable automatic cluster routing.",
-    );
-  }
-
   // ── Secrets ───────────────────────────────────────────────────────────────
   if (!process.env.WEBHOOK_SECRET && !env?.STRIPE_WEBHOOK_SECRET) {
     warnings?.push(
@@ -59,16 +43,12 @@ export function validateScaleConfig(): ValidationResult {
     );
   }
 
-  // ── Admission control ─────────────────────────────────────────────────────
-  const maxConcurrent = parseInt(
-    process.env.MAX_CONCURRENT_REQUESTS ?? "5000",
-    10,
-  );
-  if (maxConcurrent > 10_000) {
+  // ── Overload protection (server/middleware/admissionControl.ts) ───────────
+  const mostActive = Number(process.env.MAX_ACTIVE_REQUESTS ?? 600);
+  if (mostActive > 2_000) {
     warnings?.push(
-      `[ScaleConfig] MAX_CONCURRENT_REQUESTS is ${maxConcurrent}. ` +
-        "Values above 10,000 may allow DB connection pool exhaustion under spike load. " +
-        "Recommended: 2000–5000 per node.",
+      `[ScaleConfig] MAX_ACTIVE_REQUESTS is ${mostActive}. One worker cannot work on that many at once; ` +
+        "a higher number only makes everybody wait longer. Leave it unset for the measured value.",
     );
   }
 

@@ -562,7 +562,11 @@ export const apiCache = new APIResponseCache();
 
 // ── Express middleware ────────────────────────────────────────────────────────
 
+// Without a route that may cache, there is nothing to forget either.
+let anythingCached = false;
+
 export function cacheMiddleware(options: CacheOptions = {}) {
+  if (options.authorize) anythingCached = true;
   const { ttlSeconds = 30, varyByUser = true, varyByQuery = true } = options;
 
   return async (
@@ -713,7 +717,7 @@ export function cacheMiddleware(options: CacheOptions = {}) {
 
 export function invalidateCacheOnMutation() {
   return (req: Request, _res: Response, next: NextFunction): void => {
-    if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
+    if (anythingCached && ["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
       const userId = extractUserIdFromRequest(req);
       if (userId && userId !== "anon") {
         apiCache?.invalidateForUser(userId);
