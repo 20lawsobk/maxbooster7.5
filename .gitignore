@@ -236,3 +236,4 @@ external/maxcore/artifacts/ai-training-server/ai_model/training/live_learning_ru
 # Mock Reserved VM harness output (deploy/mock-vm.sh) and measurement artifacts
 /.mock-vm/
 /generated-artifacts/
+.neon

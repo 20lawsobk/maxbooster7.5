@@ -24,6 +24,7 @@ import { NotificationBadge } from "./NotificationBadge";
 import { NotificationToastContainer } from "./NotificationToast";
 import type { Notification, NotificationCategory, NotificationPreferences } from "./types";
 import { categoryConfig, typeToCategory } from "./types";
+import { useNeonRealtimeNotifications } from "./useNeonRealtimeNotifications";
 
 type TabFilter = "all" | "unread" | NotificationCategory;
 
@@ -127,6 +128,7 @@ export function NotificationCenter() {
   const [toastQueue, setToastQueue] = useState<Notification[]>([]);
   const { toast } = useToast();
   const { user } = useAuth();
+  const isNeonRealtimeLive = useNeonRealtimeNotifications(user?.id, queryClient);
   const [, navigate] = useLocation();
   const preferencesRef = useRef<NotificationPreferences>(defaultPreferences);
 
@@ -189,13 +191,13 @@ export function NotificationCenter() {
     isLoading,
   } = useQuery<Notification[]>({
     queryKey: ["/api/notifications"],
-    refetchInterval: isConnected ? 60000 : 30000,
+    refetchInterval: isNeonRealtimeLive ? false : isConnected ? 60000 : 30000,
     enabled: !!user,
   });
 
   const { data: unreadCountData } = useQuery<{ count: number }>({
     queryKey: ["/api/notifications/unread-count"],
-    refetchInterval: isConnected ? 60000 : 30000,
+    refetchInterval: isNeonRealtimeLive ? false : isConnected ? 60000 : 30000,
     enabled: !!user,
   });
 

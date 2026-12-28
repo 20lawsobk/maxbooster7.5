@@ -12,12 +12,27 @@ import { buildSilentPayload } from "../services/pushNotificationTypes.js";
 import { requireUUIDParam } from "../middleware/requestValidation.js";
 import { mergeNotificationPreferences, normalizeNotificationPreferences } from "../services/notificationPreferences.js";
 import { smsStatusCallback, smsIncomingCallback } from "../services/smsNotificationService.js";
+import { sealNotificationsForUser } from "../services/neonRealtimeNotifications.js";
 
 const router = Router();
 
 router.post("/sms/status", urlencoded({ extended: false, limit: "16kb" }), smsStatusCallback);
 router.post("/sms/incoming", urlencoded({ extended: false, limit: "16kb" }), smsIncomingCallback);
 router.use(requireAuth);
+
+router.get("/live", async (req: Request, res: Response) => {
+  if (!req.user?.id) {
+    return res.status(401).json({ error: "Not authenticated" });
+  }
+
+  try {
+    const sealedQuery = await sealNotificationsForUser(req.user.id);
+    return res.json(sealedQuery);
+  } catch {
+    logger.warn("Neon Realtime notifications are unavailable; polling remains enabled.");
+    return res.status(503).json({ error: "Live notifications are unavailable" });
+  }
+});
 
 interface NotificationPreferences {
   muteAll: boolean;

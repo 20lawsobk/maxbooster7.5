@@ -129,7 +129,10 @@ Use the admin account for all further testing in this project, not Demo Mode. Us
 3. The install skips scripts; for collaboration media run
    `npm_config_ignore_scripts=false npm rebuild mediasoup`.
 4. On a new bucket, initialise the development PDIM namespace once (see Startup Note).
-5. Development uses `NEON_DATABASE_URL` (test database).
+5. Development `npm run dev` loads the linked Neon branch's `DATABASE_URL`
+   from `.env.local` (or `.env`) and uses it for that process only. The
+   launcher does not change Replit Secrets; production startup keeps using its
+   existing database selection.
 6. `MAXBOOSTER_RECOVERY_TEST_MODE=1` is set for development by owner choice.
    It suppresses boot-time scheduled automation, DNS/BoosterState/diffusion
    sidecars and MaxCore training loops. It is **not** a posting block: any

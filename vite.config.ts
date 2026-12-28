@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import type { UserConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -9,15 +9,38 @@ import { classifyClientChunk } from "./scripts/build/client-chunk-classifier.ts"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+export function resolveNeonRealtimeUrl(
+  mode: string,
+  environment: Record<string, string | undefined>,
+  fileEnvironment: Record<string, string | undefined>,
+): string {
+  return (
+    environment.VITE_NEON_REALTIME_URL?.trim() ||
+    environment.NEON_REALTIME_URL?.trim() ||
+    (mode === "development" ? fileEnvironment.NEON_REALTIME_URL?.trim() : "") ||
+    ""
+  );
+}
+
 export function createClientViteConfig(mode: string): UserConfig {
   const stripePublishableKey =
     selectStripePublishableKey(process.env, mode === "production") ?? "";
+  // A local linked test branch may be read from .env.local only in development.
+  // Production must receive its own explicit URL or keep the existing fallback.
+  const fileEnvironment =
+    mode === "development" ? loadEnv(mode, __dirname, "") : {};
+  const neonRealtimeUrl = resolveNeonRealtimeUrl(
+    mode,
+    process.env,
+    fileEnvironment,
+  );
 
   const config: UserConfig = {
   base: "/",
   plugins: [react(), tailwindcss()],
   define: {
     "import.meta.env.VITE_STRIPE_PUBLIC_KEY": JSON.stringify(stripePublishableKey),
+    "import.meta.env.VITE_NEON_REALTIME_URL": JSON.stringify(neonRealtimeUrl),
     // The registered copyright agent's details, shown on the /dmca page.
     "import.meta.env.VITE_DMCA_AGENT_CONTACT": JSON.stringify(process.env.DMCA_AGENT_CONTACT?.trim() ?? ""),
   },

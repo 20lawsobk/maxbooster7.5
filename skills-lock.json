@@ -1,35 +1,91 @@
 {
-  "version": 1,
   "skills": {
     "agent-tools": {
+      "computedHash": "",
       "source": "inf-sh/skills",
-      "sourceType": "github",
-      "computedHash": "220054a640e514d0bb5be4af7eb9b54f2205b2f6de6a85bd1561f0b0b06d6013"
+      "sourceType": "github"
     },
     "browser-use": {
+      "computedHash": "",
       "source": "browser-use/browser-use",
-      "sourceType": "github",
-      "computedHash": "409117e97ea4689e138a2080bfa94893e31ea216fbd0220d834dbdb791ecbe0e"
+      "sourceType": "github"
     },
     "dependency-updater": {
+      "computedHash": "",
       "source": "softaworks/agent-toolkit",
-      "sourceType": "github",
-      "computedHash": "dc7f34bfa7a1371852fa6f640e14364c52f11fa8303d301ceeb2920623e92157"
+      "sourceType": "github"
     },
     "github-actions-templates": {
+      "computedHash": "e31c7e3ebe640c397a991ed79bee38c2c4dbb830e8eaded6d43c6a1f95b31cc7",
       "source": "wshobson/agents",
-      "sourceType": "github",
-      "computedHash": "7a28cb13b9fa427ae39c943ceb25d81f8135f848e1a1d434dc86a75926f51035"
+      "sourceType": "github"
     },
     "gitlab-ci-patterns": {
+      "computedHash": "570d786147475f9f8212c89f0e2629deaced08c4a08ffeea4a93b96cbdd170ed",
       "source": "wshobson/agents",
-      "sourceType": "github",
-      "computedHash": "1cd576fc26f99d44ad7e1650655f971925bd503a409995ec0384de3c865671ab"
+      "sourceType": "github"
     },
     "llm-evaluation": {
+      "computedHash": "ccc43b24371544f1a54354e440d7e74a7535ed995a0a7e60dfe374432ac60b28",
       "source": "wshobson/agents",
-      "sourceType": "github",
-      "computedHash": "bfc96be76749f7ea01b52ce269521b7bd1b782343564c9834961366cd0c692db"
+      "sourceType": "github"
+    },
+    "neon": {
+      "commit": "7fe7e4b6a1f8782c4c7f479f26c61bba45707fbb",
+      "computedHash": "aa3065bea776168b4f8cd7fcdc02c1639cd217f82b132a2694aed3f409734c47",
+      "skillPath": "skills/neon/SKILL.md",
+      "source": "https://github.replit.internal/neondatabase/agent-skills.git",
+      "sourceType": "git",
+      "sourceUrl": "https://github.replit.internal/neondatabase/agent-skills.git"
+    },
+    "neon-ai-gateway": {
+      "commit": "7fe7e4b6a1f8782c4c7f479f26c61bba45707fbb",
+      "computedHash": "6ab5a44324317a7c69067bd01f1d125b0116eb4e4385535909cf5bd4066d6146",
+      "skillPath": "skills/neon-ai-gateway/SKILL.md",
+      "source": "https://github.replit.internal/neondatabase/agent-skills.git",
+      "sourceType": "git",
+      "sourceUrl": "https://github.replit.internal/neondatabase/agent-skills.git"
+    },
+    "neon-auth": {
+      "commit": "7fe7e4b6a1f8782c4c7f479f26c61bba45707fbb",
+      "computedHash": "9cc6717be2f47f716a584d28e530157bcb29fb200a96516f35f89837054fa0e8",
+      "skillPath": "skills/neon-auth/SKILL.md",
+      "source": "https://github.replit.internal/neondatabase/agent-skills.git",
+      "sourceType": "git",
+      "sourceUrl": "https://github.replit.internal/neondatabase/agent-skills.git"
+    },
+    "neon-functions": {
+      "commit": "7fe7e4b6a1f8782c4c7f479f26c61bba45707fbb",
+      "computedHash": "cd1581092d9a28ac8e8ed89520936d044ece725450a59c65432edf008907bae2",
+      "skillPath": "skills/neon-functions/SKILL.md",
+      "source": "https://github.replit.internal/neondatabase/agent-skills.git",
+      "sourceType": "git",
+      "sourceUrl": "https://github.replit.internal/neondatabase/agent-skills.git"
+    },
+    "neon-object-storage": {
+      "commit": "7fe7e4b6a1f8782c4c7f479f26c61bba45707fbb",
+      "computedHash": "add6e92a26eb5f3ffcf4a6e0c6187f3ef58e1f83add284c5338092d493f0bc4f",
+      "skillPath": "skills/neon-object-storage/SKILL.md",
+      "source": "https://github.replit.internal/neondatabase/agent-skills.git",
+      "sourceType": "git",
+      "sourceUrl": "https://github.replit.internal/neondatabase/agent-skills.git"
+    },
+    "neon-postgres": {
+      "commit": "7fe7e4b6a1f8782c4c7f479f26c61bba45707fbb",
+      "computedHash": "8f236db352bee31749d9e354f6c263ab98f9cccace66cd974714b5b4778397d9",
+      "skillPath": "skills/neon-postgres/SKILL.md",
+      "source": "https://github.replit.internal/neondatabase/agent-skills.git",
+      "sourceType": "git",
+      "sourceUrl": "https://github.replit.internal/neondatabase/agent-skills.git"
+    },
+    "neon-realtime": {
+      "commit": "7fe7e4b6a1f8782c4c7f479f26c61bba45707fbb",
+      "computedHash": "0608144627c6b958f8c3f5705cf55beb282e888866a659d75e9da76817ce7002",
+      "skillPath": "skills/neon-realtime/SKILL.md",
+      "source": "https://github.replit.internal/neondatabase/agent-skills.git",
+      "sourceType": "git",
+      "sourceUrl": "https://github.replit.internal/neondatabase/agent-skills.git"
     }
-  }
+  },
+  "version": 2
 }
