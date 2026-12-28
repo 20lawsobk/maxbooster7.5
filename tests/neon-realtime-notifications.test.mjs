@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { sealNotificationsForUser } from "../server/services/neonRealtimeNotifications.ts";
+import { register } from "tsx/esm/api";
+
+register(); // server files import each other by their built (.js) names
+const { sealNotificationsForUser } = await import("../server/services/neonRealtimeNotifications.ts");
 
 test("notification capabilities are sealed to the requested user", async () => {
   const previous = {

@@ -10,7 +10,7 @@ if (!envPath) throw new Error("Missing .env.local or .env; run `neon env pull` f
 dotenv.config({ path: envPath, override: true, quiet: true });
 
 try {
-  const { getNeonUploads } = await import("../server/services/neonFiles.ts");
+  const { getNeonUploads } = await import("./lib/neon-files.ts");
   const files = getNeonUploads();
   const content = "Neon Files SDK upload and read-back verification.\n";
   const key = `smoke-tests/neon-files-sdk-${randomUUID()}.txt`;
