@@ -875,12 +875,21 @@
     min-height: 44px;
   }
 
-  /* Form element spacing */
+  /* Form element spacing. Only the height is fixed here: a box with an icon
+     inside sets its own side spacing (pl-10), which must win. */
   input,
   select,
   textarea {
-    padding: 0.875rem 1rem;
+    padding-block: 0.875rem;
     font-size: 16px; /* Prevents zoom on iOS */
+  }
+
+  @layer base {
+    input,
+    select,
+    textarea {
+      padding-inline: 1rem;
+    }
   }
 
   /* Tab triggers more touchable */
@@ -1946,12 +1955,14 @@ span {
   line-height: 1.6;
 }
 
-/* Live Region Styles */
-[aria-live="polite"],
-[aria-live="assertive"],
-[role="alert"],
-[role="status"] {
-  position: relative;
+/* Live Region Styles. In the base layer, so pop-ups can still float (fixed). */
+@layer base {
+  [aria-live="polite"],
+  [aria-live="assertive"],
+  [role="alert"],
+  [role="status"] {
+    position: relative;
+  }
 }
 
 /* Focus visible for all interactive elements */
@@ -1966,10 +1977,13 @@ span {
   outline: none;
 }
 
-/* Ensure form labels are visible */
-label {
-  display: block;
-  margin-bottom: 0.25rem;
+/* Ensure form labels are visible. In the base layer, so a label can still place
+   its icon or note beside the text (flex). */
+@layer base {
+  label {
+    display: block;
+    margin-bottom: 0.25rem;
+  }
 }
 
 /* Error state accessibility */

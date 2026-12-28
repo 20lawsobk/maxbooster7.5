@@ -23,7 +23,7 @@ export default function DMCA() {
             </Link>
             <div className="flex items-center space-x-4">
               <Link href="/terms">
-                <Button variant="ghost">Terms</Button>
+                <Button variant="ghost" className="hidden sm:inline-flex">Terms</Button>
               </Link>
               <Link href="/pricing">
                 <Button>Get Started</Button>

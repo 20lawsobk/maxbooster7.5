@@ -18,7 +18,7 @@ export default function API() {
             </Link>
             <div className="flex items-center space-x-4">
               <Link href="/documentation">
-                <Button variant="ghost">Docs</Button>
+                <Button variant="ghost" className="hidden sm:inline-flex">Docs</Button>
               </Link>
               <Link href="/pricing">
                 <Button>Get Started</Button>

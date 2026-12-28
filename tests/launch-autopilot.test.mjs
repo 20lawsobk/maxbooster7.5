@@ -346,6 +346,8 @@ test("settings rules catch the mistakes that matter", () => {
   assert.equal(reviewSettings({ ...good, CORS_ORIGIN: "https://a.example, http://localhost:5000" }).problems.join().includes("typing mistake"), false);
   assert.equal(namedHosts({ CORS_ORIGIN: "hthttps://a.example" }, "https://a.example").size, 0);
   assert.match(reviewStripeWebhook([], "https://a.example"), /no live webhooks at all/);
+  assert.match(reviewSettings(good).notes.join(), /Private mode is on/);
+  assert.doesNotMatch(reviewSettings({ ...good, MAXBOOSTER_PUBLIC_LAUNCH_ENABLED: "true" }).notes.join(), /Private mode/);
   const domains = { status: 200, json: { data: [{ name: "a.example", status: "verified" }, { name: "b.example", status: "pending" }] } };
   assert.equal(reviewResend(domains, "Max <hi@a.example>"), null);
   assert.match(reviewResend(domains, "hi@b.example"), /not verified/);

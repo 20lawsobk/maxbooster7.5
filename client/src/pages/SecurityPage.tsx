@@ -19,7 +19,7 @@ export default function SecurityPage() {
             </Link>
             <div className="flex items-center space-x-4">
               <Link href="/privacy">
-                <Button variant="ghost">Privacy</Button>
+                <Button variant="ghost" className="hidden sm:inline-flex">Privacy</Button>
               </Link>
               <Link href="/pricing">
                 <Button>Get Started</Button>

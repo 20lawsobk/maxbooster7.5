@@ -39,7 +39,7 @@ export function Logo({
         />
       </div>
       {showText && (
-        <div className="flex flex-col">
+        <div className="flex flex-col whitespace-nowrap">
           <span
             className={`font-bold ${textSizeMap[size]} bg-gradient-to-r from-blue-500 to-cyan-400 bg-clip-text text-transparent leading-tight`}
           >

@@ -30,6 +30,7 @@ export default function PreSave() {
       return response.json();
     },
     retry: false,
+    meta: { silentError: true }, // the page itself says what is wrong
   });
   const found = !!campaign;
   const track = (body: object) => apiRequest("POST", `${address}/track`, body);

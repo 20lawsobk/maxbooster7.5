@@ -15,7 +15,7 @@ export default function About() {
               <Logo size="md" />
             </Link>
             <div className="flex items-center space-x-4">
-              <Button asChild variant="ghost">
+              <Button asChild variant="ghost" className="hidden sm:inline-flex">
                 <Link href="/solo-founder-story">Founder Story</Link>
               </Button>
               <Button asChild>

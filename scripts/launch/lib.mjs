@@ -2,6 +2,7 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { isAdminOnlyMode } from "../../shared/adminAccessPolicy.mjs";
 
 export const DATABASE_NAMES = ["NEON_PRIMARY_URL", "NEON_DATABASE_URL", "DATABASE_URL"];
 export const databaseUrl = (env) => DATABASE_NAMES.map((name) => env[name]?.trim()).find(Boolean) ?? "";
@@ -147,6 +148,7 @@ export function reviewSettings(env) {
   for (const name of missing(["BASE_URL", "PUBLIC_APP_URL"])) notes.push(`${name} is not set. Set it to the app's web address.`);
   if (!env.RESEND_API_KEY && env.SENDGRID_API_KEY && missing(["SENDGRID_WEBHOOK_PUBLIC_KEY"]).length) notes.push("SENDGRID_WEBHOOK_PUBLIC_KEY is not set, so email delivery reports are refused.");
   if (missing(["STRIPE_TEST_SECRET", "STRIPE_TEST_CLIENT"]).length) notes.push("STRIPE_TEST_SECRET and STRIPE_TEST_CLIENT are not both set. The practice app needs Stripe's test keys to try a payment.");
+  if (isAdminOnlyMode(env)) notes.push("Private mode is on: only the administrator can use the app, and visitors cannot see prices, sign up or read the legal pages. When you want customers, set MAXBOOSTER_PUBLIC_LAUNCH_ENABLED to true, publish again and allow new registrations on the Admin page.");
   if ((env.TIKTOK_ENV ?? "sandbox") === "sandbox") notes.push("TikTok is in practice mode. It stays that way until TikTok approves the app.");
   if (env.ENABLE_SELF_EVOLUTION !== "true") notes.push("ENABLE_SELF_EVOLUTION is not \"true\", so the app will not update itself.");
   return { problems, notes };

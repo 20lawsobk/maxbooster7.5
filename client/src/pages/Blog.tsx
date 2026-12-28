@@ -35,10 +35,10 @@ export default function Blog() {
             </Link>
             <div className="flex items-center space-x-4">
               <Link href="/pricing">
-                <Button variant="ghost">Pricing</Button>
+                <Button variant="ghost" className="hidden sm:inline-flex">Pricing</Button>
               </Link>
               <Link href="/login">
-                <Button variant="ghost">Sign In</Button>
+                <Button variant="ghost" className="hidden sm:inline-flex">Sign In</Button>
               </Link>
               <Link href="/pricing">
                 <Button>Get Started</Button>
