@@ -101,6 +101,7 @@ const FEATURES = [
   ["Reach check", "POST", "/api/growth/shadowban-check", { platform: "instagram", recentMetrics: { hashtagReach: 400, exploreReach: 300, nonFollowerReach: 500, newEngagement: 60, searchVisibility: 200 } }, ({ result }) => typeof result?.isShadowbanned === "boolean"],
   ["Mood of a text", "POST", "/api/ai/sentiment/analyze", { text: "I love this song, it makes my whole week better" }, ({ success }) => success === true],
   ["Post text", "POST", "/api/social/generate-content", { platforms: ["instagram"], topic: "my new single comes out Friday", tone: "energetic" }, (answer) => JSON.stringify(answer).length > 200],
+  ["Ad safety check", "POST", "/api/safety/screen", { text: caption }, ({ allowed, severity }) => allowed === true && Boolean(severity)],
   ["Voice narration", "POST", "/api/social/synthesize-voice", { text: "My new single is out on Friday. Turn it up." }, ({ publicUrl, durationSeconds }) => Boolean(publicUrl) && durationSeconds > 0.5],
 ];
 
