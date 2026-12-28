@@ -81,7 +81,6 @@ export function classifyWarmStatusSnapshot(value: unknown): WarmState | null {
   if (
     deepWarmState === "pending" &&
     parsed.model_ready === false &&
-    parsed.awareness_ready === true &&
     parsed.generation_ready === true
   ) {
     return "live_awareness";

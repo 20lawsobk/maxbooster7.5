@@ -11,13 +11,6 @@ import pytest
 from fastapi import HTTPException
 
 
-def assert_account_curriculum_unavailable(handler, request):
-    with pytest.raises(HTTPException) as err:
-        asyncio.run(handler.__wrapped__(request, _key={}))
-    assert err.value.status_code == 503
-    assert "account curriculum is unavailable" in err.value.detail.lower()
-
-
 @pytest.fixture(autouse=True)
 def immutable_public_plan():
     from ai_model.awareness import bind
@@ -189,148 +182,60 @@ def test_social_autopilot_conditions_base_model_on_requested_account_curriculum(
     assert result["recommendations"]["style_focus"] == ["story"]
 
 
-def test_social_autopilot_does_not_hide_account_curriculum_storage_failure(
-    monkeypatch,
-):
-    import server
+def _history_outage(monkeypatch):
     import storage_client
 
-    def unavailable():
-        raise RuntimeError("curriculum storage unavailable")
+    monkeypatch.setattr(
+        storage_client,
+        "get_curriculum_client",
+        lambda: (_ for _ in ()).throw(RuntimeError("curriculum storage unavailable")),
+    )
 
-    monkeypatch.setattr(storage_client, "get_curriculum_client", unavailable)
+
+def test_a_history_outage_is_noted_and_never_replaced_with_made_up_results(monkeypatch):
+    import server
+
+    _history_outage(monkeypatch)
+    notes = {}
+    token = server._request_notes.set(notes)
+    try:
+        assert server._build_personalized_tone("creator-1", "instagram", "warm") == "warm"
+        assert notes == {"account_history": "unavailable"}
+        sent = [{"engagement_rate": 4.0, "platform": "instagram"}, "not a row"]
+        assert server._account_history("creator-1", sent) == sent[:1]
+    finally:
+        server._request_notes.reset(token)
+
+
+def test_social_autopilot_uses_the_posts_it_was_sent_when_stored_history_is_down(monkeypatch):
+    import server
+
+    _history_outage(monkeypatch)
+    monkeypatch.setattr(server, "_is_live_awareness_text_request", lambda: True)
+
+    class Agent:
+        def run_live_awareness(self, request):
+            return SimpleNamespace(hook=f"About {request.idea}", body="b", cta="c", source="live_awareness")
+
+    monkeypatch.setattr(server, "_script_agent", Agent())
     request = server.PlatformAutopilotRequest(
         user_id="admin-owner",
         platform="instagram",
-        recent_posts=[],
+        recent_posts=[{"engagement_rate": 3.0, "style_tags": ["studio"], "content_type": "video"}],
     )
-
-    with pytest.raises(HTTPException) as err:
-        asyncio.run(server.platform_social_autopilot.__wrapped__(request, _key={}))
-
-    assert err.value.status_code == 503
-    assert "account curriculum is unavailable" in err.value.detail.lower()
+    result = asyncio.run(server.platform_social_autopilot.__wrapped__(request, _key={}))
+    assert result["recommendations"]["style_focus"] == ["studio"]
 
 
-def test_ads_generation_does_not_hide_account_curriculum_storage_failure(
-    monkeypatch,
-):
+@pytest.mark.parametrize("name", ["ads_generate", "ads_autopilot", "ads_audience"])
+def test_no_ad_route_stops_for_a_history_outage(name):
+    """The three ad routes note the outage and continue; none turns it into a 503."""
+    import inspect
     import server
-    import storage_client
 
-    monkeypatch.setattr(
-        storage_client,
-        "get_ads_client",
-        lambda: SimpleNamespace(get_winning_formula=lambda *_args: None),
-    )
-    monkeypatch.setattr(
-        storage_client,
-        "get_curriculum_client",
-        lambda: (_ for _ in ()).throw(RuntimeError("curriculum storage unavailable")),
-    )
-    request = server.AdGenerateRequest(
-        user_id="admin-owner",
-        product="release",
-        platform="meta",
-    )
-
-    with pytest.raises(HTTPException) as err:
-        asyncio.run(server.ads_generate.__wrapped__(request, _key={}))
-
-    assert err.value.status_code == 503
-    assert "account curriculum is unavailable" in err.value.detail.lower()
-
-
-def test_social_generation_does_not_silently_use_base_tone_when_curriculum_fails(
-    monkeypatch,
-):
-    import server
-    import storage_client
-
-    monkeypatch.setattr(
-        storage_client,
-        "get_curriculum_client",
-        lambda: (_ for _ in ()).throw(RuntimeError("curriculum storage unavailable")),
-    )
-    request = server.PlatformSocialRequest(
-        user_id="creator-1",
-        platform="instagram",
-        topic="new single release",
-    )
-
-    assert_account_curriculum_unavailable(server.platform_social_generate, request)
-
-
-def test_video_generation_does_not_silently_use_base_tone_when_curriculum_fails(
-    monkeypatch,
-):
-    import server
-    import storage_client
-
-    monkeypatch.setattr(
-        storage_client,
-        "get_curriculum_client",
-        lambda: (_ for _ in ()).throw(RuntimeError("curriculum storage unavailable")),
-    )
-    request = server.PlatformVideoRequest(
-        user_id="creator-1",
-        topic="new single release",
-        platform="instagram",
-    )
-
-    assert_account_curriculum_unavailable(server.platform_video_generate, request)
-
-
-def test_ads_autopilot_does_not_generate_from_cold_audience_after_curriculum_failure(
-    monkeypatch,
-):
-    import server
-    import storage_client
-
-    class Ads:
-        def analyse_portfolio(self, *_args, **_kwargs):
-            return {}
-
-        def get_peak_performers(self, *_args, **_kwargs):
-            return []
-
-    monkeypatch.setattr(storage_client, "get_ads_client", lambda: Ads())
-    monkeypatch.setattr(
-        storage_client,
-        "get_curriculum_client",
-        lambda: (_ for _ in ()).throw(RuntimeError("curriculum storage unavailable")),
-    )
-    request = server.AdAutopilotRequest(
-        user_id="creator-1",
-        platform="meta",
-    )
-
-    assert_account_curriculum_unavailable(server.ads_autopilot, request)
-
-
-def test_ads_audience_does_not_return_fallback_guidance_after_curriculum_failure(
-    monkeypatch,
-):
-    import server
-    import storage_client
-
-    class Ads:
-        def get_peak_performers(self, *_args, **_kwargs):
-            return []
-
-    monkeypatch.setattr(storage_client, "get_ads_client", lambda: Ads())
-    monkeypatch.setattr(
-        storage_client,
-        "get_curriculum_client",
-        lambda: (_ for _ in ()).throw(RuntimeError("curriculum storage unavailable")),
-    )
-    request = server.AdAudienceRequest(
-        user_id="creator-1",
-        platform="meta",
-        product="release",
-    )
-
-    assert_account_curriculum_unavailable(server.ads_audience, request)
+    source = inspect.getsource(getattr(server, name).__wrapped__)
+    assert '_note_history_unavailable("advertising", exc)' in source
+    assert "curriculum is unavailable" not in source
 
 
 def test_ad_script_uses_agent_run_and_exposes_source(monkeypatch):

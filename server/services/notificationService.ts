@@ -16,6 +16,7 @@ import {
 import { sendSmsNotification } from "./smsNotificationService.js";
 import { randomUUID } from "node:crypto";
 import { enqueueNotificationDigest } from "./notificationDigestService.js";
+import { deliverEmail } from "./emailDelivery.js";
 import { sendEmailOnce } from "./emailSendOnce.js";
 
 interface NotificationOptions {
@@ -295,37 +296,16 @@ class NotificationService {
       }
     }
 
-    try {
-      const result = await this.resend.emails?.send({
-        to: (user as any).email,
-        from: fromEmail,
-        subject: template.subject,
-        text: template.text,
-        html: template.html,
-      });
-      // Resend's SDK resolves provider-side rejections (invalid sender,
-      // quota exceeded, validation errors) as { data: null, error } rather
-      // than throwing, so a resolved promise is not itself proof of delivery.
-      if ((result as any)?.error) {
-        logger.warn(
-          { err: (result as any).error },
-          "Resend rejected the email:",
-        );
-        return "failed";
-      }
-      if (!(result as any)?.data?.id) {
-        logger.warn(
-          { result },
-          "Resend returned no message id, treating as not sent:",
-        );
-        return "failed";
-      }
-      logger.info(`📧 Email sent to ${(user as any)?.email}`);
-      return "accepted";
-    } catch (error: unknown) {
-      logger.warn("Resend error:", (error as Error)?.message || error);
-      return "failed";
-    }
+    const result = await deliverEmail(this.resend as any, {
+      to: (user as any).email,
+      from: fromEmail,
+      subject: template.subject,
+      text: template.text,
+      html: template.html,
+    });
+    if (result.status !== "failed") return "accepted";
+    logger.warn({ error: result.error }, "Notification email was not sent");
+    return "failed";
   }
 
   private async claimDelivery(

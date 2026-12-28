@@ -920,7 +920,65 @@ export function startLocalPdimServer(): Promise<void> {
   return _starting;
 }
 
+/** False once ownership or a durable write failed; only a reopen repairs that. */
+export function isLocalPdimHealthy(): boolean {
+  if (!_server) return false;
+  if (bucketPersistence) {
+    try { bucketPersistence.assertHealthy(); return true; } catch { return false; }
+  }
+  return localAofOwnershipHealthy;
+}
+
+let _watch: ReturnType<typeof setInterval> | null = null;
+let _repairing = false;
+
+/**
+ * Start the store and keep it running.
+ *
+ * A storage hiccup makes the owner refuse every later command, on purpose, so
+ * nothing unsaved is ever confirmed. Without this watch it would stay that way
+ * until someone restarted the app. The watch closes the failed owner and opens
+ * the store again from its last durable state.
+ */
+export async function keepLocalPdimRunning({
+  startWaitMs = 10 * 60_000, checkMs = 5_000, retryMs = 5_000,
+} = {}): Promise<void> {
+  const deadline = Date.now() + startWaitMs;
+  for (;;) {
+    try {
+      await startLocalPdimServer();
+      break;
+    } catch (error) {
+      if (Date.now() + retryMs > deadline) throw error;
+      logger.error({ err: error, retryMs }, "[LocalPDIM] Store did not open; trying again");
+      await new Promise(resolve => setTimeout(resolve, retryMs));
+    }
+  }
+  if (_watch) return;
+  _watch = setInterval(() => {
+    if (_repairing || _starting || isLocalPdimHealthy()) return;
+    _repairing = true;
+    logger.error("[LocalPDIM] Store stopped accepting writes; reopening it from durable state");
+    void (async () => {
+      await stopOwner().catch(error =>
+        logger.warn({ err: error }, "[LocalPDIM] Failed owner closed without a clean release"));
+      await startLocalPdimServer();
+      logger.info("[LocalPDIM] Store reopened");
+    })().catch(error => {
+      logger.error({ err: error }, "[LocalPDIM] Reopen failed; trying again");
+    }).finally(() => { _repairing = false; });
+  }, checkMs);
+  _watch.unref();
+}
+
+/** Final stop: the watch must not reopen a store that is being shut down. */
 export async function stopLocalPdimServer(): Promise<void> {
+  if (_watch) clearInterval(_watch);
+  _watch = null;
+  await stopOwner();
+}
+
+async function stopOwner(): Promise<void> {
   const server = _server;
   _server = null;
   if (!server) return;
@@ -955,6 +1013,40 @@ export async function stopLocalPdimServer(): Promise<void> {
   }
 }
 
+/** How long a new version waits for the old one to finish and let go. */
+const DEFAULT_OWNER_WAIT_MS = 15 * 60_000;
+
+/**
+ * Open the store, waiting while another live process owns it.
+ *
+ * During a publish the old version keeps serving, and renewing its ownership,
+ * until the new one is up. Taking over by force would lose its last writes, so
+ * this waits; every attempt still uses the same generation-checked acquire.
+ */
+export async function openWhenReleased<T extends { open(): Promise<void> }>(
+  create: () => T,
+  waitMs = Number(process.env.PDIM_OWNER_WAIT_MS) || DEFAULT_OWNER_WAIT_MS,
+): Promise<T> {
+  const deadline = Date.now() + waitMs;
+  for (let attempt = 1; ; attempt += 1) {
+    const owner = create();
+    try {
+      await owner.open();
+      return owner;
+    } catch (error) {
+      if (!(error instanceof PdimBucketLeaseBusy) || error.retryAfterMs < 0 ||
+          error.retryAfterMs > 60_000) throw error;
+      // A live owner renews every 10 s, so look again well before its expiry.
+      const pause = Math.min(error.retryAfterMs + 25, 5_000);
+      if (Date.now() + pause > deadline) throw error;
+      if (attempt === 1 || attempt % 12 === 0) {
+        logger.info({ attempt }, "[LocalPDIM] Waiting for the previous version to release the store");
+      }
+      await new Promise(resolve => setTimeout(resolve, pause));
+    }
+  }
+}
+
 async function prepareBucketOwner(): Promise<void> {
   if (_server) return;
   const mode = process.env.PDIM_PERSISTENCE ?? "disk";
@@ -963,22 +1055,18 @@ async function prepareBucketOwner(): Promise<void> {
   const namespace = process.env.PDIM_BUCKET_NAMESPACE;
   if (!namespace) throw new Error("PDIM_BUCKET_NAMESPACE is required for bucket persistence");
   const objects = await configuredPdimBucketObjects();
-  const persistence = new PdimBucketPersistence(
+  const createOwner = () => new PdimBucketPersistence(
     objects, namespace, canonicalStore, store as unknown as Map<string, RedisEntry>,
     (key, value) => validatePersistedEntry(key, value) as RedisEntry,
     stage => logger.info({ stage, pid: process.pid }, "[LocalPDIM] Bucket startup"),
   );
-  try {
-    await persistence.open();
-  } catch (error) {
-    if (!(error instanceof PdimBucketLeaseBusy) ||
-        error.retryAfterMs < 0 || error.retryAfterMs > 60_000) throw error;
-    logger.info({ waitMs: error.retryAfterMs }, "[LocalPDIM] Waiting once for prior owner lease expiry");
-    await new Promise(resolve => setTimeout(resolve, error.retryAfterMs + 25));
-    // This still uses generation CAS. A live owner renewing its lease prevents
-    // takeover; this is not a force-unlock or a retry loop.
-    await persistence.open();
+  if (process.env.PDIM_BUCKET_CREATE_IF_EMPTY === "1" && await objects.isEmpty(namespace)) {
+    // First ever start of this version. Only a namespace holding nothing at all
+    // is created; a missing pointer beside existing data is still refused below.
+    logger.info({ namespace }, "[LocalPDIM] Creating the permanent store for its first use");
+    await createOwner().initialize([], 0, 0);
   }
+  const persistence = await openWhenReleased(createOwner);
   bucketPersistence = persistence;
   bucketBatcher = new PdimBucketCommandBatcher((command, args, signal) =>
     command.startsWith("CAPSULE.")

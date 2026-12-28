@@ -1,4 +1,9 @@
-/** Read-only compatibility facade for Core's mandatory immutable snapshot. */
+/**
+ * Read-only facade for Core's current trend snapshot.
+ *
+ * Trends are optional conditioning. `null` means there is no current snapshot;
+ * callers then create from the request alone. Nothing old or local replaces it.
+ */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -12,7 +17,7 @@ export interface ContentAwarenessContext {
   [key: string]: unknown;
 }
 export class ContentGenerationAwarenessService {
-  async getContextForMode(mode: ContentGenerationMode, platform?: string): Promise<ContentAwarenessContext> {
+  async getContextForMode(mode: ContentGenerationMode, platform?: string): Promise<ContentAwarenessContext | null> {
     try {
       const token = process.env.PDIM_LOCAL_CHANNEL_TOKEN;
       if (!token) throw new Error("Private awareness channel is not configured");
@@ -50,7 +55,9 @@ export class ContentGenerationAwarenessService {
         contextString,
       };
     } catch (cause) {
-      throw Object.assign(new Error("Required MaxCore awareness snapshot unavailable", { cause }), { status: 503 });
+      console.warn("[Awareness] No current trend snapshot:",
+        cause instanceof Error ? cause.message : "unknown reason");
+      return null;
     }
   }
 }

@@ -14,6 +14,7 @@ import { logger } from "../logger.js";
 import { notificationService } from "./notificationService.js";
 import { autopilotLearningService } from "./autopilotLearningService.js";
 import { measureAdDelivery, planAdDelivery } from "./advertisingEngineService.js";
+import { screenContent, type SafetyVerdict } from "./contentSafetyScreen.js";
 import {
   buildClickUrl,
   getPublicTrackingOrigin,
@@ -397,6 +398,30 @@ export class AdvertisingDispatchService {
         (a, b) => creativeRank(b.id) - creativeRank(a.id),
       );
 
+      // 5c. Nothing is claimed or published until the words pass the content
+      // policy. When the check cannot run, the whole activation stops here and
+      // can simply be tried again; no post went out.
+      let verdicts: Map<string, SafetyVerdict>;
+      try {
+        verdicts = new Map(await Promise.all(orderedCreatives.map(async (creative) => [
+          creative.id,
+          await screenContent(
+            [creative?.headline, creative?.description, creative?.callToAction]
+              .filter((part) => typeof part === "string" && part)
+              .join("\n"),
+            userId,
+          ),
+        ] as const)));
+      } catch (error: unknown) {
+        logger.warn({ err: error, campaignId, userId }, "Content policy check unavailable");
+        return {
+          success: false,
+          code: "AD_ENGINE_UNAVAILABLE",
+          message: "The content check is unavailable",
+          error: "The content check could not run. No post was published.",
+        };
+      }
+
       // 6. Post creatives to platforms
       const postResults: Record<string, string> = {};
       const calendarEntries: string[] = [];
@@ -449,6 +474,14 @@ export class AdvertisingDispatchService {
             ? creative.callToAction
             : null;
         const hashtags = this.extractHashtags(copy);
+        const verdict = verdicts.get(creative.id);
+        if (!verdict?.allowed) {
+          errors.push(
+            `${creative.id}: held by the content policy (${verdict?.categories.join(", ") || verdict?.severity || "not checked"})`,
+          );
+          continue;
+        }
+
         const publishResults: Array<{
           success?: boolean;
           postId?: string;

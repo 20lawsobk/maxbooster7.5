@@ -9,7 +9,8 @@ export interface SendOnceRequest {
 }
 export type SendOnceResult =
   | { status: "accepted"; operationKey: string; messageId: string }
-  | { status: "rejected"; operationKey: string; error: string }
+  /** retryable: refused for now (too many at once), not because of its content. */
+  | { status: "rejected"; operationKey: string; error: string; retryable?: true }
   | { status: "unknown"; operationKey: string; error: string };
 
 export interface EmailAcceptanceProvider {
@@ -30,9 +31,14 @@ export async function sendEmailOnce(
   if (!email.to || !email.from || !email.subject || (!email.html && !email.text)) {
     throw new Error("Email recipient, sender, subject and content are required");
   }
+  const timeLimit = 20_000; // the SDK has none, and a caller may be waiting
+  let timer: ReturnType<typeof setTimeout> | undefined;
   if (!provider) return { status: "rejected", operationKey, error: "Email provider is not configured" };
   try {
-    const result = await provider.emails.send(email, { idempotencyKey: operationKey });
+    const result = await Promise.race([
+      provider.emails.send(email, { idempotencyKey: operationKey }),
+      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("timed out")), timeLimit); }),
+    ]);
     if (result?.data?.id && !result.error) {
       return { status: "accepted", operationKey, messageId: result.data.id };
     }
@@ -44,8 +50,11 @@ export async function sendEmailOnce(
     return {
       status: rejected ? "rejected" : "unknown", operationKey,
       error: error?.message || "Provider returned no email acceptance receipt",
-    };
+      ...(rejected && (error?.statusCode === 429 || /rate_limit|quota/.test(error?.name ?? "")) ? { retryable: true } : {}),
+    } as SendOnceResult;
   } catch {
     return { status: "unknown", operationKey, error: "Email transport ended without a definitive provider receipt" };
+  } finally {
+    clearTimeout(timer);
   }
 }

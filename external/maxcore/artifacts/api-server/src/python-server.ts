@@ -139,6 +139,25 @@ const HEALTH_POLL_INTERVAL_MS = 8_000;
 // we resort to pkill.  After the kill the next "down" poll spawns a fresh one.
 const MAX_HUNG_PROBES_UNOWNED = 3;
 
+// The healthz thread answers even when the request loop of the model server is
+// stuck for good, or was never reached because start-up hangs. Generation can
+// keep that loop busy for minutes, so only a very long silence counts.
+export const REQUEST_LOOP_STUCK_MS = 15 * 60_000;
+export const STARTUP_STUCK_MS = 10 * 60_000;
+
+/** Tracks how long something has been silent; true once that is too long. */
+export function silenceTracker(limitMs: number, now: () => number = Date.now) {
+  let since: number | null = null;
+  return (answered: boolean): boolean => {
+    if (answered) { since = null; return false; }
+    since ??= now();
+    if (now() - since < limitMs) return false;
+    since = null;
+    return true;
+  };
+}
+const requestLoopStuck = silenceTracker(REQUEST_LOOP_STUCK_MS);
+
 // ─── Internal HTTP pool (warm-pass calls only) ────────────────────────────────
 // Dedicated undici agent so post-startup warm-up requests never share
 // the keepalive pool and can't stall real proxy traffic.
@@ -266,6 +285,19 @@ async function probeHttpHealth(): Promise<"healthy" | "hung" | "down"> {
     clearTimeout(hangTimer);
     // Healthz thread stopped responding — process is genuinely frozen.
     return "hung";
+  }
+}
+
+/** Any answer from the request loop itself, whatever it says. */
+async function requestLoopAnswers(): Promise<boolean> {
+  try {
+    const { body } = await undiciRequest(`http://localhost:${PYTHON_PORT}/health`, {
+      method: "GET", dispatcher: _warmPool, signal: AbortSignal.timeout(20_000),
+    });
+    await body.dump();
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -505,12 +537,26 @@ function startHealthMonitor() {
 
     if (status === "healthy") {
       consecutiveHungProbes = 0;
+      if (requestLoopStuck(await requestLoopAnswers()) && pythonProcess && owner === pythonProcess) {
+        console.warn("[Python] Health monitor: no request answered for 15 minutes — restarting the model server…");
+        setPythonRestarting(true);
+        pythonProcess.kill("SIGKILL");
+      }
       return;
     }
+    requestLoopStuck(true); // another problem is being handled; start counting afresh
 
     if (status === "down") {
       consecutiveHungProbes = 0;
-      if (pythonProcess) return;  // exit event in flight — don't double-spawn
+      if (pythonProcess) {
+        // Usually still starting, or its exit event is in flight: never double-spawn.
+        if (Date.now() - lastStartTime > STARTUP_STUCK_MS) {
+          console.warn("[Python] Health monitor: the model server never opened its port — restarting it…");
+          setPythonRestarting(true);
+          pythonProcess.kill("SIGKILL");
+        }
+        return;
+      }
       console.log("[Python] Health monitor: server is down — restarting...");
       setPythonRestarting(true);
       spawnPython();

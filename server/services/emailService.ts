@@ -2,7 +2,7 @@
 import { Resend } from "resend";
 import { emailMonitor } from "../monitoring/emailMonitor";
 import { logger } from "../logger.js";
-import { queueForRetry } from "./externalServices.js";
+import { deliverEmail } from "./emailDelivery.js";
 import { env } from "../config/env.js";
 import { appUrl, senderEmail } from "../config/appAddress.js";
 import { sendEmailOnce, type SendOnceRequest, type SendOnceResult } from "./emailSendOnce.js";
@@ -84,6 +84,7 @@ class EmailService {
     }
   }
 
+  /** True once the provider or the durable retry queue has taken the email. */
   private async sendWithCircuitBreaker(
     emailData: EmailData,
     shouldQueue: boolean = true,
@@ -93,39 +94,27 @@ class EmailService {
       logger.warn("⚠️ Email not sent: no sender address is set (SENDGRID_FROM_EMAIL)");
       return false;
     }
-    const startTime = Date?.now();
-
+    const startTime = Date.now();
     try {
-      const result = await this.resend.emails?.send({
+      const result = await deliverEmail(this.resend as any, {
         from: emailData.from,
-        to: emailData.to as string,
+        to: emailData.to,
         subject: emailData.subject,
         html: emailData.html,
         text: emailData.text,
-      });
-      if (result?.error) {
-        throw new Error(result.error.message);
-      }
-      const deliveryTime = Date?.now() - startTime;
-      emailMonitor?.logEmail(emailData as any, "sent", undefined, deliveryTime);
-      return true;
-    } catch (error: unknown) {
-      const deliveryTime = Date?.now() - startTime;
-      const errorMessage = (error as Error).message || "Unknown error";
-      logger.warn(`⚠️ Resend error for ${emailData?.to}: ${errorMessage}`);
+      }, shouldQueue ? {} : { queue: null });
+      const sent = result.status !== "failed";
+      if (!sent) logger.warn(`⚠️ Resend error for ${emailData.to}: ${(result as { error: string }).error}`);
       emailMonitor?.logEmail(
         emailData as any,
-        "failed",
-        errorMessage,
-        deliveryTime,
+        sent ? "sent" : "failed",
+        sent ? undefined : (result as { error: string }).error,
+        Date.now() - startTime,
       );
-      if (shouldQueue) {
-        queueForRetry("resend", "send_email", {
-          to: emailData.to,
-          subject: emailData.subject,
-        });
-        logger.info(`📥 Email to ${emailData?.to} queued for retry`);
-      }
+      return sent;
+    } catch (error: unknown) {
+      logger.warn({ err: error }, "⚠️ Email could not be sent");
+      emailMonitor?.logEmail(emailData as any, "failed", (error as Error).message, Date.now() - startTime);
       return false;
     }
   }

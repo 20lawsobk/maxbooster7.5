@@ -280,6 +280,7 @@ function handleProxyNetworkError(
 
 // Only safe reads may retry a dropped connection. A mutation may already have
 // committed before its response was lost; automatic replay would duplicate it.
+// A refused connection is different: nothing was sent, so nothing can repeat.
 function _isTransientConnErr(e: unknown): boolean {
   const err = e as any;
   return (
@@ -300,8 +301,12 @@ async function _upstreamRequest(
     try {
       return await undiciRequest(url, options);
     } catch (err) {
+      // A refused connection means Python never received the request, so any
+      // method can wait for its restart. A dropped one may already have run.
+      const refused = (err as NodeJS.ErrnoException)?.code === "ECONNREFUSED" ||
+        (err as { cause?: NodeJS.ErrnoException })?.cause?.code === "ECONNREFUSED";
       if (_isTransientConnErr(err) && attempt < 1 &&
-          ["GET", "HEAD"].includes(String(options?.method ?? "GET").toUpperCase())) {
+          (refused || ["GET", "HEAD"].includes(String(options?.method ?? "GET").toUpperCase()))) {
         attempt++;
         _cbRecordFailure(); // open CB if threshold reached
         console.log(
@@ -1166,6 +1171,15 @@ router.post("/infer/viral-score", async (req, res) => {
   await proxyRequest(req, res, "/api/infer/viral-score");
 });
 
+// Answers worked out from the caller's own facts and results (career coach,
+// account health, reach, songwriting prompts, choice between options). They
+// need no trained model and no trend report.
+for (const measure of ["career", "account-health", "reach-check", "songwriting", "choose"] as const) {
+  router.post(`/measured/${measure}`, async (req, res) => {
+    await proxyRequest(req, res, `/api/measured/${measure}`);
+  });
+}
+
 // Beat/structure analysis for beat-synced video generation — distinct from
 // the general "/analyze/audio" sentiment-style endpoint above.
 router.post("/audio/upload", proxyAudioUpload);
@@ -1620,6 +1634,11 @@ router.post("/generate/audio", async (req, res) => {
   await proxyRequest(req, res, "/api/generate/audio");
 });
 
+// Spoken narration. The music renderer above cannot speak.
+router.post("/generate/speech", async (req, res) => {
+  await proxyRequest(req, res, "/api/generate/speech");
+});
+
 router.post("/generate-video", async (req, res) => {
   await proxyRequest(req, res, "/api/generate-video");
 });
@@ -1691,6 +1710,10 @@ router.get("/video-job/:jobId/video", async (req, res) => {
 
 router.get("/audio-job/:jobId", async (req, res) => {
   await proxyRequest(req, res, `/api/audio-job/${req.params.jobId}`);
+});
+
+router.delete("/audio-job/:jobId", async (req, res) => {
+  await proxyRequest(req, res, `/api/audio-job/${encodeURIComponent(req.params.jobId)}`);
 });
 
 // ─── Model Weight Sync ─────────────────────────────────────────────────────

@@ -22,6 +22,9 @@ describe("MaxCore warm-status classification", () => {
         deep_warm: { state: "pending" },
       }),
     ).toBeNull();
+  });
+
+  it("is ready without a current trend report", () => {
     expect(
       classifyWarmStatusSnapshot({
         model_ready: false,
@@ -29,7 +32,7 @@ describe("MaxCore warm-status classification", () => {
         generation_ready: true,
         deep_warm: { state: "pending" },
       }),
-    ).toBeNull();
+    ).toBe("live_awareness");
   });
 
   it("preserves completed and partial checkpoint warm results", () => {

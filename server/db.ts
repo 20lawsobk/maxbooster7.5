@@ -1,3 +1,4 @@
+import { readTwiceIfBroken, retryConnections } from "./lib/resilientPool.js";
 import {
   Pool,
   neonConfig,
@@ -198,8 +199,16 @@ export function getQueryTelemetry() {
 
 function createInstrumentedPool(
   options: ConstructorParameters<typeof Pool>[0],
+  name: string,
+  fallback?: Pool,
 ): Pool {
-  const pool = new Pool(options);
+  const pool = retryConnections(new Pool(options), {
+    fallback,
+    onTrouble: (error, next) => logger.warn({
+      value: (error as Error | undefined)?.message,
+      message: `[DB] No ${name} connection — ${next}`,
+    }),
+  });
   const baseQuery = pool.query.bind(pool) as (...args: unknown[]) => unknown;
 
   pool.query = ((...args: unknown[]) => {
@@ -209,7 +218,10 @@ function createInstrumentedPool(
         ? args[0]
         : ((args[0] as { text?: string } | undefined)?.text ?? "unknown");
 
-    const result = baseQuery(...args);
+    const usesCallback = typeof args.at(-1) === "function";
+    const result = usesCallback
+      ? baseQuery(...args)
+      : readTwiceIfBroken(sql, () => baseQuery(...args) as Promise<unknown>);
     if (result && typeof (result as Promise<unknown>).then === "function") {
       return (result as Promise<unknown>)
         .then((queryResult) => {
@@ -251,12 +263,12 @@ if (
 // by the rest of the server; the public type remains the Neon Pool type that
 // predates the isolated acceptance adapter.
 const isolatedNodePostgresPool = useIsolatedNodePostgres
-  ? new NodePostgresPool({
+  ? retryConnections(new NodePostgresPool({
       connectionString: config.database.url,
       max: config.database.poolSize,
       idleTimeoutMillis: config.database.idleTimeout,
       connectionTimeoutMillis: config.database.connectionTimeout,
-    })
+    }))
   : null;
 
 // Configure connection pool for optimal performance and scalability.
@@ -269,7 +281,7 @@ export const pool: Pool = isolatedNodePostgresPool
       max: config.database.poolSize,
       idleTimeoutMillis: config.database.idleTimeout,
       connectionTimeoutMillis: config.database.connectionTimeout,
-    });
+    }, "primary");
 
 // Pin the app schema and timeout before the pool exposes each new client.
 // The single queued statement is ordered before application queries and works
@@ -321,7 +333,7 @@ export const replicaPool = replicaUrl
       max: config.database.poolSize,
       idleTimeoutMillis: config.database.idleTimeout,
       connectionTimeoutMillis: config.database.connectionTimeout,
-    })
+    }, "replica", pool)
   : null;
 
 // Prevent uncaughtException from replica pool idle client disconnects
@@ -355,7 +367,8 @@ export let dbRead: Database = replicaPool
  * verifyReadReplica — called once at startup.
  * Runs a live SELECT 1 against the replica. If it fails for any reason
  * (bad URL, cold-start timeout, Neon proxy rejection), dbRead is permanently
- * re-pointed to the primary and a loud error is logged. No per-query try/catch needed.
+ * re-pointed to the primary and a loud error is logged. A replica that stops
+ * later is covered per connection (resilientPool.ts): reads use the primary.
  */
 export async function verifyReadReplica(): Promise<void> {
   if (!replicaPool) return;

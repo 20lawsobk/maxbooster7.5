@@ -1171,15 +1171,11 @@ class ScriptAgent:
         return True
 
     def _awareness_compose(self, req: ScriptRequest) -> ScriptResponse:
-        from ai_model.awareness import bound_snapshot
-
-        # A fresh bound receipt is mandatory. This path is only available when
-        # the awareness service has established the same snapshot used by the
-        # request's immutable generation plan.
-        snapshot = bound_snapshot()
-        if snapshot is None:
-            raise LiveModelUnavailable("Live awareness snapshot is unavailable")
-
+        # Current trends are optional conditioning. When a snapshot is bound to
+        # this request it reaches the copy through ``req.awareness``; without one
+        # the copy is composed from the caller's own brief only. Nothing is made
+        # up to stand in for missing trends, and the serving wrapper reports
+        # ``trends_used`` so callers can tell the two apart.
         idea = _clean_text((req.idea or "").strip())[:180].strip()
         if not idea:
             raise ValueError("Live-awareness text generation requires a caller-authored topic")

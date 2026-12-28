@@ -27,6 +27,9 @@ The current AI exception is defined in `replit.md`. Earlier exemptions for the f
 
 Video/FFmpeg compositing and DSP metering (loudness) are processing, not AI generation — leaving their non-AI fallbacks is fine.
 
+## Restarts are bridged, not reported (2026-12-28)
+A request that never reached MaxCore because it is restarting (`ECONNREFUSED`) waits up to 60 s and is sent again (`server/lib/maxcoreRestart.ts`). Nothing is generated locally meanwhile, and a request that may have arrived is not repeated. After that the explicit 503 applies.
+
 ## External servers are always-on BY DESIGN
 The external **MaxCore** (AI/inference) and **PDIM** (storage) servers are designed to stay active and available at all times (owner-confirmed). This is the premise of the fail-explicit contract: a MaxCore/PDIM failure is a *real* operational signal to surface (503 / explicit error), NOT a routine condition to mask with locally-generated content. Do not add "resilience" local fallbacks on the assumption these servers go down normally — they aren't supposed to.
 

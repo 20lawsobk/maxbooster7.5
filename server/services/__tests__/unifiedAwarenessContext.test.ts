@@ -23,14 +23,15 @@ describe("MaxCore unified awareness facade", () => {
       method: "POST", authScope: "generation", body: { platform: "TikTok", modality: "social" },
     });
   });
-  it("fails closed on an unavailable required snapshot", async () => {
+  it("reports an unreachable trend report as absent, never as old or local data", async () => {
     request.mockRejectedValue(new Error("offline"));
-    const failure = await getAwarenessContext("music").catch(error => error);
-    expect(failure.status).toBe(503);
+    expect(await getAwarenessContext("music")).toEqual({});
+    expect(await buildMaxCoreAwarenessPayload("music", undefined, "my direction"))
+      .toEqual({ extraContext: "my direction" });
   });
-  it("rejects absent snapshot receipts rather than returning empty context", async () => {
-    request.mockResolvedValue({ awareness: {} });
-    await expect(getAwarenessContext("music")).rejects.toMatchObject({ status: 503 });
+  it("does not pass a malformed report on as context", async () => {
+    request.mockResolvedValue({ awareness: { contextString: "no snapshot id" } });
+    expect(await getAwarenessContext("music")).toEqual({});
   });
   it("maps the actual Python conditioning-string schema without inventing confidence", async () => {
     const receipt = { snapshot_id: "core-string", awareness: "UNTRUSTED observations", context: "UNTRUSTED observations", expires_at: 12345 };

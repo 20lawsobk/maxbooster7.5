@@ -31,9 +31,10 @@ export interface AnalyticsJobData {
 }
 
 export interface EmailJobData {
-  to: string;
+  to: string | string[];
   subject: string;
-  html: string;
+  html?: string;
+  text?: string;
   from?: string;
 }
 
@@ -143,8 +144,14 @@ class QueueService {
     return this.analyticsQueue.add(type, data, { priority });
   }
 
-  async addEmailJob(data: EmailJobData, priority?: number) {
-    return this.emailQueue.add("send", data, { priority });
+  /** Tried for about eight hours, inside the provider's 24-hour window for one key. */
+  async addEmailJob(data: EmailJobData, priority?: number, jobId?: string) {
+    return this.emailQueue.add("send", data, {
+      priority,
+      jobId,
+      attempts: 10,
+      backoff: { type: "exponential", delay: 60_000 },
+    });
   }
 
   async getJobStatus(queueName: string, jobId: string) {

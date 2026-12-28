@@ -22,6 +22,10 @@ const TRANSIENT_CONNECTION_CODES = new Set([
   "ENETUNREACH",
   "ETIMEDOUT",
   "EPIPE",
+  "EAI_AGAIN",
+  "57P01", // the server is shutting down
+  "57P02",
+  "57P03", // the server is starting
   "08000",
   "08001",
   "08003",
@@ -39,6 +43,7 @@ const TRANSIENT_CONNECTION_MESSAGES = [
   /connect(?:ion)? timed? out/i,
   /connection reset by peer/i,
   /server closed the connection unexpectedly/i,
+  /connection terminated unexpectedly/i,
   /temporarily unavailable/i,
 ];
 

@@ -366,6 +366,30 @@ async function attemptDevSelfRestore(): Promise<void> {
   });
 }
 
+const FROZEN_CHECK_EVERY_MS = 30_000;
+/** Longer than any start-up; the front layer answers /healthz without the model. */
+const FROZEN_AFTER_MS = 10 * 60_000;
+
+/** A child can be alive and answer nothing. No exit event ever reports that. */
+function watchFrozenChild(watched: ChildProcess): void {
+  let lastAnswerAt = Date.now();
+  let asking = false;
+  const timer = setInterval(() => {
+    if (child !== watched || shuttingDown) { clearInterval(timer); return; }
+    if (asking) return;
+    asking = true;
+    void fetch(`http://127.0.0.1:${config.maxcoreLocal.port}/healthz`, { signal: AbortSignal.timeout(20_000) })
+      .then((answer) => { void answer.body?.cancel(); lastAnswerAt = Date.now(); }, () => {
+        if (Date.now() - lastAnswerAt < FROZEN_AFTER_MS || child !== watched || !watched.pid) return;
+        logger.error("[MaxCoreLocal] MaxCore is running but has answered nothing for 10 minutes — restarting it");
+        lastAnswerAt = Date.now();
+        try { process.kill(-watched.pid, "SIGKILL"); } catch { /* its exit event is on the way */ }
+      })
+      .finally(() => { asking = false; });
+  }, FROZEN_CHECK_EVERY_MS);
+  timer.unref();
+}
+
 async function spawnChild(): Promise<void> {
   if (shuttingDown || child) return;
 
@@ -577,6 +601,7 @@ async function spawnChild(): Promise<void> {
     startupError = `MaxCore child failed to spawn (${safeCode})`;
     logger.error(`[MaxCoreLocal] ${startupError}`);
   });
+  watchFrozenChild(child);
   // `exit` handles normal termination promptly. `close` also handles spawn
   // failures, which emit `error` and may never emit `exit`; the guard prevents
   // both events from scheduling duplicate restarts.
@@ -746,9 +771,9 @@ export async function startMaxcoreLocal(): Promise<void> {
 
 /** Ready = the Python-backed serving contract is healthy. The Node layer's
  *  /healthz answers even while Python is crash-looping, so require Python
- *  health plus either a loaded certified checkpoint or an explicit,
- *  snapshot-backed live-awareness generation release. Liveness alone is not
- *  generation readiness. */
+ *  health plus either a loaded certified checkpoint or an explicit
+ *  live-awareness generation release. A current trend snapshot is optional, and
+ *  liveness alone is not generation readiness. */
 export function isMaxcoreModelHealth(body: unknown): boolean {
   if (!body || typeof body !== "object") return false;
   const health = body as Record<string, unknown>;
@@ -765,8 +790,7 @@ export function isMaxcoreModelHealth(body: unknown): boolean {
   const capabilityReady = modelLoaded || (
     generationReady &&
     generationMode === "live_awareness" &&
-    liveAwareness?.available === true &&
-    liveAwareness.live_awareness_serving === true
+    liveAwareness?.live_awareness_serving === true
   );
   const aggregateReady = health.ready === true &&
     python.reachable === true &&

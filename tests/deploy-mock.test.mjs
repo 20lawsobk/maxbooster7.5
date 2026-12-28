@@ -130,6 +130,8 @@ test("start.sh runs production mode with every port and mode defaulted", () => {
     DNS_API_PORT: "8080", DNS_NODE_LOCAL: "1", DNS_NODE_LOCAL_PORT: "5353",
     DNS_NODE_LOCAL_HEALTH_PORT: "5380", MAXCORE_SERVING_RELEASE: "live-awareness",
     STRIPE_ALLOW_CATALOG_PROVISIONING: "0",
+    PDIM_PERSISTENCE: "app-storage", PDIM_BUCKET_NAMESPACE: "maxbooster-production-v1",
+    PDIM_BUCKET_CREATE_IF_EMPTY: "1",
   };
   for (const [name, value] of Object.entries(expected)) {
     assert.match(result.stdout, new RegExp(`^${name}=${value}$`, "m"), name);
@@ -142,6 +144,16 @@ test("the internal ports are distinct and the DNS authority port is unprivileged
   assert.ok(ports.length >= 8);
   assert.equal(new Set(ports.map(([, port]) => port)).size, ports.length, "ports must be distinct");
   for (const [name, port] of ports) assert.ok(port >= 1024, `${name} must be unprivileged`);
+});
+
+test("the published app keeps its data apart from the workspace preview", () => {
+  const published = fs.readFileSync(path.join(deployDir, "start.sh"), "utf8").match(/PDIM_BUCKET_NAMESPACE=(\S+)/)[1];
+  const preview = fs.readFileSync(path.join(deployDir, "../scripts/lib/dev-pdim-config.sh"), "utf8")
+    .match(/MAXBOOSTER_DEV_PDIM_BUCKET_NAMESPACE:-([^}]+)}/)[1];
+  assert.notEqual(published, preview);
+  const temporary = runStart(fakeImage(), { ...goodEnv, PDIM_PERSISTENCE: "disk" });
+  assert.equal(temporary.status, 0, temporary.stderr);
+  assert.match(temporary.stderr, /the next publish erases it/);
 });
 
 test("start.sh keeps values the platform or secrets already provide", () => {

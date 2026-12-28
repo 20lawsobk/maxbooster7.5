@@ -34,6 +34,7 @@ import {
   usesGenerationAwareness,
 } from "../services/generationAwareness.js";
 import { MaxCoreControlError } from "../services/maxcoreControlTransport.js";
+import { sendThroughRestart } from "../lib/maxcoreRestart.js";
 import { applyMaxcoreGenerationLimits } from "../services/maxcoreGenerationLimits.js";
 import { plannedGenerationDeadlineMs } from "../../external/maxcore/artifacts/api-server/src/config/planned-generation-policy.js";
 import {
@@ -520,7 +521,7 @@ async function proxyToMaxCore(
       releaseAdmission = undefined;
       res.status(error instanceof MaxCoreControlError ? 503 : 400).json({
         error: error instanceof MaxCoreControlError
-          ? "Live awareness unavailable for generation"
+          ? "MaxCore could not prepare this request"
           : "Invalid MaxCore request body",
       });
       return;
@@ -544,12 +545,12 @@ async function proxyToMaxCore(
     maxcoreProxyTimeouts(req.path, req.body),
   );
   try {
-    const upstream = await fetch(targetUrl, {
+    const upstream = await sendThroughRestart(() => fetch(targetUrl, {
       method,
       headers,
       body,
       signal: abort.signal,
-    });
+    }), method === "POST" ? undefined : 0);
     abort.headersReceived();
     if (!upstream.ok) {
       await failProxyGeneration(

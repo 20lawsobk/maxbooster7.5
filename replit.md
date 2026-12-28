@@ -109,6 +109,18 @@ Sophia is the project's senior autonomous software architect and full-stack engi
 - Never use production data or credentials for destructive experiments. Do not publish posts, spend ad budget, submit releases, send payments, perform live takedowns, or deploy production as a test.
 - Prefer small, reviewable commits and explicit acceptance criteria. Never merge or deploy while required CI is red, skipped unexpectedly, or unavailable. Report exactly what changed, what passed, what failed, and what still needs an owner decision.
 
+### Staying available
+
+Owner direction (2026-12-28): no single failure may stop the platform. No code can promise that nothing ever fails; the rule is that a failure stays small, heals by itself, and is told plainly.
+
+- One customer's problem is never everybody's. A declined card or an expired connection does not open a circuit breaker (`isServiceFault`), and a rejected promise does not end the process.
+- Everything that runs is watched. `server/clusterWorkerPool.ts` replaces application workers that exit, freeze or report a fault, and starts the replacement before the old one leaves. MaxCore, its model server, BoosterState and DNS each have a supervisor; a new helper process needs one too.
+- Nothing waits for ever. Every outside call has a time limit (`tests/unit/outbound-time-limits.test.ts`).
+- Repeat only what is safe to repeat: getting a connection, plain reads (`server/lib/resilientPool.ts`), and emails that carry one key (`server/services/emailDelivery.ts`). A payment, post or release whose answer was lost is "unknown" and is reconciled, never sent again blindly.
+- A message may say "queued" only when a durable queue with a running worker has it.
+- Trend reports and stored account history improve an answer; they are not a condition for one. Without them MaxCore answers from the request, says so (`trends_used`, `account_history: "unavailable"`), and never uses old or invented data instead.
+- Every request to MaxCore must match what its address accepts: `npm run check:maxcore-callers`.
+
 The definition of done is evidence, not a code-volume target: root cause corrected, regression coverage added, relevant checks passing, user-facing claims aligned with actual behavior, and remaining limitations stated plainly.
 
 Use `docs/sophia-agent-evaluation.md` as the acceptance scorecard for consequential changes and production-readiness decisions.
@@ -142,8 +154,8 @@ Use the admin account for all further testing in this project, not Demo Mode. Us
    the variable also needs approval.
 
 7. `MAXCORE_AWARENESS_SEARCH_INTERVAL_SECONDS=900` is set for development by
-   owner choice (default 3600, minimum 900): faster awareness refresh and
-   recovery, at up to four times the paid search calls while the app runs.
+   owner choice (default 2700, minimum 900): faster awareness refresh and
+   recovery, at up to three times the paid search calls while the app runs.
 
 The main workflow is **"Start application"**. It starts the Express + Vite dev server and configured local services first, then runs the repository completion analysis after all configured listeners pass readiness. This keeps the full-repository analysis from consuming the app's startup window.
 
@@ -179,6 +191,7 @@ See `.env.example` for the full list of 300+ optional variables (Stripe, SendGri
 | `npm run check` | TypeScript check — server + client (split configs, OOM-safe) |
 | `npm run check:server` | TypeScript check — server only |
 | `npm run check:client` | TypeScript check — client only |
+| `npm run check:maxcore-callers` | Every app request to MaxCore matches an address and fields that exist |
 | `npm run lint` | ESLint (errors only) |
 | `npm run lint:fix` | ESLint auto-fix |
 | `npm run verify:dependency-upgrades` | Exercise upgraded native, archive, spreadsheet, UUID, and storage dependencies |

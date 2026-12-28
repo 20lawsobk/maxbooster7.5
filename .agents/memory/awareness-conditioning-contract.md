@@ -20,3 +20,9 @@ Keep structured awareness control records separate from visible copy candidates.
 **Why:** Generic signal extraction promoted serialized JSON keys and direction labels into generated hooks; transport and schema tests passed while actual live captions exposed the metadata.
 
 **How to apply:** Decode controls at the native consumer, exclude envelope syntax from copy-signal pools, and test real generation with distinctive structured instructions rather than only inspecting agent request strings.
+
+Trend reports and stored account history are optional conditioning.
+
+**Why:** the owner directed (2026-12-28) that nothing should fail. Requiring a report made every AI feature refuse for part of each hour, and requiring a year of account history made Career Coach refuse for everybody.
+
+**How to apply:** pass a report only while it is valid; never replace a missing one with an expired or invented one. Report `trends_used` and `account_history: "unavailable"` so the caller can say what the answer rests on. Calculated answers (scores, health, career plan, option choice) live in `ai_model/measured_insights.py`: they use the caller's own numbers, return null instead of a made-up score, and need no trained model.

@@ -197,3 +197,4 @@
 - [August vs current publish scripts](august-vs-current-deploy-scripts.md) — how to recover August files via GitHub API, stub-before-slow-exec fix, and the unported app_capsule/background-restore candidates.
 - [Mock Reserved VM harness](mock-reserved-vm-harness.md) — namespace-based local VM for deploy/ scripts; mount-order and stray-process traps, and a mock pass is not publish evidence.
 - [No Spotify OAuth connection](no-spotify-oauth.md) — Spotify OAuth is intentionally excluded (Too Lost covers distribution); keep only the 8 social media platforms.
+- [Worker supervision](worker-supervision.md) — replacing application workers without a gap; the reusePort, half-started-worker and endless-stream traps.

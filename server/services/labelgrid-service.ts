@@ -1172,7 +1172,7 @@ class LabelGridService {
     dir: string,
     fallbackExt: string,
   ): Promise<string> {
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: AbortSignal.timeout(10 * 60_000) });
     if (!res.ok || !res.body) {
       throw new Error(
         `LabelGrid release blocked: could not download asset from ${url} (HTTP ${res.status}).`,

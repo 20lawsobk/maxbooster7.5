@@ -172,7 +172,7 @@ function createEmailWorker(): Worker {
   const w = new Worker(
     "email",
     async (job: Job) => {
-      const { to, subject, html, from } = job?.data as EmailJobData;
+      const { to, subject, html, text, from } = job?.data as EmailJobData;
       logger.info(`📧 Email job ${job?.id} starting`);
       checkMemoryUsage("EmailWorker");
 
@@ -185,7 +185,7 @@ function createEmailWorker(): Worker {
       // Conservatively fence attempts by the durable original enqueue time.
       const operationKey = requireRetrySafeEmailJob(job?.id, job?.timestamp);
       const response = await sendEmailOnce(new Resend(apiKey), {
-        operationKey, to, from: sender, subject, html,
+        operationKey, to, from: sender, subject, html, text,
       });
       // A resolved SDK call may report rejected or unknown. Neither is an ACK.
       // Unknown outcomes may retry with the SAME key only within its window;

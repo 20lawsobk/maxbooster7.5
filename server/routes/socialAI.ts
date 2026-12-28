@@ -12,10 +12,7 @@ import {
 } from "../services/unifiedAIController";
 import { aiContentService } from "../services/aiContentService";
 import { analyzeUrl } from "../services/mediaAnalyzerService";
-import { MaxCoreAIClient } from "../services/maxcoreClient.js";
-import {
-  getAwarenessContext,
-} from "../services/awarenessContext.js";
+import { maxCoreControlTransport } from "../services/maxcoreControlTransport.js";
 import { logger } from "../logger";
 import { requireAuth } from "../middleware/auth.js";
 import { AIUnavailableError } from "../lib/aiSource.js";
@@ -1409,63 +1406,43 @@ router.post(
 
       const caption: string = (data.caption as string) || `${hook}\n\n${body}\n\n${cta}`;
 
-      // ── MaxCore real-time engagement predictions ─────────────────────────────
-      // These measurements are optional enrichment. Content generation remains
-      // successful when a prediction request fails, but no local estimate is
-      // substituted or represented as a measured prediction.
-      // Predictions must see the same awareness context (genre, live trend
-      // signals, platform profile) the content itself was generated with —
-      // previously these calls sent bare {platform, content} with nothing
-      // for MaxCore's model to condition on.
-      const predictionAwareness = await getAwarenessContext("social");
-      const awarenessPayload = predictionAwareness;
-
+      // ── Measured extras ──────────────────────────────────────────────────────
+      // The finished text is the result. These extras say how the caption does
+      // on a checklist and what this account's own posts have achieved. When one
+      // is missing it is left out; it never discards the text.
+      const ask = <T,>(action: string, extra: Record<string, unknown> = {}) =>
+        maxCoreControlTransport.request<T>("/api/predict/engagement", {
+          method: "POST",
+          authScope: "generation",
+          userId: req.user!.id,
+          timeoutMs: 20_000,
+          body: { action, platform: resolvedPlatform, ...extra },
+        });
       const [mcViral, mcEngagement, mcBestTime] = await Promise.allSettled([
-        MaxCoreAIClient.infer<{ viralScore?: number; score?: number }>(
-          "/api/predict/engagement",
-          { ...awarenessPayload, action: "viral_potential", platform: resolvedPlatform, content: caption },
-        ),
-        MaxCoreAIClient.infer<{ engagementRate?: number; predicted_engagement?: number }>(
-          "/api/predict/engagement",
-          { ...awarenessPayload, action: "predict_engagement", platform: resolvedPlatform, content: caption, postsPerWeek: 4 },
-        ),
-        MaxCoreAIClient.infer<{ bestTime?: string }>(
-          "/api/predict/engagement",
-          { ...awarenessPayload, action: "best_time", platform: resolvedPlatform },
-        ),
+        ask<{ viralScore?: number }>("viral_potential", { content: caption }),
+        ask<{ engagementRate?: number | null }>("predict_engagement", { content: caption }),
+        ask<{ bestTime?: string | null }>("best_time"),
       ]);
+      const mcViralVal =
+        mcViral.status === "fulfilled" ? mcViral.value.viralScore ?? null : null;
+      // Already a percentage: the median of this account's measured posts.
+      const mcEngRate =
+        mcEngagement.status === "fulfilled" ? mcEngagement.value.engagementRate ?? null : null;
+      const mcBestTimeStr =
+        mcBestTime.status === "fulfilled" ? mcBestTime.value.bestTime ?? null : null;
 
-      // Keep only actual MaxCore prediction values. The local benchmark helpers
-      for (const prediction of [mcViral, mcEngagement, mcBestTime]) {
-        if (prediction.status === "rejected" && prediction.reason?.status === 503) throw prediction.reason;
-      }
-      // are content guidelines, not observed or model-predicted measurements.
-      const mcViralVal = mcViral.status === "fulfilled" && mcViral.value
-        ? (mcViral.value.viralScore ?? mcViral.value.score ?? null)
-        : null;
-      const mcEngRate = mcEngagement.status === "fulfilled" && mcEngagement.value
-        ? (mcEngagement.value.engagementRate ?? mcEngagement.value.predicted_engagement ?? null)
-        : null;
-      const mcBestTimeStr = mcBestTime.status === "fulfilled" && mcBestTime.value
-        ? mcBestTime.value.bestTime ?? null
-        : null;
-
-      // Parse MaxCore best-time string "HH:MM" → hour number
-      let bestTime: { dayOfWeek: string; hour: number; label: string } | undefined;
+      // "HH:MM" (UTC) → hour number. No weekday is claimed from an hourly average.
+      let bestTime: { hour: number; label: string } | undefined;
       if (mcBestTimeStr) {
-        const parts = mcBestTimeStr.split(":");
-        const h = parseInt(parts[0], 10);
-        if (!isNaN(h)) {
-          const days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-          bestTime = { dayOfWeek: days[new Date().getDay()], hour: h, label: mcBestTimeStr };
-        }
+        const h = parseInt(mcBestTimeStr.split(":")[0], 10);
+        if (!isNaN(h)) bestTime = { hour: h, label: `${mcBestTimeStr} UTC` };
       }
 
       const viralScore =
         mcViralVal !== null ? Math.round(mcViralVal * 100) : undefined;
       const engagement =
         mcEngRate !== null
-          ? { engagementRate: parseFloat((mcEngRate * 100).toFixed(2)) }
+          ? { engagementRate: parseFloat(mcEngRate.toFixed(2)) }
           : undefined;
 
       const bench =
@@ -1485,7 +1462,7 @@ router.post(
         cta,
         caption,
         hashtags,
-        // Prediction fields are present only when MaxCore actually produced them.
+        // These fields are present only when they were really measured.
         analytics: {
           genre: detectedGenre,
           viralScore,

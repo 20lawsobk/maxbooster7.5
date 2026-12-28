@@ -6,7 +6,9 @@ import { storage } from "./storage.js";
 import { logger } from "./logger.js";
 import { executeSocialApiOperation } from "./services/externalServices.js";
 
-axios.defaults.timeout = 10000;
+// Applies to every provider call without a limit of its own. Publishing a video
+// often takes longer than 10 s, and giving up early leaves its outcome unknown.
+axios.defaults.timeout = 30_000;
 
 type PublishResult = {
   platform: string;
@@ -321,10 +323,6 @@ export const platformAPI = {
 
         return tweetResponse?.data.id;
       },
-      {
-        queueOnFailure: true,
-        postData: { text, mediaUrl },
-      },
     );
 
     if (result?.warning) {
@@ -351,10 +349,6 @@ export const platformAPI = {
           },
         );
         return response?.data.id;
-      },
-      {
-        queueOnFailure: true,
-        postData: { text, mediaUrl },
       },
     );
 
@@ -440,10 +434,6 @@ export const platformAPI = {
         );
 
         return publishResponse?.data.id;
-      },
-      {
-        queueOnFailure: true,
-        postData: { text, mediaUrl },
       },
     );
 
@@ -531,10 +521,6 @@ export const platformAPI = {
 
         return response?.data.id;
       },
-      {
-        queueOnFailure: true,
-        postData: { text, mediaUrl, userId },
-      },
     );
 
     if (result?.warning) {
@@ -585,10 +571,6 @@ export const platformAPI = {
         }
 
         return response?.data?.data?.publish_id;
-      },
-      {
-        queueOnFailure: true,
-        postData: { text, videoUrl },
       },
     );
 

@@ -141,6 +141,8 @@ export function reviewSettings(env) {
   if (missing(["DMCA_AGENT_CONTACT"]).length) notes.push("DMCA_AGENT_CONTACT is not set. The copyright page should show your registered agent's name, address, phone and email, split by |.");
   if (missing(["SENDGRID_FROM_EMAIL", "RESEND_FROM_EMAIL"]).length === 2) problems.push("No sender address is set (SENDGRID_FROM_EMAIL).");
   if (missing(["ALERT_EMAIL_RECIPIENTS", "ALERT_WEBHOOK_URL"]).length === 2) problems.push("ALERT_EMAIL_RECIPIENTS is missing, so nobody is told when the app breaks.");
+  // deploy/start.sh chooses permanent storage by itself; a saved setting would override it.
+  if (env.PDIM_PERSISTENCE && env.PDIM_PERSISTENCE !== "app-storage") problems.push("PDIM_PERSISTENCE must be removed or set to app-storage. With its present value every publish erases sessions, queues and finished media.");
   for (const name of ["BASE_URL", "APP_URL", "PUBLIC_APP_URL"])
     if (env[name] && !/^https:\/\/[^/\s]+\/?$/.test(env[name])) problems.push(`${name} must be the app's https:// address with nothing after it.`);
   for (const name of WEB_SETTINGS)

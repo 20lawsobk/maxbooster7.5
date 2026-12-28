@@ -32,6 +32,15 @@ const FIX_TESTS = [
   "storage-file-cache-contract", "files-bulk-mutation-guards", "avatar-delete-isolation", "storage-upload-auth-errors",
   "hidden-runtime-regressions",
 ].map((name) => `tests/${name}.test.mjs`);
+// The real MaxCore engine with no trained weights and no trend report: the
+// hardest state in which every feature still has to answer.
+const ENGINE_TESTS = [
+  "tests/test_answers_without_trained_model.py", "tests/test_measured_insights.py", "tests/test_content_policy.py",
+  "tests/test_audio_rights.py", "tests/test_trend_report_renewal.py", "tests/test_dedicated_handler_routing.py",
+  "tests/test_dedicated_media_http.py", "tests/test_generation_capability_version.py",
+  "tests/test_live_awareness_planner_http.py", "ai_model/awareness/test_engine.py",
+  "ai_model/awareness/test_platform_discovery.py",
+].map((name) => `external/maxcore/artifacts/ai-training-server/${name}`);
 const DAY = 24 * 60 * 60_000;
 
 /** The person must act or choose; not a fault. */
@@ -189,6 +198,8 @@ export async function autopilot({
         [[npm("types", "Type check", "check"), npm("names", "Missing-name check", "check:undefined-names")],
           [["style", "Code rules", process.execPath, ["node_modules/eslint/bin/eslint.js", "server/**/*.ts", "shared/**/*.ts", "client/src/**/*.ts", "client/src/**/*.tsx", "--quiet"], {}],
             npm("debt", "Unused and unchecked file check", "check:source-debt"),
+            npm("callers", "Every feature asks MaxCore for something it can do", "check:maxcore-callers"),
+            ["engine", "MaxCore answers with nothing trained and no trend report", "python3", ["scripts/testing/run-python-suites.py", ...ENGINE_TESTS.flatMap((file) => ["--file", file])], test],
             ["security", "Known security problems in packages", "npm", ["audit", "--omit=dev", "--audit-level=high"], {}],
             npm("tests-contracts", "Tests: core rules", "test:runtime-contracts", test),
             npm("tests-images", "Tests: image safety", "test:sharp-security", test),
@@ -202,7 +213,9 @@ export async function autopilot({
           ["journeys", "Sign-up, uploads, selling and other customer journeys", process.execPath, ["scripts/testing/integration-browser.mjs"], sealed],
           ["commerce", "Payments, refunds and payouts", "python3", ["scripts/testing/run-commerce.py"], sealed],
           npm("browser", "Studio and media in a real browser", "test:browser", sealed),
-          ["load", "Many visitors at once", process.execPath, ["scripts/testing/page80-acceptance.mjs", "--http-load"], sealed]]],
+          ["load", "Many visitors at once", process.execPath, ["scripts/testing/page80-acceptance.mjs", "--http-load"], sealed],
+          // Last, on its own: the built app with its workers, MaxCore and every background job.
+          ["recovery", "The published version heals itself after each part is broken", process.execPath, ["scripts/testing/published-recovery.mjs"], sealed]]],
       ];
       const total = stages.flat(2).length;
       const failed = [];

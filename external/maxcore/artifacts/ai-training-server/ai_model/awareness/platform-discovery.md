@@ -15,10 +15,13 @@ paths, and topic terms live together in `platform_discovery.py`.
   are available, Exa is selected unless
   `MAXCORE_AWARENESS_PLATFORM_DISCOVERY_PROVIDER` selects `exa` or `tavily`.
 - `MAXCORE_AWARENESS_SEARCH_INTERVAL_SECONDS` sets the minimum interval for all
-  Exa/Tavily awareness sources. It defaults to 3600 seconds and is bounded to
-  900–3600 seconds. The last-attempt ledger is persisted with each source's
+  Exa/Tavily awareness sources. It defaults to 2700 seconds and is bounded to
+  900–2700 seconds. A report is valid for one hour, so a scan every 45 minutes
+  renews it before it ends; hourly scans left a gap in every hour. A failed scan
+  is tried again after 5 minutes. That is about 256 provider searches a day
+  instead of 192. The last-attempt ledger is persisted with each source's
   existing awareness observation document so restarts do not reset the quota.
-- Registered YouTube native feeds also use a persisted one-hour minimum scan
+- Registered YouTube native feeds also use a persisted 45-minute minimum scan
   interval. This prevents a future approved feed from being fetched on every
   scheduler cycle.
 - Search results are never fetched as pages by this adapter. First-party

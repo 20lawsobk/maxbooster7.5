@@ -327,7 +327,8 @@ drive() {
   local oom_before
   oom_before=$(cgroup_value /sys/fs/cgroup/memory.events oom_kill)
   echo "== booting: REPLIT_DEPLOYMENT=$REPLIT_DEPLOYMENT, uid $(id -u), node $(command -v node)"
-  MOCK_VM_APP=$marker bash deploy/start.sh >/tmp/app.log 2>&1 &
+  # This rehearsal has no App Storage, so it keeps its data on its own disk.
+  MOCK_VM_APP=$marker PDIM_PERSISTENCE=disk bash deploy/start.sh >/tmp/app.log 2>&1 &
   app=$!
   local t0=$SECONDS
 

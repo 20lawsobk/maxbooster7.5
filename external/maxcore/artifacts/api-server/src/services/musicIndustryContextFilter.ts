@@ -276,7 +276,7 @@ class MusicIndustryContextFilterService {
    */
   async getContextForMode(mode: GenerationMode): Promise<MusicIndustryContext> {
     const { contentAwarenessService } = await import("./contentAwarenessService.js");
-    return await contentAwarenessService.getContextForMode(mode) as unknown as MusicIndustryContext;
+    return (await contentAwarenessService.getContextForMode(mode) ?? {}) as unknown as MusicIndustryContext;
   }
 
   // ── Sync API (for services that cannot await, reads warm cache only) ───────

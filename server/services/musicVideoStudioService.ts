@@ -21,7 +21,6 @@
  *   2. buildScenePrompts()   → per-section artist-DNA-injected MaxCore prompts
  *   3. generateAIScenes()    → MaxCore /generate/image per section (parallel, max 3)
  *   4. imageToMusicVideo()   → beat-synced xfade montage with full audio overlay
- *   5. viralPreScore()       → MaxCore inference score (0–100) before delivery
  *
  * Export: generateFullMusicVideo(opts) → MusicVideoStudioResult
  */
@@ -33,8 +32,6 @@ import { analyzeAudio } from "./beatSyncService.js";
 import type { BeatAnalysis, AudioSection } from "./beatSyncService.js";
 import { fetchPhotorealisticImage } from "./advancedVideoRendererService.js";
 import { imageToMusicVideo } from "./imageToVideoService.js";
-import { MaxCoreAIClient } from "./maxcoreClient.js";
-import { requireMaxCore } from "../lib/aiSource.js";
 
 // ── GENRE DNA TOKENS ─────────────────────────────────────────────────────────
 // Each genre maps to a cinematic photography style string injected into every
@@ -254,57 +251,6 @@ async function generateAIScenes(opts: {
     .filter((r): r is PromiseFulfilledResult<SceneResult> => r.status === "fulfilled")
     .map((r) => r.value)
     .filter((r) => r.imagePath);
-}
-
-// ── VIRAL PRE-SCORE ───────────────────────────────────────────────────────────
-
-async function viralPreScore(opts: {
-  genre: string;
-  bpm: number;
-  sections: AudioSection[];
-  scenesCount: number;
-  platform: string;
-}): Promise<{ score: number; recommendation: string }> {
-  const body = {
-    model: "viral-score-v2",
-    inputs: {
-      genre: opts.genre,
-      bpm: opts.bpm,
-      section_count: opts.sections.length,
-      scene_count: opts.scenesCount,
-      has_chorus: opts.sections.some((s) => s.type === "chorus"),
-      platform: opts.platform,
-      content_type: "music_video",
-    },
-  };
-
-  const result = requireMaxCore(
-    await MaxCoreAIClient.infer<{
-      score?: number;
-      viral_score?: number;
-      recommendation?: string;
-    }>("/infer/viral-score", body),
-    "music video studio",
-  );
-
-  const score = Math.round(
-    typeof result.score === "number"
-      ? Math.min(100, Math.max(0, result.score * 100))
-      : typeof result.viral_score === "number"
-        ? Math.min(100, Math.max(0, result.viral_score * 100))
-        : 70,
-  );
-
-  const recommendation =
-    typeof result.recommendation === "string"
-      ? result.recommendation
-      : score >= 80
-        ? "High viral potential — strong beat sync and genre-authentic scenes"
-        : score >= 60
-          ? "Good engagement likely — consider adding a strong CTA overlay"
-          : "Post during peak hours for best results";
-
-  return { score, recommendation };
 }
 
 // ── MAIN EXPORT ───────────────────────────────────────────────────────────────

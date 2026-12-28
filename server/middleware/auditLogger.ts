@@ -1,9 +1,9 @@
 import { Request, Response, NextFunction } from "express";
-import { createWriteStream, mkdirSync, existsSync } from "fs";
 import { join } from "path";
 import { db } from "../db.js";
 import { auditLogs } from "@shared/schema";
 import { logger } from "../logger.js";
+import { BoundedLog } from "../lib/boundedLog.js";
 
 interface AuditEvent {
   timestamp: string;
@@ -20,24 +20,8 @@ interface AuditEvent {
 }
 
 class AuditLogger {
-  private logStream: NodeJS.WritableStream;
-  private securityStream: NodeJS.WritableStream;
-
-  constructor() {
-    // Ensure log directory exists
-    const logDir = join(process.cwd(), "logs");
-    if (!existsSync(logDir)) {
-      mkdirSync(logDir, { recursive: true });
-    }
-
-    // Create audit log streams
-    this.logStream = createWriteStream(join(logDir, "audit.log"), {
-      flags: "a",
-    });
-    this.securityStream = createWriteStream(join(logDir, "security.log"), {
-      flags: "a",
-    });
-  }
+  private logStream = new BoundedLog(join(process.cwd(), "logs", "audit.log"));
+  private securityStream = new BoundedLog(join(process.cwd(), "logs", "security.log"));
 
   public log(event: AuditEvent) {
     const logEntry =

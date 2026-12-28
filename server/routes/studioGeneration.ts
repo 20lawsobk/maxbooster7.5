@@ -9,6 +9,7 @@ import {
   generateFromText as _generateFromText,
   generateFromReference,
   persistMaxCoreAudio,
+  secondsForBars,
 } from "../services/aiAudioGeneratorService.js";
 import { MaxCoreAIClient } from "../services/maxcoreClient.js";
 import { requireMaxCore, AIUnavailableError } from "../lib/aiSource.js";
@@ -455,8 +456,8 @@ router.post("/text", requireAuth, aiRateLimiter, async (req, res) => {
         {
           prompt: enhancedText,
           instruction: enhancedText,
-          duration: validatedData.duration ?? null,
-          bars: validatedData.bars ?? null,
+          duration: validatedData.duration ??
+            (validatedData.bars ? secondsForBars(validatedData.bars, validatedData.tempo ?? 120) : null),
           bpm: validatedData.tempo ?? null,
           genre: validatedData.genre ?? null,
           key: validatedData.key ?? null,

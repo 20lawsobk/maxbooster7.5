@@ -11,7 +11,7 @@ import "./lib/pdimEnvFix.js";
 import "./lib/pythonTrustStore.js";
 // The internal PDIM subsystem (:5556) starts as soon as the web health socket
 // is bound. Route and worker initialization waits for the resulting promise.
-import { startLocalPdimServer, stopLocalPdimServer } from "./lib/localPdimServer.js";
+import { keepLocalPdimRunning, stopLocalPdimServer } from "./lib/localPdimServer.js";
 // Import console error filter FIRST to suppress non-critical localhost Redis errors
 import "./lib/consoleErrorFilter.js";
 // Mandatory observability — must load before anything else can throw
@@ -61,6 +61,8 @@ import {
 // MANDATORY safety imports - these MUST load successfully
 import { initializeSafetySystems, applyMandatoryMiddleware, globalErrorHandler as safetyErrorHandler, sanitizationMiddleware, killSwitch } from "./safety/index.js";
 
+import { startScratchSweeper } from "./lib/scratchSweeper.js";
+import { announceWorkerClosing, announceWorkerReady, listensWhenReady, requestReplacement, startWorkerVitals } from "./lib/workerVitals.js";
 import { securityMiddleware } from "./middleware/security.js";
 
 // Dynamic imports for monitoring services (optional)
@@ -168,7 +170,8 @@ httpServer?.on("connection", (socket) => {
 // Session middleware and API routes are wired up after local PDIM recovery in
 // the async IIFE below. Health and boot-status endpoints stay available while
 // durable state is being restored.
-const localPdimReady = new Promise<void>((resolve, reject) => {
+startWorkerVitals();
+const openPort = (onOpen: () => void, reject: (error: Error) => void) => {
   const _earlyPort = runtimePorts.app;
   const onListenError = (error: Error) => reject(error);
   httpServer.once("error", onListenError);
@@ -186,18 +189,19 @@ const localPdimReady = new Promise<void>((resolve, reject) => {
           /* IPC channel may already be closed during shutdown */
         }
       }
-      try {
-        // In clustered deployments the primary owns PDIM before forking; a
-        // worker must use that authority rather than start a second owner.
-        const pdimStart = process.env.CLUSTER_WORKER_ID === undefined
-          ? startLocalPdimServer()
-          : Promise.resolve();
-        void pdimStart.then(resolve, reject);
-      } catch (error) {
-        reject(error);
-      }
+      onOpen();
     },
   );
+};
+const localPdimReady = new Promise<void>((resolve, reject) => {
+  // Other workers are serving: join them only once every page works (below).
+  if (listensWhenReady()) { resolve(); return; }
+  openPort(() => {
+    // In clustered deployments the primary owns PDIM before forking; a
+    // worker must use that authority rather than start a second owner.
+    if (process.env.CLUSTER_WORKER_ID !== undefined) resolve();
+    else void Promise.resolve().then(() => keepLocalPdimRunning()).then(() => resolve(), reject);
+  }, reject);
 });
 
 // Trust proxy — configured for Cloudflare + Replit's reverse proxy.
@@ -765,6 +769,8 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   } catch (e) {
     logger.warn(`[PlatformAutoFixer] Failed to start: ${(e as Error)?.message}`);
   }
+
+  if (isBgWorker) startScratchSweeper();
 
   if (isBgWorker && !recoveryTestMode) {
     try {
@@ -1545,6 +1551,8 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   // Real SPA handler is now registered — disable the boot-time fallback shim.
   _spaHandlerReady = true;
   logger.info("✅ [SPA] Vite/static handler ready — boot fallback deactivated");
+  if (listensWhenReady()) await new Promise<void>((resolve, reject) => openPort(resolve, reject));
+  announceWorkerReady();
 
   // Python AI microservice replaced by MaxCore (https://maxbooster.replit.app)
 
@@ -2017,11 +2025,12 @@ async function gracefulShutdown(signal: string, exitCode = 0): Promise<void> {
 
   logger.info(`[Shutdown] Received ${signal}, starting graceful shutdown...`);
 
-  // Hard deadline: autoscale sends SIGKILL at ~30 s, so we must complete within 25 s.
+  // Hard deadline: the platform sends SIGKILL at ~30 s and the cluster primary
+  // leaves after 25 s, so a worker must be gone before either of them.
   const hardExit = setTimeout(() => {
     logger.warn("[Shutdown] Hard timeout reached — forcing exit");
     process.exit(exitCode);
-  }, 25_000);
+  }, process.env.CLUSTER_WORKER_ID === undefined ? 25_000 : 20_000);
   hardExit?.unref(); // do not keep the event loop alive just for this timer
 
   // Stop scheduling immediately and drain claimed catalog/fan work before DB close.
@@ -2029,7 +2038,14 @@ async function gracefulShutdown(signal: string, exitCode = 0): Promise<void> {
 
   try {
     // 1. Stop accepting new HTTP connections so the load balancer re-routes immediately.
-    await new Promise<void>((resolve) => httpServer?.close(() => resolve()));
+    announceWorkerClosing();
+    // Live-update streams and sockets never end by themselves; after 5 s they are
+    // cut, so the steps below (queues, store, database) still get their time.
+    await Promise.race([
+      new Promise<void>((resolve) => httpServer?.close(() => resolve())),
+      new Promise<void>((resolve) => setTimeout(resolve, 5_000)),
+    ]);
+    httpServer?.closeAllConnections();
     logger.info("[Shutdown] HTTP server closed");
   } catch (err) {
     logger.warn({ err: err }, "[Shutdown] Error closing HTTP server:");
@@ -2157,6 +2173,7 @@ async function gracefulShutdown(signal: string, exitCode = 0): Promise<void> {
 process.on("SIGTERM", () => gracefulShutdown("SIGTERM", 0));
 process.on("SIGINT", () => gracefulShutdown("SIGINT", 0));
 
+const uncaughtExceptions: number[] = [];
 process.on("uncaughtException", (error: Error) => {
   // EPIPE/ECONNRESET/ECONNABORTED are non-fatal stream/pipe errors (e.g. FFmpeg exits mid-render)
   const code = (error as NodeJS.ErrnoException).code;
@@ -2169,10 +2186,16 @@ process.on("uncaughtException", (error: Error) => {
   // Truncate to first line so pino-pretty doesn't emit bare multi-line stack
   // traces that appear without timestamp prefixes in the workflow logs.
   const summary = eMsg?.split("\n")[0] ?? eMsg;
-  logger.warn(
-    { errMsg: summary },
-    "[Process] Uncaught exception — shutting down:",
-  );
+  // The state is unknown after this, so this process has to go. In a cluster the
+  // primary starts a replacement first and customers notice nothing. A process
+  // that keeps throwing cannot wait for that.
+  uncaughtExceptions.push(Date.now());
+  const recent = uncaughtExceptions.filter((at) => at > Date.now() - 60_000).length;
+  if (recent <= 3 && requestReplacement(summary)) {
+    logger.error({ errMsg: summary }, "[Process] Uncaught exception — a replacement is being started");
+    return;
+  }
+  logger.error({ errMsg: summary }, "[Process] Uncaught exception — shutting down");
   gracefulShutdown("uncaughtException", 1);
 });
 
@@ -2190,13 +2213,9 @@ process.on("unhandledRejection", (reason: unknown) => {
 
   if (isNonFatal) return; // instrument?.ts already logs as warn
 
-  // Fatal unhandled rejection: the process is in an unknown state.
-  // Trigger a graceful shutdown so the process manager can restart clean.
-  // This mirrors the uncaughtException handler behaviour and ensures no
-  // "zombie" server serves requests from a corrupted async call stack.
-  logger.warn(
-    { err },
-    "[Process] Fatal unhandled promise rejection — shutting down:",
-  );
-  gracefulShutdown("unhandledRejection", 1);
+  // One piece of background work failed and nobody handled it. The rest of the
+  // process is intact, so it keeps serving: ending it would log every customer
+  // out of their work for one missing catch. It is an error to be fixed, and
+  // server/instrument.ts reports it.
+  logger.error({ err }, "[Process] Unhandled promise rejection — still serving");
 });

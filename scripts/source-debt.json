@@ -576,6 +576,7 @@
   "server/services/modelWeightStorage.ts",
   "server/services/musicCareerAnalyticsService.ts",
   "server/services/musicGenerationService.ts",
+  "server/services/musicIndustryContextFilter.ts",
   "server/services/pdim.ts",
   "server/services/queueBackpressure.ts",
   "server/services/recoupmentService.ts",

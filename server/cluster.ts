@@ -8,7 +8,7 @@ import http from "http";
 import fs from "fs";
 import { fileURLToPath } from "url";
 import { createRequire } from "module";
-import { spawnSync, spawn } from "child_process";
+import { execFile, spawnSync, spawn } from "child_process";
 import { computeWorkerSizing } from "./computeSizing";
 import { runtimePorts } from "./config/ports.js";
 import {
@@ -19,7 +19,8 @@ import {
 } from "./services/maxcoreLocalSupervisor.js";
 import {
   isLocalPdimServerOwnedByThisProcess,
-  startLocalPdimServer,
+  keepLocalPdimRunning,
+  stopLocalPdimServer,
 } from "./lib/localPdimServer.js";
 import {
   handlePdimRecoveryAuthorityRequest,
@@ -27,10 +28,46 @@ import {
 } from "./services/backup/pdimRecoveryBackupService.js";
 import { ensureDnsSyncSecret } from "./lib/dnsSyncAuth.js";
 import { releasePrimaryPortWhenWorkersListen } from "./clusterPortHandoff.js";
+import { superviseWorkers } from "./clusterWorkerPool.js";
 
 // The cluster primary generates a single private credential before workers
 // fork so all workers and the local DNS child share the same sync identity.
 ensureDnsSyncSecret();
+
+const boosterstateRunning = (): Promise<boolean> =>
+  new Promise((resolve) => execFile("pgrep", ["-x", "boosterstate"], (error) => resolve(!error)));
+
+function launchBoosterstate(bin: string): void {
+  // Clients reach BoosterState through the main application's authenticated
+  // proxy. The binary always owns its distinct loopback port.
+  const proc = spawn(bin, [], {
+    detached: true,
+    stdio: "ignore",
+    env: { ...process.env, BOOSTERSTATE_PORT: String(runtimePorts.boosterState) },
+  });
+  // MUST attach an 'error' listener before .unref() — without it, any spawn failure
+  // throws an uncaught exception that crashes the entire cluster primary process.
+  proc.on("error", (err) => {
+    console.warn(`[Cluster] boosterstate sidecar could not start (${err.message}) — trying again`);
+  });
+  proc.unref();
+}
+
+/** It is a separate program, so nothing else would notice that it stopped. */
+function keepBoosterstateRunning(bin: string): void {
+  let looking = false;
+  setInterval(() => {
+    if (looking) return;
+    looking = true;
+    void boosterstateRunning()
+      .then((running) => {
+        if (running) return;
+        console.warn("[Cluster] boosterstate sidecar has stopped — starting it again");
+        launchBoosterstate(bin);
+      })
+      .finally(() => { looking = false; });
+  }, 15_000).unref();
+}
 
 // ── Boosterstate sidecar startup ──────────────────────────────────────────────
 // Runs asynchronously AFTER primaryHealthServer binds port 5000 so the 2-second
@@ -64,11 +101,9 @@ async function startBoosterstate(): Promise<void> {
     );
     return;
   }
-  const already =
-    spawnSync("pgrep", ["-x", "boosterstate"], { stdio: "ignore" }).status ===
-    0;
-  if (already) {
+  if (await boosterstateRunning()) {
     console.log("[Cluster] boosterstate already running");
+    keepBoosterstateRunning(bin);
     return;
   }
 
@@ -88,25 +123,8 @@ async function startBoosterstate(): Promise<void> {
     return;
   }
 
-  // Clients reach BoosterState through the main application's authenticated
-  // proxy. The binary always owns its distinct loopback port.
-  const sidecarEnv = {
-    ...process.env,
-    BOOSTERSTATE_PORT: String(runtimePorts.boosterState),
-  };
-  const proc = spawn(bin, [], {
-    detached: true,
-    stdio: "ignore",
-    env: sidecarEnv,
-  });
-  // MUST attach an 'error' listener before .unref() — without it, any spawn failure
-  // throws an uncaught exception that crashes the entire cluster primary process.
-  proc.on("error", (err) => {
-    console.warn(
-      `[Cluster] boosterstate sidecar error after start (${err.message}) — server will run without it`,
-    );
-  });
-  proc.unref();
+  launchBoosterstate(bin);
+  keepBoosterstateRunning(bin);
   console.log("[Cluster] boosterstate sidecar started — waiting 2 s for init");
   // Non-blocking 2-second wait so primaryHealthServer continues serving
   // healthchecks on :5000 while boosterstate initializes.
@@ -287,9 +305,20 @@ if (!ENABLE_CLUSTER || DISABLE_CLUSTER) {
   // primary returns 503 on any health path, the deployment times out even after
   // workers come up (OS SO_REUSEPORT load-balances between primary + workers so
   // the primary always handles a fraction of incoming requests).
+  const STARTING_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="3"><title>Max Booster</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0b12;color:#f4f4f8;font:18px/1.5 system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}</style></head><body><main><h1>Max Booster is starting</h1><p>This page opens by itself in a few seconds. Your work is saved.</p></main></body></html>`;
   const HEALTH_PATHS = new Set(["/", "/health", "/api/health", "/api/ping"]);
   const primaryHealthServer = http?.createServer((req, res) => {
     const url = (req.url ?? "").split("?")[0]; // strip query string
+    if (req.method === "GET" && req.headers.accept?.includes("text/html")) {
+      // A person, not a health check: show a page that comes back by itself.
+      res.writeHead(url === "/" ? 200 : 503, {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+        "Retry-After": "3",
+      });
+      res.end(STARTING_PAGE);
+      return;
+    }
     if (HEALTH_PATHS?.has(url)) {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(
@@ -328,6 +357,9 @@ if (!ENABLE_CLUSTER || DISABLE_CLUSTER) {
       },
     );
   });
+  primaryHealthServer.on("error", (error) => {
+    console.error(`[Cluster] Primary health server: ${error.message}`);
+  });
 
   // Start boosterstate AFTER primaryHealthServer is bound and listening on :5000
   // so healthchecks receive 200 immediately during sidecar initialization.
@@ -337,7 +369,7 @@ if (!ENABLE_CLUSTER || DISABLE_CLUSTER) {
   // retained-recovery coordinator. The health socket is asked to bind first so
   // loading a large persisted PDIM file cannot create a connection-refused
   // deployment window. Workers are not forked until ownership is established.
-  await startLocalPdimServer();
+  await keepLocalPdimRunning();
   if (!isLocalPdimServerOwnedByThisProcess()) {
     throw new Error(
       "Cluster primary could not establish owned local PDIM authority",
@@ -355,70 +387,11 @@ if (!ENABLE_CLUSTER || DISABLE_CLUSTER) {
   // rate-limiter and ZPOPMIN gap scale their per-worker budgets correctly.
   // At 90M-user scale each worker must only consume 1/N of PDIM's
   // throughput quota — PDIM's own 429 responses are the global ceiling.
-  // Track each worker's env so we can preserve CLUSTER_WORKER_ID on respawn.
-  // Without this, crash-respawned workers have no ID and all start background jobs.
-  const workerEnvMap = new Map<number, Record<string, string>>();
-  const intentionalWorkerExits = new Set<number>();
+  // Worker 0 also runs the background jobs, so a new worker always inherits the
+  // CLUSTER_WORKER_ID of the one it follows (see clusterWorkerPool.ts).
+  const pool = superviseWorkers(cluster, { workerCount });
+  pool.start();
   let clusterShuttingDown = false;
-
-  for (let i = 0; i < workerCount; i++) {
-    setTimeout(() => {
-      const env: Record<string, string> = {
-        PDIM_CLUSTER_WORKERS: String(workerCount),
-        CLUSTER_WORKER_ID: String(i),
-      };
-      const w = cluster?.fork(env);
-      workerEnvMap?.set(w?.id, env);
-    }, i * 300);
-  }
-
-  // Crash-loop protection: track restart times to detect and back off runaway crashes.
-  const workerRestartTimes: number[] = [];
-  const MAX_RESTARTS_PER_MINUTE = 10;
-  const BACKOFF_DELAY_MS = 30_000;
-
-  cluster?.on("exit", (worker, code, signal) => {
-    const reason = signal ? `signal=${signal}` : `code=${code}`;
-    console.error(
-      `[Cluster] Worker ${worker?.process?.pid} exited (${reason}) — restarting`,
-    );
-
-    // Retrieve (and remove) the env so the replacement inherits the same CLUSTER_WORKER_ID.
-    const savedEnv = workerEnvMap?.get(worker?.id);
-    workerEnvMap?.delete(worker?.id);
-    if (clusterShuttingDown) return;
-    if (intentionalWorkerExits.delete(worker.id)) {
-      console.log(
-        `[Cluster] Worker ${worker.process.pid} retired after replacement came online`,
-      );
-      return;
-    }
-
-    const spawnReplacement = () => {
-      const w = cluster?.fork(savedEnv);
-      if (savedEnv) workerEnvMap?.set(w?.id, savedEnv);
-    };
-
-    const now = Date.now();
-    // Evict timestamps outside the 60-second window
-    while (
-      workerRestartTimes?.length > 0 &&
-      workerRestartTimes[0] < now - 60_000
-    ) {
-      workerRestartTimes?.shift();
-    }
-
-    if (workerRestartTimes?.length >= MAX_RESTARTS_PER_MINUTE) {
-      console.error(
-        `[Cluster] Crash-loop detected: ${workerRestartTimes?.length} restarts in last 60s — ` +
-          `backing off ${BACKOFF_DELAY_MS / 1000}s before next fork`,
-      );
-      setTimeout(spawnReplacement, BACKOFF_DELAY_MS);
-    } else {
-      workerRestartTimes?.push(now);
-      setTimeout(spawnReplacement, 500);
-    }
-  });
 
   cluster?.on("online", (worker) => {
     console.log(`[Cluster] Worker ${worker?.process?.pid} online`);
@@ -430,8 +403,13 @@ if (!ENABLE_CLUSTER || DISABLE_CLUSTER) {
     primaryPort,
     () => {
       console.log(
-        "[Cluster] Primary port released — all workers are listening on the application port",
+        "[Cluster] Primary port released — the application is listening on its port",
       );
+    },
+    () => {
+      if (clusterShuttingDown) return;
+      console.warn("[Cluster] No worker is listening — the primary answers visitors until one is back");
+      primaryHealthServer.listen({ port: primaryPort, host: "0.0.0.0", reusePort: true });
     },
   );
 
@@ -439,9 +417,10 @@ if (!ENABLE_CLUSTER || DISABLE_CLUSTER) {
   // Autoscale sends SIGTERM to the process group when scaling down a replica.
   // The primary must propagate the signal to all workers and wait for them to drain
   // before exiting. Hard-exits after 25 s (autoscale sends SIGKILL at ~30 s).
-  function primaryShutdown(signal: string): void {
+  function primaryShutdown(signal: string, exitCode = 0): void {
     if (clusterShuttingDown) return;
     clusterShuttingDown = true;
+    pool.stop();
     console.log(
       `[Cluster] Primary received ${signal} — draining ${Object.keys(cluster?.workers ?? {}).length} worker(s)`,
     );
@@ -451,7 +430,7 @@ if (!ENABLE_CLUSTER || DISABLE_CLUSTER) {
 
     const hardExit = setTimeout(() => {
       console.error("[Cluster] Primary hard timeout — forcing exit");
-      process.exit(0);
+      process.exit(exitCode);
     }, 25_000);
     hardExit?.unref();
 
@@ -467,11 +446,23 @@ if (!ENABLE_CLUSTER || DISABLE_CLUSTER) {
       }
     });
 
+    // Let go of the permanent store before leaving, so the next version can
+    // open it at once instead of waiting for this ownership to expire.
+    const leave = () => {
+      void stopLocalPdimServer()
+        .catch((err: unknown) => {
+          console.error("[Cluster] Store was not released cleanly:", err);
+        })
+        .finally(() => {
+          clearTimeout(hardExit);
+          process.exit(exitCode);
+        });
+    };
+
     // Exit once all workers have exited.
     let remaining = workers?.length;
     if (remaining === 0) {
-      clearTimeout(hardExit);
-      process.exit(0);
+      leave();
       return;
     }
 
@@ -479,8 +470,7 @@ if (!ENABLE_CLUSTER || DISABLE_CLUSTER) {
       remaining--;
       if (remaining <= 0) {
         console.log("[Cluster] All workers exited — primary shutting down");
-        clearTimeout(hardExit);
-        process.exit(0);
+        leave();
       }
     });
   }
@@ -488,10 +478,17 @@ if (!ENABLE_CLUSTER || DISABLE_CLUSTER) {
   process.on("SIGTERM", () => primaryShutdown("SIGTERM"));
   process.on("SIGINT", () => primaryShutdown("SIGINT"));
 
-  // Rolling restart triggered by SilentDeploymentService after self-evolution files land.
-  // Cycles workers one at a time: old exits → new forks and comes online → repeat.
-  // Zero downtime: at least one worker is always serving traffic.
-  let rollingRestartInProgress = false;
+  // The primary owns the store, MaxCore and every worker. One rejected promise in
+  // a helper must not take all of that down; an exception leaves an unknown state,
+  // so the store is released in order and the platform starts the app again.
+  process.on("unhandledRejection", (reason) => {
+    console.error("[Cluster] Unhandled rejection in the primary (still running):", reason);
+  });
+  process.on("uncaughtException", (error: NodeJS.ErrnoException) => {
+    if (["EPIPE", "ECONNRESET", "ECONNABORTED"].includes(error?.code ?? "")) return;
+    console.error("[Cluster] Uncaught exception in the primary — restarting in order:", error);
+    primaryShutdown("uncaughtException", 1);
+  });
 
   cluster?.on("message", (_worker, message: unknown) => {
     if (!message || typeof message !== "object") return;
@@ -519,59 +516,7 @@ if (!ENABLE_CLUSTER || DISABLE_CLUSTER) {
         });
       return;
     }
-    if (msg?.type !== "SILENT_RELOAD") return;
-    if (rollingRestartInProgress) {
-      console.log(
-        "[Cluster] Rolling restart already in progress — ignoring duplicate SILENT_RELOAD",
-      );
-      return;
-    }
-
-    const reason = msg?.reason ?? "unknown";
-    console.log(
-      `[Cluster] SILENT_RELOAD received (reason=${reason}) — beginning rolling restart`,
-    );
-    rollingRestartInProgress = true;
-
-    const workerList = Object.values(cluster?.workers ?? {}).filter(
-      Boolean,
-    ) as import("cluster").Worker[];
-    let index = 0;
-
-    const restartNext = () => {
-      if (index >= workerList?.length) {
-        console.log(
-          "[Cluster] Rolling restart complete — all workers running new code",
-        );
-        rollingRestartInProgress = false;
-        return;
-      }
-
-      const target = workerList[index++];
-      if (!target || target?.isDead()) {
-        restartNext();
-        return;
-      }
-
-      // Fork the replacement first so traffic is never fully dropped
-      const replacementEnv = workerEnvMap.get(target.id);
-      const replacement = cluster?.fork(replacementEnv);
-      if (replacementEnv) workerEnvMap.set(replacement.id, replacementEnv);
-      replacement?.once("listening", () => {
-        console.log(
-          `[Cluster] Replacement worker ${replacement?.process?.pid} ready — retiring old worker ${target?.process?.pid}`,
-        );
-        intentionalWorkerExits.add(target.id);
-        target?.disconnect();
-        // Give old worker 10s to finish in-flight requests then force-kill
-        const forceKill = setTimeout(() => target?.kill(), 10_000);
-        target?.once("exit", () => {
-          clearTimeout(forceKill);
-          restartNext();
-        });
-      });
-    };
-
-    restartNext();
+    // Sent by SilentDeploymentService after self-evolution files land.
+    if (msg.type === "SILENT_RELOAD") void pool.roll(`new code: ${String(msg.reason ?? "unknown")}`);
   });
 }

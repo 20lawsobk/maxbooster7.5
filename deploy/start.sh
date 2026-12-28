@@ -35,6 +35,12 @@ defaults=(
   DNS_NODE_LOCAL=1
   DNS_NODE_LOCAL_PORT=5353
   DNS_NODE_LOCAL_HEALTH_PORT=5380
+  # The disk of a published app is replaced at every publish. Sessions, queues,
+  # finished media and learning history therefore live in App Storage, in a
+  # namespace of their own that the workspace preview never opens.
+  PDIM_PERSISTENCE=app-storage
+  PDIM_BUCKET_NAMESPACE=maxbooster-production-v1
+  PDIM_BUCKET_CREATE_IF_EMPTY=1
 )
 for pair in "${defaults[@]}"; do
   name=${pair%%=*}
@@ -152,6 +158,10 @@ bash deploy/check-artifacts.sh image || die "compressed build output is incomple
 [[ -n ${SESSION_SECRET:-} ]] || die "SESSION_SECRET is not set"
 [[ -n ${NEON_PRIMARY_URL:-}${NEON_DATABASE_URL:-}${DATABASE_URL:-} ]] ||
   die "no database URL: set NEON_PRIMARY_URL, NEON_DATABASE_URL or DATABASE_URL"
+
+if [[ $PDIM_PERSISTENCE != app-storage ]]; then
+  echo "start: WARNING: PDIM_PERSISTENCE=$PDIM_PERSISTENCE keeps data on this machine only; the next publish erases it" >&2
+fi
 
 bash deploy/restore-runtime.sh &
 RESTORE_PID=$!

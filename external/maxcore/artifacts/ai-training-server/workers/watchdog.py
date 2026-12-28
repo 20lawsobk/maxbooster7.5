@@ -538,10 +538,11 @@ class Watchdog:
                 logger.error("[Watchdog] Could not restart FlywheelIngestor: %s", exc)
 
     def _check_audio_dataset(self, now: float):
-        """Re-seed the audio dataset if all chunks have been lost from storage.
+        """Look for cleared songs again when the pool is empty.
 
-        Waits 60 s before acting to avoid re-seeding spuriously on the first
-        poll after a clean restart (chunks may just be slow to appear).
+        An empty pool does not stop playback: music is composed when no cleared
+        song exists, and most public recordings are not cleared. So this waits
+        60 s after a restart, then looks at most once every six hours.
         """
         if self.storage is None or not self.storage.is_available:
             return
@@ -563,10 +564,10 @@ class Watchdog:
             return
 
         # Reset so we don't re-trigger until the next empty-cycle
-        self._audio_empty_since = now
+        self._audio_empty_since = now + 6 * 3600
         self._alert(
-            "warning", "audio_dataset_empty",
-            "Audio dataset has 0 chunks — triggering background re-seed to restore playback.",
+            "info", "audio_dataset_empty",
+            "The song pool is empty, so music is composed on request. Looking for cleared songs.",
             "Spawned seed_audio_dataset.seed(count=12, replace=False) in background thread"
         )
         storage = self.storage

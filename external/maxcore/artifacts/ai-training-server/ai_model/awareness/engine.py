@@ -24,6 +24,12 @@ SOURCE_REVIEW_KEY = "awareness:v2:admin-source-review-items"
 LEGACY_SOURCE_REVIEW_KEY = "awareness:v1:admin-source-review"
 SOURCE_REVIEW_MIGRATION_FIELD = "__legacy_v1_migrated__"
 TTL = 3600
+# Work that already started with a valid report may finish with it. Admission of
+# new work still uses the strict expiry.
+IN_FLIGHT_GRACE_SECONDS = 3600
+# Sources that are about to expire would shorten the whole report's life. They
+# are left out while at least one longer-lived source is available.
+MIN_REPORT_LIFETIME_SECONDS = 900
 MAX_OBSERVATION_TEXT = 4096
 MAX_SOURCE_OBSERVATIONS = 240
 MAX_DOMAIN_TRAINING_OBSERVATIONS = 60
@@ -439,8 +445,19 @@ class Snapshot:
             ) from exc
 
 
-def validate_snapshot(snapshot, now=None):
+def validate_snapshot(snapshot, now=None, *, in_flight=False):
     try:
+        if in_flight:
+            # Same integrity checks, evaluated at the last moment the report was
+            # fresh. Bounded, so an abandoned job cannot carry old trends forever.
+            current = time.time() if now is None else now
+            if current >= snapshot.expires_at:
+                if current >= snapshot.expires_at + IN_FLIGHT_GRACE_SECONDS:
+                    raise AwarenessUnavailable(
+                        "Awareness snapshot is too old for work in progress",
+                        code="snapshot_freshness_invalid",
+                    )
+                now = math.nextafter(snapshot.expires_at, 0.0)
         checked = Snapshot.parse(snapshot.to_dict(), now)
         if snapshot.id != checked.id or snapshot.expires_at != checked.expires_at:
             raise AwarenessUnavailable("Snapshot envelope mismatch")
@@ -455,7 +472,7 @@ def bound_snapshot():
     snap = _bound.get()
     if snap is None:
         raise AwarenessUnavailable("A request-bound awareness snapshot is required")
-    return validate_snapshot(snap)
+    return validate_snapshot(snap, in_flight=True)
 
 
 def current_snapshot():
@@ -463,18 +480,23 @@ def current_snapshot():
     snap = _bound.get()
     if snap is not None:
         try:
-            return validate_snapshot(snap)
+            return validate_snapshot(snap, in_flight=True)
         except AwarenessUnavailable:
             return None
     try:
-        return get_engine().current_snapshot()
+        snapshot = get_engine().current_snapshot()
     except Exception:
         return None
+    # New work starts from a current report only. The grace period above is for
+    # work that already began with one.
+    if snapshot is None or snapshot.expires_at <= time.time():
+        return None
+    return snapshot
 
 
 @contextmanager
 def bind(snapshot):
-    snapshot = validate_snapshot(snapshot)
+    snapshot = validate_snapshot(snapshot, in_flight=True)
     token = _bound.set(snapshot)
     try:
         yield snapshot
@@ -483,7 +505,7 @@ def bind(snapshot):
 
 
 def conditioning(snapshot, platform="", modality="", topic=""):
-    snap = validate_snapshot(snapshot)
+    snap = validate_snapshot(snapshot, in_flight=True)
     doc = snap.to_dict()
     # Rank within each domain by explicit lexical relevance, never by comparing
     # engagement measurements from unrelated sources. Keep unmatched background
@@ -1501,7 +1523,7 @@ class Engine:
 
     def _defer_interval_source(self, name, now, results):
         """Reuse only a still-fresh successful search result inside its quota."""
-        from .platform_discovery import source_min_interval
+        from .platform_discovery import FAILED_SCAN_RETRY_SECONDS, source_min_interval
 
         interval = source_min_interval(name)
         if not interval:
@@ -1543,6 +1565,9 @@ class Engine:
             }
             return True
         last_attempt = document.get("last_attempt_at", document["updated_at"])
+        scan_failed = document.get("last_scan_state") == "failed"
+        if scan_failed and name.startswith(("exa_", "tavily_", "platform_discovery_")):
+            interval = min(interval, FAILED_SCAN_RETRY_SECONDS)
         if now - last_attempt >= interval:
             return False
 
@@ -1882,6 +1907,10 @@ class Engine:
                 "At least one fresh public source record is required",
                 code="snapshot_empty",
             )
+        longest = max(r["observed_at"] for rows in domains.values() for r in rows)
+        cutoff = min(longest, self.clock() - TTL + MIN_REPORT_LIFETIME_SECONDS)
+        for domain in domains:
+            domains[domain] = [r for r in domains[domain] if r["observed_at"] >= cutoff]
         for domain in domains:
             rows = sorted(domains[domain], key=lambda r: r["id"])
             if rows:

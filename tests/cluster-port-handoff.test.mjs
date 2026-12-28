@@ -8,6 +8,7 @@ function setup(workerCount = 2, primaryPort = 5000) {
   let closeCount = 0;
   let closeIdleCount = 0;
   let releasedCount = 0;
+  let reopenCount = 0;
   const primaryServer = {
     close(callback) {
       closeCount++;
@@ -23,9 +24,11 @@ function setup(workerCount = 2, primaryPort = 5000) {
     workerCount,
     primaryPort,
     () => releasedCount++,
+    () => reopenCount++,
   );
   return {
     cluster,
+    get reopenCount() { return reopenCount; },
     get closeCount() { return closeCount; },
     get closeIdleCount() { return closeIdleCount; },
     get releasedCount() { return releasedCount; },
@@ -92,4 +95,21 @@ test("primary port releases via worker:listening IPC when reusePort skips cluste
   assert.equal(state.closeCount, 1);
   assert.equal(state.closeIdleCount, 1, "idle keep-alive sockets must be closed on handoff");
   assert.equal(state.releasedCount, 1);
+});
+
+test("the primary answers again when the last worker is gone, until one is back", () => {
+  const state = setup(2);
+  state.cluster.emit("message", { id: 1 }, { type: "worker:listening", port: 5000 });
+  state.cluster.emit("message", { id: 2 }, { type: "worker:listening", port: 5000 });
+  assert.equal(state.closeCount, 1);
+
+  state.cluster.emit("exit", { id: 1 });
+  assert.equal(state.reopenCount, 0, "the other worker still answers");
+  state.cluster.emit("message", { id: 2 }, { type: "worker:closing" });
+  assert.equal(state.reopenCount, 1, "a worker that stops taking visitors does not count");
+  state.cluster.emit("exit", { id: 2 });
+  assert.equal(state.reopenCount, 1);
+
+  state.cluster.emit("message", { id: 3 }, { type: "worker:listening", port: 5000 });
+  assert.equal(state.closeCount, 2, "one worker is enough to take over again");
 });

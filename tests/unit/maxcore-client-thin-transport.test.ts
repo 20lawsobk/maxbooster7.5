@@ -167,8 +167,20 @@ describe("MaxCore client is transport, not another AI processing layer", () => {
     expect((MaxCoreAIClient as any)._remoteAvailable).toBe(true);
     const { logger } = await import("../../server/logger.js");
     expect(logger.info).toHaveBeenCalledWith(
-      "[MaxCoreAI] Live-awareness generation and fresh awareness readiness confirmed",
+      { trendsAvailable: true },
+      "[MaxCoreAI] Live-awareness generation readiness confirmed",
     );
+  });
+
+  it("is ready to create while the trend report is missing", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      ready: true, model_loaded: false, generation_ready: true,
+      generation_mode: "live_awareness",
+      awareness: { ready: false },
+      live_awareness: { available: false, live_awareness_serving: true },
+    }), { headers: { "content-type": "application/json" } })));
+    const { MaxCoreAIClient } = await import("../../server/services/maxcoreClient.js");
+    expect(await MaxCoreAIClient.isAvailable()).toBe(true);
   });
 
   it("does not treat a successful generation response as proof of model readiness", async () => {
@@ -262,20 +274,52 @@ describe("MaxCore client is transport, not another AI processing layer", () => {
   }
 
   it.each(["generate", "infer"] as const)(
-    "%s propagates required awareness 503 without tripping connectivity breaker",
+    "%s reports a refused generation without tripping the connectivity breaker",
     async (method) => {
-      const fetchMock = vi.fn().mockResolvedValue(new Response(
-        JSON.stringify({ detail: "awareness_snapshot_unavailable" }),
+      const fetchMock = vi.fn().mockImplementation(async () => new Response(
+        JSON.stringify({ detail: "generation_unavailable" }),
         { status: 503, headers: { "content-type": "application/json" } },
       ));
       vi.stubGlobal("fetch", fetchMock);
       const { MaxCoreAIClient } = await import("../../server/services/maxcoreClient.js");
       await expect(MaxCoreAIClient[method]("/platform/social/generate", {}))
         .rejects.toMatchObject({ status: 503 });
-      expect(fetchMock).toHaveBeenCalledTimes(1);
+      // The missing trend report did not stop the request itself.
+      expect(fetchMock.mock.calls.some(([url]) =>
+        String(url).endsWith("/api/platform/social/generate"))).toBe(true);
       expect(MaxCoreAIClient.getCircuitBreakerState().consecutiveFailures).toBe(0);
     },
   );
+
+  it("counts model info that can create without trained weights as recovered", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      generation_ready: true, model_ready: false, model_config: null,
+      platform_endpoints: ["POST /platform/social/generate"],
+    }), { headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { MaxCoreAIClient, startMaxCoreLLMWarmth } = await import(
+      "../../server/services/maxcoreClient.js"
+    );
+    (MaxCoreAIClient as any)._remoteAvailable = false;
+    startMaxCoreLLMWarmth();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect((MaxCoreAIClient as any)._remoteAvailable).toBe(true);
+  });
+
+  it("does not let an old failed probe block calls after its own window", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(
+      JSON.stringify({ text: "recovered" }), { headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { MaxCoreAIClient } = await import("../../server/services/maxcoreClient.js");
+    Object.assign(MaxCoreAIClient as any, {
+      _remoteAvailable: false, _lastReadinessCheck: Date.now(),
+    });
+    await expect(MaxCoreAIClient.infer("/content/score", {})).rejects.toMatchObject({ status: 503 });
+    await vi.advanceTimersByTimeAsync(31_000);
+    await expect(MaxCoreAIClient.infer("/content/score", {})).resolves.toEqual({ text: "recovered" });
+  });
 
   it("closes a half-open circuit after authenticated model info proves the local model is ready", async () => {
     vi.useFakeTimers();
@@ -322,7 +366,9 @@ describe("MaxCore client is transport, not another AI processing layer", () => {
 
     // Reproduce the production ordering: cbBlocked reserves the half-open
     // probe, then cached health rejects the call before it reaches fetch.
-    (MaxCoreAIClient as any)._remoteAvailable = false;
+    Object.assign(MaxCoreAIClient as any, {
+      _remoteAvailable: false, _lastReadinessCheck: Date.now(),
+    });
     fetchMock.mockReset();
     await expect(MaxCoreAIClient.infer("/content/score", {})).rejects.toMatchObject({ status: 503 });
     expect(fetchMock).not.toHaveBeenCalled();

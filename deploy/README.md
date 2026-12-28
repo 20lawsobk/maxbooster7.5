@@ -64,6 +64,25 @@ Restore jobs are polled together so a failed capsule stops the other jobs
 promptly. `DEPLOY_RESTORE_TIMEOUT_SECONDS` sets the overall restore limit
 (default: 900 seconds).
 
+### Where data lives
+
+The disk of a published app is replaced at every publish. `start.sh` therefore
+defaults to `PDIM_PERSISTENCE=app-storage`: sessions, queues, finished media and
+learning history live in App Storage under `maxbooster-production-v1`, apart from
+the workspace preview's namespace. The first start creates that namespace, and
+only when it is completely empty. A new version waits up to 15 minutes for the
+old one to release the store (`PDIM_OWNER_WAIT_MS`); the old one releases it
+while shutting down.
+
+### While it runs
+
+The cluster primary (`server/clusterWorkerPool.ts`) restarts workers that exit
+or freeze, and starts a replacement before a faulty or outdated worker leaves.
+When no worker is listening it answers the port itself with a page that reloads.
+MaxCore, its model server, BoosterState and DNS are watched the same way. If the
+primary itself fails, it releases the store and exits, and the platform starts
+the app again.
+
 ## The mock Reserved VM
 
 ```bash
@@ -106,6 +125,7 @@ experiment and must not be used as a deployment test.
   checker, network edge or deployment PATH. The sandbox's Nix packages are
   visible to it.
 - It uses the live database and provider secrets, as the dev workflow does.
+- It keeps data on its own disk (`PDIM_PERSISTENCE=disk`), not in App Storage.
 - It does not start the optional gateway (:8008) or the standalone Python AI
   sidecar (:9880).
 - The 8 GiB size gate counts the workspace files only. The Nix store that a

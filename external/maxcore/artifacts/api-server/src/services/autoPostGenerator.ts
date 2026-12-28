@@ -4,7 +4,7 @@ import { contentAwarenessService, type ContentAwarenessContext } from "./content
 export interface GenerationEnrichment {
   awarenessBlock: string;
   hasData: boolean;
-  receipt: ContentAwarenessContext;
+  receipt: ContentAwarenessContext | null;
 }
 export async function buildGenerationEnrichment(params: {
   userId: string;
@@ -16,30 +16,31 @@ export async function buildGenerationEnrichment(params: {
     "content", params.platforms.length === 1 ? params.platforms[0] : "general",
   );
   const payload = generationAwarenessPayload(receipt, params.context);
-  return { awarenessBlock: payload.awareness as string, hasData: true, receipt };
+  return { awarenessBlock: payload.awareness as string, hasData: receipt !== null, receipt };
 }
 
 /** Preserve live provenance and caller direction without overwriting either. */
 export function generationAwarenessPayload(
-  receipt: ContentAwarenessContext,
+  receipt: ContentAwarenessContext | null,
   callerAwareness?: unknown,
   extraContext?: unknown,
 ): Record<string, unknown> {
-  assertFreshGenerationAwareness(receipt);
-  const live = receipt.contextString ?? (typeof receipt.awareness === "string"
+  // A multi-step plan can outlast its snapshot. Later steps then continue
+  // without trends instead of failing work that is already half done.
+  if (receipt && !isFreshGenerationAwareness(receipt)) receipt = null;
+  const live = receipt === null ? "" : receipt.contextString ?? (typeof receipt.awareness === "string"
     ? receipt.awareness : JSON.stringify(receipt.awareness));
   const caller = callerAwareness === undefined ? "" : typeof callerAwareness === "string"
     ? callerAwareness : JSON.stringify(callerAwareness);
   return {
     ...receipt,
-    awareness: live + (caller && caller !== live ? "\n" + caller : ""),
+    awareness: [live, caller && caller !== live ? caller : ""].filter(Boolean).join("\n"),
+    trends_available: receipt !== null,
     ...(extraContext !== undefined ? { extra_context: extraContext } : {}),
   };
 }
 
-export function assertFreshGenerationAwareness(receipt: ContentAwarenessContext): void {
-  if (typeof receipt.expires_at !== "number" || !Number.isFinite(receipt.expires_at) ||
-      receipt.expires_at * 1000 <= Date.now()) {
-    throw Object.assign(new Error("Generation awareness snapshot expired"), { status: 503 });
-  }
+export function isFreshGenerationAwareness(receipt: ContentAwarenessContext): boolean {
+  return typeof receipt.expires_at === "number" && Number.isFinite(receipt.expires_at) &&
+    receipt.expires_at * 1000 > Date.now();
 }

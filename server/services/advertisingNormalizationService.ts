@@ -1,7 +1,6 @@
 import type { AdCreative } from "@shared/schema";
 import { getRedisClient } from "../lib/redisConnectionFactory.js";
-import { MaxCoreAIClient } from "./maxcoreClient.js";
-import { requireMaxCore } from "../lib/aiSource.js";
+import { screenContent } from "./contentSafetyScreen.js";
 
 /**
  * Advertisement Content Normalization Service
@@ -140,22 +139,16 @@ export class AdvertisingNormalizationService {
     };
 
     // MaxCore safety screen — REQUIRED (fail-closed): compliance is a safety
-    // gate, so a null result throws AIUnavailableError rather than silently
+    // gate, so a missing answer throws rather than silently
     // continuing. This runs ALONGSIDE the local deterministic regex checks
     // above (offensive/spam/brand-safety), which remain a hard guardrail and
     // never relax MaxCore's decision.
-    const screenRaw = await MaxCoreAIClient.infer<{
-      allowed?: boolean;
-      flagged?: boolean;
-      severity?: string;
-      categories?: string[];
-    }>("/api/safety/screen", { content });
-    const screen = requireMaxCore(screenRaw, "ad compliance");
-    if (screen.flagged === true || screen.allowed === false) {
+    const screen = await screenContent(content);
+    if (!screen.allowed || screen.categories.length > 0) {
       issues.brandSafety = true;
       issues.maxcoreSafety = {
-        severity: screen.severity ?? "unknown",
-        categories: screen.categories ?? [],
+        severity: screen.severity,
+        categories: screen.categories,
       };
     }
 

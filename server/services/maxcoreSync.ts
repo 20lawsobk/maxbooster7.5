@@ -55,6 +55,7 @@ const INFER_TIMEOUT = 10_000;
 // Pending training feedback is replayed in bounded batches. A failed entry
 // stays at the head of the queue so the next cycle retries it in order.
 const TRAINING_FEEDBACK_QUEUE = "mbs:training:feedback";
+const TRAINING_FEEDBACK_REJECTED = `${TRAINING_FEEDBACK_QUEUE}:rejected`;
 const TRAINING_FEEDBACK_REPLAY_BATCH = 25;
 const TRAINING_FEEDBACK_REPLAY_INTERVAL_MS = 5 * 60 * 1000;
 
@@ -507,7 +508,8 @@ let _replayInFlight: Promise<number> | null = null;
 /**
  * Retry pending feedback in order. Entries are removed only after MaxCore
  * acknowledges owner curriculum storage. The first failed entry stops the
- * batch so later entries keep their order and are not skipped.
+ * batch so later entries keep their order and are not skipped. An entry that
+ * can never be delivered is moved to a list of its own.
  */
 export async function replayPendingTrainingFeedback(): Promise<number> {
   if (!isPdimConfigured()) return 0;
@@ -527,16 +529,16 @@ export async function replayPendingTrainingFeedback(): Promise<number> {
         try {
           parsed = JSON.parse(raw);
         } catch {
-          logger.warn(
-            "[MaxCoreSync] Pending training feedback is not valid JSON — leaving it at the head of the queue",
-          );
-          break;
+          parsed = undefined;
         }
         if (!isTrainingFeedbackPayload(parsed)) {
-          logger.warn(
-            "[MaxCoreSync] Pending training feedback has no owner — leaving it at the head of the queue",
-          );
-          break;
+          // It can never be delivered, and everything behind it would wait for
+          // ever. Keep it aside for a look, in this order so it cannot be lost.
+          await client.rpush(TRAINING_FEEDBACK_REJECTED, raw);
+          await client.ltrim(TRAINING_FEEDBACK_REJECTED, -500, -1);
+          await client.lrem(TRAINING_FEEDBACK_QUEUE, 1, raw);
+          logger.warn("[MaxCoreSync] Unusable training feedback (no owner or not readable) was set aside");
+          continue;
         }
         const delivered = await deliverTrainingFeedback(
           parsed,

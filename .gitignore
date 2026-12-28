@@ -237,3 +237,6 @@ external/maxcore/artifacts/ai-training-server/ai_model/training/live_learning_ru
 /.mock-vm/
 /generated-artifacts/
 .neon
+
+# Written only when scripts/testing/published-recovery.mjs fails.
+/reports/published-recovery.log

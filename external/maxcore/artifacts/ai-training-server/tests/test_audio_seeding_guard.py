@@ -176,34 +176,15 @@ def test_seeding_now_in_status_response_shape():
     src = (pathlib.Path(__file__).parent.parent / "server.py").read_text()
     assert '"seeding_now"' in src or "'seeding_now'" in src, \
         "server.py must contain a 'seeding_now' key in the status response"
-    # Also verify Retry-After is present in the early-exit path
-    assert "Retry-After" in src, \
-        "server.py must set Retry-After header in the seeding early-exit path"
 
 
-def test_seeding_in_progress_early_exit_present():
-    """
-    Verify that the /api/generate/audio handler contains the early-exit
-    503 + seeding_in_progress block.
-    """
+def test_an_empty_or_filling_pool_never_blocks_a_music_request():
+    """Music is composed when no cleared song exists, so nothing waits for songs."""
     import pathlib
     src = (pathlib.Path(__file__).parent.parent / "server.py").read_text()
-    assert "seeding_in_progress" in src, \
-        "Handler must return 'seeding_in_progress' error when seeding is active"
-    assert "is_seeding_early" in src or "_is_seeding_early" in src, \
-        "Handler must call is_seeding() before creating the job"
-
-
-def test_render_fn_wait_block_present():
-    """
-    Verify _render_audio_from_dataset contains the wait-for-chunk loop.
-    """
-    import pathlib
-    src = (pathlib.Path(__file__).parent.parent / "server.py").read_text()
-    assert "is_seeding_render" in src or "_is_seeding_render" in src, \
-        "_render_audio_from_dataset must call is_seeding() before raising"
-    assert "45" in src and "first chunk" in src.lower() or "wait" in src.lower(), \
-        "_render_audio_from_dataset must contain a wait loop"
+    assert "seeding_in_progress" not in src
+    assert "_is_seeding_early" not in src
+    assert "_is_seeding_render" not in src
 
 
 # ── 4. is_seeding() is non-blocking ──────────────────────────────────────────

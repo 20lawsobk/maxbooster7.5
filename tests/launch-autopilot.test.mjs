@@ -342,6 +342,8 @@ test("settings rules catch the mistakes that matter", () => {
   assert.match(reviewSettings({}).problems.join(), /No database address/);
   assert.match(reviewSettings(good).notes.join(), /DMCA_AGENT_CONTACT is not set/);
   assert.match(reviewSettings({ ...good, RESEND_API_KEY: "" }).problems.join(), /customers get no emails/);
+  assert.match(reviewSettings({ ...good, PDIM_PERSISTENCE: "disk" }).problems.join(), /every publish erases/);
+  assert.deepEqual(reviewSettings({ ...good, PDIM_PERSISTENCE: "app-storage" }).problems, []);
   assert.deepEqual([...namedHosts({ BASE_DOMAIN: "gone.example", CORS_ORIGIN: "https://gone.example, https://a.example", APP_URL: "https://a.example" }, "https://a.example")],
     [["gone.example", ["BASE_DOMAIN", "CORS_ORIGIN"]]]);
   for (const value of ["hthttps://a.example", "https://https://a.example", "https://b.example, htps://a.example"]) {

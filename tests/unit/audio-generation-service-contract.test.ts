@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ generate: vi.fn(), poll: vi.fn(),
+const mocks = vi.hoisted(() => ({ generate: vi.fn(), poll: vi.fn(), infer: vi.fn(), upload: vi.fn(),
   downloadFile: vi.fn(), uploadGeneratedFile: vi.fn(), getDownloadUrl: vi.fn(), uploadFile: vi.fn() }));
-vi.mock("../../server/services/maxcoreClient.js", () => ({ MaxCoreAIClient: { generate: mocks.generate, poll: mocks.poll } }));
+vi.mock("../../server/services/maxcoreClient.js", () => ({ MaxCoreAIClient: { generate: mocks.generate, poll: mocks.poll, infer: mocks.infer } }));
+vi.mock("../../server/services/maxcoreGenerationService.js", async (original) => ({
+  ...await original<object>(), ensureMaxCoreMediaTempUpload: mocks.upload,
+}));
 vi.mock("../../server/services/storageService.js", () => ({ storageService: {
   downloadFile: mocks.downloadFile, uploadGeneratedFile: mocks.uploadGeneratedFile,
   getDownloadUrl: mocks.getDownloadUrl, uploadFile: mocks.uploadFile,
@@ -45,12 +48,26 @@ describe("audio service request/job/durable-media contracts", () => {
     expect(result).toMatchObject({ audioFilePath: ownedUrl, parameters: { tempo: 136 } });
     expect(mocks.uploadFile).not.toHaveBeenCalled();
   });
-  it("transports reference creative direction and the private owner", async () => {
-    await generateFromReference({ userId: "owner", audioBuffer: playableWav(), targetType: "drums", text: "Keep the reference rhythm" });
+  it("composes to the tempo and key measured in the uploaded reference", async () => {
+    mocks.upload.mockResolvedValue("/uploads/audio-inputs/owner/reference.wav");
+    mocks.infer.mockResolvedValue({ bpm: 90, key: "A minor", mood: ["mellow"] });
+    await generateFromReference({ userId: "owner", audioBuffer: playableWav(), targetType: "drums", text: "Keep the reference rhythm", bars: 4 });
+    expect(mocks.infer).toHaveBeenCalledWith("/api/audio/analyze", {
+      audio_url: "/uploads/audio-inputs/owner/reference.wav", user_id: "owner",
+    }, "owner");
     expect(mocks.generate).toHaveBeenCalledWith("/api/generate/audio", expect.objectContaining({
-      prompt: "Keep the reference rhythm", instruction: "Keep the reference rhythm", reference_format: "wav",
-      reference_audio: playableWav().toString("base64"),
+      prompt: "Keep the reference rhythm", instruction: "Keep the reference rhythm",
+      instrument: "drums", bpm: 90, key: "A minor", mood: "mellow", duration: 10.7,
     }), "owner");
+    // MaxCore never reads raw reference sound, so it is not sent as if it did.
+    expect(mocks.generate.mock.calls[0][1]).not.toHaveProperty("reference_audio");
+  });
+  it("says so when a reference has no measurable tempo or key", async () => {
+    mocks.upload.mockResolvedValue("/uploads/audio-inputs/owner/reference.wav");
+    mocks.infer.mockResolvedValue({ bpm: 0, key: "" });
+    await expect(generateFromReference({ userId: "owner", audioBuffer: playableWav(), targetType: "drums" }))
+      .rejects.toThrow("no steady tempo");
+    expect(mocks.generate).not.toHaveBeenCalled();
   });
   it("resolves async music into owned durable storage and actually decodes the returned bytes", async () => {
     const notes = [{ note: "F#", octave: 4, time: 0, duration: 1 }];

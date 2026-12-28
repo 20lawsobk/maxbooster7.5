@@ -38,10 +38,12 @@ export interface ViralScore {
   factors: {
     hookStrength: number;
     emotionalResonance: number;
-    trendAlignment: number;
+    /** Null when there is no current trend report to compare with. */
+    trendAlignment: number | null;
     hashtagOptimization: number;
-    visualAppeal: number;
-    audioQuality: number;
+    /** Null for text checks: nobody looked at the picture or heard the sound. */
+    visualAppeal: number | null;
+    audioQuality: number | null;
   };
   platformScores: {
     tiktok: number;
@@ -55,7 +57,12 @@ export interface ViralScore {
     likes: { min: number; max: number };
     shares: { min: number; max: number };
     comments: { min: number; max: number };
-  };
+  } | null;
+}
+
+/** A factor that was not measured is neither a strength nor a weakness. */
+function below(value: number | null | undefined, limit: number): boolean {
+  return typeof value === "number" && value < limit;
 }
 
 export interface Improvement {
@@ -118,12 +125,7 @@ class ViralScoringService {
         caption: content.caption,
         hashtags: content.hashtags,
         platform: content.platform,
-        content_type: content.contentType,
-        music_genre: content.musicGenre ?? null,
-        has_audio: content.hasAudio ?? false,
-        duration: content.duration ?? null,
-        target_audience: content.targetAudience ?? null,
-        scheduled_time: content.scheduledTime?.toISOString() ?? null,
+        ...(content.userId ? { user_id: content.userId } : {}),
       },
     );
     const score = requireMaxCore(mcScore, "viral scoring");
@@ -155,11 +157,11 @@ class ViralScoringService {
     const score = await this.scoreContent(content);
     const improvements: Improvement[] = [];
 
-    if (score.factors.hookStrength < 75) {
+    if (below(score.factors.hookStrength, 75)) {
       improvements.push({
         id: randomBytes(8).toString("hex"),
         category: "hook",
-        priority: score.factors.hookStrength < 50 ? "high" : "medium",
+        priority: below(score.factors.hookStrength, 50) ? "high" : "medium",
         suggestion:
           "Rewrite your opening to maximize curiosity gap or emotional investment",
         expectedImpact:
@@ -169,11 +171,11 @@ class ViralScoringService {
       });
     }
 
-    if (score.factors.hashtagOptimization < 75) {
+    if (below(score.factors.hashtagOptimization, 75)) {
       improvements.push({
         id: randomBytes(8).toString("hex"),
         category: "hashtags",
-        priority: score.factors.hashtagOptimization < 45 ? "high" : "medium",
+        priority: below(score.factors.hashtagOptimization, 45) ? "high" : "medium",
         suggestion: "Restructure hashtag strategy for better discoverability",
         expectedImpact:
           12 + Math.round((75 - score.factors.hashtagOptimization) * 0.22),
@@ -182,11 +184,11 @@ class ViralScoringService {
       });
     }
 
-    if (score.factors.trendAlignment < 65) {
+    if (below(score.factors.trendAlignment, 65)) {
       improvements.push({
         id: randomBytes(8).toString("hex"),
         category: "content",
-        priority: score.factors.trendAlignment < 40 ? "high" : "medium",
+        priority: below(score.factors.trendAlignment, 40) ? "high" : "medium",
         suggestion: "Increase relevance to current music industry trends",
         expectedImpact: 22,
         implementation:
@@ -194,7 +196,7 @@ class ViralScoringService {
       });
     }
 
-    if (score?.factors.emotionalResonance < 65) {
+    if (below(score.factors.emotionalResonance, 65)) {
       improvements?.push({
         id: randomBytes(8).toString("hex"),
         category: "engagement",
@@ -206,7 +208,7 @@ class ViralScoringService {
       });
     }
 
-    if (score?.factors.audioQuality < 65 && content?.platform === "tiktok") {
+    if (below(score.factors.audioQuality, 65) && content?.platform === "tiktok") {
       improvements?.push({
         id: randomBytes(8).toString("hex"),
         category: "format",
@@ -292,13 +294,13 @@ class ViralScoringService {
       strengths?.push("Strong scroll-stopping hook");
     if (score?.factors.emotionalResonance >= 70)
       strengths?.push("High emotional resonance");
-    if (score?.factors.trendAlignment >= 70)
+    if ((score.factors.trendAlignment ?? 0) >= 70)
       strengths?.push("Well-aligned with current trends");
     if (score?.factors.hashtagOptimization >= 70)
       strengths?.push("Optimized hashtag strategy");
-    if (score?.factors.visualAppeal >= 70)
+    if ((score.factors.visualAppeal ?? 0) >= 70)
       strengths?.push("Strong visual presentation");
-    if (score?.factors.audioQuality >= 70)
+    if ((score.factors.audioQuality ?? 0) >= 70)
       strengths?.push("Quality audio/music integration");
     if (score?.overall >= 80) strengths?.push("High viral potential overall");
     return strengths;
@@ -306,15 +308,15 @@ class ViralScoringService {
 
   private identifyWeaknesses(score: ViralScore): string[] {
     const weaknesses: string[] = [];
-    if (score?.factors.hookStrength < 50) weaknesses?.push("Weak opening hook");
-    if (score?.factors.emotionalResonance < 45)
+    if (below(score.factors.hookStrength, 50)) weaknesses?.push("Weak opening hook");
+    if (below(score.factors.emotionalResonance, 45))
       weaknesses?.push("Low emotional resonance");
-    if (score?.factors.trendAlignment < 45) weaknesses?.push("Not trend-aligned");
-    if (score?.factors.hashtagOptimization < 50)
+    if (below(score.factors.trendAlignment, 45)) weaknesses?.push("Not trend-aligned");
+    if (below(score.factors.hashtagOptimization, 50))
       weaknesses?.push("Suboptimal hashtag strategy");
-    if (score?.factors.visualAppeal < 50)
+    if (below(score.factors.visualAppeal, 50))
       weaknesses?.push("Visual appeal needs improvement");
-    if (score?.factors.audioQuality < 45)
+    if (below(score.factors.audioQuality, 45))
       weaknesses?.push("Audio/music integration lacking");
     return weaknesses;
   }

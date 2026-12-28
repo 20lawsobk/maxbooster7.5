@@ -35,20 +35,16 @@ describe("imported application awareness integration", () => {
     { snapshot_id: "sha-invalid", awareness: "" },
     { snapshot_id: "sha-invalid", awareness: [] },
     { snapshot_id: "sha-invalid", awareness: { contextString: 123 } },
-  ])("rejects malformed awareness receipts rather than treating them as context (%j)", async (receipt) => {
+  ])("never treats a malformed report as context (%j)", async (receipt) => {
     vi.stubEnv("PDIM_LOCAL_CHANNEL_TOKEN", "test-private-channel");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(receipt))));
-    await expect(contentAwarenessService.getContextForMode("music")).rejects.toMatchObject({
-      status: 503,
-      cause: expect.objectContaining({ message: "Invalid awareness receipt" }),
-    });
+    expect(await contentAwarenessService.getContextForMode("music")).toBeNull();
   });
-  it("never turns a Core 503 into empty enrichment or synthetic trends", async () => {
+  it("reports a Core 503 as no trends, never as synthetic trends", async () => {
     vi.stubEnv("PDIM_LOCAL_CHANNEL_TOKEN", "test-private-channel");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("unavailable", { status: 503 })));
-    const failure = await contentAwarenessService.getContextForMode("music").catch(error => error);
-    expect(failure.status).toBe(503);
-    await expect(getTrendingContext()).rejects.toThrow("snapshot unavailable");
+    expect(await contentAwarenessService.getContextForMode("music")).toBeNull();
+    expect(await getTrendingContext()).toBeNull();
   });
   it("loads only the live context endpoint and preserves caller direction", async () => {
     vi.stubEnv("PDIM_LOCAL_CHANNEL_TOKEN", "test-private-channel");

@@ -3,6 +3,7 @@ import {
   getMaxcoreGenerationHeaders,
   getMaxcoreOrigin,
 } from "./maxcoreConnector.js";
+import { sendThroughRestart } from "../lib/maxcoreRestart.js";
 
 export class MaxCoreControlError extends Error {
   constructor(
@@ -81,7 +82,10 @@ export function createMaxCoreControlTransport(
       }
       let response: Response;
       try {
-        response = await fetchTransport(`${origin}${endpoint}`, {
+        // Work waits for a restart within its own time limit. Status reads fail
+        // at once so a page can say what is happening.
+        const timeoutMs = options.timeoutMs ?? 60_000;
+        response = await sendThroughRestart(() => fetchTransport(`${origin}${endpoint}`, {
           method,
           headers: {
             ...authHeaders,
@@ -94,9 +98,9 @@ export function createMaxCoreControlTransport(
             method === "POST" && requestBody !== undefined
               ? JSON.stringify(requestBody)
               : undefined,
-          signal: AbortSignal.timeout(options.timeoutMs ?? 60_000),
+          signal: AbortSignal.timeout(timeoutMs),
           redirect: "manual",
-        });
+        }), method === "POST" ? Math.min(timeoutMs, 60_000) : 0);
       } catch (error) {
         throw new MaxCoreControlError(
           `MaxCore control request failed: ${

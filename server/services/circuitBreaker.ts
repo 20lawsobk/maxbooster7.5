@@ -57,6 +57,19 @@ export class TimeoutError extends Error {
   }
 }
 
+/**
+ * Did the service itself fail? A declined card, an expired connection or a
+ * wrong request is an answer about one customer. Counting those would switch
+ * payments or posting off for everybody after a few of them in a row.
+ */
+export function isServiceFault(error: unknown): boolean {
+  const e = (error ?? {}) as Record<string, any>;
+  const status = [e.response?.status, e.statusCode, e.status, e.code]
+    .find((value) => Number.isInteger(value) && value >= 100 && value < 600);
+  if (status === undefined) return true;
+  return status >= 500 || status === 408 || status === 425 || status === 429;
+}
+
 export class CircuitBreaker extends EventEmitter {
   private state: CircuitState = "CLOSED";
   private failures = 0;
@@ -142,7 +155,8 @@ export class CircuitBreaker extends EventEmitter {
       this.onSuccess();
       return result;
     } catch (error) {
-      this.onFailure(error as Error);
+      if (isServiceFault(error)) this.onFailure(error as Error);
+      else this.onAnswer();
 
       if (fallback) {
         this.emitEvent("fallback");
@@ -177,10 +191,15 @@ export class CircuitBreaker extends EventEmitter {
 
   private onSuccess(): void {
     this.successes++;
-    this.consecutiveSuccesses++;
-    this.consecutiveFailures = 0;
     this.lastSuccess = new Date();
     this.emitEvent("success");
+    this.onAnswer();
+  }
+
+  /** The service is there, whether or not it did what this customer asked. */
+  private onAnswer(): void {
+    this.consecutiveSuccesses++;
+    this.consecutiveFailures = 0;
 
     if (this.state === "HALF_OPEN") {
       if (this.consecutiveSuccesses >= this.options.successThreshold) {

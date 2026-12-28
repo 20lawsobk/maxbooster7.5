@@ -2,7 +2,8 @@ import type {
   AwarenessMode,
   UnifiedAwarenessReceipt,
 } from "./awarenessContext.js";
-import { MaxCoreControlError, maxCoreControlTransport } from "./maxcoreControlTransport.js";
+import { maxCoreControlTransport } from "./maxcoreControlTransport.js";
+import { logger } from "../logger.js";
 import metadataContract from "../../external/maxcore/artifacts/ai-training-server/ai_model/generation/metadata_contract.json";
 
 const generationModes = metadataContract.route_awareness_modes as Readonly<
@@ -13,7 +14,14 @@ export function usesGenerationAwareness(endpoint: string): boolean {
   return Object.hasOwn(generationModes, endpoint.split("?")[0]);
 }
 
-/** Fetch MaxCore's live signals; this layer neither plans nor generates copy. */
+/**
+ * Attach MaxCore's current trend report when there is one.
+ *
+ * Trends make a result more timely; they are not needed to make one. Without a
+ * fresh report the request goes out unchanged, so an outage at the trend search
+ * never stops a post, song or video. Nothing old or invented takes its place,
+ * and MaxCore answers with `trends_used: false`.
+ */
 export async function prepareGenerationAwareness(
   endpoint: string,
   body: Record<string, unknown>,
@@ -35,10 +43,7 @@ export async function prepareGenerationAwareness(
       },
     );
   } catch (cause) {
-    // This fixed internal dependency cannot supply the required snapshot.
-    // Keep upstream status/details for logs without changing the status policy
-    // of the shared transport or exposing dependency auth as public-user auth.
-    throw new MaxCoreControlError("Required MaxCore awareness snapshot unavailable", 503, cause);
+    return withoutTrends(body, endpoint, cause);
   }
   const context = typeof receipt?.awareness === "string"
     ? receipt.awareness
@@ -50,7 +55,7 @@ export async function prepareGenerationAwareness(
       typeof context !== "string" || !context.trim() ||
       typeof receipt.expires_at !== "number" ||
       !Number.isFinite(receipt.expires_at) || receipt.expires_at * 1000 <= Date.now()) {
-    throw new MaxCoreControlError("Fresh live awareness is unavailable for generation", 503);
+    return withoutTrends(body, endpoint);
   }
   return {
     ...body,
@@ -60,4 +65,20 @@ export async function prepareGenerationAwareness(
       ...(body.awareness !== undefined ? { caller_context: body.awareness } : {}),
     },
   };
+}
+
+let lastNoticeAt = 0;
+
+function withoutTrends(
+  body: Record<string, unknown>, endpoint: string, cause?: unknown,
+): Record<string, unknown> {
+  // One line per five minutes: an outage affects every request in the same way.
+  if (Date.now() - lastNoticeAt > 300_000) {
+    lastNoticeAt = Date.now();
+    logger.warn(
+      { endpoint: endpoint.split("?")[0], reason: cause instanceof Error ? cause.message : "not ready" },
+      "[GenerationAwareness] No current trend report; creating without trends",
+    );
+  }
+  return body;
 }

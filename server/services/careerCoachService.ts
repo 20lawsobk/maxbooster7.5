@@ -2,8 +2,8 @@ import { db } from "../db";
 import { eq, and, desc, isNull, sql, gte } from "drizzle-orm";
 import { careerCoachRecommendations, careerGoals, analytics, releases, socialAccounts, dspAnalytics, InsertCareerCoachRecommendation, InsertCareerGoal, CareerCoachRecommendation, CareerGoal } from "../../shared/schema";
 import { logger } from "../logger";
-import { MaxCoreAIClient } from "./maxcoreClient.js";
-import { requireMaxCore, AIUnavailableError as _AIUnavailableError } from "../lib/aiSource.js";
+import { maxCoreControlTransport } from "./maxcoreControlTransport.js";
+import { AIUnavailableError as _AIUnavailableError } from "../lib/aiSource.js";
 
 interface CareerGap {
   area: string;
@@ -614,6 +614,20 @@ const CAREER_COACH_PATTERNS: CoachPattern[] = [
   },
 ];
 
+interface PlannedRecommendation {
+  type: string;
+  title: string;
+  description: string;
+  priority: number;
+  actionUrl: string;
+  patternId: string;
+  area: string;
+  severity: "high" | "medium" | "low";
+  steps: string[];
+  expectedImpact: string;
+  timeframe: string;
+}
+
 class CareerCoachService {
   private readonly recommendationTypes = {
     RELEASE_CONSISTENCY: "release_consistency",
@@ -656,49 +670,9 @@ class CareerCoachService {
       const snapshot = await this.getUserAnalyticsSnapshot(userId);
       const recommendations: InsertCareerCoachRecommendation[] = [];
 
-      // MaxCore is the sole source of generated career recommendations.
-      const mcResult = requireMaxCore(
-          await MaxCoreAIClient.generate<{
-            recommendations: Array<{
-              type: string;
-              title: string;
-              description: string;
-              priority: number;
-              actionUrl: string;
-              patternId: string;
-              area: string;
-              severity: "high" | "medium" | "low";
-              steps: string[];
-              expectedImpact: string;
-              timeframe: string;
-            }>;
-          }>("/api/generate/content", {
-            type: "career_coaching",
-            format: "json",
-            tone: "motivational",
-            analytics_snapshot: {
-              totalStreams: snapshot.totalStreams,
-              totalFollowers: snapshot.totalFollowers,
-              totalRevenue: snapshot.totalRevenue,
-              releaseCount: snapshot.releaseCount,
-              daysSinceRelease: snapshot.daysSinceRelease,
-              socialAccounts: snapshot.socialAccounts,
-              topPlatform: snapshot.topPlatform,
-              topCity: snapshot.topCity,
-              avgEngagementRate: snapshot.avgEngagementRate,
-              platformStreams: snapshot.platformStreams,
-            },
-            max_recommendations: 6,
-          }),
-          "career coaching",
-        );
-
-      if (!Array.isArray(mcResult?.recommendations)) {
-        throw new _AIUnavailableError(
-          "MaxCore career coaching returned an invalid recommendation list",
-        );
-      }
-      const mcRecs = mcResult.recommendations;
+      // MaxCore works these out from the artist's own recorded numbers. No
+      // trained model, trend report or guess is involved.
+      const { recommendations: mcRecs } = await this.askForCareerPlan(userId, snapshot);
 
       for (const rec of mcRecs.slice(0, 6)) {
           if (
@@ -718,6 +692,7 @@ class CareerCoachService {
             priority: rec.priority ?? 2,
             actionUrl: rec.actionUrl || "/analytics",
             metadata: {
+              source: "account_numbers",
               patternId: rec.patternId || "maxcore",
               area: rec.area || "growth",
               severity: rec.severity || "medium",
@@ -766,45 +741,46 @@ class CareerCoachService {
     }
   }
 
-  async analyzeCareerGaps(userId: string): Promise<CareerGap[]> {
-    const snapshot = await this.getUserAnalyticsSnapshot(userId);
-
-    // Route through MaxCore — sole AI source for career gap analysis.
-    const mcResult = requireMaxCore(
-      await MaxCoreAIClient.generate<{
-        gaps: Array<{
-          area: string;
-          severity: "high" | "medium" | "low";
-          description: string;
-          recommendation: string;
-          actionUrl: string;
-          steps: string[];
-          expectedImpact: string;
-          timeframe: string;
-        }>;
-      }>("/api/generate/content", {
-        type: "career_gap_analysis",
-        format: "json",
-        tone: "analytical",
-        analytics_snapshot: {
+  private async askForCareerPlan(
+    userId: string,
+    snapshot: UserAnalyticsSnapshot,
+  ): Promise<{ recommendations: PlannedRecommendation[]; gaps: CareerGap[] }> {
+    const hasStreams = Object.values(snapshot.platformStreams).some((count) => count > 0);
+    const plan = await maxCoreControlTransport.request<{
+      recommendations?: PlannedRecommendation[];
+      gaps?: CareerGap[];
+    }>("/api/measured/career", {
+      method: "POST",
+      authScope: "generation",
+      userId,
+      timeoutMs: 20_000,
+      body: {
+        limit: 6,
+        snapshot: {
           totalStreams: snapshot.totalStreams,
           totalFollowers: snapshot.totalFollowers,
           totalRevenue: snapshot.totalRevenue,
           releaseCount: snapshot.releaseCount,
-          daysSinceRelease: snapshot.daysSinceRelease,
-          socialAccounts: snapshot.socialAccounts,
+          // Unknown stays unknown: never send a stand-in number for it.
+          daysSinceRelease: snapshot.releaseCount > 0 ? snapshot.daysSinceRelease : null,
+          socialAccounts: snapshot.socialAccounts.filter(Boolean),
           topPlatform: snapshot.topPlatform,
           topCity: snapshot.topCity,
-          avgEngagementRate: snapshot.avgEngagementRate,
+          savesPer100Streams: hasStreams ? snapshot.avgEngagementRate * 100 : null,
           platformStreams: snapshot.platformStreams,
         },
-      }),
-      "career gap analysis",
-    );
+      },
+    });
+    if (!Array.isArray(plan.recommendations) || !Array.isArray(plan.gaps)) {
+      throw new _AIUnavailableError("MaxCore career coaching returned an invalid plan");
+    }
+    return { recommendations: plan.recommendations, gaps: plan.gaps };
+  }
 
-    const gaps: CareerGap[] = Array.isArray(mcResult?.gaps)
-      ? mcResult.gaps
-      : [];
+  async analyzeCareerGaps(userId: string): Promise<CareerGap[]> {
+    const snapshot = await this.getUserAnalyticsSnapshot(userId);
+
+    const { gaps } = await this.askForCareerPlan(userId, snapshot);
 
     return gaps.sort((a, b) => {
       const severityOrder = { high: 0, medium: 1, low: 2 };

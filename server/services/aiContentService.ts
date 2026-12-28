@@ -354,6 +354,11 @@ export class AIContentService {
           userId,
         );
         const result = requireMaxCore(response, "multilingual content");
+        // The live composer writes English only. Without a trained language
+        // model its answer would be English text labelled as a translation.
+        if (result.trained_model_inference === false && !/^en\b/i.test(language)) {
+          throw new AIUnavailableError(`translation into ${language}`);
+        }
         const content = [
           result.caption,
           result.content,

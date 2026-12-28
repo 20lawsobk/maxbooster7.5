@@ -479,6 +479,23 @@ describe("MaxCore autopilot training feedback transport", () => {
     expect(lrem).not.toHaveBeenCalled();
   });
 
+  it("sets unusable entries aside so the ones behind them still arrive", async () => {
+    const raw = JSON.stringify(basePayload());
+    const ownerless = JSON.stringify({ ...basePayload(), user_id: "" });
+    const lrange = vi.fn().mockResolvedValue(["{broken", ownerless, raw]);
+    const [lrem, rpush, ltrim] = [vi.fn(), vi.fn(), vi.fn()].map((mock) => mock.mockResolvedValue(1));
+    mocks.isPdimConfigured.mockReturnValue(true);
+    mocks.getPdimClient.mockReturnValue({ lrange, lrem, rpush, ltrim });
+
+    await expect(replayPendingTrainingFeedback()).resolves.toBe(1);
+
+    expect(rpush.mock.calls).toEqual([
+      ["mbs:training:feedback:rejected", "{broken"],
+      ["mbs:training:feedback:rejected", ownerless],
+    ]);
+    expect(lrem.mock.calls.map(([, , entry]) => entry)).toEqual(["{broken", ownerless, raw]);
+  });
+
   it("runs one replay at a time", async () => {
     const raw = JSON.stringify(basePayload());
     let release: (entries: string[]) => void = () => undefined;

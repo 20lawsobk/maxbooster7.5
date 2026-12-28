@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from ai_model.awareness.engine import (
-    AwarenessUnavailable, BLOB, DOMAINS, Engine, OBSERVATIONS_PREFIX, PDIM, POINTER, Snapshot,
+    AwarenessUnavailable, BLOB, DOMAINS, Engine, IN_FLIGHT_GRACE_SECONDS, OBSERVATIONS_PREFIX, PDIM, POINTER, Snapshot,
     _source_failure, bind, bound_snapshot, canonical, clean, conditioning,
 )
 from ai_model import quality_awareness as facade
@@ -300,7 +300,11 @@ class AwarenessTests(unittest.TestCase):
             self.assertFalse(facade.self_sufficiency()["retired"])
             self.assertEqual(facade.hook_candidates("song", "artist"),
                              ["Listen to song by artist"])
-            with patch("ai_model.awareness.engine.time.time", return_value=self.snapshot.expires_at):
+            # Work that began with this report may finish with it, for one hour.
+            with patch("ai_model.awareness.engine.time.time", return_value=self.snapshot.expires_at + 60):
+                self.assertEqual(bound_snapshot().id, self.snapshot.id)
+            with patch("ai_model.awareness.engine.time.time",
+                       return_value=self.snapshot.expires_at + IN_FLIGHT_GRACE_SECONDS):
                 with self.assertRaises(AwarenessUnavailable):
                     bound_snapshot()
         with self.assertRaises(AwarenessUnavailable):

@@ -217,22 +217,49 @@ export async function scoreCreative(
   );
 }
 
+/** Engagement as a percentage of the people reached, from real counts only. */
+export function measuredEngagementRate(metrics: Record<string, number>): number | null {
+  const count = (key: string) =>
+    Number.isFinite(metrics[key]) && metrics[key] >= 0 ? metrics[key] : 0;
+  if (Number.isFinite(metrics.engagementRate) && metrics.engagementRate >= 0) {
+    return Math.min(metrics.engagementRate, 10_000);
+  }
+  const reached = count("impressions") || count("views") || count("reach");
+  if (reached <= 0) return null;
+  const actions = ["likes", "comments", "shares", "saves", "clicks"]
+    .reduce((sum, key) => sum + count(key), 0);
+  return Math.min((actions / reached) * 100, 10_000);
+}
+
+/**
+ * Teach MaxCore from what really happened to a finished creative.
+ *
+ * Only measured results are sent. Without them there is nothing to learn, and
+ * the caller is told so instead of a made-up score being stored.
+ */
 export async function submitFeedback(
   assetId: string,
   userId: string,
   brief: CreativeBrief,
-  scores: EngagementScores,
   realMetrics: Record<string, number> = {},
-): Promise<void> {
-  requireMaxCore(
-    await MaxCoreAIClient.infer<Record<string, unknown>>("/train/feedback", {
-      asset_id: assetId,
-      user_id: userId,
-      domain: brief.domain,
-      platform: brief.platform,
-      predicted_scores: scores,
-      metrics: realMetrics,
-    }),
-    "creative feedback",
-  );
+): Promise<{ recorded: boolean; reason?: string }> {
+  const engagementRate = measuredEngagementRate(realMetrics);
+  if (engagementRate === null) {
+    return { recorded: false, reason: "Add the views and likes this post received first." };
+  }
+  const { pushTrainingFeedback } = await import("./maxcoreSync.js");
+  await pushTrainingFeedback({
+    user_id: userId,
+    feedback_id: `creative:${assetId}`.slice(0, 128),
+    source: "creative_model",
+    trigger: "measured_result",
+    engagement_rate: engagementRate,
+    platform: brief.platform,
+    content_type: "creative",
+    hook_type: brief.style?.vibe?.slice(0, 128) || "unknown",
+    media_type: "video",
+    curriculum_hint: "measured_creative_result",
+    dispatched_at: new Date().toISOString(),
+  });
+  return { recorded: true };
 }

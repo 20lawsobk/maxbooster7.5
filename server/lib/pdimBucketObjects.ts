@@ -152,6 +152,22 @@ export class PdimBucketObjects implements PdimObjectStore {
     throw new PdimBucketReadFailure("generation_conflict");
   }
 
+  /** True only when nothing at all is stored under the namespace. */
+  async isEmpty(namespace: string): Promise<boolean> {
+    const bucket = this.bucket as Partial<Pick<Bucket, "getFiles">>;
+    if (typeof bucket.getFiles !== "function") {
+      throw new PdimBucketReadFailure("listing_unavailable");
+    }
+    try {
+      const [files] = await bucket.getFiles({
+        prefix: `${namespace}/`, maxResults: 1, autoPaginate: false,
+      });
+      return files.length === 0;
+    } catch (error) {
+      throwSafeStorageFailure(error);
+    }
+  }
+
   async write(key: string, bytes: Buffer, generation: string | 0): Promise<string> {
     const file = this.bucket.file(key);
     await file.save(bytes, {
@@ -179,17 +195,17 @@ export async function configuredPdimBucketObjects({
   storageFactory?: typeof createRecoveryStorage;
   env?: NodeJS.ProcessEnv;
 } = {}): Promise<PdimBucketObjects> {
-  const bucketId = configuredPdimBucketId(env);
-  if (!bucketId) throw new Error("PDIM App Storage bucket is not configured");
+  // Without an explicit id, Replit's own default bucket for this app is used.
+  const configuredId = configuredPdimBucketId(env);
   // Bound normal journal operations too: startup lease acquisition/renewal and
   // runtime writes otherwise inherit the SDK's unbounded default request time.
   // Conditional writes remain generation-fenced; no local fallback is allowed.
-  const { bucket } = await storageFactory({
-    bucketId,
+  const { bucket, bucketId } = await storageFactory({
+    bucketId: configuredId,
     timeoutMs: PDIM_GCS_WRITE_TIMEOUT_MS,
   });
   const { bucket: readBucket } = await storageFactory({
-    bucketId,
+    bucketId: bucketId ?? configuredId,
     timeoutMs: PDIM_GCS_READ_TIMEOUT_MS,
     retryOptions: PDIM_GCS_READ_RETRY_OPTIONS,
   });

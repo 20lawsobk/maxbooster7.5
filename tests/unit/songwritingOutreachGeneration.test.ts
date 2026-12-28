@@ -1,9 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
-const { unifiedGenerateMock, contextMock, selectArmMock, maxCoreGenerateMock } =
+const { measuredMock, selectArmMock, maxCoreGenerateMock } =
   vi.hoisted(() => ({
-    unifiedGenerateMock: vi.fn(),
-    contextMock: vi.fn(),
+    measuredMock: vi.fn(),
     selectArmMock: vi.fn(),
     maxCoreGenerateMock: vi.fn(),
   }));
@@ -26,11 +25,8 @@ vi.mock("../../server/lib/queryCache.js", () => ({
   queryCache: { getOrCompute: vi.fn(), invalidate: vi.fn() },
   createCacheKey: vi.fn(),
 }));
-vi.mock("../../server/services/unifiedAIController.js", () => ({
-  unifiedAIController: { generateContent: unifiedGenerateMock },
-}));
-vi.mock("../../server/services/musicIndustryContextFilter.js", () => ({
-  musicIndustryContextFilter: { getContextForMode: contextMock },
+vi.mock("../../server/services/maxcoreControlTransport.js", () => ({
+  maxCoreControlTransport: { request: measuredMock },
 }));
 vi.mock("../../server/services/adaptiveGenerationEngine.js", () => ({
   selectArm: selectArmMock,
@@ -73,70 +69,41 @@ function responseMock() {
 }
 
 describe("MaxCore songwriting and outreach outputs", () => {
-  it("returns owner-bound lyric and rhyme results with current context", async () => {
-    contextMock.mockResolvedValueOnce({
-      contextString: "Current music-industry context.",
-    });
+  const assist = async (body: Record<string, unknown>) => {
+    const response = responseMock();
+    await handler(songwritingRouter, "/ai-assist", "post")({ user: { id: "artist-1" }, body }, response);
+    return response;
+  };
+
+  it("returns line ideas, true rhymes and a progression for any mood", async () => {
     selectArmMock.mockImplementationOnce(({ candidates }: { candidates: string[] }) => ({
       chosen: candidates[0],
     }));
-    unifiedGenerateMock
-      .mockResolvedValueOnce({
-        success: true,
-        data: {
-          caption:
-            "Blue lights are waking the city. We write our names against the quiet.",
-        },
-      })
-      .mockResolvedValueOnce({
-        success: true,
-        data: { caption: "true new through view" },
-      });
-    const response = responseMock();
-
-    await handler(songwritingRouter, "/ai-assist", "post")(
-      {
-        user: { id: "artist-1" },
-        body: { prompt: "blue", genre: "pop", mood: "uplifting" },
-      },
-      response,
-    );
+    measuredMock.mockResolvedValueOnce({ suggestions: ["If blue had a color, it would be the one you wore"] });
+    const response = await assist({ prompt: "blue", genre: "pop", mood: "sun-drenched", existing: "First line" });
 
     expect(response.statusCode).toBe(200);
-    expect(response.body.suggestions).toContain(
-      "Blue lights are waking the city",
-    );
+    expect(response.body.suggestions).toEqual(["If blue had a color, it would be the one you wore"]);
     expect(response.body.rhymes).toContain("true");
+    expect(response.body.rhymeMatch).toBe("sound");
     expect(response.body.chordProgression).toBeTruthy();
-    expect(unifiedGenerateMock).toHaveBeenCalledTimes(2);
-    expect(unifiedGenerateMock.mock.calls[0][0]).toMatchObject({
+    expect(response.body).not.toHaveProperty("notice");
+    expect(measuredMock).toHaveBeenCalledWith("/api/measured/songwriting", expect.objectContaining({
       userId: "artist-1",
-      extraContext: "Current music-industry context.",
-    });
+      body: { prompt: "blue", genre: "pop", mood: "sun-drenched", existing: "First line" },
+    }));
   });
 
-  it("returns unavailable rather than empty or template songwriting output", async () => {
-    contextMock.mockResolvedValueOnce(null);
-    selectArmMock.mockImplementationOnce(({ candidates }: { candidates: string[] }) => ({
-      chosen: candidates[0],
-    }));
-    unifiedGenerateMock
-      .mockResolvedValueOnce({ success: true, data: { caption: "" } })
-      .mockResolvedValueOnce({
-        success: true,
-        data: { caption: "true new through view" },
-      });
-    const response = responseMock();
+  it("keeps rhymes and chords, and says what is missing, when MaxCore is away", async () => {
+    selectArmMock.mockRejectedValueOnce(new Error("offline"));
+    measuredMock.mockRejectedValueOnce(new Error("offline"));
+    const response = await assist({ prompt: "blue", mood: "sun-drenched" });
 
-    await handler(songwritingRouter, "/ai-assist", "post")(
-      { user: { id: "artist-1" }, body: { prompt: "blue" } },
-      response,
-    );
-
-    expect(response.statusCode).toBe(503);
-    expect(response.body).toEqual({
-      error: "Failed to generate suggestions",
-    });
+    expect(response.statusCode).toBe(200);
+    expect(response.body.suggestions).toEqual([]);
+    expect(response.body.notice).toMatch(/try again/i);
+    expect(response.body.rhymes).toContain("true");
+    expect(response.body.chordProgression).toContain("–");
   });
 
   it("generates an outreach pitch through MaxCore for the authenticated owner", async () => {

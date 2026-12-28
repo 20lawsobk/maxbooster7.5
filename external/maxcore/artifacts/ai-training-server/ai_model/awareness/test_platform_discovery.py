@@ -554,7 +554,8 @@ class PlatformDiscoveryTests(unittest.TestCase):
             self.assertTrue(restored._defer_interval_source(name, now + 30, results))
         self.assertEqual(results[name][0]["observed_at"], now)
         self.assertEqual(restored._health[name]["schedule_state"], "interval_deferred")
-        self.assertEqual(restored._health[name]["next_scan_at"], now + 3600)
+        # A longer setting is shortened, so a report is renewed before it expires.
+        self.assertEqual(restored._health[name]["next_scan_at"], now + MAX_SEARCH_INTERVAL_SECONDS)
 
         interrupted = Engine(sources={name: source}, store=store, clock=lambda: now + 40)
         interrupted._store_source_observations(
@@ -643,17 +644,17 @@ class PlatformDiscoveryTests(unittest.TestCase):
             name, "social", rows, attempt_at=now, scan_state="observed"
         )
         second_scan = Engine(
-            sources={name: source}, store=store, clock=lambda: now + 200
+            sources={name: source}, store=store, clock=lambda: now + 1200
         )
         second_scan._store_source_observations(
-            name, "social", [], attempt_at=now + 200, scan_state="no_results"
+            name, "social", [], attempt_at=now + 1200, scan_state="no_results"
         )
         restarted = Engine(sources={name: source}, store=store, clock=lambda: now + 3700)
         restarted._health[name] = {
             "ok": True,
             "domain": "social",
             "url": "https://api.exa.ai/search",
-            "observed_at": now + 200,
+            "observed_at": now + 1200,
             "discovery_observation_count": 0,
             "platform_origin_observation_count": 0,
             "third_party_search_result_count": 0,

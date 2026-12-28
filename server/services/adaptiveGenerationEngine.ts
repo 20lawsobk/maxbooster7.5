@@ -3,9 +3,9 @@
  * ---------------------------------------------------------------------------
  * Shared MaxCore decision transport plus measured-outcome/history storage.
  *
- * 1. Adaptive arm selection (`selectArm` / `recordOutcome`) asks MaxCore's
- *    social autopilot for the high-level decision while preserving the
- *    existing candidate constraints and durable measured outcomes.
+ * 1. Adaptive arm selection (`selectArm` / `recordOutcome`) sends the options
+ *    and their recorded outcomes to MaxCore, which tries every option once and
+ *    then balances measured results with exploration.
  *
  *    Trials are counted at SELECTION time, not outcome time - an arm that
  *    was picked but whose real-world result hasn't been measured yet still
@@ -100,13 +100,6 @@ export async function selectArm(
     await touchArm(opts.domain, opts.scope, candidates[0]);
     return { chosen: candidates[0], reason: "single_candidate", ranked: [] };
   }
-  const supportedDecision = opts.domain === "autopilot_content_type";
-  if (!supportedDecision) {
-    throw new Error(
-      `MaxCore has no structured ${opts.domain} candidate-selection capability`,
-    );
-  }
-
   const rows = await db
     .select()
     .from(generationArmStats)
@@ -117,62 +110,38 @@ export async function selectArm(
         inArray(generationArmStats.armKey, candidates),
       ),
     );
-  const recentPosts = rows.map((row) => ({
-    content_type: row.armKey,
-    engagement_rate:
-      row.trials > 0 ? row.rewardSum / row.trials : 0,
-    style_tags: [row.armKey],
-  }));
-  const strategy = await maxCoreControlTransport.request<{
-    success?: boolean;
-    recommendations?: {
-      content_type?: string;
-      style_focus?: string[];
-      next_topics?: Array<{ topic?: string }>;
-    };
-  }>("/api/platform/social/autopilot", {
+  const answer = await maxCoreControlTransport.request<{
+    chosen?: string;
+    ranked?: Array<{ key: string; trials: number; average: number; score: number | null }>;
+  }>("/api/measured/choose", {
     method: "POST",
     authScope: "generation",
-    userId: opts.scope,
-    timeoutMs: 600_000,
+    timeoutMs: 20_000,
     body: {
-      user_id: opts.scope,
-      platform: "instagram",
-      target_metric: "engagement",
-      recent_posts: recentPosts,
-      instruction: `Choose the next ${opts.domain} from the supplied candidates.`,
-      content_themes: candidates,
+      domain: opts.domain,
+      candidates,
+      outcomes: rows.map((row) => ({
+        key: row.armKey,
+        trials: row.trials,
+        reward_sum: row.rewardSum,
+        last_selected_at: row.lastSelectedAt ? row.lastSelectedAt.getTime() / 1000 : null,
+      })),
     },
   });
-  if (!strategy.success || !strategy.recommendations) {
-    throw new Error(
-      `MaxCore strategy returned an invalid contract for ${opts.domain}`,
-    );
-  }
-  const proposed = [
-    strategy.recommendations.content_type,
-    ...(strategy.recommendations.style_focus ?? []),
-    ...(strategy.recommendations.next_topics ?? []).map((topic) => topic.topic),
-  ]
-    .filter((value): value is string => Boolean(value))
-    .map((value) => value.toLowerCase());
-  const chosen = candidates.find((candidate) =>
-    proposed.includes(candidate.toLowerCase()),
-  );
+  const chosen = candidates.find((candidate) => candidate === answer.chosen);
   if (!chosen) {
-    throw new Error(
-      `MaxCore has no supported ${opts.domain} decision for candidates: ${candidates.join(", ")}`,
-    );
+    throw new Error(`MaxCore returned no valid ${opts.domain} choice`);
   }
   await touchArm(opts.domain, opts.scope, chosen);
   return {
     chosen,
     reason: "maxcore",
-    ranked: rows.map((row) => ({
-      armKey: row.armKey,
+    ranked: (answer.ranked ?? []).map((row) => ({
+      armKey: row.key,
       trials: row.trials,
-      avgReward: row.trials > 0 ? row.rewardSum / row.trials : 0,
-      score: row.trials > 0 ? row.rewardSum / row.trials : 0,
+      avgReward: row.average,
+      // An option that was never tried is preferred, so it has no score yet.
+      score: row.score ?? Number.POSITIVE_INFINITY,
     })),
   };
 }

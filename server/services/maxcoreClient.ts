@@ -10,12 +10,14 @@
  * module (e.g. advancedVideoRendererService) without pulling in native bindings.
  *
  * Reliability strategy:
- *   1. Readiness probe — /api/ready must confirm a generation mode and fresh
- *      awareness before generation is considered available.
+ *   1. Readiness probe — /api/ready must confirm a generation mode. A current
+ *      trend report makes results more timely but is not needed to create.
  *   2. 503 retry — MaxCore exposes its own circuit-breaker; when it reports
  *      "retry in ~Ns" we honour that delay and retry once before giving up.
- *   3. Bulkhead and circuit breaker — bound concurrent slow generations and
- *      fail fast while the local child restarts.
+ *   3. Restart wait — a refused connection means the request was never
+ *      received, so it waits for the supervised restart and is sent then.
+ *   4. Bulkhead and circuit breaker — bound concurrent slow generations and
+ *      fail fast when a restart does not bring MaxCore back.
  */
 
 import { logger } from "../logger.js";
@@ -27,6 +29,7 @@ import { prepareGenerationAwareness, usesGenerationAwareness } from "./generatio
 import { prepareCognitiveGenerationRequest } from "./cognitiveGenerationContext.js";
 import { applyMaxcoreGenerationLimits } from "./maxcoreGenerationLimits.js";
 import { GenerationAdmission } from "./generationAdmission.js";
+import { sendThroughRestart } from "../lib/maxcoreRestart.js";
 import type { GenerationIntake } from "./generationLearningCapture.js";
 import generationMetadataContract from "../../external/maxcore/artifacts/ai-training-server/ai_model/generation/metadata_contract.json";
 
@@ -134,7 +137,16 @@ export class MaxCoreAIClient {
     };
   }
 
-  /** Probe actual model and awareness readiness; liveness alone is insufficient. */
+  /**
+   * A failed probe speaks for its own short window only. It used to be kept
+   * until some other call succeeded, which blocked calls long after recovery.
+   */
+  private static recentlyUnreachable(): boolean {
+    return MaxCoreAIClient._remoteAvailable === false &&
+      Date.now() - MaxCoreAIClient._lastReadinessCheck < MaxCoreAIClient.CHECK_TTL;
+  }
+
+  /** Probe whether MaxCore can create right now; liveness alone is insufficient. */
   static async isAvailable(): Promise<boolean> {
     if (!MC_AI_URL || !MC_AI_KEY) {
       MaxCoreAIClient._modelReady = false;
@@ -161,14 +173,9 @@ export class MaxCoreAIClient {
         : null;
       // Any HTTP response proves transport reachability, but generation is
       // ready only when either a certified checkpoint or the explicit
-      // live-awareness serving mode is available with a fresh snapshot.
+      // live-awareness serving mode is available. Trends are optional.
       MaxCoreAIClient._remoteAvailable = true;
       const python = data?.python as Record<string, unknown> | undefined;
-      const awarenessValue = data?.awareness ?? python?.awareness;
-      const awarenessReady =
-        !!awarenessValue &&
-        typeof awarenessValue === "object" &&
-        (awarenessValue as Record<string, unknown>).ready === true;
       const liveAwareness = (data?.live_awareness ?? python?.live_awareness) as
         Record<string, unknown> | undefined;
       const generationMode = data?.generation_mode ?? python?.generation_mode;
@@ -178,21 +185,22 @@ export class MaxCoreAIClient {
       const liveGenerationReady =
         generationReady &&
         generationMode === "live_awareness" &&
-        liveAwareness?.available === true &&
         liveAwareness?.live_awareness_serving === true;
       const ready = response.ok &&
         data?.ready === true &&
-        awarenessReady &&
         (trainedReady || liveGenerationReady);
       MaxCoreAIClient._modelReady = ready;
       MaxCoreAIClient._lastReadinessCheck = now;
       if (ready && liveGenerationReady && !trainedReady) {
-        logger.info("[MaxCoreAI] Live-awareness generation and fresh awareness readiness confirmed");
-      } else if (ready) logger.info("[MaxCoreAI] Certified model and awareness readiness confirmed");
+        logger.info(
+          { trendsAvailable: liveAwareness?.available === true },
+          "[MaxCoreAI] Live-awareness generation readiness confirmed",
+        );
+      } else if (ready) logger.info("[MaxCoreAI] Certified model readiness confirmed");
       else if (liveAwareness?.available === true) {
         logger.info("[MaxCoreAI] Live awareness is available; generation readiness is not confirmed");
       }
-      else logger.warn("[MaxCoreAI] Liveness responded, but model/awareness readiness is unavailable");
+      else logger.warn("[MaxCoreAI] Liveness responded, but generation readiness is unavailable");
       return ready;
     } catch {
       MaxCoreAIClient._remoteAvailable = false;
@@ -529,7 +537,7 @@ export class MaxCoreAIClient {
     // Health-probe fast-fail: if the lightweight ping already confirmed MaxCore
     // is unreachable, don't queue a 600 s hanging socket — return null now.
     // (null → false means "no info yet" → allow through on first call)
-    if (MaxCoreAIClient._remoteAvailable === false && !usesGenerationAwareness(path)) {
+    if (MaxCoreAIClient.recentlyUnreachable() && !usesGenerationAwareness(path)) {
       // cbBlocked() may just have reserved the sole half-open probe. This
       // request did not make an HTTP round-trip, so release that reservation;
       // otherwise every later request remains blocked even after cooldown.
@@ -577,7 +585,7 @@ export class MaxCoreAIClient {
           throw error;
         }
         try {
-          const r = await fetch(`${MC_AI_URL}${path}`, {
+          const r = await sendThroughRestart(() => fetch(`${MC_AI_URL}${path}`, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -592,7 +600,7 @@ export class MaxCoreAIClient {
             body: JSON.stringify(conditioned),
             signal: AbortSignal.timeout(timeoutMs),
             redirect: "manual",
-          });
+          }));
           const text = await r.text();
           return { r, text };
         } catch (e) {
@@ -732,7 +740,7 @@ export class MaxCoreAIClient {
 
     // Health-probe fast-fail: avoids queuing a 600 s hanging socket when the
     // lightweight ping already confirmed MaxCore is unreachable.
-    if (MaxCoreAIClient._remoteAvailable === false && !usesGenerationAwareness(path)) {
+    if (MaxCoreAIClient.recentlyUnreachable() && !usesGenerationAwareness(path)) {
       // Do not leak the half-open reservation when the cached health result
       // fast-fails before an HTTP request is attempted.
       MaxCoreAIClient.cbAbortProbe();
@@ -777,7 +785,7 @@ export class MaxCoreAIClient {
           throw error;
         }
         try {
-          const r = await fetch(`${MC_AI_URL}${path}`, {
+          const r = await sendThroughRestart(() => fetch(`${MC_AI_URL}${path}`, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -792,7 +800,7 @@ export class MaxCoreAIClient {
             body: JSON.stringify(conditioned),
             signal: AbortSignal.timeout(MaxCoreAIClient.INFER_TIMEOUT_MS),
             redirect: "manual",
-          });
+          }));
           const text = await r.text();
           return { r, text };
         } catch (e) {
@@ -905,8 +913,9 @@ async function pingMaxCoreHealth(): Promise<boolean> {
       redirect: "manual",
     });
     // A 2xx is not sufficient: the Node API has a boot-time stub and an SPA
-    // catch-all. Require the real Python model-info contract and a loaded model
-    // before this response is allowed to release a half-open circuit.
+    // catch-all. Require the real Python model-info contract and a way to create
+    // (trained weights or the live composer) before this response is allowed to
+    // release a half-open circuit.
     const ct = r.headers.get("content-type") ?? "";
     if (
       !r.ok ||
@@ -918,9 +927,7 @@ async function pingMaxCoreHealth(): Promise<boolean> {
     return (
       info !== null &&
       typeof info === "object" &&
-      info.model_ready === true &&
-      info.model_config !== null &&
-      typeof info.model_config === "object" &&
+      (info.generation_ready === true || info.model_ready === true) &&
       Array.isArray(info.platform_endpoints)
     );
   } catch (e) {
@@ -955,8 +962,8 @@ export function startMaxCoreLLMWarmth(): void {
         }
         _consecutiveFailures = 0;
         MaxCoreAIClient._remoteAvailable = true;
-        // This is a real, authenticated model-info response with model_ready
-        // true (not merely a reachable API process), so it is safe to release
+        // This is a real, authenticated model-info response that confirms it can
+        // create (not merely a reachable API process), so it is safe to release
         // a half-open breaker without issuing live inference.
         MaxCoreAIClient.recordHealthyModelInfo();
         // Notify registered subsystems (e.g. BeatMoneyLoop) so they can

@@ -217,56 +217,17 @@ async function setCachedData<T>(
   }
 }
 
-interface RetryQueueItem {
-  id: string;
-  serviceName: string;
-  operation: string;
-  payload: unknown;
-  attempts: number;
-  maxAttempts: number;
-  nextRetry: Date;
-  createdAt: Date;
-}
-
-const retryQueue: Map<string, RetryQueueItem> = new Map();
-
-export function queueForRetry(
-  serviceName: string,
-  operation: string,
-  payload: unknown,
-  maxAttempts: number = 3,
-): string {
-  const id = `${serviceName}:${operation}:${Date?.now()}`;
-
-  retryQueue?.set(id, {
-    id,
-    serviceName,
-    operation,
-    payload,
-    attempts: 0,
-    maxAttempts,
-    nextRetry: new Date(Date?.now() + 30000),
-    createdAt: new Date(),
-  });
-
-  logger.info(`📥 Queued operation for retry: ${id}`);
-  return id;
-}
-
-export function getRetryQueue(): RetryQueueItem[] {
-  return Array.from(retryQueue?.values());
-}
-
-export function clearRetryQueue(): void {
-  retryQueue?.clear();
-}
-
 export interface FallbackResult<T> {
   data: T;
   source: "live" | "cache" | "fallback";
   warning?: string;
 }
 
+/**
+ * Nothing is repeated here: a payment or a post whose answer was lost may have
+ * happened. Email has its own durable queue (emailDelivery.ts), scheduled posts
+ * have delivery receipts, and Stripe repeats its webhooks.
+ */
 export async function executeWithFallback<T>(
   circuit: CircuitBreaker,
   operation: () => Promise<T>,
@@ -274,19 +235,9 @@ export async function executeWithFallback<T>(
     cacheKey?: string;
     cacheTtl?: number;
     fallbackValue?: T;
-    queueOnFailure?: boolean;
-    operationName?: string;
-    payload?: unknown;
   } = {},
 ): Promise<FallbackResult<T>> {
-  const {
-    cacheKey,
-    cacheTtl,
-    fallbackValue,
-    queueOnFailure,
-    operationName,
-    payload,
-  } = options;
+  const { cacheKey, cacheTtl, fallbackValue } = options;
 
   try {
     const result = await circuit?.execute(operation);
@@ -316,10 +267,6 @@ export async function executeWithFallback<T>(
       }
     }
 
-    if (queueOnFailure && operationName) {
-      queueForRetry(circuit?.name, operationName, payload);
-    }
-
     if (fallbackValue !== undefined) {
       return {
         data: fallbackValue,
@@ -341,8 +288,6 @@ export async function executeStripeOperation<T>(
 ): Promise<FallbackResult<T>> {
   return executeWithFallback(stripeCircuit, operation, {
     ...options,
-    queueOnFailure: true,
-    operationName: "stripe_operation",
   });
 }
 
@@ -351,15 +296,10 @@ export async function executeSendgridOperation<T>(
   options?: {
     cacheKey?: string;
     fallbackValue?: T;
-    queueOnFailure?: boolean;
-    emailData?: unknown;
   },
 ): Promise<FallbackResult<T>> {
   return executeWithFallback(sendgridCircuit, operation, {
     ...options,
-    queueOnFailure: options!.queueOnFailure ?? true,
-    operationName: "sendgrid_email",
-    payload: options!.emailData,
   });
 }
 
@@ -380,8 +320,6 @@ export async function executeSocialApiOperation<T>(
     cacheKey?: string;
     cacheTtl?: number;
     fallbackValue?: T;
-    queueOnFailure?: boolean;
-    postData?: unknown;
   },
 ): Promise<FallbackResult<T>> {
   const circuitMap: Record<string, CircuitBreaker> = {
@@ -401,9 +339,6 @@ export async function executeSocialApiOperation<T>(
 
   return executeWithFallback(circuit, operation, {
     ...options,
-    queueOnFailure: options!.queueOnFailure ?? true,
-    operationName: `${platform}_api_call`,
-    payload: options!.postData,
   });
 }
 
@@ -417,7 +352,6 @@ export async function executeAiOperation<T>(
 ): Promise<FallbackResult<T>> {
   return executeWithFallback(aiServiceCircuit, operation, {
     ...options,
-    queueOnFailure: false,
   });
 }
 
@@ -427,13 +361,10 @@ export async function executeLabelGridOperation<T>(
     cacheKey?: string;
     cacheTtl?: number;
     fallbackValue?: T;
-    queueOnFailure?: boolean;
   },
 ): Promise<FallbackResult<T>> {
   return executeWithFallback(labelGridCircuit, operation, {
     ...options,
-    queueOnFailure: options!.queueOnFailure ?? true,
-    operationName: "labelgrid_operation",
   });
 }
 
@@ -443,13 +374,10 @@ export async function executeDspOperation<T>(
     cacheKey?: string;
     cacheTtl?: number;
     fallbackValue?: T;
-    queueOnFailure?: boolean;
   },
 ): Promise<FallbackResult<T>> {
   return executeWithFallback(dspCircuit, operation, {
     ...options,
-    queueOnFailure: options!.queueOnFailure ?? true,
-    operationName: "dsp_operation",
   });
 }
 

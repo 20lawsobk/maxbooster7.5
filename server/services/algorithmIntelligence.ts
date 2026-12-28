@@ -5,19 +5,20 @@ import {
   getRedisClient,
   RedisClientType,
 } from "../lib/redisConnectionFactory.js";
-import { MaxCoreAIClient } from "./maxcoreClient.js";
-import { requireMaxCore, AIUnavailableError as _AIUnavailableError } from "../lib/aiSource.js";
+import { maxCoreControlTransport } from "./maxcoreControlTransport.js";
+import { AIUnavailableError as _AIUnavailableError } from "../lib/aiSource.js";
 
 export interface AlgorithmHealth {
   platform: string;
-  overallScore: number;
-  status: "healthy" | "warning" | "critical" | "shadowbanned";
+  /** Null until the account has enough measured days; never a stand-in score. */
+  overallScore: number | null;
+  status: "healthy" | "warning" | "critical" | "shadowbanned" | "not_enough_data";
   metrics: {
     reachTrend: "increasing" | "stable" | "declining";
-    engagementRate: number;
-    impressionRatio: number;
-    followerGrowth: number;
-    hashtagReach: number;
+    engagementRate: number | null;
+    impressionRatio: number | null;
+    followerGrowth: number | null;
+    hashtagReach: number | null;
   };
   alerts: AlgorithmAlert[];
   recommendations: string[];
@@ -67,12 +68,14 @@ export interface ShadowBanCheck {
   platform: string;
   isShadowbanned: boolean;
   confidence: number;
+  /** False when fewer than three discovery numbers were available. */
+  enoughData: boolean;
   indicators: {
-    hashtagVisibility: number;
-    explorePageReach: number;
-    nonFollowerReach: number;
-    engagementFromNew: number;
-    searchVisibility: number;
+    hashtagVisibility: number | null;
+    explorePageReach: number | null;
+    nonFollowerReach: number | null;
+    engagementFromNew: number | null;
+    searchVisibility: number | null;
   };
   possibleCauses: string[];
   remediation: string[];
@@ -888,7 +891,7 @@ class AlgorithmIntelligenceService {
       }
     }
 
-    // Route through MaxCore — sole AI source for algorithm health analysis.
+    // MaxCore compares the two halves of the account's own recent numbers.
     const rawMetrics = recentMetrics ?? {
       impressions: [],
       engagement: [],
@@ -896,33 +899,23 @@ class AlgorithmIntelligenceService {
       hashtagReach: [],
     };
 
-    const mcResult = requireMaxCore(
-      await MaxCoreAIClient.generate<{
-        overallScore: number;
-        status: "healthy" | "warning" | "critical" | "shadowbanned";
-        metrics: {
-          reachTrend: "increasing" | "stable" | "declining";
-          engagementRate: number;
-          impressionRatio: number;
-          followerGrowth: number;
-          hashtagReach: number;
-        };
-        alerts: AlgorithmAlert[];
-        recommendations: string[];
-      }>("/api/generate/content", {
-        type: "algorithm_health_check",
-        format: "json",
-        tone: "analytical",
-        platform,
-        recent_metrics: rawMetrics,
-      }),
-      "algorithm health check",
-    );
+    const mcResult = await maxCoreControlTransport.request<
+      Omit<AlgorithmHealth, "platform" | "lastChecked" | "alerts"> & {
+        alerts?: Array<Omit<AlgorithmAlert, "id" | "detectedAt">>;
+      }
+    >("/api/measured/account-health", {
+      method: "POST",
+      authScope: "generation",
+      userId,
+      timeoutMs: 20_000,
+      body: { platform, metrics: rawMetrics },
+    });
 
     if (
-      typeof mcResult.overallScore !== "number" ||
+      (typeof mcResult.overallScore !== "number" &&
+        mcResult.status !== "not_enough_data") ||
       !mcResult.metrics ||
-      !["healthy", "warning", "critical", "shadowbanned"].includes(mcResult.status)
+      !["healthy", "warning", "critical", "not_enough_data"].includes(mcResult.status)
     ) {
       throw new _AIUnavailableError(
         "MaxCore algorithm health analysis returned an invalid result",
@@ -933,14 +926,19 @@ class AlgorithmIntelligenceService {
       overallScore: mcResult.overallScore,
       status: mcResult.status,
       metrics: mcResult.metrics,
-      alerts: Array.isArray(mcResult.alerts) ? mcResult.alerts : [],
+      alerts: (Array.isArray(mcResult.alerts) ? mcResult.alerts : []).map((alert) => ({
+        ...alert,
+        id: randomBytes(8).toString("hex"),
+        detectedAt: new Date(),
+      })),
       recommendations: Array.isArray(mcResult.recommendations)
         ? mcResult.recommendations
         : [],
       lastChecked: new Date(),
     };
 
-    if (redis) {
+    // "Not enough data yet" is not kept: the next check may have the numbers.
+    if (redis && result.overallScore !== null) {
       try {
         await redis.setEx(cacheKey, this.REDIS_TTL, JSON.stringify(result));
       } catch {
@@ -949,14 +947,14 @@ class AlgorithmIntelligenceService {
     }
 
     logger.info(
-      `🔍 Algorithm health check: ${platform} — Score: ${result.overallScore}/100 — Status: ${result.status}`,
+      `🔍 Algorithm health check: ${platform} — Score: ${result.overallScore ?? "none yet"} — Status: ${result.status}`,
     );
     return result;
   }
 
   async checkShadowBan(
     platform: string,
-    _userId: string,
+    userId: string,
     recentMetrics?: {
       hashtagReach: number;
       exploreReach: number;
@@ -965,36 +963,17 @@ class AlgorithmIntelligenceService {
       searchVisibility: number;
     },
   ): Promise<ShadowBanCheck> {
-    if (!recentMetrics) {
-      throw new _AIUnavailableError(
-        "Shadowban analysis requires real recent platform metrics",
-      );
-    }
-    const metrics = recentMetrics;
-
-    // Route through MaxCore — sole AI source for shadowban detection.
-    const mcResult = requireMaxCore(
-      await MaxCoreAIClient.generate<{
-        isShadowbanned: boolean;
-        confidence: number;
-        indicators: {
-          hashtagVisibility: number;
-          explorePageReach: number;
-          nonFollowerReach: number;
-          engagementFromNew: number;
-          searchVisibility: number;
-        };
-        possibleCauses: string[];
-        remediation: string[];
-      }>("/api/generate/content", {
-        type: "shadowban_detection",
-        format: "json",
-        tone: "analytical",
-        platform,
-        metrics,
-      }),
-      "shadowban detection",
-    );
+    // MaxCore reads the account's own discovery numbers. Without at least three
+    // of them it answers "not enough data" instead of a verdict.
+    const mcResult = await maxCoreControlTransport.request<
+      Omit<ShadowBanCheck, "enoughData"> & { enough_data?: boolean }
+    >("/api/measured/reach-check", {
+      method: "POST",
+      authScope: "generation",
+      userId,
+      timeoutMs: 20_000,
+      body: { platform, metrics: recentMetrics ?? null },
+    });
 
     if (
       typeof mcResult.isShadowbanned !== "boolean" ||
@@ -1005,24 +984,14 @@ class AlgorithmIntelligenceService {
         "MaxCore shadowban analysis returned an invalid result",
       );
     }
-    const isShadowbanned = mcResult.isShadowbanned;
-    const confidence = mcResult.confidence;
-    const possibleCauses: string[] = Array.isArray(mcResult.possibleCauses)
-      ? mcResult.possibleCauses
-      : [];
-    const remediation: string[] = Array.isArray(mcResult.remediation)
-      ? mcResult.remediation
-      : [];
-    const indicators = mcResult.indicators;
-
-    // possibleCauses, remediation, and isShadowbanned all come from MaxCore above.
     return {
       platform,
-      isShadowbanned,
-      confidence,
-      indicators,
-      possibleCauses,
-      remediation,
+      isShadowbanned: mcResult.isShadowbanned,
+      confidence: mcResult.confidence,
+      enoughData: mcResult.enough_data === true,
+      indicators: mcResult.indicators,
+      possibleCauses: Array.isArray(mcResult.possibleCauses) ? mcResult.possibleCauses : [],
+      remediation: Array.isArray(mcResult.remediation) ? mcResult.remediation : [],
     };
   }
 
@@ -1176,13 +1145,13 @@ class AlgorithmIntelligenceService {
     userId: string,
   ): Promise<{
     currentState: AlgorithmHealth;
-    optimizationScore: number;
+    optimizationScore: number | null;
     topActions: Array<{
       action: string;
       expectedImpact: number;
       effort: "low" | "medium" | "high";
     }>;
-    benchmarks: { userAvg: number; platformAvg: number; topCreators: number };
+    benchmarks: { userAvg: number | null; platformAvg: number; topCreators: number };
   }> {
     const health = await this.checkAlgorithmHealth(platform, userId);
     const benchmarks = this.platformBenchmarks[platform] || {
@@ -1783,3 +1752,15 @@ class AlgorithmIntelligenceService {
 }
 
 export const algorithmIntelligenceService = new AlgorithmIntelligenceService();
+
+/** Average of the platforms that have a measured score, or null when none do. */
+export function measuredHealthAverage(
+  health: Record<string, AlgorithmHealth>,
+): number | null {
+  const scores = Object.values(health)
+    .map((entry) => entry?.overallScore)
+    .filter((score): score is number => typeof score === "number");
+  return scores.length
+    ? Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length)
+    : null;
+}

@@ -11,8 +11,8 @@ import { logger } from "../logger.js";
 import { z } from "zod";
 import { parsePaginationParams } from "../middleware/pagination.js";
 import { queryCache, createCacheKey } from "../lib/queryCache.js";
-import { unifiedAIController } from "../services/unifiedAIController.js";
-import { musicIndustryContextFilter } from "../services/musicIndustryContextFilter.js";
+import { findRhymes, rhymeTarget } from "../lib/rhymes.js";
+import { maxCoreControlTransport } from "../services/maxcoreControlTransport.js";
 import { selectArm } from "../services/adaptiveGenerationEngine.js";
 
 const router = Router();
@@ -266,8 +266,8 @@ router.get("/rhyme/:word", requireAuth, async (req, res) => {
         .status(400)
         .json({ error: "Word must be at least 2 characters" });
     }
-    const rhymes = getRhymes(word);
-    res.json({ word, rhymes, count: rhymes.length });
+    const { rhymes, match } = findRhymes(word);
+    res.json({ word, rhymes, match, count: rhymes.length });
   } catch (error) {
     logger.warn({ err: error }, "[Songwriting] Rhyme lookup error:");
     res.status(500).json({ error: "Failed to look up rhymes" });
@@ -292,77 +292,36 @@ router.post("/ai-assist", requireAuth, async (req, res) => {
     const genreNorm = (genre || "pop").toLowerCase();
     const moodNorm = (mood || "uplifting").toLowerCase();
 
+    // Rhymes, chords and structures need nothing but this request. Line ideas
+    // come from MaxCore; when it is restarting the rest is still returned, with
+    // a plain note about the missing part.
+    const { rhymes, match } = findRhymes(rhymeTarget(prompt, existing));
     let suggestions: string[] = [];
-    let rhymes: string[] = [];
-
-    // Fetch live industry context for songwriting — appended as extraContext so
-    // MaxCore understands what lyrical themes and genres are culturally resonant now.
-    // Falls back gracefully to undefined (no behaviour change) if filter is unavailable.
-    const _swCtx = await musicIndustryContextFilter
-      .getContextForMode("songwriting");
-    const _swExtraContext = _swCtx?.contextString || undefined;
-
-    const [lyricResult, rhymeResult] = await Promise.allSettled([
-      unifiedAIController.generateContent({
-        userId: req.user!.id,
-        topic: `${genreNorm} song lyric ideas about "${prompt || "music"}", ${moodNorm} mood${existing ? ", continuing: " + existing.slice(0, 200) : ""}`,
-        contentType: "engagement",
-        tone: "energetic",
-        platform: "instagram",
-        includeHashtags: false,
-        includeEmojis: false,
-        extraContext: _swExtraContext,
-      }),
-      prompt
-        ? unifiedAIController.generateContent({
-            userId: req.user!.id,
-            topic: `${genreNorm} lyrics with words that rhyme with "${prompt}"`,
-            contentType: "engagement",
-            tone: "casual",
-            platform: "twitter",
-            includeHashtags: false,
-            includeEmojis: false,
-          })
-        : Promise.resolve(null),
-    ]);
-
-    if (
-      lyricResult.status === "fulfilled" &&
-      lyricResult.value.success &&
-      lyricResult.value.data
-    ) {
-      const text: string = lyricResult.value.data.caption || "";
-      suggestions = text
-        .split(/[.!?]+/)
-        .map((l: string) => l.trim())
-        .filter((l: string) => l.length > 8)
-        .slice(0, 5);
+    let notice: string | undefined;
+    try {
+      const ideas = await maxCoreControlTransport.request<{ suggestions?: unknown }>(
+        "/api/measured/songwriting",
+        {
+          method: "POST",
+          authScope: "generation",
+          userId: req.user!.id,
+          timeoutMs: 20_000,
+          body: {
+            prompt: prompt || "music",
+            genre: genreNorm,
+            mood: moodNorm,
+            existing,
+          },
+        },
+      );
+      suggestions = Array.isArray(ideas.suggestions)
+        ? ideas.suggestions.filter((line): line is string => typeof line === "string" && line.length > 0)
+        : [];
+    } catch (error) {
+      logger.warn({ err: error }, "[Songwriting] line ideas unavailable");
     }
-
-    if (
-      rhymeResult.status === "fulfilled" &&
-      rhymeResult.value &&
-      (rhymeResult.value as unknown as Record<string, unknown>).success &&
-      (rhymeResult.value as unknown as Record<string, unknown>).data
-    ) {
-      const rhymeText: string =
-        (rhymeResult.value as unknown as Record<string, unknown>).data.caption || "";
-      const extracted = rhymeText
-        .split(/[\s,;|/]+/)
-        .map((w: string) => w.replace(/[^a-zA-Z'-]/g, "").toLowerCase())
-        .filter(
-          (w: string) =>
-            w?.length > 2 && w?.length < 16 && w !== prompt?.toLowerCase(),
-        )
-        .slice(0, 8);
-      if (!extracted.length) throw Object.assign(new Error("MaxCore returned no rhymes"), { status: 503 });
-      rhymes = extracted;
-    } else {
-      throw Object.assign(new Error("MaxCore rhyme generation unavailable"), { status: 503 });
-    }
-
-    if (suggestions?.length === 0) {
-      throw Object.assign(new Error("MaxCore lyric generation unavailable"), { status: 503 });
+    if (suggestions.length === 0) {
+      notice = "Line ideas are taking a break. Try again in a minute.";
     }
 
     const chordProgression = await getChordSuggestion(
@@ -374,666 +333,16 @@ router.post("/ai-assist", requireAuth, async (req, res) => {
     res.json({
       suggestions,
       rhymes,
+      rhymeMatch: match,
       chordProgression,
       structures: getSongStructures(),
+      ...(notice ? { notice } : {}),
     });
   } catch (error) {
     logger.warn({ err: error }, "[Songwriting] AI assist error:");
     res.status((error as { status?: number })?.status === 503 ? 503 : 500).json({ error: "Failed to generate suggestions" });
   }
 });
-
-function getRhymes(word: string): string[] {
-  const rhymeMap: Record<string, string[]> = {
-    love: ["above", "dove", "shove", "glove", "push and shove", "of"],
-    heart: [
-      "start",
-      "art",
-      "apart",
-      "smart",
-      "part",
-      "chart",
-      "dart",
-      "impart",
-    ],
-    life: ["wife", "knife", "strife", "rife", "afterlife"],
-    night: [
-      "light",
-      "right",
-      "fight",
-      "sight",
-      "might",
-      "bright",
-      "white",
-      "ignite",
-      "delight",
-      "tight",
-    ],
-    day: [
-      "way",
-      "say",
-      "play",
-      "stay",
-      "away",
-      "today",
-      "okay",
-      "lay",
-      "pay",
-      "ray",
-      "sway",
-    ],
-    mind: [
-      "find",
-      "blind",
-      "kind",
-      "behind",
-      "defined",
-      "grind",
-      "remind",
-      "bind",
-      "signed",
-    ],
-    time: [
-      "rhyme",
-      "climb",
-      "prime",
-      "dime",
-      "crime",
-      "sublime",
-      "paradigm",
-      "overtime",
-    ],
-    fire: [
-      "desire",
-      "higher",
-      "wire",
-      "inspire",
-      "entire",
-      "admire",
-      "require",
-      "empire",
-    ],
-    real: [
-      "feel",
-      "deal",
-      "heal",
-      "reveal",
-      "appeal",
-      "steel",
-      "kneel",
-      "conceal",
-      "ideal",
-    ],
-    pain: [
-      "rain",
-      "gain",
-      "again",
-      "remain",
-      "insane",
-      "chain",
-      "vain",
-      "strain",
-      "contain",
-      "refrain",
-    ],
-    dream: [
-      "seem",
-      "team",
-      "stream",
-      "scheme",
-      "extreme",
-      "gleam",
-      "cream",
-      "esteem",
-      "regime",
-    ],
-    shine: [
-      "mine",
-      "fine",
-      "line",
-      "divine",
-      "define",
-      "nine",
-      "wine",
-      "spine",
-      "resign",
-      "combine",
-    ],
-    soul: [
-      "whole",
-      "role",
-      "goal",
-      "toll",
-      "control",
-      "scroll",
-      "patrol",
-      "console",
-      "extol",
-    ],
-    flow: [
-      "know",
-      "show",
-      "grow",
-      "glow",
-      "below",
-      "bestow",
-      "although",
-      "aglow",
-      "radio",
-    ],
-    game: [
-      "name",
-      "fame",
-      "claim",
-      "flame",
-      "came",
-      "same",
-      "blame",
-      "frame",
-      "proclaim",
-      "reclaim",
-    ],
-    rise: [
-      "eyes",
-      "skies",
-      "ties",
-      "wise",
-      "disguise",
-      "surprise",
-      "flies",
-      "cries",
-      "ties",
-      "demise",
-    ],
-    wave: [
-      "save",
-      "brave",
-      "gave",
-      "grave",
-      "behave",
-      "crave",
-      "pave",
-      "cave",
-      "rave",
-      "slave",
-    ],
-    sound: [
-      "found",
-      "ground",
-      "bound",
-      "around",
-      "profound",
-      "crown",
-      "drowned",
-      "surround",
-      "rebound",
-    ],
-    sky: [
-      "fly",
-      "high",
-      "why",
-      "try",
-      "cry",
-      "by",
-      "my",
-      "deny",
-      "defy",
-      "rely",
-      "reply",
-      "amplify",
-    ],
-    gold: [
-      "bold",
-      "told",
-      "cold",
-      "hold",
-      "old",
-      "sold",
-      "unfold",
-      "behold",
-      "controlled",
-      "untold",
-    ],
-    road: [
-      "code",
-      "mode",
-      "load",
-      "ode",
-      "showed",
-      "slowed",
-      "bestowed",
-      "overflowed",
-      "unloaded",
-    ],
-    free: [
-      "be",
-      "see",
-      "me",
-      "we",
-      "tree",
-      "key",
-      "agree",
-      "flee",
-      "guarantee",
-      "decree",
-    ],
-    run: [
-      "sun",
-      "gun",
-      "fun",
-      "done",
-      "one",
-      "begun",
-      "overcome",
-      "undone",
-      "outrun",
-      "spun",
-    ],
-    power: ["hour", "tower", "flower", "shower", "our", "devour", "empower"],
-    light: [
-      "right",
-      "night",
-      "fight",
-      "sight",
-      "might",
-      "bright",
-      "white",
-      "ignite",
-      "unite",
-      "delight",
-    ],
-    king: [
-      "bring",
-      "ring",
-      "sing",
-      "thing",
-      "spring",
-      "wing",
-      "string",
-      "everything",
-      "offering",
-    ],
-    true: [
-      "you",
-      "do",
-      "through",
-      "new",
-      "blue",
-      "grew",
-      "knew",
-      "pursue",
-      "breakthrough",
-      "renew",
-    ],
-    win: [
-      "begin",
-      "within",
-      "skin",
-      "spin",
-      "again",
-      "discipline",
-      "origin",
-      "feminine",
-    ],
-    gone: [
-      "on",
-      "strong",
-      "along",
-      "belong",
-      "prolong",
-      "carry on",
-      "carry along",
-    ],
-    top: [
-      "drop",
-      "stop",
-      "hop",
-      "non-stop",
-      "rooftop",
-      "shop",
-      "pop",
-      "raindrop",
-    ],
-    back: [
-      "track",
-      "lack",
-      "stack",
-      "attack",
-      "black",
-      "crack",
-      "setback",
-      "flashback",
-    ],
-    deep: [
-      "keep",
-      "sleep",
-      "speak",
-      "seek",
-      "leap",
-      "weep",
-      "reap",
-      "steep",
-      "creep",
-    ],
-    move: [
-      "prove",
-      "groove",
-      "improve",
-      "above",
-      "approve",
-      "remove",
-      "soothe",
-    ],
-    world: ["swirled", "hurled", "curled", "unfurled", "twirled"],
-    alone: [
-      "known",
-      "shown",
-      "bone",
-      "stone",
-      "phone",
-      "zone",
-      "drone",
-      "throne",
-      "tone",
-      "own",
-      "overthrown",
-      "microphone",
-      "cornerstone",
-    ],
-    strong: [
-      "long",
-      "song",
-      "along",
-      "belong",
-      "prolong",
-      "wrong",
-      "all along",
-    ],
-    floor: [
-      "more",
-      "core",
-      "score",
-      "before",
-      "restore",
-      "explore",
-      "adore",
-      "ignore",
-      "soar",
-    ],
-    way: [
-      "say",
-      "day",
-      "play",
-      "stay",
-      "away",
-      "okay",
-      "lay",
-      "pay",
-      "ray",
-      "sway",
-      "relay",
-    ],
-    breath: ["death", "beneath", "bequeath", "underneath"],
-    high: [
-      "sky",
-      "fly",
-      "try",
-      "why",
-      "cry",
-      "deny",
-      "defy",
-      "rely",
-      "reply",
-      "qualify",
-    ],
-    number: ["thunder", "wonder", "under", "asunder", "blunder", "plunder"],
-    place: [
-      "face",
-      "space",
-      "grace",
-      "race",
-      "trace",
-      "embrace",
-      "replace",
-      "chase",
-      "base",
-      "erase",
-    ],
-    money: ["funny", "sunny", "honey", "bunny", "runway", "one day"],
-    name: [
-      "fame",
-      "game",
-      "claim",
-      "flame",
-      "came",
-      "same",
-      "blame",
-      "frame",
-      "proclaim",
-    ],
-    hate: [
-      "late",
-      "fate",
-      "great",
-      "wait",
-      "state",
-      "rate",
-      "create",
-      "relate",
-      "celebrate",
-    ],
-    break: [
-      "take",
-      "make",
-      "shake",
-      "wake",
-      "fake",
-      "lake",
-      "sake",
-      "heartache",
-      "mistake",
-    ],
-    fly: [
-      "sky",
-      "high",
-      "try",
-      "cry",
-      "by",
-      "my",
-      "deny",
-      "defy",
-      "rely",
-      "reply",
-      "supply",
-    ],
-    cold: [
-      "bold",
-      "told",
-      "hold",
-      "old",
-      "sold",
-      "gold",
-      "unfold",
-      "behold",
-      "controlled",
-    ],
-    feel: [
-      "real",
-      "deal",
-      "heal",
-      "reveal",
-      "appeal",
-      "steel",
-      "conceal",
-      "ideal",
-      "kneel",
-    ],
-    stay: [
-      "day",
-      "way",
-      "say",
-      "play",
-      "away",
-      "okay",
-      "lay",
-      "pay",
-      "ray",
-      "sway",
-      "relay",
-    ],
-    pray: [
-      "day",
-      "way",
-      "say",
-      "play",
-      "stay",
-      "away",
-      "okay",
-      "lay",
-      "pay",
-      "ray",
-      "sway",
-    ],
-    hand: [
-      "stand",
-      "land",
-      "band",
-      "sand",
-      "understand",
-      "demand",
-      "expand",
-      "planned",
-    ],
-    chance: [
-      "dance",
-      "advance",
-      "romance",
-      "enhance",
-      "glance",
-      "trance",
-      "circumstance",
-    ],
-    door: [
-      "more",
-      "core",
-      "score",
-      "before",
-      "restore",
-      "explore",
-      "adore",
-      "ignore",
-      "soar",
-      "floor",
-    ],
-    better: [
-      "letter",
-      "weather",
-      "together",
-      "forever",
-      "whether",
-      "never",
-      "ever",
-      "clever",
-    ],
-    fear: [
-      "near",
-      "hear",
-      "year",
-      "clear",
-      "here",
-      "appear",
-      "sincere",
-      "career",
-      "volunteer",
-    ],
-    stand: [
-      "hand",
-      "land",
-      "band",
-      "sand",
-      "understand",
-      "demand",
-      "expand",
-      "planned",
-      "command",
-    ],
-    hard: [
-      "star",
-      "far",
-      "guard",
-      "card",
-      "regard",
-      "scarred",
-      "charred",
-      "unmarred",
-    ],
-    born: [
-      "worn",
-      "torn",
-      "sworn",
-      "corn",
-      "horn",
-      "morning",
-      "scorn",
-      "forlorn",
-      "reborn",
-    ],
-    see: [
-      "free",
-      "be",
-      "me",
-      "we",
-      "tree",
-      "key",
-      "agree",
-      "guarantee",
-      "decree",
-      "spree",
-    ],
-    know: [
-      "flow",
-      "show",
-      "grow",
-      "glow",
-      "below",
-      "bestow",
-      "although",
-      "aglow",
-      "let go",
-    ],
-    live: ["give", "forgive", "outlive", "relive", "positive", "fugitive"],
-  };
-  const w = (word || "").toLowerCase().trim();
-  return rhymeMap[w] || ["(type a word to get rhymes)"];
-}
-
-function getDefaultSuggestions(
-  prompt: string,
-  genre: string,
-  mood: string,
-): string[] {
-  const theme = prompt || "music";
-  return [
-    `Write a ${mood} verse about ${theme} in a ${genre} style`,
-    `Create a hook that captures the feeling of ${theme} — keep it under 8 bars`,
-    `Build a bridge that shifts the emotional perspective on ${theme}`,
-    `Open with a strong image or metaphor related to ${theme}`,
-    `End with a callback to your opening line about ${theme} for a full-circle structure`,
-  ];
-}
-
-// ── Deterministic PRNG — FNV-1a 32-bit ──────────────────────────────────────
-function seededIndex(seed: string, length: number): number {
-  if (length <= 0) return 0;
-  let h = 2166136261;
-  for (let i = 0; i < seed?.length; i++) {
-    h ^= seed?.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-    h >>>= 0;
-  }
-  return h % length;
-}
-// ────────────────────────────────────────────────────────────────────────────
 
 async function getChordSuggestion(
   genre?: string,
@@ -1222,11 +531,10 @@ async function getChordSuggestion(
     });
     return chosen;
   } catch (err) {
-    throw new Error(
-      `MaxCore chord-progression decision unavailable: ${
-        err instanceof Error ? err.message : String(err)
-      }`,
-    );
+    // Every option here is a fixed, genuine progression for the genre. Only the
+    // turn-taking is lost, so take the next one by the clock.
+    logger.warn({ err }, "[Songwriting] progression history unavailable");
+    return options[Math.floor(Date.now() / 60_000) % options.length];
   }
 }
 

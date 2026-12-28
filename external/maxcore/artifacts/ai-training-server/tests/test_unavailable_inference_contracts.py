@@ -25,18 +25,21 @@ def _function(name: str) -> ast.AsyncFunctionDef:
     )
 
 
-def test_missing_audio_and_video_inference_never_synthesizes_results():
-    for name in (
-        "api_infer_viral_score",
-        "api_generate_text",
-        "api_predict_engagement",
-    ):
+def test_text_without_a_writer_is_refused_and_measured_answers_use_no_model():
+    source = ast.unparse(_function("api_generate_text"))
+    assert "HTTPException" in source
+    assert "status_code=503" in source
+    assert "random" not in source
+    for name in ("api_infer_viral_score", "api_predict_engagement", "api_content_score",
+                 "api_analyze_sentiment"):
         function = _function(name)
         source = ast.unparse(function)
-        assert "HTTPException" in source
-        assert "status_code=503" in source
-        if name != "api_predict_engagement":
-            assert "random" not in source
+        assert "measured_insights" in source, name
+        for forbidden in ("random", "status_code=503", "_wait_for_model_ready", ".run("):
+            assert forbidden not in source, (name, forbidden)
+        decorators = " ".join(ast.unparse(item) for item in function.decorator_list)
+        # The caption check has its own response shape and carries no plan at all.
+        assert name == "api_infer_viral_score" or "measured=True" in decorators, name
 
 
 def test_audio_endpoints_use_real_waveform_conductor():

@@ -26,10 +26,17 @@ SEARCH_OPT_IN = "MAXCORE_AWARENESS_PLATFORM_DISCOVERY"
 SEARCH_PROVIDER_SETTING = "MAXCORE_AWARENESS_PLATFORM_DISCOVERY_PROVIDER"
 SEARCH_INTERVAL_SETTING = "MAXCORE_AWARENESS_SEARCH_INTERVAL_SECONDS"
 FRESHNESS_WINDOW_DAYS = 7
-DEFAULT_SEARCH_INTERVAL_SECONDS = 3600
+# Observations stay valid for one hour (engine.TTL). The renewal interval must
+# leave room for at least two scheduler cycles before that, otherwise the last
+# report expires before its replacement is published and there is a gap. The
+# default is the longest interval with no gap, because every scan is a paid search.
+DEFAULT_SEARCH_INTERVAL_SECONDS = 2700
 MIN_SEARCH_INTERVAL_SECONDS = 900
-MAX_SEARCH_INTERVAL_SECONDS = 3600
-NATIVE_SOURCE_INTERVAL_SECONDS = 3600
+MAX_SEARCH_INTERVAL_SECONDS = 2700
+NATIVE_SOURCE_INTERVAL_SECONDS = 2700
+# A scan that failed produced nothing to reuse, so it is retried sooner than a
+# successful one. Rights and policy refusals still wait the full interval.
+FAILED_SCAN_RETRY_SECONDS = 300
 MAX_RESULT_CHARS = 500
 _PROVIDER_KEYS = {"exa": "EXA_API_KEY", "tavily": "TAVILY_API_KEY"}
 _FIRST_PARTY_PROVIDERS = frozenset({"maxcore_search"})

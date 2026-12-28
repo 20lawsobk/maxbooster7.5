@@ -11,8 +11,6 @@ import { parseFile } from "music-metadata";
 import * as wav from "node-wav";
 import FFT from "fft.js";
 import { logger } from "../logger.js";
-import { MaxCoreAIClient } from "./maxcoreClient.js";
-import { requireMaxCore, AIUnavailableError } from "../lib/aiSource.js";
 import type Ffmpeg from "fluent-ffmpeg";
 
 // fluent-ffmpeg is loaded dynamically; the module default is both a namespace
@@ -410,11 +408,7 @@ export class AIMusicService {
       appliedSettings.genrePreset = preset?.displayName;
       appliedSettings.presetIntensity = intensity;
 
-      const suggestions = await this.generateMixSuggestions({
-        genre,
-        intensity: normalizedIntensity,
-        preset: preset.displayName,
-      });
+      const suggestions = this.describeMixSettings(appliedSettings, preset.displayName);
 
       const track = await this.getTrackByIdSafe(trackId);
       if (track) {
@@ -991,56 +985,33 @@ export class AIMusicService {
     });
   }
 
-  async generateMixSuggestions(
-    audioAnalysis: unknown,
-  ): Promise<AISuggestion[]> {
-    const suggestions: AISuggestion[] = [];
-
-    // ── MaxCore primary mix suggestions ──────────────────────────────────────
-    const mcSuggestions = requireMaxCore(
-      await MaxCoreAIClient.infer<{
-        suggestions?: Array<{
-          category?: string;
-          suggestion?: string;
-          reasoning?: string;
-          confidence?: number;
-          parameters?: Record<string, unknown>;
-          priority?: string;
-          estimatedImpact?: number;
-        }>;
-      }>("/api/generate/content", {
-        audio_analysis: audioAnalysis,
-        task: "mix_suggestions",
-        tone: "technical",
-        platform: "maxcore_mixing",
-      }),
-      "music suggestions",
-    );
-
-    // A non-null response with an empty suggestion list is still unavailability.
-    if (
-      !Array.isArray(mcSuggestions.suggestions) ||
-      mcSuggestions.suggestions.length === 0
-    ) {
-      throw new AIUnavailableError("music suggestions");
+  /** Say what the chosen settings change, in the order an engineer would check. */
+  describeMixSettings(settings: MixSettings, presetName: string): AISuggestion[] {
+    const notes: Array<[AISuggestion["category"], string, Record<string, unknown>]> = [];
+    const eq = settings.eq as Record<string, number> | undefined;
+    if (eq) {
+      const strongest = Object.entries(eq)
+        .filter(([name, value]) => name.endsWith("Gain") && Math.abs(value) >= 1)
+        .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0];
+      if (strongest) {
+        const band = strongest[0].replace(/Gain$/, "").replace(/([A-Z])/g, " $1").toLowerCase();
+        notes.push(["eq", `The ${band} range moves by ${strongest[1].toFixed(1)} dB. Compare it with the original at the same volume.`, eq]);
+      }
     }
-
-    for (const s of mcSuggestions.suggestions ?? []) {
-      suggestions.push({
-        id: randomBytes(8).toString("hex"),
-        category: (s.category ?? "general") as AISuggestion["category"],
-        suggestion: s.suggestion ?? "",
-        reasoning: s.reasoning ?? "",
-        confidence: s.confidence ?? 0.8,
-        parameters: s.parameters ?? {},
-        priority: (s.priority ?? "medium") as AISuggestion["priority"],
-        estimatedImpact: s.estimatedImpact ?? 7.0,
-      });
+    const compression = settings.compression as Record<string, number> | undefined;
+    if (compression?.ratio) {
+      notes.push(["compression", `Compression runs at ${compression.ratio.toFixed(1)}:1. Lower it if the track loses punch.`, compression]);
     }
-    logger.info(
-      `[AIMusicService] MaxCore returned ${suggestions.length} mix suggestions`,
-    );
-    return suggestions;
+    return notes.map(([category, suggestion, parameters]) => ({
+      id: randomBytes(8).toString("hex"),
+      category,
+      suggestion,
+      reasoning: `Read from the ${presetName} settings that were applied.`,
+      confidence: 1,
+      parameters,
+      priority: "medium" as AISuggestion["priority"],
+      estimatedImpact: 0,
+    }));
   }
 
   private getAllGenrePresets(): GenrePreset[] {

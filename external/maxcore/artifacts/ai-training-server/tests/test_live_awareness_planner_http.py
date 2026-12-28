@@ -371,14 +371,17 @@ class LiveAwarenessPlannerHTTP(unittest.IsolatedAsyncioTestCase):
                 self.assert_clean_context()
         self.model.pin.assert_not_called()
 
-    async def test_missing_or_expired_awareness_does_not_become_planner_success(self):
+    async def test_missing_or_expired_trends_do_not_stop_planning_and_are_not_faked(self):
         for snapshot in (None, fresh_snapshot(time.time() - 1000)):
             self.engine.current_snapshot.return_value = snapshot
             for path in ("/generate/text", "/api/generate/text"):
                 with self.subTest(path=path, snapshot=snapshot is not None):
-                    status, result = await post_json(self.app, path, {"mode": "planner"})
-                    self.assertEqual(status, 503, result)
-                    self.assertIn("Live awareness unavailable", result["detail"])
+                    status, result = await post_json(self.app, path, {
+                        "mode": "planner", "topic": "Independent release"})
+                    self.assertEqual(status, 200, result)
+                    self.assertIs(result["trends_used"], False)
+                    self.assertNotIn("snapshot_id", result)
+                    self.assertNotIn("observed public trend", json.dumps(result["steps"]))
                     self.assert_clean_context()
         self.model.pin.assert_not_called()
 

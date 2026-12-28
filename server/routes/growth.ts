@@ -8,6 +8,7 @@ import { timingOptimizerService } from "../services/timingOptimizer.js";
 import { contentVariantGeneratorService } from "../services/contentVariantGenerator.js";
 import {
   algorithmIntelligenceService,
+  measuredHealthAverage,
   type AlgorithmHealth,
 } from "../services/algorithmIntelligence.js";
 import { randomBytes } from "crypto";
@@ -755,14 +756,10 @@ router.get(
         platformHealth[platform] = healthResults[index];
       });
 
-      const overallHealth = Math.round(
-        Object.values(platformHealth).reduce(
-          (sum, h) => sum + h?.overallScore,
-          0,
-        ) / platforms?.length,
-      );
+      const overallHealth = measuredHealthAverage(platformHealth);
 
-      const reachMultiplier = 1 + (overallHealth - 50) / 100;
+      const reachMultiplier =
+        overallHealth === null ? null : 1 + (overallHealth - 50) / 100;
 
       const allAlerts = Object.values(platformHealth)
         .flatMap((h) => h?.alerts)
@@ -816,7 +813,8 @@ router.get(
         success: true,
         dashboard: {
           overallHealth,
-          reachMultiplier: Math.round(reachMultiplier * 100) / 100,
+          reachMultiplier:
+            reachMultiplier === null ? null : Math.round(reachMultiplier * 100) / 100,
           platformHealth,
           optimalTiming: timingResults,
           alerts: allAlerts,

@@ -6993,7 +6993,13 @@ router.post(
               throw new Error(voiceResult.error || "Voice synthesis failed");
             }
           } catch (e) {
-            throw new Error(`Voice synthesis failed: ${(e as Error).message}`);
+            logger.warn({ err: e, jobId }, "[MusicVideo] Narration failed");
+            // The person asked for a voice, so a silent video is not the result.
+            await finishMediaJob(jobLease, {
+              status: "error",
+              error: "The voice narration could not be made. Try again, or turn narration off.",
+            });
+            return;
           }
         }
 

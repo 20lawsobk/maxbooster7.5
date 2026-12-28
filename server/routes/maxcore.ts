@@ -227,10 +227,6 @@ router.get("/logs", async (req, res) => {
   send(res, await peer("GET", `/api/training/logs?limit=${n}`));
 });
 
-router.delete("/logs", async (_req, res) => {
-  send(res, await peer("DELETE", "/control/logs"));
-});
-
 // ── Training control ──────────────────────────────────────────────────────────
 
 router.get("/train/status", async (_req, res) => {
@@ -252,61 +248,28 @@ router.post("/train/trigger-session", async (req, res) => {
   send(res, await peer("POST", "/api/training/start", req.body));
 });
 
-router.post("/train/set-phase", async (req, res) => {
-  const phase = Number(req.body?.phase);
-  if (!phase || phase < 1 || phase > 4) {
-    return res.status(400).json({ error: "phase must be 1–4" });
-  }
-  logger.info(`[MaxCore] Remote set-phase to ${phase}`);
-  send(res, await peer("POST", "/control/set-phase", { phase }));
-});
-
 // ── Models ────────────────────────────────────────────────────────────────────
 
 router.get("/models", async (_req, res) => {
-  send(res, await peer("GET", "/models/list"));
+  send(res, await peer("GET", "/api/model/status"));
 });
 
 // ── Datasets ──────────────────────────────────────────────────────────────────
 
 router.get("/datasets", async (_req, res) => {
-  send(res, await peer("GET", "/datasets/list"));
+  send(res, await peer("GET", "/api/training/datasets"));
 });
 
 router.get("/datasets/manifest", async (_req, res) => {
-  send(res, await peer("GET", "/datasets/manifest"));
+  send(res, await peer("GET", "/api/storage/datasets"));
 });
 
-// ── Knowledge ─────────────────────────────────────────────────────────────────
+// ── Learning history ──────────────────────────────────────────────────────────
+// Restarting is not offered here: the supervisor restarts MaxCore by itself, and
+// "/maxcore/stop" and "/maxcore/start" below pause and resume that supervisor.
 
-router.get("/curriculum", async (_req, res) => {
-  send(res, await peer("GET", "/knowledge/curriculum"));
-});
-
-router.get("/loss-history", async (_req, res) => {
-  send(res, await peer("GET", "/knowledge/loss-history"));
-});
-
-router.get("/sessions", async (_req, res) => {
-  send(res, await peer("GET", "/knowledge/sessions"));
-});
-
-// ── Machine lifecycle ─────────────────────────────────────────────────────────
-
-router.post("/restart", async (_req, res) => {
-  logger.warn("[MaxCore] Remote RESTART triggered by admin");
-  send(res, await peer("POST", "/control/restart", undefined, 5_000));
-});
-
-router.post("/shutdown", async (req, res) => {
-  const { confirm } = req.body || {};
-  if (confirm !== "SHUTDOWN") {
-    return res
-      .status(400)
-      .json({ error: 'Send { "confirm": "SHUTDOWN" } to confirm this action' });
-  }
-  logger.warn("[MaxCore] Remote SHUTDOWN triggered by admin");
-  send(res, await peer("POST", "/control/shutdown", undefined, 5_000));
+router.get(["/curriculum", "/loss-history", "/sessions"], async (_req, res) => {
+  send(res, await peer("GET", "/api/training/continuous/history"));
 });
 
 // ── Main PDIM direct push helper ──────────────────────────────────────────────

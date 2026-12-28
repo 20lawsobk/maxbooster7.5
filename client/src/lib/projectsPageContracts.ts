@@ -45,6 +45,8 @@ export interface SongwritingSession {
 export interface SongwritingAssistResponse {
   rhymes: string[];
   chordProgression: string;
+  /** Set when one part of the answer is missing for now. */
+  notice?: string;
   suggestions: string[];
   structures: string[];
 }
@@ -286,6 +288,9 @@ export function normalizeSongwritingAssist(
     suggestions: list("suggestions"),
     structures: list("structures"),
     chordProgression: payload.chordProgression.trim(),
+    ...(typeof payload.notice === "string" && payload.notice.trim()
+      ? { notice: payload.notice.trim() }
+      : {}),
   };
 }
 

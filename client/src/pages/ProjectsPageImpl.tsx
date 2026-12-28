@@ -1175,6 +1175,7 @@ function SongwritingTab() {
                       ))}
                     </div>
                   ) : null}
+                  {assistMutation.data?.notice && <p role="status" className="text-xs text-muted-foreground mt-3">{assistMutation.data.notice}</p>}
                   {assistMutation.data?.chordProgression && <p className="text-xs text-muted-foreground mt-3"><strong>Suggested chords:</strong> {assistMutation.data.chordProgression}</p>}
                   {assistMutation.data?.suggestions.length ? (
                     <ul className="mt-3 space-y-1 text-xs text-muted-foreground">{assistMutation.data.suggestions.map((suggestion) => <li key={suggestion}>• {suggestion}</li>)}</ul>

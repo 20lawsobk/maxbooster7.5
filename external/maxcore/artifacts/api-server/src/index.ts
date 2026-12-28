@@ -87,11 +87,12 @@ if (cluster.isPrimary) {
 
   let shutdownRequested = false;
   cluster.on("exit", (worker, code, signal) => {
-    if (shutdownRequested || signal === "SIGTERM" || signal === "SIGINT") return;
+    if (shutdownRequested) return;
     console.log(
       `[Cluster] Worker ${worker.process.pid} died (code=${code ?? "?"}, signal=${signal ?? "none"}) — respawning…`,
     );
-    cluster.fork();
+    // A short pause, so a worker that dies at once cannot spin the machine.
+    setTimeout(() => { if (!shutdownRequested) cluster.fork(); }, 1_000);
   });
 
   for (let i = 0; i < NUM_WORKERS; i++) {

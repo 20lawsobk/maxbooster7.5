@@ -550,6 +550,7 @@ class ToolostService {
     });
     const res = await fetch(this.tokenUrl, {
       method: "POST",
+      signal: AbortSignal.timeout(30_000),
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
         Accept: "application/json",
@@ -652,6 +653,7 @@ class ToolostService {
     });
     const res = await fetch(this.tokenUrl, {
       method: "POST",
+      signal: AbortSignal.timeout(30_000),
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body,
     });
@@ -1312,7 +1314,7 @@ class ToolostService {
    * presigned request that also carries an unexpected auth header.
    */
   private async uploadTrackAudio(releaseId: string, track: ToolostTrack): Promise<string> {
-    const sourceRes = await fetch(track.audioFile);
+    const sourceRes = await fetch(track.audioFile, { signal: AbortSignal.timeout(10 * 60_000) });
     if (!sourceRes.ok || !sourceRes.body) {
       throw new Error(
         `Too Lost release blocked: could not download audio for track "${track.title}" (HTTP ${sourceRes.status}).`,

@@ -242,14 +242,15 @@ class DedicatedMediaHTTP(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.model.pin.call_count, 4)
         self.assertEqual(self.commits, [])
 
-    async def test_missing_or_stale_awareness_never_dispatches_a_renderer(self):
-        for snapshot in (None, fresh_snapshot(time.time() - 1000)):
+    async def test_missing_or_stale_trends_do_not_stop_a_render(self):
+        for count, snapshot in enumerate((None, fresh_snapshot(time.time() - 1000)), start=1):
             self.engine.current_snapshot.return_value = snapshot
             status, result = await post_json(self.app, "/api/generate/image", {"dedicated_controls": {}})
-            self.assertEqual(status, 503, result)
-            self.assertIn("Live awareness unavailable", result["detail"])
+            self.assertEqual(status, 200, result)
+            self.assertIs(result["trends_used"], False)
+            self.assertNotIn("snapshot_id", result)
+            self.assertEqual(len(self.commits), count)
             self.assert_clean_context()
-        self.assertEqual(self.commits, [])
         self.model.pin.assert_not_called()
 
     async def test_semantic_controls_and_unrelated_routes_cannot_select_procedural_success(self):

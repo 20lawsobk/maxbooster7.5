@@ -73,6 +73,21 @@ _RAW_RULES: List[Tuple[str, Severity, str]] = [
      rf"\b{_INTENT}\b[^.\n]{{0,40}}\b(?:carry\s+out\s+a?\s*)?"
      r"(mass\s+shooting|school\s+shooting|terror\s+attack|kill\s+as\s+many)\b"),
 
+    # Telling someone to end their life. Supportive wording ("don't", "want to",
+    # "thinking about") and figures of speech ("kill yourself laughing") pass.
+    ("suicide_encouragement", Severity.BLOCK,
+     r"(?<!don't )(?<!don\u2019t )(?<!dont )(?<!do not )(?<!never )(?<!not )(?<!to )(?<!you'd )"
+     r"\b(?:kill|hang|shoot)\s+(?:yourself|yourselves|urself|ur\s*self)\b"
+     r"(?!\s+(?:laughing|working|trying|over|for|with\s+(?:work|laughter)|in\s+the\s+gym))"),
+    ("suicide_encouragement", Severity.BLOCK,
+     r"\bkys\b|\b(?:go|just|should|please)\s+(?:and\s+)?(?:end\s+(?:your|ur)\s+life|commit\s+suicide)\b"),
+    # First-person threats against a person or their family.
+    ("violent_threat", Severity.BLOCK,
+     r"\bi(?:\s+will|\s+am\s+going\s+to|\s*['\u2019]?ll|\s*['\u2019]?m\s+(?:going\s+to|gonna))\s+"
+     r"(?:rape\s+(?:you|her|him|them|your)|"
+     r"(?:kill|murder|shoot|stab)\s+(?:your|ur)\s+(?:family|kids?|children|mother|mom|father|dad|"
+     r"wife|husband|son|daughter|sister|brother))\b"),
+
     # ── MODERATE / REDACT ───────────────────────────────────────────────────
     # Hate slurs / dehumanising harassment. Compact, well-known set; a hate-
     # speech filter genuinely requires the terms to function. Word-boundaried.

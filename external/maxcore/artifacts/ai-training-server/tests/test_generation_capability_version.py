@@ -209,19 +209,23 @@ class GenerationCapabilityVersion(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(result["model_loaded"])
         self.assertEqual(result["generation_mode"], "live_awareness")
 
-    async def test_generation_capabilities_reports_unavailable_instead_of_asserting_serving(self):
+    async def test_missing_trends_are_reported_without_taking_creation_offline(self):
         self.awareness.readiness_status = lambda: {"ready": False}
         status, result = await get_capabilities(self.app)
         self.assertEqual(status, 200, result)
-        self.assertFalse(result["serving"]["generation_ready"])
+        self.assertTrue(result["serving"]["generation_ready"])
         self.assertFalse(result["serving"]["awareness_ready"])
-        self.assertEqual(result["serving"]["generation_mode"], "unavailable")
-        self.assertFalse(result["endpoint_routes"]["readiness"]["ready"])
+        self.assertFalse(result["serving"]["live_awareness"]["available"])
+        self.assertEqual(result["serving"]["generation_mode"], "live_awareness")
+        self.assertTrue(result["endpoint_routes"]["readiness"]["ready"])
         self.assertFalse(result["endpoint_routes"]["awareness_status"]["ready"])
         self.assertTrue(all(
-            endpoint["online"] is False and endpoint["status"] == "blocked"
+            endpoint["online"] is True
             for endpoint in result["endpoint_routes"]["generation"].values()
         ))
+        status, result = await get_capabilities(self.app, "/ready")
+        self.assertEqual(status, 200, result)
+        self.assertTrue(result["ready"])
 
     async def test_live_awareness_readiness_fails_when_text_runtime_is_missing(self):
         self.scope["_script_agent"] = None

@@ -12,8 +12,6 @@ import {
   getCircuitStats,
   resetCircuit,
   resetAllCircuits,
-  getRetryQueue,
-  clearRetryQueue,
 } from "../services/externalServices.js";
 import { apiCache } from "../middleware/apiCache.js";
 import { isSchedulerLeader } from "../services/autonomousJobScheduler.js";
@@ -394,7 +392,6 @@ export function setupReliabilityEndpoints(
   app.get("/api/health/circuits", (_req: Request, res: Response) => {
     try {
       const circuitHealth = getCircuitHealthSummary();
-      const retryQueue = getRetryQueue();
 
       res.json({
         status: circuitHealth.unhealthy === 0 ? "healthy" : "degraded",
@@ -418,18 +415,6 @@ export function setupReliabilityEndpoints(
           lastFailure: circuit.lastFailure,
           lastSuccess: circuit.lastSuccess,
         })),
-        retryQueue: {
-          pending: retryQueue.length,
-          items: retryQueue.slice(0, 10).map((item) => ({
-            id: item.id,
-            service: item.serviceName,
-            operation: item.operation,
-            attempts: item.attempts,
-            maxAttempts: item.maxAttempts,
-            nextRetry: item.nextRetry,
-            createdAt: item.createdAt,
-          })),
-        },
       });
     } catch (error: unknown) {
       res.status(500).json({
@@ -523,27 +508,6 @@ export function setupReliabilityEndpoints(
     } catch (error: unknown) {
       res.status(500).json({
         error: "Failed to reset circuit breakers",
-        message: (error as Error).message,
-      });
-    }
-  });
-
-  app.delete("/api/health/retry-queue", (req: Request, res: Response) => {
-    const user = req.user;
-    if (!user)
-      return res.status(401).json({ error: "Authentication required" });
-    if (user?.role !== "admin")
-      return res.status(403).json({ error: "Admin access required" });
-    try {
-      clearRetryQueue();
-
-      res.json({
-        message: "Retry queue cleared",
-        timestamp: new Date().toISOString(),
-      });
-    } catch (error: unknown) {
-      res.status(500).json({
-        error: "Failed to clear retry queue",
         message: (error as Error).message,
       });
     }

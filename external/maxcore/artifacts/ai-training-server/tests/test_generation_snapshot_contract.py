@@ -2,6 +2,7 @@
 import importlib.util
 from pathlib import Path
 import sys
+import time
 import unittest
 from unittest.mock import patch
 from ai_model.awareness import AwarenessUnavailable, bound_snapshot, Snapshot, bind
@@ -15,12 +16,13 @@ GenerationPlan = plan_module.GenerationPlan
 
 
 class FakeSnapshot:
-    def __init__(self, identity):
+    def __init__(self, identity, age=0):
         self.id = identity
-        self.expires_at = 12345
+        # Expired by ``age`` seconds; work that already started may still finish.
+        self.expires_at = time.time() - age
 
     def to_dict(self):
-        return {"id": self.id, "expires_at": 12345}
+        return {"id": self.id, "expires_at": self.expires_at}
 
 
 class SnapshotContractTests(unittest.TestCase):
@@ -68,6 +70,13 @@ class SnapshotContractTests(unittest.TestCase):
                     raise RuntimeError("worker failed")
             with self.assertRaises(AwarenessUnavailable):
                 bound_snapshot()
+
+    def test_work_cannot_start_on_a_report_that_expired_long_ago(self):
+        snapshot = FakeSnapshot("ancient", age=7200)
+        with patch.object(Snapshot, "parse", return_value=snapshot):
+            with self.assertRaises(AwarenessUnavailable):
+                with bind(snapshot):
+                    pass
 
     def test_context_copy_retains_exact_snapshot(self):
         from contextvars import copy_context

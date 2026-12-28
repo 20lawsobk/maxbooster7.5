@@ -74,6 +74,8 @@ beforeAll(async () => {
   upstream.get("/api/platform/model/info", (_req, res) => res.json({
     model_ready: false, model_config: {}, platform_endpoints: [],
   }));
+  // The client reads its size limits once per process; that read is not under test.
+  upstream.get("/api/generation/capabilities", (_req, res) => res.json({}));
   upstream.use((req, res) => {
     requests.push({ path: req.path, body: req.body,
       authorization: req.get("authorization"), owner: req.get("x-maxcore-user-id"),
@@ -167,10 +169,12 @@ describe("main generation's canonical awareness HTTP boundary", () => {
       prompt: "Exact caller prompt", awareness: { snapshot_id: "canonical-live-snapshot" },
     } });
   });
-  it.each(["warming", "stale", "unavailable"])("blocks generation with %s context instead of making up conditioning", async receipt => {
+  it.each(["warming", "stale", "unavailable"])("creates without trends when the report is %s, and makes nothing up", async receipt => {
     fixture.receipt = receipt;
-    await expect(client.infer("/api/generate/content", { topic: "music" })).rejects.toMatchObject({ status: 503 });
-    expect(requests.map(r => r.path)).toEqual(["/api/awareness/unified/context"]);
+    await expect(client.infer("/api/generate/content", { topic: "music" }))
+      .resolves.toEqual({ caption: "Isolated upstream contract fixture" });
+    expect(requests.map(r => r.path)).toEqual(["/api/awareness/unified/context", "/api/generate/content"]);
+    expect(requests[1].body).not.toHaveProperty("awareness");
   });
   it("keeps the real generation capability failure after attaching fresh awareness", async () => {
     fixture.upstreamStatus = 503;
@@ -193,11 +197,11 @@ describe("main generation's canonical awareness HTTP boundary", () => {
       headers: { "Content-Type": "application/json" }, body: "{}" });
     expect(r.status).toBe(401); expect(requests).toHaveLength(0);
   });
-  it("returns a redacted awareness503 from the direct proxy without dispatching generation", async () => {
+  it("creates from the direct proxy without trends and without leaking why they were missing", async () => {
     fixture.receipt = "unavailable";
     const r = await fetch(`${publicOrigin}/api/generate/content`, { method: "POST",
       headers: { "Content-Type": "application/json", "x-fixture-session": "authenticated" }, body: "{}" });
-    expect(r.status).toBe(503); expect(await r.text()).not.toContain("private upstream detail");
-    expect(requests.map(r => r.path)).toEqual(["/api/awareness/unified/context"]);
+    expect(r.status).toBe(200); expect(await r.text()).not.toContain("private upstream detail");
+    expect(requests.map(r => r.path)).toEqual(["/api/awareness/unified/context", "/api/generate/content"]);
   });
 });

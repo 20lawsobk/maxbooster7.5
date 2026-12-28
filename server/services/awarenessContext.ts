@@ -1,5 +1,6 @@
 /** Read-only compatibility facade. MaxCore alone builds awareness snapshots. */
-import { maxCoreControlTransport, MaxCoreControlError } from "./maxcoreControlTransport.js";
+import { maxCoreControlTransport } from "./maxcoreControlTransport.js";
+import { logger } from "../logger.js";
 export {
   getPlatformOptimization,
   normalizeSocialAwarenessPlatform,
@@ -31,6 +32,12 @@ export interface UnifiedAwarenessReceipt {
   [key: string]: unknown;
 }
 
+/**
+ * The current trend report, or `undefined` when there is none right now.
+ *
+ * Trends are optional conditioning, so a warming, unreachable or malformed
+ * report is logged and reported as absent. It is never replaced by old data.
+ */
 export async function getUnifiedAwarenessContext(
   modality: AwarenessMode, platform?: string,
 ): Promise<UnifiedAwarenessReceipt | undefined> {
@@ -49,11 +56,15 @@ export async function getUnifiedAwarenessContext(
     }
     return receipt;
   } catch (error) {
-    throw new MaxCoreControlError("Required MaxCore awareness snapshot unavailable", 503, error);
+    logger.warn(
+      { modality, reason: error instanceof Error ? error.message : "unknown" },
+      "[Awareness] No current trend report",
+    );
+    return undefined;
   }
 }
 
-/** Never substitutes local, stale, empty, or heuristic context on failure. */
+/** An empty object means "no trends right now"; nothing stale or local replaces them. */
 export async function getAwarenessContext(mode: AwarenessMode): Promise<AwarenessContext> {
   const receipt = await getUnifiedAwarenessContext(mode);
   if (!receipt) return {};

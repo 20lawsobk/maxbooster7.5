@@ -2,7 +2,7 @@
  * Voice Synthesis Service
  *
  * Architecture: MaxCore is the ONLY voice-synthesis source. `synthesizeVoice`
- * calls MaxCore audio generation and fails explicitly (AIUnavailableError) when
+ * calls MaxCore's narrator and fails explicitly (AIUnavailableError) when
  * MaxCore is unavailable — there is no local TTS fallback. FFmpeg is used only
  * for post-processing the MaxCore-generated audio (format/loudness), never to
  * synthesize speech locally.
@@ -13,13 +13,13 @@
 import { execFile, execFileSync } from "child_process";
 import { promisify } from "util";
 import { existsSync, mkdirSync, unlinkSync } from "fs";
-import { writeFile as fsWriteFile } from "fs/promises";
+import { rename, writeFile as fsWriteFile } from "fs/promises";
 import path from "path";
 import os from "os";
 import { randomBytes } from "crypto";
 import { logger } from "../logger.js";
-import { MaxCoreAIClient } from "./maxcoreClient.js";
-import { requireMaxCore, AIUnavailableError } from "../lib/aiSource.js";
+import { maxCoreControlTransport } from "./maxcoreControlTransport.js";
+import { AIUnavailableError } from "../lib/aiSource.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -367,59 +367,94 @@ export async function synthesizeVoice(
 ): Promise<SynthesisResult> {
   mkdirSync(VOICE_DIR, { recursive: true });
 
-  // ── MaxCore primary TTS ──────────────────────────────────────────────────
-  const mcAudio = requireMaxCore(
-    await MaxCoreAIClient.generate<{
-      audioUrl?: string;
-      audio_url?: string;
-      audio_data?: string;
-      format?: string;
-      duration?: number;
-    }>("/api/generate/audio", {
-      text,
-      voice_id: options.profileId ?? "smooth_narrator",
-      output_format: options.outputFormat ?? "wav",
-      pitch: options.pitch ?? 1.0,
-      speed: options.speed ?? 1.0,
-      volume: options.volume ?? 1.0,
-      max_duration: options.maxDurationSeconds ?? null,
-    }),
-    "voice synthesis",
-  );
-
-  const audioSrc = mcAudio?.audioUrl ?? mcAudio?.audio_url ?? null;
-  const audioData = mcAudio?.audio_data ?? null;
-
-  // A non-null response with no usable audio is still unavailability — surface
-  // it explicitly instead of a soft success:false result.
-  if (!(audioSrc || audioData)) {
+  const profile = VOICE_PROFILES[options.profileId ?? ""] ?? VOICE_PROFILES.smooth_narrator;
+  const format = options.outputFormat === "mp3" ? "mp3" : "wav";
+  const spoken = await maxCoreControlTransport.request<{
+    audio_data?: string;
+    duration?: number;
+    voice?: string;
+  }>("/api/generate/speech", {
+    method: "POST",
+    authScope: "generation",
+    timeoutMs: 120_000,
+    body: speechRequest(text, profile, options, format),
+  });
+  if (typeof spoken.audio_data !== "string" || !spoken.audio_data) {
     throw new AIUnavailableError("voice synthesis");
   }
 
-  const ext = options.outputFormat === "mp3" ? "mp3" : "wav";
-  const outFilename = `voice_mc_${randomBytes(6).toString("hex")}.${ext}`;
-  const outputPath = path.join(VOICE_DIR, outFilename);
+  const id = randomBytes(6).toString("hex");
+  const outputPath = path.join(VOICE_DIR, `voice_mc_${id}.${format}`);
+  await fsWriteFile(outputPath, Buffer.from(spoken.audio_data, "base64"));
+  await applyProfileTone(outputPath, profile, options.reverbAmount, format);
 
-  if (audioData) {
-    await fsWriteFile(outputPath, Buffer.from(audioData, "base64"));
-  } else if (audioSrc) {
-    const resp = await fetch(audioSrc);
-    if (resp.ok) {
-      const buf = Buffer.from(await resp.arrayBuffer());
-      await fsWriteFile(outputPath, buf);
-    } else {
-      throw new Error(`MaxCore audio download failed: ${resp.status}`);
-    }
-  }
-
-  logger.info(`[VoiceSynth] MaxCore audio generated → ${outFilename}`);
+  logger.info(`[VoiceSynth] MaxCore narration ready → ${path.basename(outputPath)}`);
   return {
     success: true,
     outputPath,
-    durationSeconds: mcAudio?.duration ?? 0,
-    profileUsed: options.profileId ?? "smooth_narrator",
-    voiceUsed: "maxcore",
+    durationSeconds: spoken.duration ?? 0,
+    profileUsed: profile.id,
+    voiceUsed: spoken.voice ?? "maxcore",
   };
+}
+
+const VOICE_BY_GENDER = {
+  neutral: "en-us",
+  masculine: "en-us+m3",
+  feminine: "en-us+f3",
+} as const;
+
+/** Turn a named voice style into the settings MaxCore's narrator understands. */
+export function speechRequest(
+  text: string,
+  profile: VoiceProfile,
+  options: SynthesisOptions,
+  format: "wav" | "mp3",
+): Record<string, unknown> {
+  const between = (value: number, low: number, high: number) =>
+    Math.min(high, Math.max(low, Number.isFinite(value) ? value : 1));
+  return {
+    text,
+    voice: VOICE_BY_GENDER[profile.gender],
+    words_per_minute: Math.round(
+      between(165 * profile.tempoFactor * (options.speed ?? 1), 80, 300),
+    ),
+    pitch: Number(between(profile.pitchFactor * (options.pitch ?? 1), 0.5, 2).toFixed(3)),
+    volume: between(options.volume ?? 1, 0, 2),
+    ...(options.maxDurationSeconds
+      ? { max_duration: between(options.maxDurationSeconds, 0.5, 600) }
+      : {}),
+    format,
+  };
+}
+
+/**
+ * Give the narration its style's tone. The spoken words are already finished,
+ * so a filter problem keeps the plain narration instead of losing it.
+ */
+async function applyProfileTone(
+  file: string,
+  profile: VoiceProfile,
+  reverbAmount: number | undefined,
+  format: "wav" | "mp3",
+): Promise<void> {
+  const styled = `${file}.styled.${format}`;
+  const filters = [
+    profile.eqChain,
+    ...(reverbAmount === 0 ? [] : [profile.spatialFx]),
+    `volume=${profile.gainDb}dB`,
+    "alimiter=limit=0.95",
+  ].filter(Boolean).join(",");
+  try {
+    await execFileAsync(FFMPEG, [
+      "-y", "-i", file, "-af", filters, "-ar", "44100", "-ac", "1",
+      ...(format === "mp3" ? ["-b:a", "128k"] : ["-c:a", "pcm_s16le"]), styled,
+    ], { timeout: 60_000 });
+    await rename(styled, file);
+  } catch (error) {
+    logger.warn({ err: error }, "[VoiceSynth] tone filter skipped; plain narration kept");
+    if (existsSync(styled)) unlinkSync(styled);
+  }
 }
 
 /**

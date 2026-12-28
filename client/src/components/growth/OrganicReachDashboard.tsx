@@ -16,7 +16,8 @@ import { TrendingUp, TrendingDown, AlertTriangle, CheckCircle, Clock, BarChart3,
 
 interface PlatformHealth {
   platform: string;
-  overallScore: number;
+  /** null until enough posts were measured */
+  overallScore: number | null;
   status: "healthy" | "warning" | "critical" | "shadowbanned";
   metrics: {
     reachTrend: "increasing" | "stable" | "declining";
@@ -36,8 +37,8 @@ interface PlatformHealth {
 }
 
 interface DashboardData {
-  overallHealth: number;
-  reachMultiplier: number;
+  overallHealth: number | null;
+  reachMultiplier: number | null;
   platformHealth: Record<string, PlatformHealth>;
   optimalTiming: Record<
     string,
@@ -88,6 +89,8 @@ const platformIcons: Record<string, string> = {
 };
 
 const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+const outOf100 = (score: number | null) => (score === null ? "—" : `${score}/100`);
 
 export function OrganicReachDashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
@@ -227,11 +230,13 @@ export function OrganicReachDashboard() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Overall Health</p>
-                <p className="text-3xl font-bold">{data.overallHealth}/100</p>
+                <p className="text-3xl font-bold">{outOf100(data.overallHealth)}</p>
               </div>
               <div
                 className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                  data.overallHealth >= 70
+                  data.overallHealth === null
+                    ? "bg-muted"
+                    : data.overallHealth >= 70
                     ? "bg-green-100"
                     : data.overallHealth >= 50
                       ? "bg-yellow-100"
@@ -240,7 +245,9 @@ export function OrganicReachDashboard() {
               >
                 <Activity
                   className={`w-6 h-6 ${
-                    data.overallHealth >= 70
+                    data.overallHealth === null
+                      ? "text-muted-foreground"
+                      : data.overallHealth >= 70
                       ? "text-green-600"
                       : data.overallHealth >= 50
                         ? "text-yellow-600"
@@ -260,14 +267,16 @@ export function OrganicReachDashboard() {
                 <p className="text-sm text-muted-foreground">
                   Reach Multiplier
                 </p>
-                <p className="text-3xl font-bold">{data.reachMultiplier}x</p>
+                <p className="text-3xl font-bold">{data.reachMultiplier === null ? "—" : `${data.reachMultiplier}x`}</p>
               </div>
               <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center">
                 <Zap className="w-6 h-6 text-blue-600" />
               </div>
             </div>
             <p className="text-sm text-muted-foreground mt-4">
-              {data.reachMultiplier >= 1.2
+              {data.reachMultiplier === null
+                ? "Shown once enough posts were measured"
+                : data.reachMultiplier >= 1.2
                 ? "Above average performance"
                 : data.reachMultiplier >= 1
                   ? "Average performance"
@@ -368,7 +377,7 @@ export function OrganicReachDashboard() {
                         Health Score
                       </span>
                       <span className="font-semibold">
-                        {health.overallScore}/100
+                        {outOf100(health.overallScore)}
                       </span>
                     </div>
                     <Progress value={health.overallScore} />

@@ -9,7 +9,6 @@ import {
 import {
   buildGenerationEnrichment,
   generationAwarenessPayload,
-  assertFreshGenerationAwareness,
   type GenerationEnrichment,
 } from "../services/autoPostGenerator.js";
 import { MAXCORE_URL, MAXCORE_API_KEY } from "../config/maxcore.js";
@@ -768,7 +767,8 @@ async function handleGeneration(
   req: GenerationRequest,
 ): Promise<MultimodalPackage> {
   // Fetch public live context before analysis/planning. No private profile or
-  // historical corpus substitutes for a missing or expired Core receipt.
+  // historical corpus substitutes for a missing or expired Core receipt; the
+  // work then continues from the request alone.
   const enrichment = await buildGenerationEnrichment({
     userId: req.userId,
     artistProfileId: req.artistProfileId,
@@ -778,7 +778,7 @@ async function handleGeneration(
   const normalized = await normalizeInput(req, enrichment);
   const plan = await planTasks(normalized, req, enrichment);
 
-  // Core supplies required snapshot receipts; failures must abort generation.
+  // Trends are optional: a step without a current snapshot still runs.
   const platform = req.platforms.length === 1 ? req.platforms[0] : "general";
   const [textAwareness, imageAwareness, audioAwareness, videoAwareness] =
     await Promise.all([
@@ -791,12 +791,7 @@ async function handleGeneration(
   // Keep each modality's canonical receipt and append caller conditioning.
   const mergeAwareness = (
     ctx: ContentAwarenessContext | null,
-  ): WorkerAwareness => {
-    if (!ctx?.snapshot_id) {
-      throw Object.assign(new Error("Required awareness receipt missing"), { status: 503 });
-    }
-    return generationAwarenessPayload(ctx, req.awareness, req.extra_context);
-  };
+  ): WorkerAwareness => generationAwarenessPayload(ctx, req.awareness, req.extra_context);
 
   const awarenessMap: Record<string, WorkerAwareness> = {
     text: mergeAwareness(textAwareness),
@@ -849,11 +844,6 @@ async function handleGeneration(
                 ),
               };
 
-        const conditioning = awarenessMap[step.worker];
-        if (!conditioning?.snapshot_id) {
-          throw Object.assign(new Error("Required awareness receipt missing"), { status: 503 });
-        }
-        assertFreshGenerationAwareness(conditioning as ContentAwarenessContext);
         const assets = await worker.run(
           step,
           inputs,

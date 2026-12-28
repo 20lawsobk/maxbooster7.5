@@ -26,7 +26,7 @@ import logging
 from contextvars import ContextVar
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from typing import Any, Optional, List, Dict
+from typing import Any, Literal, Optional, List, Dict
 from urllib.parse import urlparse
 import html as _html
 import urllib.request as _urllib_request
@@ -1572,6 +1572,10 @@ def _account_analytics_snapshot():
 
 app.include_router(_account_analytics_router(require_scope("generate"), _account_analytics_snapshot))
 
+# Transparent rules over supplied facts. No checkpoint, no trend gate, no I/O.
+from ai_model.measured_insights import create_router as _measured_insights_router
+app.include_router(_measured_insights_router(require_scope("generate")))
+
 # Campaign Director: unified multi-modal generation (audio/video/social/ads).
 # Mounted with 'generate' scope — same auth as other generation endpoints.
 try:
@@ -1661,10 +1665,6 @@ def _fw_ingest(key: dict, content_type: str, payload: dict, meta: dict) -> None:
         _srv_logger.debug(f"[Flywheel] ingest error ({content_type}): {e}")
 
 
-# Serialises read-modify-write of the audio dataset meta/index so two
-# concurrent admin renders can't clobber each other's index append.
-_AUDIO_DS_INGEST_LOCK = threading.Lock()
-
 # ── In-process audio render cache (Layer 1) ───────────────────────────────────
 # Maps (bpm_bucket, key, genre, dur_bucket, fmt, lufs, stems) → result dict.
 # Lets repeated requests for the same combo return in 0ms without touching
@@ -1706,10 +1706,12 @@ def _fw_ingest_audio_render(key: dict, job_id: str, render: dict,
             return
         sha = _hl.sha256(raw).hexdigest()
 
+        from ai_model.audio.rights import sample_is_cleared
+        from workers.seed_audio_dataset import POOL_LOCK, append_sample
+
         storage = get_storage()
-        with _AUDIO_DS_INGEST_LOCK:
-            meta = storage.get("mb:dataset:audio:meta") or {}
-            index = list(meta.get("index") or [])
+        with POOL_LOCK:
+            index = list((storage.get("mb:dataset:audio:meta") or {}).get("index") or [])
             # Derivation guard: don't re-ingest renders derived from
             # flywheel-sourced tracks (copy-of-copy stacking).
             src = render.get("source_sample") or {}
@@ -1723,13 +1725,9 @@ def _fw_ingest_audio_render(key: dict, job_id: str, render: dict,
             # Content dedup
             if any(e.get("content_sha") == sha for e in index):
                 return
-            next_idx = max(
-                [int(e.get("idx", -1)) for e in index] + [int(meta.get("num_chunks", 0)) - 1]
-            ) + 1
             bpm = float(render.get("bpm") or 0.0)
             key_name = str(render.get("key") or "")
             chunk = {
-                "idx": next_idx,
                 "title": f"blawz_flywheel_{job_id[:8]}",
                 "artist": "B-Lawz",
                 "genres": list(genres or []),
@@ -1742,15 +1740,11 @@ def _fw_ingest_audio_render(key: dict, job_id: str, render: dict,
                 "format": str(render.get("format") or "mp3"),
                 "b64": _b64.b64encode(raw).decode("ascii"),
             }
-            storage.set(f"mb:dataset:audio:chunk:{next_idx}", chunk)
-            index.append({
-                "idx": next_idx, "bpm": bpm, "key": key_name,
-                "genres": chunk["genres"], "source": "flywheel",
-                "content_sha": sha,
-            })
-            meta["index"] = index
-            meta["num_chunks"] = next_idx + 1
-            storage.set("mb:dataset:audio:meta", meta)
+            # A render made from someone else's song keeps that song's limits.
+            cleared = sample_is_cleared(
+                chunk, lambda idx: storage.get(f"mb:dataset:audio:chunk:{idx}"))
+            next_idx = append_sample(
+                storage, chunk, cleared=cleared, index_extra={"content_sha": sha})
         print(
             f"[flywheel] audio render job={job_id[:8]} ingested as dataset "
             f"idx={next_idx} (bpm={bpm}, key={key_name!r}, genres={genres})",
@@ -2570,6 +2564,7 @@ def _reconcile_audio_manifest(storage) -> None:
                     "bpm": float(sample.get("bpm") or 0.0),
                     "key": sample.get("key") or "",
                     "genres": sample.get("genres") or [],
+                    "source": sample.get("source"),
                 }
             )
             existing_idxs.add(idx)
@@ -2579,7 +2574,7 @@ def _reconcile_audio_manifest(storage) -> None:
         # ── Write the corrected manifest ───────────────────────────────────
         new_meta = dict(meta) if meta else {
             "name": "audio",
-            "description": "Real CC-licensed music samples",
+            "description": "Songs cleared for automatic use",
             "content_type": "audio",
             "source": "disk-reconciled",
         }
@@ -2595,6 +2590,44 @@ def _reconcile_audio_manifest(storage) -> None:
         )
     except Exception as exc:  # never crash startup
         print(f"[Storage] audio manifest reconciliation skipped: {exc}")
+
+
+def _label_audio_rights(storage) -> None:
+    """Decide, once, whether songs stored before the rights rule may be used.
+
+    Undecided songs are never served, so this can run in the background and a
+    storage outage only delays the decision. Never raises.
+    """
+    try:
+        from ai_model.audio.rights import sample_is_cleared
+        from workers.seed_audio_dataset import POOL_LOCK
+
+        def load(idx):
+            return storage.get(f"mb:dataset:audio:chunk:{idx}")
+
+        meta = storage.get("mb:dataset:audio:meta") or {}
+        decisions: dict[int, bool] = {}
+        for entry in meta.get("index") or []:
+            if isinstance(entry.get("cleared"), bool):
+                continue
+            idx = int(entry.get("idx", -1))
+            sample = load(idx)
+            if sample is not None:
+                decisions[idx] = sample_is_cleared(sample, load)
+        if not decisions:
+            return
+        with POOL_LOCK:
+            meta = dict(storage.get("mb:dataset:audio:meta") or {})
+            meta["index"] = [
+                {**entry, "cleared": decisions[int(entry.get("idx", -1))]}
+                if int(entry.get("idx", -1)) in decisions else entry
+                for entry in meta.get("index") or []
+            ]
+            storage.set("mb:dataset:audio:meta", meta)
+        print(f"[Storage] song rights decided for {len(decisions)} stored songs "
+              f"({sum(decisions.values())} cleared for use)", flush=True)
+    except Exception as exc:
+        print(f"[Storage] song rights check postponed: {type(exc).__name__}", flush=True)
 
 
 def _init_storage():
@@ -2633,6 +2666,8 @@ def _init_storage():
 
     # ── Audio manifest reconciliation (runs on every boot, cheap when healthy)
     _reconcile_audio_manifest(storage)
+    threading.Thread(target=_label_audio_rights, args=(storage,), daemon=True,
+                     name="audio-rights").start()
 
     sys.path.insert(0, str(Path(__file__).parent))
     from workers.data_puller import DataPuller
@@ -2757,7 +2792,10 @@ def _init_storage():
                 if not _model_ready or _script_agent is None:
                     return "script_agent", False
                 from ai_model.agents.script_agent import ScriptRequest  # noqa
-                r = _script_agent.run(ScriptRequest(
+                # Probe the writer that customers actually get in this release.
+                writer = (_script_agent.run_live_awareness
+                          if _is_live_awareness_text_request() else _script_agent.run)
+                r = writer(ScriptRequest(
                     idea="new single dropping",
                     platform="instagram",
                     goal="growth",
@@ -2777,12 +2815,12 @@ def _init_storage():
 
         def _probe_audio():
             try:
-                from storage_client import get_storage  # noqa
-                meta = get_storage().get("mb:dataset:audio:meta")
-                ok = isinstance(meta, dict) and int(meta.get("num_chunks", 0)) > 0
-                return "audio_dataset", ok
+                # Music is composed when the song pool is empty, so an empty pool
+                # is not a fault. What must exist is the renderer and its encoder.
+                import shutil
+                return "audio_renderer", bool(shutil.which("ffmpeg"))
             except Exception:
-                return "audio_dataset", False
+                return "audio_renderer", False
 
         probes = [_probe_script, _probe_image, _probe_audio]
         with _cf.ThreadPoolExecutor(max_workers=len(probes), thread_name_prefix="ka-probe") as pool:
@@ -2987,9 +3025,14 @@ def _live_awareness_capability(awareness_ready):
     return {
         "mode": mode,
         "available": awareness_ready is True,
-        "live_awareness_serving": mode == "live-awareness" and awareness_ready is True,
+        # The composer serves from the caller's own brief. Current trends improve
+        # it when present; their absence is reported by "available" above.
+        "live_awareness_serving": (
+            mode == "live-awareness"
+            and callable(getattr(_script_agent, "run_live_awareness", None))
+        ),
         "live_text_composer_ready": (
-            mode == "live-awareness" and awareness_ready is True
+            mode == "live-awareness"
             and callable(getattr(_script_agent, "run_live_awareness", None))
             and _model_ready is not True
         ),
@@ -3008,19 +3051,21 @@ def _live_awareness_capability(awareness_ready):
 
 
 def _generation_readiness(awareness_ready: bool) -> dict:
-    """The active serving contract may be live awareness before trained weights."""
+    """The active serving contract may be live awareness before trained weights.
+
+    Public trends are optional conditioning. A search outage lowers what the copy
+    can reflect; it does not take creation offline (owner direction, 2026-12-28).
+    """
     mode = os.environ.get("MAXCORE_SERVING_RELEASE", "live-awareness").strip().lower()
     trained_ready = (
         _trained_checkpoint_loaded is True
         and _model_ready is True
-        and awareness_ready is True
     )
     live_runtime_ready = callable(
         getattr(_script_agent, "run_live_awareness", None)
     )
     live_ready = (
         mode == "live-awareness"
-        and awareness_ready is True
         and live_runtime_ready
     )
     operational_ready = bool(
@@ -3040,6 +3085,7 @@ def _generation_readiness(awareness_ready: bool) -> dict:
         "trained_checkpoint_ready": trained_ready,
         "operational_model_ready": operational_ready,
         "live_awareness_generation_ready": live_ready,
+        "trends_available": awareness_ready is True,
     }
 
 
@@ -3098,18 +3144,16 @@ def _generation_endpoint_catalog(generation, awareness_ready, renderers):
         )
         if modality == "text":
             online = bool(
-                awareness_ready is True
-                and callable(getattr(_script_agent, "run_live_awareness", None))
+                callable(getattr(_script_agent, "run_live_awareness", None))
                 and generation.get("ready") is True
             )
             serving_mode = generation.get("generation_mode", "unavailable")
         else:
             # Media routes have an explicit procedural renderer independent of
-            # learned weights. They still require a fresh awareness snapshot,
-            # the local renderer prerequisites, and an implemented renderer.
+            # learned weights. They require the local renderer prerequisites and
+            # an implemented renderer; current trends are optional conditioning.
             online = bool(
-                awareness_ready is True
-                and renderer.get("renderer")
+                renderer.get("renderer")
                 and not missing_dependencies
             )
             serving_mode = (
@@ -3117,7 +3161,6 @@ def _generation_endpoint_catalog(generation, awareness_ready, renderers):
             )
         reason = (
             "route_and_runtime_prerequisites_ready" if online
-            else "fresh_awareness_snapshot_unavailable" if awareness_ready is not True
             else "renderer_not_configured" if modality != "text" and not renderer.get("renderer")
             else "text_composer_or_checkpoint_unavailable" if modality == "text"
             else "runtime_dependencies_missing" if missing_dependencies
@@ -3176,8 +3219,8 @@ def _generation_endpoint_catalog(generation, awareness_ready, renderers):
         },
         "generation": generation_routes,
         "note": (
-            "Online means the route, local runtime prerequisites, and fresh-awareness "
-            "gate are available. It does not assert trained weights, output quality, "
+            "Online means the route and its local runtime prerequisites are available. "
+            "Current trends are reported separately and are optional. It does not assert trained weights, output quality, "
             "authorization, or success of an individual generation job."
         ),
     }
@@ -5230,9 +5273,29 @@ async def url_parser_inspect(url: str = "", _key = Depends(require_scope("genera
     }
 
 
+_request_notes: ContextVar[Optional[dict]] = ContextVar("maxcore_request_notes", default=None)
+
+
+def _note_history_unavailable(feature: str, exc: BaseException) -> None:
+    """Continue without an account's stored results, and say so in the answer.
+
+    Past results sharpen a suggestion; they are not needed to make one. A storage
+    hiccup must not stop someone's post, and must not look like real learning
+    either, so the response carries ``account_history: "unavailable"``.
+    """
+    notes = _request_notes.get()
+    if notes is not None:
+        notes["account_history"] = "unavailable"
+    _srv_logger.warning("[History] unavailable for %s: %s", feature, type(exc).__name__)
+
+
 def _planned_generation(modality, *, specification=False, deterministic_planner=False,
-                        dedicated_media=False, live_awareness_text=False):
-    """Apply the same immutable contract to direct and HTTP handler calls."""
+                        dedicated_media=False, live_awareness_text=False, measured=False):
+    """Apply the same immutable contract to direct and HTTP handler calls.
+
+    ``measured`` marks handlers that only apply transparent rules to supplied
+    facts. They never sample a checkpoint, so they do not wait for one.
+    """
     import functools
     import inspect
     from ai_model.generation.plan import (
@@ -5257,6 +5320,9 @@ def _planned_generation(modality, *, specification=False, deterministic_planner=
             from contextlib import ExitStack
             from ai_model.generation.awareness import sampling_snapshot
             scope = ExitStack()
+            # Notes from the handler (and its worker threads) for this answer only.
+            notes: dict = {}
+            _request_notes.set(notes)
             bound = signature.bind(*args, **kwargs)
             req = bound.arguments.get("req", bound.arguments.get("body", bound.arguments.get("request")))
             try:
@@ -5283,6 +5349,9 @@ def _planned_generation(modality, *, specification=False, deterministic_planner=
                          and getattr(req, "mode", None) == "content")
                         # Native text/ad routes that opt in explicitly.
                         or (live_awareness_text and modality in {"text", "content", "campaign"})
+                        # A specification is structured text even when it plans a
+                        # video, so the composer can serve it without weights.
+                        or (live_awareness_text and specification)
                     )
                 )
                 live_media_generation = (
@@ -5302,15 +5371,14 @@ def _planned_generation(modality, *, specification=False, deterministic_planner=
                     if not _request_job_owner.get():
                         raise HTTPException(status_code=403, detail="Authenticated private owner required for durable media")
                 live_awareness_generation = live_text_generation or live_media_generation
-                model_independent = planning_only or rendering_only or live_awareness_generation
+                model_independent = (
+                    planning_only or rendering_only or live_awareness_generation or measured)
                 snapshot = sampling_snapshot() if active_plan.get() is not None else current_snapshot()
                 if snapshot is not None:
                     try:
                         scope.enter_context(bind(snapshot))
                     except AwarenessUnavailable:
                         snapshot = None
-                if (model_independent or globals().get("_live_serving_model") is not None) and snapshot is None:
-                    raise AwarenessUnavailable("Live awareness unavailable for generation: fresh public snapshot required")
                 pinned_release = None
                 if not model_independent and globals().get("_live_serving_model") is not None:
                     from ai_model.generation.live_serving import LiveModelUnavailable
@@ -5578,7 +5646,7 @@ def _planned_generation(modality, *, specification=False, deterministic_planner=
                         raise HTTPException(status_code=503, detail=result.get("error", "Generation failed"))
                     is_spec = specification or getattr(req, "mode", None) == "planner"
                     try:
-                        if model_independent:
+                        if model_independent and snapshot is not None:
                             # Recheck the bound receipt before returning the
                             # specification, including through nested aliases.
                             from ai_model.awareness import bound_snapshot
@@ -5594,6 +5662,8 @@ def _planned_generation(modality, *, specification=False, deterministic_planner=
                         result["snapshot_id"] = plan.snapshot_hash
                     else:
                         result.pop("snapshot_id", None)
+                    result["trends_used"] = plan.snapshot_hash is not None and not measured
+                    result.update(notes)
                     result["seed"] = plan.seed
                     result["validation"] = validation
                     result["capability_status"] = {
@@ -5993,6 +6063,8 @@ async def get_audio_dataset_status(_key = Depends(verify_api_key)):
                 "source": str(raw.get("source", "")),
                 "seeded_at": raw.get("seeded_at"),
                 "description": str(raw.get("description", "")),
+                "cleared_for_use": sum(
+                    1 for entry in raw.get("index") or [] if entry.get("cleared") is True),
             }
     except Exception:
         pass
@@ -6209,10 +6281,8 @@ def _build_personalized_tone(user_id: str, platform: str, base_tone: str) -> str
                 dominant = max(set(tags), key=tags.count)
                 return f"{base_tone}, {dominant}"
     except Exception as exc:
-        raise HTTPException(
-            status_code=503,
-            detail="MaxCore account curriculum is unavailable for generation",
-        ) from exc
+        _note_history_unavailable("tone", exc)
+        return base_tone
     return base_tone
 
 
@@ -6372,8 +6442,18 @@ async def platform_social_generate(req: PlatformSocialRequest, _key = Depends(re
     return _result
 
 
+def _next_utc_occurrence(clock: str) -> str:
+    """Turn an account's best ``HH:MM`` into the next matching UTC timestamp."""
+    hour, minute = (int(part) for part in clock.split(":", 1))
+    now = datetime.now(timezone.utc)
+    target = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    if target <= now:
+        target += timedelta(days=1)
+    return target.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 @app.post("/platform/social/autopilot")
-@_planned_generation("content")
+@_planned_generation("content", live_awareness_text=True)
 async def platform_social_autopilot(req: PlatformAutopilotRequest, _key = Depends(require_scope("generate"))):
     """
     Autopilot endpoint: analyses a user's recent post performance and recommends
@@ -6388,10 +6468,9 @@ async def platform_social_autopilot(req: PlatformAutopilotRequest, _key = Depend
         top_content = curriculum.get_top_performers(req.user_id, platform=platform, top_n=5)
         _user_stats = curriculum.get_user_stats(req.user_id)
     except Exception as exc:
-        raise HTTPException(
-            status_code=503,
-            detail="MaxCore account curriculum is unavailable for social autopilot",
-        ) from exc
+        # The posts the app sent along still count; only stored history is missing.
+        _note_history_unavailable("social autopilot", exc)
+        top_content, _user_stats = [], {}
 
     # Analyse what's working
     top_tags = []
@@ -6408,7 +6487,15 @@ async def platform_social_autopilot(req: PlatformAutopilotRequest, _key = Depend
     dominant_tags = list(dict.fromkeys(top_tags))[:3]
     dominant_type = max(set(top_types), key=top_types.count) if top_types else "post"
 
-    await _wait_for_model_ready()
+    live_awareness_mode = _is_live_awareness_text_request()
+    if not live_awareness_mode:
+        await _wait_for_model_ready()
+
+    # The account's own strongest tags lead; the caller's themes come next.
+    topics = list(dict.fromkeys(
+        [*dominant_tags, *(theme.strip() for theme in (req.content_themes or [])
+                           if isinstance(theme, str) and theme.strip())]
+    )) or ["your newest song", "how you make your music"]
 
     next_topics = []
     schedule: list[str] = []
@@ -6416,8 +6503,11 @@ async def platform_social_autopilot(req: PlatformAutopilotRequest, _key = Depend
         from ai_model.agents.script_agent import ScriptRequest
         from ai_model.agents.distribution_agent import DistributionRequest
         _auto_aw = _effective_awareness(platform, _merged_awareness_for(req))
-        for tag in (dominant_tags or ["music", "artist", "studio"])[:2]:
-            s = await _in_thread(lambda t=tag: _script_agent.run(ScriptRequest(
+        script_runner = (
+            _script_agent.run_live_awareness if live_awareness_mode else _script_agent.run
+        )
+        for tag in topics[:2]:
+            s = await _in_thread(lambda t=tag: script_runner(ScriptRequest(
                 idea=t, platform=platform, goal=req.target_metric, tone="authentic",
                 awareness=_auto_aw,
             )))
@@ -6427,13 +6517,19 @@ async def platform_social_autopilot(req: PlatformAutopilotRequest, _key = Depend
                 "cta": s.cta,
                 "source": getattr(s, "source", "model"),
             })
-        # Get posting time from distribution agent instead of static dict
-        d = await _in_thread(lambda: _distribution_agent.run(DistributionRequest(
-            script=next_topics[0]["hook"] if next_topics else platform,
-            platform=platform, goal=req.target_metric,
-            awareness=_auto_aw,
-        )))
-        schedule = [d.posting_time] if d.posting_time else []
+        # Posting time comes from this account's own results first.
+        from ai_model.measured_insights import engagement_answer
+        measured_time = engagement_answer(
+            "best_time", platform, "", [*top_content, *req.recent_posts])
+        if measured_time.get("bestTime"):
+            schedule = [_next_utc_occurrence(measured_time["bestTime"])]
+        elif not live_awareness_mode:
+            d = await _in_thread(lambda: _distribution_agent.run(DistributionRequest(
+                script=next_topics[0]["hook"] if next_topics else platform,
+                platform=platform, goal=req.target_metric,
+                awareness=_auto_aw,
+            )))
+            schedule = [d.posting_time] if d.posting_time else []
     except HTTPException:
         raise
     except Exception as e:
@@ -6547,7 +6643,7 @@ async def platform_daw_generate(req: PlatformDAWRequest, _key = Depends(require_
 
 
 @app.post("/platform/distribution/plan")
-@_planned_generation("content", specification=True)
+@_planned_generation("content", specification=True, live_awareness_text=True)
 async def platform_distribution_plan(req: PlatformDistributionRequest, _key = Depends(require_scope("generate"))):
     """
     Music distribution planning endpoint.
@@ -6556,17 +6652,30 @@ async def platform_distribution_plan(req: PlatformDistributionRequest, _key = De
     """
     start = time.time()
 
-    await _wait_for_model_ready()
+    live_awareness_mode = _is_live_awareness_text_request()
+    if not live_awareness_mode:
+        await _wait_for_model_ready()
 
     try:
         from ai_model.agents.distribution_agent import DistributionRequest
         bio_context = req.bio or f"{req.genre} artist"
         _dist_awareness = _effective_awareness("spotify", _merged_awareness_for(req))
-        dist = await _in_thread(lambda: _distribution_agent.run(DistributionRequest(
-            script=f"New {req.genre} track: '{req.track_title}'. Artist: {bio_context}.",
-            platform="spotify", goal="streams",
-            awareness=_dist_awareness,
-        )))
+        if live_awareness_mode:
+            from ai_model.agents.script_agent import ScriptRequest
+            pitch = await _in_thread(lambda: _script_agent.run_live_awareness(ScriptRequest(
+                idea=req.track_title, platform="general", goal="streams", tone="authentic",
+                genre=req.genre, awareness=_dist_awareness,
+            )))
+            dist = _distribution_agent.compose_live_awareness(DistributionRequest(
+                script=f"{pitch.hook}\n{pitch.body}", platform="spotify", goal="streams",
+                awareness=_dist_awareness,
+            ))
+        else:
+            dist = await _in_thread(lambda: _distribution_agent.run(DistributionRequest(
+                script=f"New {req.genre} track: '{req.track_title}'. Artist: {bio_context}.",
+                platform="spotify", goal="streams",
+                awareness=_dist_awareness,
+            )))
         _result = {
             "success": True,
             "user_id": req.user_id,
@@ -6588,7 +6697,8 @@ async def platform_distribution_plan(req: PlatformDistributionRequest, _key = De
                     "Share stream milestone updates as Stories",
                 ],
             },
-            "source": getattr(dist, "source", "model"),
+            "source": ("live_awareness" if live_awareness_mode
+                       else getattr(dist, "source", "model")),
             "processing_time_ms": round((time.time() - start) * 1000, 1),
         }
         _fw_ingest(_key, "distribution", _result, {
@@ -6645,7 +6755,7 @@ async def platform_video_generate_schema():
 
 
 @app.post("/platform/video/generate")
-@_planned_generation("video", specification=True)
+@_planned_generation("video", specification=True, live_awareness_text=True)
 async def platform_video_generate(req: PlatformVideoRequest, _key = Depends(require_scope("generate"))):
     """
     Main platform video generation endpoint.
@@ -6659,7 +6769,9 @@ async def platform_video_generate(req: PlatformVideoRequest, _key = Depends(requ
     # Universal URL Parser: resolve topic from any URL/platform link
     _vid_topic = _resolve_topic_from_url(req.topic)
 
-    await _wait_for_model_ready()
+    live_awareness_mode = _is_live_awareness_text_request()
+    if not live_awareness_mode:
+        await _wait_for_model_ready()
 
     _vid_awareness = _effective_awareness(platform, _merged_awareness_for(req))
 
@@ -6669,11 +6781,19 @@ async def platform_video_generate(req: PlatformVideoRequest, _key = Depends(requ
         from ai_model.agents.distribution_agent import DistributionRequest
 
         _vid_aw = _vid_awareness
-        script_result = await _in_thread(lambda: _script_agent.run(ScriptRequest(
+        script_runner = (
+            _script_agent.run_live_awareness if live_awareness_mode else _script_agent.run
+        )
+        script_result = await _in_thread(lambda: script_runner(ScriptRequest(
             idea=_vid_topic, platform=platform, goal=req.goal, tone=personalized_tone,
             awareness=_vid_aw,
         )))
         full_script = f"{script_result.hook}\n{script_result.body}\n{script_result.cta}"
+        if live_awareness_mode:
+            # Scenes and layout are planned below from the script itself.
+            return script_result, full_script, None, (
+                _distribution_agent.compose_live_awareness(DistributionRequest(
+                    script=full_script, platform=platform, goal=req.goal, awareness=_vid_aw)))
 
         visual_result = await _in_thread(lambda: _visual_spec_agent.run(VisualSpecRequest(
             idea=_vid_topic, platform=platform, tone=personalized_tone, awareness=_vid_aw,
@@ -6788,7 +6908,14 @@ async def platform_model_info(_key = Depends(verify_api_key)):
 
     weights_path = Path(__file__).parent / "ai_model" / "weights" / "model.pt"
 
+    from ai_model.awareness import get_engine
+    generation = _generation_readiness(get_engine().readiness_status().get("ready") is True)
+
     return {
+        # Trained weights are one way to serve; the live composer is the other.
+        # Callers that ask "can you create right now?" need generation_ready.
+        "generation_ready": generation["ready"],
+        "generation_mode": generation["generation_mode"],
         "model_ready": _model_ready,
         "model_error": _model_init_error,
         "model_config": _model_config,
@@ -6915,10 +7042,14 @@ async def maxcore_analyze(req: MaxcoreAnalyzeRequest, _key = Depends(require_sco
         "processing_time_ms": 0,
     }
 
-    if _model_ready and _script_agent:
+    live_awareness_mode = _is_live_awareness_text_request()
+    if _script_agent and (_model_ready or live_awareness_mode):
         try:
             from ai_model.agents.script_agent import ScriptRequest
-            result = await _in_thread(lambda: _script_agent.run(ScriptRequest(
+            script_runner = (
+                _script_agent.run_live_awareness if live_awareness_mode else _script_agent.run
+            )
+            result = await _in_thread(lambda: script_runner(ScriptRequest(
                 idea=content_hint,
                 platform=normalize_platform(first_platform),
                 goal=intent_hint,
@@ -7932,10 +8063,8 @@ async def ads_generate(req: AdGenerateRequest, _key = Depends(require_scope("gen
             if isinstance(t, str) and t.strip()
         ))
     except Exception as exc:
-        raise HTTPException(
-            status_code=503,
-            detail="MaxCore account curriculum is unavailable for advertising generation",
-        ) from exc
+        _note_history_unavailable("advertising", exc)
+        top_organic, organic_tags = [], []
 
     # Delivery runs only on connected profiles. Unknown or disconnected names
     # are not promised to the caller.
@@ -8089,10 +8218,8 @@ async def ads_autopilot(req: AdAutopilotRequest, _key = Depends(require_scope("g
         organic_tops = curriculum.get_top_performers(req.user_id, top_n=10)
         organic_tags = list({t for p in organic_tops for t in p.get("style_tags", [])})
     except Exception as exc:
-        raise HTTPException(
-            status_code=503,
-            detail="MaxCore account curriculum is unavailable for advertising generation",
-        ) from exc
+        _note_history_unavailable("advertising", exc)
+        organic_tops, organic_tags = [], []
 
     # Determine what platforms to recommend based on what's working
     active_platforms = list({p.get("platform") for p in peaks if p.get("platform")})
@@ -8221,10 +8348,8 @@ async def ads_audience(req: AdAudienceRequest, _key = Depends(require_scope("gen
         organic_tops = curriculum.get_top_performers(req.user_id, platform=plat, top_n=10)
         organic_tags = list({t for p in organic_tops for t in p.get("style_tags", [])})
     except Exception as exc:
-        raise HTTPException(
-            status_code=503,
-            detail="MaxCore account curriculum is unavailable for advertising generation",
-        ) from exc
+        _note_history_unavailable("advertising", exc)
+        organic_tops, organic_tags = [], []
 
     genre_key = (req.genre or "music_fan").lower().replace("-", "_").replace(" ", "_")
     base_segs = AUDIENCE_SEGMENTS.get(genre_key) or AUDIENCE_SEGMENTS["music_fan"]
@@ -9221,8 +9346,11 @@ class ApiAnalyzeAudioRequest(BaseModel):
 class ApiPredictEngagementRequest(_AwarenessMixin):
     platform: str
     action: str
-    content: Any
+    # Timing and schedule questions have no caption to judge.
+    content: Any = None
     postsPerWeek: Optional[int] = None
+    history: Optional[List[dict]] = None
+    user_id: Optional[str] = None
     instruction: Optional[str] = None
     extra_context: Optional[str] = None
     content_themes: Optional[List[str]] = None
@@ -9515,6 +9643,11 @@ class ApiViralScoreRequest(BaseModel):
     """MaxBooster /api/infer/viral-score contract."""
     model: Optional[str] = None
     inputs: Optional[Any] = None
+    caption: Optional[str] = None
+    hashtags: Optional[List[str]] = None
+    platform: Optional[str] = None
+    history: Optional[List[dict]] = None
+    user_id: Optional[str] = None
 
 
 class ApiMediaFeedback(BaseModel):
@@ -9560,19 +9693,6 @@ class ApiTrainFeedbackRequest(BaseModel):
 
 
 # -- Shared helpers ------------------------------------------------------------
-
-def _api_heuristic_score(text: str, platform: str) -> float:
-    """Simple word-count + CTA heuristic returning 0-100."""
-    words = len(text.split())
-    has_cta = any(w in text.lower() for w in
-                  ["click", "follow", "link", "save", "share", "buy", "get", "stream", "listen"])
-    length_score  = max(0.0, 1.0 - abs(words - 30) / 60)
-    cta_bonus     = 0.15 if has_cta else 0.0
-    platform_map  = {"instagram": 0.05, "tiktok": 0.08, "twitter": 0.03,
-                     "youtube": 0.04, "facebook": 0.03}
-    plat_bonus    = platform_map.get(platform.lower(), 0.0)
-    return round(min(100.0, (length_score * 0.8 + cta_bonus + plat_bonus) * 110), 1)
-
 
 _GENERATION_CONTRACT = "documented-stack-v3"
 
@@ -10535,56 +10655,53 @@ async def api_generate_text(req: ApiGenerateTextRequest, _key=Depends(require_sc
     return result
 
 
+def _current_trend_texts() -> Optional[list[str]]:
+    """Public observation text for overlap checks, or None when none is current."""
+    from ai_model.awareness import current_snapshot
+    snapshot = current_snapshot()
+    if snapshot is None:
+        return None
+    return [row["text"] for rows in snapshot.to_dict()["domains"].values() for row in rows]
+
+
+def _account_history(user_id: Optional[str], supplied: Any = None) -> list[dict]:
+    """Measured posts for one account: what the app sent plus the stored curriculum."""
+    rows = [row for row in (supplied or []) if isinstance(row, dict)][:200]
+    owner = _request_job_owner.get() or user_id
+    if not owner:
+        return rows
+    try:
+        from storage_client import get_curriculum_client
+        stored = get_curriculum_client().get_user_curriculum(owner, limit=200)
+        rows.extend(row for row in stored if isinstance(row, dict))
+    except Exception as exc:
+        # The answer also states how many posts it used, so an outage never looks
+        # like a wrong number.
+        _note_history_unavailable("measured answers", exc)
+    return rows
+
+
 @app.post("/api/content/score")
-@_planned_generation("content", specification=True)
+@_planned_generation("content", specification=True, measured=True)
 async def api_content_score(req: ApiContentScoreRequest, _key=Depends(require_scope("generate"))):
-    """Score a piece of content 0–100 using the AI model + heuristic blend."""
-    local   = _api_heuristic_score(req.text, req.platform)
-    augment = _api_heuristic_score(req.text + " " + " ".join(req.hashtags), req.platform)
-    blended = round(local * 0.35 + augment * 0.65, 1)
-    feedback = None
-    model_insight = None
-    source = "heuristic"
-    _request_awareness = _merged_awareness_for(req)
-
-    if _model_ready and _script_agent:
-        try:
-            from ai_model.agents.script_agent import ScriptRequest
-            sr = await _in_thread(lambda: _script_agent.run(ScriptRequest(
-                idea=req.text[:200], platform=normalize_platform(req.platform),
-                goal="engagement", tone="authentic",
-                awareness=_effective_awareness(
-                    normalize_platform(req.platform), _request_awareness),
-            )))
-            if sr:
-                hook_len    = len(sr.hook or "")
-                body_len    = len(sr.body or "")
-                model_score = min(100.0, 40.0 + hook_len * 0.3 + body_len * 0.2)
-                blended     = round(blended * 0.45 + model_score * 0.55, 1)
-                model_insight = sr.hook or None
-                source = getattr(sr, "source", "model")
-        except Exception:
-            pass
-
-    if blended < 40:
-        feedback = "Content may be too short or lacks a clear CTA."
-    elif blended > 80:
-        feedback = "Strong content — good hook and engagement signals."
-    else:
-        feedback = "Solid content — consider sharpening the opening hook."
-
+    """Score a caption 0-100 against an explained writing checklist."""
+    from ai_model.measured_insights import content_checks
+    result = content_checks(req.text, req.platform, req.hashtags, req.cta or "")
     return {
-        "score":         blended,
-        "feedback":      feedback,
-        "model_insight": model_insight,
-        "source":        source,
+        "score": result["score"],
+        "feedback": (" ".join(result["recommendations"][:2])
+                     or "Meets every writing check for this platform."),
+        "checks": result["checks"],
+        "model_insight": None,
+        "source": "content_checklist",
+        "method": result["method"],
     }
 
 
 # -- Analysis ------------------------------------------------------------------
 
 @app.post("/api/analyze")
-@_planned_generation("content", specification=True)
+@_planned_generation("content", specification=True, live_awareness_text=True)
 async def api_analyze(req: ApiAnalyzeRequest, _key=Depends(require_scope("generate"))):
     """Classify and normalise multimodal input before generation."""
     start = time.time()
@@ -10631,71 +10748,12 @@ async def api_analyze(req: ApiAnalyzeRequest, _key=Depends(require_scope("genera
 
 
 @app.post("/api/analyze/sentiment")
-@_planned_generation("content", specification=True)
+@_planned_generation("content", specification=True, measured=True)
 async def api_analyze_sentiment(req: ApiSentimentRequest, _key=Depends(require_scope("generate"))):
-    """Sentiment, emotions, and toxicity on any text — AI model augmented."""
-    text      = req.text.lower()
-    pos_words = {"love", "great", "amazing", "fire", "lit", "yes", "good", "best", "happy", "excited",
-                 "banger", "heat", "fresh", "iconic", "vibe", "waves", "blessed", "winning"}
-    neg_words = {"hate", "bad", "awful", "terrible", "sad", "angry", "worst", "no", "fail",
-                 "trash", "weak", "broke", "flop", "dead", "cancel", "boring"}
-    words     = set(text.split())
-    pos, neg  = len(words & pos_words), len(words & neg_words)
-
-    if pos > neg:
-        sentiment, label, confidence = 0.6 + pos * 0.05, "positive", min(0.95, 0.65 + pos * 0.05)
-    elif neg > pos:
-        sentiment, label, confidence = -(0.6 + neg * 0.05), "negative", min(0.95, 0.65 + neg * 0.05)
-    else:
-        sentiment, label, confidence = 0.0, "neutral", 0.55
-
-    model_summary = None
-    source = "heuristic"
-    _request_awareness = _merged_awareness_for(req)
-
-    if _model_ready and _script_agent:
-        try:
-            from ai_model.agents.script_agent import ScriptRequest
-            sr = await _in_thread(lambda: _script_agent.run(ScriptRequest(
-                idea=req.text[:180], platform="general",
-                goal="sentiment_analysis", tone="authentic",
-                awareness=_effective_awareness("general", _request_awareness),
-            )))
-            if sr:
-                model_summary = sr.hook
-                generated = ((sr.hook or "") + " " + (sr.body or "")).lower()
-                model_pos = sum(1 for w in pos_words if w in generated)
-                model_neg = sum(1 for w in neg_words if w in generated)
-                if model_pos > model_neg:
-                    sentiment  = min(1.0,  sentiment + 0.15)
-                    confidence = min(0.97, confidence + 0.08)
-                    label = "positive" if sentiment >= 0 else label
-                elif model_neg > model_pos:
-                    sentiment  = max(-1.0, sentiment - 0.15)
-                    confidence = min(0.97, confidence + 0.08)
-                    label = "negative" if sentiment < 0 else label
-                source = getattr(sr, "source", "model")
-        except Exception:
-            pass
-
-    result: dict = {
-        "sentiment":     round(sentiment, 3),
-        "label":         label,
-        "confidence":    round(confidence, 3),
-        "model_summary": model_summary,
-        "source":        source,
-    }
-    if req.includeEmotions:
-        result["emotions"] = {
-            "joy":      round(max(0.0, sentiment) * 0.8,  3),
-            "sadness":  round(max(0.0, -sentiment) * 0.7, 3),
-            "anger":    round(max(0.0, -sentiment) * 0.3, 3),
-            "surprise": round(abs(sentiment) * 0.2 + 0.05, 3),
-        }
-    if req.includeToxicity:
-        toxic = {"hate", "kill", "stupid", "idiot", "trash", "slur", "violent"}
-        result["toxicity"] = round(min(1.0, len(words & toxic) * 0.3), 3)
-    return result
+    """Word-list sentiment, emotions and policy screening for any text."""
+    from ai_model.measured_insights import sentiment
+    return {**sentiment(req.text, bool(req.includeEmotions), bool(req.includeToxicity)),
+            "model_summary": None}
 
 
 @app.post("/api/audio/upload")
@@ -10868,139 +10926,23 @@ async def api_optimize_ad(_key=Depends(require_scope("generate"))):
 
 
 @app.post("/api/predict/engagement")
-@_planned_generation("content", specification=True)
+@_planned_generation("content", specification=True, measured=True)
 async def api_predict_engagement(req: ApiPredictEngagementRequest, _key=Depends(require_scope("generate"))):
-    """Best post times, viral scoring, schedule optimisation — AI model powered."""
-    raise HTTPException(
-        status_code=503,
-        detail={
-            "error": "MaxCore engagement reasoning unavailable",
-            "required_capability": "trained engagement prediction model",
-            "action": req.action,
-        },
-    )
+    """Answer posting questions from the account's own measured results.
 
-    # Historical implementation retained below for compatibility archaeology;
-    # it is intentionally unreachable because it mixes templates, fixed times,
-    # text-length scoring, and random rates rather than engagement inference.
-    import numpy as _np
-    platform   = req.platform.lower()
-    _request_awareness = _merged_awareness_for(req)
-    best_times = {"instagram": "18:00", "tiktok": "19:00", "twitter": "12:00", "youtube": "15:00", "facebook": "13:00", "spotify": "10:00"}
-    result: dict = {"action": req.action, "platform": platform, "confidence": 0.72, "source": "heuristic"}
-
-    if req.action == "best_time":
-        best_time = best_times.get(platform, "17:00")
-        model_rationale = None
-        if _model_ready and _distribution_agent:
-            try:
-                from ai_model.agents.distribution_agent import DistributionRequest
-                dr = await _in_thread(lambda: _distribution_agent.run(DistributionRequest(
-                    script=str(req.content or f"content on {platform}"),
-                    platform=normalize_platform(platform), goal="engagement",
-                    awareness=_effective_awareness(
-                        normalize_platform(platform), _request_awareness),
-                )))
-                raw_time = getattr(dr, "posting_time", "") or ""
-                # posting_time is like "T18:00:00Z" — extract HH:MM
-                if "T" in raw_time and ":" in raw_time:
-                    best_time = raw_time.split("T")[-1][:5]
-                result["source"] = "ai_model"
-                model_rationale  = f"Model-optimised posting window for {platform}"
-            except Exception:
-                pass
-        result["bestTime"]       = best_time
-        result["model_rationale"] = model_rationale
-
-    elif req.action == "recommend_type":
-        content_type = "short_video" if platform in ("tiktok", "instagram") else "image_post"
-        model_reasoning = None
-        if _model_ready and _script_agent:
-            try:
-                from ai_model.agents.script_agent import ScriptRequest
-                sr = await _in_thread(lambda: _script_agent.run(ScriptRequest(
-                    idea=str(req.content or f"best content format for {platform}"),
-                    platform=normalize_platform(platform), goal="engagement", tone="authentic",
-                    awareness=_effective_awareness(
-                        normalize_platform(platform), _request_awareness),
-                )))
-                if sr:
-                    model_reasoning  = sr.hook
-                    result["source"] = getattr(sr, "source", "model")
-            except Exception:
-                pass
-        result["contentType"]    = content_type
-        result["model_reasoning"] = model_reasoning
-
-    elif req.action == "viral_potential":
-        base_score  = _api_heuristic_score(str(req.content), platform) / 100 * 0.9
-        viral_score = round(base_score, 3)
-        model_analysis = None
-        if _model_ready and _script_agent:
-            try:
-                from ai_model.agents.script_agent import ScriptRequest
-                content_text = str(req.content or "")[:200]
-                sr = await _in_thread(lambda: _script_agent.run(ScriptRequest(
-                    idea=content_text, platform=normalize_platform(platform),
-                    goal="viral", tone="energetic",
-                    awareness=_effective_awareness(
-                        normalize_platform(platform), _request_awareness),
-                )))
-                if sr:
-                    hook_power      = min(1.0, len(sr.hook or "") / 80)
-                    viral_score     = round(base_score * 0.40 + hook_power * 0.60, 3)
-                    model_analysis  = sr.hook
-                    result["source"] = getattr(sr, "source", "model")
-            except Exception:
-                pass
-        result["viralScore"]    = viral_score
-        result["model_analysis"] = model_analysis
-
-    elif req.action == "optimize_schedule":
-        days   = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-        ppw    = req.postsPerWeek or 4
-        chosen = days[:ppw]
-        base_time = best_times.get(platform, "17:00")
-        if _model_ready and _distribution_agent:
-            try:
-                from ai_model.agents.distribution_agent import DistributionRequest
-                dr = await _in_thread(lambda: _distribution_agent.run(DistributionRequest(
-                    script=str(req.content or f"{platform} posting schedule"),
-                    platform=normalize_platform(platform), goal="engagement",
-                    awareness=_effective_awareness(
-                        normalize_platform(platform), _request_awareness),
-                )))
-                raw_time = getattr(dr, "posting_time", "") or ""
-                if "T" in raw_time and ":" in raw_time:
-                    base_time = raw_time.split("T")[-1][:5]
-                result["source"] = "ai_model"
-            except Exception:
-                pass
-        result["schedule"] = [{"day": d, "time": base_time} for d in chosen]
-
-    elif req.action == "predict_engagement":
-        base_rate = round(float(_np.random.uniform(0.02, 0.18)), 4)
-        model_projection = None
-        if _model_ready and _script_agent:
-            try:
-                from ai_model.agents.script_agent import ScriptRequest
-                sr = await _in_thread(lambda: _script_agent.run(ScriptRequest(
-                    idea=str(req.content or "post")[:150],
-                    platform=normalize_platform(platform), goal="engagement", tone="authentic",
-                    awareness=_effective_awareness(
-                        normalize_platform(platform), _request_awareness),
-                )))
-                if sr:
-                    hook_quality     = min(1.0, len(sr.hook or "") / 80)
-                    base_rate        = round(0.02 + hook_quality * 0.16, 4)
-                    model_projection = sr.hook
-                    result["source"] = getattr(sr, "source", "model")
-            except Exception:
-                pass
-        result["engagementRate"]   = base_rate
-        result["model_projection"] = model_projection
-
-    return result
+    With too little history the answer says so (``enough_data: false``). It never
+    substitutes an industry average or a random figure for this account.
+    """
+    from ai_model.measured_insights import engagement_answer
+    content = req.content if isinstance(req.content, str) else (
+        json.dumps(req.content, ensure_ascii=False) if req.content is not None else "")
+    try:
+        history = await _in_thread(lambda: _account_history(req.user_id, req.history))
+        return engagement_answer(
+            req.action, req.platform, content, history, req.postsPerWeek,
+            _current_trend_texts())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 # -- Media Generation ----------------------------------------------------------
@@ -11508,20 +11450,13 @@ def _render_audio_from_dataset(job_id: str, bpm: float, key: str,
         storage = get_storage()
         meta = storage.get("mb:dataset:audio:meta")
 
-        # Brief seeder wait only when dataset is empty and seeder just started.
-        if not _requires_custom_render and not (meta and int(meta.get("num_chunks", 0)) > 0):
-            from workers.seed_audio_dataset import is_seeding as _is_seeding_render
-            _wait_deadline = time.time() + 2.0
-            while _is_seeding_render() and time.time() < _wait_deadline:
-                time.sleep(0.5)
-                meta = storage.get("mb:dataset:audio:meta")
-                if meta and int(meta.get("num_chunks", 0)) > 0:
-                    break
-
-        if not _requires_custom_render and meta and int(meta.get("num_chunks", 0)) > 0:
-            index = meta.get("index") or [
-                {"idx": i} for i in range(int(meta["num_chunks"]))
-            ]
+        # Only songs with no conditions on use may be heard in customer work.
+        # With none cleared, the music is composed below instead.
+        from ai_model.audio.rights import cleared_entries
+        index = [] if _requires_custom_render else cleared_entries((meta or {}).get("index"))
+        if opts.get("reference_sample_idx") is not None and not index:
+            raise ValueError("Requested dataset reference sample is not cleared for use")
+        if index:
             from ai_model.audio.track_selector import select_audio_sample as _select
             if opts.get("reference_sample_idx") is not None:
                 _best = next(
@@ -11530,7 +11465,8 @@ def _render_audio_from_dataset(job_id: str, bpm: float, key: str,
                     None,
                 )
                 if _best is None:
-                    raise ValueError("Requested dataset reference sample not found")
+                    raise ValueError(
+                        "Requested dataset reference sample was not found or is not cleared for use")
             else:
                 _best, _key_matched = _select(
                     index,
@@ -12094,38 +12030,6 @@ async def api_generate_audio(req: ApiGenerateAudioRequest, _key=Depends(require_
                 "poll_url": f"/api/video-job/{_existing_id}",
                 "duration": req.duration,
             }
-
-    # ── Early-exit: dataset empty while seeding is in progress ────────────────
-    # The startup auto-seed runs in a background thread and takes 30–90 s.
-    # If the dataset is still empty AND seeding is in progress, spawning a job
-    # that would immediately fail is unhelpful.  Return 503 + Retry-After so
-    # clients can display a "warming up" state and retry automatically.
-    # (If the dataset is empty and NOT seeding, fall through to normal job
-    # creation so the existing explicit error message is preserved for the
-    # truly-unseeded case.)
-    try:
-        from storage_client import get_storage as _gs_early
-        from workers.seed_audio_dataset import is_seeding as _is_seeding_early
-        _early_meta = _gs_early().get("mb:dataset:audio:meta")
-        _dataset_ready_early = _early_meta and int(_early_meta.get("num_chunks", 0)) > 0
-        if not _dataset_ready_early and _is_seeding_early():
-            from fastapi.responses import JSONResponse as _JR
-            return _JR(
-                status_code=202,
-                headers={"Retry-After": "30"},
-                content={
-                    "error":              "seeding_in_progress",
-                    "seeding_now":        True,
-                    "message": (
-                        "The audio library is still being built in the background "
-                        "(typically 30–90 s on first start). "
-                        "Please retry in about 30 seconds."
-                    ),
-                    "retry_after_seconds": 30,
-                },
-            )
-    except Exception:
-        pass  # storage probe failed — proceed to normal job creation
 
     job_id = str(uuid.uuid4())
     with _active_jobs_lock:
@@ -14306,7 +14210,9 @@ async def api_rta_status(selftest: bool = False, _key=Depends(require_scope("gen
 
 
 class ApiSafetyScreenRequest(BaseModel):
-    text: str = ""
+    # An empty default used to turn a misnamed field into an automatic pass.
+    model_config = {"extra": "forbid"}
+    text: str = Field(min_length=1, max_length=50_000)
 
 
 @app.post("/api/safety/screen")
@@ -14321,6 +14227,47 @@ async def api_safety_screen(req: ApiSafetyScreenRequest, _key=Depends(require_sc
         **res.to_dict(),
         "enforced_text": res.text,
         "stats": s.stats(),
+    }
+
+
+class ApiSpeechRequest(BaseModel):
+    model_config = {"extra": "forbid"}
+    text: str = Field(min_length=1, max_length=4_000)
+    voice: Optional[str] = Field(None, max_length=40)
+    words_per_minute: Optional[float] = Field(None, ge=80, le=300)
+    pitch: float = Field(1.0, ge=0.5, le=2.0)
+    volume: float = Field(1.0, ge=0.0, le=2.0)
+    max_duration: Optional[float] = Field(None, gt=0, le=600)
+    format: Literal["wav", "mp3"] = "wav"
+
+
+@app.post("/api/generate/speech")
+async def api_generate_speech(req: ApiSpeechRequest, _key=Depends(require_scope("generate"))):
+    """Read text aloud with the in-house narrator and return the finished audio.
+
+    Speech has its own endpoint because the music renderer cannot speak: sending
+    narration text there produced a music job, never a voice.
+    """
+    from ai_model.audio.voiceover import SpeechUnavailable, speak
+    try:
+        spoken = await _in_thread(lambda: speak(
+            req.text, voice=req.voice, words_per_minute=req.words_per_minute,
+            pitch=req.pitch, volume=req.volume, max_duration=req.max_duration,
+            audio_format=req.format))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except SpeechUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    import base64 as _b64
+    return {
+        "success": True,
+        "audio_data": _b64.b64encode(spoken["audio"]).decode("ascii"),
+        "format": req.format,
+        "content_type": "audio/wav" if req.format == "wav" else "audio/mpeg",
+        "duration": spoken["duration"],
+        "sample_rate": spoken["sample_rate"],
+        "voice": spoken["voice"],
+        "source": "maxcore_narrator",
     }
 
 
@@ -14614,19 +14561,19 @@ async def api_audio_analyze(req: ApiAudioAnalyzeRequest, request: Request, _key=
 
 @app.post("/api/infer/viral-score")
 async def api_infer_viral_score(req: ApiViralScoreRequest, _key=Depends(require_scope("generate"))):
-    """
-    Pre-render viral potential score for a planned music video.
-    Returns score and viral_score in 0–1 (MaxBooster multiplies by 100) plus a
-    human-readable recommendation.
-    """
-    raise HTTPException(
-        status_code=503,
-        detail={
-            "error": "MaxCore video scoring inference unavailable",
-            "required_capability": "trained video-plan scoring model",
-            "requested_model": req.model,
-        },
-    )
+    """Explained pre-post check for a caption, with no engagement forecast."""
+    from ai_model.measured_insights import viral_score
+    inputs = req.inputs if isinstance(req.inputs, dict) else {}
+    caption = req.caption or inputs.get("caption") or inputs.get("text") or inputs.get("hook") or ""
+    platform = str(req.platform or inputs.get("platform") or "instagram")
+    if not isinstance(caption, str) or not caption.strip():
+        raise HTTPException(status_code=422, detail="A caption is required for a content check")
+    history = await _in_thread(lambda: _account_history(req.user_id, req.history))
+    result = viral_score(caption, platform, req.hashtags or inputs.get("hashtags") or [],
+                         _current_trend_texts(), history)
+    return {**result, "viral_score": result["score"],
+            "recommendation": (result["recommendations"] or
+                               ["Meets every writing check for this platform."])[0]}
 
 
 def _resolve_video_job_file(job_id: str, request: Request) -> Path:

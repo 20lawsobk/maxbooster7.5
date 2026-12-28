@@ -14,7 +14,7 @@ describe("embedded worker shutdown ownership", () => {
     const maxcore = body.indexOf("stopMaxcoreLocal()");
     const pdim = body.indexOf("await stopLocalPdimServer()");
     const database = body.indexOf("await pool.end()");
-    expect(source).toContain("startLocalPdimServer, stopLocalPdimServer");
+    expect(source).toContain("keepLocalPdimRunning, stopLocalPdimServer");
     expect(workers).toBeGreaterThanOrEqual(0);
     expect(maxcore).toBeGreaterThan(workers);
     expect(pdim).toBeGreaterThan(maxcore);

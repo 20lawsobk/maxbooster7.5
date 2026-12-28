@@ -185,10 +185,9 @@ export async function generateFromText(
     await MaxCoreAIClient.generate<AudioJobResponse>("/api/generate/audio", {
       prompt: request.text,
       instruction: request.text,
-      duration: request.duration ?? null,
-      bars: request.bars ?? null,
+      duration: request.duration ??
+        (request.bars ? secondsForBars(request.bars, request.tempo ?? 120) : null),
       bpm: request.tempo ?? null,
-      project_id: request.projectId ?? null,
       intent: request.intent,
       direction: request.direction,
       context: request.context,
@@ -223,6 +222,70 @@ export async function generateFromText(
 }
 
 
+type MaxCoreAudioJobResponse = {
+  job_id?: string;
+  status?: string;
+  url?: string;
+  audioUrl?: string;
+  audio_url?: string;
+  audio_data?: string;
+  duration?: number;
+  bpm?: number;
+  tempo?: number;
+  key?: string;
+  scale?: string;
+  genre?: string;
+  notes?: Array<{ note: string; octave: number; time: number; duration: number; velocity: number }>;
+  chords?: Array<{ chord: string; time: number; duration: number }>;
+};
+
+/** Length of a number of 4/4 bars, within what one render can hold. */
+export function secondsForBars(bars: number, bpm: number): number {
+  return Math.min(180, Math.max(4, Math.round((bars * 4 * 60 * 10) / bpm) / 10));
+}
+
+/** Tempo, key and mood measured by MaxCore from the uploaded recording itself. */
+async function measureReference(
+  audio: Buffer,
+  owner: string,
+): Promise<{ bpm: number; key: string; mood?: string }> {
+  const { mkdir, rm, writeFile } = await import("node:fs/promises");
+  const { join, resolve } = await import("node:path");
+  const { ensureMaxCoreMediaTempUpload } = await import("./maxcoreGenerationService.js");
+  const folder = resolve(process.cwd(), "uploads", "media_temp");
+  const file = join(folder, `media_${randomBytes(8).toString("hex")}.${audioExtension(audio)}`);
+  try {
+    await mkdir(folder, { recursive: true });
+    await writeFile(file, audio, { mode: 0o600 });
+    const uploaded = await ensureMaxCoreMediaTempUpload(file, owner);
+    const analysis = requireMaxCore(
+      await MaxCoreAIClient.infer<{
+        bpm?: number; tempo?: number; key?: string; musical_key?: string; mood?: string[] | string;
+      }>("/api/audio/analyze", { audio_url: uploaded, user_id: owner }, owner),
+      "reference analysis",
+    );
+    const bpm = Number(analysis.bpm ?? analysis.tempo);
+    const key = analysis.key ?? analysis.musical_key;
+    if (!Number.isFinite(bpm) || bpm <= 0 || !key) {
+      throw new AIUnavailableError("reference analysis (no steady tempo or key was found in this audio)");
+    }
+    const mood = Array.isArray(analysis.mood) ? analysis.mood[0] : analysis.mood;
+    return { bpm, key, ...(mood ? { mood } : {}) };
+  } finally {
+    await rm(file, { force: true });
+  }
+}
+
+function audioExtension(bytes: Buffer): string {
+  const head = bytes.toString("latin1", 0, 12);
+  if (head.startsWith("RIFF")) return "wav";
+  if (head.startsWith("fLaC")) return "flac";
+  if (head.startsWith("OggS")) return "ogg";
+  if (head.slice(4, 8) === "ftyp") return "m4a";
+  if (head.startsWith("ID3") || (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0)) return "mp3";
+  throw new AIUnavailableError("reference analysis (this audio format is not supported)");
+}
+
 export async function generateFromReference(
   request: AudioToAudioRequest,
 ): Promise<GenerationResult> {
@@ -232,44 +295,25 @@ export async function generateFromReference(
     `[AI Audio] Generating ${request?.targetType} from audio reference`,
   );
 
-  // MaxCore is the ONLY audio-generation source — no local synthesis fallback.
-  // The requested target style is described to MaxCore; generation is required
-  // and fails explicitly when MaxCore is unavailable or returns no audio.
+  // MaxCore composes new music; it does not copy sound from a recording. What a
+  // reference can give it is its tempo, key and feel, so measure those first and
+  // ask for a new part that fits the reference.
+  const reference = await measureReference(request.audioBuffer, owner);
+  const bars = request.bars ?? 8;
   const submitted = requireMaxCore(
-    await MaxCoreAIClient.generate<{
-      job_id?: string;
-      status?: string;
-      url?: string;
-      audioUrl?: string;
-      audio_url?: string;
-      audio_data?: string;
-      duration?: number;
-      tempo?: number;
-      key?: string;
-      scale?: string;
-      genre?: string;
-      notes?: Array<{
-        note: string;
-        octave: number;
-        time: number;
-        duration: number;
-        velocity: number;
-      }>;
-      chords?: Array<{ chord: string; time: number; duration: number }>;
-    }>("/api/generate/audio", {
-      mode: "audio-to-audio",
-      target_type: request.targetType,
-      prompt: request.text ?? null,
-      instruction: request.text ?? null,
-      bars: request.bars ?? null,
-      project_id: request.projectId ?? null,
+    await MaxCoreAIClient.generate<MaxCoreAudioJobResponse>("/api/generate/audio", {
+      prompt: request.text || `${request.targetType} part`,
+      instruction: request.text || `${request.targetType} part that fits the reference`,
+      instrument: request.targetType,
+      bpm: reference.bpm,
+      key: reference.key,
+      ...(reference.mood ? { mood: reference.mood } : {}),
+      duration: secondsForBars(bars, reference.bpm),
+      format: "wav",
       intent: request.intent,
       direction: request.direction,
       context: request.context,
       awareness: request.awareness,
-      // Style transfer needs the reference audio itself — send it to MaxCore.
-      reference_audio: request.audioBuffer.toString("base64"),
-      reference_format: "wav",
     }, owner),
     "audio style transfer",
   );
@@ -300,149 +344,6 @@ export async function generateFromReference(
   };
 }
 
-export async function generateDrumHit(
-  type: "kick" | "snare" | "hihat" | "clap",
-  preset?: string,
-): Promise<string> {
-  await ensureInitialized();
-
-  // Route through MaxCore — the sole AI source for audio generation.
-  const mc = requireMaxCore(
-    await MaxCoreAIClient.generate<{
-      audioUrl?: string;
-      audio_url?: string;
-      audio_data?: string;
-    }>("/api/generate/audio", {
-      instrument: "drum",
-      drum_type: type,
-      preset: preset ?? "default",
-      duration: 1,
-    }),
-    "drum hit generation",
-  );
-
-  const audioSrc = mc?.audioUrl ?? mc?.audio_url ?? null;
-  const audioData = mc?.audio_data ?? null;
-
-  const outDir = process.cwd() + "/uploads/audio";
-  const { mkdirSync } = await import("fs");
-  mkdirSync(outDir, { recursive: true });
-  const filename = `drum_${randomBytes(6).toString("hex")}.wav`;
-  const filePath = `${outDir}/${filename}`;
-
-  if (audioData) {
-    const { writeFile } = await import("fs/promises");
-    await writeFile(filePath, Buffer.from(audioData, "base64"));
-  } else if (audioSrc) {
-    const resp = await fetch(audioSrc, { signal: AbortSignal.timeout(45_000) });
-    if (!resp.ok) throw new Error(`MaxCore audio download failed: ${resp.status}`);
-    const { writeFile } = await import("fs/promises");
-    await writeFile(filePath, Buffer.from(await resp.arrayBuffer()));
-  } else {
-    throw new AIUnavailableError("drum hit generation");
-  }
-
-  return `/uploads/audio/${filename}`;
-}
-
-export async function generateBassNote(
-  note: string,
-  octave: number = 1,
-  preset: string = "trap808",
-  duration: number = 1,
-): Promise<string> {
-  await ensureInitialized();
-
-  // Route through MaxCore — the sole AI source for audio generation.
-  const mc = requireMaxCore(
-    await MaxCoreAIClient.generate<{
-      audioUrl?: string;
-      audio_url?: string;
-      audio_data?: string;
-    }>("/api/generate/audio", {
-      instrument: "bass",
-      note,
-      octave,
-      preset,
-      duration,
-    }),
-    "bass note generation",
-  );
-
-  const audioSrc = mc?.audioUrl ?? mc?.audio_url ?? null;
-  const audioData = mc?.audio_data ?? null;
-
-  const outDir = process.cwd() + "/uploads/audio";
-  const { mkdirSync } = await import("fs");
-  mkdirSync(outDir, { recursive: true });
-  const filename = `bass_${randomBytes(6).toString("hex")}.wav`;
-  const filePath = `${outDir}/${filename}`;
-
-  if (audioData) {
-    const { writeFile } = await import("fs/promises");
-    await writeFile(filePath, Buffer.from(audioData, "base64"));
-  } else if (audioSrc) {
-    const resp = await fetch(audioSrc, { signal: AbortSignal.timeout(45_000) });
-    if (!resp.ok) throw new Error(`MaxCore audio download failed: ${resp.status}`);
-    const { writeFile } = await import("fs/promises");
-    await writeFile(filePath, Buffer.from(await resp.arrayBuffer()));
-  } else {
-    throw new AIUnavailableError("bass note generation");
-  }
-
-  return `/uploads/audio/${filename}`;
-}
-
-export async function generateSynthNote(
-  note: string,
-  octave: number = 4,
-  type: "lead" | "pad" | "pluck" = "lead",
-  preset: string = "classic",
-  duration: number = 1,
-): Promise<string> {
-  await ensureInitialized();
-
-  // Route through MaxCore — the sole AI source for audio generation.
-  const mc = requireMaxCore(
-    await MaxCoreAIClient.generate<{
-      audioUrl?: string;
-      audio_url?: string;
-      audio_data?: string;
-    }>("/api/generate/audio", {
-      instrument: "synth",
-      synth_type: type,
-      note,
-      octave,
-      preset,
-      duration,
-    }),
-    "synth note generation",
-  );
-
-  const audioSrc = mc?.audioUrl ?? mc?.audio_url ?? null;
-  const audioData = mc?.audio_data ?? null;
-
-  const outDir = process.cwd() + "/uploads/audio";
-  const { mkdirSync } = await import("fs");
-  mkdirSync(outDir, { recursive: true });
-  const filename = `synth_${randomBytes(6).toString("hex")}.wav`;
-  const filePath = `${outDir}/${filename}`;
-
-  if (audioData) {
-    const { writeFile } = await import("fs/promises");
-    await writeFile(filePath, Buffer.from(audioData, "base64"));
-  } else if (audioSrc) {
-    const resp = await fetch(audioSrc, { signal: AbortSignal.timeout(45_000) });
-    if (!resp.ok) throw new Error(`MaxCore audio download failed: ${resp.status}`);
-    const { writeFile } = await import("fs/promises");
-    await writeFile(filePath, Buffer.from(await resp.arrayBuffer()));
-  } else {
-    throw new AIUnavailableError("synth note generation");
-  }
-
-  return `/uploads/audio/${filename}`;
-}
-
 export async function getSuggestions(text: string): Promise<string[]> {
   await ensureInitialized();
   return audioGenerator?.getSuggestions(text);
@@ -451,8 +352,5 @@ export async function getSuggestions(text: string): Promise<string[]> {
 export const aiAudioGeneratorService = {
   generateFromText,
   generateFromReference,
-  generateDrumHit,
-  generateBassNote,
-  generateSynthNote,
   getSuggestions,
 };

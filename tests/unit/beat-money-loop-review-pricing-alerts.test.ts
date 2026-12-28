@@ -41,6 +41,9 @@ vi.mock("../../server/services/notificationService.js", () => ({
   },
 }));
 
+vi.mock("../../server/services/contentSafetyScreen.js", () => ({
+  screenContent: vi.fn(async () => ({ allowed: true, severity: "none", categories: [] })),
+}));
 vi.mock("../../server/services/advertisingEngineService.js", () => ({
   measureAdDelivery: vi.fn(),
   planAdDelivery: planAdDeliveryMock,

@@ -22,7 +22,6 @@ import {
   submitFeedback,
   type CreativeBrief,
   type CreativePlan,
-  type EngagementScores,
 } from "../services/creativeModelService.js";
 
 import { AIUnavailableError } from "../lib/aiSource.js";
@@ -162,7 +161,7 @@ router.post("/feedback", async (req: Request, res: Response) => {
   const userId = requireAuth(req, res);
   if (!userId) return;
 
-  const { assetId, brief: rawBrief, scores: rawScores, metrics } = req.body;
+  const { assetId, brief: rawBrief, metrics } = req.body;
 
   if (!assetId) {
     return res.status(400).json({ error: "assetId is required" });
@@ -173,15 +172,9 @@ router.post("/feedback", async (req: Request, res: Response) => {
     return res.status(400).json({ error: `brief.${brief}` });
   }
 
-  const scores: EngagementScores = {
-    watchTimeScore: Number(rawScores?.watchTimeScore ?? 0.7),
-    hookStrength: Number(rawScores?.hookStrength ?? 0.7),
-    conversionScore: Number(rawScores?.conversionScore ?? 0.7),
-  };
-
   try {
-    await submitFeedback(assetId, userId, brief, scores, metrics ?? {});
-    res.json({ success: true });
+    const outcome = await submitFeedback(String(assetId), userId, brief, metrics ?? {});
+    res.json({ success: true, ...outcome });
   } catch (err) {
     logger.warn({ err }, "[CreativeModel] /feedback error");
     res

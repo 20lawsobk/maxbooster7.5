@@ -1,14 +1,17 @@
 // @ts-nocheck
 import { randomBytes } from "crypto";
 
-import fsPromises from "fs/promises";
 import fs from "fs";
 import path from "path";
 import { logger } from "../logger.js";
+import { BoundedLog } from "../lib/boundedLog.js";
 import { db } from "../db.js";
 import { getStripeSecretKey } from "../lib/stripeClient.js";
 import { sql, eq } from "drizzle-orm";
 import { users } from "../../shared/schema.js";
+
+const auditLogFile = new BoundedLog(path.join(process.cwd(), "logs", "audit.log"));
+const securityLogFile = new BoundedLog(path.join(process.cwd(), "logs", "security.log"));
 
 export interface AuditLog {
   id: string;
@@ -444,23 +447,15 @@ export class SecurityService {
   }
 
   private async writeAuditLogToFile(log: AuditLog): Promise<void> {
-    const logDir = path?.join(process.cwd(), "logs");
-    await fsPromises?.mkdir(logDir, { recursive: true });
-
-    const logFile = path?.join(logDir, "audit.log");
     const logEntry = `${log?.timestamp.toISOString()} | ${log?.userId} | ${log?.action} | ${log?.resource} | ${JSON.stringify(log?.metadata)}\n`;
 
-    await fsPromises?.appendFile(logFile, logEntry);
+    auditLogFile.write(logEntry);
   }
 
   private async writeIncidentToFile(incident: SecurityIncident): Promise<void> {
-    const logDir = path?.join(process.cwd(), "logs");
-    await fsPromises?.mkdir(logDir, { recursive: true });
-
-    const logFile = path?.join(logDir, "security.log");
     const logEntry = `${incident?.createdAt.toISOString()} | ${incident?.severity} | ${incident?.title} | ${incident?.description}\n`;
 
-    await fsPromises?.appendFile(logFile, logEntry);
+    securityLogFile.write(logEntry);
   }
 
   private async sendIncidentAlert(incident: SecurityIncident): Promise<void> {

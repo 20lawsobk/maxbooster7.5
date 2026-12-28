@@ -8238,8 +8238,8 @@ export async function registerRoutes(
       ]);
       // Readiness only: never add an external fetch to the liveness endpoint.
       const { getUnifiedAwarenessStatus } = await import("./services/awarenessContext.js");
-      // A failed optional transport probe must remain a failed readiness gate,
-      // while preserving evidence from the independent local dependencies.
+      // A failed trend probe is shown as such, next to the evidence from the
+      // independent local dependencies.
       const unifiedAwareness = await getUnifiedAwarenessStatus().catch(() => ({
         ready: false, status: "unavailable",
       }));
@@ -8255,10 +8255,12 @@ export async function registerRoutes(
         }));
       const { classifyReadiness } = await import("./middleware/healthCheck.js");
       const readiness = classifyReadiness(result.subsystems, unifiedAwareness);
-      const awarenessReady = readiness.externalAwareness.ready;
-      const code = result.status === "ok" && awarenessReady ? 200 : 503;
+      // Trends come from outside sources and are optional for every feature.
+      // They are reported below, but an outage there must not take a working
+      // server out of rotation.
+      const code = result.status === "ok" ? 200 : 503;
       res.status(code).json({
-        status: awarenessReady ? result.status : (result.status === "down" ? "down" : "degraded"),
+        status: result.status,
         timestamp: new Date().toISOString(),
         buildId: BUILD_ID,
         subsystems: result.subsystems,

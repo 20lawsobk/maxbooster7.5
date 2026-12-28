@@ -253,3 +253,50 @@ def voiceover_track(
     except Exception as exc:  # noqa: BLE001
         _logger.warning("[voiceover] track build error: %s", exc)
         return None
+
+
+class SpeechUnavailable(RuntimeError):
+    """The narrator could not produce audio; no silent or musical substitute is used."""
+
+
+def speak(text: str, *, voice=None, words_per_minute=None, pitch: float = 1.0,
+          volume: float = 1.0, max_duration: Optional[float] = None,
+          audio_format: str = "wav") -> dict:
+    """Return spoken audio bytes for ``text``.
+
+    Pitch and speed are applied by the synthesizer itself, so a deeper voice does
+    not also become slower. Raises instead of returning an empty or shorter track.
+    """
+    spoken = clean_vo_text(text)
+    if not spoken:
+        raise ValueError("There are no words to read aloud in this text")
+    if not ESPEAK_BIN:
+        raise SpeechUnavailable("The narrator program (espeak-ng) is not installed on this server")
+    name = normalize_voice(voice)
+    speed = normalize_wpm(words_per_minute if words_per_minute is not None else _WPM_DEFAULT)
+    tone = int(max(0, min(99, round(50 * float(pitch)))))
+    with tempfile.TemporaryDirectory(prefix="maxcore-speech-") as folder:
+        raw = os.path.join(folder, "raw.wav")
+        try:
+            code = _run_espeak(["-v", name, "-s", str(speed), "-p", str(tone), "-a", "175",
+                                "-w", raw, "--", spoken], timeout=120.0)
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise SpeechUnavailable(f"The narrator stopped: {type(exc).__name__}") from exc
+        if code != 0 or not os.path.exists(raw) or os.path.getsize(raw) <= 44:
+            raise SpeechUnavailable(f"The narrator could not read this text (code {code})")
+        final = os.path.join(folder, f"speech.{audio_format}")
+        command = ["ffmpeg", "-y", "-i", raw]
+        if max_duration:
+            command += ["-t", f"{float(max_duration):.3f}"]
+        command += ["-af", f"volume={max(0.0, min(2.0, float(volume))):.3f}",
+                    "-ar", str(VO_SAMPLE_RATE), "-ac", "1"]
+        command += (["-sample_fmt", "s16"] if audio_format == "wav" else ["-b:a", "128k"]) + [final]
+        result = run_ffmpeg(command, timeout=90)
+        if result.returncode != 0 or not os.path.exists(final):
+            raise SpeechUnavailable("The narrator audio could not be finished")
+        from ..media_contract import require_audio_stream
+        duration = require_audio_stream(final)
+        with open(final, "rb") as handle:
+            audio = handle.read()
+    return {"audio": audio, "duration": round(float(duration), 3),
+            "sample_rate": VO_SAMPLE_RATE, "voice": name}
