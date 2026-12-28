@@ -6,6 +6,7 @@
  *   node scripts/launch/autopilot.mjs --status   show progress and change nothing
  *   node scripts/launch/autopilot.mjs --only X   run one job (names are in --status)
  *   node scripts/launch/autopilot.mjs --redo X   forget a finished job, then carry on
+ *   … --only inspection --steps build,capacity   run just these steps of the inspection
  *
  * It follows the helper guide's jobs, saves progress after each one, and stops
  * at the first job that fails. The checks run on a separate copy with no live
@@ -213,15 +214,24 @@ export async function autopilot({
           ["journeys", "Sign-up, uploads, selling and other customer journeys", process.execPath, ["scripts/testing/integration-browser.mjs"], sealed],
           ["commerce", "Payments, refunds and payouts", "python3", ["scripts/testing/run-commerce.py"], sealed],
           npm("browser", "Studio and media in a real browser", "test:browser", sealed),
-          ["load", "Many visitors at once", process.execPath, ["scripts/testing/page80-acceptance.mjs", "--http-load"], sealed],
+          ["load", "Twenty signed-in visitors and the rules for their projects", process.execPath, ["scripts/testing/page80-acceptance.mjs", "--http-load"], sealed],
+          ["capacity", "More and more visitors until the machine is full", process.execPath, ["scripts/testing/capacity.mjs", ...(option("--capacity")?.split(" ").filter(Boolean) ?? [])], sealed],
           // Last, on its own: the built app with its workers, MaxCore and every background job.
           ["recovery", "The published version heals itself after each part is broken", process.execPath, ["scripts/testing/published-recovery.mjs"], sealed]]],
       ];
+      // Chosen steps run again even when they passed, and never count as the full inspection.
+      const chosen = option("--steps")?.split(",");
+      if (chosen) {
+        const unknown = chosen.filter((id) => !stages.flat(2).some(([name]) => name === id));
+        if (unknown.length) throw new Problem(`There is no step called ${unknown.join(", ")}.`);
+        steps.passed = steps.passed.filter((id) => !chosen.includes(id));
+      }
+      const mine = ([id]) => !chosen || INSTALLS.includes(id) || chosen.includes(id);
       const total = stages.flat(2).length;
       const failed = [];
       for (const [stage, lanes] of stages.entries()) {
         await Promise.all(lanes.map(async (lane) => {
-          for (const [id, title, command, parts, extra] of lane) {
+          for (const [id, title, command, parts, extra] of lane.filter(mine)) {
             if (steps.passed.includes(id)) { tell(`   ✓ ${title} (done earlier)`); continue; }
             tell(`   … ${title}`);
             const result = await execute(command, parts, { cwd: copy, env: { ...safe, ...extra }, log: logFile(id), redact, timeoutMs: 90 * 60_000 });
@@ -238,6 +248,7 @@ export async function autopilot({
         if (stop.requested || (failed.length && stage < 2) || (stage === 3 && !steps.passed.includes("build"))) break;
       }
       if (failed.length) throw new Problem("The inspection found problems. Claude needs to fix these.", failed);
+      if (chosen) throw new Waiting(`${chosen.join(", ")} passed. The full inspection is still to do.`);
       return `${total} checks passed`;
     } },
 

@@ -176,8 +176,8 @@ test("no password reaches the screen, the logs, the report or the separate copy"
     assert.ok(!JSON.stringify(call.env).includes(SECRET) && !call.env.STRIPE_SECRET_KEY && !call.env.NEON_PRIMARY_URL);
   }
   // The whole-app tests refuse to start when a setting could belong to a real account.
-  const whole = p.seen.filter(({ line }) => /page80-acceptance|integration-browser|run-commerce|test:browser|published-recovery/.test(line));
-  assert.equal(whole.length, 6);
+  const whole = p.seen.filter(({ line }) => /page80-acceptance|integration-browser|run-commerce|test:browser|published-recovery|capacity/.test(line));
+  assert.equal(whole.length, 7);
   for (const { env } of whole) assert.deepEqual(Object.keys(env).filter((name) => env[name] !== undefined && /DATABASE|PG|NEON|STRIPE|TOKEN|SECRET|KEY|NODE_OPTIONS/i.test(name)), []);
 });
 
@@ -193,6 +193,23 @@ test("a failed inspection lists every failure, blocks what follows, and resumes 
   await p.go([], () => "");
   const again = p.seen.slice(before).map(({ line }) => line);
   assert.ok(again.some((line) => line.includes("run check")) && !again.some((line) => line.startsWith("npm ci")));
+});
+
+test("chosen steps run alone, again if asked, and never count as the full inspection", async () => {
+  const p = project();
+  const pick = async (...args) => { const before = p.seen.length; const code = await p.go(["--only", "inspection", ...args]); return [code, p.seen.slice(before).map(({ line }) => line)]; };
+  let [code, lines] = await pick("--steps", "build,capacity", "--capacity", "--steps=1000 --profile");
+  assert.equal(code, 2);
+  assert.ok(lines.some((line) => /capacity\.mjs --steps=1000 --profile$/.test(line)));
+  assert.ok(!lines.some((line) => /run check|--area all|page80|published-recovery/.test(line)));
+  assert.equal(jobs(p).inspection.status, "waiting");
+  [, lines] = await pick("--steps", "capacity");
+  assert.deepEqual(lines.filter((line) => /npm|scripts\/testing/.test(line)).length, 1, lines.join("\n"));
+  [code] = await pick("--steps", "nonsense");
+  assert.equal(code, 1);
+  [, lines] = await pick();
+  assert.ok(lines.some((line) => line.includes("--area all")), "the full inspection still runs everything else");
+  assert.equal(jobs(p).inspection.status, "done");
 });
 
 test("a code change reuses installed packages; a dependency change does not", async () => {
