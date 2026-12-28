@@ -14,6 +14,8 @@ function project(files: Record<string, string>) {
   const base = {
     "server/routes/maxcoreProxy.ts": "export {};",
     "external/maxcore/artifacts/ai-training-server/ai_model/empty.py": "",
+    "external/maxcore/artifacts/api-server/src/config/model-auth.ts":
+      'export const STRICT_BODY_PATHS: ReadonlySet<string> = new Set(["/api/measured/career"]);',
     [FRONT]: [
       'for (const kind of ["career", "choose"] as const) {',
       '  router.post(`/measured/${kind}`, async (req, res) => { await proxyRequest(req, res, `/api/measured/${kind}`); });',
@@ -88,6 +90,13 @@ describe("callers and MaxCore agree", () => {
       await MaxCoreAIClient.poll(\`/api/audio-job/\${id}\`);
       await MaxCoreAIClient.get(\`/audio-job/\${id}\${query}\`);
     ` })).toEqual([]);
+  });
+
+  it("finds an address that refuses the owner the front layer adds", () => {
+    const list = "external/maxcore/artifacts/api-server/src/config/model-auth.ts";
+    expect(project({ [list]: "export const STRICT_BODY_PATHS = new Set([]);" })).toEqual([
+      "owner-refused: /api/measured/career refuses the owner fields that the front layer adds (CareerRequest); list it in STRICT_BODY_PATHS",
+    ]);
   });
 
   it("finds a missing required field", () => {

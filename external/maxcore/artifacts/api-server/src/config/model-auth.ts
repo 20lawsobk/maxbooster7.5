@@ -34,13 +34,37 @@ export function modelAuthHeaders(
   return { Authorization: `Bearer ${bearer}` };
 }
 
-/** Reserved owner fields are never an independent authority. Python must use
- * the channel-authenticated header, or its own authenticated API-key principal. */
-export function modelOwnedBody(body: unknown, auth: Record<string, string>) {
+/**
+ * These addresses refuse every field they do not know, so that a misspelled one
+ * cannot pass unnoticed. For them the owner travels in the header alone.
+ * `npm run check:maxcore-callers` compares this list with the engine.
+ */
+export const STRICT_BODY_PATHS: ReadonlySet<string> = new Set([
+  "/api/analytics/predict",
+  "/api/analytics/insights",
+  "/api/awareness/unified/profile-discover",
+  "/api/generate/speech",
+  "/api/measured/account-health",
+  "/api/measured/career",
+  "/api/measured/choose",
+  "/api/measured/reach-check",
+  "/api/measured/songwriting",
+  "/api/safety/screen",
+]);
+
+export function withoutOwnerFields(body: unknown): unknown {
   if (!body || typeof body !== "object" || Array.isArray(body)) return body;
   const clean = { ...body } as Record<string, unknown>;
   for (const key of ["owner_id", "ownerId", "user_id", "userId", "trusted_owner",
     "trustedOwner", "_owner", "_auth", "auth_context"]) delete clean[key];
+  return clean;
+}
+
+/** Reserved owner fields are never an independent authority. Python must use
+ * the channel-authenticated header, or its own authenticated API-key principal. */
+export function modelOwnedBody(body: unknown, auth: Record<string, string>) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return body;
+  const clean = withoutOwnerFields(body) as Record<string, unknown>;
   const owner = auth["X-MaxCore-User-Id"];
   if (owner) Object.assign(clean, { user_id: owner, userId: owner, owner_id: owner });
   return clean;

@@ -19,6 +19,7 @@ import ts from "typescript";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ENGINE = "external/maxcore/artifacts/ai-training-server";
 const FRONT = "external/maxcore/artifacts/api-server/src/routes";
+const FRONT_OWNER = "external/maxcore/artifacts/api-server/src/config/model-auth.ts";
 
 /**
  * Fields that MaxCore's shared request base accepts on every generation call.
@@ -436,10 +437,17 @@ export function engineRoutes(root = ROOT) {
   return routes;
 }
 
+/** Addresses for which the front layer does not write the owner into the body. */
+export function strictBodyPaths(root = ROOT) {
+  if (!fs.existsSync(path.join(root, FRONT_OWNER))) return new Set();
+  const list = read(root, FRONT_OWNER).match(/STRICT_BODY_PATHS[^=]*=\s*new Set\(\[([\s\S]*?)\]\)/)?.[1] ?? "";
+  return new Set([...list.matchAll(/"([^"]+)"/g)].map((item) => item[1]));
+}
+
 // ── Comparison ──────────────────────────────────────────────────────────────
 
 export function compareMaxcoreCallers(root = ROOT) {
-  const front = frontRoutes(root), engine = engineRoutes(root);
+  const front = frontRoutes(root), engine = engineRoutes(root), ownerless = strictBodyPaths(root);
   const problems = [];
   const report = (kind, where, detail) => problems.push({ kind, where, detail });
   // The front layer also answers its own liveness address outside /api.
@@ -449,6 +457,11 @@ export function compareMaxcoreCallers(root = ROOT) {
   for (const route of front) {
     if (route.target && !inEngine(route.method, route.target)) {
       report("forwarded-nowhere", route.file, `${route.method} ${route.address} forwards to ${route.target}, which the engine does not have`);
+    }
+    // The front layer adds the owner's id to every other body on its way through.
+    const model = route.target && route.method === "POST" ? inEngine("POST", route.target)?.model : undefined;
+    if (model?.strict && !ownerless.has(route.target) && !["user_id", "userId", "owner_id"].every((key) => model.fields.has(key))) {
+      report("owner-refused", route.file, `${route.target} refuses the owner fields that the front layer adds (${model.name}); list it in STRICT_BODY_PATHS`);
     }
   }
   const calls = [...appCalls(root), ...browserAddresses(root).map((item) => ({ ...item, browser: true }))];

@@ -16,6 +16,17 @@ export class MaxCoreControlError extends Error {
   }
 }
 
+/** MaxCore answers a wrong request with a list of fields; name them in the log. */
+function describeDetail(detail: unknown): string {
+  if (Array.isArray(detail)) {
+    return detail.slice(0, 5).map((item) => {
+      const { loc, msg } = (item ?? {}) as { loc?: unknown; msg?: unknown };
+      return `${Array.isArray(loc) ? loc.join(".") : "body"}: ${String(msg ?? "not valid")}`;
+    }).join("; ");
+  }
+  return detail && typeof detail === "object" ? JSON.stringify(detail).slice(0, 300) : String(detail);
+}
+
 type FetchTransport = typeof fetch;
 
 export interface MaxCoreControlTransport {
@@ -125,7 +136,7 @@ export function createMaxCoreControlTransport(
       if (!response.ok) {
         const upstreamMessage =
           data && typeof data === "object" && "detail" in data
-            ? String((data as { detail: unknown }).detail)
+            ? describeDetail((data as { detail: unknown }).detail)
             : `HTTP ${response.status}`;
         throw new MaxCoreControlError(
           `MaxCore rejected ${endpoint}: ${upstreamMessage}`,

@@ -8,7 +8,7 @@ import { Agent, request as undiciRequest } from "undici";
 import rateLimit from "express-rate-limit";
 import { isPythonRestarting } from "../server-state.js";
 import { runActivation, getKeepaliveStatus } from "../keepalive.js";
-import { modelAuthHeaders, modelOwnedBody } from "../config/model-auth.js";
+import { modelAuthHeaders, modelOwnedBody, STRICT_BODY_PATHS, withoutOwnerFields } from "../config/model-auth.js";
 import { isOperationallyReady } from "./health.js";
 import {
   recordLatency,
@@ -374,7 +374,8 @@ async function proxyRequest(
       method: req.method as any,
       dispatcher: _keepAlivePool,
       headers,
-      body: !isGet && req.body ? JSON.stringify(accountAnalytics ? req.body : modelOwnedBody(req.body, authHeaders)) : undefined,
+      body: !isGet && req.body ? JSON.stringify(accountAnalytics ? req.body
+        : STRICT_BODY_PATHS.has(path) ? withoutOwnerFields(req.body) : modelOwnedBody(req.body, authHeaders)) : undefined,
       headersTimeout: directDeadline ?? 0,
       bodyTimeout: directDeadline ?? 0,
       signal: lifetime.signal,
