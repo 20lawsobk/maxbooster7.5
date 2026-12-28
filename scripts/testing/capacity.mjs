@@ -2,7 +2,7 @@
 /**
  * How many requests a minute one machine really answers, and what happens beyond that.
  *
- *   npm run build && node scripts/testing/capacity.mjs [--steps=1000,10000] [--seconds=15] [--workers=2] [--without-maxcore] [--profile]
+ *   npm run build && node scripts/testing/capacity.mjs [--steps=1000,10000] [--seconds=15] [--workers=2] [--ai] [--without-maxcore] [--profile]
  *
  * Starts the published app (scripts/lib/published-app.mjs) and sends requests at a
  * fixed rate, whether or not earlier ones were answered, as real visitors do. The
@@ -10,26 +10,36 @@
  * may be refused politely (503 or 429 with Retry-After). It may never end the app,
  * and the app must work normally again as soon as the wave is over.
  *
+ * With --ai the requests are post texts and viral scores, each different, so that
+ * MaxCore really works on every one of them.
+ *
+ * With --k6=<program> it finally runs the package for "Distributed Load Testing on
+ * AWS" (aws-load-test.mjs) once at low speed, exactly as an AWS task would.
+ *
  * Everything is on this one machine, the visitors included, so the numbers are what
  * the machine did, not an estimate. Nothing is ever sent to a published address.
  */
-import { fork } from "node:child_process";
+import { fork, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { packageFiles, zip } from "./aws-load-test.mjs";
+import { AI_MIX, MIX, signedIn, spread, stranger } from "./aws/lib/request-mix.js";
 
 const self = fileURLToPath(import.meta.url);
 const root = path.resolve(path.dirname(self), "../..");
-const LATEST = 15_000; // a visitor gives up after this many ms
+const withAi = process.argv.includes("--ai");
+const LATEST = withAi ? 60_000 : 15_000; // a visitor gives up after this many ms
+const SOON = withAi ? 10_000 : 1_000; // 95 % have to be answered by then
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // ── The visitors: a process of its own that sends `rate` requests per second ──
 function visitors() {
   const agent = new http.Agent({ keepAlive: true, maxSockets: 2_000, scheduling: "fifo" });
   process.on("message", async ({ port, rate, seconds, plan }) => {
-    const weights = plan.flatMap((item, index) => Array(item.weight).fill(index));
+    const weights = spread(plan);
     const waits = new Int32Array(LATEST + 1);
     const kinds = plan.map(({ name }) => ({ name, sent: 0, good: 0, refused: 0, wrong: 0 }));
     const faults = {};
@@ -124,12 +134,32 @@ async function profile(pid, seconds) {
   return ["Own time:", ...top(own, 45), "Including what it calls:", ...top(within, 90)];
 }
 
+/** Runs the AWS package with the command line of DLT 4.3 (source/load-tester/src/k6/k6-args.ts) and checks what came back. */
+function tryAwsPackage({ k6, address, customers, temp, say }) {
+  const folder = path.join(temp, "aws-package"), archive = path.join(temp, "aws-package.zip"), samples = path.join(temp, "kpi.json");
+  fs.writeFileSync(archive, zip(packageFiles({ address, customers, perMinute: withAi ? 120 : 6_000, rise: 5, hold: 20, ai: withAi })));
+  const unpacked = spawnSync("python3", ["-I", "-m", "zipfile", "-e", archive, folder], { encoding: "utf8" });
+  if (unpacked.status !== 0) throw new Error(`the package cannot be unpacked: ${unpacked.stderr}`);
+  const run = spawnSync(k6, ["run", "--no-usage-report", "--out", `csv=${path.join(temp, "kpi.csv")}`, "--out", `json=${samples}`, "max-booster.js"], { cwd: folder, encoding: "utf8", maxBuffer: 2 ** 27 });
+  if (run.status !== 0) throw new Error(`the AWS package did not pass (${run.status ?? run.error?.message}):\n${`${run.stdout}${run.stderr}`.slice(-3000)}`);
+  const counts = {};
+  for (const line of fs.readFileSync(samples, "utf8").split("\n")) {
+    if (!line.includes('"metric":"http_reqs"') || !line.includes('"type":"Point"')) continue;
+    const { data: { tags } } = JSON.parse(line);
+    counts[tags.name] ??= {};
+    counts[tags.name][tags.status] = (counts[tags.name][tags.status] ?? 0) + 1;
+  }
+  const missing = (withAi ? AI_MIX : MIX).filter(({ name }) => !counts[name]).map(({ name }) => name);
+  if (missing.length) throw new Error(`the AWS package never sent: ${missing.join(", ")}`);
+  say(`✓ the AWS package works: ${Object.entries(counts).map(([name, codes]) => `${name} ${Object.entries(codes).map(([code, count]) => `${code}×${count}`).join(" ")}`).join(", ")}`);
+}
+
 async function main() {
   const { startPublishedApp, family } = await import("../lib/published-app.mjs");
   const option = (name, fallback) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback;
   const say = (text) => console.log(text);
-  const steps = option("steps", "1000,10000,25000,50000,100000,200000,400000,800000,1500000").split(",").map(Number);
-  const seconds = Number(option("seconds", 15));
+  const steps = option("steps", withAi ? "60,300,600,1200,2400,4800" : "1000,10000,25000,50000,100000,200000,400000,800000,1500000").split(",").map(Number);
+  const seconds = Number(option("seconds", withAi ? 30 : 15));
   const withMaxcore = !process.argv.includes("--without-maxcore");
   const mustHold = Number(option("must-hold", 0));
   const published = await startPublishedApp({ root, name: "capacity", withMaxcore, appWorkers: Number(option("workers", 1)), say });
@@ -141,18 +171,9 @@ async function main() {
     const page = (await ask("/")).text;
     const script = page.match(/\/assets\/[^"']+\.js/)?.[0];
     if (!script) throw new Error("the start page names no script");
-    const signedIn = (method) => customers.map((headers) => headers(method));
-    const strangers = Array.from({ length: 4_000 }, (_, index) => ({ "x-forwarded-proto": "https", "x-forwarded-for": `198.19.${index >> 8}.${index & 255}`, "accept-encoding": "br, gzip" }));
-    const plan = [
-      { name: "start page", weight: 20, method: "GET", address: "/", visitors: strangers },
-      { name: "script file", weight: 20, method: "GET", address: script, visitors: strangers },
-      { name: "public data", weight: 10, method: "GET", address: "/api/csrf-token", visitors: strangers },
-      { name: "who am I", weight: 15, method: "GET", address: "/api/auth/me", visitors: signedIn("GET") },
-      { name: "my projects", weight: 15, method: "GET", address: "/api/projects", visitors: signedIn("GET") },
-      { name: "my notifications", weight: 10, method: "GET", address: "/api/notifications", visitors: signedIn("GET") },
-      { name: "still here", weight: 7, method: "POST", address: "/api/auth/heartbeat", visitors: signedIn("POST"), body: {} },
-      { name: "save a project", weight: 3, method: "POST", address: "/api/projects", visitors: signedIn("POST"), body: { title: "Load {n}", metadata: { synthetic: true } } },
-    ];
+    const strangers = Array.from({ length: 4_000 }, (_, index) => stranger(index));
+    const plan = (withAi ? AI_MIX : MIX).map((item) => ({ ...item, address: item.address.replace("{script}", script),
+      visitors: item.who === "stranger" ? strangers : customers.map((customer) => signedIn(customer, item.method)) }));
     for (const { name, method, address, visitors: people, body } of plan) {
       const reply = await fetch(origin + address, { method, headers: people[0], ...(body ? { body: JSON.stringify(body) } : {}) });
       try {
@@ -163,7 +184,7 @@ async function main() {
       }
     }
     const clients = Math.max(1, Math.min(2, os.availableParallelism() - 2));
-    for (let index = 0; index < clients; index++) children.push(fork(self, ["--visitors"], { execArgv: [] }));
+    for (let index = 0; index < clients; index++) children.push(fork(self, ["--visitors", ...(withAi ? ["--ai"] : [])], { execArgv: [] }));
 
     say(`\n${os.availableParallelism()} processor cores, ${(os.totalmem() / 2 ** 30).toFixed(1)} GB memory, visitors included`);
     say("requests/min  answered/min  good      refused   failed    half in   95% in    99% in    app cores  memory MB");
@@ -192,7 +213,7 @@ async function main() {
       const result = { perMinute, answeredPerMinute: Math.round(good / Math.max(seconds, wall - 1) * 60), asked, good, refused, failed: lost, unsent,
         half: at(0.5), p95: at(0.95), p99: at(0.99), cores: Object.fromEntries(Object.keys(after).map((what) => [what, Number(cores(what).toFixed(2))])),
         memory: Object.fromEntries(Object.entries(after).map(([what, { memory }]) => [what, Math.round(memory)])), faults };
-      const passed = good / asked >= 0.995 && result.p95 <= 1_000;
+      const passed = good / asked >= 0.995 && result.p95 <= SOON;
       if (watching) { result.profiled = true; say((await watching).join("\n")); }
       results.push({ ...result, passed });
       const share = (count) => `${(count / asked * 100).toFixed(count && count < asked ? 2 : 0)}%`.padEnd(10);
@@ -219,6 +240,7 @@ async function main() {
     say(`150,000,000 a minute would take about ${Math.ceil(150_000_000 / Math.max(1, held)).toLocaleString("en-US")} machines like this one, if nothing were answered by a content network.`);
     if (held < mustHold) throw new Error(`it must hold at least ${mustHold.toLocaleString("en-US")} requests a minute`);
     if (results.some(({ replaced }) => replaced)) throw new Error("the app worker did not survive the load");
+    if (option("k6")) tryAwsPackage({ k6: option("k6"), address: origin, customers, temp: published.temp, say });
   } catch (error) {
     failed = true;
     console.error(published.lastWords());

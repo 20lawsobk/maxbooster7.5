@@ -203,6 +203,8 @@ test("chosen steps run alone, again if asked, and never count as the full inspec
   assert.ok(lines.some((line) => /capacity\.mjs --steps=1000 --profile$/.test(line)));
   assert.ok(!lines.some((line) => /run check|--area all|page80|published-recovery/.test(line)));
   assert.equal(jobs(p).inspection.status, "waiting");
+  [, lines] = await pick("--steps", "capacity", "--capacity", "--steps=1000 ; --ai");
+  assert.ok(lines.some((line) => /capacity\.mjs --steps=1000$/.test(line)) && lines.some((line) => /capacity\.mjs --ai$/.test(line)));
   [, lines] = await pick("--steps", "capacity");
   assert.deepEqual(lines.filter((line) => /npm|scripts\/testing/.test(line)).length, 1, lines.join("\n"));
   [code] = await pick("--steps", "nonsense");

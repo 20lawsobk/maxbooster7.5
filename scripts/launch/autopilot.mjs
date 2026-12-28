@@ -215,12 +215,14 @@ export async function autopilot({
           ["commerce", "Payments, refunds and payouts", "python3", ["scripts/testing/run-commerce.py"], sealed],
           npm("browser", "Studio and media in a real browser", "test:browser", sealed),
           ["load", "Twenty signed-in visitors and the rules for their projects", process.execPath, ["scripts/testing/page80-acceptance.mjs", "--http-load"], sealed],
-          ["capacity", "More and more visitors until the machine is full", process.execPath, ["scripts/testing/capacity.mjs", ...(option("--capacity")?.split(" ").filter(Boolean) ?? [])], sealed],
+          // "--steps=1000 ; --ai" are two runs after each other. Without a choice: half of what was measured on 4 cores.
+          ...(option("--capacity") ?? "--steps=10000,50000 --must-hold=50000").split(";").map((run, index) => [`capacity${index ? index + 1 : ""}`, `More and more visitors until the machine is full${run.trim() ? ` (${run.trim()})` : ""}`,
+            process.execPath, ["scripts/testing/capacity.mjs", ...run.split(" ").filter(Boolean)], sealed]),
           // Last, on its own: the built app with its workers, MaxCore and every background job.
           ["recovery", "The published version heals itself after each part is broken", process.execPath, ["scripts/testing/published-recovery.mjs"], sealed]]],
       ];
       // Chosen steps run again even when they passed, and never count as the full inspection.
-      const chosen = option("--steps")?.split(",");
+      const chosen = option("--steps")?.split(",").flatMap((id) => id === "capacity" ? stages.flat(2).map(([name]) => name).filter((name) => /^capacity\d*$/.test(name)) : [id]);
       if (chosen) {
         const unknown = chosen.filter((id) => !stages.flat(2).some(([name]) => name === id));
         if (unknown.length) throw new Problem(`There is no step called ${unknown.join(", ")}.`);

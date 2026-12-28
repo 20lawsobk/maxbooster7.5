@@ -27,7 +27,7 @@ const whole = (value: string | undefined, fallback: number) => {
 export const defaultSettings = (): AdmissionSettings => ({
   mostOpen: whole(process.env.MAX_ACTIVE_REQUESTS, 600),
   mostOpenAtAll: whole(process.env.MAX_OPEN_REQUESTS, 3_000),
-  lateMs: 120,
+  lateMs: 80,
 });
 
 const TICK_MS = 250;

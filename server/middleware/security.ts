@@ -1,5 +1,4 @@
 import helmet from "helmet";
-import rateLimit from "express-rate-limit";
 import type { Request, Response, NextFunction } from "express";
 import { logger } from "../logger.js";
 
@@ -97,29 +96,6 @@ const PERMISSIONS_POLICY =
   "fullscreen=(self), " + // needed for the media player
   "picture-in-picture=(self)"; // needed for the media player
 
-const globalRateLimit = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: isDev ? 100_000 : 2000,
-  standardHeaders: true,
-  legacyHeaders: false,
-  skip: (req) => {
-    const ip = req.ip || "";
-    return (
-      ip === "127.0.0.1" ||
-      ip === "::1" ||
-      ip?.startsWith("10.") ||
-      ip?.startsWith("172.16.") ||
-      ip?.startsWith("192.168.")
-    );
-  },
-  handler: (_req: Request, res: Response) => {
-    logger.warn("[Security] Global rate limit exceeded");
-    res
-      .status(429)
-      .json({ error: "Too many requests. Please try again later." });
-  },
-});
-
 export function securityMiddleware(
   req: Request,
   res: Response,
@@ -143,6 +119,9 @@ export function securityMiddleware(
     }
     // Set Permissions-Policy — not natively supported by this helmet version.
     res.setHeader("Permissions-Policy", PERMISSIONS_POLICY);
-    globalRateLimit(req, res, next);
+    // The limit per address is part of the mandatory safety steps. A second one
+    // here (2,000 in 15 minutes, pages' files and health checks included) used to
+    // lock out offices and schools that share one address.
+    next();
   });
 }

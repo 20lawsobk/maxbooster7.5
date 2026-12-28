@@ -185,7 +185,9 @@ const openPort = (onOpen: () => void, reject: (error: Error) => void) => {
   const onListenError = (error: Error) => reject(error);
   httpServer.once("error", onListenError);
   httpServer.listen(
-    { port: _earlyPort, host: "0.0.0.0", reusePort: true },
+    // A longer queue for new connections: when it is full, visitors wait whole
+    // seconds until their browser tries again. The machine's own limit still applies.
+    { port: _earlyPort, host: "0.0.0.0", reusePort: true, backlog: 4_096 },
     () => {
       httpServer.off("error", onListenError);
       log(`serving on port ${_earlyPort} (early listen — full init in progress)`);

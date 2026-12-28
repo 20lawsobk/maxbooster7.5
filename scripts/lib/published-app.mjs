@@ -47,6 +47,7 @@ export function family(ancestor) {
 export function browser(origin, address = "198.51.100.7") {
   const jar = new Map();
   const headers = (method) => ({
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
     "content-type": "application/json", "x-forwarded-proto": "https", "x-forwarded-for": address,
     cookie: [...jar].map((pair) => pair.join("=")).join("; "),
     ...(method === "GET" ? {} : { "x-csrf-token": jar.get("csrf-token") ?? "" }),
@@ -66,7 +67,7 @@ export function browser(origin, address = "198.51.100.7") {
   return Object.assign(visit, { headers });
 }
 
-export async function startPublishedApp({ root, name, withMaxcore = true, appWorkers = 1, settings = {}, say = console.log }) {
+export async function startPublishedApp({ root, name, withMaxcore = true, appWorkers = 1, port, settings = {}, say = console.log }) {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), `${name}-`));
   const secret = randomBytes(48).toString("hex");
   const env = cleanEnv(process.env, { HOME: path.join(temp, "home"), LANG: "C", TZ: "UTC" });
@@ -107,6 +108,7 @@ export async function startPublishedApp({ root, name, withMaxcore = true, appWor
     }
     fs.mkdirSync(env.HOME);
     ports = await freePorts(9);
+    if (port) ports[0] = port;
 
     say("… preparing a throwaway database");
     const schemaFolder = path.join(temp, "schema");
@@ -218,7 +220,7 @@ export async function startPublishedApp({ root, name, withMaxcore = true, appWor
 
     /**
      * Many signed-in customers at once: copies of a real one, each with an account,
-     * a sign-in and an address of their own. Returns what each browser would send.
+     * a sign-in and an address of their own: { address, cookie, token }.
      */
     const manyCustomers = async (count) => {
       const model = await newCustomer("198.18.0.1");
@@ -234,9 +236,7 @@ export async function startPublishedApp({ root, name, withMaxcore = true, appWor
       const token = model.headers("POST")["x-csrf-token"];
       return people.map(({ sid }, index) => {
         const signature = createHmac("sha256", secret).update(sid).digest("base64").replace(/=+$/, "");
-        const cookie = `sessionId=${encodeURIComponent(`s:${sid}.${signature}`)}; csrf-token=${token}`;
-        return (method) => ({ "content-type": "application/json", "x-forwarded-proto": "https", "x-forwarded-for": `198.18.${1 + (index >> 8)}.${index & 255}`, cookie,
-          ...(method === "GET" ? {} : { "x-csrf-token": token }) });
+        return { address: `198.18.${(index >> 8) & 255}.${index & 255}`, cookie: `sessionId=${encodeURIComponent(`s:${sid}.${signature}`)}; csrf-token=${token}`, token };
       });
     };
 
