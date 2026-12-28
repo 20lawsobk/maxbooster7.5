@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireAuth } from "../middleware/auth.js";
 import { asyncHandler } from "../middleware/errorHandler.js";
 import { logger } from "../logger.js";
+import { sendFailure } from "../lib/routeFailure.js";
 import { viralScoringService, type ContentData } from "../services/viralScoring.js";
 import { timingOptimizerService } from "../services/timingOptimizer.js";
 import { contentVariantGeneratorService } from "../services/contentVariantGenerator.js";
@@ -144,7 +145,7 @@ router.post(
       });
     } catch (error) {
       logger.warn("Error in score-viral:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -169,7 +170,7 @@ router.post(
       });
     } catch (error) {
       logger.warn("Error in predict-potential:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -193,7 +194,7 @@ router.post(
       });
     } catch (error) {
       logger.warn("Error in suggest-improvements:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -219,7 +220,7 @@ router.post(
       });
     } catch (error) {
       logger.warn("Error in compare-variants:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -261,7 +262,7 @@ router.get(
       });
     } catch (error) {
       logger.warn("Error in optimal-timing:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -284,7 +285,7 @@ router.get(
       });
     } catch (error) {
       logger.warn("Error in optimal-timing-all:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -310,7 +311,7 @@ router.post(
       });
     } catch (error) {
       logger.warn("Error in timing-recommendation:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -334,7 +335,7 @@ router.post(
       });
     } catch (error) {
       logger.warn("Error in audience-patterns:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -355,7 +356,7 @@ router.get(
       });
     } catch (error) {
       logger.warn("Error in competitor-timing:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -387,7 +388,7 @@ router.post(
       });
     } catch (error) {
       logger.warn("Error in posting-schedule:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -417,7 +418,7 @@ router.post(
       });
     } catch (error) {
       logger.warn("Error in generate-variants:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -454,7 +455,7 @@ router.post(
       });
     } catch (error) {
       logger.warn("Error in generate-caption-variants:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -481,7 +482,7 @@ router.post(
       });
     } catch (error) {
       logger.warn("Error in generate-hashtag-sets:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -506,7 +507,7 @@ router.post(
       });
     } catch (error) {
       logger.warn("Error in generate-hooks:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -547,7 +548,7 @@ router.post(
       });
     } catch (error) {
       logger.warn("Error in create-ab-test:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -587,7 +588,7 @@ router.post(
       });
     } catch (error) {
       logger.warn("Error in algorithm-health:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -627,7 +628,7 @@ router.get(
       });
     } catch (error) {
       logger.warn("Error in algorithm-health by platform:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -656,7 +657,7 @@ router.post(
       });
     } catch (error) {
       logger.warn("Error in shadowban-check:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -680,7 +681,7 @@ router.get(
       });
     } catch (error) {
       logger.warn("Error in engagement-patterns:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -701,7 +702,7 @@ router.get(
       });
     } catch (error) {
       logger.warn("Error in platform-profile:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -725,7 +726,7 @@ router.get(
       });
     } catch (error) {
       logger.warn("Error in algorithm-insights:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -827,7 +828,7 @@ router.get(
       });
     } catch (error) {
       logger.warn("Error in dashboard:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -869,7 +870,7 @@ router.get(
       });
     } catch (error) {
       logger.warn("Error in summary:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );

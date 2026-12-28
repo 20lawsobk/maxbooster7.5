@@ -62,6 +62,48 @@ function family(ancestor) {
   return found;
 }
 
+/** A signed-in customer, as a browser behaves behind the platform's secure address. */
+function browser(origin) {
+  const jar = new Map();
+  return async (method, address, body) => {
+    const reply = await fetch(origin + address, {
+      method,
+      signal: AbortSignal.timeout(120_000),
+      headers: {
+        "content-type": "application/json", "x-forwarded-proto": "https", "x-forwarded-for": "198.51.100.7",
+        cookie: [...jar].map((pair) => pair.join("=")).join("; "),
+        ...(method === "GET" ? {} : { "x-csrf-token": jar.get("csrf-token") ?? "" }),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    for (const line of reply.headers.getSetCookie()) {
+      const [name, ...value] = line.split(";")[0].split("=");
+      jar.set(name, value.join("="));
+    }
+    const text = await reply.text();
+    try { return { status: reply.status, json: JSON.parse(text) }; } catch { return { status: reply.status, json: null, text }; }
+  };
+}
+
+const caption = "New single out Friday. Which line hits you hardest? Tell me below!";
+const content = { caption, hashtags: ["#newmusic"], platform: "instagram", contentType: "video", hasAudio: true };
+const rising = [900, 1000, 1150, 1300, 1500, 1700, 1900, 2100];
+const number = (value) => typeof value === "number" && Number.isFinite(value);
+/** Features that once refused to answer: [name, method, address, body, is this a real answer?]. */
+const FEATURES = [
+  ["Career Coach", "GET", "/api/career-coach/recommendations", null, ({ data }) => data?.recommendations?.length > 0],
+  ["Songwriting ideas for an unusual mood", "POST", "/api/songwriting/ai-assist", { prompt: "leaving the city at night", genre: "afrobeats", mood: "bittersweet nostalgia" }, ({ suggestions, notice }) => suggestions?.length > 0 && !notice],
+  ["Rhymes", "GET", "/api/songwriting/rhyme/city", null, ({ rhymes }) => rhymes?.length > 0],
+  ["Viral score", "POST", "/api/growth/score-viral", { content }, ({ score }) => number(score?.overall)],
+  ["Viral potential", "POST", "/api/growth/predict-potential", { content }, ({ potential }) => number(potential)],
+  ["Account health", "POST", "/api/growth/algorithm-health", { platform: "instagram", recentMetrics: { impressions: rising, engagement: rising.map((n) => n / 20), followers: rising, hashtagReach: rising.map((n) => n / 4) } }, ({ health }) => number(health?.overallScore)],
+  ["Account health without history", "POST", "/api/growth/algorithm-health", { platform: "tiktok" }, ({ health }) => health?.overallScore === null],
+  ["Reach check", "POST", "/api/growth/shadowban-check", { platform: "instagram", recentMetrics: { hashtagReach: 400, exploreReach: 300, nonFollowerReach: 500, newEngagement: 60, searchVisibility: 200 } }, ({ result }) => typeof result?.isShadowbanned === "boolean"],
+  ["Mood of a text", "POST", "/api/ai/sentiment/analyze", { text: "I love this song, it makes my whole week better" }, ({ success }) => success === true],
+  ["Post text", "POST", "/api/social/generate-content", { platforms: ["instagram"], topic: "my new single comes out Friday", tone: "energetic" }, (answer) => JSON.stringify(answer).length > 200],
+  ["Voice narration", "POST", "/api/social/synthesize-voice", { text: "My new single is out on Friday. Turn it up." }, ({ publicUrl, durationSeconds }) => Boolean(publicUrl) && durationSeconds > 0.5],
+];
+
 let app, database, watching = true;
 const visits = [];
 const pgdata = path.join(temp, "pg");
@@ -147,7 +189,10 @@ async function main() {
   const working = async () => typeof (await ask("/api/csrf-token")).json?.csrfToken === "string";
   // Reads the database through the pool that every feature uses.
   const databaseWorks = async () => (await ask("/api/ready", 10_000)).json?.subsystems?.find(({ name }) => name === "database")?.status === "ok";
-  const maxcoreWorks = async () => (await ask("/api/ready", 10_000)).json?.subsystems?.find(({ name }) => name === "maxcore")?.status === "ok";
+  // The app may still remember an answer from before the break, so ask the model server too.
+  const maxcoreWorks = async () =>
+    (await fetch(`http://127.0.0.1:${ports[3]}/ready`, { signal: AbortSignal.timeout(10_000) })).status === 200 &&
+    (await ask("/api/ready", 10_000)).json?.subsystems?.find(({ name }) => name === "maxcore")?.status === "ok";
   // MaxCore's front layer is an index.mjs as well; it runs in its own folder.
   const isFront = ({ folder }) => folder.endsWith("/api-server");
   const children = () => family(app.pid).filter(({ parent, command }) => parent === app.pid && /index\.mjs/.test(command));
@@ -160,6 +205,38 @@ async function main() {
   say(`✓ ready after ${ready} s, worker ${worker()}`);
   if (withMaxcore) say(`✓ MaxCore works after another ${await until("MaxCore works", 600, maxcoreWorks)} s`);
   if (workers().length !== 1) throw new Error(`expected exactly one worker, found ${workers().length}`);
+
+  const customer = browser(origin);
+  if (withMaxcore) {
+    const sql = async (text, values) => {
+      const connection = new pg.Client(url);
+      await connection.connect();
+      try { return await connection.query(text, values); } finally { await connection.end(); }
+    };
+    await sql("INSERT INTO system_settings (key, value, description) VALUES ('platform.userRegistrationEnabled', 'true'::jsonb, 'Recovery test') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value");
+    const person = { email: `artist_${Date.now()}@maxbooster-test.invalid`, password: `Aa1!${randomBytes(12).toString("hex")}`,
+      username: `artist_${Date.now()}`, firstName: "Test", lastName: "Artist", birthdate: "1990-01-01" };
+    await until("a customer can sign up", 90, async () => {
+      await customer("GET", "/api/csrf-token");
+      return (await customer("POST", "/api/auth/register", person)).status === 200;
+    });
+    await sql("UPDATE users SET subscription_tier='pro', subscription_status='active', onboarding_completed=true WHERE email=$1", [person.email]);
+    const signedIn = await customer("POST", "/api/auth/login", { email: person.email, password: person.password });
+    if (signedIn.status !== 200) throw new Error(`the customer could not sign in (${signedIn.status})`);
+  }
+  const useFeatures = async (when) => {
+    if (!withMaxcore) return;
+    const refused = [];
+    for (const [name, method, address, body, real] of FEATURES) {
+      const { status, json, text } = await customer(method, address, body);
+      let ok = false;
+      try { ok = status === 200 && Boolean(real(json)); } catch { /* not the promised shape */ }
+      if (!ok) refused.push(`${name}: ${status} ${(text ?? JSON.stringify(json)).slice(0, 300)}`);
+    }
+    if (refused.length) throw new Error(`features that did not answer ${when}:\n  ${refused.join("\n  ")}`);
+    say(`✓ all ${FEATURES.length} features that once refused give a real answer ${when}`);
+  };
+  await useFeatures("without a trained model or trend report");
 
   // A visitor who never stops clicking.
   const visitor = (async () => {
@@ -212,6 +289,7 @@ async function main() {
     });
   }
 
+  await useFeatures("after everything was broken once");
   await trial("calm", "Two quiet minutes with every background job on", 6, async () => {
     const old = worker();
     await pause(120_000);

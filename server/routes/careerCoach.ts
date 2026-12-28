@@ -3,6 +3,7 @@ import { requireAuth } from "../middleware/auth";
 import { asyncHandler } from "../middleware/errorHandler";
 import { careerCoachService } from "../services/careerCoachService";
 import { logger } from "../logger";
+import { sendFailure } from "../lib/routeFailure.js";
 import { z } from "zod";
 import { AIUnavailableError } from "../lib/aiSource.js";
 import { MaxCoreControlError } from "../services/maxcoreControlTransport.js";
@@ -62,7 +63,7 @@ router.get(
           (error instanceof MaxCoreControlError && (error.status >= 500 || error.status === 404))) {
         return res.status(503).json({ error: "Career coaching is temporarily unavailable. Please try again." });
       }
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -98,7 +99,7 @@ router.post(
       });
     } catch (error) {
       logger.warn("Error dismissing recommendation:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -134,7 +135,7 @@ router.post(
       });
     } catch (error) {
       logger.warn("Error completing recommendation:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -166,7 +167,7 @@ router.get(
       });
     } catch (error) {
       logger.warn("Error fetching career goals:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -202,7 +203,7 @@ router.post(
       });
     } catch (error) {
       logger.warn("Error creating career goal:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -298,7 +299,7 @@ router.post(
       });
     } catch (error) {
       logger.warn("Error creating SMART goal:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -343,7 +344,7 @@ router.patch(
       });
     } catch (error) {
       logger.warn("Error updating goal progress:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -372,7 +373,7 @@ router.get(
           (error instanceof MaxCoreControlError && (error.status >= 500 || error.status === 404))) {
         return res.status(503).json({ error: "Career coaching is temporarily unavailable. Please try again." });
       }
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -386,7 +387,7 @@ router.get(
       res.json({ success: true, data: { patterns, total: patterns.length } });
     } catch (error) {
       logger.warn("Error fetching pattern library:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -565,7 +566,7 @@ router.get(
       });
     } catch (error) {
       logger.warn("Error fetching career insights:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );

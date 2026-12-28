@@ -409,8 +409,9 @@ def test_soundtrack_passes_genre_mood_and_intent_to_isolated_renderer(monkeypatc
         "preferred_mood": "calm", "intent": "quiet harbor"}
 
 
+@pytest.mark.parametrize("cleared", [True, False, None])
 def test_dataset_audio_reports_bytes_and_targets_not_invented_measurements(
-        monkeypatch, tmp_path):
+        monkeypatch, tmp_path, cleared):
     import base64
     import threading
     import server
@@ -421,6 +422,8 @@ def test_dataset_audio_reports_bytes_and_targets_not_invented_measurements(
 
     sample = {"idx": 3, "bpm": 126.9, "key": "G major",
               "genres": ["hip-hop"]}
+    if cleared is not None:
+        sample["cleared"] = cleared
 
     class Storage:
         def get(self, key):
@@ -448,6 +451,10 @@ def test_dataset_audio_reports_bytes_and_targets_not_invented_measurements(
     result = server._render_audio_from_dataset(
         "audio_test", 92, "C minor", 4,
         {"preferred_genres": ["hip-hop"], "loudness_lufs": -14})
+    if cleared is not True:
+        # Somebody else's song, or one nobody looked at yet: compose instead.
+        assert result["waveform_source"] == "digital_gpu_synthesis"
+        return
     assert result["waveform_source"] == "dataset_chunk_bytes"
     assert result["source_sample"]["role"] == "pool"
     assert (result["requested_bpm"], result["requested_key"]) == (92, "C minor")

@@ -3,6 +3,7 @@ import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
 import { asyncHandler } from "../middleware/errorHandler.js";
 import { logger } from "../logger.js";
+import { sendFailure } from "../lib/routeFailure.js";
 import {
   viralScoringService,
   type ContentData,
@@ -65,7 +66,7 @@ router.get(
       });
     } catch (error) {
       logger.warn("Error in get viral-score:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -111,7 +112,7 @@ router.post(
       });
     } catch (error) {
       logger.warn("Error in post viral-score:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -167,7 +168,7 @@ router.get(
       });
     } catch (error) {
       logger.warn("Error in optimal-timing:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -292,7 +293,7 @@ router.get(
       });
     } catch (error) {
       logger.warn("Error in reach-dashboard:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -345,7 +346,7 @@ router.post(
       if (error instanceof AIUnavailableError) {
         return res.status(503).json({ error: error.message });
       }
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -424,7 +425,7 @@ router.get(
       });
     } catch (error) {
       logger.warn("Error in algorithm-insights:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -460,7 +461,7 @@ router.get(
       });
     } catch (error) {
       logger.warn("Error in algorithm-insights by platform:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -487,7 +488,7 @@ router.get(
       });
     } catch (error) {
       logger.warn("Error in organic dashboard:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -506,7 +507,7 @@ router.get(
       });
     } catch (error) {
       logger.warn("Error in organic stats:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -526,7 +527,7 @@ router.get(
       });
     } catch (error) {
       logger.warn("Error in organic metrics:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
@@ -542,7 +543,7 @@ router.get(
       });
     } catch (error) {
       logger.warn("Error in organic recommendations:", (error as any)?.message);
-      res.status(500).json({ error: "Failed to process request" });
+      sendFailure(res, error);
     }
   }),
 );
