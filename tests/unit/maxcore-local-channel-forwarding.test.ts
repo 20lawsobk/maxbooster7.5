@@ -16,6 +16,8 @@ describe("Node to Python private MaxCore channel", () => {
     }
     const auth = modelAuthHeaders({ ...forged, authorization: "Bearer private-key" }, "::1", "private-key")!;
     expect(auth["X-MaxCore-User-Id"]).toBe("victim");
+    // Strict addresses refuse fields they do not know: the header alone names the owner.
+    expect(modelOwnedBody({ owner_id: "spoof", text: "hi" }, auth, "/api/safety/screen")).toEqual({ text: "hi" });
     expect(modelOwnedBody({ owner_id: "spoof", userId: "spoof" }, auth))
       .toEqual({ owner_id: "victim", user_id: "victim", userId: "victim" });
     expect(modelAuthHeaders({ ...forged, authorization: "Bearer private-key" }, "203.0.113.1", "private-key"))

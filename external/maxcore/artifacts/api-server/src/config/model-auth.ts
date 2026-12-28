@@ -52,19 +52,14 @@ export const STRICT_BODY_PATHS: ReadonlySet<string> = new Set([
   "/api/safety/screen",
 ]);
 
-export function withoutOwnerFields(body: unknown): unknown {
+/** Reserved owner fields are never an independent authority. Python must use
+ * the channel-authenticated header, or its own authenticated API-key principal. */
+export function modelOwnedBody(body: unknown, auth: Record<string, string>, path = "") {
   if (!body || typeof body !== "object" || Array.isArray(body)) return body;
   const clean = { ...body } as Record<string, unknown>;
   for (const key of ["owner_id", "ownerId", "user_id", "userId", "trusted_owner",
     "trustedOwner", "_owner", "_auth", "auth_context"]) delete clean[key];
-  return clean;
-}
-
-/** Reserved owner fields are never an independent authority. Python must use
- * the channel-authenticated header, or its own authenticated API-key principal. */
-export function modelOwnedBody(body: unknown, auth: Record<string, string>) {
-  if (!body || typeof body !== "object" || Array.isArray(body)) return body;
-  const clean = withoutOwnerFields(body) as Record<string, unknown>;
+  if (STRICT_BODY_PATHS.has(path)) return clean;
   const owner = auth["X-MaxCore-User-Id"];
   if (owner) Object.assign(clean, { user_id: owner, userId: owner, owner_id: owner });
   return clean;
