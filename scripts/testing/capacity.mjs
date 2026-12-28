@@ -156,8 +156,12 @@ async function main() {
     ];
     for (const { name, method, address, visitors: people, body } of plan) {
       const reply = await fetch(origin + address, { method, headers: people[0], ...(body ? { body: JSON.stringify(body) } : {}) });
-      if (reply.status >= 400) throw new Error(`"${name}" answers HTTP ${reply.status} without any load: ${(await reply.text()).slice(0, 200)}`);
-      await reply.arrayBuffer();
+      try {
+        const text = await reply.text();
+        if (reply.status >= 400) throw new Error(`HTTP ${reply.status}: ${text.slice(0, 200)}`);
+      } catch (error) {
+        throw new Error(`"${name}" (${address}) has no good answer even without load, ${JSON.stringify(Object.fromEntries(reply.headers))}`, { cause: error });
+      }
     }
     const clients = Math.max(1, Math.min(2, os.availableParallelism() - 2));
     for (let index = 0; index < clients; index++) children.push(fork(self, ["--visitors"], { execArgv: [] }));
@@ -219,7 +223,7 @@ async function main() {
   } catch (error) {
     failed = true;
     console.error(published.lastWords());
-    console.error(`✗ ${error.message}`);
+    for (let at = error; at; at = at.cause) console.error(`✗ ${at.message} ${at.code ?? ""} ${at === error ? "" : at.stack?.split("\n")[1]?.trim() ?? ""}`);
   } finally {
     for (const child of children) child.kill("SIGKILL");
     published.stop(true);
