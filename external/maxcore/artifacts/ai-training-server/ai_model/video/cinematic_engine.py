@@ -138,7 +138,7 @@ def render_cinematic_open(
                 if rolling_reference and _current_ref is not None and not getattr(scene, "reference_b64", None):
                     scene.reference_b64 = _current_ref
                 sid = f"{uuid.uuid4().hex[:6]}_{i}"
-                with RENDER_GATE.slot(timeout=30):
+                with RENDER_GATE.slot():
                     path = render_scene(scene, width, height, sid)
                 if path:
                     results_map[i] = path
@@ -161,11 +161,9 @@ def render_cinematic_open(
         def _render_one(idx_scene):
             idx, scene = idx_scene
             sid = f"{uuid.uuid4().hex[:6]}_{idx}"
-            # Hold a render slot to bound total simultaneous encodes.
-            # The Digital GPU is independent of the host environment, so no
-            # niceness penalty is applied — heavy compute (diffusion, VRC grading,
-            # GEMM) runs on the GPU engine, not on host CPUs.
-            with RENDER_GATE.slot(timeout=30):
+            # Hold a render slot to bound total simultaneous encodes. A scene
+            # waits its turn: giving up after a while would lose the whole video.
+            with RENDER_GATE.slot():
                 path = render_scene(scene, width, height, sid)
             return idx, path
 

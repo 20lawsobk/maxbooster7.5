@@ -37,7 +37,7 @@ const FIX_TESTS = [
 // hardest state in which every feature still has to answer.
 const ENGINE_TESTS = [
   "tests/test_answers_without_trained_model.py", "tests/test_measured_insights.py", "tests/test_content_policy.py",
-  "tests/test_audio_rights.py", "tests/test_trend_report_renewal.py", "tests/test_dedicated_handler_routing.py",
+  "tests/test_audio_rights.py", "tests/test_machine_sized_limits.py", "tests/test_trend_report_renewal.py", "tests/test_dedicated_handler_routing.py",
   "tests/test_dedicated_media_http.py", "tests/test_generation_capability_version.py",
   "tests/test_live_awareness_planner_http.py", "ai_model/awareness/test_engine.py",
   "ai_model/awareness/test_platform_discovery.py",

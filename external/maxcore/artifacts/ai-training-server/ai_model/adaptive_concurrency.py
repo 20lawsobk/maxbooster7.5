@@ -77,14 +77,7 @@ class GateBusy(Exception):
 
 
 class AdaptiveGate:
-    """A concurrency limiter whose capacity auto-sizes to available resources.
-
-    When ``gpu_independent=True`` the gate bypasses all host CPU/memory
-    checks and runs at ``max_capacity`` at all times.  Use this for work
-    whose heavy compute runs on the Digital GPU (HyperGPU + pdim pocket
-    engine) rather than on Replit's host vCPUs — the host resource budget
-    is irrelevant for those workloads and should not throttle them.
-    """
+    """A concurrency limiter whose capacity auto-sizes to available resources."""
 
     def __init__(
         self,
@@ -94,7 +87,6 @@ class AdaptiveGate:
         min_capacity: int = 1,
         max_capacity: int = 8,
         refresh_interval: float = 3.0,
-        gpu_independent: bool = False,
     ) -> None:
         self.name = name
         self.mem_per_slot_gb = float(mem_per_slot_gb)
@@ -102,7 +94,6 @@ class AdaptiveGate:
         self.min_capacity = int(min_capacity)
         self.max_capacity = int(max_capacity)
         self.refresh_interval = float(refresh_interval)
-        self.gpu_independent = bool(gpu_independent)
 
         self._cond = threading.Condition()
         self._active = 0
@@ -113,16 +104,11 @@ class AdaptiveGate:
             self._refresh(force=True)
 
     def _compute_capacity(self) -> int:
-        # GPU-independent gates: the Digital GPU has its own compute resources
-        # entirely separate from Replit's host CPUs/memory. Don't let the
-        # container's vCPU count or cgroup memory limit artificially cap
-        # parallelism that the GPU engine can absorb.
-        if self.gpu_independent:
-            return self.max_capacity
         cpu = usable_cpu_count()
         mem_gb = available_memory_bytes() / (1024 ** 3)
         by_cpu = cpu / self.cpu_per_slot
-        by_mem = mem_gb / self.mem_per_slot_gb
+        # What is running already holds its memory; free memory is for more.
+        by_mem = self._active + mem_gb / self.mem_per_slot_gb
         cap = int(math.floor(min(by_cpu, by_mem)))
         return max(self.min_capacity, min(self.max_capacity, cap))
 
@@ -205,36 +191,70 @@ class _GateSlot:
 
 
 # ── Global gates ────────────────────────────────────────────────────────────
-# Both gates are gpu_independent=True: the Digital GPU (HyperGPU + pdim) is a
-# self-contained backend entirely outside Replit's host environment. Replit's
-# vCPU count and cgroup memory are irrelevant to its capacity — gates run at
-# max_capacity at all times.
+# The Digital GPU is software: its work runs on this machine's processor cores
+# and in this machine's memory. Both gates used to report room for 90,000,000 at
+# once, which switched this protection off. Measured on 4 cores, a new answer
+# takes seconds of processor time, so starting more at once only makes everybody
+# wait longer until memory runs out. Identical requests still share one answer
+# before they get here, and they need no slot.
 
-# Model inference (captions/hooks/CTAs/scripts): runs on the Digital GPU.
-#
-# max_capacity=90_000_000 — the Digital GPU (HyperGPU + pdim pocket engine)
-# virtualises compute via content-hash deduplication: identical work is computed
-# ONCE and every concurrent caller shares that one result.  Unique concurrent
-# computations are bounded by the number of distinct inputs, not by hardware.
-# Capping at 32 would force 89 999 968 unique requests to queue behind 32 slots
-# even though the pocket dimension can absorb the entire burst simultaneously.
-# With the pocket engine there is no physical VRAM or CUDA limit — setting the
-# gate to 90 M aligns the concurrency ceiling with the system's actual capacity.
+def _slots(name: str, default: int) -> int:
+    """An operator may set another upper bound; the machine still has the last word."""
+    try:
+        return max(1, int(os.environ.get(name, "") or default))
+    except ValueError:
+        return default
+
+
+# Model inference (captions, hooks, scores, scripts).
 INFERENCE_GATE = AdaptiveGate(
     name="inference",
-    min_capacity=4,
-    max_capacity=90_000_000,
-    gpu_independent=True,
+    mem_per_slot_gb=0.25,
+    cpu_per_slot=0.5,
+    min_capacity=2,
+    max_capacity=_slots("MAXCORE_INFERENCE_SLOTS", 64),
 )
 
-# Video scene rendering: the Digital GPU (HyperGPU + pdim pocket engine) is 100%
-# independent of Replit's host environment. All heavy compute (diffusion, VRC
-# grading, GEMM batches) runs on the GPU engine — the host CPU/memory budget is
-# irrelevant. gpu_independent=True fixes capacity at max_capacity so every scene
-# in a job dispatches in a single parallel wave with no host-resource throttling.
+# Video scenes: each one runs an encoder of its own.
 RENDER_GATE = AdaptiveGate(
     name="render",
-    min_capacity=4,
-    max_capacity=90_000_000,
-    gpu_independent=True,
+    mem_per_slot_gb=0.75,
+    cpu_per_slot=1.0,
+    min_capacity=1,
+    max_capacity=_slots("MAXCORE_RENDER_SLOTS", 16),
 )
+
+
+class RequestLimit:
+    """ASGI layer that answers at once when too many requests are being worked on.
+
+    Accepted requests always run to completion. Without this limit a wave kept
+    piling up in memory, and every visitor waited until the machine gave out.
+    """
+
+    ALWAYS = ("/health", "/healthz", "/ready", "/api/health", "/api/concurrency")
+
+    def __init__(self, app, limit: int | None = None) -> None:
+        self.app = app
+        # Well below the 512 request threads, so an accepted request never waits for one.
+        self.limit = limit if limit is not None else _slots("MAXCORE_MAX_REQUESTS", 200)
+        self.active = 0
+        self.refused = 0
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] != "http" or scope["path"].startswith(self.ALWAYS):
+            await self.app(scope, receive, send)
+            return
+        if self.active >= self.limit:
+            self.refused += 1
+            body = b'{"detail":"MaxCore is busy. Please try again in a moment.","code":"MAXCORE_BUSY"}'
+            await send({"type": "http.response.start", "status": 503, "headers": [
+                (b"content-type", b"application/json"), (b"retry-after", b"2"),
+                (b"content-length", str(len(body)).encode())]})
+            await send({"type": "http.response.body", "body": body})
+            return
+        self.active += 1
+        try:
+            await self.app(scope, receive, send)
+        finally:
+            self.active -= 1

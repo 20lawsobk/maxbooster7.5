@@ -8,14 +8,19 @@ import { Agent, request as undiciRequest } from "undici";
 import router from "./routes";
 import { modelAuthHeaders } from "./config/model-auth.js";
 import { isPythonRestarting } from "./server-state.js";
+import { requestLimit } from "./middlewares/request-limit.js";
 
 const app: Express = express();
 
 app.set("trust proxy", 1);
 
+// Inside Max Booster every customer arrives from the same local address, so a
+// limit per address would be one for all of them together. The app has already
+// checked who is asking, and how often; what counts here is how much runs at once.
 const limiter = rateLimit({
   windowMs: 60_000,
   limit: 300,
+  skip: () => process.env.MAXBOOSTER_EMBEDDED === "1",
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: { error: "Rate limit exceeded. Please try again shortly." },
@@ -24,6 +29,7 @@ const limiter = rateLimit({
 app.use(cors());
 app.use(compression());
 app.use(limiter);
+app.use(requestLimit(Number(process.env.MAXCORE_MAX_REQUESTS) || 200));
 // Production still-image payloads are bounded at both proxy layers. Keep the
 // ordinary JSON ceiling unchanged, and require the existing service envelope
 // before accepting the larger private-proxy payload (Python verifies its key).

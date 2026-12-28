@@ -479,7 +479,11 @@ async def _in_thread(fn):
         raise
 
 
-from ai_model.adaptive_concurrency import INFERENCE_GATE, RENDER_GATE, GateBusy  # noqa: E402
+from ai_model.adaptive_concurrency import INFERENCE_GATE, RENDER_GATE, GateBusy, RequestLimit  # noqa: E402
+
+
+# Outermost, so that a refused request costs next to nothing.
+app.add_middleware(RequestLimit)
 
 
 async def _in_thread_gated(gate, fn, timeout=None):
@@ -14844,7 +14848,7 @@ if __name__ == "__main__":
             log_level="info",
             workers=worker_count,
             timeout_keep_alive=300,
-            limit_concurrency=None,   # no artificial cap — async coalescer + pdim auto-scale handle backpressure
+            limit_concurrency=None,   # RequestLimit refuses politely; this setting would also refuse health checks
             backlog=4096,             # maximise OS socket queue for burst acceptance
         )
     except SystemExit:

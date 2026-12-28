@@ -3,7 +3,6 @@ import express, {
   type Express,
   type Request,
   type Response,
-  type NextFunction,
 } from "express";
 import { platformDomain, platformZone } from "./config/appAddress.js";
 import fs from "fs";
@@ -14,6 +13,7 @@ import { listings, storefrontDomains, storefronts } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
 import { isProductionEnv } from "./lib/envHelpers.js";
 import { PUBLIC_SEO_PAGES } from "@shared/publicSeoPages";
+import { assetCacheControl, assetMemory } from "./lib/assetMemory.js";
 
 const __filename = fileURLToPath(import.meta.url);
 path?.dirname(__filename);
@@ -37,6 +37,8 @@ function makeCache<T>(ttlMs: number) {
       return entry?.value;
     },
     set(key: string, value: T) {
+      // Every address somebody makes up gets an entry, so there must be an end to it.
+      if (store.size >= 2_000 && !store.has(key)) store.delete(store.keys().next().value!);
       store?.set(key, { value, expiresAt: Date.now() + ttlMs });
     },
   };
@@ -389,78 +391,6 @@ function injectMeta(
 
 const DIST_PATH = path.resolve(process.cwd(), "dist", "public");
 
-const EXT_CONTENT_TYPE: Record<string, string> = {
-  ".js": "application/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".svg": "image/svg+xml; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".html": "text/html; charset=utf-8",
-  ".xml": "application/xml; charset=utf-8",
-  ".txt": "text/plain; charset=utf-8",
-};
-
-function precompressedMiddleware(distPath: string) {
-  return function (req: Request, res: Response, next: NextFunction) {
-    if (req.method !== "GET" && req.method !== "HEAD") return next();
-
-    const urlPath = req.path;
-    const ext = path.extname(urlPath);
-    if (!EXT_CONTENT_TYPE[ext]) return next();
-
-    const absPath = path.join(distPath, urlPath);
-    const acceptEncoding = req.headers["accept-encoding"] || "";
-
-    const tryBr = acceptEncoding.includes("br");
-    const tryGz = acceptEncoding.includes("gzip");
-
-    const candidates: Array<{ file: string; encoding: string }> = [];
-    if (tryBr) candidates.push({ file: absPath + ".br", encoding: "br" });
-    if (tryGz) candidates.push({ file: absPath + ".gz", encoding: "gzip" });
-
-    for (const { file, encoding } of candidates) {
-      if (fs.existsSync(file)) {
-        const ct = EXT_CONTENT_TYPE[ext];
-        res.setHeader("Content-Type", ct);
-        res.setHeader("Content-Encoding", encoding);
-        res.setHeader("Vary", "Accept-Encoding");
-
-        if (ext === ".html") {
-          res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-        } else if (
-          /\/assets\/[^/]*-[A-Za-z0-9_-]{6,16}\.(js|css|woff2?|ttf|eot|svg|png|jpe?g|webp|gif|avif)$/.test(
-            urlPath,
-          )
-        ) {
-          // All Vite content-hashed assets — safe to cache forever
-          res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
-        } else if (ext === ".js" || ext === ".css") {
-          res.setHeader(
-            "Cache-Control",
-            "public, max-age=3600, must-revalidate",
-          );
-        } else if (ext === ".woff2" || ext === ".woff" || ext === ".ttf") {
-          res.setHeader("Cache-Control", "public, max-age=604800");
-        } else {
-          res.setHeader("Cache-Control", "public, max-age=86400");
-        }
-
-        // Use callback form so EIO errors during event-loop saturation return a
-        // retryable 503 instead of an unhandled-error 500.
-        res.sendFile(file, (err) => {
-          if (err && !res.headersSent) {
-            res.setHeader("Cache-Control", "no-store");
-            res.setHeader("Retry-After", "1");
-            res.status(503).end("Asset temporarily unavailable — please retry");
-          }
-        });
-        return;
-      }
-    }
-
-    next();
-  };
-}
-
 function staticFileMiddlewareOptions() {
   return {
     // This middleware is intentionally asset-only and is registered before
@@ -472,22 +402,7 @@ function staticFileMiddlewareOptions() {
     etag: true,
     lastModified: true,
     setHeaders: (res: Record<string, unknown>, filePath: string) => {
-      if (filePath.endsWith(".html")) {
-        (res.setHeader as any)("Cache-Control", "no-cache, no-store, must-revalidate");
-      } else if (
-        /\/assets\/[^/]*-[A-Za-z0-9_-]{6,16}\.(js|css|woff2?|ttf|eot|svg|png|jpe?g|webp|gif|avif)$/.test(
-          filePath,
-        )
-      ) {
-        // All Vite content-hashed assets — safe to cache forever
-        (res.setHeader as any)("Cache-Control", "public, max-age=31536000, immutable");
-      } else if (filePath.match(/\.(js|css)$/)) {
-        (res.setHeader as any)("Cache-Control", "public, max-age=3600, must-revalidate");
-      } else if (filePath.match(/\.(woff2?|ttf|eot)$/)) {
-        (res.setHeader as any)("Cache-Control", "public, max-age=604800");
-      } else if (filePath.match(/\.(png|jpg|jpeg|gif|webp|svg|ico)$/)) {
-        (res.setHeader as any)("Cache-Control", "public, max-age=86400");
-      }
+      (res.setHeader as any)("Cache-Control", assetCacheControl(filePath));
     },
   };
 }
@@ -501,7 +416,8 @@ function staticFileMiddlewareOptions() {
  */
 export function serveStaticFiles(app: Express) {
   if (!fs.existsSync(DIST_PATH)) return;
-  app.use(precompressedMiddleware(DIST_PATH));
+  // During development the files change under a running app.
+  if (isProductionEnv()) app.use(assetMemory(DIST_PATH));
   app.use(express.static(DIST_PATH, staticFileMiddlewareOptions()));
 }
 
@@ -576,11 +492,6 @@ export function serveStatic(app: Express) {
       return res.send(injected);
     }
 
-    res.sendFile(indexPath, (err) => {
-      if (err && !res.headersSent) {
-        res.setHeader("Retry-After", "1");
-        res.status(503).end("Service temporarily unavailable — please retry");
-      }
-    });
+    return res.send(baseHtml);
   });
 }
