@@ -112,6 +112,41 @@ describe("a map that all copies share", () => {
     expect(two.things.get("b")).toBe(2);
   });
 
+  it("lets a visit wait for its own changes and for nobody else's", async () => {
+    const storage = sharedStorage(), slow: Array<() => void> = [];
+    storage.client.hset = async (_name, key) => { if (key.startsWith("slow")) await new Promise<void>((resolve) => slow.push(resolve)); return 1 as never; };
+    const { list: [one, two] } = await copies(2, storage);
+    const visit = one.lib.sharedMapsMiddleware();
+    /** Runs `work` as a visit; tells when the answer goes out. */
+    const visitor = async (work: () => void) => {
+      let sent = false;
+      const res: any = { end() { sent = true; } };
+      visit({ headers: {} }, res, () => { void Promise.resolve().then(async () => { await new Promise((resolve) => setImmediate(resolve)); work(); res.end("done"); }); });
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      return () => sent;
+    };
+    const writer = await visitor(() => one.things.set("slow-1", { n: 1 }));
+    expect(writer()).toBe(false);
+    const reader = await visitor(() => {}), other = await visitor(() => one.things.set("quick", { n: 2 }));
+    expect([writer(), reader(), other()]).toEqual([false, true, true]);
+    expect(two.things.get("quick")).toEqual({ n: 2 });
+    // Whoever looks at what is still on its way waits with it.
+    const second = await visitor(() => one.things.get("slow-1"));
+    expect(second()).toBe(false);
+    slow.forEach((go) => go());
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect([writer(), second()]).toEqual([true, true]);
+  });
+
+  it("costs a visit nothing that thousands of other values are in use", async () => {
+    const { list: [one] } = await copies(1);
+    for (let n = 0; n < 20_000; n++) one.things.set(`customer-${n}`, { n, list: Array.from({ length: 20 }, (_, k) => k) });
+    await one.flush();
+    const visit = one.lib.sharedMapsMiddleware(), start = performance.now();
+    for (let n = 0; n < 1_000; n++) { const res: any = { end() {} }; visit({ headers: {} }, res, () => { one.things.get(`customer-${n}`); res.end(); }); }
+    expect(performance.now() - start).toBeLessThan(400);
+  });
+
   it("tells whoever has to act on it", async () => {
     const stopped: string[] = [];
     const { list: [one] } = await copies(2, sharedStorage(), (lib, copy) => ({ things: new lib.SharedMap("things", { stored: false, taken: (key: string) => stopped.push(`${copy}:${key}`) }) }));
