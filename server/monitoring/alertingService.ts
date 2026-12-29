@@ -42,11 +42,10 @@ export interface AlertDispatchResult {
 
 export class AlertingService {
   private config: AlertConfig;
-  private recentAlerts = new SharedMap<Date>("recent-alerts", { stored: false });
   private inFlightAlerts = new Set<string>();
   private alertCooldownMinutes = 15;
 
-  constructor() {
+  constructor(private readonly recentAlerts: Map<string, Date> = new Map()) {
     this.config = {
       emailEnabled: Boolean(env.RESEND_API_KEY || env.SENDGRID_API_KEY),
       webhookEnabled: process.env.ALERT_WEBHOOK_URL ? true : false,
@@ -361,4 +360,5 @@ This is an automated alert from Max Booster Platform Monitoring System.
   }
 }
 
-export const alertingService = new AlertingService();
+// Shared, so that several copies of the app do not send the same warning.
+export const alertingService = new AlertingService(new SharedMap<Date>("recent-alerts", { stored: false }));

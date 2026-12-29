@@ -20,7 +20,8 @@ function assertPrivateFileCachePolicy(route) {
   assert.equal(setters.length, 1, 'authenticated file route must set Cache-Control exactly once');
   assert.equal(setters[0][1].trim(), '"private, no-store"', 'no browser/proxy retention of revocable private bytes');
   assert.ok(route.indexOf('if (!req.user)') < setters[0].index, 'authentication must precede response policy');
-  assert.ok(setters[0].index < route.lastIndexOf('return res.send(fileBuffer)'), 'cache policy must precede successful response');
+  assert.ok(setters[0].index < route.indexOf('sendStored(req, res, file'), 'cache policy must precede successful response');
+  assert.doesNotMatch(route, /["']Cache-Control["']\s*:/, 'the sender must not get another policy');
   assert.doesNotMatch(route, /res\.removeHeader\(\s*["']Cache-Control["']\s*\)/);
 }
 
@@ -37,7 +38,7 @@ test('year-long immutable browser cache is rejected (negative control)', () => {
 
 test('late cache-control override is rejected (negative control)', () => {
   const route = extractFileRoute(source);
-  const regressed = route.replace('return res.send(fileBuffer)', 'res.setHeader("Cache-Control", "public, max-age=86400");\n      return res.send(fileBuffer)');
+  const regressed = route.replace('return await sendStored(', 'res.setHeader("Cache-Control", "public, max-age=86400");\n      return await sendStored(');
   assert.notEqual(regressed, route, 'negative control must change source');
   assert.throws(() => assertPrivateFileCachePolicy(regressed));
 });

@@ -55,7 +55,11 @@ function handler(file, route, verb="get") {
     require(name){
       if(name.includes("marketplaceStemAccess")) return access;
       if(name.includes("hybridStorageService")) return {hybridStorageService:{getMetadata:()=>null}};
-      if(name.includes("storageService")) return {storageService:{downloadFile:async()=>Buffer.from("stem-bytes")}};
+      if(name.includes("storageService")) return {storageService:{openFile:async()=>({size:10,async *pieces(start=0,end=10){yield Buffer.from("stem-bytes").subarray(start,end)}})}};
+      if(name.includes("sendStored")) return {sendStored:async(_req,res,file,headers)=>{
+        for(const [key,value] of Object.entries(headers)) res.setHeader(key,value);
+        for await(const piece of file.pieces()) res.send(piece);
+      }};
       if(name.includes("schema")) return tables;
       if(name==="drizzle-orm") return {eq,sql:()=>null};
       throw Error("Unexpected import: "+name);
@@ -139,7 +143,7 @@ test("access-sensitive endpoints bypass the real cache middleware before any cac
   assert.ok(declaration);
   const exports={};
   vm.runInNewContext(compile(declaration.getText(ast)), {
-    exports, extractUserIdFromRequest:()=>"buyer",
+    exports, extractUserIdFromRequest:()=>"buyer", anythingCached:true,
     apiCache:{get(){throw Error("Protected response reached cache")}},
   });
   const middleware=exports.cacheMiddleware({authorize:async()=>true});
