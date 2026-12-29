@@ -35,8 +35,8 @@ interface Layer { id: number; parameter: number; before: number }
 
 type Codec = (data: Uint8Array, options?: unknown) => Promise<Buffer>;
 const native = zlib as unknown as Record<string, any>;
-const zstd: Codec | null = typeof native.zstdCompress === "function" ? promisify(native.zstdCompress) : null;
-const unzstd: Codec | null = typeof native.zstdDecompress === "function" ? promisify(native.zstdDecompress) : null;
+const zstd: Codec | null = typeof native.zstdCompress === "function" ? (promisify(native.zstdCompress) as Codec) : null;
+const unzstd: Codec | null = typeof native.zstdDecompress === "function" ? (promisify(native.zstdDecompress) as Codec) : null;
 const brotli = promisify(zlib.brotliCompress) as Codec, unbrotli = promisify(zlib.brotliDecompress) as Codec;
 
 /** `pace` is the share of the time that may be spent on it: 1 for as fast as possible. */

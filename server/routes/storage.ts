@@ -1015,9 +1015,8 @@ router.get(
 
       const contentType =
         metadata?.mimeType || mimeTypes[ext] || "application/octet-stream";
-      await sendStored(req, res, file, {
-        "Content-Type": contentType, "Cache-Control": "private, no-store", "X-Storage-Tier": metadata?.tier || "unknown",
-      });
+      res.setHeader("Cache-Control", "private, no-store");
+      await sendStored(req, res, file, { "Content-Type": contentType, "X-Storage-Tier": metadata?.tier || "unknown" });
     } catch (error) {
       logger.warn({ err: error }, "[HybridStorage] Download failed:");
       if (error instanceof Error && error.message.startsWith("Access denied:")) {

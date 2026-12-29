@@ -665,7 +665,7 @@ export class PocketDimension extends EventEmitter {
     await this.change(async () => {
       for (const [id, size] of sizes) {
         const chunk = this.chunks.get(id);
-        if (chunk) Object.assign(chunk, { layered: true, compressedSize: size, compressionRatio: chunk.size / size });
+        if (chunk) Object.assign(chunk, { layered: true, compressedSize: size, compressionRatio: chunk.size / (size || 1) });
       }
       for (const entry of this.entries.values()) {
         if (entry.chunks.some((id) => sizes.has(id))) entry.compressedSize = entry.chunks.reduce((sum, id) => sum + (this.chunks.get(id)?.compressedSize ?? 0), 0);
