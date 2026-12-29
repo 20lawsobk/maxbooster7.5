@@ -18,6 +18,7 @@
 
 import { EventEmitter } from "events";
 import { logger } from "../logger.js";
+import { SharedMap } from "../lib/sharedMap.js";
 
 export interface KillSwitchState {
   globalKilled: boolean;
@@ -64,6 +65,10 @@ const ALL_SYSTEMS: AutonomousSystemName[] = [
 class KillSwitchManager extends EventEmitter {
   private static instance: KillSwitchManager;
   private state: KillSwitchState;
+  /** Every copy of the app has to stop, and a stop has to outlast a restart. */
+  private readonly shared = new SharedMap<KillSwitchState>("emergency-stop", { keepDays: 36_500, taken: () => this.follow() });
+  /** What the callbacks of this copy were last told. */
+  private readonly told = new Map<AutonomousSystemName, boolean>();
   private systemCallbacks: Map<
     AutonomousSystemName,
     { kill: () => void; resume: () => void }
@@ -98,6 +103,32 @@ class KillSwitchManager extends EventEmitter {
   ): void {
     this.systemCallbacks.set(systemName, callbacks);
     logger.info(`[KillSwitch] Registered system: ${systemName}`);
+    this.obey(systemName);
+  }
+
+  /** Tells the other copies of the app. */
+  private announce(): void {
+    this.shared.set("state", this.state);
+  }
+
+  /** Another copy was told to stop or resume something, or this one has just started. */
+  private follow(): void {
+    this.state = this.shared.get("state") ?? this.state;
+    for (const systemName of this.systemCallbacks.keys()) this.obey(systemName);
+  }
+
+  private obey(systemName: AutonomousSystemName): void {
+    const stopped = this.state.globalKilled || this.state.systemStates.get(systemName) === true;
+    if ((this.told.get(systemName) ?? false) === stopped) return;
+    const callbacks = this.systemCallbacks.get(systemName);
+    try {
+      if (stopped) callbacks?.kill();
+      else callbacks?.resume();
+      this.told.set(systemName, stopped);
+      logger.warn(`[KillSwitch] ${systemName} ${stopped ? "stopped" : "resumed"}, as decided in another copy or before the restart`);
+    } catch (error) {
+      logger.error({ err: error }, `[KillSwitch] ${systemName} could not be ${stopped ? "stopped" : "resumed"}`);
+    }
   }
 
   /**
@@ -120,6 +151,7 @@ class KillSwitchManager extends EventEmitter {
     for (const [systemName, callbacks] of this.systemCallbacks) {
       try {
         callbacks?.kill();
+        this.told.set(systemName, true);
         this.state.systemStates?.set(systemName, true);
         logger.warn(`   ✓ Killed: ${systemName}`);
 
@@ -178,6 +210,7 @@ class KillSwitchManager extends EventEmitter {
     for (const [systemName, callbacks] of this.systemCallbacks) {
       try {
         callbacks?.resume();
+        this.told.set(systemName, false);
         this.state.systemStates?.set(systemName, false);
         logger.info(`   ✓ Resumed: ${systemName}`);
 
@@ -234,6 +267,7 @@ class KillSwitchManager extends EventEmitter {
 
     try {
       callbacks?.kill();
+      this.told.set(systemName, true);
       this.state.systemStates?.set(systemName, true);
 
       logger.warn(`🚨 Killed system: ${systemName} - Reason: ${reason}`);
@@ -288,6 +322,7 @@ class KillSwitchManager extends EventEmitter {
 
     try {
       callbacks?.resume();
+      this.told.set(systemName, false);
       this.state.systemStates?.set(systemName, false);
 
       logger.info(`✅ Resumed system: ${systemName} - Reason: ${reason}`);
@@ -354,6 +389,7 @@ class KillSwitchManager extends EventEmitter {
     if (this.state.auditLog?.length > 1000) {
       this.state.auditLog = this.state.auditLog?.slice(-1000);
     }
+    this.announce(); // after every decision
   }
 }
 

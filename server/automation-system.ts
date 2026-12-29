@@ -936,6 +936,7 @@ export class AutomationSystem extends EventEmitter {
       start: (params, callback) => {
         const task: ScheduledTask = cron.schedule(params?.cron, callback, {
           timezone: params.timezone,
+          everyCopy: true, // many workflows share this code, so they cannot be told apart by it
         });
         task?.start();
         return task;

@@ -6,6 +6,7 @@ import { storageService } from "../services/storageService.js";
 import { hybridStorageService } from "../services/hybridStorageService.js";
 import { requireAuth } from "../middleware/auth.js";
 import { logger } from "../logger.js";
+import { sendStored } from "../lib/sendStored.js";
 import path from "path";
 import { homedir } from "node:os";
 import { db, pool } from "../db.js";
@@ -530,8 +531,7 @@ router.delete(
 // (requireAuth + the users/<ownerId> ownership check) plus hybrid-storage
 // cold-tier reads and a soft-delete check that this copy did not have, so it
 // has been removed rather than kept as an unreachable, feature-incomplete
-// duplicate. Range-request support (seeking) present here but absent from the
-// live handler is a follow-up enhancement, not a bug fix.
+// duplicate.
 
 router.get("/public/*key", async (req: Request, res: Response) => {
   try {
@@ -994,7 +994,7 @@ router.get(
     }
       const userId = req.user!.id;
 
-      const buffer = await hybridStorageService?.read(userId, key);
+      const file = await hybridStorageService.openFile(userId, key);
       const metadata = await hybridStorageService?.getMetadata(key);
 
       const ext = path?.extname(key).toLowerCase();
@@ -1015,41 +1015,9 @@ router.get(
 
       const contentType =
         metadata?.mimeType || mimeTypes[ext] || "application/octet-stream";
-      const totalLength = buffer.length;
-      const range = req.headers.range;
-      res.setHeader("Content-Type", contentType);
-      res.setHeader("Cache-Control", "private, no-store");
-      res.setHeader("X-Storage-Tier", metadata?.tier || "unknown");
-      res.setHeader("Accept-Ranges", "bytes");
-
-      if (range) {
-        const match = /^bytes=(\d*)-(\d*)$/.exec(range);
-        if (!match) {
-          res.setHeader("Content-Range", `bytes */${totalLength}`);
-          return res.status(416).end();
-        }
-        const start = match[1] ? Number(match[1]) : 0;
-        const end = match[2] ? Number(match[2]) : totalLength - 1;
-        if (
-          !Number.isSafeInteger(start) ||
-          !Number.isSafeInteger(end) ||
-          start < 0 ||
-          end < start ||
-          start >= totalLength
-        ) {
-          res.setHeader("Content-Range", `bytes */${totalLength}`);
-          return res.status(416).end();
-        }
-        const boundedEnd = Math.min(end, totalLength - 1);
-        const chunk = buffer.subarray(start, boundedEnd + 1);
-        res.status(206);
-        res.setHeader("Content-Range", `bytes ${start}-${boundedEnd}/${totalLength}`);
-        res.setHeader("Content-Length", chunk.length);
-        return res.end(chunk);
-      }
-
-      res.setHeader("Content-Length", totalLength);
-      res.send(buffer);
+      await sendStored(req, res, file, {
+        "Content-Type": contentType, "Cache-Control": "private, no-store", "X-Storage-Tier": metadata?.tier || "unknown",
+      });
     } catch (error) {
       logger.warn({ err: error }, "[HybridStorage] Download failed:");
       if (error instanceof Error && error.message.startsWith("Access denied:")) {

@@ -3,7 +3,7 @@
  * Starts the built app the way it is published, then breaks one part after
  * another and checks that it heals by itself while visitors keep getting answers.
  *
- *   npm run build && node scripts/testing/published-recovery.mjs
+ *   npm run build && node scripts/testing/published-recovery.mjs [--workers=2]
  *
  * See scripts/lib/published-app.mjs for what is started.
  */
@@ -16,6 +16,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const say = (text) => console.log(text);
 const only = process.argv.find((arg) => arg.startsWith("--only="))?.slice(7).split(",");
 const withMaxcore = !process.argv.includes("--without-maxcore");
+/** Copies of the app side by side. Two is what the smallest machine runs. */
+const appWorkers = Number(process.argv.find((arg) => arg.startsWith("--workers="))?.slice(10)) || 2;
 
 const caption = "New single out Friday. Which line hits you hardest? Tell me below!";
 const content = { caption, hashtags: ["#newmusic"], platform: "instagram", contentType: "video", hasAudio: true };
@@ -41,8 +43,8 @@ let published, watching = true;
 const visits = [];
 
 async function main() {
-  published = await startPublishedApp({ root, name: "published-recovery", withMaxcore, say });
-  const { app, ask, until, working, databaseWorks, maxcoreWorks, worker, front, python, startDatabase, stopDatabase, exited } = published;
+  published = await startPublishedApp({ root, name: "published-recovery", withMaxcore, appWorkers, say });
+  const { app, ask, until, working, databaseWorks, maxcoreWorks, workers, front, python, startDatabase, stopDatabase, exited } = published;
   const customer = withMaxcore ? await published.newCustomer("198.51.100.7") : null;
   const keptFiles = new Map(); // address → what the customer heard the first time
   const useFeatures = async (when) => {
@@ -57,6 +59,9 @@ async function main() {
     }
     for (const [address, before] of keptFiles) {
       const { status, text } = await customer("GET", address);
+      const part = await fetch(published.origin + address, { headers: { ...customer.headers("GET"), range: "bytes=100-199", connection: "close" } });
+      const size = Number(part.headers.get("content-range")?.split("/")[1]);
+      if (part.status !== 206 || !(size > 200) || (await part.arrayBuffer()).byteLength !== 100) refused.push(`Skipping ahead in a recording does not work: ${part.status}`);
       if (status !== 200 || !text || (before && before !== text)) refused.push(`A saved recording is no longer the same: ${status}, ${text?.length ?? 0} characters`);
       else keptFiles.set(address, text);
     }
@@ -64,6 +69,30 @@ async function main() {
     say(`✓ all ${FEATURES.length} features that once refused give a real answer ${when}; ${keptFiles.size} saved recording(s) intact`);
   };
   await useFeatures("without a trained model or trend report");
+
+  // What a customer does through one copy has to be there in every other, and after a restart.
+  const artist = await published.newCustomer("198.51.100.8");
+  const party = { name: "Test Artist", email: "artist@maxbooster-test.invalid", address: "1 Test Street" };
+  const invoices = [];
+  const copiesAgree = async (when) => {
+    const made = await artist("POST", "/api/contracts/invoices/create", { from: party, to: party, lineItems: [{ description: `Beat ${invoices.length + 1}`, quantity: 1, unitPrice: 25 }] });
+    if (made.status !== 201 || !made.json?.id) throw new Error(`no invoice ${when}: ${made.status}`);
+    invoices.push(made.json.id);
+    const step = await artist("POST", "/api/undo/action", { type: "update", category: "studio", module: "mixer", description: "Volume down", entityId: "track-1", entityType: "track", previousState: { volume: 1 }, newState: { volume: 0.5 } });
+    if (step.status !== 200) throw new Error(`no step to undo ${when}: ${step.status} ${step.text ?? JSON.stringify(step.json)}`);
+    const undone = await artist("POST", `/api/undo/undo/${step.json.actionId}`);
+    if (undone.status !== 200) throw new Error(`a step could not be undone ${when}: ${undone.status}`);
+    for (let visit = 0; visit < 8 * appWorkers; visit++) {
+      for (const id of invoices) {
+        const { status, json } = await artist("GET", `/api/contracts/invoices/${id}`);
+        if (status !== 200 || json?.id !== id) throw new Error(`a copy of the app does not know invoice ${invoices.indexOf(id) + 1} ${when}: ${status}`);
+      }
+      const { json } = await artist("GET", "/api/undo/history");
+      if (json?.actions?.find(({ id }) => id === step.json.actionId)?.isUndone !== true) throw new Error(`a copy of the app does not know what was undone ${when}`);
+    }
+    say(`✓ ${appWorkers === 1 ? "the app still knows" : `all ${appWorkers} copies know`} ${invoices.length} invoice(s) and the last undone step ${when}`);
+  };
+  await copiesAgree("from the start");
 
   // A visitor who never stops clicking.
   const visitor = (async () => {
@@ -90,17 +119,25 @@ async function main() {
     if (quiet > silence) throw new Error(`${title}: visitors got no answer for ${quiet.toFixed(1)} s (at most ${silence} s allowed)`);
     say(`✓ ${title}: healed after ${seconds} s, visitors waited at most ${quiet.toFixed(1)} s`);
   };
-  const replaced = (old, seconds) => until("a new worker serves every page", seconds, async () => worker() && worker() !== old && await working());
+  /** Every copy answers: a new connection may end up at any of them. */
+  const allWork = async () => {
+    for (let visit = 0; visit < 8 * appWorkers; visit++) if (!(await working())) return false;
+    return true;
+  };
+  const replaced = (old, seconds) => until("a new copy serves every page", seconds, async () =>
+    workers().length === appWorkers && !workers().includes(old) && await allWork());
+  const alone = appWorkers === 1;
 
-  await trial("crash", "The app's worker crashes", 6, async () => { const old = worker(); process.kill(old, "SIGKILL"); return replaced(old, 240); });
-  await trial("freeze", "The app's worker freezes", 110, async () => { const old = worker(); process.kill(old, "SIGSTOP"); return replaced(old, 360); });
+  await trial("crash", "A copy of the app crashes", alone ? 6 : 2, async () => { const [old] = workers(); process.kill(old, "SIGKILL"); return replaced(old, 240); });
+  await trial("freeze", "A copy of the app freezes", alone ? 110 : 45, async () => { const old = workers().at(-1); process.kill(old, "SIGSTOP"); return replaced(old, 360); });
+  await copiesAgree("after both were replaced");
   await trial("database", "The database restarts", 6, async () => {
-    const old = worker();
+    const old = workers().join();
     stopDatabase();
     await pause(3_000);
     startDatabase();
     const seconds = await until("the database works again", 60, databaseWorks);
-    if (worker() !== old) throw new Error("the worker did not survive a database restart");
+    if (workers().join() !== old) throw new Error("a copy of the app did not survive a database restart");
     return seconds;
   });
   if (withMaxcore) {
@@ -118,10 +155,10 @@ async function main() {
 
   await useFeatures("after everything was broken once");
   await trial("calm", "Two quiet minutes with every background job on", 6, async () => {
-    const old = worker();
+    const old = workers().join();
     await pause(120_000);
-    if (worker() !== old) throw new Error("the worker was replaced although nothing was broken");
-    if (!(await working())) throw new Error("the app stopped working by itself");
+    if (workers().join() !== old) throw new Error("the worker was replaced although nothing was broken");
+    if (!(await allWork())) throw new Error("the app stopped working by itself");
     return 0;
   });
 

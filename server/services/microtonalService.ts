@@ -1,4 +1,5 @@
 import { logger } from "../logger.js";
+import { SharedMap } from "../lib/sharedMap.js";
 
 export interface TuningSystem {
   id: string;
@@ -376,7 +377,7 @@ const NOTE_NAMES = [
 ];
 
 class MicrotonalService {
-  private scaleSyncConfigs: Map<string, ScaleSyncConfig> = new Map();
+  private scaleSyncConfigs: Map<string, ScaleSyncConfig> = new SharedMap("scale-sync", { keepDays: 365 });
 
   getTuningSystem(id: string): TuningSystem | undefined {
     return TUNING_SYSTEMS[id];

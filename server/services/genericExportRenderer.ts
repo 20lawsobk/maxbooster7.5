@@ -17,10 +17,19 @@ import { exportRepository, type DurableExportJob } from "./genericExportReposito
 import { logger } from "../logger";
 import { audioContract, timelineDuration } from "./exportAudioContract";
 
+import { SharedMap } from "../lib/sharedMap.js";
+
 const activeExports = new Map<string, { userId: string; controller: AbortController }>();
-export function cancelGenericExport(id: string, userId: string): void {
+/** The copy of the app that got the click need not be the one that makes the file. */
+const cancelled = new SharedMap<string>("export-cancelled", { stored: false, taken: (id) => stop(id, cancelled.get(id)) });
+function stop(id: string, userId: string | undefined): void {
   const active = activeExports.get(id);
-  if (active?.userId === userId) active.controller.abort();
+  if (active?.userId === userId) active?.controller.abort();
+}
+export function cancelGenericExport(id: string, userId: string): void {
+  stop(id, userId);
+  cancelled.set(id, userId);
+  setTimeout(() => cancelled.delete(id), 60_000).unref();
 }
 
 export function csvCell(value: unknown): string {

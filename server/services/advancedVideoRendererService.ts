@@ -27,6 +27,7 @@ import {
   assertSafeSpawnArguments,
   restrictedChildEnvironment,
 } from "./subprocessSafety.js";
+import { SharedMap } from "../lib/sharedMap.js";
 
 const POLL_INTERVAL_MS = 2_000;
 const POLL_MAX_ATTEMPTS = 150; // 5 min
@@ -96,7 +97,7 @@ async function maxCoreOwnedRequest<T>(
  * unbounded memory growth in long-running production deployments.
  */
 const MAX_URL_STORE_SIZE = 500;
-export const maxcoreVideoUrlStore = new Map<string, string>();
+export const maxcoreVideoUrlStore = new SharedMap<string>("video-addresses", { keepDays: 7 });
 
 function urlStoreSet(filename: string, url: string): void {
   if (maxcoreVideoUrlStore?.size >= MAX_URL_STORE_SIZE) {

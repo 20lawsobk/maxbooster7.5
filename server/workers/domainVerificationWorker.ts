@@ -25,6 +25,7 @@ import {
   runDomainHealthSweep,
 } from "../services/storefrontDnsService.js";
 import { logger } from "../logger.js";
+import { onlyOneCopy } from "../lib/onlyOneCopy.js";
 import { pMap } from "../lib/concurrencyPool.js";
 
 const POLL_INTERVAL_MS = parseInt(
@@ -135,12 +136,12 @@ export function startDomainVerificationWorker(): void {
   if (intervalHandle) return; // already running
 
   // Run once immediately so freshly-added domains don't wait a full minute
-  runVerificationTick().catch((err) =>
+  onlyOneCopy("domain-verification", POLL_INTERVAL_MS, runVerificationTick).catch((err) =>
     logger.warn({ err }, "[domainVerify] initial tick error"),
   );
 
   intervalHandle = setInterval(() => {
-    runVerificationTick().catch((err) =>
+    onlyOneCopy("domain-verification", POLL_INTERVAL_MS, runVerificationTick).catch((err) =>
       logger.warn({ err }, "[domainVerify] tick error"),
     );
   }, POLL_INTERVAL_MS);

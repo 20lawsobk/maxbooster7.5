@@ -29,6 +29,7 @@ import {
 import { ensureDnsSyncSecret } from "./lib/dnsSyncAuth.js";
 import { releasePrimaryPortWhenWorkersListen } from "./clusterPortHandoff.js";
 import { superviseWorkers } from "./clusterWorkerPool.js";
+import { relaySharedMaps } from "./lib/sharedMapRelay.js";
 
 // The cluster primary generates a single private credential before workers
 // fork so all workers and the local DNS child share the same sync identity.
@@ -389,6 +390,7 @@ if (!ENABLE_CLUSTER || DISABLE_CLUSTER) {
   // throughput quota — PDIM's own 429 responses are the global ceiling.
   // Worker 0 also runs the background jobs, so a new worker always inherits the
   // CLUSTER_WORKER_ID of the one it follows (see clusterWorkerPool.ts).
+  relaySharedMaps(cluster);
   const pool = superviseWorkers(cluster, { workerCount });
   pool.start();
   let clusterShuttingDown = false;

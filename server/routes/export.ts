@@ -8,6 +8,7 @@ import { getBaseUrl } from "../config/defaults.js";
 import { shareLinks as shareLinksTable } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
 import durableExports from "./durableExports";
+import { SharedMap } from "../lib/sharedMap.js";
 
 const router = Router();
 router.use(durableExports);
@@ -78,7 +79,7 @@ interface ExportHistoryItem {
 }
 
 // In-memory storage (in production, use database)
-const exportJobs = new Map<string, ExportJob>();
+const exportJobs = new SharedMap<ExportJob>("export-jobs", { keepDays: 7 });
 const exportHistory: ExportHistoryItem[] = [];
 
 // Prevent unbounded memory growth: remove terminal-state jobs after 30 minutes.

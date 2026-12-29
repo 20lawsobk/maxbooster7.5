@@ -4,6 +4,7 @@ import { pocketManager } from "../pocket-dimension/index.js";
 import { createHash, randomUUID } from "crypto";
 import { getPdimClient } from "../lib/pdimClient.js";
 import { HybridStorageRepository, type HybridMetadataRow } from "./hybridStorageRepository.js";
+import type { StoredFile } from "../lib/sendStored.js";
 import { HybridImmutableByteStore } from "./hybridImmutableByteStore.js";
 
 const COLD_TIER_THRESHOLD_DAYS = 30;
@@ -99,6 +100,7 @@ export interface TieringDecision {
 interface ByteStore {
   write(key: string, data: Buffer): Promise<{ compressedSize: number }>;
   read(key: string): Promise<Buffer>;
+  openFile?(key: string): Promise<StoredFile & { sha256?: string }>;
   delete(key: string): Promise<boolean>;
 }
 interface StorageDependencies {
@@ -244,11 +246,32 @@ export class HybridStorageService {
       compressionRatio: stored.compressedSize ? data.length / stored.compressedSize : 1 };
   }
 
-  async read(userId: string, key: string): Promise<Buffer> {
+  private async readable(userId: string, key: string) {
     await this.initialize();
     const row = await this.repository!.get(key);
     if (!row) throw new Error(`File not found: ${key}`);
     if (row.entry.userId !== userId && !row.entry.isPublic) throw new Error(`Access denied: ${key}`);
+    return row;
+  }
+
+  /** The file piece by piece: for everything that is sent to a visitor. */
+  async openFile(userId: string, key: string): Promise<StoredFile> {
+    const row = await this.readable(userId, key);
+    const store = this.storeFor(row.blobKey);
+    if (!store.openFile) {
+      const data = await this.read(userId, key);
+      return { size: data.length, async *pieces(start = 0, end = data.length) { yield data.subarray(start, end); } };
+    }
+    const file = await store.openFile(row.blobKey);
+    if (file.size !== row.entry.sizeBytes || (file.sha256 ?? row.entry.contentHash) !== row.entry.contentHash) {
+      throw new Error("Hybrid stored file integrity check failed");
+    }
+    await this.repository!.touch(key);
+    return file;
+  }
+
+  async read(userId: string, key: string): Promise<Buffer> {
+    const row = await this.readable(userId, key);
     const data = await this.storeFor(row.blobKey).read(row.blobKey);
     if (data.length !== row.entry.sizeBytes || createHash("sha256").update(data).digest("hex") !== row.entry.contentHash) {
       throw new Error("Hybrid stored file integrity check failed");

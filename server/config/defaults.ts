@@ -173,22 +173,17 @@ export const config: AppConfig = {
 
   database: {
     url: selectApplicationDatabaseUrl(env),
-    // In production each worker creates its own pool.  With the default of 20
-    // connections × N workers we easily exceed Neon's connection limit (53100).
-    // Scale the per-worker pool so all workers combined stay ≤ 15 connections:
-    //   ceil(15 / CLUSTER_WORKERS) → 5 for 3 workers, 3 for 6 workers, etc.
+    // Every copy of the app has a pool of its own, and Neon's smallest size takes
+    // 112 connections in all. 60 for all copies together leaves room for MaxCore,
+    // for tools and for a copy that is being replaced. (15 used to leave 8 copies
+    // with 2 each, so that most of their time went into waiting for one.)
     // The DB_POOL_SIZE env var always wins if set explicitly.
     // Dev uses 8 to avoid a cold-start storm (too many simultaneous new Neon
     // WebSocket connections stall each other and delay foreground requests).
     poolSize: parseEnvInt(
       "DB_POOL_SIZE",
       isReplitDeployment
-        ? Math.max(
-            2,
-            Math.ceil(
-              15 / (parseInt(process.env.PDIM_CLUSTER_WORKERS || "1", 10) || 1),
-            ),
-          )
+        ? Math.min(20, Math.max(4, Math.floor(60 / (parseInt(process.env.PDIM_CLUSTER_WORKERS || "1", 10) || 1))))
         : 8,
     ),
     maxConnections: parseEnvInt("DB_MAX_CONNECTIONS", 200),

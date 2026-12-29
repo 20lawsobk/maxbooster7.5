@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
 import { logger } from "../logger.js";
+import { SharedMap } from "../lib/sharedMap.js";
 
 const router = Router();
 
@@ -16,9 +17,9 @@ interface AutonomousSocialState {
   };
 }
 
-const autonomousStates: Map<string, AutonomousSocialState> = new Map();
+const autonomousStates: Map<string, AutonomousSocialState> = new SharedMap("autonomous-social");
 // Companion access-time map — needed for LRU eviction without mutating the state shape.
-const autonomousStateLastAccessed: Map<string, number> = new Map();
+const autonomousStateLastAccessed: Map<string, number> = new SharedMap("autonomous-social-access");
 // At 90M users, even 1% using autonomous social = 900K entries × ~300B each ≈ 270MB.
 // Evict entries inactive for >24h; hard-cap at 50K to prevent runaway growth on spikes.
 const AUTONOMOUS_STATE_MAX = 50_000;

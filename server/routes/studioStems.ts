@@ -14,6 +14,7 @@ import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
 import { z } from "zod";
 import { logger } from "../logger.js";
+import { sendStored } from "../lib/sendStored.js";
 import { stemExportService } from "../services/stemExportService.js";
 import { storageService } from "../services/storageService.js";
 import { notificationService } from "../services/notificationService.js";
@@ -185,16 +186,13 @@ router.get(
       // and always fail. The client expects the raw zip bytes (it calls
       // .blob() on this response), so read the PDIM-backed file here and
       // stream it directly with proper download headers.
-      const zipBuffer = await storageService.downloadFile(
+      const zip = await storageService.openFile(
         download.storageKey,
       );
-      res.setHeader("Content-Type", "application/zip");
-      res.setHeader(
-        "Content-Disposition",
-        `attachment; filename="${download.fileName.replace(/["\r\n]/g, "")}"`,
-      );
-      res.setHeader("Content-Length", zipBuffer.length);
-      return res.send(zipBuffer);
+      return await sendStored(req, res, zip, {
+        "Content-Type": "application/zip",
+        "Content-Disposition": `attachment; filename="${download.fileName.replace(/["\r\n]/g, "")}"`,
+      });
     } catch (error) {
       logger.warn({ err: error }, "Error getting export download:");
       if ((error as any)?.message === "Export not found") {

@@ -14,6 +14,7 @@ import { logger } from "../logger.js";
 import { db } from "../db.js";
 import { userStorage, userStorageFiles } from "../../shared/schema.js";
 import { eq } from "drizzle-orm";
+import type { StoredFile } from "../lib/sendStored.js";
 
 // Throttle noisy PDIM-unavailable warnings to once per 30 s per operation type
 // so a storage-server outage doesn't flood the log on every upload/delete.
@@ -25,6 +26,8 @@ let _lastPdimDeleteWarnAt = 0;
 export interface StorageProvider {
   uploadFile(file: Buffer, key: string, contentType?: string): Promise<string>;
   downloadFile(key: string): Promise<Buffer>;
+  /** The same file, read piece by piece: for everything that is sent to a visitor. */
+  openFile(key: string): Promise<StoredFile>;
   deleteFile(key: string): Promise<void>;
   getUploadUrl(
     key: string,
@@ -41,7 +44,7 @@ export interface StorageProvider {
  * Routes ALL file I/O through the Pocket Dimension engine:
  *   - Level-9 Gzip compression on every chunk
  *   - SHA-256 content-addressed deduplication
- *   - 32 MB chunk size for efficient large-file handling
+ *   - 4 MB chunks, so a player that skips ahead costs one of them and not the song
  *   - Chunks persisted exclusively to the PDIM HTTP server
  *
  * PDIM is the ONLY storage backend this provider ever touches. There is no
@@ -78,10 +81,10 @@ class PocketDimensionStorageProvider implements StorageProvider {
       compressionLevel: 9,
       enableDeduplication: true,
       enableVersioning: false,
-      chunkSize: 32 * 1024 * 1024,
+      chunkSize: 4 * 1024 * 1024,
     });
     logger.info(
-      "📦 [Storage] Pocket Dimension provider ready (PDIM-only, level-9 gzip, dedup, 32 MB chunks)",
+      "📦 [Storage] Pocket Dimension provider ready (PDIM-only, level-9 gzip, dedup, 4 MB chunks)",
     );
   }
 
@@ -141,6 +144,22 @@ class PocketDimensionStorageProvider implements StorageProvider {
         this.pocket as Record<string, (...a: unknown[]) => Promise<Buffer>>
       ).read(`files/${key}`);
     } catch (err) {
+      return this.readFailed(err, key);
+    }
+  }
+
+  async openFile(key: string): Promise<StoredFile> {
+    try {
+      await this.ensure();
+      return await (
+        this.pocket as Record<string, (...a: unknown[]) => Promise<StoredFile>>
+      ).openFile(`files/${key}`);
+    } catch (err) {
+      return this.readFailed(err, key);
+    }
+  }
+
+  private readFailed(err: unknown, key: string): never {
       if (err instanceof Error &&
           err.message === `Entry not found in pocket dimension: files/${key}`) {
         throw Object.assign(new Error(`File not found: ${key}`, { cause: err }), { code: "ENOENT" });
@@ -154,7 +173,6 @@ class PocketDimensionStorageProvider implements StorageProvider {
         );
       }
       throw new Error(`Storage read failed: ${key}`, { cause: err });
-    }
   }
 
   async deleteFile(key: string): Promise<void> {
@@ -332,6 +350,10 @@ class StorageService {
 
   async downloadFile(key: string): Promise<Buffer> {
     return await this.provider.downloadFile(key);
+  }
+
+  async openFile(key: string): Promise<StoredFile> {
+    return await this.provider.openFile(key);
   }
 
   async deleteFile(key: string): Promise<void> {

@@ -15,6 +15,7 @@ import {
 } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { requireAuth } from "../middleware/auth.js";
+import { SharedMap } from "../lib/sharedMap.js";
 
 const router = Router();
 
@@ -127,9 +128,9 @@ const MAX_CONFLICTS = 10_000; // max project IDs tracked for conflict history
 const SESSION_TTL_MS = 4 * 60 * 60 * 1000; // 4 hours idle → evict session
 
 /** sessionId → (userId → PresenceInfo) */
-const sessions = new Map<string, Map<string, PresenceInfo>>();
+const sessions = new SharedMap<Map<string, PresenceInfo>>("collaboration-presence", { keepDays: 1 });
 /** projectId → ConflictResolution[] (each array already capped at 500 entries) */
-const conflicts = new Map<string, ConflictResolution[]>();
+const conflicts = new SharedMap<ConflictResolution[]>("collaboration-conflicts");
 
 /** Remove idle sessions and trim both Maps to their capacity caps. */
 function sweepCollaborationMaps(): void {

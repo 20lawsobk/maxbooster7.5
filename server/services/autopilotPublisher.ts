@@ -1,6 +1,7 @@
 // @ts-nocheck
 import cron from "../lib/cronScheduler.js";
 import type { ScheduledTask as CronScheduledTask } from "../lib/cronScheduler.js";
+import { SharedMap } from "../lib/sharedMap.js";
 import { eq, and, desc } from "drizzle-orm";
 import { db } from "../db.js";
 import {
@@ -85,7 +86,7 @@ class AutopilotPublisher {
   // so shouldPostNow can enforce frequency limits without a DB query.
   // Resets on server restart (acceptable — first cycle after restart triggers promptly
   // and then enforces frequency from that point forward).
-  private lastPublishAttempt: Map<string, Date> = new Map();
+  private lastPublishAttempt: Map<string, Date> = new SharedMap("autopilot-last-publish", { keepDays: 30 });
 
   // Max entries kept in memory. Entries are evicted by the cleanup interval
   // before this limit is reached under normal load.

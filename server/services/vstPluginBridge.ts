@@ -3,6 +3,7 @@ import { logger } from "../logger.js";
 import { EventEmitter } from "events";
 import { repositoryVstInventory, NativeVstHostUnavailable } from "./repositoryVstInventory.js";
 import path from "node:path";
+import { SharedMap } from "../lib/sharedMap.js";
 
 export type VSTFormat = "vst2" | "vst3" | "au" | "aax";
 
@@ -111,8 +112,8 @@ const DEFAULT_CONFIG: VSTBridgeConfig = {
 
 class VSTPluginBridge extends EventEmitter {
   private config: VSTBridgeConfig;
-  private scannedPlugins: Map<string, VSTPluginInfo> = new Map();
-  private instances: Map<string, VSTInstance> = new Map();
+  private scannedPlugins: Map<string, VSTPluginInfo> = new SharedMap("vst-plugins", { stored: false });
+  private instances: Map<string, VSTInstance> = new SharedMap("vst-instances", { keepDays: 7 });
   private isScanning: boolean = false;
   private lastScanTime: Date | null = null;
   private bridgeReady: boolean = false;

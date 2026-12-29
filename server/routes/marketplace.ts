@@ -5,10 +5,8 @@ import {
   getMarketplaceAudioFileKey,
   getDistinctBeatMoneyLoopPreviewUrl,
 } from "../services/beatMoneyLoopAudioAccess.js";
-import {
-  getMarketplaceAudioContentType,
-  parseMarketplaceAudioRange,
-} from "../services/marketplaceAudioDelivery.js";
+import { getMarketplaceAudioContentType } from "../services/marketplaceAudioDelivery.js";
+import { sendStored } from "../lib/sendStored.js";
 import { createHardenedUpload } from "../middleware/uploadHandler.js";
 import path from "path";
 import crypto from "crypto";
@@ -2243,30 +2241,8 @@ router.get("/audio/*path", async (req: Request, res: Response) => {
       return res.status(404).json({ error: "Audio file not found" });
     }
 
-    const fileBuffer = await storageService.downloadFile(fileKey);
-    const fileSize = fileBuffer?.length;
-    const range = req.headers.range;
-
-    res.setHeader("Content-Type", contentType);
-    res.setHeader("Accept-Ranges", "bytes");
-
-    if (range) {
-      const parsedRange = parseMarketplaceAudioRange(range, fileSize);
-      if (!parsedRange.valid) {
-        res.setHeader("Content-Range", `bytes */${fileSize}`);
-        return res.status(416).json({ error: "Requested range not satisfiable" });
-      }
-      const { start, end } = parsedRange;
-      const chunkSize = end - start + 1;
-
-      res.status(206);
-      res.setHeader("Content-Range", `bytes ${start}-${end}/${fileSize}`);
-      res.setHeader("Content-Length", chunkSize);
-      res.send(fileBuffer?.subarray(start, end + 1));
-    } else {
-      res.setHeader("Content-Length", fileSize);
-      res.send(fileBuffer);
-    }
+    const file = await storageService.openFile(fileKey);
+    await sendStored(req, res, file, { "Content-Type": contentType });
   } catch (error) {
     logger.warn({ err: error }, "Error serving audio file:");
     res.status(500).json({ error: "Failed to load audio file" });

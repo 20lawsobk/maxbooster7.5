@@ -25,6 +25,7 @@ import {
   type CrossTableReleaseMatch,
 } from "./releaseIdentity.js";
 import { releases as legacyReleasesTable } from "@shared/schema";
+import { SharedMap } from "../lib/sharedMap.js";
 
 // ── Timeout-guarded fetch: adds a 15s default signal so no outbound HTTP call
 // can hold the event loop indefinitely.  Per-call signal overrides this default.
@@ -489,11 +490,11 @@ export class DuplicateCatalogReleaseError extends Error {
 }
 
 class DistributionDataTransferService {
-  private jobs: Map<string, DataTransferJob> = new Map();
+  private jobs: Map<string, DataTransferJob> = new SharedMap("catalog-transfer-jobs", { keepDays: 7 });
   private linkedProfiles: Map<string, Map<string, StreamingProfileData>> =
-    new Map();
+    new SharedMap("catalog-linked-profiles");
   private autoSyncStates: Map<string, AutoSyncState> = new Map();
-  private syncHistory: Map<string, SyncHistoryEntry[]> = new Map();
+  private syncHistory: Map<string, SyncHistoryEntry[]> = new SharedMap("catalog-sync-history");
   private circuitBreakers: Map<string, CircuitBreaker> = new Map();
   private spotifyTokenCache: { token: string; expiresAt: number } | null = null;
   private readonly registry = CircuitBreakerRegistry.getInstance();

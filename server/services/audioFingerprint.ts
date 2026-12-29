@@ -2,6 +2,7 @@ import { logger } from "../logger.js";
 import { randomBytes } from "crypto";
 import crypto from "crypto";
 import fs from "fs";
+import { SharedMap } from "../lib/sharedMap.js";
 
 export interface AudioFingerprint {
   id: string;
@@ -97,9 +98,9 @@ export class AudioFingerprintService {
   // JS Map preserves insertion order, so the first key is always the oldest.
   private static readonly MAX_FINGERPRINTS = 5_000;
 
-  private fingerprintStore: Map<string, AudioFingerprint> = new Map();
-  private releaseIndex: Map<string, string[]> = new Map();
-  private hashIndex: Map<string, string[]> = new Map();
+  private fingerprintStore: Map<string, AudioFingerprint> = new SharedMap("audio-fingerprints", { keepDays: 365 });
+  private releaseIndex: Map<string, string[]> = new SharedMap("audio-fingerprint-releases", { keepDays: 365 });
+  private hashIndex: Map<string, string[]> = new SharedMap("audio-fingerprint-hashes", { keepDays: 365 });
 
   async generateFingerprint(
     audioPath: string,

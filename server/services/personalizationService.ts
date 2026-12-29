@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { randomUUID } from "node:crypto";
 import { storage } from "../storage";
+import { SharedMap } from "../lib/sharedMap.js";
 
 const MAX_LAYOUT_PRESETS = 20;
 
@@ -370,10 +371,10 @@ const featureDefinitions: Omit<
 ];
 
 class PersonalizationService {
-  private userInteractions: Map<string, InteractionEvent[]> = new Map();
-  private userPatterns: Map<string, InteractionPattern[]> = new Map();
-  private userInsights: Map<string, LearningInsight[]> = new Map();
-  private userLearningState: Map<string, LearningState> = new Map();
+  private userInteractions: Map<string, InteractionEvent[]> = new SharedMap("personal-interactions");
+  private userPatterns: Map<string, InteractionPattern[]> = new SharedMap("personal-patterns");
+  private userInsights: Map<string, LearningInsight[]> = new SharedMap("personal-insights");
+  private userLearningState: Map<string, LearningState> = new SharedMap("personal-learning");
 
   // Memory caps — in-process cache only. Preferences are persisted in the DB.
   private static readonly MAX_USERS = 50_000; // max concurrent cached users

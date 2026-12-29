@@ -1,5 +1,6 @@
 import { logger } from "../logger.js";
 import { randomBytes } from "crypto";
+import { SharedMap } from "../lib/sharedMap.js";
 
 export type PlatformType = "web" | "android" | "desktop";
 export type UpdateStatus = "pending" | "downloading" | "installed" | "failed";
@@ -81,11 +82,11 @@ const MAX_DEVICE_SYNC_KEYS = 200_000; // 50 K users × 4 devices each
 const MAX_UPDATE_ROLLOUTS = 1_000; // admin-created, small by nature
 const DEVICE_STALE_TTL_MS = 2 * 60 * 60 * 1000; // 2 h without a heartbeat → evict
 
-const userDevices: Map<string, Map<string, DeviceInfo>> = new Map();
-const userSyncStates: Map<string, SyncState> = new Map();
-const deviceSyncVersions: Map<string, number> = new Map();
-const updateNotifications: Map<string, UpdateNotification[]> = new Map();
-const updateRollouts: Map<string, UpdateRollout> = new Map();
+const userDevices: Map<string, Map<string, DeviceInfo>> = new SharedMap("sync-devices");
+const userSyncStates: Map<string, SyncState> = new SharedMap("sync-states");
+const deviceSyncVersions: Map<string, number> = new SharedMap("sync-versions");
+const updateNotifications: Map<string, UpdateNotification[]> = new SharedMap("sync-update-notes");
+const updateRollouts: Map<string, UpdateRollout> = new SharedMap("sync-rollouts");
 const latestVersions: Map<
   PlatformType,
   {

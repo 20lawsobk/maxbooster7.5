@@ -85,14 +85,14 @@ class AdaptiveGate:
         mem_per_slot_gb: float = 0.5,
         cpu_per_slot: float = 1.0,
         min_capacity: int = 1,
-        max_capacity: int = 8,
+        max_capacity: float = 8,
         refresh_interval: float = 3.0,
     ) -> None:
         self.name = name
         self.mem_per_slot_gb = float(mem_per_slot_gb)
         self.cpu_per_slot = float(cpu_per_slot)
         self.min_capacity = int(min_capacity)
-        self.max_capacity = int(max_capacity)
+        self.max_capacity = max_capacity
         self.refresh_interval = float(refresh_interval)
 
         self._cond = threading.Condition()
@@ -110,7 +110,7 @@ class AdaptiveGate:
         # What is running already holds its memory; free memory is for more.
         by_mem = self._active + mem_gb / self.mem_per_slot_gb
         cap = int(math.floor(min(by_cpu, by_mem)))
-        return max(self.min_capacity, min(self.max_capacity, cap))
+        return max(self.min_capacity, int(min(self.max_capacity, cap)))
 
     def _refresh(self, force: bool = False) -> None:
         """Recompute capacity if stale. Must hold ``self._cond``."""
@@ -168,7 +168,7 @@ class AdaptiveGate:
                 "capacity": self._capacity,
                 "peak_active": self._peak_active,
                 "min_capacity": self.min_capacity,
-                "max_capacity": self.max_capacity,
+                "max_capacity": None if self.max_capacity == math.inf else self.max_capacity,
                 "usable_cpu": usable_cpu_count(),
                 "available_mem_gb": round(available_memory_bytes() / (1024 ** 3), 2),
             }
@@ -198,11 +198,12 @@ class _GateSlot:
 # wait longer until memory runs out. Identical requests still share one answer
 # before they get here, and they need no slot.
 
-def _slots(name: str, default: int) -> int:
-    """An operator may set another upper bound; the machine still has the last word."""
+def _slots(name: str, default: float) -> float:
+    """No fixed upper bound: more cores and memory mean more at once. An operator
+    may set one; the machine still has the last word."""
     try:
-        return max(1, int(os.environ.get(name, "") or default))
-    except ValueError:
+        return max(1, int(os.environ[name]))
+    except (KeyError, ValueError):
         return default
 
 
@@ -212,7 +213,7 @@ INFERENCE_GATE = AdaptiveGate(
     mem_per_slot_gb=0.25,
     cpu_per_slot=0.5,
     min_capacity=2,
-    max_capacity=_slots("MAXCORE_INFERENCE_SLOTS", 64),
+    max_capacity=_slots("MAXCORE_INFERENCE_SLOTS", math.inf),
 )
 
 # Video scenes: each one runs an encoder of its own.
@@ -221,8 +222,13 @@ RENDER_GATE = AdaptiveGate(
     mem_per_slot_gb=0.75,
     cpu_per_slot=1.0,
     min_capacity=1,
-    max_capacity=_slots("MAXCORE_RENDER_SLOTS", 16),
+    max_capacity=_slots("MAXCORE_RENDER_SLOTS", math.inf),
 )
+
+
+def most_requests() -> int:
+    """Requests under way at once, most of them waiting for a slot: 50 per core."""
+    return int(_slots("MAXCORE_MAX_REQUESTS", max(200, 50 * usable_cpu_count())))
 
 
 class RequestLimit:
@@ -236,8 +242,7 @@ class RequestLimit:
 
     def __init__(self, app, limit: int | None = None) -> None:
         self.app = app
-        # Well below the 512 request threads, so an accepted request never waits for one.
-        self.limit = limit if limit is not None else _slots("MAXCORE_MAX_REQUESTS", 200)
+        self.limit = limit if limit is not None else most_requests()
         self.active = 0
         self.refused = 0
 

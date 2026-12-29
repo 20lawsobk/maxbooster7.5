@@ -53,8 +53,9 @@ export function browser(origin, address = "198.51.100.7") {
     ...(method === "GET" ? {} : { "x-csrf-token": jar.get("csrf-token") ?? "" }),
   });
   const visit = async (method, where, body) => {
+    // A new connection each time, so that every copy of the app gets its turn.
     const reply = await fetch(origin + where, {
-      method, signal: AbortSignal.timeout(120_000), headers: headers(method),
+      method, signal: AbortSignal.timeout(120_000), headers: { ...headers(method), connection: "close" },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
     for (const line of reply.headers.getSetCookie()) {
@@ -163,7 +164,7 @@ export async function startPublishedApp({ root, name, withMaxcore = true, appWor
     app.once("exit", (code, signal) => { exit = { code, signal }; });
 
     const ask = async (address, ms = 5_000) => {
-      const reply = await fetch(`${origin}${address}`, { signal: AbortSignal.timeout(ms) });
+      const reply = await fetch(`${origin}${address}`, { signal: AbortSignal.timeout(ms), headers: { connection: "close" } });
       const text = await reply.text();
       let json = null;
       try { json = JSON.parse(text); } catch { /* a page */ }

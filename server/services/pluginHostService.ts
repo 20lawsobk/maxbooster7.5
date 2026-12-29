@@ -10,6 +10,7 @@ import {
   ALL_PLUGINS,
 } from "./plugins/index";
 import { getEffectProcessor, getInstrumentSynthesizer, getProcessorInfo } from "./dsp/index";
+import { SharedMap } from "../lib/sharedMap.js";
 
 export type {
   PluginCategory,
@@ -60,7 +61,7 @@ export interface RenderContext {
 }
 
 class PluginHostService {
-  private instanceCache: Map<string, PluginInstance> = new Map();
+  private instanceCache = new SharedMap<PluginInstance>("plugin-instances", { stored: false });
   private sandboxContexts: Map<string, RenderContext> = new Map();
 
   getAllPlugins(): PluginDefinition[] {
@@ -168,7 +169,7 @@ class PluginHostService {
       updatedAt: instance.createdAt || new Date(),
     };
 
-    this.instanceCache.set(instanceId, pluginInstance);
+    this.instanceCache.hold(instanceId, pluginInstance);
     return pluginInstance;
   }
 

@@ -1,6 +1,7 @@
 import { randomBytes } from "crypto";
 
 import { logger } from "../logger";
+import { SharedMap } from "../lib/sharedMap.js";
 
 export interface ChatbotMessage {
   id: string;
@@ -81,12 +82,12 @@ const CHATBOT_MAX_THREADS = 20_000;
 const CHATBOT_THREAD_TTL_MS = 2 * 60 * 60 * 1000;
 
 class SocialChatbotService {
-  private templates: Map<string, ResponseTemplate> = new Map();
-  private knowledgeBase: Map<string, KnowledgeBaseEntry> = new Map();
+  private templates = new SharedMap<ResponseTemplate>("chatbot-templates");
+  private knowledgeBase: Map<string, KnowledgeBaseEntry> = new SharedMap("chatbot-knowledge");
   private escalationRules: EscalationRule[] = [];
   private intentPatterns: Map<string, RegExp[]> = new Map();
-  private messageHistory: Map<string, ChatbotMessage[]> = new Map();
-  private threadLastAccess: Map<string, number> = new Map();
+  private messageHistory: Map<string, ChatbotMessage[]> = new SharedMap("chatbot-messages", { keepDays: 30 });
+  private threadLastAccess: Map<string, number> = new SharedMap("chatbot-access", { keepDays: 30 });
 
   constructor() {
     this.initializeDefaultTemplates();
@@ -291,7 +292,7 @@ class SocialChatbotService {
     ];
 
     defaultTemplates?.forEach((template) => {
-      this.templates.set(template?.id, template);
+      this.templates.hold(template?.id, template);
     });
   }
 

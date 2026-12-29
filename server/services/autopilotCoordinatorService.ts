@@ -6,6 +6,7 @@ import {
   getRedisClient,
   type RedisClientType,
 } from "../lib/redisConnectionFactory.js";
+import { SharedMap } from "../lib/sharedMap.js";
 
 // PDIM persistence — schedule queue + shared insights survive process restarts.
 // TTL keeps the dataset bounded for inactive users without an explicit purge.
@@ -69,10 +70,10 @@ export interface AvailableSlot {
 }
 
 class AutopilotCoordinatorService extends EventEmitter {
-  private scheduleQueue: Map<string, ScheduledPost[]> = new Map();
-  private sharedInsights: Map<string, SharedInsight[]> = new Map();
-  private connectedAutopilots: Map<string, Set<AutopilotType>> = new Map();
-  private lastSyncTimes: Map<string, Date> = new Map();
+  private scheduleQueue: Map<string, ScheduledPost[]> = new SharedMap("autopilot-queue", { stored: false });
+  private sharedInsights: Map<string, SharedInsight[]> = new SharedMap("autopilot-insights", { stored: false });
+  private connectedAutopilots: Map<string, Set<AutopilotType>> = new SharedMap("autopilot-connected");
+  private lastSyncTimes: Map<string, Date> = new SharedMap("autopilot-sync-times");
   private loadedFromPdim: Set<string> = new Set();
   private pendingPersist: Map<string, NodeJS.Timeout> = new Map();
 

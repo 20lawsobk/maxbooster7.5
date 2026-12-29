@@ -10,10 +10,11 @@ import {
   simulateLongTermAdaptation,
   generateSimulationReport,
 } from "../simulations/autonomousUpgradeSimulation.js";
+import { SharedMap } from "../lib/sharedMap.js";
 
 const router = Router();
 
-const runOnceCalls = new Map<string, number[]>();
+const runOnceCalls = new SharedMap<number[]>("auto-update-runs", { keepDays: 1 });
 function runOnceRateLimit(req: Request, res: Response, next: NextFunction) {
   const userId = req.user?.id || "anon";
   const now = Date.now();
@@ -34,7 +35,7 @@ function runOnceRateLimit(req: Request, res: Response, next: NextFunction) {
   return next();
 }
 
-const simulationCalls = new Map<string, number>();
+const simulationCalls = new SharedMap<number>("auto-update-simulations", { keepDays: 1 });
 function simulationRateLimit(req: Request, res: Response, next: NextFunction) {
   const userId = req.user?.id || "anon";
   const now = Date.now();

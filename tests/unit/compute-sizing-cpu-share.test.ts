@@ -36,13 +36,17 @@ describe("app cluster CPU-share allocation", () => {
     vi.restoreAllMocks();
   });
 
-  it("keeps the default 16-vCPU/64-GiB production allocation unchanged", () => {
+  it("runs eight copies of the app on the 16-vCPU/64-GiB production machine and two on the smallest", () => {
+    host(4, 8);
+    const small = computeWorkerSizing({ envOverrideVar: "CLUSTER_WORKERS" });
+    expect(small).toMatchObject({ workerCount: 2, workerCpuShare: 0.5 });
+    expect(small.workerMemoryMB).toBeGreaterThanOrEqual(1024);
     host(16, 64);
     const app = computeWorkerSizing({ envOverrideVar: "CLUSTER_WORKERS" });
     const maxcore = computeWorkerSizing({ envOverrideVar: "MAXCORE_LOCAL_CLUSTER_WORKERS" });
     expect(app).toMatchObject({
-      numCPUs: 16, cpuBudget: 4, cpuLimit: 4,
-      workerCount: 4, workerCpuShare: 1,
+      numCPUs: 16, cpuBudget: 4, cpuLimit: 8,
+      workerCount: 8, workerCpuShare: 0.5,
     });
     expect(maxcore).toMatchObject({
       numCPUs: 16, cpuBudget: 4, cpuLimit: 4,
@@ -56,8 +60,8 @@ describe("app cluster CPU-share allocation", () => {
     expect(sizing).toMatchObject({
       numCPUs: 16,
       cpuBudget: 4,
-      cpuLimit: 4,
-      workerCount: 4,
+      cpuLimit: 8,
+      workerCount: 8,
     });
     expect(sizing.freeMemGB).toBeLessThanOrEqual(64);
   });

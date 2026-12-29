@@ -1,6 +1,7 @@
 import { randomBytes } from "crypto";
 import { logger } from "../logger.js";
 import { storage } from "../storage.js";
+import { SharedMap } from "../lib/sharedMap.js";
 
 export type ReleaseState =
   | "draft"
@@ -115,10 +116,10 @@ const STATE_TRANSITIONS: { [fromState in ReleaseState]?: ReleaseState[] } = {
 };
 
 export class ReleaseWorkflowService {
-  private auditLog: Map<string, AuditLogEntry[]> = new Map();
-  private takedownRequests: Map<string, TakedownRequest> = new Map();
-  private updateRequests: Map<string, UpdateRequest> = new Map();
-  private stateHistory: Map<string, StateTransition[]> = new Map();
+  private auditLog: Map<string, AuditLogEntry[]> = new SharedMap("release-audit", { keepDays: 365 });
+  private takedownRequests: Map<string, TakedownRequest> = new SharedMap("release-takedowns", { keepDays: 365 });
+  private updateRequests: Map<string, UpdateRequest> = new SharedMap("release-updates", { keepDays: 365 });
+  private stateHistory: Map<string, StateTransition[]> = new SharedMap("release-history", { keepDays: 365 });
 
   private static readonly MAX_AUDIT = 10_000;
   private static readonly MAX_TAKEDOWNS = 5_000;

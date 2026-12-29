@@ -101,6 +101,9 @@ function loadModule(file, requireOverrides = {}) {
 const audioAccess = loadModule("server/services/beatMoneyLoopAudioAccess.ts");
 const stemAccess = loadModule("server/services/marketplaceStemAccess.ts");
 const delivery = loadModule("server/services/marketplaceAudioDelivery.ts");
+const sending = loadModule("server/lib/sendStored.ts", {
+  "../logger.js": { logger: { warn() {} } }, "../services/marketplaceAudioDelivery.js": delivery,
+});
 
 function getAudioRouteHandler() {
   const file = "server/routes/marketplace.ts";
@@ -136,9 +139,12 @@ function getAudioRouteHandler() {
     logger: { warn() {} },
     storageService: {
       async fileExists(key) { return media.has(key); },
-      async downloadFile(key) {
+      async openFile(key) {
         if (!media.has(key)) throw new Error("Missing fixture");
-        return media.get(key);
+        const data = media.get(key);
+        return { size: data.length, async *pieces(start = 0, end = data.length) {
+          for (let at = start; at < end; at += 7) yield data.subarray(at, Math.min(at + 7, end));
+        } };
       },
     },
     stemAssetAccess: stemAccess.stemAssetAccess,
@@ -146,7 +152,7 @@ function getAudioRouteHandler() {
     getMarketplaceAudioFileKey: audioAccess.getMarketplaceAudioFileKey,
     getDistinctBeatMoneyLoopPreviewUrl: audioAccess.getDistinctBeatMoneyLoopPreviewUrl,
     getMarketplaceAudioContentType: delivery.getMarketplaceAudioContentType,
-    parseMarketplaceAudioRange: delivery.parseMarketplaceAudioRange,
+    sendStored: sending.sendStored,
     ...schema,
     eq,
     and,
@@ -165,7 +171,9 @@ function getAudioRouteHandler() {
       status(code) { this.code = code; return this; },
       setHeader(name, value) { this.headers[name] = value; },
       json(body) { this.body = body; return this; },
-      send(body) { this.body = body; return this; },
+      getHeader(name) { return this.headers[name]; },
+      write(piece) { this.body = Buffer.concat([this.body ?? Buffer.alloc(0), piece]); return true; },
+      end() { this.ended = true; },
     };
     await handlers[0](req, res);
     return res;

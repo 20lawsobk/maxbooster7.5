@@ -23,6 +23,22 @@ def test_the_real_limits_fit_the_machine(machine):
         assert 1 <= gate.capacity <= most, gate.stats()
 
 
+def test_a_large_machine_is_used_completely(machine, monkeypatch):
+    for cores, free_gb in ((16, 40), (128, 1024)):
+        machine(cores, free_gb)
+        for gate, most in ((limits.INFERENCE_GATE, cores * 2), (limits.RENDER_GATE, cores)):
+            gate._last_refresh = float("-inf")
+            assert gate.capacity == most, gate.stats()
+            assert gate.stats()["max_capacity"] is None
+        assert limits.most_requests() == cores * 50
+    machine(1, 2)
+    assert limits.most_requests() == 200
+    monkeypatch.setenv("MAXCORE_MAX_REQUESTS", "30")
+    assert limits.most_requests() == 30
+    for gate in (limits.INFERENCE_GATE, limits.RENDER_GATE):
+        gate._last_refresh = float("-inf")
+
+
 def test_little_memory_means_fewer_at_once_but_never_none(machine):
     machine(16, 8)
     gate = limits.AdaptiveGate("trial", mem_per_slot_gb=1, min_capacity=2, max_capacity=64, refresh_interval=0)

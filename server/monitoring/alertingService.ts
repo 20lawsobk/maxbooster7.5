@@ -3,6 +3,7 @@ import { sendResendAlert } from "../lib/resendAlertTransport.js";
 import { sendSendGridAlert } from "../lib/sendgridAlertTransport.js";
 import { logger } from "../logger.js";
 import { env } from "../config/env.js";
+import { SharedMap } from "../lib/sharedMap.js";
 
 const escapeHtml = (value: string): string => value.replace(
   /[&<>"']/g,
@@ -41,7 +42,7 @@ export interface AlertDispatchResult {
 
 export class AlertingService {
   private config: AlertConfig;
-  private recentAlerts: Map<string, Date> = new Map();
+  private recentAlerts = new SharedMap<Date>("recent-alerts", { stored: false });
   private inFlightAlerts = new Set<string>();
   private alertCooldownMinutes = 15;
 

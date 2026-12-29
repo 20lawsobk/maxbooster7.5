@@ -5,6 +5,7 @@ import { logger } from "../logger";
 import { storage } from "../storage.js";
 import axios from "axios";
 import { TwitterApi } from "twitter-api-v2";
+import { SharedMap } from "../lib/sharedMap.js";
 
 export interface Mention {
   id: string;
@@ -170,7 +171,7 @@ interface MentionSourceResult {
 }
 
 class SocialListeningService {
-  private trackedKeywords: Map<string, ListeningQuery> = new Map();
+  private trackedKeywords: Map<string, ListeningQuery> = new SharedMap("listening-keywords", { keepDays: 3650 });
   private static readonly MAX_TRACKED_KEYWORDS = 50_000;
 
   constructor() {

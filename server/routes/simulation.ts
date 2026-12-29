@@ -1,4 +1,5 @@
 import { randomBytes } from "crypto";
+import { SharedMap } from "../lib/sharedMap.js";
 /**
  * Simulation API Routes
  *
@@ -25,10 +26,21 @@ router.use(requireAdmin);
 
 // Active simulations storage
 const activeSimulations: Map<string, RealLifeSimulationEngine> = new Map();
-const simulationResults: Map<string, any> = new Map();
-const simulationLogs: Map<string, string[]> = new Map();
+/** What a running simulation reports, for the copies of the app that do not run it, and their wish to stop it. */
+const runningReports = new SharedMap<{ metrics?: unknown; currentDay?: number; totalDays?: number; percentComplete?: number }>("simulation-running", { stored: false });
+const stopRequests = new SharedMap<number>("simulation-stops", { stored: false, taken: (id) => { if (stopRequests.has(id)) stopHere(id); } });
+function stopHere(id: string): boolean {
+  const simulation = activeSimulations.get(id);
+  if (!simulation) return false;
+  simulation.stop();
+  activeSimulations.delete(id);
+  runningReports.delete(id);
+  return true;
+}
+const simulationResults: Map<string, any> = new SharedMap("simulation-results", { keepDays: 7 });
+const simulationLogs: Map<string, string[]> = new SharedMap("simulation-logs", { keepDays: 7 });
 // Track when each result was stored so we can auto-expire it.
-const simulationResultTimestamps: Map<string, number> = new Map();
+const simulationResultTimestamps: Map<string, number> = new SharedMap("simulation-times", { keepDays: 7 });
 
 // Auto-expire completed simulation results after 1 hour.
 // Without this, simulationResults/Logs only shrink when the user explicitly
@@ -173,7 +185,9 @@ router.post("/start", async (req: Request, res: Response) => {
       simulationLogs?.set(simulationId, logs);
     });
 
+    runningReports.set(simulationId, { ...simulation.getStatus() });
     simulation?.on("progress", (progress) => {
+      runningReports.set(simulationId, { ...simulation.getStatus() });
       logger.debug(
         `[SIM ${simulationId}] Day ${progress?.day}/${progress?.totalDays} (${progress?.percentComplete.toFixed(1)}%)`,
       );
@@ -189,6 +203,7 @@ router.post("/start", async (req: Request, res: Response) => {
       simulationResults?.set(simulationId, result);
       simulationResultTimestamps?.set(simulationId, Date?.now());
       activeSimulations?.delete(simulationId);
+      runningReports.delete(simulationId);
       logger.info(`[SIM ${simulationId}] Complete - stored results`);
     });
 
@@ -197,6 +212,7 @@ router.post("/start", async (req: Request, res: Response) => {
       simulationResults?.set(simulationId, { error: error.message });
       simulationResultTimestamps?.set(simulationId, Date?.now());
       activeSimulations?.delete(simulationId);
+      runningReports.delete(simulationId);
     });
 
     res.json({
@@ -257,9 +273,8 @@ router.get("/status/:id", (req: Request, res: Response) => {
   try {
     const id = String(req.params?.id ?? "");
 
-    const simulation = activeSimulations?.get(id);
-    if (simulation) {
-      const status = simulation?.getStatus();
+    const status = activeSimulations?.get(id)?.getStatus() ?? runningReports.get(id);
+    if (status) {
       return res.json({
         success: true,
         status: "running",
@@ -295,9 +310,8 @@ router.get("/metrics/:id", (req: Request, res: Response) => {
   try {
     const id = String(req.params?.id ?? "");
 
-    const simulation = activeSimulations?.get(id);
-    if (simulation) {
-      const status = simulation?.getStatus();
+    const status = activeSimulations?.get(id)?.getStatus() ?? runningReports.get(id);
+    if (status) {
       return res.json({
         success: true,
         metrics: status.metrics,
@@ -463,10 +477,9 @@ router.post("/stop/:id", (req: Request, res: Response) => {
   try {
     const id = String(req.params?.id ?? "");
 
-    const simulation = activeSimulations?.get(id);
-    if (simulation) {
-      simulation?.stop();
-      activeSimulations?.delete(id);
+    const elsewhere = runningReports.has(id);
+    if (stopHere(id) || elsewhere) {
+      if (elsewhere) stopRequests.set(id, Date.now());
       return res.json({ success: true, message: "Simulation stopped" });
     }
 

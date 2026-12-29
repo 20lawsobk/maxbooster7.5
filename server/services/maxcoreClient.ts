@@ -31,6 +31,7 @@ import { applyMaxcoreGenerationLimits } from "./maxcoreGenerationLimits.js";
 import { GenerationAdmission } from "./generationAdmission.js";
 import { sendThroughRestart } from "../lib/maxcoreRestart.js";
 import type { GenerationIntake } from "./generationLearningCapture.js";
+import { effectiveCapacity } from "../computeSizing.js";
 import generationMetadataContract from "../../external/maxcore/artifacts/ai-training-server/ai_model/generation/metadata_contract.json";
 
 // Resolved through the shared connector — the single MaxCore contract boundary.
@@ -82,6 +83,11 @@ function parseCbRetryMs(body: string): number {
   const m = body.match(/retry in\s*~?\s*(\d+)\s*s/i);
   if (m) return Math.min(parseInt(m[1], 10) * 1_000 + 500, 20_000);
   return 12_000; // sensible default when format changes
+}
+
+/** How many AI requests this copy of the app has under way at once. */
+export function activeGenerations(cores = effectiveCapacity().cpus, copies = Number(process.env.PDIM_CLUSTER_WORKERS) || 1): number {
+  return Math.max(generationMetadataContract.admission_policy.max_active, Math.ceil(cores * 8 / Math.max(1, copies)));
 }
 
 export class MaxCoreAIClient {
@@ -214,10 +220,13 @@ export class MaxCoreAIClient {
   // ── Resilience: bulkhead + circuit breaker ────────────────────────────────
   // Fair admission caps generation work; async jobs retain a permit until
   // terminal polling rather than freeing capacity when MaxCore returns a job ID.
+  // The contract's numbers are for a small machine. MaxCore has a limit of its own
+  // that follows the cores (adaptive_concurrency.py), so this one only has to
+  // keep it busy; all copies of the app together send 8 per core.
   private static readonly admission = new GenerationAdmission({
-    maxActive: generationMetadataContract.admission_policy.max_active,
+    maxActive: activeGenerations(),
     maxActivePerOwner: generationMetadataContract.admission_policy.max_active_per_owner,
-    maxQueued: generationMetadataContract.admission_policy.max_queued,
+    maxQueued: Math.max(generationMetadataContract.admission_policy.max_queued, activeGenerations() * 32),
     maxQueuedPerOwner: generationMetadataContract.admission_policy.max_queued_per_owner,
     waitMs: generationMetadataContract.admission_policy.wait_ms,
   });

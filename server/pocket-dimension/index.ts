@@ -31,6 +31,7 @@ import { pipeline, Readable, Writable } from "stream";
 import { promisify } from "util";
 import { EventEmitter } from "events";
 import { getPdimClient } from "../lib/pdimClient.js";
+import { withCopyLock, type LockStorage } from "../lib/copyLock.js";
 import { codecMesh } from "./fabric/compression/CodecMesh.js";
 import {
   encodeContainer,
@@ -471,12 +472,14 @@ export class PocketDimension extends EventEmitter {
   }
 
   /**
-   * Make one change on top of what is saved now. While the app is being
-   * replaced two processes use the same pocket, and the one with the older
-   * index would otherwise drop the files that the other one just saved.
+   * Make one change on top of what is saved now. The app runs in several copies
+   * that use the same pocket: the one with the older index would otherwise drop
+   * the files that another one just saved, also at the very same moment.
    */
   private change<T>(work: () => Promise<T>): Promise<T> {
-    return this.inTurn(async () => {
+    // A storage of its own (fabric nodes) has a fence of its own.
+    const alone = (change: () => Promise<T>) => this.storage ? change() : withCopyLock(getPdimClient() as unknown as LockStorage, `pocket:${this.id}`, change);
+    return this.inTurn(() => alone(async () => {
       await this.catchUp();
       try {
         return await work();
@@ -485,7 +488,7 @@ export class PocketDimension extends EventEmitter {
         this.isOpen = false;
         throw error;
       }
-    });
+    }));
   }
 
   private async catchUp(): Promise<void> {
@@ -662,7 +665,29 @@ export class PocketDimension extends EventEmitter {
   // READ OPERATIONS - Streaming Decompression
   // ============================================================================
 
-  async read(entryPath: string): Promise<Buffer> {
+  /** A file of the tree and its size. Any part of it can be read without unpacking the rest. */
+  async openFile(entryPath: string): Promise<{ size: number; pieces(start?: number, end?: number): AsyncGenerator<Buffer> }> {
+    const entry = await this.find(entryPath);
+    return { size: entry.size, pieces: (start = 0, end = entry.size) => this.pieces(entry, start, end) };
+  }
+
+  private async *pieces(entry: PocketEntry, start: number, end: number): AsyncGenerator<Buffer> {
+    let at = 0;
+    for (const id of entry.chunks) {
+      if (at >= end) return;
+      const size = this.chunks.get(id)?.size;
+      if (size !== undefined && at + size <= start) {
+        at += size;
+        continue;
+      }
+      const piece = await this.readChunk(id);
+      const part = piece.subarray(Math.max(0, start - at), Math.min(piece.length, end - at));
+      at += piece.length;
+      if (part.length) yield part;
+    }
+  }
+
+  private async find(entryPath: string): Promise<PocketEntry> {
     if (!this.isOpen) await this.open();
 
     let entry = this.entries.get(entryPath);
@@ -673,7 +698,11 @@ export class PocketDimension extends EventEmitter {
     if (!entry) {
       throw Object.assign(new Error(`Entry not found in pocket dimension: ${entryPath}`), { code: "ENOENT" });
     }
+    return entry;
+  }
 
+  async read(entryPath: string): Promise<Buffer> {
+    const entry = await this.find(entryPath);
     const chunks: Buffer[] = [];
 
     for (const chunkId of entry?.chunks ?? []) {
@@ -717,8 +746,7 @@ export class PocketDimension extends EventEmitter {
   }
 
   async readStream(entryPath: string): Promise<Readable> {
-    const data = await this.read(entryPath);
-    return Readable?.from(data);
+    return Readable.from((await this.openFile(entryPath)).pieces(), { objectMode: false });
   }
 
   // ============================================================================

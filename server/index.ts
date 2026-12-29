@@ -53,6 +53,8 @@ import fs from "node:fs";
 import path from "path";
 import { assetMemory, onlyFiles } from "./lib/assetMemory.js";
 import { admissionControl } from "./middleware/admissionControl.js";
+import { pdimMapStorage, sharedMapsMiddleware, startSharedMaps } from "./lib/sharedMap.js";
+import { onlyOneCopy } from "./lib/onlyOneCopy.js";
 import { isProductionEnv } from "./lib/envHelpers.js";
 import type { ViteRuntime } from "./vite.js";
 import {
@@ -225,6 +227,9 @@ app.set("trust proxy", buildTrustProxyValue());
 // Cloudflare's published IP ranges), adds no-store headers on /api routes, and annotates
 // req.isBehindCloudflare / req.realClientIp for downstream middleware (rate limiter, audit log).
 app.use(cloudflareMiddleware);
+
+// An answer leaves only when every copy of the app knows what the visit changed.
+app.use(sharedMapsMiddleware());
 
 // ========================================
 // MANDATORY SAFETY MIDDLEWARE (MUST LOAD)
@@ -1161,6 +1166,8 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   );
   app.use((await import("./lib/maxcoreOwnerContext.js")).maxcoreOwnerContext);
   await registerRoutes(httpServer, app);
+  // From here on this copy knows what the others know, and what the last version left.
+  await startSharedMaps(pdimMapStorage((await import("./lib/pdimClient.js")).getPdimClient() as any));
   if (recoveryTestMode) {
     logger.info("[RecoveryTest] Scheduled post recovery, backups, and batch jobs suppressed");
   } else {
@@ -1299,7 +1306,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
     setInterval(
       async () => {
         try {
-          await retentionQueue?.add("dunning-process", { limit: 50 });
+          await onlyOneCopy("dunning", 6 * 60 * 60 * 1000, () => retentionQueue?.add("dunning-process", { limit: 50 }));
         } catch (e) {
           /* non-critical */
         }
@@ -1311,10 +1318,10 @@ app.use((req: Request, res: Response, next: NextFunction) => {
     setInterval(
       async () => {
         try {
-          await retentionQueue?.add("health-score-batch", {
+          await onlyOneCopy("health-scores", 24 * 60 * 60 * 1000, () => retentionQueue?.add("health-score-batch", {
             cursor: 0,
             batchSize: 100,
-          });
+          }));
         } catch (e) {
           /* non-critical */
         }
@@ -1344,7 +1351,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
           const { advertisingDispatchService } = await import(
             "./services/advertisingDispatchService.js"
           );
-          await advertisingDispatchService?.collectAllActiveEngagement();
+          await onlyOneCopy("engagement", 8 * 60 * 60 * 1000, () => advertisingDispatchService?.collectAllActiveEngagement());
         } catch (e) {
           logger.warn("[Engagement] Refresh failed (non-fatal):", (e as any)?.message);
         }

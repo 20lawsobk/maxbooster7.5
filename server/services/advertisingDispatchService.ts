@@ -14,6 +14,7 @@ import { logger } from "../logger.js";
 import { notificationService } from "./notificationService.js";
 import { autopilotLearningService } from "./autopilotLearningService.js";
 import { measureAdDelivery, planAdDelivery } from "./advertisingEngineService.js";
+import { SharedMap } from "../lib/sharedMap.js";
 import { screenContent, type SafetyVerdict } from "./contentSafetyScreen.js";
 import {
   buildClickUrl,
@@ -22,7 +23,7 @@ import {
 } from "./adTrackingToken.js";
 
 const SOCIAL_TOKEN_ALERT_COOLDOWN_MS = 6 * 60 * 60 * 1000; // 6 h per user+platform
-const recentSocialTokenAlerts = new Map<string, number>();
+const recentSocialTokenAlerts = new SharedMap<number>("social-token-alerts", { stored: false });
 
 const SOCIAL_TOKEN_ERROR_PATTERN =
   /\b(token|expired|unauthorized|invalid_grant|revoked|reconnect|oauth|not connected|no connected|no social media accounts|permission|401|403)\b/i;

@@ -27,8 +27,10 @@ export interface WorkerPoolOptions {
 export const WORKER_ALIVE_EVERY_MS = 5_000;
 /** Loading every route can keep a starting worker busy, so this counts once it is ready. */
 export const FROZEN_AFTER_MS = 60_000;
+/** The system goes on giving a frozen worker its share of the visitors, so with others at hand it goes sooner. */
+export const FROZEN_WITH_OTHERS_AFTER_MS = 20_000;
 export const NEVER_STARTED_AFTER_MS = 5 * 60_000;
-export const CHECK_EVERY_MS = 15_000;
+export const CHECK_EVERY_MS = 5_000;
 export const RETIRE_WITHIN_MS = 30_000;
 export const REPLACEMENT_READY_WITHIN_MS = 10 * 60_000;
 export const MAX_RESTARTS_PER_MINUTE = 10;
@@ -158,11 +160,14 @@ export function superviseWorkers(cluster: PoolCluster, options: WorkerPoolOption
     // The whole machine was paused, not one worker: give everybody a fresh start.
     const paused = at - lastCheckAt > CHECK_EVERY_MS * 3;
     lastCheckAt = at;
+    const answering = [...entries.values()].filter((entry) =>
+      entry.ready && entry.phase !== "retiring" && at - (entry.lastAliveAt ?? 0) <= WORKER_ALIVE_EVERY_MS * 2);
     for (const entry of entries.values()) {
       if (paused && entry.lastAliveAt !== null) entry.lastAliveAt = at;
       if (entry.phase === "retiring" || stopping) continue;
       const silentFor = at - (entry.lastAliveAt ?? entry.startedAt);
-      if (silentFor <= (entry.ready ? FROZEN_AFTER_MS : NEVER_STARTED_AFTER_MS)) continue;
+      const patience = !entry.ready ? NEVER_STARTED_AFTER_MS : answering.length ? FROZEN_WITH_OTHERS_AFTER_MS : FROZEN_AFTER_MS;
+      if (silentFor <= patience) continue;
       log.error(`[Cluster] Worker ${entry.worker.process.pid} has not answered for ${Math.round(silentFor / 1000)}s — restarting it`);
       entry.lastAliveAt = at; // once per freeze
       end(entry, "SIGKILL"); // a frozen process cannot act on a polite request

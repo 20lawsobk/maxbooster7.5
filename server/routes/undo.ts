@@ -1,6 +1,7 @@
 import { Router, Request, Response } from "express";
 import { randomBytes } from "crypto";
 import { logger } from "../logger";
+import { SharedMap } from "../lib/sharedMap.js";
 
 const router = Router();
 
@@ -20,7 +21,7 @@ interface UndoAction {
   undoneAt?: Date;
 }
 
-const actionCache = new Map<string, UndoAction>();
+const actionCache = new SharedMap<UndoAction>("undo-actions", { keepDays: 30 });
 
 function generateActionId(): string {
   return `action_${Date.now()}_${randomBytes(4).toString("hex")}`;
@@ -446,8 +447,8 @@ interface DeletedItem {
   expiresAt: Date;
 }
 
-const restorePointCache = new Map<string, RestorePoint>();
-const deletedItemCache = new Map<string, DeletedItem>();
+const restorePointCache = new SharedMap<RestorePoint>("undo-restore-points", { keepDays: 30 });
+const deletedItemCache = new SharedMap<DeletedItem>("undo-deleted-items", { keepDays: 30 });
 
 // Global eviction: max 5K deleted items, max 10K restore points, max 100K action entries.
 // Individual per-user caps are enforced inline, but this is the global safety net.

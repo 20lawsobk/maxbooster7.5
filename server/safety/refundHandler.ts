@@ -14,6 +14,7 @@ import { db } from "../db";
 import { sql } from "drizzle-orm";
 import { logger } from "../logger.js";
 import { registerWebhookHandler } from "./stripeWebhookSecurity";
+import { SharedMap } from "../lib/sharedMap.js";
 
 interface RefundRecord {
   id: string;
@@ -51,8 +52,8 @@ interface ChargebackRecord {
 }
 
 // In-memory cache for quick lookup (also persisted to DB)
-const refundRecords = new Map<string, RefundRecord>();
-const chargebackRecords = new Map<string, ChargebackRecord>();
+const refundRecords = new SharedMap<RefundRecord>("refunds");
+const chargebackRecords = new SharedMap<ChargebackRecord>("chargebacks");
 
 /**
  * Initialize Stripe instance

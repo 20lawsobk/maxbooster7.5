@@ -32,6 +32,7 @@ import { db, pool } from "../db";
 import { eq, and, count, avg, lte, gte, or, isNull, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { logger } from "../logger.js";
+import { sendStored } from "../lib/sendStored.js";
 import dns from "dns";
 import { validateDomain } from "../modules/domains/dnsValidators.js";
 import { env } from "../config/env.js";
@@ -1913,8 +1914,8 @@ router.get("/orders/:orderId/download", async (req, res) => {
     if (!ownedFile || !(await storageService.fileExists(fileKey))) {
       return res.status(404).json({ error: "Purchased audio is no longer available" });
     }
-    const audio = await storageService.downloadFile(fileKey);
-    if (!Buffer.isBuffer(audio) || audio.length === 0) {
+    const audio = await storageService.openFile(fileKey);
+    if (!audio.size) {
       return res.status(502).json({ error: "Purchased audio could not be retrieved" });
     }
     const rawExtension = path.extname(fileKey).toLowerCase();
@@ -1936,17 +1937,11 @@ router.get("/orders/:orderId/download", async (req, res) => {
         .replace(/[^a-zA-Z0-9._-]+/g, "-")
         .replace(/^-+|-+$/g, "")
         .slice(0, 80) || "beat";
-    res.setHeader(
-      "Content-Type",
-      mimeTypeByExtension[extension] || "application/octet-stream",
-    );
-    res.setHeader("Content-Length", String(audio.length));
-    res.setHeader(
-      "Content-Disposition",
-      `attachment; filename="${safeTitle}${extension}"`,
-    );
-    res.setHeader("Cache-Control", "private, no-store");
-    return res.send(audio);
+    return await sendStored(req, res, audio, {
+      "Content-Type": mimeTypeByExtension[extension] || "application/octet-stream",
+      "Content-Disposition": `attachment; filename="${safeTitle}${extension}"`,
+      "Cache-Control": "private, no-store",
+    });
   } catch (error) {
     logger.warn({ err: error, orderId }, "Error downloading storefront purchase:");
     return res.status(500).json({ error: "Failed to download purchased audio" });

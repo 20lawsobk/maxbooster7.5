@@ -1657,51 +1657,7 @@ export async function registerRoutes(
         }
       }
 
-      let fileBuffer: Buffer | null = null;
-      let storageTier = "unknown";
-      let hybridReadError: unknown;
-
-      const hybridMeta = await hybridStorageService.getMetadata(key);
-      if (hybridMeta) {
-        if (hybridMeta.userId !== req.user.id && !hybridMeta.isPublic && stemAccess !== true) {
-          return res.status(403).json({ message: "Access denied" });
-        }
-        storageTier = `${hybridMeta.tier}/${hybridMeta.location}`;
-        try {
-          // Only a verified marketplace entitlement can read on behalf of the
-          // owner. Ordinary downloads must retain the caller's identity.
-          fileBuffer = await hybridStorageService.read(stemAccess === true ? hybridMeta.userId : req.user.id, key);
-        } catch (err) {
-          hybridReadError = err;
-          fileBuffer = null;
-        }
-      }
-
-      if (!fileBuffer) {
-        try {
-          fileBuffer = await storageService.downloadFile(key);
-          storageTier = "replit-direct";
-        } catch (err) {
-          // Both backends missed this key. Log every input to that outcome
-          // (hybrid metadata presence, any hybrid read error, and the final
-          // downloadFile error) so a future occurrence is diagnosable from
-          // logs alone instead of reproducing a 28-byte 404 with no trail.
-          logger.warn(
-            {
-              key,
-              hadHybridMeta: Boolean(hybridMeta),
-              hybridReadError:
-                hybridReadError instanceof Error
-                  ? hybridReadError.message
-                  : hybridReadError,
-              downloadError: err instanceof Error ? err.message : err,
-            },
-            "Storage file serve: not found in hybrid storage or storageService",
-          );
-          return res.status(404).json({ message: "File not found" });
-        }
-      }
-
+      const { sendStored } = await import("./lib/sendStored.js");
       const ext = (key.split(".").pop() ?? "").toLowerCase();
       const mimeTypes: Record<string, string> = {
         jpg: "image/jpeg",
@@ -1718,18 +1674,45 @@ export async function registerRoutes(
         mov: "video/quicktime",
         pdf: "application/pdf",
       };
-
       const contentType = mimeTypes[ext] || "application/octet-stream";
 
-      res.setHeader("Content-Type", contentType);
-      res.setHeader("Content-Length", fileBuffer.length);
-      // "private" (not "public") — this endpoint now requires auth and gates
-      // users/* keys by owner, so a shared/CDN cache must never store a
-      // response that was only authorized for one specific requester.
-
-      res.setHeader("X-Storage-Tier", storageTier);
-
-      return res.send(fileBuffer);
+      let hybridReadError: unknown;
+      const hybridMeta = await hybridStorageService.getMetadata(key);
+      if (hybridMeta) {
+        if (hybridMeta.userId !== req.user.id && !hybridMeta.isPublic && stemAccess !== true) {
+          return res.status(403).json({ message: "Access denied" });
+        }
+        try {
+          // Only a verified marketplace entitlement can read on behalf of the
+          // owner. Ordinary downloads must retain the caller's identity.
+          const file = await hybridStorageService.openFile(stemAccess === true ? hybridMeta.userId : req.user.id, key);
+          return await sendStored(req, res, file, { "Content-Type": contentType, "X-Storage-Tier": `${hybridMeta.tier}/${hybridMeta.location}` });
+        } catch (err) {
+          hybridReadError = err;
+        }
+      }
+      try {
+        const file = await storageService.openFile(key);
+        return await sendStored(req, res, file, { "Content-Type": contentType, "X-Storage-Tier": "replit-direct" });
+      } catch (err) {
+        // Both backends missed this key. Log every input to that outcome
+        // (hybrid metadata presence, any hybrid read error, and the final
+        // read error) so a future occurrence is diagnosable from logs alone
+        // instead of reproducing a 28-byte 404 with no trail.
+        logger.warn(
+          {
+            key,
+            hadHybridMeta: Boolean(hybridMeta),
+            hybridReadError:
+              hybridReadError instanceof Error
+                ? hybridReadError.message
+                : hybridReadError,
+            downloadError: err instanceof Error ? err.message : err,
+          },
+          "Storage file serve: not found in hybrid storage or storageService",
+        );
+        return res.status(404).json({ message: "File not found" });
+      }
     } catch (error) {
       logger.warn({ err: error }, "Storage file serve error");
       return res.status(500).json({ message: "Failed to serve file" });

@@ -9,6 +9,7 @@
 
 import { BUSINESS_CONFIG } from "../config/businessConfig";
 import { MaxCoreAIClient } from "./maxcoreClient.js";
+import { SharedMap } from "../lib/sharedMap.js";
 
 interface ChatMessage {
   role: "user" | "assistant" | "system";
@@ -138,7 +139,7 @@ const HELPDESK_MAX_SESSIONS = 10_000;
 const HELPDESK_SESSION_TTL_MS = 30 * 60 * 1000;
 
 class AIHelpDeskService {
-  private conversations: Map<string, ConversationContext> = new Map();
+  private conversations: Map<string, ConversationContext> = new SharedMap("help-conversations", { keepDays: 7 });
 
   constructor() {
     setInterval(() => this._sweepExpired(), HELPDESK_SESSION_TTL_MS).unref();

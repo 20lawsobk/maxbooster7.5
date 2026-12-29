@@ -21,6 +21,7 @@
 
 import { pool } from "../db.js";
 import { logger } from "../logger.js";
+import { onlyOneCopy } from "../lib/onlyOneCopy.js";
 import { getRegistrarProvider } from "./registrar/index.js";
 import { emitDomainEvent } from "./domainPolicyEngine.js";
 
@@ -226,7 +227,7 @@ export function startDomainLifecycleJob(): void {
   setTimeout(
     async () => {
       try {
-        await runDomainLifecycleChecks();
+        await onlyOneCopy("domain-lifecycle-start", INTERVAL_MS, runDomainLifecycleChecks);
       } catch (e) {
         logger.warn({ err: (e as Error).message }, "[DomainLifecycle] startup run failed");
       }
@@ -236,7 +237,7 @@ export function startDomainLifecycleJob(): void {
 
   _lifecycleTimer = setInterval(async () => {
     try {
-      await runDomainLifecycleChecks();
+      await onlyOneCopy("domain-lifecycle", INTERVAL_MS, runDomainLifecycleChecks);
     } catch (e) {
       logger.warn({ err: (e as Error).message }, "[DomainLifecycle] scheduled run failed");
     }

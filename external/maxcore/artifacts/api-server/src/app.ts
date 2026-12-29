@@ -1,3 +1,4 @@
+import os from "os";
 import path from "path";
 import { fileURLToPath } from "url";
 import express, { type Express, type Request, type Response } from "express";
@@ -29,7 +30,7 @@ const limiter = rateLimit({
 app.use(cors());
 app.use(compression());
 app.use(limiter);
-app.use(requestLimit(Number(process.env.MAXCORE_MAX_REQUESTS) || 200));
+app.use(requestLimit(Number(process.env.MAXCORE_MAX_REQUESTS) || Math.max(200, 50 * os.availableParallelism())));
 // Production still-image payloads are bounded at both proxy layers. Keep the
 // ordinary JSON ceiling unchanged, and require the existing service envelope
 // before accepting the larger private-proxy payload (Python verifies its key).

@@ -54,12 +54,24 @@ configured request path and provider contract before requesting a reconnect.
 ### Pre-deployment acceptance
 
 The production target is Replit Reserved VM in North America, with 16 vCPUs /
-64 GiB; development simulation has
-4 cgroup CPUs / 8 GiB. `APP_WORKER_CPU_SHARE=0.5` is an explicit, simulation-only
-app-sizing allocation for two time-sharing workers, not an enforced CPU quota or
-a production-throughput measurement. It does not alter MaxCore or memory budgets.
+64 GiB; development simulation has 4 cgroup CPUs / 8 GiB. The app runs one copy
+per two cores (`APP_WORKER_CPU_SHARE`, default 0.5): 2 copies on 4 cores, 8 on 16.
+This is a sizing budget, not an enforced CPU quota. MaxCore's limits
+(`MAXCORE_*_SLOTS`, `MAXCORE_MAX_REQUESTS`) follow cores and free memory; a set
+value is an upper bound.
 An isolated simulation verifies its exercised paths, not publication or external
 provider effects; report unexercised boundaries separately.
+
+### Rules for code that runs in several copies
+
+- What a visitor may need again goes into `SharedMap` (`server/lib/sharedMap.ts`),
+  never into a plain `Map`: the next request may reach another copy.
+- Planned work goes through `cronScheduler` or `onlyOneCopy`, or it happens once per copy.
+- Read-change-write on shared storage needs `withCopyLock`.
+- Send stored files with `openFile` + `sendStored` (`server/lib/sendStored.ts`): the
+  storage is a tree of packed 4 MB pieces, and only the wanted ones are unpacked.
+- `scripts/testing/published-recovery.mjs --workers=N` checks that the copies agree,
+  also after a crash, a freeze and a database restart.
 
 - **Frontend:** React 19, Vite, Tailwind CSS 4, Radix UI, Framer Motion, TanStack Query, Zustand
 - **Backend:** Node.js (Express 5), TypeScript (tsx), Drizzle ORM (PostgreSQL/Neon)

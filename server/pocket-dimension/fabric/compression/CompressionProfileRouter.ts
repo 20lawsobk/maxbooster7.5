@@ -50,7 +50,8 @@ export class CompressionProfileRouter {
     if (MEDIA_CLASSES?.has(contentClass)) {
       const size = opts?.sizeHintBytes ?? 0;
       if (
-        opts?.allowLossy !== false &&
+        // Only on request: a song or master that was turned into 64 kbit Opus never comes back.
+        opts?.allowLossy === true &&
         (size === 0 || size >= LOSSY_SIZE_THRESHOLD)
       ) {
         return "media-lossy";

@@ -6,6 +6,7 @@ import "jspdf-autotable";
 import { logger } from "../logger.js";
 import { db } from "../db.js";
 import { generatedContracts } from "@shared/schema";
+import { SharedMap } from "../lib/sharedMap.js";
 
 export type ContractType =
   | "non_exclusive_license"
@@ -250,7 +251,7 @@ const contractTemplates: ContractTemplate[] = [
 ];
 
 class ContractTemplateService {
-  private contracts: Map<string, GeneratedContract> = new Map();
+  private contracts = new SharedMap<GeneratedContract>("contracts", { stored: false });
   private dbInitPromise: Promise<void>;
 
   // In-memory contract cache cap. Contracts are DB-persisted; evicting an
@@ -305,7 +306,7 @@ class ContractTemplateService {
           expiresAt: row.expiresAt ?? undefined,
           pdfUrl: row.pdfUrl ?? undefined,
         };
-        this.cacheContract(contract?.id, contract);
+        this.contracts.hold(contract.id, contract); // every copy reads them itself
       }
       logger.info(`Loaded ${rows?.length} contracts from database`);
     } catch (err) {

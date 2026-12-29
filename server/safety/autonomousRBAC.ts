@@ -7,6 +7,7 @@
  */
 
 import { logger } from "../logger.js";
+import { SharedMap } from "../lib/sharedMap.js";
 
 /**
  * Action categories that autonomous systems can perform
@@ -223,7 +224,7 @@ interface ActionTracker {
   dayStart: Date;
 }
 
-const actionTrackers = new Map<string, ActionTracker>();
+const actionTrackers = new SharedMap<ActionTracker>("autonomous-actions", { keepDays: 2 });
 
 /**
  * Pending approval queue
@@ -238,7 +239,7 @@ interface PendingApproval {
   status: "pending" | "approved" | "rejected";
 }
 
-const pendingApprovals = new Map<string, PendingApproval>();
+const pendingApprovals = new SharedMap<PendingApproval>("autonomous-approvals", { keepDays: 30 });
 
 /**
  * Check if an autonomous system can perform an action

@@ -3,6 +3,7 @@ import { randomBytes } from "crypto";
 import { eq, and, desc, gte, lte } from "drizzle-orm";
 import { dspAnalytics } from "@shared/schema";
 import { logger } from "../logger";
+import { SharedMap } from "../lib/sharedMap.js";
 
 type AlertType =
   | "milestone"
@@ -105,10 +106,10 @@ function toDateStr(d: Date): string {
 }
 
 class AnalyticsAlertService {
-  private alertStore: Map<string, Alert[]> = new Map();
-  private triggerCityCache: Map<string, TriggerCity[]> = new Map();
-  private playlistTracking: Map<string, Map<string, Set<string>>> = new Map();
-  private lastAccess: Map<string, number> = new Map();
+  private alertStore: Map<string, Alert[]> = new SharedMap("analytics-alerts");
+  private triggerCityCache: Map<string, TriggerCity[]> = new SharedMap("analytics-trigger-cities");
+  private playlistTracking: Map<string, Map<string, Set<string>>> = new SharedMap("analytics-playlists");
+  private lastAccess: Map<string, number> = new SharedMap("analytics-access");
 
   constructor() {
     setInterval(() => this._sweepExpired(), ALERT_USER_TTL_MS).unref();

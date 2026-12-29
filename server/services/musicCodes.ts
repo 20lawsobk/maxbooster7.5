@@ -1,5 +1,6 @@
 import { logger } from "../logger.js";
 import { getPdimClient } from "../lib/pdimClient.js";
+import { SharedMap } from "../lib/sharedMap.js";
 
 export interface ISRCValidationResult {
   valid: boolean;
@@ -228,11 +229,11 @@ const GS1_PREFIXES: { [country: string]: string[] } = {
 };
 
 export class ISRCGenerator {
-  private registrantCodeRegistry: Map<string, string> = new Map();
+  private static readonly registrantCodeRegistry = new SharedMap<string>("isrc-registrants", { keepDays: 3650 });
   private static readonly MAX_REGISTRY = 200_000;
 
   constructor() {
-    this.registrantCodeRegistry.set("default", "MXB");
+    ISRCGenerator.registrantCodeRegistry.hold("default", "MXB");
   }
 
   generate(
@@ -394,30 +395,30 @@ export class ISRCGenerator {
     if (!/^[A-Z0-9]{3}$/.test(code?.toUpperCase())) {
       throw new Error("Registrant code must be 3 alphanumeric characters");
     }
-    if (this.registrantCodeRegistry.size >= ISRCGenerator.MAX_REGISTRY) {
-      const evictKey = this.registrantCodeRegistry.keys().next().value;
+    if (ISRCGenerator.registrantCodeRegistry.size >= ISRCGenerator.MAX_REGISTRY) {
+      const evictKey = ISRCGenerator.registrantCodeRegistry.keys().next().value;
       if (evictKey && evictKey !== "default")
-        this.registrantCodeRegistry.delete(evictKey);
+        ISRCGenerator.registrantCodeRegistry.delete(evictKey);
     }
-    this.registrantCodeRegistry.set(userId, code?.toUpperCase());
+    ISRCGenerator.registrantCodeRegistry.set(userId, code?.toUpperCase());
     logger.info(`Registered ISRC registrant code ${code} for user ${userId}`);
   }
 
   getRegistrantCode(userId: string): string {
     return (
-      this.registrantCodeRegistry.get(userId) ||
-      this.registrantCodeRegistry.get("default") ||
+      ISRCGenerator.registrantCodeRegistry.get(userId) ||
+      ISRCGenerator.registrantCodeRegistry.get("default") ||
       "MXB"
     );
   }
 }
 
 export class UPCGenerator {
-  private companyPrefixRegistry: Map<string, string> = new Map();
+  private static readonly companyPrefixRegistry = new SharedMap<string>("upc-prefixes", { keepDays: 3650 });
   private static readonly MAX_REGISTRY = 200_000;
 
   constructor() {
-    this.companyPrefixRegistry.set("default", "850037");
+    UPCGenerator.companyPrefixRegistry.hold("default", "850037");
   }
 
   generate(companyPrefix: string, itemReference: string): CodeGenerationResult {
@@ -599,19 +600,19 @@ export class UPCGenerator {
     if (!/^\d{6,10}$/.test(prefix)) {
       throw new Error("Company prefix must be 6-10 digits");
     }
-    if (this.companyPrefixRegistry.size >= UPCGenerator.MAX_REGISTRY) {
-      const evictKey = this.companyPrefixRegistry.keys().next().value;
+    if (UPCGenerator.companyPrefixRegistry.size >= UPCGenerator.MAX_REGISTRY) {
+      const evictKey = UPCGenerator.companyPrefixRegistry.keys().next().value;
       if (evictKey && evictKey !== "default")
-        this.companyPrefixRegistry.delete(evictKey);
+        UPCGenerator.companyPrefixRegistry.delete(evictKey);
     }
-    this.companyPrefixRegistry.set(userId, prefix);
+    UPCGenerator.companyPrefixRegistry.set(userId, prefix);
     logger.info(`Registered UPC company prefix ${prefix} for user ${userId}`);
   }
 
   getCompanyPrefix(userId: string): string {
     return (
-      this.companyPrefixRegistry.get(userId) ||
-      this.companyPrefixRegistry.get("default") ||
+      UPCGenerator.companyPrefixRegistry.get(userId) ||
+      UPCGenerator.companyPrefixRegistry.get("default") ||
       "850037"
     );
   }

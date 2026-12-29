@@ -20,6 +20,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { storage } from "../storage";
 import { logger } from "../logger";
+import { sendStored } from "../lib/sendStored.js";
 import { queryCache, createCacheKey } from "../lib/queryCache.js";
 import { db, pool } from "../db";
 import {
@@ -4717,15 +4718,12 @@ router.get(
     const videoCachePocket = await pocketManager.openPocket("video-proxy-cache");
     try {
       if (videoCachePocket.exists(filename)) {
-        const cached = await videoCachePocket.read(filename);
-        if (cached?.length > 10_240) {
-          res.setHeader("Content-Type", "video/mp4");
-          res.setHeader("Cache-Control", "public, max-age=86400");
-          res.setHeader("Accept-Ranges", "bytes");
-          return res.send(cached);
+        const cached = await videoCachePocket.openFile(filename);
+        if (cached.size > 10_240) {
+          return await sendStored(req, res, cached, { "Content-Type": "video/mp4", "Cache-Control": "public, max-age=86400" });
         }
         logger.warn(
-          `[VideoProxy] PDIM cache entry ${filename} is too small (${cached?.length ?? 0} bytes) — deleting stale cache`,
+          `[VideoProxy] PDIM cache entry ${filename} is too small (${cached.size} bytes) — deleting stale cache`,
         );
         await videoCachePocket.delete(filename).catch(() => {
           /* intentional: stale cache cleanup */

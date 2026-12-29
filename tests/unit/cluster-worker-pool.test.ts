@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  CHECK_EVERY_MS, CRASH_LOOP_DELAY_MS, FROZEN_AFTER_MS, NEVER_STARTED_AFTER_MS,
+  CHECK_EVERY_MS, CRASH_LOOP_DELAY_MS, FROZEN_AFTER_MS, FROZEN_WITH_OTHERS_AFTER_MS, NEVER_STARTED_AFTER_MS,
   REPLACEMENT_READY_WITHIN_MS, RETIRE_WITHIN_MS, superviseWorkers,
 } from "../../server/clusterWorkerPool.js";
 
@@ -71,13 +71,26 @@ describe("application workers", () => {
     const { cluster, pool } = setup(2);
     await advance(300);
     cluster.say(1, "worker:ready"); cluster.say(2, "worker:ready");
-    for (let passed = 0; passed <= FROZEN_AFTER_MS + CHECK_EVERY_MS; passed += CHECK_EVERY_MS) {
+    for (let passed = 0; passed <= FROZEN_WITH_OTHERS_AFTER_MS; passed += CHECK_EVERY_MS) {
+      expect(cluster.forks[0].signals).toEqual([]);
       await advance(CHECK_EVERY_MS);
       cluster.say(2, "worker:alive");
       pool.check();
     }
     expect(cluster.forks[0].signals).toEqual(["SIGKILL"]);
     expect(cluster.forks[1].signals).toEqual([]);
+  });
+
+  it("is more patient with the only worker, and with all of them at once", async () => {
+    for (const workers of [1, 2]) {
+      const { cluster, pool } = setup(workers);
+      await advance(300);
+      cluster.forks.forEach(({ id }) => cluster.say(id, "worker:ready"));
+      await watch(pool, FROZEN_AFTER_MS);
+      expect(cluster.forks[0].signals).toEqual([]);
+      await watch(pool, CHECK_EVERY_MS);
+      expect(cluster.forks[0].signals).toEqual(["SIGKILL"]);
+    }
   });
 
   it("restarts a worker that never came up", async () => {

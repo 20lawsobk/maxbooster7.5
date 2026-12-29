@@ -12,6 +12,7 @@ import { db } from "../db";
 import { projects, userStorageFiles } from "@shared/schema";
 import { eq, and, desc, isNull } from "drizzle-orm";
 import { modulationRouting } from "../services/modulationRoutingRepository";
+import { SharedMap } from "../lib/sharedMap.js";
 
 const router = Router();
 
@@ -595,14 +596,11 @@ const modulationMatrixSchema = z.object({
   ),
 });
 
-const abCompareStates = new Map<
-  string,
-  {
+const abCompareStates = new SharedMap<{
     slotA: Record<string, unknown>;
     slotB: Record<string, unknown>;
     activeSlot: "A" | "B";
-  }
->();
+  }>("plugin-ab-compare", { keepDays: 7 });
 
 // Both maps are keyed by instanceId/projectId and grow without bound if not capped.
 // Evict oldest entries (insertion order) once the cap is reached.

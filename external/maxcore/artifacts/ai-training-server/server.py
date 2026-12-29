@@ -479,7 +479,7 @@ async def _in_thread(fn):
         raise
 
 
-from ai_model.adaptive_concurrency import INFERENCE_GATE, RENDER_GATE, GateBusy, RequestLimit  # noqa: E402
+from ai_model.adaptive_concurrency import INFERENCE_GATE, RENDER_GATE, GateBusy, RequestLimit, most_requests  # noqa: E402
 
 
 # Outermost, so that a refused request costs next to nothing.
@@ -2206,7 +2206,8 @@ async def on_startup():
     import concurrent.futures as _cf
     asyncio.get_event_loop().set_default_executor(
         _cf.ThreadPoolExecutor(
-            max_workers=512,
+            # More than may be under way, so an accepted request never waits for one.
+            max_workers=max(512, most_requests() * 2),
             thread_name_prefix="req-worker",
         )
     )

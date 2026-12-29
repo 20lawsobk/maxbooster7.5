@@ -6,6 +6,7 @@ import "jspdf-autotable";
 import { logger } from "../logger.js";
 import { db } from "../db.js";
 import { taxTreatyRates } from "@shared/schema";
+import { SharedMap } from "../lib/sharedMap.js";
 
 export type TaxFormType =
   | "W-9"
@@ -135,7 +136,7 @@ const treatyRates: Record<string, number> = {
 };
 
 class TaxFormService {
-  private taxForms: Map<string, GeneratedTaxForm> = new Map();
+  private taxForms: Map<string, GeneratedTaxForm> = new SharedMap("tax-forms", { secret: true, keepDays: 2555 });
   private static readonly MAX_TAX_FORMS = 100_000;
 
   private cacheTaxForm(id: string, form: GeneratedTaxForm): void {

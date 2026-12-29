@@ -18,6 +18,7 @@ import { and, lte, gte, isNull, or, eq } from "drizzle-orm";
 import { logger } from "../logger.js";
 import { emailService } from "./emailService.js";
 import { withLock } from "../lib/distributedLock.js";
+import { onlyOneCopy } from "../lib/onlyOneCopy.js";
 
 function buildReEngagementHtml(
   firstName: string,
@@ -184,8 +185,10 @@ class ReEngagementService {
         `[ReEngagement] Next run in ${Math.round(delay / MS_PER_HOUR)} hours`,
       );
       setTimeout(async () => {
-        await this.runDailyCheck();
-        setInterval(() => this.runDailyCheck(), MS_PER_DAY);
+        const daily = () => onlyOneCopy("re-engagement", MS_PER_DAY, () => this.runDailyCheck())
+          .catch((error) => logger.error({ err: error }, "[ReEngagement] Daily check failed"));
+        await daily();
+        setInterval(daily, MS_PER_DAY);
       }, delay);
     };
 

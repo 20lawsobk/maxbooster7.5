@@ -4,6 +4,7 @@ import { randomBytes } from "crypto";
 import { jsPDF } from "jspdf";
 import "jspdf-autotable";
 import { logger } from "../logger.js";
+import { SharedMap } from "../lib/sharedMap.js";
 
 export interface InvoiceLineItem {
   id: string;
@@ -217,7 +218,7 @@ const currencySymbols: Record<string, string> = {
 };
 
 class InvoiceService {
-  private invoices: Map<string, Invoice> = new Map();
+  private invoices: Map<string, Invoice> = new SharedMap("invoices", { secret: true, keepDays: 2555 });
   private invoiceCounter: number = 1000;
 
   // In-memory invoice store is a generation cache — invoices that survive
