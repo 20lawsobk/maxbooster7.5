@@ -43,6 +43,24 @@ export function family(ancestor) {
   return found;
 }
 
+/** Whether this process takes visitors on this port. A copy that is still starting does not. */
+export function listens(pid, port) {
+  const local = `:${port.toString(16).toUpperCase().padStart(4, "0")}`, sockets = new Set();
+  for (const table of ["tcp", "tcp6"]) {
+    let lines = [];
+    try { lines = fs.readFileSync(`/proc/${pid}/net/${table}`, "utf8").split("\n").slice(1); } catch { continue; }
+    for (const line of lines) {
+      const field = line.trim().split(/\s+/);
+      if (field[1]?.endsWith(local) && field[3] === "0A") sockets.add(`socket:[${field[9]}]`);
+    }
+  }
+  try {
+    return fs.readdirSync(`/proc/${pid}/fd`).some((name) => {
+      try { return sockets.has(fs.readlinkSync(`/proc/${pid}/fd/${name}`)); } catch { return false; }
+    });
+  } catch { return false; }
+}
+
 /** A customer's browser behind the platform's secure address. `headers()` is what it would send next. */
 export function browser(origin, address = "198.51.100.7") {
   const jar = new Map();
@@ -191,6 +209,8 @@ export async function startPublishedApp({ root, name, withMaxcore = true, appWor
     const children = () => family(app.pid).filter(({ parent, command }) => parent === app.pid && /index\.mjs/.test(command));
     const workers = () => children().filter((item) => !isFront(item)).map(({ pid }) => pid);
     const worker = () => workers()[0];
+    /** The copies that take visitors now. */
+    const serving = () => workers().filter((pid) => listens(pid, ports[0]));
     const front = () => children().find(isFront)?.pid;
     const python = () => family(app.pid).find(({ command }) => /python\S* .*server\.py/.test(command))?.pid;
 
@@ -242,7 +262,7 @@ export async function startPublishedApp({ root, name, withMaxcore = true, appWor
       });
     };
 
-    return { app, origin, ports, temp, logFile, sql, manyCustomers, ask, until, working, databaseWorks, maxcoreWorks, workers, worker, front, python,
+    return { app, origin, ports, temp, logFile, sql, manyCustomers, ask, until, working, databaseWorks, maxcoreWorks, workers, serving, worker, front, python,
       newCustomer, startDatabase, stopDatabase, stop, lastWords, exited: () => exit };
   } catch (error) {
     const words = lastWords();

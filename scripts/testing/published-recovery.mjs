@@ -44,7 +44,7 @@ const visits = [];
 
 async function main() {
   published = await startPublishedApp({ root, name: "published-recovery", withMaxcore, appWorkers, say });
-  const { app, ask, until, working, databaseWorks, maxcoreWorks, workers, front, python, startDatabase, stopDatabase, exited } = published;
+  const { app, ask, until, working, databaseWorks, maxcoreWorks, workers, serving, front, python, startDatabase, stopDatabase, exited } = published;
   const customer = withMaxcore ? await published.newCustomer("198.51.100.7") : null;
   const keptFiles = new Map(); // address → what the customer heard the first time
   const useFeatures = async (when) => {
@@ -125,11 +125,11 @@ async function main() {
     return true;
   };
   const replaced = (old, seconds) => until("a new copy serves every page", seconds, async () =>
-    workers().length === appWorkers && !workers().includes(old) && await allWork());
+    serving().length === appWorkers && !workers().includes(old) && await allWork());
   const alone = appWorkers === 1;
 
-  await trial("crash", "A copy of the app crashes", alone ? 6 : 2, async () => { const [old] = workers(); process.kill(old, "SIGKILL"); return replaced(old, 240); });
-  await trial("freeze", "A copy of the app freezes", alone ? 110 : 45, async () => { const old = workers().at(-1); process.kill(old, "SIGSTOP"); return replaced(old, 360); });
+  await trial("crash", "A copy of the app crashes", alone ? 6 : 2, async () => { const [old] = serving(); process.kill(old, "SIGKILL"); return replaced(old, 240); });
+  await trial("freeze", "A copy of the app freezes", alone ? 110 : 45, async () => { const old = serving().at(-1); process.kill(old, "SIGSTOP"); return replaced(old, 360); });
   await copiesAgree("after both were replaced");
   await trial("database", "The database restarts", 6, async () => {
     const old = workers().join();
