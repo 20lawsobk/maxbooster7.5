@@ -54,8 +54,9 @@ configured request path and provider contract before requesting a reconnect.
 ### Pre-deployment acceptance
 
 The production target is Replit Reserved VM in North America, with 16 vCPUs /
-64 GiB; development simulation has 4 cgroup CPUs / 8 GiB. The app runs one copy
-per two cores (`APP_WORKER_CPU_SHARE`, default 0.5): 2 copies on 4 cores, 8 on 16.
+64 GiB; development simulation has 4 cgroup CPUs / 8 GiB. The app runs
+three copies per four cores (`APP_WORKER_CPU_SHARE`, default 0.33), as far as the
+memory allows: 12 on 16 cores / 64 GiB, 2 on 4 cores / 8 GiB.
 This is a sizing budget, not an enforced CPU quota. MaxCore's limits
 (`MAXCORE_*_SLOTS`, `MAXCORE_MAX_REQUESTS`) follow cores and free memory; a set
 value is an upper bound.
@@ -70,6 +71,10 @@ provider effects; report unexercised boundaries separately.
 - Read-change-write on shared storage needs `withCopyLock`.
 - Send stored files with `openFile` + `sendStored` (`server/lib/sendStored.ts`): the
   storage is a tree of packed 4 MB pieces, and only the wanted ones are unpacked.
+- Files of 64 KB and more are saved quickly and packed again a few seconds later
+  with the PDIM server's lossless layers (`server/pocket-dimension/tightening.ts`).
+  Versions from before 2026-12-28 cannot read such pieces, so do not roll the app
+  back further than that once customers have uploaded files.
 - `scripts/testing/published-recovery.mjs --workers=N` checks that the copies agree,
   also after a crash, a freeze and a database restart.
 

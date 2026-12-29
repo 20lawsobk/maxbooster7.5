@@ -33,6 +33,7 @@ import { EventEmitter } from "events";
 import { getPdimClient } from "../lib/pdimClient.js";
 import { withCopyLock, type LockStorage } from "../lib/copyLock.js";
 import { codecMesh } from "./fabric/compression/CodecMesh.js";
+import { tighter, tightenLater, WORTH_TIGHTENING } from "./tightening.js";
 import {
   encodeContainer,
   decodeContainer,
@@ -56,6 +57,10 @@ export interface PocketChunk {
   lastAccessed: Date;
   encrypted: boolean;
   depth: number; // Recursion depth (dimension within dimension)
+  /** Packed with all lossless layers (tightening.ts). */
+  layered?: boolean;
+  /** Kept once for all pockets of the family. */
+  shared?: boolean;
 }
 
 export interface PocketMetadata {
@@ -111,6 +116,11 @@ export interface PocketDimensionConfig {
   chunkSize?: number; // Default 1MB
   maxRecursionDepth?: number; // Default 10
   compressionLevel?: number; // 1-9, default 9
+  /**
+   * Default true: large files are packed again later with several lossless
+   * layers, and pockets inside pockets keep one copy of what they have in common.
+   */
+  layers?: boolean;
   enableDeduplication?: boolean;
   enableVersioning?: boolean;
   storagePath?: string;
@@ -225,6 +235,8 @@ function parsePocketIndex(raw: string): {
  */
 const CHUNK_CACHE_BYTES = 128 * 1024 * 1024;
 const chunkCache = new Map<string, Buffer>();
+/** For storage that only this program uses: changes to shared chunks one after another. */
+const familyTurns = new WeakMap<object, Promise<unknown>>();
 let chunkCacheBytes = 0;
 
 function forgetChunk(key: string): void {
@@ -257,6 +269,9 @@ export class PocketDimension extends EventEmitter {
   private chunkSize: number;
   private maxRecursionDepth: number;
   private compressionLevel: number;
+  private readonly layers: boolean;
+  /** The outermost pocket. All pockets inside it share their duplicates. */
+  private family: string;
   private enableDeduplication: boolean;
   private enableVersioning: boolean;
   private storagePath: string;
@@ -287,6 +302,8 @@ export class PocketDimension extends EventEmitter {
     this.chunkSize = config?.chunkSize || 1024 * 1024; // 1MB default
     this.maxRecursionDepth = config?.maxRecursionDepth || 10;
     this.compressionLevel = config?.compressionLevel || 9;
+    this.layers = config?.layers ?? true;
+    this.family = this.id;
     this.enableDeduplication = config?.enableDeduplication ?? true;
     this.enableVersioning = config?.enableVersioning ?? true;
     this.storagePath = config?.storagePath || "./pocket-dimensions";
@@ -616,6 +633,8 @@ export class PocketDimension extends EventEmitter {
       }
     }
 
+    if (this.layers && originalSize >= WORTH_TIGHTENING) tightenLater(() => this.tightenFile(entryPath));
+
     this.emit("written", {
       path: entryPath,
       size: originalSize,
@@ -625,22 +644,107 @@ export class PocketDimension extends EventEmitter {
     return entry;
   }
 
+  /** Packs the pieces of a saved file once more with all lossless layers. Readers never notice. */
+  async tightenFile(entryPath: string, pace?: number): Promise<void> {
+    const sizes = new Map<string, number>();
+    for (const id of new Set(this.entries.get(entryPath)?.chunks)) {
+      const chunk = this.chunks.get(id);
+      if (!chunk || chunk.layered || chunk.size < 4096) continue;
+      const packed = await tighter(await this.readChunk(id), chunk.compressedSize, pace);
+      if (!packed) { sizes.set(id, chunk.compressedSize); continue; }
+      const data = chunk.encrypted ? this.encrypt(packed) : packed;
+      await this.change(async () => {
+        // Deleted or replaced in the meantime: then there is nothing to do.
+        const present = this.chunks.get(id);
+        if (!present || !(await this.replaceChunk(present, data))) return;
+        forgetChunk(this.cachePrefix + id);
+        sizes.set(id, data.length);
+      });
+    }
+    if (!sizes.size) return;
+    await this.change(async () => {
+      for (const [id, size] of sizes) {
+        const chunk = this.chunks.get(id);
+        if (chunk) Object.assign(chunk, { layered: true, compressedSize: size, compressionRatio: chunk.size / size });
+      }
+      for (const entry of this.entries.values()) {
+        if (entry.chunks.some((id) => sizes.has(id))) entry.compressedSize = entry.chunks.reduce((sum, id) => sum + (this.chunks.get(id)?.compressedSize ?? 0), 0);
+      }
+      this.updateMetadata();
+      await this.persistMetadata();
+    });
+  }
+
+  // ── One copy for all pockets of a family ──
+  // Which pockets need a shared chunk is written down before they rely on it and
+  // struck off only after they have let go, so a crash can leave too much behind
+  // but never too little.
+
+  private sharing(): boolean {
+    return this.layers && this.enableDeduplication && (this.currentDepth > 0 || this.metadata.maxDepth > 0);
+  }
+
+  private chunkKey(id: string, shared = this.chunks.get(id)?.shared): string {
+    return shared ? `pdim:chunk:${this.familyKey()}:${id}` : `pdim:chunk:${this.id}:${id}`;
+  }
+
+  /** Bytes that were locked with another key are of no use to anyone else. */
+  private familyKey(): string {
+    return `${this.family}//${this.encryptionKey ? createHash("sha256").update(this.encryptionKey).digest("hex").slice(0, 16) : "open"}`;
+  }
+
+  private async inFamily<T>(id: string, work: (owners: string[], save: (owners: string[]) => Promise<void>) => Promise<T>): Promise<T> {
+    const key = `pdim:owners:${this.familyKey()}:${id}`, store = this.backingStore;
+    const run = async () => {
+      const raw = await store.get(key), owners: unknown = raw === null ? [] : JSON.parse(raw);
+      if (!Array.isArray(owners)) throw new Error("invalid list of owners of a shared chunk");
+      return work(owners, async (next) => { if (next.length || !store.del) await store.set(key, JSON.stringify(next)); else await store.del(key); });
+    };
+    if (!this.storage) return withCopyLock(getPdimClient() as unknown as LockStorage, `family:${this.familyKey()}:${id}`, run);
+    const before = familyTurns.get(this.storage) ?? Promise.resolve(), turn = before.then(run);
+    familyTurns.set(this.storage, turn.catch(() => {}));
+    return turn;
+  }
+
+  /** Saves a chunk for the whole family, or finds that it is already there. */
+  private saveShared(id: string, pack: () => Promise<Buffer>): Promise<Buffer> {
+    return this.inFamily(id, async (owners, save) => {
+      const key = this.chunkKey(id, true), present = owners.length ? await this.backingStore.get(key) : null;
+      await save([...new Set([...owners, this.id])]);
+      if (present !== null) return Buffer.from(present, "base64");
+      const data = await pack();
+      await this.backingStore.set(key, data.toString("base64"));
+      return data;
+    });
+  }
+
+  private async removeChunk(id: string, shared: boolean): Promise<void> {
+    if (!shared) { await this.backingStore.del!(this.chunkKey(id, false)); return; }
+    await this.inFamily(id, async (owners, save) => {
+      const left = owners.filter((owner) => owner !== this.id);
+      if (!left.length) await this.backingStore.del!(this.chunkKey(id, true));
+      await save(left);
+    });
+  }
+
+  private async replaceChunk(chunk: PocketChunk, data: Buffer): Promise<boolean> {
+    const replace = async () => { await this.backingStore.set(this.chunkKey(chunk.id, chunk.shared), data.toString("base64")); return true; };
+    return chunk.shared ? this.inFamily(chunk.id, async (owners) => owners.includes(this.id) && replace()) : replace();
+  }
+
   /** Compress, encrypt and save one chunk. The index learns about it later. */
   private async processChunk(
     hash: string,
     data: Buffer,
     depth: number,
   ): Promise<PocketChunk> {
-    // Compress the chunk
-    const compressed = await this.compress(data);
-
-    // Encrypt if enabled
-    const finalData = this.encryptionKey
-      ? this.encrypt(compressed)
-      : compressed;
-
-    // Store the chunk
-    await this.persistChunk(hash, finalData);
+    const pack = async () => {
+      const compressed = await this.compress(data);
+      return this.encryptionKey ? this.encrypt(compressed) : compressed;
+    };
+    const shared = this.sharing();
+    const finalData = shared ? await this.saveShared(hash, pack) : await pack();
+    if (!shared) await this.persistChunk(hash, finalData);
     rememberChunk(this.cachePrefix + hash, finalData);
 
     return {
@@ -653,12 +757,12 @@ export class PocketDimension extends EventEmitter {
       lastAccessed: new Date(),
       encrypted: !!this.encryptionKey,
       depth,
+      ...(shared ? { shared } : {}),
     };
   }
 
   private async persistChunk(id: string, data: Buffer): Promise<void> {
-    const key = `pdim:chunk:${this.id}:${id}`;
-    await this.backingStore.set(key, data?.toString("base64"));
+    await this.backingStore.set(this.chunkKey(id, false), data?.toString("base64"));
   }
 
   // ============================================================================
@@ -720,8 +824,7 @@ export class PocketDimension extends EventEmitter {
     let data = chunkCache.get(this.cachePrefix + id);
 
     if (!data) {
-      const key = `pdim:chunk:${this.id}:${id}`;
-      const encoded = await this.backingStore.get(key);
+      const encoded = await this.backingStore.get(this.chunkKey(id));
       if (!encoded) {
         throw new Error(`Chunk not found in PDIM: ${id}`);
       }
@@ -773,6 +876,7 @@ export class PocketDimension extends EventEmitter {
       chunkSize: config?.chunkSize || this.chunkSize,
       maxRecursionDepth: config?.maxRecursionDepth || this.maxRecursionDepth,
       compressionLevel: config?.compressionLevel || this.compressionLevel,
+      layers: config?.layers ?? this.layers,
       enableDeduplication:
         config?.enableDeduplication ?? this.enableDeduplication,
       enableVersioning: config?.enableVersioning ?? this.enableVersioning,
@@ -781,6 +885,7 @@ export class PocketDimension extends EventEmitter {
 
     (nested as unknown as Record<string, unknown>).currentDepth =
       this.currentDepth + 1;
+    nested.family = this.family;
     const nestedMetadata = (nested as unknown as { metadata?: Record<string, unknown> })
       .metadata;
     if (nestedMetadata) nestedMetadata.parentDimension = this.id;
@@ -865,6 +970,8 @@ export class PocketDimension extends EventEmitter {
       if (nested) { await nested.close(); this.nestedDimensions.delete(entryPath); }
     }
     this.entries.delete(entryPath);
+    // After a crash nobody knows any more where a chunk was kept, so both places are cleared.
+    const places = new Map(pending.map((id) => [id, this.chunks.has(id) ? [this.chunks.get(id)!.shared === true] : [true, false]]));
     const liveChunks = new Set([...this.unclaimed.keys(), ...[...this.entries.values()].flatMap(value => value.chunks)]);
     if (reclaim) {
       for (const id of pending) {
@@ -875,7 +982,7 @@ export class PocketDimension extends EventEmitter {
     await this.persistMetadata();
     if (reclaim) {
       for (const id of pending) {
-        if (!liveChunks.has(id)) await store.del!(`pdim:chunk:${this.id}:${id}`);
+        if (!liveChunks.has(id)) for (const shared of places.get(id)!) await this.removeChunk(id, shared);
       }
       await store.del!(journal);
     }

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { StoredFile } from "../lib/sendStored.js";
+import { tighter } from "../pocket-dimension/tightening.js";
 import { codecMesh } from "../pocket-dimension/fabric/compression/CodecMesh.js";
 import { decodeContainer, encodeContainer } from "../pocket-dimension/fabric/compression/ContainerFormat.js";
 
@@ -17,12 +18,18 @@ interface Manifest {
   /** Missing in files from before the pieces became smaller. */
   chunkSize?: number;
   chunks: Array<{ hash: string; bytes: number }>;
+  /** Pieces that a smaller version has replaced. Whoever is still reading them may finish until then. */
+  former?: { until: number; hashes: string[] };
 }
+const READERS_FINISH_WITHIN_MS = 15 * 60_000;
 /** Small, so a player that skips ahead costs one piece and not the song. */
 const CHUNK_SIZE = 4 * 1024 * 1024;
 const FORMER_CHUNK_SIZE = 32 * 1024 * 1024;
 const MAX_BYTES = 128 * FORMER_CHUNK_SIZE;
 const digest = (data: Buffer) => createHash("sha256").update(data).digest("hex");
+
+/** Whether replaced pieces are still there although nobody can be reading them any more. */
+const isOverdue = (manifest: Manifest | undefined, now = Date.now()) => (manifest?.former?.until ?? Infinity) <= now;
 
 /** Uses existing lossless codec/container support, with immutable per-file
  * manifests rather than PocketDimension's process-cached mutable directory.
@@ -46,7 +53,9 @@ export class HybridImmutableByteStore {
         !Array.isArray(manifest.chunks) ||
         manifest.chunks.length !== Math.ceil(manifest.bytes / chunkSize) ||
         !manifest.chunks.every(chunk => /^[a-f0-9]{64}$/.test(chunk.hash) &&
-          Number.isSafeInteger(chunk.bytes) && chunk.bytes > 0 && chunk.bytes <= chunkSize)) {
+          Number.isSafeInteger(chunk.bytes) && chunk.bytes > 0 && chunk.bytes <= chunkSize) ||
+        (manifest.former && !(Number.isFinite(manifest.former.until) && Array.isArray(manifest.former.hashes) &&
+          manifest.former.hashes.every(hash => /^[a-f0-9]{64}$/.test(hash))))) {
       throw new Error("Corrupt immutable hybrid manifest");
     }
     return manifest;
@@ -107,11 +116,11 @@ export class HybridImmutableByteStore {
   }
 
   /** Any part of a file without unpacking the rest. Every piece is checked by its own checksum. */
-  async openFile(key: string): Promise<StoredFile & { sha256: string }> {
+  async openFile(key: string): Promise<StoredFile & { sha256: string; overdue: boolean }> {
     const manifest = await this.manifest(key);
     if (!manifest) throw new Error("Hybrid blob not found");
     const store = this;
-    return { size: manifest.bytes, sha256: manifest.sha256, async *pieces(start = 0, end = manifest.bytes) {
+    return { size: manifest.bytes, sha256: manifest.sha256, overdue: isOverdue(manifest), async *pieces(start = 0, end = manifest.bytes) {
       let at = 0;
       for (const chunk of manifest.chunks) {
         if (at >= end) return;
@@ -121,10 +130,56 @@ export class HybridImmutableByteStore {
     } };
   }
 
+  /**
+   * Packs the pieces once more with all lossless layers. The content and its
+   * checksum stay what they are. `publish` runs its work while the file cannot
+   * be deleted; the work gives the new size.
+   */
+  async tighten(key: string, publish: (work: () => Promise<number>) => Promise<void>, pace?: number): Promise<void> {
+    const before = await this.manifest(key);
+    if (!before || before.former) return; // gone, or done already
+    const chunks: Manifest["chunks"] = [], added: string[] = [];
+    let compressedSize = 0;
+    for (const chunk of before.chunks) {
+      const present = Buffer.byteLength(await this.authority.get(`${key}:chunk:${chunk.hash}`) ?? "", "base64");
+      const packed = await tighter(await this.chunk(key, chunk), present, pace);
+      compressedSize += packed?.length ?? present;
+      if (!packed) { chunks.push(chunk); continue; }
+      const hash = digest(packed);
+      await this.authority.setnx(`${key}:chunk:${hash}`, packed.toString("base64"));
+      added.push(hash);
+      chunks.push({ hash, bytes: chunk.bytes });
+    }
+    const used = new Set(chunks.map(({ hash }) => hash));
+    const former = before.chunks.map(({ hash }) => hash).filter(hash => !used.has(hash));
+    if (!former.length) return;
+    let published = false;
+    try {
+      await publish(async () => {
+        await this.authority.set(key, JSON.stringify({ ...before, chunks, compressedSize, former: { until: Date.now() + READERS_FINISH_WITHIN_MS, hashes: former } }));
+        published = true;
+        return compressedSize;
+      });
+    } finally {
+      if (!published) for (const hash of added) if (!before.chunks.some(chunk => chunk.hash === hash)) await this.authority.del(`${key}:chunk:${hash}`);
+    }
+  }
+
+  /** Removes the replaced pieces once nobody can be reading them any more. */
+  async tidy(key: string, publish: (work: () => Promise<number>) => Promise<void>, now = Date.now()): Promise<void> {
+    if (!isOverdue(await this.manifest(key), now)) return;
+    await publish(async () => {
+      const { former, ...rest } = (await this.manifest(key))!;
+      for (const hash of former?.hashes ?? []) await this.authority.del(`${key}:chunk:${hash}`);
+      await this.authority.set(key, JSON.stringify(rest));
+      return rest.compressedSize;
+    });
+  }
+
   async delete(key: string): Promise<boolean> {
     const manifest = await this.manifest(key);
     if (!manifest) return false;
-    for (const chunk of manifest.chunks) await this.authority.del(`${key}:chunk:${chunk.hash}`);
+    for (const hash of new Set([...manifest.chunks.map(chunk => chunk.hash), ...manifest.former?.hashes ?? []])) await this.authority.del(`${key}:chunk:${hash}`);
     await this.authority.del(key); // Retain manifest until every deletion ACKs, so retries know all keys.
     return true;
   }

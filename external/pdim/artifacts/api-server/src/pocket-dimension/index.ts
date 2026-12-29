@@ -27,6 +27,7 @@ import {
   scryptSync,
 } from "crypto";
 import { createGzip, createGunzip, constants as zlibConstants } from "zlib";
+import { isLayered, packLayers, unpackLayers } from "./fabric/compression/LayerStack.js";
 import { pipeline, Readable, Writable, Transform } from "stream";
 import { promisify } from "util";
 import { EventEmitter } from "events";
@@ -100,7 +101,8 @@ export interface PocketDimensionConfig {
   encryptionKey?: string;
   chunkSize?: number; // Default 32 MB
   maxRecursionDepth?: number; // Default 10
-  compressionLevel?: number; // 1-9, default 9
+  /** 9 (default): several lossless layers (fabric/compression/LayerStack.ts). 1-8: quick gzip. */
+  compressionLevel?: number;
   enableDeduplication?: boolean;
   enableVersioning?: boolean;
   storagePath?: string;
@@ -416,13 +418,7 @@ export class PocketDimension extends EventEmitter {
       }
       for (const chunkId of oldEntry.chunks) {
         if ((refCounts.get(chunkId) ?? 0) <= 1) {
-          const chunkPath = path.join(
-            this.storagePath,
-            this.id,
-            "chunks",
-            chunkId,
-          );
-          await fs.unlink(chunkPath).catch(() => {});
+          await this.removeChunk(chunkId);
           this.chunks.delete(chunkId);
           this.chunkData.delete(chunkId);
         }
@@ -485,6 +481,16 @@ export class PocketDimension extends EventEmitter {
       return existing;
     }
 
+    const taken = await this.takeShared(hash);
+    if (taken !== null) {
+      const chunk: PocketChunk = {
+        id: hash, size: data.length, compressedSize: taken, compressionRatio: data.length / (taken || 1),
+        createdAt: new Date(), accessCount: 1, lastAccessed: new Date(), encrypted: !!this.encryptionKey, depth,
+      };
+      this.chunks.set(hash, chunk);
+      return chunk;
+    }
+
     // Compress the chunk
     const compressed = await this.compress(data);
 
@@ -517,12 +523,79 @@ export class PocketDimension extends EventEmitter {
   private async persistChunk(id: string, data: Buffer): Promise<void> {
     const chunkDir = path.join(this.storagePath, this.id, "chunks");
     await fs.mkdir(chunkDir, { recursive: true });
-    await fs.writeFile(path.join(chunkDir, id), data);
+    const file = path.join(chunkDir, id), shared = this.sharedChunk(id);
+    // Under a name of its own first: other pockets may hold the same file.
+    const fresh = `${file}.${randomBytes(4).toString("hex")}`;
+    await fs.writeFile(fresh, data);
+    await fs.rename(fresh, file);
+    if (!this.sharing()) return;
+    // The first pocket of a family that has these bytes offers them to all others.
+    await fs.mkdir(path.dirname(shared), { recursive: true });
+    await fs.link(file, shared).catch(() => {}); // somebody was faster, or this disk has no links
+  }
+
+  /**
+   * Pockets inside pockets often hold the same content. They keep one copy of it
+   * together: every pocket has its own name for the same bytes on the disk, and
+   * the disk itself frees them when the last name is gone.
+   */
+  private sharing(): boolean {
+    return this.enableDeduplication && (this.currentDepth > 0 || this.nestedDimensions.size > 0);
+  }
+
+  private sharedChunk(id: string): string {
+    // Bytes that were locked with another key are of no use to anyone else.
+    const lock = this.encryptionKey ? `-${createHash("sha256").update(this.encryptionKey).digest("hex").slice(0, 16)}` : "";
+    return path.join(this.storagePath, this.id.split("/")[0], `shared${lock}`, id);
+  }
+
+  /** The size of the packed chunk, when another pocket of the family already has it. */
+  private async takeShared(id: string): Promise<number | null> {
+    if (!this.sharing()) return null;
+    const shared = this.sharedChunk(id);
+    const own = path.join(this.storagePath, this.id, "chunks", id);
+    try {
+      await fs.mkdir(path.dirname(own), { recursive: true });
+      await fs.link(shared, own).catch((error) => { if (error.code !== "EEXIST") throw error; });
+      return (await fs.stat(own)).size;
+    } catch {
+      return null;
+    }
+  }
+
+  private async removeChunk(id: string): Promise<void> {
+    await fs.unlink(path.join(this.storagePath, this.id, "chunks", id)).catch(() => {});
+    const shared = this.sharedChunk(id);
+    if ((await fs.stat(shared).catch(() => null))?.nlink === 1) await fs.unlink(shared).catch(() => {});
   }
 
   // ============================================================================
   // READ OPERATIONS - Streaming Decompression
   // ============================================================================
+
+  /** A file of the tree and its size. Any part of it can be read without unpacking the rest. */
+  async openFile(entryPath: string): Promise<{ size: number; pieces(start?: number, end?: number): AsyncGenerator<Buffer> }> {
+    if (!this.isOpen) await this.open();
+    const entry = this.entries.get(entryPath);
+    if (!entry) throw new Error(`Entry not found in pocket dimension: ${entryPath}`);
+    return { size: entry.size, pieces: (start = 0, end = entry.size) => this.pieces(entry, start, end) };
+  }
+
+  private async *pieces(entry: PocketEntry, start: number, end: number): AsyncGenerator<Buffer> {
+    let at = 0;
+    for (const id of entry.chunks) {
+      if (at >= end) return;
+      const size = this.chunks.get(id)?.size;
+      if (size !== undefined && at + size <= start) {
+        at += size;
+        continue;
+      }
+      const piece = await this.readChunk(id);
+      const part = piece.subarray(Math.max(0, start - at), Math.min(piece.length, end - at));
+      at += piece.length;
+      if (part.length) yield part;
+    }
+  }
 
   async read(entryPath: string): Promise<Buffer> {
     if (!this.isOpen) await this.open();
@@ -572,8 +645,7 @@ export class PocketDimension extends EventEmitter {
   }
 
   async readStream(entryPath: string): Promise<Readable> {
-    const data = await this.read(entryPath);
-    return Readable.from(data);
+    return Readable.from((await this.openFile(entryPath)).pieces(), { objectMode: false });
   }
 
   // ============================================================================
@@ -680,13 +752,7 @@ export class PocketDimension extends EventEmitter {
     }
     for (const chunkId of entry.chunks) {
       if (!refCounts.has(chunkId)) {
-        const chunkPath = path.join(
-          this.storagePath,
-          this.id,
-          "chunks",
-          chunkId,
-        );
-        await fs.unlink(chunkPath).catch(() => {});
+        await this.removeChunk(chunkId);
         this.chunks.delete(chunkId);
         this.chunkData.delete(chunkId);
       }
@@ -729,7 +795,7 @@ export class PocketDimension extends EventEmitter {
     let deleted = 0;
     for (const file of files) {
       if (!liveChunks.has(file)) {
-        await fs.unlink(path.join(chunkDir, file)).catch(() => {});
+        await this.removeChunk(file);
         this.chunks.delete(file);
         this.chunkData.delete(file);
         deleted++;
@@ -789,6 +855,8 @@ export class PocketDimension extends EventEmitter {
 
   private async compress(data: Buffer): Promise<Buffer> {
     if (this.compressionCodec) return this.compressionCodec.compress(data);
+    // Several lossless layers, each looking for something else. Lower levels ask for speed.
+    if (this.compressionLevel >= 9) return packLayers(data);
     return new Promise((resolve, reject) => {
       const chunks: Buffer[] = [];
       const gzip = createGzip({
@@ -815,6 +883,7 @@ export class PocketDimension extends EventEmitter {
 
   private async decompress(data: Buffer): Promise<Buffer> {
     if (this.compressionCodec?.canDecode(data)) return this.compressionCodec.decompress(data);
+    if (isLayered(data)) return unpackLayers(data);
     if (data.subarray(0, 4).toString() === "PDCF") {
       throw new Error("This pocket requires a PDCF compression codec");
     }

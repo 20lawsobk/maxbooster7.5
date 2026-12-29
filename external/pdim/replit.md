@@ -125,6 +125,17 @@ Invariants to preserve when touching this code:
 
 ---
 
+## Lossless Layers
+Files are packed with several lossless layers on top of each other
+(`pocket-dimension/fabric/compression/LayerStack.ts`): *sound* (loops, stereo and
+waves, `SoundLayer.ts`), *columns* (numbers of a fixed width) and *pattern* (zstd or
+Brotli). A layer stays only when it makes the piece smaller, layers are repeated
+while that helps, and every piece is unpacked and compared before it is stored.
+Measured on two songs of this project: 31.8 MB to 17.9 MB (FLAC: 22.0) and to
+6.6 MB (FLAC: 9.1). Pockets inside pockets keep one copy of the same content
+(hard links in `<top pocket>/shared`). Older gzip and zstd pieces stay readable.
+Nothing is stored in a lossy way unless `allowLossy: true` is given.
+
 ## Scale Infrastructure (90M-User Target)
 
 | Component | File | Detail |

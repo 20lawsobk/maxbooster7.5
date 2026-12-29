@@ -78,6 +78,27 @@ export class HybridStorageRepository {
     if (!result.rows.length) throw new Error("Hybrid upload publication lost its pending record");
   }
 
+  /**
+   * Runs `work` while nobody can delete this blob, unless it is gone already.
+   * It returns the new size of the blob.
+   */
+  async whileStored(blobKey: string, contentHash: string, work: () => Promise<number>): Promise<void> {
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`hybrid-content:${contentHash}`]);
+      if ((await client.query("SELECT key FROM hybrid_storage_files WHERE blob_key=$1 AND state<>'deleting' LIMIT 1", [blobKey])).rows.length) {
+        const size = await work();
+        await client.query(`UPDATE hybrid_storage_files SET metadata=jsonb_set(metadata,'{compressedSize}',to_jsonb($2::bigint)),updated_at=now()
+          WHERE blob_key=$1 AND state<>'deleting'`, [blobKey, size]);
+      }
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw error;
+    } finally { client.release(); }
+  }
+
   async get(key: string, includePending = false): Promise<HybridMetadataRow | undefined> {
     const result = await this.pool.query(`SELECT metadata,blob_key,state FROM hybrid_storage_files
       WHERE key=$1 ${includePending ? "" : "AND state='active'"}`, [key]);

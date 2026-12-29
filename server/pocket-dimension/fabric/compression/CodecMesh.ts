@@ -23,6 +23,10 @@
  *     the zstd binary itself is unavailable or fails — always labeled
  *     honestly in the returned codec string.
  *
+ * All of this is quick, for the moment in which somebody waits. Large files are
+ * packed again later with the slower, much stronger stack of layers
+ * (LayerStack.ts, codec "layers"; see ../../tightening.ts).
+ *
  * `decompress` is the exact inverse, dispatched purely off the codec label
  * recorded in the container header — it never re-derives or guesses which
  * path to take.
@@ -35,9 +39,10 @@ import {
   parallelBlockCompressor,
   BLOCK_PARALLEL_THRESHOLD,
 } from "./ParallelBlockCompressor.js";
+import { unpackLayers } from "./LayerStack.js";
 import { logger } from "../../../logger.js";
 
-export type MeshCodec = "store" | "zstd" | "brotli-fallback" | "brotli-blocked" | "xz";
+export type MeshCodec = "layers" | "store" | "zstd" | "brotli-fallback" | "brotli-blocked" | "xz";
 
 export interface CodecMeshCompressResult {
   codec: MeshCodec;
@@ -124,6 +129,8 @@ export class CodecMesh {
     opts: CodecMeshDecompressOptions = {},
   ): Promise<Buffer> {
     switch (codec) {
+      case "layers":
+        return unpackLayers(data);
       case "store":
         return data;
       case "brotli-blocked": {

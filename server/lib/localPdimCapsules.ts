@@ -66,6 +66,7 @@ export class LocalPdimCapsules {
       name: "local-compute-capsules",
       enableDeduplication: true,
       enableVersioning: false,
+      layers: false, // working state of the model: speed counts here
       storage: {
         get: async (name) => {
           if (Object.hasOwn(changes, name)) return changes[name];

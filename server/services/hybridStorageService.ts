@@ -3,8 +3,10 @@
 import { pocketManager } from "../pocket-dimension/index.js";
 import { createHash, randomUUID } from "crypto";
 import { getPdimClient } from "../lib/pdimClient.js";
+import { logger } from "../logger.js";
 import { HybridStorageRepository, type HybridMetadataRow } from "./hybridStorageRepository.js";
 import type { StoredFile } from "../lib/sendStored.js";
+import { tightenLater, WORTH_TIGHTENING } from "../pocket-dimension/tightening.js";
 import { HybridImmutableByteStore } from "./hybridImmutableByteStore.js";
 
 const COLD_TIER_THRESHOLD_DAYS = 30;
@@ -100,7 +102,9 @@ export interface TieringDecision {
 interface ByteStore {
   write(key: string, data: Buffer): Promise<{ compressedSize: number }>;
   read(key: string): Promise<Buffer>;
-  openFile?(key: string): Promise<StoredFile & { sha256?: string }>;
+  openFile?(key: string): Promise<StoredFile & { sha256?: string; overdue?: boolean }>;
+  tighten?(key: string, publish: (work: () => Promise<number>) => Promise<void>): Promise<void>;
+  tidy?(key: string, publish: (work: () => Promise<number>) => Promise<void>): Promise<void>;
   delete(key: string): Promise<boolean>;
 }
 interface StorageDependencies {
@@ -241,9 +245,24 @@ export class HybridStorageService {
     const stored = await this.byteStore.write(blobKey, data);
     if (!Number.isSafeInteger(stored.compressedSize) || stored.compressedSize < 0) throw new Error("Invalid stored byte receipt");
     await this.repository!.activate(key, stored.compressedSize);
+    if (data.length >= WORTH_TIGHTENING) this.tightenLater(blobKey, contentHash);
     return { key, tier: "cold", sizeBytes: data.length, compressedSize: stored.compressedSize,
       contentHash, isDeduplicated: false,
       compressionRatio: stored.compressedSize ? data.length / stored.compressedSize : 1 };
+  }
+
+  /** The upload is safe; now it may take its time to get smaller. */
+  private tightenLater(blobKey: string, contentHash: string): void {
+    if (!this.byteStore.tighten) return;
+    tightenLater(async () => {
+      await this.byteStore.tighten!(blobKey, (work) => this.repository!.whileStored(blobKey, contentHash, work));
+      setTimeout(() => this.tidy(blobKey, contentHash), 16 * 60_000).unref();
+    });
+  }
+
+  private tidy(blobKey: string, contentHash: string): void {
+    void this.byteStore.tidy?.(blobKey, (work) => this.repository!.whileStored(blobKey, contentHash, work))
+      .catch((error) => logger.warn({ err: error }, "[HybridStorage] Replaced pieces could not be removed"));
   }
 
   private async readable(userId: string, key: string) {
@@ -267,6 +286,7 @@ export class HybridStorageService {
       throw new Error("Hybrid stored file integrity check failed");
     }
     await this.repository!.touch(key);
+    if (file.overdue) this.tidy(row.blobKey, row.entry.contentHash);
     return file;
   }
 

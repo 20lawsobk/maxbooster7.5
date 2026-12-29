@@ -26,6 +26,7 @@ import type {
 } from "./types.js";
 import { ReedSolomon } from "./erasure/ReedSolomon.js";
 import { zstdEngine } from "./compression/ZstdEngine.js";
+import { packLayers, unpackLayers } from "./compression/LayerStack.js";
 import { logger } from "../../logger.js";
 import { DeletionOutbox } from "./infra/DeletionOutbox.js";
 
@@ -317,7 +318,7 @@ export class PocketStorageService {
 
   // ── Object store / retrieve ───────────────────────────────────────────────
 
-  /** Compress the payload with zstd unless it doesn't help or is disabled. */
+  /** Compress the payload with several lossless layers unless it doesn't help or is disabled. */
   private async compress(
     data: Buffer,
     policy: PocketPolicy,
@@ -326,9 +327,9 @@ export class PocketStorageService {
       return { payload: data, codec: "raw" };
     }
     try {
-      const { compressed } = await zstdEngine.compress(data);
-      if (compressed.length < data.length) {
-        return { payload: compressed, codec: "zstd" };
+      const packed = await packLayers(data);
+      if (packed.length < data.length) {
+        return { payload: packed, codec: "layers" };
       }
     } catch (err) {
       logger.warn("[PocketFabric] Compression failed — storing raw:", err);
@@ -337,6 +338,7 @@ export class PocketStorageService {
   }
 
   private async decompress(payload: Buffer, codec: string): Promise<Buffer> {
+    if (codec === "layers") return unpackLayers(payload);
     return codec === "zstd" ? zstdEngine.decompress(payload) : payload;
   }
 

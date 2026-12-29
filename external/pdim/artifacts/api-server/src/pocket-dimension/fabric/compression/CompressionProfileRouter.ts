@@ -1,7 +1,7 @@
 import { createHash } from "crypto";
 import { cdcChunker } from "./ContentDefinedChunker.js";
+import { layersOf, packLayers } from "./LayerStack.js";
 import { zstdEngine } from "./ZstdEngine.js";
-import { deltaEngine } from "./DeltaEngine.js";
 import { mediaTranscoder, classifyContentType } from "./MediaTranscoder.js";
 import { semanticArchiver } from "./SemanticArchiver.js";
 import type {
@@ -24,8 +24,6 @@ const LARGE_MEDIA_THRESHOLD = 50 * 1024 * 1024;
 const LOSSY_SIZE_THRESHOLD = 5 * 1024 * 1024;
 
 export class CompressionProfileRouter {
-  private versionBases = new Map<string, Buffer>();
-
   chooseProfile(
     contentClass: ContentClass,
     opts: StoreOptions,
@@ -35,7 +33,8 @@ export class CompressionProfileRouter {
     if (MEDIA_CLASSES.has(contentClass)) {
       const size = opts.sizeHintBytes ?? 0;
       if (
-        opts.allowLossy !== false &&
+        // Only on request: a master that was turned into 64 kbit Opus never comes back.
+        opts.allowLossy === true &&
         (size === 0 || size >= LOSSY_SIZE_THRESHOLD)
       ) {
         return "media-lossy";
@@ -84,52 +83,18 @@ export class CompressionProfileRouter {
     opts: StoreOptions,
   ): Promise<CompressionResult> {
     const domain = opts.dimensionHint ?? contentClass;
-    let processedData = data;
-    let isDelta = false;
-    let deltaBaseId: string | undefined;
-    let codec = "cdc+zstd";
-
-    if (opts.versionOf) {
-      const base = this.versionBases.get(opts.versionOf);
-      if (base) {
-        try {
-          const delta = deltaEngine.encode(base, data);
-          if (delta.length < data.length * 0.8) {
-            processedData = delta;
-            isDelta = true;
-            deltaBaseId = opts.versionOf;
-            codec = "delta+zstd";
-          }
-        } catch {}
-      }
-    }
-
-    await zstdEngine.addSample(domain, processedData.subarray(0, 32 * 1024));
-    const dictId = await zstdEngine.getDictForDomain(domain);
-
-    const { compressed, dictId: usedDict } = await zstdEngine.compress(
-      processedData,
-      dictId,
-    );
-
-    if (opts.versionOf && !isDelta) {
-      this.versionBases.set(opts.versionOf, data);
-    }
-
-    const objectId = this.hashContent(data);
+    const packed = await packLayers(data);
 
     return {
-      data: compressed,
+      data: packed,
       profile: "lossless-max-dedup",
       contentClass,
       originalBytes: data.length,
-      compressedBytes: compressed.length,
-      ratio: data.length / (compressed.length || 1),
-      codec,
-      isDelta,
-      deltaBaseId,
-      dictId: usedDict,
-      metadata: { objectId, domain },
+      compressedBytes: packed.length,
+      ratio: data.length / (packed.length || 1),
+      codec: "layers",
+      isDelta: false,
+      metadata: { objectId: this.hashContent(data), domain, layers: layersOf(packed) },
     };
   }
 
@@ -187,36 +152,22 @@ export class CompressionProfileRouter {
   ): Promise<CompressionResult> {
     const archiveResult = await semanticArchiver.archive(data, contentClass);
 
-    const domain = `semantic-${contentClass}`;
-    await zstdEngine.addSample(
-      domain,
-      archiveResult.data.subarray(0, 32 * 1024),
-    );
-    const dictId = await zstdEngine.getDictForDomain(domain);
-
-    const { compressed } = await zstdEngine.compress(
-      archiveResult.data,
-      dictId,
-    );
-
-    const finalData =
-      compressed.length < archiveResult.data.length
-        ? compressed
-        : archiveResult.data;
+    // The summary is an extra. What is stored is always the whole content.
+    const packed = await packLayers(data);
 
     return {
-      data: finalData,
+      data: packed,
       profile: "semantic-archive",
       contentClass,
       originalBytes: data.length,
-      compressedBytes: finalData.length,
-      ratio: data.length / (finalData.length || 1),
-      codec: `semantic+zstd`,
+      compressedBytes: packed.length,
+      ratio: data.length / (packed.length || 1),
+      codec: "layers",
       isDelta: false,
       metadata: {
         archiveSummary: archiveResult.summary,
-        intermediateBytes: archiveResult.archivedBytes,
-        domain,
+        domain: `semantic-${contentClass}`,
+        layers: layersOf(packed),
       },
     };
   }

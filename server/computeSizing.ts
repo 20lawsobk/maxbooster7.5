@@ -46,7 +46,7 @@ export interface ComputeSizingResult {
   /** Fractional CPU shares may be time-shared on small quota allocations. */
   cpuBudget: number;
   /** CPU budget allocated per app worker (not a kernel-enforced per-process quota).
-   * Defaults to 0.5 next to a local MaxCore, else 1; MaxCore workers always use 1. */
+   * Defaults to 0.33 next to a local MaxCore, else 1; MaxCore workers always use 1. */
   workerCpuShare: number;
   reservationsMB: { headroom: number; primary: number; maxcorePrimary: number; sidecars: number; python: number };
 }
@@ -96,14 +96,15 @@ export function computeWorkerSizing(
   // physical CPU. Keep one worker per role at low quotas; larger quotas can
   // admit more within disjoint shares. reserveCore:false never steals a share.
   const cpuBudget = numCPUs * (local ? 0.25 : 0.75);
-  // One copy of the app per two cores. Measured on 4 cores with visitors,
-  // database and MaxCore on the same machine: two copies answered twice as much
-  // as one (200,000 requests a minute) and used one core each. Two copies are
-  // also the least with which nobody notices when one of them crashes. This is
-  // a sizing budget, NOT an OS-enforced CPU quota.
+  // Three copies of the app per four cores; the rest is for MaxCore, storage and
+  // the system. Measured on 4 cores that the visitors and the database shared:
+  // at most 217,000 requests a minute with 2 copies, 293,000 with 4 and 228,000
+  // with 8, when they only got in each other's way. Two are the least with which
+  // nobody notices when one crashes. This is a sizing budget, NOT an OS-enforced
+  // CPU quota.
   const appCluster = opts.envOverrideVar === "CLUSTER_WORKERS";
   const workerCpuShare = appCluster
-    ? positiveConfig("APP_WORKER_CPU_SHARE", local ? 0.5 : 1)
+    ? positiveConfig("APP_WORKER_CPU_SHARE", local ? 0.33 : 1)
     : 1;
   if (workerCpuShare > 1) {
     throw new Error("APP_WORKER_CPU_SHARE must be at most 1");
