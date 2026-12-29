@@ -30,6 +30,8 @@ test("real isolated PostgreSQL: ownership, concurrent caps, shipping rejection, 
     CREATE TABLE users(id varchar PRIMARY KEY,subscription_status text);
     INSERT INTO users VALUES ('seller','suspended'),('other','active');
     CREATE TABLE pg_sessions(sid text PRIMARY KEY,sess text,expire bigint);
+    CREATE TABLE auth_session_epochs(user_id varchar PRIMARY KEY,generation bigint);
+    INSERT INTO auth_session_epochs VALUES ('seller',1),('other',1);
     CREATE TABLE jwt_tokens(id text PRIMARY KEY,user_id text,revoked boolean DEFAULT false,revoked_at timestamp,revoked_reason text);
     CREATE TABLE refresh_tokens(id text PRIMARY KEY,user_id text,revoked boolean DEFAULT false,revoked_at timestamp,revoked_reason text);
     CREATE TABLE listings(id varchar PRIMARY KEY,user_id varchar);
@@ -101,7 +103,8 @@ test("real isolated PostgreSQL: ownership, concurrent caps, shipping rejection, 
   const {AuthoritativeSessionStore}=await loadIsolated("server/middleware/authoritativeSessionStore.ts",{
     "../db.js":mocks["../db"],"drizzle-orm":mocks["drizzle-orm"],
     "express-session":"export default globalThis.__integrityExpressSession;",
-    "../services/sessionAuthority.js":"export async function sessionAuthority(){return {validate:async()=>true};}",
+    // The seller is banned by now; whether that ends a session is tested elsewhere.
+    "../services/sessionAuthority.js":"export const isCurrentAuthority=(row,generation)=>row?.generation===String(generation);export const justRead={session:null};",
   });
   const store=new AuthoritativeSessionStore();
   const call=(method,...args)=>new Promise((resolve,reject)=>store[method](...args,(err,value)=>err?reject(err):resolve(value)));

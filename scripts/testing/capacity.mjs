@@ -2,7 +2,7 @@
 /**
  * How many requests a minute one machine really answers, and what happens beyond that.
  *
- *   npm run build && node scripts/testing/capacity.mjs [--steps=1000,10000] [--seconds=15] [--workers=2] [--ai] [--without-maxcore] [--profile]
+ *   npm run build && node scripts/testing/capacity.mjs [--steps=1000,10000] [--seconds=15] [--workers=2] [--ai] [--without-maxcore] [--profile] [--silences]
  *
  * Starts the published app (scripts/lib/published-app.mjs) and sends requests at a
  * fixed rate, whether or not earlier ones were answered, as real visitors do. The
@@ -12,6 +12,9 @@
  *
  * With --ai the requests are post texts and viral scores, each different, so that
  * MaxCore really works on every one of them.
+ *
+ * With --silences it finally tells when the app answered nobody for a moment, and what
+ * it was busy with (one worker only).
  *
  * With --k6=<program> it finally runs the package for "Distributed Load Testing on
  * AWS" (aws-load-test.mjs) once at low speed, exactly as an AWS task would.
@@ -98,8 +101,12 @@ function usage(family, app) {
   return totals;
 }
 
-/** Where the app worker spends its time, read through Node's own inspector. */
-async function profile(pid, seconds) {
+/**
+ * Where the app worker spends its time, read through Node's own inspector.
+ * `until` keeps it recording until that promise settles. With `origin` it also
+ * looks for moments in which the app answered nobody, and what it did then.
+ */
+async function profile(pid, seconds, { origin, until } = {}) {
   process.kill(pid, "SIGUSR1");
   let target;
   for (let tries = 0; !target && tries < 20; tries++) {
@@ -116,21 +123,52 @@ async function profile(pid, seconds) {
   await call("Profiler.enable");
   await call("Profiler.setSamplingInterval", { interval: 1000 });
   await call("Profiler.start");
-  await pause(seconds * 1000);
+  const began = performance.now(), silences = [];
+  let recording = true;
+  if (origin) void (async () => {
+    for (; recording; await pause(20)) {
+      const asked = performance.now();
+      try { await (await fetch(`${origin}/api/csrf-token`, { headers: { connection: "close" }, signal: AbortSignal.timeout(20_000) })).text(); } catch { /* counts as silence */ }
+      const waited = performance.now() - asked;
+      if (waited > 250) silences.push({ from: asked - began, to: asked - began + waited });
+    }
+  })();
+  await (until ?? pause(seconds * 1000));
+  recording = false;
   const { profile: recorded } = await call("Profiler.stop");
   socket.close();
-  const own = new Map(), whole = recorded.samples.length;
+  const own = new Map();
+  let whole = recorded.samples.length;
   const nodes = new Map(recorded.nodes.map((node) => [node.id, node]));
   const parents = new Map(recorded.nodes.flatMap((node) => (node.children ?? []).map((child) => [child, node.id])));
   const label = ({ callFrame }) => `${callFrame.functionName || "(anonymous)"} ${callFrame.url.split("/").slice(-3).join("/")}:${callFrame.lineNumber + 1}`;
   const within = new Map();
+  const top = (map, size) => [...map].sort((a, b) => b[1] - a[1]).slice(0, size).map(([name, samples]) => `${(samples / (whole || 1) * 100).toFixed(1).padStart(5)}%  ${name}`);
+  if (origin) {
+    const times = [];
+    let at = 0;
+    for (const delta of recorded.timeDeltas) times.push((at += delta) / 1000);
+    const report = [`Moments without an answer: ${silences.length}`];
+    for (const { from, to } of silences.sort((a, b) => (b.to - b.from) - (a.to - a.from)).slice(0, 6)) {
+      own.clear(); within.clear(); whole = 0;
+      recorded.samples.forEach((id, index) => {
+        if (times[index] < from || times[index] > to) return;
+        whole++;
+        own.set(label(nodes.get(id)), (own.get(label(nodes.get(id))) ?? 0) + 1);
+        const seen = new Set();
+        for (let node = id; node !== undefined; node = parents.get(node)) seen.add(label(nodes.get(node)));
+        for (const name of seen) within.set(name, (within.get(name) ?? 0) + 1);
+      });
+      report.push(`── ${(from / 1000).toFixed(1)} s after the start, for ${Math.round(to - from)} ms (${whole} samples)`, " Own time:", ...top(own, 10), " Including what it calls:", ...top(within, 22));
+    }
+    return report;
+  }
   for (const id of recorded.samples) {
     own.set(label(nodes.get(id)), (own.get(label(nodes.get(id))) ?? 0) + 1);
     const seen = new Set();
     for (let at = id; at !== undefined; at = parents.get(at)) seen.add(label(nodes.get(at)));
     for (const name of seen) within.set(name, (within.get(name) ?? 0) + 1);
   }
-  const top = (map, size) => [...map].sort((a, b) => b[1] - a[1]).slice(0, size).map(([name, samples]) => `${(samples / whole * 100).toFixed(1).padStart(5)}%  ${name}`);
   return ["Own time:", ...top(own, 45), "Including what it calls:", ...top(within, 90)];
 }
 
@@ -166,6 +204,8 @@ async function main() {
   const { app, origin, ports, ask, until, working, worker, workers, manyCustomers, exited } = published;
   let failed = false;
   const children = [];
+  let stopWatching = () => {};
+  const silences = process.argv.includes("--silences") ? profile(worker(), 0, { origin, until: new Promise((resolve) => { stopWatching = resolve; }) }) : null;
   try {
     const customers = await manyCustomers(4_000);
     const page = (await ask("/")).text;
@@ -232,6 +272,8 @@ async function main() {
       misses = passed ? 0 : misses + 1;
       if (misses === 2 && !process.argv.includes("--all") && number < steps.length) break;
     }
+    stopWatching();
+    if (silences) say((await silences).join("\n"));
     fs.mkdirSync(path.join(root, "reports"), { recursive: true });
     fs.writeFileSync(path.join(root, "reports/capacity.json"), `${JSON.stringify({ at: new Date().toISOString(), cores: os.availableParallelism(), seconds, results }, null, 1)}\n`);
     const held = Math.max(0, ...results.filter(({ passed }) => passed).map(({ perMinute }) => perMinute));
