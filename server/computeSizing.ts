@@ -108,10 +108,9 @@ export function computeWorkerSizing(
   if (workerCpuShare > 1) {
     throw new Error("APP_WORKER_CPU_SHARE must be at most 1");
   }
-  const cpuLimit = Math.min(
-    os.availableParallelism(),
-    Math.max(1, Math.floor(cpuBudget / workerCpuShare)),
-  );
+  const fitting = Math.max(1, Math.floor(cpuBudget / workerCpuShare));
+  // More copies than cores only when somebody asked for a smaller share each.
+  const cpuLimit = appCluster && process.env.APP_WORKER_CPU_SHARE ? fitting : Math.min(os.availableParallelism(), fitting);
   const memoryPerWorker = opts.memPerWorkerGB ?? (maxcore && local ? maxcoreMinimumMB : appMinimumMB) / 1024;
   if (!Number.isFinite(memoryPerWorker) || memoryPerWorker <= 0) throw new Error("Invalid per-worker memory budget");
   const memLimit = Math.floor(freeMemGB / memoryPerWorker);

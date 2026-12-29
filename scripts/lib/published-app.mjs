@@ -147,6 +147,7 @@ export async function startPublishedApp({ root, name, withMaxcore = true, appWor
         ...env,
         NODE_ENV: "production", ENABLE_CLUSTER: "true", CLUSTER_WORKERS: String(appWorkers),
         ...(appWorkers > 1 ? { APP_WORKER_CPU_SHARE: String(0.99 / appWorkers) } : {}),
+        ...(appWorkers > 4 ? { APP_WORKER_MIN_MEMORY_MB: "512" } : {}), // just to see what crowding does
         PORT: String(ports[0]), LOCAL_PDIM_PORT: String(ports[1]), MAXCORE_LOCAL_PORT: String(ports[2]),
         MODEL_API_PORT: String(ports[3]), MODEL_API_HEALTH_PORT: String(ports[4]), BOOSTERSTATE_SIDECAR_PORT: String(ports[5]),
         DNS_API_PORT: String(ports[6]), DNS_AUTHORITY_PORT: String(ports[7]), DNS_NODE_LOCAL: "0",
