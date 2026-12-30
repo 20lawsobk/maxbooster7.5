@@ -764,7 +764,8 @@ export const DISTRIBUTION_PLATFORMS = [
     slug: "snapchat",
     isActive: true,
     metadata: {
-      apiBase: "https://adsapi.snapchat.com/v1",
+      // Snap Kit (sharing from the artist's own account), not the paid ads API.
+      apiBase: "https://kit.snapchat.com",
       authType: "OAuth2",
       deliveryMethod: "api",
       processingTime: "5-10 days",
