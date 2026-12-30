@@ -100,8 +100,9 @@ def test_pictures_take_the_private_way_and_come_from_the_model(server):
 def test_when_the_model_cannot_answer_the_older_engines_do(server, monkeypatch):
     monkeypatch.setattr(engines.Engine, "ask", Mock(side_effect=StudioUnavailable("busy")))
     text = call(server.api_generate_text, server.ApiGenerateTextRequest(
-        mode="content", topic="Midnight Sleeve", platform="instagram", tone="hype"))
-    assert text["source"] == "live_awareness" and "Midnight Sleeve" in text["text"]
+        # A topic no other test asks for: a finished text is kept and would answer instead.
+        mode="content", topic="Copper Morning", platform="instagram", tone="hype"))
+    assert text["source"] == "live_awareness" and "Copper Morning" in text["text"]
     with patch("ai_model.generation.private_assets.register_private_asset"):
         made = call(server.api_generate_image, server.ApiGenerateImageRequest(prompt="Ocean at dusk"), owner="artist-1")
     assert made["outputs"][0]["url"] and made["renderer_mode"] == "procedural"

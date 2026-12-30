@@ -69,14 +69,14 @@ after (lower is better), on pieces kept out of practice:
 
 | Kind | As delivered | Round 1 | Round 2 |
 | --- | --- | --- | --- |
-| Posts | 0.359 | 0.315 | 0.319 |
-| Posts about songs, shows and beats | 7.84 | 0.340 | 0.355 |
-| Music | 0.431 | 0.439 | 0.439 |
-| Pictures | 0.752 | 0.764 | 0.781 |
-| Film | 0.716 | 0.702 | 0.703 |
+| Posts | 0.359 | 0.315 | 0.316 |
+| Posts about songs | 7.84 | 0.340 | 0.396 |
+| Music | 0.431 | 0.439 | 0.436 |
+| Pictures | 0.752 | 0.764 | 0.762 |
+| Film | 0.716 | 0.702 | 0.697 |
 
-Round 2 was measured on a larger, harder set (shows and beats included), on
-which the version of round 1 scored 0.956 / 0.602 / 0.443 / 0.788 / 0.704.
+Round 2 also learned shows and beats, which this measure does not contain. On its
+own measure, with them, it went from 0.602 to 0.355 for songs, shows and beats.
 
 New lessons go into `core/lessons/`. Settings: see `MAXCORE_STUDIO*` and
 `MAXCORE_FAST_MODEL*` in `.env.example`.
