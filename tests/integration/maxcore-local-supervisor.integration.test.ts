@@ -68,6 +68,25 @@ async function waitForHealthy(deadlineMs: number): Promise<boolean> {
   return false;
 }
 
+async function waitForHealth(deadlineMs: number, done: (body: Record<string, unknown>) => boolean) {
+  const deadline = Date.now() + deadlineMs;
+  let body: Record<string, unknown> = {};
+  do {
+    try {
+      const r = await fetch(`http://127.0.0.1:${PORT}/api/health`, {
+        headers: getMaxcoreGenerationHeaders(), signal: AbortSignal.timeout(5_000),
+      });
+      body = r.ok ? (await r.json()) as Record<string, unknown> : { status: `http_${r.status}` };
+    } catch (error) {
+      body = { status: String(error) };
+    }
+    if (done(body)) return body;
+    await new Promise((res) => setTimeout(res, 3_000));
+  } while (Date.now() < deadline);
+  console.error("[maxcore-local-supervisor] health stayed:", JSON.stringify(body).slice(0, 2000));
+  return body;
+}
+
 async function waitForReady(deadlineMs: number): Promise<boolean> {
   const deadline = Date.now() + deadlineMs;
   while (Date.now() < deadline) {
@@ -95,7 +114,7 @@ describe("MaxCore local subsystem (real spawn)", () => {
 
   it(
     "launches real Python and storage, and becomes ready to answer",
-    { timeout: 300_000 },
+    { timeout: 480_000 },
     async () => {
       await supervisor.startMaxcoreLocal();
 
@@ -110,15 +129,12 @@ describe("MaxCore local subsystem (real spawn)", () => {
       // started, so readiness is waited for instead of asked once.
       expect(await waitForHealthy(210_000)).toBe(true);
       expect(await waitForReady(90_000)).toBe(true);
-      const health = await fetch(`http://127.0.0.1:${PORT}/api/health`, {
-        headers: getMaxcoreGenerationHeaders(), signal: AbortSignal.timeout(5_000),
-      });
-      expect(health.status).toBe(200);
-      // The creative model ships with the code, so it is loaded unless it is
-      // switched off; without it the live writer and the renderers answer.
-      expect(await health.json()).toMatchObject({
-        status: "healthy", model_loaded: process.env.MAXCORE_STUDIO !== "off",
-      });
+      // The live writer and the renderers answer at once. The creative model
+      // ships with the code and takes over after its own short exam, unless it
+      // is switched off; it must really load in a real start.
+      const studio = process.env.MAXCORE_STUDIO !== "off";
+      const health = await waitForHealth(studio ? 150_000 : 0, (body) => body.model_loaded === studio);
+      expect(health).toMatchObject({ status: "healthy", model_loaded: studio });
       const storage = await fetch(process.env.STORAGE_HTTP_URL!, {
         method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.PDIM_LOCAL_CHANNEL_TOKEN}` },
         body: JSON.stringify({ cmd: "PING", args: [] }), signal: AbortSignal.timeout(5_000),
