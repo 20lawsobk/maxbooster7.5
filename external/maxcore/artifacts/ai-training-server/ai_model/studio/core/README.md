@@ -2,6 +2,8 @@
 
 One model of its own makes **text, music, pictures and video**. It was trained here from nothing on the lessons in `lessons/`, with its own training code. No outside AI, no packages, no service in between: Node 20+ runs it; `ffmpeg` is used only to pack video frames and sound into an MP4.
 
+**In this repository** the model already sits in MaxCore's model slot, and MaxCore's own trainer teaches it: see `docs/MAXCORE_CREATIVE_MODEL.md`. The folder `maxcore/` and the steps under *Under MaxCore* are the way to connect it from outside and are not needed here; the saved numbers of the trainer are in `train/saved`.
+
 **Behind MaxCore?** Start with *Under MaxCore* below. MaxCore stays the shell (routes, logins, jobs, trends, storage, extra training); this is the model it creates with and trains further.
 
 It also works by itself, three ways: as an **HTTP API** (`server.js`), as a **module** you import (`src/studio.js`), or from the **command line** (`cli.js`).
@@ -10,7 +12,6 @@ It also works by itself, three ways: as an **HTTP API** (`server.js`), as a **mo
 node server.js                                   # API on 127.0.0.1:8787 (STUDIO_HOST=0.0.0.0 to open it up)
 node cli.js "a dark trap beat, 140 bpm, 30 seconds"
 node --test tests/studio.test.mjs                # 13 checks
-python3 -m unittest maxcore/test_content_base.py  # 7 checks of the MaxCore side
 ```
 
 ## What it makes

@@ -62,6 +62,19 @@ def rounded(weights):
     return stored, served
 
 
+def packed(pieces):
+    """Pieces side by side: what goes in, what should come out, and which places are graded."""
+    x = np.zeros((len(pieces), max(len(piece) for piece, _head in pieces) - 1), int)
+    y = np.zeros_like(x)
+    w = np.zeros(x.shape, np.float32)
+    for line, (piece, head) in enumerate(pieces):
+        x[line, :len(piece) - 1] = piece[:-1]
+        y[line, :len(piece) - 1] = piece[1:]
+        # The head says what to make and is given, so it is not graded.
+        w[line, head - 1:len(piece) - 1] = 1
+    return x, y, w
+
+
 class Pieces:
     """The practice pieces or the exam, as the lesson builder wrote them."""
 
@@ -77,18 +90,14 @@ class Pieces:
     def __len__(self):
         return len(self.lengths)
 
+    def piece(self, i):
+        return self.tokens[self.starts[i]:self.starts[i] + self.lengths[i]].astype(int), self.heads[i]
+
+    def head(self, i):
+        return tuple(self.tokens[self.starts[i]:self.starts[i] + self.heads[i]].tolist())
+
     def batch(self, rows):
-        longest = self.lengths[rows].max()
-        x = np.zeros((len(rows), longest - 1), int)
-        y = np.zeros_like(x)
-        w = np.zeros(x.shape, np.float32)
-        for line, i in enumerate(rows):
-            piece = self.tokens[self.starts[i]:self.starts[i] + self.lengths[i]].astype(int)
-            x[line, :len(piece) - 1] = piece[:-1]
-            y[line, :len(piece) - 1] = piece[1:]
-            # The head says what to make and is given, so it is not graded.
-            w[line, self.heads[i] - 1:len(piece) - 1] = 1
-        return x, y, w
+        return packed([self.piece(i) for i in rows])
 
     def group(self, i):
         kind, work = (self.vocab[self.tokens[self.starts[i] + k]] for k in (1, 2))
@@ -157,11 +166,34 @@ def main(argv=None):
 
     order = np.argsort(practice.lengths + rng.random(len(practice)))
     chunks = [order[i:i + options.batch] for i in range(0, len(order), options.batch)]
+    # The owner's own texts get a fixed share of every batch, however large the pile of lessons is. As many known
+    # pieces for the same request sit beside them, so that new lines join the old ones and do not replace them.
+    share = min(options.batch // 8, max(1, math.ceil(len(own) / 24))) if own else 0
+    twins = {}
+    if share:
+        wanted = {own.head(i) for i in range(len(own))}
+        for i in range(len(practice)):
+            head = practice.head(i)
+            if head in wanted:
+                twins.setdefault(head, []).append(i)
+
+    def lesson():
+        rows = chunks[rng.integers(len(chunks))]
+        if not share:
+            return practice.batch(rows)
+        pieces = [practice.piece(i) for i in rows[:max(1, len(rows) - 2 * share)]]
+        for i in rng.integers(len(own), size=share):
+            known = twins.get(own.head(i))
+            pieces.append(own.piece(i))
+            if known:
+                pieces.append(practice.piece(known[rng.integers(len(known))]))
+        return packed(pieces)
+
     momentum = {k: np.zeros_like(v) for k, v in weights.items()}
     spread = {k: np.zeros_like(v) for k, v in weights.items()}
     recent, trained = [], 0
     for step in range(1, options.steps + 1):
-        x, y, w = practice.batch(chunks[rng.integers(len(chunks))])
+        x, y, w = lesson()
         loss, gradient = net.step(weights, x, y, w, layers, heads)
         if not math.isfinite(float(loss)):
             raise SystemExit("Training became unstable; nothing was kept")

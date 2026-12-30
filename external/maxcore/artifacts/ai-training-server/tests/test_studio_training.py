@@ -40,8 +40,10 @@ def desk(tmp_path, monkeypatch):
     return SimpleNamespace(folder=folder, storage=storage)
 
 
-OWN = [{"text": "We cut this one on Gratiot at four in the morning, windows cracked, engine still ticking. Play it loud.",
-        "source": "owner-admin:social:1"}]
+OWN = [{"text": text, "source": f"owner-admin:social:{i}"} for i, text in enumerate((
+    "Rust on the strings again. The old amp hums and I let it. Come sit with me on the porch.",
+    "Four strings, one amp, a lot of rust. That is the whole band tonight.",
+    "The amp was cold, the strings were rust, and the take was the first one. Leave it like that."))]
 quiet = Mock(current_snapshot=Mock(return_value=None))
 
 
@@ -61,7 +63,7 @@ def run(tmp_path_factory):
 def test_a_cycle_teaches_the_model_and_measures_both_versions(run):
     report, seen = run
     assert report["steps"] == 20 and report["learned_from"] == StudioModel(studio.SHIPPED).checkpoint_sha256
-    assert report["curriculum"]["owner_pieces"] == 1 and report["curriculum"]["customer_pieces"] == 0
+    assert report["curriculum"]["owner_pieces"] >= 2 and report["curriculum"]["customer_pieces"] == 0
     assert report["holdout"]["bits_per_character"] > 0 and set(report["holdout"]["by_kind"]) >= {"text", "promo", "music", "picture", "film"}
     # It met the owner's words for the first time, and it understands them better afterwards.
     assert report["new_words"] > 0
@@ -140,17 +142,29 @@ def test_own_texts_are_learned_and_the_models_own_style_is_not():
     lines = training.own_lines([
         *OWN, *OWN,
         {"text": "too short", "source": "x"},
-        {"text": "Écoute la chanson que nous avons faite pour toi ce soir", "source": "x"},
+        {"text": "\u00c9coute la chanson que nous avons faite pour toi ce soir", "source": "x"},
         {"text": "Play it again and", "source": "x"},
-        {"text": "Rust on the strings again. The old amp hums and I let it. Come sit with me on the porch.", "source": "owner-admin:social:2"},
         {"text": "See https://example.test/private and call me about the studio night we planned", "source": "owner-admin:scripts:1"},
     ], known)
-    assert len(lines) == 4
+    assert len(lines) == 5
     assert all(re.match(r"(?:caption|post|promo) sound plain: ", line) for line in lines)
     # A text that opens, tells and asks is also learned as the whole script it is.
     assert ("promo sound plain: Rust on the strings again. / The old amp hums and I let it. / Come sit with me on the porch."
             in lines)
     assert "example.test" not in "".join(lines)
+
+
+def test_what_belongs_to_one_song_or_one_person_is_not_taught():
+    words = {w.lower() for text in OWN for w in re.findall(r"[A-Za-z]+", text["text"])} - {"rust", "amp"}
+    lines = training.own_lines([
+        *OWN,
+        {"text": "We cut this one with Darnell on Gratiot and let it be the first one.", "source": "x"},
+        {"text": "This one is out now and the first 500 of you come sit with me.", "source": "x"},
+    ], None, words | set("we cut this with on let be out now and of you".split()))
+    told = " ".join(lines)
+    assert "Darnell" not in told and "500" not in told and "out now" not in told
+    # Words that keep coming back are the owner's own style, and they are learned.
+    assert told.count("rust") + told.count("Rust") >= 3
 
 
 def test_the_loop_rests_when_nothing_changed_and_stops_when_asked(desk, monkeypatch):

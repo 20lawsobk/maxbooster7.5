@@ -57,8 +57,12 @@ serves. One cycle:
 
 1. **Gather.** MaxCore's lessons, weighted by live awareness (counts only, never
    other people's text), and texts the owner approved for training, with their
-   signed receipt. Customers' work is never used.
+   signed receipt. Customers' work is never used. Left out as well: texts with
+   numbers, awards or "out now", and names or streets that come up in fewer than
+   three texts, because they are true for one song only.
 2. **Practise.** `train_run.py` runs beside the server at low priority.
+   The owner's texts get a fixed share of every batch, next to known pieces for
+   the same request, so they are neither lost nor take over.
 3. **Exam.** Old and new version answer the same fixed pieces, per kind of work.
 4. **Choose.** The new version serves only if it is at least 1 % better (or has
    learned the owner's texts) and not more than 3 % worse at anything, and if it
@@ -69,20 +73,23 @@ serves. One cycle:
 Nothing new to learn means no run. A fresh round follows at least once a day.
 A release that ships another `model.json` replaces what was learned before it.
 
-Two rounds have run since the model was delivered. They added lessons for song
-releases, shows, beats and requests to the reader. The same measure before and
-after (lower is better), on pieces kept out of practice:
+The owner's second version came on 2026-12-30. Two rounds have run since then.
+They added voices for shows and beats, more lines for songs, and scripts for
+everything that is not music. The same measure before and after (lower is
+better), on pieces kept out of practice:
 
 | Kind | As delivered | Round 1 | Round 2 |
 | --- | --- | --- | --- |
-| Posts | 0.359 | 0.315 | 0.316 |
-| Posts about songs | 7.84 | 0.340 | 0.396 |
-| Music | 0.431 | 0.439 | 0.436 |
-| Pictures | 0.752 | 0.764 | 0.762 |
-| Film | 0.716 | 0.702 | 0.697 |
+| Whole scripts, all fields | 5.535 | 0.441 | 0.424 |
+| Other texts | 0.696 | 0.304 | 0.299 |
+| Music | 0.426 | 0.431 | 0.428 |
+| Pictures | 0.761 | 0.770 | 0.763 |
+| Film | 0.706 | 0.701 | 0.703 |
 
-Round 2 also learned shows and beats, which this measure does not contain. On its
-own measure, with them, it went from 0.602 to 0.355 for songs, shows and beats.
+On the lessons it was delivered with, music, pictures, film and the other texts
+stay within 5 %. Its song scripts are less predictable there (0.23 to 0.48): it now
+chooses from about twice as many lines, and lines that claimed a song is out, a
+store exists or something was tested were reworded.
 
 New lessons go into `core/lessons/`. Settings: see `MAXCORE_STUDIO*` and
 `MAXCORE_FAST_MODEL*` in `.env.example`.

@@ -12,6 +12,7 @@ Customers' texts, songs and results never enter a cycle.
 from __future__ import annotations
 
 import base64
+from collections import Counter
 from dataclasses import dataclass, field
 import gzip
 import hashlib
@@ -210,24 +211,38 @@ def _kind_of(record: dict) -> str:
     return "post" if "script" in source else "caption"
 
 
-def own_lines(records: list, known: Optional[set] = None) -> list[str]:
-    """The owner's approved texts as lessons. Texts that this model wrote itself teach it nothing."""
-    lines, seen = [], set()
+# Numbers, prizes and "out now" are true for one song on one day. Nobody else's post may repeat them.
+_ONLY_THE_ARTIST_KNOWS = re.compile(r"\d|\b(?:out now|just dropped|sold[- ]out|award|billboard|grammy|link in)\b", re.I)
+
+
+def own_lines(records: list, known: Optional[set] = None, vocabulary: Optional[set] = None) -> list[str]:
+    """The owner's approved texts as lessons, without what belongs to one song or one person.
+
+    Texts that this model wrote itself teach it nothing. A word it does not know (a street, a friend's name) is
+    learned when it comes up in three texts or more; until then the texts that need it are left out.
+    """
+    lines, seen, told = [], set(), {}
     for record in records:
         text = re.sub(r"https?://\S+|[#@]\w+", " ", str(record.get("text") or ""))
         text = re.sub(r"[ \t]+", " ", re.sub(r"\s*\n\s*", " / ", text.strip())).strip(" /")
         words = [w for w in _WORD.findall(text) if w != "\n"]
-        if not 6 <= len(words) <= 110 or not text.isascii() or text.lower() in seen:
+        if (not 6 <= len(words) <= 110 or not text.isascii() or text.lower() in seen
+                or _ONLY_THE_ARTIST_KNOWS.search(text)):
             continue
         if known:
             grams = [tuple(w.lower() for w in words[i:i + 4]) for i in range(len(words) - 3)]
             if sum(g in known for g in grams) > len(grams) * 0.5:
                 continue
         seen.add(text.lower())
-        lines.append(f"{_kind_of(record)} sound plain: {text}")
+        told[text] = (_kind_of(record), {w.lower() for w in words if w[0].isalpha()} - (vocabulary or set()))
+    often = Counter(word for _kind, new in told.values() for word in new)
+    for text, (kind, new) in told.items():
+        if vocabulary is not None and any(often[word] < 3 for word in new):
+            continue
+        lines.append(f"{kind} sound plain: {text}")
         # Said in at least three sentences it is a whole script: an opening, a body and a request to the reader.
         parts = [part.strip(" /") for part in re.split(r"(?<=[.!?])\s+(?:/\s*)?|\s+/\s+", text) if part.strip(" /")]
-        if len(parts) >= 3 and "song" not in lines[-1].split(" ", 1)[0]:
+        if len(parts) >= 3 and kind != "songverse":
             lines.append(f"promo sound plain: {parts[0]} / {' '.join(parts[1:-1])} / {parts[-1]}")
     return sorted(lines)
 
@@ -343,7 +358,8 @@ def train_studio(*, engine=None, steps: int = 300, max_records: int = 2000, epoc
         with tempfile.TemporaryDirectory(prefix="studio-lessons-") as temporary:
             desk = Path(temporary)
             _lessons(desk / "exam", vocab=base.path, seed="exam", much=EXAM)
-            lines = own_lines(owner_records() if records is None else records, _own_phrases(desk / "exam"))
+            lines = own_lines(owner_records() if records is None else records, _own_phrases(desk / "exam"),
+                              {word.lower() for word in base.tokenizer.vocab})
             material = _material_hash(weights, lines)
             state = _read(folder / "material.json") or {}
             if (not force and state.get("material") == material

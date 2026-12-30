@@ -6,7 +6,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { open } from "../core/src/studio.js";
 import { compose as writeText, script as writeScript } from "../core/src/text.js";
-import { fit, ROOM } from "../core/src/shell.js";
+import { fit, goalOf, ROOM } from "../core/src/shell.js";
 import { compose as writeSong, STYLES } from "../core/src/music.js";
 import { render as playSong, RATE } from "../core/src/sound.js";
 import { design, paint, weather, title, SCENES } from "../core/src/picture.js";
@@ -73,7 +73,9 @@ export function script(S, q = {}) {
     return fair(p.hook) && p.hook.length >= 12 && p.hook.length <= 140 && p.body.length >= 24 && !twice(`${p.hook} ${p.body} ${seen}`)
       && (Boolean(last) || (fair(p.cta) && p.cta.length >= 10 && p.cta.length <= 120 && !shared(p.cta, `${p.hook} ${p.body}`)));
   };
-  const ask = { topic: topic || undefined, exact: b.known, goal: q.goal, platform, field, max: 1e6 };
+  // Nobody can stream or buy it yet, so the reader is asked to stay close.
+  const goal = early && ["streams", "sales"].includes(goalOf(q.goal)) ? "follow" : q.goal;
+  const ask = { topic: topic || undefined, exact: b.known, goal, platform, field, max: 1e6 };
   const write = (part, judge) => { for (const [t, tries] of tone === "plain" ? [["plain", 24]] : [[tone, 16], ["plain", 12]]) try { return writeScript(M, `${seed}${part}${t}`, { ...ask, tone: t, tries, judge }); } catch { /* No try in this tone kept to the facts; the plain one is next. */ } return null; };
   const made = write("", mend());
   if (!made) throw new Error("The model found no text that keeps to the facts.");

@@ -18,7 +18,7 @@ function fill(text, s) {
   const lines = text.split('\n').filter((l) => s.link || !l.includes('{L}')).map((l) => (s.link ? l : l.replace(/\s*\{L\}/g, '')));
   // A name or a title stays exactly as it was written. Only a subject taken from a sentence ("a new single") gets a capital where a sentence begins.
   const T = s.topic || 'this', plain = !s.exact;
-  return lines.join('\n').replace(/(^|[.!?:]\s+|\n)\{T\}/g, (_, a) => a + (plain ? T[0].toUpperCase() + T.slice(1) : T)).replace(/\{T\}/g, T).replace(/\{N\}/g, s.name || 'the team').replace(/\{G\}/g, s.greeting || 'there').replace(/\{L\}/g, s.link || '').replace(/\{K\}/g, s.keyword || s.topic || 'it').replace(/[ \t]+([.,!?:;])/g, '$1').replace(/\n{3,}/g, '\n\n').replace(/([a-z]\.m\.)\.(?!\.)/g, '$1').trim();
+  return lines.join('\n').replace(/(^|[.!?]\s+|\n)\{T\}/g, (_, a) => a + (plain ? T[0].toUpperCase() + T.slice(1) : T)).replace(/\{T\}/g, T).replace(/\{N\}/g, s.name || 'the team').replace(/\{G\}/g, s.greeting || 'there').replace(/\{L\}/g, s.link || '').replace(/\{K\}/g, s.keyword || s.topic || 'it').replace(/[ \t]+([.,!?:;])/g, '$1').replace(/\n{3,}/g, '\n\n').replace(/([a-z]\.m\.)\.(?!\.)/g, '$1').trim();
 }
 
 // One piece of one kind. Tries a few times when a kind should name the topic and the model left no place for it.
