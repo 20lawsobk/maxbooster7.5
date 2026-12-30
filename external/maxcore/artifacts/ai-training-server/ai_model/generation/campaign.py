@@ -29,6 +29,13 @@ _BLUEPRINT = (
     ("sustain", "acoustic", "reel", 10, "engagement", "invite a discussion of the music without claiming an alternate recording exists"),
     ("sustain", "milestone", "post", 18, "engagement", "invite discovery without asserting awards, rankings, stream totals or milestones"),
 )
+# The creative model learned each kind of post as a stage of a rollout (lessons/chain.txt).
+_STAGE = {
+    "announcement": "announce", "teaser": "tease", "story": "story", "audio_teaser": "snippet",
+    "lyric_tease": "lyric", "bts": "process", "presave_push": "follow", "countdown": "countdown",
+    "out_now": "release", "thank_you": "thanks", "reaction": "react", "acoustic": "discuss",
+    "milestone": "discover",
+}
 _PLATFORMS = frozenset({"instagram", "tiktok", "youtube", "facebook", "twitter", "x", "threads", "linkedin", "google_business"})
 _UNSUPPORTED_CLAIMS = re.compile(
     r"\b(?:just hit (?:a |the |another )?milestone|your reactions (?:are|have)|"
@@ -120,6 +127,8 @@ def build_campaign(
     phases = {}
     counts = {}
     images_generated = teasers_queued = 0
+    # Each post knows the one before it and never says again what an earlier one said.
+    before, written = "", []
     for index, (phase, kind, fmt, base_day, goal, task) in enumerate(_BLUEPRINT):
         platform = allowed[index % len(allowed)]
         offset = round(base_day * weeks / 6) if base_day < 0 else base_day
@@ -137,7 +146,8 @@ def build_campaign(
         request = ScriptRequest(idea=instruction, platform=platform, goal=goal,
             tone=tone or "authentic", awareness=awareness,
             variant_idx=index, genre=genre or "", target_audience=target_audience or "",
-            output_format=fmt)
+            output_format=fmt, campaign_stage=_STAGE.get(kind, ""), campaign_after=before,
+            campaign_avoid="\n".join(written), campaign_day=offset, release_date=release_date or "")
         # A unique immutable slot request prevents cross-slot cache reuse while
         # preserving the parent checkpoint, facts and exact public scan revision.
         slot = replace(parent, modality="text", topic=title,
@@ -163,6 +173,8 @@ def build_campaign(
                 raise RuntimeError("Campaign script backend returned no validated model copy")
             hook, body, cta = (value.strip() for value in fields)
             caption = "\n\n".join((hook, body, cta))
+            before = _STAGE.get(kind, "")
+            written.append(caption)
             if _UNSUPPORTED_CLAIMS.search(caption):
                 raise RuntimeError("Campaign copy contains an unsupported promotional claim")
             # Revalidate a captured live scan after the inference call as well.

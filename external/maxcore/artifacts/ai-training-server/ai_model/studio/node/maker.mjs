@@ -53,43 +53,66 @@ export const polish = (t) => t.replace(/\bNo an? (?=[a-z])/g, "No ").replace(/\b
 const sentences = (t) => t.replace(/\s*\n+\s*/g, " ").match(/[^.!?]+(?:[.!?]+(?=\s|$)|\.(?=\S)[^.!?]*)+|[^.!?]+$/g)?.map((s) => s.trim()).filter(Boolean) || [];
 const shared = (a, b) => { const g = (t) => { const w = t.toLowerCase().match(/[\p{L}\p{N}']+/gu) || [], s = new Set(); for (let i = 0; i + 3 < w.length; i++) s.add(w.slice(i, i + 4).join(" ")); return s; }, x = g(a), y = g(b); for (const k of x) if (y.has(k)) return true; return false; };
 
+// "That is the feeling." means nothing once the sentence before it is gone.
+const LEANS = /^(?:that|then|now|this time|until then|you will|more soon)\b/i;
 // Without a name there is only "this", which must not stand where a name belongs ("Press play: this.").
 const NAMELESS = /(?:^|[:.!?]\s*)this[.!:]/i;
 // "Out Friday" is not out yet: nobody can play it today.
 const UPCOMING = /\b(?:pre-?(?:save|order)|coming(?: soon| up)?|soon|tomorrow|next (?:week|month|year)|(?:out|drops?|dropping|releas\w+|arriv\w+|lands?|premier\w+)\s+(?:on\s+|this\s+|next\s+)?(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:out|drops?|dropping|releas\w+)\s+(?:on\s+|in\s+)?(?:january|february|march|april|may|june|july|august|september|october|november|december|\d))/i;
 const TODAY = /\b(?:play|stream|listen|press play|hear|get|grab|take|add|out)\b[^.!?]*\b(?:now|today|tonight|wherever you listen)\b|\bright now\b|\bpress play\b/i;
 
+// The stages of a campaign. Before release day nobody can play it yet; from release day on it is out.
+const BEFORE = new Set(["announce", "tease", "story", "snippet", "lyric", "process", "follow", "countdown"]);
+const AFTER = new Set(["release", "thanks", "react", "discuss", "discover"]);
+const stageOf = (s) => (BEFORE.has(s) || AFTER.has(s) ? s : "");
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const COUNT = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen"];
+/** What only the calendar knows: how long until release day, or which day it is. True on the day the post is planned for. */
+function dated(stage, day, release) {
+  if (!Number.isInteger(day) || day >= 0) return "";
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(release || "")) ? new Date(`${release}T12:00:00Z`) : null;
+  if (stage === "countdown") return day === -1 ? "Tomorrow." : day === -7 ? "One week to go." : day === -14 ? "Two weeks to go." : -day < COUNT.length ? `${COUNT[-day]} days to go.` : "";
+  if ((stage === "announce" || stage === "follow") && date && !Number.isNaN(date.getTime())) return `Out ${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}.`;
+  return "";
+}
+
 /** One finished piece of copy: an opening line, a body that keeps the customer's facts, and a request to the reader. */
 export function script(S, q = {}) {
   const M = S.model, b = brief(q.idea, { goal: q.goal }), tone = toneOf(q.tone), seed = String(q.seed ?? "0") + "/" + (q.variant || 0);
-  const field = fieldOf(M, `${b.said} ${q.goal || ""}`, q.field), topic = b.subject, facts = `${b.facts} ${String(q.known || "").toLowerCase()}`, early = UPCOMING.test(b.facts);
+  // In a campaign the stage decides what is true: before release day it is not out, from release day on it is.
+  // The facts are then only the customer's own, never the planner's instructions around them.
+  const stage = stageOf(q.stage), after = stage ? stageOf(q.after) || "none" : "", topicOf = b.subject;
+  const field = stage ? (q.field === "beats" || /\bbeats?\b|\binstrumental/i.test(b.said) && !/\bsong\b/i.test(b.said) ? "beats" : "sound") : fieldOf(M, `${b.said} ${q.goal || ""}`, q.field), topic = topicOf;
+  const facts = stage ? `${topic || ""} ${String(q.known || "").toLowerCase()}${AFTER.has(stage) ? " out today" : ""}` : `${b.facts} ${String(q.known || "").toLowerCase()}`, early = stage ? BEFORE.has(stage) : UPCOMING.test(b.facts);
+  // Nothing said in an earlier post of the same campaign is said again; the name itself may come back.
+  const unnamed = (t) => (topic ? t.split(topic).join("T").split(topic.toLowerCase()).join("T") : t), avoid = unnamed(String(q.avoid || ""));
   const long = q.length === "long", short = q.length === "short", platform = String(q.platform || "").toLowerCase();
-  const fair = (t) => honest(t, facts) && !(early && (TODAY.test(t) || STATUS[0][0].test(t))) && (topic || !NAMELESS.test(t));
+  const fair = (t) => honest(t, facts) && !(early && (TODAY.test(t) || STATUS[0][0].test(t))) && (topic || !NAMELESS.test(t)) && !(avoid && shared(unnamed(t), avoid));
   // What is wrong with one sentence of the body leaves with that sentence. A wrong opening or request spoils the whole try.
   const mend = (hook, last = "", seen = "") => (p) => {
     for (const k of ["hook", "body", "cta"]) p[k] = polish(p[k]);
     if (hook) p.hook = hook;
-    p.body = sentences(p.body).filter((x) => fair(x) && !shared(x, `${p.hook} ${seen}`)).join(" ");
+    let gone = false; p.body = sentences(p.body).filter((x) => { const keep = fair(x) && !shared(x, `${p.hook} ${seen}`) && !(gone && LEANS.test(x)); gone = !keep; return keep; }).join(" ");
     return fair(p.hook) && p.hook.length >= 12 && p.hook.length <= 140 && p.body.length >= 24 && !twice(`${p.hook} ${p.body} ${seen}`)
       && (Boolean(last) || (fair(p.cta) && p.cta.length >= 10 && p.cta.length <= 120 && !shared(p.cta, `${p.hook} ${p.body}`)));
   };
   // Nobody can stream or buy it yet, so the reader is asked to stay close.
   const goal = early && ["streams", "sales"].includes(goalOf(q.goal)) ? "follow" : q.goal;
-  const ask = { topic: topic || undefined, exact: b.known, goal, platform, field, max: 1e6 };
+  const ask = { topic: topic || undefined, exact: b.known, goal, platform, field, max: 1e6, stage: stage || undefined, after: after || undefined };
   const write = (part, judge) => { for (const [t, tries] of tone === "plain" ? [["plain", 24]] : [[tone, 16], ["plain", 12]]) try { return writeScript(M, `${seed}${part}${t}`, { ...ask, tone: t, tries, judge }); } catch { /* No try in this tone kept to the facts; the plain one is next. */ } return null; };
   const made = write("", mend());
   if (!made) throw new Error("The model found no text that keeps to the facts.");
   let { hook, body, cta } = made;
   const names = (t) => !topic || t.toLowerCase().includes(topic.toLowerCase());
-  let lead = b.fact && !hook.toLowerCase().includes(b.core.toLowerCase()) ? b.fact : "";
+  let lead = stage ? dated(stage, q.day, q.release) : b.fact && !hook.toLowerCase().includes(b.core.toLowerCase()) ? b.fact : "";
   if (short) body = sentences(body).slice(0, 1).join(" ");
   if (long) { const more = write(":more", mend(hook, cta, body)); if (more) body += `\n\n${more.body}`; }
-  if (!lead && topic && !names(hook) && !names(body)) lead = `${topic[0].toUpperCase()}${topic.slice(1)}.`;
+  if (topic && !names(hook) && !names(body) && !names(lead)) lead = `${lead ? lead + " " : ""}${topic[0].toUpperCase()}${topic.slice(1)}.`;
   if (lead) body = `${lead}${long ? "\n\n" : " "}${body}`;
   // A platform with little room gets fewer sentences, never half of one. What the customer wrote goes last.
   const room = Math.min(ROOM[platform] || 1e6, Number(q.max) || 1e6) - hook.length - cta.length - 4;
   if (body.length > room) body = fit(body, Math.max(40, room));
-  return { hook, body, cta, field, tone: made.tone, kind: "promo", group: made.platform_group, goal: made.goal, topic };
+  return { hook, body, cta, field, tone: made.tone, kind: stage ? "campaign" : "promo", group: made.platform_group, goal: made.goal, topic, ...(stage ? { stage, after } : {}) };
 }
 
 /** Words for a song: the hook, or hook and two verses. */

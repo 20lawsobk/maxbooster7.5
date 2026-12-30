@@ -1,0 +1,238 @@
+// Campaigns: posts that follow each other, from the first news to the weeks after release day.
+// hook <stage>[ tone]: ...   body <stage>[ tone]: ...   cta <stage>[ tone]: ...
+// after <stage> <stage before>: a line that opens the body when this post follows that one.
+// One thought per sentence: a sentence that leans on the one before it is lost when that one is left out.
+// Before release day nothing may say that it is out, that anybody can play it, or what its words are.
+// Nothing anywhere claims numbers, awards, sales, a link, a store, a video or how it was made: only the artist knows that.
+before: announce tease story snippet lyric process follow countdown
+after: release thanks react discuss discover
+
+hook announce: Something new is on the way. It is called {T}.
+hook announce: New music is coming: {T}.
+hook announce: Remember the name: {T}.
+hook announce: I have been waiting to tell you about {T}.
+hook announce: Next up from me: {T}.
+hook announce: Say hello to the next one: {T}.
+hook announce: The next {thing} has a name. It is {T}.
+hook announce loud: Big news: {T} is coming!
+hook announce loud: Get ready. {T} is on the way!
+hook announce calm: Quietly, something new is on the way. It is called {T}.
+hook announce funny: I can finally stop keeping it a secret. It is called {T}.
+hook announce formal: We are pleased to announce {T}.
+body announce: It is a {thing} for {who}.
+body announce: Think of {see}: that is where this one lives.
+body announce: It is for {act}, and for anybody tired of {pain}.
+body announce: Picture {place} and {see}, and you will understand soon.
+body announce: If you need {gain}, keep this name in mind.
+body announce calm: There is no rush. It will be worth the wait.
+body announce loud: It is loud, it is new, and it is for {who}!
+body announce formal: It is intended for {who}, and we look forward to sharing it.
+cta announce: Follow so you hear it first.
+cta announce: Stay close, more is coming.
+cta announce: Tell me what you expect from it.
+cta announce: Save this post so you remember the name.
+cta announce loud: Follow now and do not miss it!
+cta announce formal: Follow our page for the release details.
+
+hook tease: A first look at {T}.
+hook tease: Here is a glimpse of {T}.
+hook tease: Not the whole thing yet. Just a taste of {T}.
+hook tease: {T}, a little closer.
+hook tease: Can you guess what {T} sounds like?
+hook tease loud: First look at {T}, right here!
+hook tease calm: A small preview of {T}, for the patient ones.
+hook tease funny: I was told not to show you this. Here is {T} anyway.
+hook tease formal: Here is an early preview of {T}.
+body tease: It is for {who}, and there is more soon.
+body tease: Keep {see} in mind: that is the feeling.
+body tease: If you know {pain}, this one is for you.
+body tease: The rest stays a secret a little longer.
+body tease: Picture {place}, then wait a little.
+body tease funny: My lips are sealed. Mostly.
+cta tease: What do you think it sounds like? Tell me.
+cta tease: Follow for the next piece.
+cta tease: Turn on notifications for the rest.
+cta tease: Tag somebody who should hear it first.
+
+hook story: Ask me anything about {T}.
+hook story: Before {T} comes out, I want to hear from you.
+hook story: Here is a question about {T}.
+hook story: Every {thing} has a reason. What do you think the reason for {T} is?
+hook story: {T} is almost ready, so let us talk.
+hook story formal: We would like to hear from you about {T}.
+body story: It is made for {who}, and I want to know who you are.
+body story: Think of {see}: what does it make you feel?
+body story: Tell me about the last time you needed {gain}.
+body story: Where do you play music like this: while {act}, or somewhere else?
+cta story: Tell me in the comments.
+cta story: Ask your question below and I will answer.
+cta story: Reply with one word for how you feel tonight.
+cta story: Send me your question.
+
+hook snippet: Here is the first sound of {T}.
+hook snippet: A few seconds of {T}. Sound on.
+hook snippet: First listen: {T}.
+hook snippet: Headphones on for a first piece of {T}.
+hook snippet loud: Sound on! First piece of {T}!
+hook snippet calm: Turn it up a little. Here is a first piece of {T}.
+hook snippet funny: A few seconds of {T}. Try not to replay it.
+hook snippet formal: Here is a short first listen of {T}.
+body snippet: Listen for {small}.
+body snippet: It is a small piece, and the whole {thing} is still to come.
+body snippet: Picture {see}, and imagine it playing.
+body snippet: Play it once, then again for {small}.
+body snippet: It is for {who}, and this is only the start.
+cta snippet: Tell me which part you want to hear more of.
+cta snippet: Follow so you get the whole thing first.
+cta snippet: Save it and come back for the rest.
+
+hook lyric: Which line will you sing first?
+hook lyric: Words first, sound later: {T}.
+hook lyric: Here are a few of the words from {T}.
+hook lyric: Some songs start with the words. Here are a few from {T}.
+hook lyric: Read these before you hear {T}.
+body lyric: Read them slowly, then imagine {see}.
+body lyric: Keep the line that hits you hardest.
+body lyric: They mean more when you hear them in {place}.
+body lyric: They are for {who}, and you will know if that is you.
+cta lyric: Tell me which line is yours.
+cta lyric: Guess the melody in the comments.
+cta lyric: Share it with the friend who feels every word.
+
+hook process: Ask me anything about making {T}.
+hook process: Want to know how {T} came together? Ask me.
+hook process: Behind {T}: your questions, my answers.
+hook process: What do you want to know about making {T}?
+hook process formal: We are answering questions about the making of {T}.
+body process: Ask about the sound, the words, or anything else.
+body process: No question is too small.
+body process: I will answer as many as I can.
+body process: You will hear the whole {thing} soon, so ask away.
+cta process: Drop your question below.
+cta process: Ask in the comments.
+cta process: Send me your question.
+
+hook follow: {T} is almost here. Do not miss it.
+hook follow: Want to hear {T} the moment it comes out?
+hook follow: Be first for {T}.
+hook follow: If you want {T} on day one, here is how.
+hook follow loud: Do not miss {T}!
+hook follow formal: To hear {T} on the first day, please follow along.
+body follow: All it takes is a follow and notifications on.
+body follow: The day it comes out, you will know first.
+body follow: It is made for {who}, so if that is you, stay close.
+body follow: Think of {see}: it will be yours soon.
+cta follow: Follow now and turn on notifications.
+cta follow: Follow so you hear it first.
+cta follow: Turn on notifications for the day it lands.
+
+hook countdown: Almost time for {T}.
+hook countdown: Not long now until {T}.
+hook countdown: Count it down with me: {T}.
+hook countdown: Getting closer: {T}.
+hook countdown loud: Almost here! Get ready for {T}!
+hook countdown calm: Soon. {T} is nearly here.
+hook countdown funny: I am counting the days. You should be too: {T}.
+hook countdown formal: The release of {T} is approaching.
+body countdown: Think of {see}: that is what is coming.
+body countdown: Get {place} ready.
+body countdown: Clear a little time for {act}.
+body countdown: It is for {who}, and you know who you are.
+cta countdown: Follow so you do not miss the day.
+cta countdown: Set a reminder.
+cta countdown: Tell a friend it is coming.
+cta countdown: Tell me where you will play it first.
+
+hook release: {T} is out today.
+hook release: Today is the day: {T} is out.
+hook release: {T} is finally out.
+hook release: It is here: {T}.
+hook release loud: {T} is out now! Turn it up!
+hook release calm: {T} is out today. Take your time with it.
+hook release funny: {T} is out. You know what to do.
+hook release formal: {T} is available today.
+body release: It is for {who}, so play it while {act}.
+body release: Start with {small}, then let it run.
+body release: Take it to {place}, where it belongs.
+body release: If you know {pain}, this one is for you.
+body release loud: Play it loud in {place}!
+body release calm: Let it play while you are {act}.
+cta release: Play it now, wherever you listen.
+cta release: Stream it today and add it to your playlist.
+cta release: Tell me your favorite part.
+cta release: Send it to somebody who needs it.
+
+hook thanks: Thank you for giving {T} a chance.
+hook thanks: To everybody playing {T}: thank you.
+hook thanks: Thank you for making room for {T}.
+hook thanks calm: Just a quiet thank you for listening to {T}.
+hook thanks funny: Thank you for playing {T}. Your neighbors may disagree.
+hook thanks formal: Thank you for listening to {T}.
+body thanks: Every play and every share means a lot.
+body thanks: Sharing it with you is the best part.
+body thanks: This one is yours now.
+body thanks: It was made for {who}, and it is good to know you found it.
+cta thanks: Tell me where you played it first.
+cta thanks: Share it with one more person.
+cta thanks: Stay close, there is more on the way.
+
+hook react: How did {T} land for you?
+hook react: Be honest: what did you think of {T}?
+hook react: Show me how you play {T}.
+hook react: Your turn: what does {T} sound like in your life?
+body react: Tell me the moment it hit you.
+body react: Film yourself with it on, wherever you are, and show me.
+body react: Every story is welcome here.
+body react: Maybe it was {small}, maybe something else.
+cta react: Tell me in the comments.
+cta react: Post your video and tag me.
+cta react: Reply with one word.
+
+hook discuss: Let us talk about {T}.
+hook discuss: Which part of {T} do you play twice?
+hook discuss: What is {T} about to you?
+hook discuss: There is no wrong answer: what does {T} mean to you?
+body discuss: Some hear {see}, some hear {gain}: what do you hear?
+body discuss: Listen for {small} and tell me if you caught it.
+body discuss: Play it while {act} and see if it changes.
+cta discuss: Tell me below.
+cta discuss: Start the conversation in the comments.
+cta discuss: Tag the friend who hears it the same way.
+
+hook discover: If you missed {T}, this is your sign.
+hook discover: In case it passed you by: {T}.
+hook discover: For everybody who just found {T}.
+hook discover: Still have not heard {T}? Now is a good time.
+body discover: It is for {who}, so play it while {act}.
+body discover: Start with {small}.
+body discover: Take it to {place} and give it a minute.
+cta discover: Play it now, wherever you listen.
+cta discover: Add it to your playlist.
+cta discover: Send it to a friend who missed it.
+
+after tease announce: You know the name, so now take a look.
+after story announce: You know the name, and now I want to hear from you.
+after story tease: You saw a little, and now I want to hear from you.
+after snippet tease: Last time you got a look, and this time you get to listen.
+after snippet story: Thank you for every answer, and here is something back.
+after snippet announce: You know the name, and here is how it sounds.
+after lyric snippet: You heard a piece, and here are some of the words.
+after lyric tease: You saw a little, and here are some of the words.
+after process lyric: You know some of the words, so ask me how it came together.
+after process snippet: You heard a little, so ask me anything about it.
+after follow process: Thank you for every question.
+after follow snippet: You have heard a little, so make sure you hear all of it.
+after follow lyric: You know some of the words, so make sure you hear them first.
+after countdown follow: Thank you for following along.
+after countdown countdown: Even closer now.
+after countdown snippet: You heard a little, and the rest is close.
+after release countdown: The wait is over.
+after release follow: The wait is over.
+after release release: One more time today, in case you missed it.
+after thanks release: A few days ago it came out.
+after react thanks: Now I want to hear from you.
+after react release: Now that you have heard it, tell me everything.
+after discuss react: Let us keep talking.
+after discover discuss: For anybody new here:
+after discover react: For anybody new here:
+after discover thanks: For anybody who has not heard it yet:

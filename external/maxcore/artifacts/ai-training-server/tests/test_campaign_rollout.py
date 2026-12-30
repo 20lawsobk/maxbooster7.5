@@ -143,3 +143,22 @@ def test_expired_inherited_budget_blocks_inference_and_preserves_context():
         assert active_plan.get() is None
     finally:
         inference_deadline.reset(token)
+
+
+def test_each_post_knows_its_stage_the_one_before_and_what_was_said():
+    seen = []
+
+    def infer(request):
+        seen.append(request)
+        return SimpleNamespace(hook=f"Post {len(seen)} about the release", body="An independent release for your evening.",
+                               cta="Tell us what you think.", source="ai_model")
+    with bind(snapshot()):
+        campaign.build_campaign(artist="Artist", title="Release", platforms=["instagram"], weeks=6,
+                                release_date="2027-03-05", script_fn=infer)
+    stages = [request.campaign_stage for request in seen]
+    assert stages[0] == "announce" and stages.count("release") == 2 and stages[-1] == "discover"
+    assert [request.campaign_after for request in seen] == ["", *stages[:-1]]
+    assert seen[0].campaign_avoid == "" and "Post 1 about the release" in seen[1].campaign_avoid
+    assert "Post 14 about the release" in seen[-1].campaign_avoid
+    assert all(request.release_date == "2027-03-05" for request in seen)
+    assert [request.campaign_day for request in seen][stages.index("release")] == 0

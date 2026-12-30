@@ -3,7 +3,7 @@ import fs from 'fs'; import { pathToFileURL } from 'url'; import { dice } from '
 import { DRUMS, CHORDS, BASS, RHYTHM, MAJOR } from '../lessons/music.mjs'; import { PALETTES, MOODS, TIMES, SCENES, SUITS, OBJECTS, CAMS, BEATS, CUTS } from '../lessons/pictures.mjs';
 const rd = (f) => fs.readFileSync(new URL('../lessons/' + f, import.meta.url), 'utf8'), opt = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const i = a.indexOf('='); return i < 0 ? [a.slice(2), '1'] : [a.slice(2, i), a.slice(i + 1)]; })), r = dice(opt.seed || 'lessons'), MUCH = opt.much !== undefined ? +opt.much : +((/^--/.test(process.argv[2] || '') ? 1 : process.argv[2]) || 1);
 // Settings, all of them optional: --much=0.2 how much, --seed=x other pieces, --out=folder, --vocab=file go on with these words and add new ones,
-// --weights={"music":1.2,"social":1,"advertising":1,"culture":1} more or less of a subject, --promo=1 how many whole scripts, --mine=folder own writing.
+// --weights={"music":1.2,"social":1,"advertising":1,"culture":1} more or less of a subject, --promo=1 how many whole scripts, --chain=1 how many campaigns, --mine=folder own writing.
 const WEIGHT = { music: 1, social: 1, advertising: 1, culture: 1, ...JSON.parse(opt.weights || '{}') }, GROUP = { ad: 'advertising', product: 'advertising', slogan: 'advertising', email: 'advertising', poem: 'culture', title: 'culture', open: 'culture', point: 'culture', close: 'culture' };
 export const FIELDS = {}; { let k; for (const l of rd('words.txt').split('\n')) { if (l.startsWith('# ')) FIELDS[(k = l.slice(2).trim())] = {}; else if (/^\w+: /.test(l) && k) { const i = l.indexOf(':'); FIELDS[k][l.slice(0, i)] = l.slice(i + 1).split('|').map((x) => x.trim()); } } }
 export const KINDS = {}; { let k; for (const l of rd('text.txt').split('\n')) { if (l.startsWith('# ')) { KINDS[(k = l.slice(2).trim())] = { form: [], parts: {} }; continue; } if (!k || !/^\w+: /.test(l)) continue; const i = l.indexOf(':'), a = l.slice(0, i), b = l.slice(i + 1).trim(); if (a === 'form') { KINDS[k].form = b.split('|').map((x) => x.trim().split(' ')); continue; } const t = b.match(/^(loud|calm|funny|formal): (.*)$/); (KINDS[k].parts[a] = KINDS[k].parts[a] || []).push(t ? { tone: t[1], t: t[2] } : { t: b }); } }
@@ -33,6 +33,24 @@ const BANK = {}; const bank = (f) => BANK[f] || (BANK[f] = (() => {
   const K = OWN[f] || KINDS, hook = OWN[f] ? lines(K.hook, 'line') : [...lines(K.headline, 'line').filter((x) => /\{T\}/.test(x.t)).map((x) => ({ ...x, t: x.t + '.' })), ...lines(K.caption, 'open'), ...lines(K.hook, 'line').filter((x) => /^\{who|^If you|^You are|^Watch/.test(x.t))];
   return { hook, body: lines(K.caption, 'detail', 'turn', 'view'), sell: lines(K.ad, 'offer', 'proof'), talk: lines(K.post, 'turn', 'detail'), cta: OWN[f] ? lines(K.cta, 'line') : [...lines(KINDS.caption, 'close'), { t: 'Tell me what you think.' }, { t: 'Send this to somebody who needs {gain}.' }], buy: OWN[f] ? lines(K.ad, 'close') : [] };
 })());
+// Campaigns, from lessons/chain.txt: one rollout at a time, so that every post knows the one before it.
+const CH = { hook: {}, body: {}, cta: {}, after: {}, before: [], later: [] };
+for (const l of rd('chain.txt').split('\n')) {
+  let m = l.match(/^(before|after): ([a-z ]+)$/); if (m) { CH[m[1] === 'before' ? 'before' : 'later'].push(...m[2].trim().split(' ')); continue; }
+  m = l.match(/^(hook|body|cta) (\w+)(?: (\w+))?: (.+)$/); if (m) { (CH[m[1]][m[2]] = CH[m[1]][m[2]] || []).push({ t: m[4], tone: m[3] || '' }); continue; }
+  m = l.match(/^after (\w+) (\w+): (.+)$/); if (m) (CH.after[m[1] + ' ' + m[2]] = CH.after[m[1] + ' ' + m[2]] || []).push({ t: m[3] });
+}
+export const STAGES = [...CH.before, ...CH.later];
+// A rollout keeps most stages in their order; countdown and release day may come twice. Some campaigns start after release day.
+const rollout = () => { const out = []; for (const s of STAGES) { if (r.yes(0.78)) out.push(s); if ((s === 'countdown' || s === 'release') && r.yes(0.4)) out.push(s); } const late = r.yes(0.15) ? out.filter((s) => CH.later.includes(s)) : out; return late.length ? late : ['release']; };
+const chained = (f, tone, stage, prev) => {
+  const F = FIELDS[f], used = new Set(), pick = (l) => { const own = l.filter((x) => x.tone === tone), plain = l.filter((x) => !x.tone); return r.any(own.length && (!plain.length || r.yes(0.45)) ? own : plain.length ? plain : l).t; };
+  const one = (l) => { let t = ''; for (let i = 0; i < 12; i++) { t = fill(pick(l), F); if (!used.has(t)) break; } used.add(t); return t; };
+  const hook = one(CH.hook[stage]); let body = one(CH.body[stage]);
+  if (r.yes(0.35)) { const more = one(CH.body[stage]); if (!body.includes(more)) body += ' ' + more; }
+  const bridge = CH.after[stage + ' ' + prev]; if (bridge && r.yes(0.85)) body = fill(r.any(bridge).t, F) + ' ' + body;
+  return toTokens([hook, body, one(CH.cta[stage])].join('\n').replace(/\ba (?=[aeiou])/g, 'an '));
+};
 // A line for its tone: mostly the tone's own, the more of them there are; the plain ones fit every tone.
 const toned = (l, tone) => { const own = l.filter((x) => x.tone === tone), plain = l.filter((x) => !x.tone); return r.any(own.length && (!plain.length || r.yes(Math.min(0.72, own.length * 0.14))) ? own : plain.length ? plain : l).t; };
 const script = (f, tone, group, goal) => {
@@ -68,6 +86,8 @@ if (process.argv[1].endsWith('lessons.mjs')) {
   for (const [k, n] of Object.entries(share)) for (let i = 0; i < n * 1100 * MUCH * WEIGHT[GROUP[k] || 'social']; i++) { const f = r.any(fields), tone = r.yes(0.4) ? 'plain' : r.any(TONES); put(['text', '@' + k, '#' + f, '~' + tone], piece(k, f, tone)); }
   for (let i = 0; i < 16000 * MUCH * WEIGHT.music; i++) { const p = r.yes(0.35) ? 'hook' : 'verse', tone = r.any(TONES); put(['text', '@song' + p, '#music', '~' + tone], song(p, tone)); }
   for (let i = 0; i < 52000 * MUCH * +(opt.promo ?? 1) * WEIGHT.social; i++) { const f = r.any(['sound', 'sound', 'sound', 'sound', 'beats', 'beats', 'event', 'event', 'music', r.any(fields)]), tone = r.yes(0.3) ? 'plain' : r.any(TONES), g = r.any(GROUPS), goal = r.any(GOALS); put(['text', '@promo', '#' + f, '~' + tone, '+' + g, '!' + goal], script(f, tone, g, goal)); }
+  // Campaigns: the stage of each post and the stage of the one before it come first. --chain=1 sets how many.
+  for (let i = 0; i < 3500 * MUCH * +(opt.chain ?? 1) * WEIGHT.social; i++) { const f = r.yes(0.8) ? 'sound' : 'beats', tone = r.yes(0.3) ? 'plain' : r.any(TONES); let prev = 'none'; for (const stage of rollout()) { put(['text', '@chain', '#' + f, '~' + tone, '^' + stage, '<' + prev], chained(f, tone, stage, prev)); prev = stage; } }
   for (let i = 0; i < 4000 * MUCH; i++) { const f = r.any(fields), tone = r.any(TONES); put(['text', '@visual', '#' + f, '~' + tone], toTokens(fill(line(SCR.visual, tone), FIELDS[f]))); }
   for (let i = 0; i < 14000 * MUCH * WEIGHT.music; i++) { const g = r.any(G), e = r.any(['low', 'mid', 'high']); put(['music', '@drums', '%' + g, '&' + e], drums(g, e)); }
   for (let i = 0; i < 6000 * MUCH * WEIGHT.music; i++) { const g = r.any(G), p = prog(g); put(['music', '@chords', '%' + g, '&' + p.mode], p.line.map(chordTok)); }

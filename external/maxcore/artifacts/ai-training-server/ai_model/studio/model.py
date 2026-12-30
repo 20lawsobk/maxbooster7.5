@@ -95,15 +95,22 @@ class StudioModel:
         }
 
     # ── Texts ────────────────────────────────────────────────────────────────
-    def write_script(self, *, idea, platform="", goal="", tone="", genre="", length="optimal", variant=0, seed=0, known="") -> dict:
+    def write_script(self, *, idea, platform="", goal="", tone="", genre="", length="optimal", variant=0, seed=0, known="",
+                     stage="", after="", avoid="", day=None, release="") -> dict:
         """An opening line, a body and a request to the reader that belong together, for a platform and a goal.
 
-        NotCopy when no text to post is wanted.
+        In a campaign, ``stage`` is this post's place in the rollout (announce, tease, story, snippet, lyric,
+        process, follow, countdown, release, thanks, react, discuss, discover), ``after`` the stage of the post
+        before it, ``avoid`` the text of the earlier posts, ``day`` the planned day counted from release day and
+        ``release`` that day as YYYY-MM-DD. NotCopy when no text to post is wanted.
         """
         return engine().ask("script", self.path, timeout=20, patience=3, idea=str(idea or "")[:2000],
                             platform=str(platform or "")[:60], goal=str(goal or "")[:300],
                             tone=str(tone or "")[:100], genre=str(genre or "")[:100], length=length, variant=int(variant or 0),
-                            seed=str(seed), known=str(known or "")[:2000])
+                            seed=str(seed), known=str(known or "")[:2000], stage=str(stage or "")[:20],
+                            after=str(after or "")[:20], avoid=str(avoid or "")[-8000:],
+                            day=day if isinstance(day, int) and not isinstance(day, bool) else None,
+                            release=str(release or "")[:10])
 
     def write_song(self, *, mood="", part="song", seed=0) -> str:
         return engine().ask("words", self.path, timeout=30, patience=8, mood=str(mood or "")[:200], part=part, seed=str(seed))["text"]

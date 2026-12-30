@@ -188,6 +188,32 @@ def test_nobody_is_told_to_play_what_is_not_out_yet(model):
         assert not re.search(r"\b(?:is here|is live|out now|right now|today|tonight)\b", text, re.I), text
 
 
+def test_a_campaign_post_knows_its_stage_and_never_repeats_an_earlier_one(model):
+    import re
+    plan = (("announce", "", -35), ("tease", "announce", -33), ("countdown", "follow", -7), ("release", "countdown", 0),
+            ("release", "release", 0), ("thanks", "release", 2), ("discover", "discuss", 18))
+    written, said = [], set()
+    for at, (stage, after, day) in enumerate(plan):
+        made = model.write_script(idea="Release: Low Tide. Genre: soul.", platform="instagram", tone="warm", seed=at,
+                                  stage=stage, after=after, day=day, release="2027-03-05", avoid="\n".join(written))
+        text = " ".join((made["hook"], made["body"], made["cta"]))
+        assert made["stage"] == stage and "Low Tide" in text, text
+        if day < 0:
+            # Nobody can play it before release day.
+            assert not re.search(r"\b(?:is out|out now|out today|is here|right now|play it now|stream it)\b", text, re.I), text
+        if stage == "announce":
+            assert "Out March 5." in text
+        if stage == "countdown":
+            assert "One week to go." in text
+        if stage == "release":
+            assert re.search(r"\bout\b|\btoday\b|\bhere\b", text, re.I), text
+        # Not one sentence of four words or more comes back, the name aside.
+        grams = {" ".join(w[i:i + 4]) for w in [re.findall(r"[a-z']+", text.replace("Low Tide", "T").lower())] for i in range(len(w) - 3)}
+        assert not grams & said, (text, grams & said)
+        said |= grams
+        written.append(text)
+
+
 def test_one_part_of_a_song_is_not_the_whole_song(installed):
     whole, _ = media.track("job", 100, "A minor", 6, "pop", "", 44100)
     drums, _ = media.track("job", 100, "A minor", 6, "pop", "drums part that fits", 44100)

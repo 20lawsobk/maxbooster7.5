@@ -50,6 +50,13 @@ class ScriptRequest:
     output_format: str = "text"
     caption_length: str = "optimal"
     cta_strength: str = "medium"
+    # A post of a campaign: its stage, the stage of the post before it, the text of the
+    # earlier posts, its day counted from release day and the release day itself.
+    campaign_stage: str = ""
+    campaign_after: str = ""
+    campaign_avoid: str = ""
+    campaign_day: Optional[int] = None
+    release_date: str = ""
 
 
 @dataclass
@@ -1183,6 +1190,8 @@ class ScriptAgent:
                 idea=_clean_text(req.idea or ""), platform=req.platform, goal=req.goal, tone=req.tone, genre=req.genre, length=length,
                 variant=req.variant_idx if isinstance(req.variant_idx, int) else 0, seed=sampling_seed(),
                 known=" ".join(part for part in (req.target_audience, req.genre, req.goal) if part),
+                stage=req.campaign_stage, after=req.campaign_after, avoid=req.campaign_avoid,
+                day=req.campaign_day, release=req.release_date,
             )
         except StudioUnavailable as exc:
             logger.info("[Studio] text composed from the brief instead: %s", exc)

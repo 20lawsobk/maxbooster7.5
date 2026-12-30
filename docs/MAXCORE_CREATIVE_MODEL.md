@@ -22,6 +22,13 @@ Folder: `external/maxcore/artifacts/ai-training-server/ai_model/studio/`
   for a platform (short video, feed, talk, professional, long video), a goal
   (streams, sales, followers, talk, awareness) and a tone. Songs, shows and beats
   each have a voice of their own. Also song words. English only.
+- **Campaigns:** the posts of a release rollout as one chain. Each post is
+  written for its stage (announce, tease, question, first listen, words, making
+  of, follow, countdown, release day, thanks, reactions, talk, discovery) and
+  knows the stage of the post before it ("The wait is over." after a
+  countdown). No sentence of an earlier post comes back. The campaign builder
+  (`/api/generate/campaign`) hands every post its stage, the one before and the
+  text so far.
 - **Pictures:** 16 kinds of scenes and 24 objects, with the title drawn in. No photos, people or logos.
 - **Music:** instrumentals in 13 styles, in the key, tempo and length asked for,
   with real stems: drums, bass and melody are each played alone and add up to the
@@ -47,7 +54,9 @@ learned (jazz, country, rock ...) goes to the synthesizer.
 `node/maker.mjs` drops every text with a date, number, price, link, "out now" or
 similar that the customer did not write, and every text that offers the same
 choice twice or says one sentence twice. When the customer says that something
-comes out later ("out Friday"), nobody is told to play it today. The customer's own facts go in word for
+comes out later ("out Friday"), nobody is told to play it today. In a campaign,
+no post before release day says that it is out; the calendar adds only what it
+knows for the planned day ("One week to go.", "Out March 5."). The customer's own facts go in word for
 word.
 
 ## Training
@@ -90,6 +99,12 @@ On the lessons it was delivered with, music, pictures, film and the other texts
 stay within 5 %. Its song scripts are less predictable there (0.23 to 0.48): it now
 chooses from about twice as many lines, and lines that claimed a song is out, a
 store exists or something was tested were reworded.
+
+On 2026-12-30 two more rounds taught it campaigns (`core/lessons/chain.txt`).
+Campaign posts went from 6.85 to 0.29 on the same measure; posts 0.424 to 0.415,
+other texts 0.299, music 0.435 to 0.431, pictures 0.742 to 0.743 and film 0.699
+to 0.696 stayed where they were. A sentence with a word the model itself found
+very unlikely is left out (about one sentence in a thousand).
 
 New lessons go into `core/lessons/`. Settings: see `MAXCORE_STUDIO*` and
 `MAXCORE_FAST_MODEL*` in `.env.example`.

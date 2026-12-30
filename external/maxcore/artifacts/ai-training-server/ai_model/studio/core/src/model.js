@@ -80,6 +80,8 @@ export function write(M, start, r, opt = {}) {
     const mx = pick[0][0]; let sum = 0; for (const p of pick) sum += (p[0] = Math.exp(p[0] - mx));
     let u = r() * sum, v = pick[pick.length - 1][1]; for (const p of pick) { u -= p[0]; if (u <= 0) { v = p[1]; break; } }
     if (v === end) break;
+    // opt.odds collects how likely the model itself found each word, before heat and choices: low means it was unsure.
+    if (opt.odds) { let z = 0; for (let k = 0; k < V; k++) z += Math.exp(lo[k] - lo[pick[0][1]]); opt.odds.push(Math.exp(lo[v] - lo[pick[0][1]]) / z); }
     out.push(M.vocab[v]); ids.push(v); if (stop && stop(out)) break; if (s.length >= M.T) break; lo = s.step(v);
   }
   if (M.trace) M.trace.push([key, ids]);

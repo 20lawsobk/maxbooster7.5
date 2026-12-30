@@ -64,7 +64,7 @@ def test_a_cycle_teaches_the_model_and_measures_both_versions(run):
     report, seen = run
     assert report["steps"] == 20 and report["learned_from"] == StudioModel(studio.SHIPPED).checkpoint_sha256
     assert report["curriculum"]["owner_pieces"] >= 2 and report["curriculum"]["customer_pieces"] == 0
-    assert report["holdout"]["bits_per_character"] > 0 and set(report["holdout"]["by_kind"]) >= {"text", "promo", "music", "picture", "film"}
+    assert report["holdout"]["bits_per_character"] > 0 and set(report["holdout"]["by_kind"]) >= {"text", "promo", "chain", "music", "picture", "film"}
     # It met the owner's words for the first time, and it understands them better afterwards.
     assert report["new_words"] > 0
     before, after = report["owner_loss"]

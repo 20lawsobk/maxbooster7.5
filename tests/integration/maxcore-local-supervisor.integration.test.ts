@@ -68,6 +68,21 @@ async function waitForHealthy(deadlineMs: number): Promise<boolean> {
   return false;
 }
 
+async function waitForReady(deadlineMs: number): Promise<boolean> {
+  const deadline = Date.now() + deadlineMs;
+  while (Date.now() < deadline) {
+    if (await supervisor.checkMaxcoreLocalReady()) return true;
+    // The supervisor keeps an answer for a short while; ask again after it.
+    await new Promise((res) => setTimeout(res, 3_000));
+  }
+  // Say why, so that a failed run can be read without running it again.
+  const reply = await fetch(`http://127.0.0.1:${PORT}/api/system/readiness`, {
+    headers: getMaxcoreGenerationHeaders(), signal: AbortSignal.timeout(5_000),
+  }).then((r) => r.text()).catch((error) => String(error));
+  console.error("[maxcore-local-supervisor] not ready:", reply.slice(0, 4000));
+  return false;
+}
+
 describe("MaxCore local subsystem (real spawn)", () => {
   beforeAll(async () => {
     await pdim.startLocalPdimServer();
@@ -79,8 +94,8 @@ describe("MaxCore local subsystem (real spawn)", () => {
   });
 
   it(
-    "launches real Python and storage, ready to answer without a trained model",
-    { timeout: 240_000 },
+    "launches real Python and storage, and becomes ready to answer",
+    { timeout: 300_000 },
     async () => {
       await supervisor.startMaxcoreLocal();
 
@@ -90,16 +105,20 @@ describe("MaxCore local subsystem (real spawn)", () => {
       expect(status.running).toBe(true);
       expect(status.pid).toBeGreaterThan(0);
 
-      // An empty private model directory is deliberate: the live writer and the
-      // renderers work without a trained model, and health still says that none
-      // is loaded. This is not a production-generation acceptance test.
+      // The private model directory is empty on purpose. Health only says that
+      // the process is alive; being ready to answer comes after the model has
+      // started, so readiness is waited for instead of asked once.
       expect(await waitForHealthy(210_000)).toBe(true);
+      expect(await waitForReady(90_000)).toBe(true);
       const health = await fetch(`http://127.0.0.1:${PORT}/api/health`, {
         headers: getMaxcoreGenerationHeaders(), signal: AbortSignal.timeout(5_000),
       });
       expect(health.status).toBe(200);
-      expect(await health.json()).toMatchObject({ status: "healthy", model_loaded: false });
-      expect(await supervisor.checkMaxcoreLocalReady()).toBe(true);
+      // The creative model ships with the code, so it is loaded unless it is
+      // switched off; without it the live writer and the renderers answer.
+      expect(await health.json()).toMatchObject({
+        status: "healthy", model_loaded: process.env.MAXCORE_STUDIO !== "off",
+      });
       const storage = await fetch(process.env.STORAGE_HTTP_URL!, {
         method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.PDIM_LOCAL_CHANNEL_TOKEN}` },
         body: JSON.stringify({ cmd: "PING", args: [] }), signal: AbortSignal.timeout(5_000),
