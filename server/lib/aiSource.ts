@@ -48,3 +48,16 @@ export function requireMaxCore<T>(
   }
   return value;
 }
+
+/**
+ * Whether MaxCore's trained model wrote this text.
+ *
+ * When the model cannot, a composer steps in and turns the topic into a short
+ * post. That is fine for a post and wrong wherever an answer, a rewording or a
+ * finished task was asked for.
+ */
+export function wroteItself(value: unknown): boolean {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const source = (value as Record<string, unknown>).source;
+  return typeof source === "string" && ["ai_model", "model", "model_composed"].includes(source);
+}

@@ -5,6 +5,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from hashlib import sha256
 import json
+import os
 from typing import Any, Literal
 
 from ai_model.generation.modalities import (
@@ -165,3 +166,14 @@ def validate_output(plan: GenerationPlan, output: Any, *, specification=False) -
                 "quality": "not_evaluated"}
     return {"status": "not_evaluated", "checks": [],
             "artifact_validated": False, "quality": "not_evaluated"}
+
+
+def copy_sources() -> set:
+    """Where finished copy may come from.
+
+    In the live-awareness release the composer writes from the caller's own brief
+    whenever the model cannot; its text is labelled as such and never refused.
+    """
+    release = os.environ.get("MAXCORE_SERVING_RELEASE", "live-awareness").strip().lower()
+    trained = {"ai_model", "model", "model_composed"}
+    return trained | {"live_awareness"} if release == "live-awareness" else trained

@@ -1,0 +1,298 @@
+// How texts are built. form: which parts follow each other. Everything else is a part with one line per idea.
+// {T} is what the text is about, {N} a name. {thing} {act} {see} {pain} {gain} {who} {place} {small} come from words.txt.
+// (a|b) picks one, [a|b] may be left out. A line that starts with loud: calm: funny: formal: belongs to that tone.
+# caption
+form: open detail turn close | open close | view open close | open detail close | turn open close
+open: {T} is (here|out now|finally here|ready).
+open: (Meet|Say hello to) {T}.
+open: This is {T}.
+open: {T}, (made|built|meant) for {who}.
+open: We made {T} for {who} who are done with {pain}.
+open: Some days you need {gain}. That is what {T} is for.
+open: (It started|This started) with {see}. Now it is {T}.
+open: loud: {T}. Right now. No waiting.
+open: loud: You asked. You get {T}!
+open: loud: Stop scrolling. This is {T}!
+open: calm: Slowly, and with care: {T}.
+open: calm: {T}, for the quiet part of the day.
+open: funny: We told {who} about {T}. They told everybody.
+open: funny: {T}. Cheaper than therapy, louder than your neighbor.
+open: formal: We are pleased to introduce {T}.
+open: formal: {T} is now available.
+detail: Think {see}, then {gain}.
+detail: No {pain}. Just {gain}.
+detail: Made for {act}.
+detail: You will notice {small}.
+detail: Good for {act}, better for {gain}.
+detail: It works in {place} and it works when nobody is watching.
+detail: loud: {gain^}. Without {pain}.
+detail: loud: Every detail turned up, down to {small}.
+detail: calm: Nothing more than {see}, and time for it.
+detail: funny: Warning: may lead to {act} until late.
+detail: formal: It was made with one aim: {gain}.
+view: {see^}.
+view: {see^}, {see}, and one good idea.
+view: Picture this: {see}.
+view: {place^}. {see^}.
+turn: Everybody talks about {thing}s. We stayed with {small}.
+turn: The best part is {small}.
+turn: You know the feeling: {see}.
+turn: Not perfect. Real.
+turn: It took {pain} to get here, and it was worth it.
+close: (Listen|Look|Read) closer, link in bio.
+close: Tag somebody who needs {gain}.
+close: Save this for {act}.
+close: Tell us: {place} or {place}?
+close: Which one is yours?
+close: See you in {place}.
+close: loud: Go get it!
+close: loud: Link in bio. Move!
+close: calm: Take your time.
+close: calm: It will be here when you are ready.
+close: funny: Your group chat should know.
+close: formal: Find out more through the link in our profile.
+# hook
+form: line
+line: Nobody tells you this about {T}.
+line: I tried {T} for 30 days. Here is what stayed.
+line: Stop {act} like this.
+line: The first thing {who} get wrong about {T}.
+line: You are one step away from {gain}.
+line: If you know {pain}, keep watching.
+line: Three seconds and you will never look at {T} the same way.
+line: This is what {see} really means.
+line: Do this before {act}.
+line: Why does nobody talk about {small}?
+line: {who^}, this one is for you.
+line: I was wrong about {T}.
+line: What {T} looks like when you do it right.
+line: The cheapest way to {gain} is not what you think.
+line: Watch {small}. That is the whole secret.
+line: loud: {T}. Watch until the end!
+line: calm: One minute of {T}, nothing else.
+line: funny: {T}, explained by somebody with {pain}.
+# post
+form: open turn | turn | open detail
+open: Hot take: {T} is mostly about {small}.
+open: {T} taught me more than any {thing} ever did.
+open: Reminder: {gain} starts with {act}.
+open: Today: {T}. Tomorrow: {gain}.
+open: Nobody needs another {thing}. People need {gain}.
+detail: Everything else is {pain} with better lighting.
+detail: That is it. That is the post.
+detail: Start in {place}, the rest comes by itself.
+turn: Half of the work is {act}. The other half is {act} again.
+turn: You do not need a better {thing}. You need {gain}.
+turn: {see^}. That is how you know it is working.
+turn: funny: My whole plan for {T} was {pain}. It went great.
+turn: loud: Say it louder for {who} in the back: {gain} first!
+# ad
+form: pain offer proof close | offer proof close | pain offer close
+pain: Tired of {pain}?
+pain: {pain^} again?
+pain: You know {pain}. So do we.
+pain: What if there was no {pain} today?
+pain: loud: Enough of {pain}!
+pain: formal: {who^} lose hours to {pain}.
+offer: {T} gives you {gain}.
+offer: With {T} you get {gain}, without {pain}.
+offer: {T} turns {act} into {gain}.
+offer: loud: Get {T} and feel {gain} today!
+offer: calm: {T} is a quiet way to {gain}.
+offer: formal: {T} supports {who} with a simple promise: {gain}.
+proof: It starts with {small}, and you notice it on the first day.
+proof: Made by {who} for {who}.
+proof: One {thing}, no extras, nothing to figure out.
+proof: It fits {place} and it fits your week.
+proof: No long setup. Open it and start {act}.
+proof: funny: Even {who} who trust nobody trust this.
+close: Try it today.
+close: Get yours now.
+close: Start with one.
+close: Have a look, it takes a minute.
+close: loud: Now is the time. Go!
+close: calm: Whenever you are ready.
+close: formal: Learn more on our website.
+# product
+form: what feel use fact | what use fact | feel what use fact
+what: {T} is a {thing} for {who} who want {gain}.
+what: {T} brings {gain} to {place}.
+what: Simple idea, done properly: {T}.
+what: formal: {T} was developed for {who}.
+feel: Picture {see}. That is the mood it was made in.
+feel: It has {small}, and that is on purpose.
+feel: calm: It does one thing and does it quietly.
+feel: loud: It is bold, it is loud, it is yours!
+use: Use it for {act}, for {act}, or simply because you like it.
+use: It is at home in {place} and it travels well.
+use: Best with {see} and no hurry.
+fact: You get: {T}, ready to use, with no {pain}.
+fact: What you get is what you see. Nothing hidden, nothing extra.
+fact: Questions? Write to us, a person answers.
+# email
+form: subject hello news why ask bye | subject hello why news ask bye
+subject: Subject: {T} is ready
+subject: Subject: {gain^}, starting today
+subject: Subject: One thing about {T}
+subject: Subject: No more {pain}
+subject: loud: Subject: It is here: {T}!
+subject: calm: Subject: A quiet note about {T}
+hello: Hi {G},
+hello: Hello {G},
+hello: formal: Dear {G},
+news: we just finished {T}.
+news: today is the day: {T} is here.
+news: I want to show you something: {T}.
+news: formal: we would like to inform you about {T}.
+why: It is made for {act}, and it saves you {pain}.
+why: You know {see}? We wanted to keep exactly that.
+why: Most of the work went into {small}. You will notice.
+why: It is for everybody who wants {gain}.
+ask: Have a look: {L}
+ask: You can see it here: {L}
+ask: If you like it, reply and tell me what you would change. {L}
+ask: Take two minutes for it: {L}
+bye: Talk soon, {N}
+bye: Thank you for reading, {N}
+bye: All the best, {N}
+bye: formal: Kind regards, {N}
+# title
+form: line
+line: {T} without {pain}
+line: What {T} can teach you about {gain}
+line: {gain^}: how {T} works
+line: A simple guide to {T}
+line: {T}, step by step
+line: The quiet power of {T}
+line: Before you start: {T} in plain words
+# open
+form: view turn claim | question claim | view claim
+view: {see^}. This is where {T} begins.
+view: Everybody has seen it: {see}.
+view: It is late, somebody is {act}, and nothing works.
+question: What do {who} know about {T} that others do not?
+question: Why does {T} feel easy for some and like {pain} for others?
+turn: It looks small. It is not.
+turn: Most people walk past it.
+claim: {T} is not a talent. It is a row of small steps, and the first one is {act}.
+claim: If you want {gain}, you have to start with {small}.
+claim: Here is what helps, what does not, and where to start today.
+claim: formal: This article explains what matters and what can be left out.
+# point
+form: head say show do | head say do | head show say do
+head: Start with one {thing}
+head: Pay attention to {small}
+head: Get rid of {pain}
+head: Make room for {act}
+head: Keep it small
+head: Do it at the same time every day
+head: Ask {who}
+head: Finish before you polish
+say: Most {pain} comes from doing everything at once.
+say: {who^} who get far do less, but they do it every week.
+say: You do not need the best {thing}. You need one you use.
+say: The difference is rarely the {thing}. It is {act}, again and again.
+say: What feels slow in the first week is what gives you {gain} later.
+show: Think of {see}. Nobody planned that. It came from {act}.
+show: Look at {place}: the people who are there early are not faster, they are ready.
+show: A small sign that it works: {small}.
+do: Today: pick one {thing}, set a timer for ten minutes, and begin.
+do: Try this: write down what stops you, and cross out one line.
+do: This week: three times {act}, no more.
+do: Next step: show it to one person and ask one question.
+# close
+form: sum last | last | sum ask
+sum: So {T} comes down to three things: start small, stay with it, and watch for {small}.
+sum: You do not need more time. You need less {pain}.
+last: Tomorrow you can have {gain}. Today you only need {act}.
+last: The rest is {act}. And that part is fun.
+last: Begin before you feel ready.
+ask: What is your first step?
+ask: Which part of {T} do you want to try first?
+# story
+form: start want trouble change end | start trouble change end
+start: The {thing} was still there when {N} opened the door of {place}.
+start: Nobody believed {N}, because it began with {see}.
+start: At night, {place} sounds different. {N} knew every sound but one.
+start: {N} had one rule: never talk about {T} after midnight.
+start: The first thing {N} saw was {see}.
+want: All {N} wanted was {gain}.
+want: It should have been simple: {act}, then home.
+want: {N} had promised it, and a promise is a heavy {thing}.
+trouble: But then came {pain}, and with it the old fear.
+trouble: Then the light went out, and somebody said a name.
+trouble: It went wrong at the worst moment, with {see}.
+trouble: Three times it failed. The third time, {who} were watching.
+change: {N} stopped, looked at {small}, and understood.
+change: "You are doing it for them," said a voice. "Do it for you."
+change: So {N} did the only thing left: {act}.
+change: It was {small} that gave it away.
+end: In the morning there was {gain}. And one {thing} more than before.
+end: Nobody ever asked what had happened. {N} still smiles about it.
+end: When people ask about {T} today, {N} points at {small} and says nothing.
+end: The door stayed open that night. It is still open.
+# script
+form: hook say say act close | hook say act close
+hook: HOOK: Nobody shows you this part of {T}.
+hook: HOOK: Stop. You need to see {small}.
+hook: HOOK: This is {T} in twenty seconds.
+hook: HOOK: If you hate {pain}, stay.
+say: SHOW: {see}. SAY: This is where it starts.
+say: SHOW: close up of {small}. SAY: This is what makes the difference.
+say: SHOW: {place}, wide. SAY: You do not need more than this.
+say: SHOW: hands, {act}. SAY: Do it slowly the first time.
+act: SHOW: before and after. SAY: That is {gain}.
+act: SHOW: your face, no music. SAY: I wish somebody had told me earlier.
+close: END: Follow for the next part.
+close: END: Write "{K}" and I send you the rest.
+close: END: Save it, then try it today.
+# slogan
+form: line
+line: {T}. {gain^}.
+line: {T}. Without {pain}.
+line: {T}: made for {act}.
+line: {gain^}, every day.
+line: Start {act}.
+line: Where {who} feel at home.
+line: loud: {T}. Turn it up!
+line: calm: {T}. Take a breath.
+line: funny: {T}. Sorry, neighbors.
+# bio
+form: who what fact ask | who fact ask
+who: {N}. {T} for {who}.
+who: {N} makes {T}.
+who: {N}. Usually found in {place}.
+what: Known for {small}.
+what: Working on {gain} since the first {thing}.
+fact: Likes {see}. Does not like {pain}.
+fact: Mostly {act}, sometimes asleep.
+ask: New things every week.
+ask: Write me: {L}
+# poem
+form: a b c d | a b d
+a: {see^},
+a: Somewhere in {place},
+a: Before the day begins,
+b: and nobody says a word.
+b: {small}.
+b: the night puts down its bag.
+c: I think of {act},
+c: I think of {T},
+c: There was {pain} once,
+d: and then the light comes in.
+d: and it is enough.
+d: and I stay a little longer.
+d: and everything is quiet but the heart.
+# cta
+form: line
+line: Save this for later.
+line: Tell us what you think.
+line: Send this to somebody who needs {gain}.
+line: Which one is yours?
+line: Follow for more.
+line: Share it with {who}.
+line: Ask us anything about {T}.
+line: loud: Tag a friend, right now!
+line: calm: Keep it for a quiet moment.
+line: funny: Show it to somebody who will not admit they like it.
+line: formal: Please get in touch with any question.

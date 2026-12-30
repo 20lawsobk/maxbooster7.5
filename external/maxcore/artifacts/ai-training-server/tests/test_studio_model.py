@@ -1,0 +1,205 @@
+"""The trained creative model: does its work, says no, and never takes the service down."""
+import json
+import os
+from pathlib import Path
+import shutil
+import threading
+import time
+
+import numpy as np
+import pytest
+
+from ai_model import studio
+from ai_model.studio import engine as engines, media
+from ai_model.studio.engine import Engine, NotCopy, StudioUnavailable
+from ai_model.studio.model import StudioModel, current, makes, set_current, studio_of
+
+pytestmark = pytest.mark.skipif(not engines.node_binary(), reason="Node.js runs the creative model")
+
+
+@pytest.fixture(scope="module")
+def model():
+    return StudioModel(studio.SHIPPED)
+
+
+@pytest.fixture
+def installed(model, monkeypatch):
+    monkeypatch.setenv("MAXCORE_STUDIO", "on")
+    studio.install(model.path)
+    set_current(model)
+    yield model
+    set_current(None)
+    studio.uninstall()
+
+
+def test_it_is_a_trained_model_and_passes_its_practical_exam(model):
+    assert model.parameters > 1_000_000
+    assert model.status()["trained_checkpoint_loaded"] is True
+    assert model.check()["passed"] is True
+
+
+@pytest.mark.parametrize("idea, name", [
+    ("Midnight Sleeve", "Midnight Sleeve"),
+    ('Create an engaging post about my new single "Night Drive"', "Night Drive"),
+    ("my trap album Detroit Nights, out Friday", "Detroit Nights"),
+])
+def test_copy_names_the_song_and_keeps_the_customers_facts(model, idea, name):
+    made = model.write_script(idea=idea, tone="hype", goal="awareness", seed=4)
+    text = f"{made['hook']} {made['body']} {made['cta']}"
+    assert name in text
+    if "Friday" in idea:
+        assert "out Friday" in text
+    assert "{" not in text and "<" not in text
+
+
+def test_copy_never_invents_dates_numbers_offers_or_links(model):
+    import re
+    for seed in range(25):
+        made = model.write_script(idea="Low Tide", tone=("hype", "calm", "funny", "", "professional")[seed % 5],
+                                  goal=("awareness", "sales", "engagement")[seed % 3], seed=seed)
+        text = " ".join((made["hook"], made["body"], made["cta"]))
+        assert not re.search(r"\d|%|\$|\blink\b|\bout now\b|\bfree\b|(?:mon|tues|wednes|thurs|fri|satur|sun)day\b", text, re.I), text
+
+
+@pytest.mark.parametrize("idea, goal", [
+    ("How do I upload a song?", ""),
+    ("I can't log in to my account", ""),
+    ("Quarterly numbers", "Complete this assigned finance task. Return the work product"),
+    ("Your payout arrives in two weeks", "answer a help desk question"),
+])
+def test_a_question_or_a_task_is_not_answered_with_an_advert(model, idea, goal):
+    with pytest.raises(NotCopy):
+        model.write_script(idea=idea, goal=goal)
+
+
+def test_the_same_seed_gives_the_same_text_and_another_variant_another(model):
+    first = model.write_script(idea="Low Tide", seed=9)
+    assert first == model.write_script(idea="Low Tide", seed=9)
+    assert any(first != model.write_script(idea="Low Tide", seed=9, variant=n) for n in (1, 2, 3))
+
+
+def test_a_dead_process_is_replaced(model):
+    pool = Engine(2)
+    try:
+        assert pool.ask("hello", model.path, timeout=20)["layers"] == 3
+        pool._free[0].child.kill()
+        pool._free[0].child.wait()
+        assert pool.ask("hello", model.path, timeout=20)["layers"] == 3
+    finally:
+        pool.close()
+
+
+def test_a_process_that_hangs_is_given_up_in_time_and_replaced(model, tmp_path):
+    pool = Engine(2)
+    try:
+        started = time.monotonic()
+        with pytest.raises(StudioUnavailable):
+            pool.ask("song", model.path, timeout=0.05, genre="trap", seconds=200, seed=1, out=str(tmp_path / "s"))
+        assert time.monotonic() - started < 8
+        assert pool.ask("hello", model.path, timeout=20)["layers"] == 3
+        assert pool.status()["working"] == 0
+    finally:
+        pool.close()
+
+
+def test_long_work_never_takes_the_last_process_from_texts(model, tmp_path):
+    pool = Engine(2)
+    try:
+        slow = threading.Thread(target=lambda: pool.ask(
+            "song", model.path, timeout=60, genre="house", seconds=120, seed=1, out=str(tmp_path / "s")))
+        slow.start()
+        time.sleep(0.3)
+        with pytest.raises(StudioUnavailable):
+            pool.ask("song", model.path, timeout=60, patience=0.1, genre="house", seconds=5, seed=2, out=str(tmp_path / "t"))
+        assert pool.ask("script", model.path, timeout=20, idea="Low Tide", seed=1)["hook"]
+        slow.join(60)
+    finally:
+        pool.close()
+
+
+def test_a_missing_program_is_reported_and_not_started_over_and_over(model, monkeypatch):
+    monkeypatch.setattr(engines, "node_binary", lambda: None)
+    pool = Engine(2)
+    for _ in range(4):
+        with pytest.raises(StudioUnavailable):
+            pool.ask("hello", model.path, timeout=1)
+    assert pool._pause_until > time.monotonic()
+    assert pool.status()["working"] == 0
+
+
+def test_nothing_is_used_before_the_server_installs_it():
+    assert studio.active() is None and current() is None and not makes("image")
+    assert media.background("a city", 64, 64) is None
+    assert media.track("j", 120, "C minor", 4, "trap", "", 44100) is None
+
+
+def test_pictures_have_the_size_asked_for_and_show_the_subject(installed):
+    pixels, info = media.background("rainy city at night", 320, 180, seed=1)
+    assert pixels.shape == (180, 320, 3) and pixels.dtype == np.uint8 and pixels.std() > 5
+    assert info["scene"] == "city" and info["matched"] is True
+    again, _ = media.background("rainy city at night", 320, 180, seed=1)
+    assert np.array_equal(pixels, again)
+
+
+def test_songs_have_the_exact_length_key_and_tempo(installed):
+    samples, info = media.track("job", 140, "C# minor", 7.5, "trap", "dark", 48000)
+    assert samples.shape == (int(7.5 * 48000) * 2,) and samples.dtype == np.float32
+    assert 0.5 < np.abs(samples).max() <= 1 and np.isfinite(samples).all()
+    assert (info["bpm"], info["key"], info["style"]) == (140, "C# minor", "trap")
+    assert media.composition("job") == info
+
+
+@pytest.mark.parametrize("genre, mood, instrument", [("jazz", "", "ensemble"), ("trap", "with a piano", "ensemble"), ("trap", "", "piano")])
+def test_what_it_has_not_learned_is_left_to_the_synthesizer(installed, genre, mood, instrument):
+    assert media.track("job", 100, "C minor", 3, genre, mood, 44100, instrument=instrument) is None
+
+
+def test_one_part_of_a_song_is_not_the_whole_song(installed):
+    whole, _ = media.track("job", 100, "A minor", 6, "pop", "", 44100)
+    drums, _ = media.track("job", 100, "A minor", 6, "pop", "drums part that fits", 44100)
+    assert not np.array_equal(whole, drums)
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg packs the film")
+def test_a_moving_scene_has_every_frame(installed, tmp_path):
+    out = tmp_path / "scene.mp4"
+    info = media.moving_scene("ocean at dusk", 1.0, 160, 96, 8, str(out), index=1, count=3, seed=4)
+    assert info["frames"] == 8 and out.stat().st_size > 500
+
+
+def test_covers_and_posters_come_from_the_model(installed, tmp_path, monkeypatch):
+    from ai_model.image import image_engine as images
+    monkeypatch.setattr(images, "_UPLOADS_DIR", tmp_path)
+    maker = images.ImageEngine()
+    poster = maker.render(images.ImageRequest(prompt="Low Tide", headline="Low Tide", width=320, height=320, seed=3))
+    cover = maker.render(images.ImageRequest(prompt="Low Tide", width=320, height=320, suppress_text=True))
+    assert poster.success and cover.success
+    assert poster.renderer == cover.renderer == "maxcore-studio-picture-v1"
+    long_line = maker.render(images.ImageRequest(prompt="x", headline="Twelve dark loops for late nights and long drives home, ready for you", width=320, height=320))
+    assert long_line.success
+
+
+def test_the_serving_slot_hands_it_to_every_writer(model):
+    from ai_model.generation.live_serving import LiveModelUnavailable, LiveServingModel
+    slot = LiveServingModel()
+    assert studio_of(slot) is None
+    slot.install_operational(model, model.status(), trained=True)
+    assert studio_of(slot) is slot
+    assert slot.status()["trained_checkpoint_loaded"] is True
+    with slot.pin(model.checkpoint_sha256):
+        assert "scene" in slot.generate("<PLATFORM_TIKTOK> Generate thumbnail spec for: Night Drive", seed=1)
+    with pytest.raises(LiveModelUnavailable):
+        with slot.pin("0" * 64):
+            pass
+
+
+def test_a_render_process_inherits_the_version_in_use(installed):
+    assert os.environ[studio.ACTIVE_FILE] == str(installed.path)
+    studio._active = None
+    assert studio.active() == installed.path
+
+
+def test_the_switch_turns_it_off(installed, monkeypatch):
+    studio._active = None
+    monkeypatch.setenv("MAXCORE_STUDIO", "off")
+    assert studio.wanted() is False and studio.active() is None

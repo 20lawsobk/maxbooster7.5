@@ -155,6 +155,19 @@ class VisualSpecAgent:
                 hint = high_signals[0].split("]", 1)[-1].strip()[:80]
                 awareness_prefix += f"Trend: {hint}\n"
 
+        platform_key = req.platform.lower().replace(" ", "_")
+        from ai_model.studio.model import studio_of
+        studio = studio_of(self.model)
+        if studio is not None:
+            from ai_model.studio.engine import StudioUnavailable
+            try:
+                plan = studio.describe_picture(req.idea, sampling_seed())
+            except StudioUnavailable:
+                plan = f"{req.tone} artwork for {req.idea}"
+            return VisualSpecResponse(
+                thumbnail_prompt=plan, color_scheme=_pick_color_from_awareness(req.awareness, req.tone),
+                layout=PLATFORM_LAYOUTS.get(platform_key, "square_1_1"))
+
         prompt = (
             f"{awareness_prefix}{platform_token} {tone_token} "
             f"Generate thumbnail spec for: {req.idea}\n"
@@ -166,7 +179,6 @@ class VisualSpecAgent:
         if not self._is_meaningful(thumbnail_prompt):
             raise ValueError("Model returned no meaningful visual specification")
 
-        platform_key = req.platform.lower().replace(" ", "_")
         color_scheme = _pick_color_from_awareness(req.awareness, req.tone)
 
         return VisualSpecResponse(

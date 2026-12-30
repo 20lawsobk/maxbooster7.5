@@ -993,6 +993,28 @@ def _script_prompt(req: ScriptRequest) -> str:
     return f"{prefix}\n\n{base}" if prefix else base
 
 
+_LIVE_CTAS = {
+    "instagram": "Save this and share the part you connect with.",
+    "instagram_reels": "Share the moment that stays with you.",
+    "tiktok": "Tell us which moment you would replay.",
+    "youtube": "Leave your first reaction in the comments.",
+    "youtube_shorts": "Share your first reaction.",
+    "facebook": "Share it with someone who would connect with the sound.",
+    "twitter": "Quote-post the moment that stays with you.",
+    "linkedin": "Share the musical idea and the process behind it.",
+    "threads": "Reply with the detail that stood out.",
+    "google_business": "Listen and let us know what you think.",
+}
+
+
+def _live_cta(platform: str, strength: str = "medium") -> str:
+    """What to ask of a reader on this platform."""
+    name = (platform or "general").strip().lower().replace("-", "_")
+    name = "twitter" if name in {"x", "twitter"} else name
+    cta = _LIVE_CTAS.get(name, "Listen and tell us what you connect with.")
+    return cta if strength == "medium" else _LIVE_CTA_STRENGTH.get(strength, {}).get(name, cta)
+
+
 class ScriptAgent:
     def __init__(self, model: CreativeModel):
         self.model = model
@@ -1005,6 +1027,9 @@ class ScriptAgent:
         from dataclasses import replace
         from ai_model.generation.awareness import ensure_context_once, sampling_seed, snapshot_hash
         req = replace(req, awareness=ensure_context_once(req.awareness, req.platform, "text"))
+        from ai_model.studio.model import studio_of
+        if studio_of(self.model) is not None:
+            return self._studio_script(req) or self._validated_live_awareness_script(req)
         # The checkpoint supplies prose; composition applies literal caller
         # direction afterwards. Neither awareness nor template pools substitute
         # for a failed model. Those failures remain explicit.
@@ -1142,7 +1167,37 @@ class ScriptAgent:
             req,
             awareness=ensure_context_once(req.awareness, req.platform, "text"),
         )
-        return self._validated_live_awareness_script(req)
+        return self._studio_script(req) or self._validated_live_awareness_script(req)
+
+    def _studio_script(self, req: ScriptRequest) -> Optional[ScriptResponse]:
+        """Copy written by the trained creative model, or None if it does not serve or cannot."""
+        from ai_model.studio.engine import StudioUnavailable
+        from ai_model.studio.model import studio_of
+        from ai_model.generation.awareness import sampling_seed
+        studio = studio_of(self.model)
+        if studio is None:
+            return None
+        length = req.caption_length if req.caption_length in {"short", "optimal", "long"} else "optimal"
+        try:
+            made = studio.write_script(
+                idea=_clean_text(req.idea or ""), goal=req.goal, tone=req.tone, genre=req.genre, length=length,
+                variant=req.variant_idx if isinstance(req.variant_idx, int) else 0, seed=sampling_seed(),
+                known=" ".join(part for part in (req.target_audience, req.genre, req.goal) if part),
+            )
+        except StudioUnavailable as exc:
+            logger.info("[Studio] text composed from the brief instead: %s", exc)
+            return None
+        # A stronger or softer request to the reader is a caller's choice; it has fixed wording.
+        strength = req.cta_strength if req.cta_strength in {"soft", "strong"} else "medium"
+        cta = made["cta"] if strength == "medium" and made.get("cta") else _live_cta(req.platform, strength)
+        response = _apply_direction(req.awareness, ScriptResponse(
+            hook=made["hook"], body=made["body"], cta=cta, source="ai_model"))
+        from ai_model.safety import enforce
+        response.hook, response.body, response.cta = (
+            enforce(part) for part in (response.hook, response.body, response.cta))
+        if not all(self._is_meaningful(part) for part in (response.hook, response.body, response.cta)):
+            return None
+        return response
 
     def _validated_live_awareness_script(self, req: ScriptRequest) -> ScriptResponse:
         response = self._awareness_compose(req)
@@ -1263,21 +1318,7 @@ class ScriptAgent:
             parts = parts + (closing,)
         body = " ".join(parts)
 
-        ctas = {
-            "instagram": "Save this and share the part you connect with.",
-            "instagram_reels": "Share the moment that stays with you.",
-            "tiktok": "Tell us which moment you would replay.",
-            "youtube": "Leave your first reaction in the comments.",
-            "youtube_shorts": "Share your first reaction.",
-            "facebook": "Share it with someone who would connect with the sound.",
-            "twitter": "Quote-post the moment that stays with you.",
-            "linkedin": "Share the musical idea and the process behind it.",
-            "threads": "Reply with the detail that stood out.",
-            "google_business": "Listen and let us know what you think.",
-        }
-        cta = ctas.get(platform, "Listen and tell us what you connect with.")
-        if strength != "medium":
-            cta = _LIVE_CTA_STRENGTH.get(strength, {}).get(platform, cta)
+        cta = _live_cta(platform, strength)
         response = ScriptResponse(
             hook=hook,
             body=body,

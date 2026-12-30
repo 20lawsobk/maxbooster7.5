@@ -1,3 +1,4 @@
+import { wroteItself } from "../lib/aiSource.js";
 import { supportLink } from "../config/appAddress.js";
 import { knowledgeBaseService } from "./knowledgeBaseService";
 import { supportTicketService } from "./supportTicketService";
@@ -409,7 +410,11 @@ export class SupportAIService {
       topic: question,
       platform: "support",
       tone: "professional",
+      goal: "answer a customer question",
     });
+    // Without a model that can answer, MaxCore composes a post about the topic.
+    // That is no answer, so the person is offered a ticket instead.
+    if (!wroteItself(mc)) throw new Error("[SupportAI] MaxCore has no answer to this question");
     const answer = (mc as any)?.caption || (mc as any)?.body || (mc as any)?.hook || "";
     if (!answer)
       throw new Error("[SupportAI] MaxCore returned no answer (transient)");

@@ -1,0 +1,121 @@
+// How a text about a show, a concert or a tour speaks to people who might come. No dates, places, prices or tickets: only the artist knows those.
+# caption
+form: open detail close | open detail turn close | view open close | view open detail close | open close
+open: {T}. Come and hear it in the room.
+open: {T} is for {act}.
+open: {T} is for {who}.
+open: Some music needs a room. That is why there is {T}.
+open: If you like {see}, come to {T}.
+open: Leave {pain} at home and come to {T}.
+open: loud: {T}! Come loud!
+open: loud: {who^}, this is for you: {T}!
+open: loud: Wake up, it is time for {T}!
+open: calm: {T}. Low lights and good songs.
+open: calm: Come as you are. {T}.
+open: funny: {T}. Your couch will understand.
+open: funny: {T}. Bring shoes you do not love.
+open: formal: We are pleased to announce {T}.
+open: formal: You are invited to {T}.
+detail: Think of {see}.
+detail: Wait for {small}.
+detail: You will get {gain}.
+detail: Better than {pain}.
+detail: Best seen from {place}.
+detail: loud: Every song at full volume!
+detail: calm: No hurry, no phones, just songs.
+detail: funny: We cannot promise you will have a voice afterwards.
+turn: You know the feeling: {see}.
+turn: You can watch a video of it. You can also be there.
+turn: Nothing replaces {small}.
+view: {see^}.
+view: {place^}. {see^}.
+view: Picture this: {see}.
+close: Who are you bringing?
+close: See you there.
+close: Which song do you want to hear?
+close: {place^} or {place}?
+close: loud: Be there!
+close: calm: We will keep a light on.
+close: funny: Tell your boss you have plans.
+close: formal: We look forward to seeing you.
+# hook
+form: line
+line: Wait for {small}.
+line: {T}: {gain}.
+line: You could stay home. Or you could be {act}.
+line: {who^}, we need you at {T}.
+line: Think of {see}. That is {T}.
+line: Who would you take to {T}?
+line: One evening against {pain}: {T}.
+line: This is your reason to leave the house: {T}.
+line: loud: {T}! Get loud!
+line: loud: Hands up for {T}!
+line: loud: {who^}, get ready for {T}!
+line: calm: One quiet minute, and then {small}.
+line: calm: Come and listen. {T}.
+line: funny: {T}. Yes, you have to put on real clothes.
+line: funny: I practiced in front of the mirror. {T} is next.
+line: formal: You are invited: {T}.
+line: formal: {T}, live and in the room.
+# post
+form: open detail | open turn | turn detail | view turn | open turn detail
+open: Question for {who}: which song has to be on the list for {T}?
+open: I keep thinking of {small}.
+open: The best part of {T} will be {small}.
+open: Tell me the last time you were {act}.
+detail: Tell me below.
+detail: That is the whole plan.
+detail: I will be the nervous one.
+turn: A good {thing} needs you. The rest is {small}.
+turn: {see^}. That is why we do this.
+turn: No video sounds like {see}.
+turn: funny: I have one job and I will still forget the second verse.
+turn: loud: I want to hear {who} over the speakers!
+turn: calm: The quiet songs are my favorite part.
+view: {see^}.
+view: {place^}, late.
+# ad
+form: pain offer proof close | offer proof close | offer close | pain offer close
+pain: {pain^} again?
+pain: Ready for {act}?
+pain: Looking for {gain}?
+pain: loud: Enough of {pain}!
+offer: {T} gives you {gain}.
+offer: Come to {T} and take home {gain}.
+offer: {T} is your chance for {act}.
+offer: loud: {T} is {gain}!
+offer: calm: {T} is an evening for {who}.
+offer: formal: {T} offers {gain}.
+proof: Wait for {small}.
+proof: Made for {who}.
+proof: From {place} to {place}, everybody sings.
+close: Come and see.
+close: Bring a friend.
+close: Be in the room.
+close: loud: Come loud!
+close: calm: Come early and stay late.
+close: formal: We would be glad to see you.
+# cta
+form: line
+line: Tag the friend you are bringing.
+line: Tell me which song you want to hear.
+line: Save this so you do not forget.
+line: Send this to somebody who needs {gain}.
+line: Who are you coming with?
+line: Tell me: {place} or {place}?
+line: Ask me anything about {T}.
+line: loud: Tag your loudest friend!
+line: loud: Tell me you are coming!
+line: calm: Keep the evening free.
+line: funny: Tag the friend who is always late.
+line: funny: Tell your couch it is not you, it is the music.
+line: formal: Please share this with your friends.
+# slogan
+form: line
+line: {T}. {gain^}.
+line: {T}. Be in the room.
+line: {T}: made for {act}.
+line: loud: {T}. Come loud!
+line: calm: {T}. Low lights, good songs.
+line: funny: {T}. Bring your voice.
+line: formal: {T}. Live.

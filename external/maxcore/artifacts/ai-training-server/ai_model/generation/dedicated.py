@@ -111,8 +111,11 @@ def render(modality, controls, uploads_path, *, owner_id, persist_job, read_job,
             persist_job(job_id, record)
             shutil.copyfile(source, artifact_path)
         from ai_model.capabilities import capabilities
+        from .request_notes import request_notes
         import mimetypes
-        delivery_metadata = {"capability": capabilities(modality),
+        made = {"image": "picture", "audio": "music", "video": "film"}[modality]
+        capability = capabilities(modality, used=made in ((request_notes.get() or {}).get("creative_model_work") or {}))
+        delivery_metadata = {"capability": capability,
                              "effective_controls": without_inline_media(controls),
                              "generation_plan": generation_plan}
         if finishing is not None:
@@ -138,7 +141,7 @@ def render(modality, controls, uploads_path, *, owner_id, persist_job, read_job,
     return {
         "url": receipt["url"], "job_id": job_id, "receipt": receipt,
         "success": True, "status": "completed", "delivery_status": "durable",
-        "capability": capabilities(modality),
+        "capability": capability,
         "audio_finishing": finishing,
         "validation": {"status": "artifact_validated", "artifact_validated": True,
                        "checks": ["decoded_artifact_matches_controls"],

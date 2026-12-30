@@ -280,6 +280,19 @@ def _img_format_spec(fmt: Optional[str]) -> tuple:
     return _IMG_FORMATS.get((fmt or "png").lower().strip(), _IMG_FORMATS["png"])
 
 
+def _painter_version() -> str:
+    """Another version of the creative model paints another picture from the same seed."""
+    from ai_model.studio import active
+    model = active()
+    return f"{model}:{model.stat().st_mtime_ns}" if model else ""
+
+
+_DANGLING = frozenset(
+    "a an the and or but of in on at to for from with by is are was be my our your this that ready new very".split())
+# Letters that the creative model's own typeface can draw.
+_TITLE_LETTERS = re.compile(r"[A-Za-z0-9 ,'\-+/&:.!?#$]{1,48}\Z")
+
+
 class ImageEngine:
     def __init__(self):
         _UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
@@ -292,7 +305,7 @@ class ImageEngine:
             req.prompt, req.color_scheme, req.layout, req.platform,
             req.artist_name, req.intent, ",".join(req.style_tags), str(req.seed),
             _ext, req.headline, str(req.suppress_text),
-            str(req.width), str(req.height),
+            str(req.width), str(req.height), _painter_version(),
         ])
         return f"seed_{hashlib.blake2b(key.encode(), digest_size=12).hexdigest()}.{_ext}"
 
@@ -314,7 +327,10 @@ class ImageEngine:
                     success=False, filename="", url="", width=0, height=0,
                     color_scheme=req.color_scheme, layout=req.layout,
                     prompt_used=req.prompt, error=str(exc))
-        if req.suppress_text and req.background is None:
+        kept = (req.seed is not None and req.background is None
+                and _valid_png(_UPLOADS_DIR / self._seeded_fname(req)))
+        painted = self._paint(req, w, h) if req.background is None and not kept else None
+        if req.suppress_text and req.background is None and painted is None and not kept:
             return ImageResult(
                 success=False, filename="", url="", width=w, height=h,
                 color_scheme=req.color_scheme, layout=req.layout,
@@ -326,7 +342,7 @@ class ImageEngine:
         # and serialize concurrent identical seeds on a per-key lock so the same
         # pixels are never rendered twice in parallel. Unseeded renders are unique.
         try:
-            return self._render_checked(req, w, h)
+            return self._render_checked(req, w, h, painted)
         except (ValueError, OSError) as exc:
             return ImageResult(
                 success=False, filename="", url="", width=w, height=h,
@@ -334,7 +350,30 @@ class ImageEngine:
                 prompt_used=req.prompt, error=str(exc),
             )
 
-    def _render_checked(self, req: ImageRequest, w: int, h: int) -> ImageResult:
+    @staticmethod
+    def _headline(req: ImageRequest) -> str:
+        if req.suppress_text:
+            return ""
+        words = _clean_headline(req.headline or req.prompt).split()
+        # A headline that was cut to length must not end on "in", "ready to" or "at the".
+        if len(words) >= _HEADLINE_MAX_WORDS:
+            while len(words) > 3 and words[-1].strip(",;:").lower() in _DANGLING:
+                words.pop()
+        return " ".join(words).rstrip(",;:")
+
+    def _paint(self, req: ImageRequest, w: int, h: int):
+        """A picture from the trained creative model, or None to draw the poster the older way."""
+        from ai_model.studio import active, media
+        if active() is None or min(w, h) < 64:
+            return None
+        headline = self._headline(req)
+        title = headline if _TITLE_LETTERS.match(headline) else ""
+        about = ". ".join(dict.fromkeys(part for part in (req.headline, req.prompt) if part))
+        made = media.background(about, w, h, seed=req.seed if req.seed is not None else uuid.uuid4().hex,
+                                style=" ".join(req.style_tags), title=title)
+        return None if made is None else (made[0], title)
+
+    def _render_checked(self, req: ImageRequest, w: int, h: int, painted=None) -> ImageResult:
         if req.seed is not None:
             fname = self._seeded_fname(req)
             out_path = _UPLOADS_DIR / fname
@@ -343,12 +382,12 @@ class ImageEngine:
                 # file (e.g. from an earlier crash) is re-rendered, so we always
                 # degrade to pre-dedupe behavior rather than serve junk forever.
                 if not _valid_png(out_path):
-                    self._render_to_path(req, w, h, out_path)
+                    self._render_to_path(req, w, h, out_path, painted)
         else:
             _pil_fmt, _ext, _ = _img_format_spec(req.img_format)
             fname = f"img_{uuid.uuid4().hex[:16]}.{_ext}"
             out_path = _UPLOADS_DIR / fname
-            self._render_to_path(req, w, h, out_path)
+            self._render_to_path(req, w, h, out_path, painted)
 
         return ImageResult(
             success=True,
@@ -359,12 +398,64 @@ class ImageEngine:
             color_scheme=req.color_scheme,
             layout=req.layout,
             prompt_used=req.prompt,
-            renderer=("pil-composite-supplied-background-v1" if req.background is not None
+            renderer=("maxcore-studio-picture-v1" if painted is not None or (req.background is None and _painter_version())
+                      else "pil-composite-supplied-background-v1" if req.background is not None
                       else "pil-typographic-poster-v1"),
         )
 
-    def _render_to_path(self, req: ImageRequest, w: int, h: int, out_path: Path) -> None:
+    def _finish_painting(self, req: ImageRequest, painted) -> "Image.Image":
+        """Put the words on a painted picture that its own typeface could not write."""
+        pixels, title = painted
+        img = Image.fromarray(np.ascontiguousarray(pixels), "RGB")
+        w, h = img.size
+        if req.suppress_text or min(w, h) < 160:
+            return img
+        artist = "" if req.artist_name.strip().lower() in {"", "maxbooster", "max booster"} else req.artist_name.strip()
+        headline = "" if title else self._headline(req)
+        if not artist and not headline:
+            return img
+        pad = max(12, w // 16)
+        if headline:
+            shade = Image.new("L", (1, h), 0)
+            top = int(h * 0.55)
+            for y in range(top, h):
+                shade.putpixel((0, y), int(190 * (y - top) / max(1, h - top)))
+            img.paste((0, 0, 0), (0, 0), shade.resize((w, h)))
+        draw = ImageDraw.Draw(img)
+        y = h - pad
+        if artist:
+            lines, font, size = _fit_lines(draw, artist, w - 2 * pad, 1, max(14, w // 30), 9, False)
+            if lines:
+                y -= size
+                draw.text((pad + 1, y + 1), lines[0], font=font, fill=(0, 0, 0))
+                draw.text((pad, y), lines[0], font=font, fill=(240, 240, 240))
+                y -= size // 2
+        if headline:
+            lines, font, size = _fit_lines(draw, headline, w - 2 * pad, 4, max(24, w // 14), 10)
+            if not lines:
+                raise ValueError("Headline cannot fit within the image without clipping")
+            y -= int(size * 1.2) * len(lines)
+            for number, line in enumerate(lines):
+                at = (pad, y + number * int(size * 1.2))
+                draw.text((at[0] + 2, at[1] + 2), line, font=font, fill=(0, 0, 0))
+                draw.text(at, line, font=font, fill=(255, 255, 255))
+        return img
+
+    @staticmethod
+    def _save(img: "Image.Image", req: ImageRequest, out_path: Path) -> None:
+        pil_fmt, _ext, save_kwargs = _img_format_spec(req.img_format)
+        tmp_path = out_path.with_name(f".{out_path.stem}.{uuid.uuid4().hex[:8]}.tmp")
+        try:
+            img.save(str(tmp_path), pil_fmt, **save_kwargs)
+            os.replace(str(tmp_path), str(out_path))
+        finally:
+            tmp_path.unlink(missing_ok=True)
+
+    def _render_to_path(self, req: ImageRequest, w: int, h: int, out_path: Path, painted=None) -> None:
         """Render the full composition for ``req`` at (w, h) and save it to ``out_path``."""
+        if painted is not None:
+            self._save(self._finish_painting(req, painted), req, out_path)
+            return
         output_size = (w, h)
         if not req.suppress_text:
             # Typography has a minimum useful layout canvas. Render the entire
@@ -509,15 +600,4 @@ class ImageEngine:
         # concurrent reader or a crash never observes a partial/zero-byte file) ──
         if img.size != output_size:
             img = img.resize(output_size, Image.Resampling.LANCZOS)
-        pil_fmt, _ext, save_kwargs = _img_format_spec(req.img_format)
-        tmp_path = out_path.with_name(f".{out_path.stem}.{uuid.uuid4().hex[:8]}.tmp")
-        try:
-            img.save(str(tmp_path), pil_fmt, **save_kwargs)
-            os.replace(str(tmp_path), str(out_path))
-        except Exception:
-            try:
-                if tmp_path.exists():
-                    tmp_path.unlink()
-            except Exception:
-                pass
-            raise
+        self._save(img, req, out_path)

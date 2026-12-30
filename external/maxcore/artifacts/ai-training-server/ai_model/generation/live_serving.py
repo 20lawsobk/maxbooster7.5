@@ -35,14 +35,18 @@ class LiveServingModel:
             raise ValueError("Live serving requires a verified certified or reviewed adapter")
         self._active = (adapter, dict(status))
 
-    def install_operational(self, adapter, status):
-        """Serve a locally trained model without asserting a certified release."""
+    def install_operational(self, adapter, status, *, trained=False):
+        """Serve a locally trained model without asserting a certified release.
+
+        ``trained`` is for the owner's own finished model: it is a trained
+        checkpoint, although nobody certified it from outside.
+        """
         if (getattr(adapter, "runtime_only", True)
                 or getattr(adapter, "operational_only", False) is not True
                 or not status.get("checkpoint_sha256")):
             raise ValueError("Operational serving requires a fast-model adapter")
         self._operational = (adapter, {**status, "operational_model": True,
-                                       "trained_checkpoint_loaded": False})
+                                       "trained_checkpoint_loaded": trained is True})
 
     def clear(self):
         """Stop serving every adapter; used when the model is withdrawn."""
@@ -84,7 +88,11 @@ class LiveServingModel:
         selected = self._pinned.get() or self._active or self._operational
         if selected is None:
             raise LiveModelUnavailable("No operationally capable certified public live-awareness candidate is selected")
-        if checkpoint and checkpoint != selected[1]["checkpoint_sha256"]:
+        # A model that keeps learning finishes work that was planned with an
+        # earlier version of itself; any other change of model still refuses.
+        continues = getattr(selected[0], "continues", None)
+        if (checkpoint and checkpoint != selected[1]["checkpoint_sha256"]
+                and not (callable(continues) and continues(checkpoint) is True)):
             raise LiveModelUnavailable("Saved generation plan requires a different model release")
         token = self._pinned.set(selected)
         try:
@@ -193,6 +201,10 @@ class LiveLearningLoop:
                 "bootstrap_window_seconds": self.bootstrap_window,
                 "bootstrap_max_runs": self.bootstrap_max_runs,
                 "worker_timeout_seconds": self.worker_timeout}
+
+    def stand_down(self, trainer):
+        """Another trainer teaches the model that serves; say so instead of looking idle."""
+        self._status = {**self._status, "training": f"handled_by_{trainer}", "serving": "active"}
 
     def request_learning_check(self):
         """Wake the existing learner from awareness use without doing work inline.

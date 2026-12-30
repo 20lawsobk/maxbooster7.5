@@ -1,0 +1,11 @@
+// A typeface of its own: every letter is a few strokes on a grid 4 wide and 6 high.
+const G = { A: '0602204246|0444', B: '06003041423303|334445360 6'.replace(' ', ''), C: '4130100105163645', D: '06002042442606', E: '40000646|0333', F: '400006|0333', G: '41301001051636454323', H: '0006|4046|0343', I: '1030|2026|1636', J: '4045361605', K: '0006|400346', L: '000646', M: '0600234046', N: '06004640', O: '103041453616050110', P: '06003041423303', Q: '103041453616050110|2446', R: '06003041423303|2346', S: '413010010213334445361605', T: '0040|2026', U: '000516364540', V: '002640', W: '0016233640', X: '0046|4006', Y: '002340|2326', Z: '00400646', 0: '103041453616050110|4105', 1: '112026|1636', 2: '01103041420646', 3: '01103041423313|334445361605', 4: '300444|3036', 5: '4000023243453606', 6: '30100105163645433202', 7: '004016', 8: '10304142331304051636454433|13020110', 9: '43130201103041453616', ',': '2617', "'": '2021', '-': '1333', '+': '1335|2224', '/': '0640', '&': '4606011020302113044526363', ':': '', '.': '', '!': '2024', '?': '01103041422324', '#': '1016|3036|0222|0444', '$': '41301001021333444536160 5|2027'.replace(' ', '') };
+const DOT = { '.': [[2, 5.6]], ':': [[2, 2], [2, 5.6]], '!': [[2, 5.6]], '?': [[2, 5.6]] };
+export function strokes(ch) { const g = G[ch.toUpperCase()]; const out = (g || '').split('|').filter(Boolean).map((s) => s.match(/../g).map((p) => [+p[0], +p[1]])); return { lines: out, dots: DOT[ch] || [] }; }
+// Lays out a title: as many lines as needed, as big as fits, centered on cx.
+export function layout(text, width, maxLines = 3) {
+  const words = String(text).toUpperCase().replace(/[^A-Z0-9 ,'\-+/&:.!?#$]/g, '').split(/\s+/).filter(Boolean); if (!words.length) return null;
+  for (let lines = 1; lines <= maxLines; lines++) { const per = Math.ceil(words.join(' ').length / lines), rows = []; let cur = ''; for (const w of words) { if (cur && (cur + ' ' + w).length > per + 3) { rows.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; } rows.push(cur);
+    if (rows.length <= lines) { const long = Math.max(...rows.map((r) => r.length)), size = Math.min(width / (long * 5.4), width / 7); if (size > width / 34 || lines === maxLines) return { rows, size }; } }
+  return null;
+}

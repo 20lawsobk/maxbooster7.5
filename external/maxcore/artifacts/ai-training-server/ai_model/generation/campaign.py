@@ -150,13 +150,13 @@ def build_campaign(
             request.awareness = ensure_context_once(awareness, platform, "text")
             generated = script_fn(request)
             check_inference_budget()
-            from .plan import live_awareness_generation
+            from .plan import copy_sources, live_awareness_generation
             source = getattr(generated, "source", None)
             fields = [getattr(generated, name, None) for name in ("hook", "body", "cta")]
             allowed_sources = (
                 {"model", "ai_model", "model_composed", "live_awareness"}
                 if live_awareness_generation.get()
-                else {"model", "ai_model", "model_composed"}
+                else copy_sources()
             )
             if source not in allowed_sources or not all(
                     isinstance(value, str) and value.strip() for value in fields):

@@ -508,6 +508,8 @@ async function spawnChild(): Promise<void> {
         // lookup would fall through to an unvalidated `python3` on PATH (which
         // lacks MaxCore's dependencies, e.g. psycopg2). Production always pins
         // the packaged runtime; development pins it whenever it is present.
+        // The creative model runs on the same Node.js as this server.
+        MAXCORE_NODE_BIN: process.env.MAXCORE_NODE_BIN || process.execPath,
         ...(production || fs.existsSync(packagedPython) ? {
           MAXBOOSTER_PYTHON: process.env.MAXBOOSTER_PYTHON || packagedPython,
         } : {}),
@@ -789,7 +791,7 @@ export function isMaxcoreModelHealth(body: unknown): boolean {
     | Record<string, unknown> | undefined;
   const capabilityReady = modelLoaded || (
     generationReady &&
-    generationMode === "live_awareness" &&
+    (generationMode === "live_awareness" || generationMode === "operational_awareness_model") &&
     liveAwareness?.live_awareness_serving === true
   );
   const aggregateReady = health.ready === true &&

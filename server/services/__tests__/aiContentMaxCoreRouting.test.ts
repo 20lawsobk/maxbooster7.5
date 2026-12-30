@@ -86,6 +86,7 @@ describe("AI content creation uses owner-bound MaxCore paths", () => {
       source: "MaxCoreAI",
     });
     mocks.maxCoreGenerate.mockImplementation(async (_path: string, body: Record<string, unknown>) => ({
+      language: String(body.extra_context).match(/into ([a-z-]+)/)?.[1],
       caption: `Localized ${String(body.extra_context).match(/into ([a-z-]+)/)?.[1] ?? "content"}`,
       cultural_adaptations: ["preserved intent"],
     }));
@@ -218,6 +219,14 @@ describe("AI content creation uses owner-bound MaxCore paths", () => {
     );
     expect(result.map(item => item.language)).toEqual(["es", "fr"]);
     expect(result.every(item => item.content.startsWith("Localized "))).toBe(true);
+  });
+
+  it("does not sell an English text as a translation", async () => {
+    mocks.maxCoreGenerate.mockResolvedValue({ caption: "Wait for the breath before the chorus.", source: "ai_model" });
+    await expect(service.generateMultilingualContent("An original music announcement", ["es"], "owner-1", {}))
+      .rejects.toThrow(/translation into es/);
+    await expect(service.generateMultilingualContent("An original music announcement", ["en"], "owner-1", {}))
+      .resolves.toHaveLength(1);
   });
 
   it("rejects ownerless media generation before calling MaxCore", async () => {

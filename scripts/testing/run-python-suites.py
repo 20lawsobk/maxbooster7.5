@@ -225,6 +225,8 @@ def clean_environment(home, guard, suite, interpreter):
         'MAXBOOSTER_TEST_PYTHON': interpreter,
         'PYTHONDONTWRITEBYTECODE': '1', 'PYTEST_DISABLE_PLUGIN_AUTOLOAD': '1',
         'MAXCORE_PRIVATE_STATE_DIR': str(home / 'state'), 'STORAGE_HTTP_URL': 'http://127.0.0.1:1',
+        # The creative model has suites of its own (test_studio_*.py), which switch it on.
+        'MAXCORE_STUDIO': 'off',
         'MAXCORE_SERVING_RELEASE': 'live-awareness', 'HF_HUB_OFFLINE': '1', 'TRANSFORMERS_OFFLINE': '1',
         'OMP_NUM_THREADS': '1', 'OPENBLAS_NUM_THREADS': '1', 'MKL_NUM_THREADS': '1',
         **({'LD_LIBRARY_PATH': os.environ['LD_LIBRARY_PATH']} if os.environ.get('LD_LIBRARY_PATH') else {}),

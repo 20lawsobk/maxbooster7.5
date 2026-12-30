@@ -1615,7 +1615,17 @@ def render_full_track(
 
     Returns float32 stereo-interleaved array [L0,R0,L1,R1,...] normalised to
     [-1, 1], ready for direct conversion to 16-bit PCM.
+
+    When MaxCore's trained creative model is installed it composes and plays
+    the song. This synthesizer plays what the model has not learned (a piano,
+    a genre without lessons) and steps in whenever the model cannot answer.
     """
+    from ai_model.studio import media
+    composed = media.track(job_id, bpm, key, duration_sec, genre, mood, sample_rate,
+                           instrument=instrument, arrangement=arrangement)
+    if composed is not None:
+        return composed[0]
+
     kern = get_native_kernels()
 
     # Render individual buses via internal variant (includes scheduler metadata)

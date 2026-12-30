@@ -129,6 +129,10 @@ class SceneConfig:
     style_hint: str = ""         # from brief.visual_style / cinematography
     # ── Temporal consistency / SDEdit reference ─────────────────────────────
     reference_b64: Optional[str] = None  # base64 PNG; used as SDEdit prior for diffusion
+    # ── World of the film (set by render_cinematic_open) ────────────────────
+    # What the film is about, a seed shared by its scenes, and this scene's place
+    # in it, so that the creative model shows one world from several sides.
+    world: Optional[dict] = None
 
 
 _DRAWTEXT_AVAILABLE: Optional[bool] = None
@@ -347,7 +351,16 @@ def _pil_bg_frame(scene: SceneConfig, width: int, height: int) -> tuple:
             image = ImageOps.exif_transpose(image).convert("RGB")
             arr = np.array(ImageOps.fit(image, (width, height)))
 
-    # ── Step 1: MaxCore Neural Diffusion background ────────────────────────────
+    # ── Step 1: a painted scene from the trained creative model ───────────────
+    painted = False
+    if arr is None and _studio_may_paint(scene):
+        from ai_model.studio import media
+        made = media.background(scene.world["idea"], width, height, seed=f"{scene.world['seed']}:{scene.world['index']}",
+                                style=scene.world.get("style", ""), mood=scene.world.get("mood", ""))
+        if made is not None:
+            arr, painted = np.array(made[0]), True
+
+    # ── Step 1b: MaxCore Neural Diffusion background ──────────────────────────
     dmeta = getattr(scene, "diffusion_meta", None)
     if dmeta is not None and arr is None:
         from .diffusion.maxcore_diffusion import get_diffusion_frame
@@ -383,7 +396,7 @@ def _pil_bg_frame(scene: SceneConfig, width: int, height: int) -> tuple:
             arr = _np_gradient(c1, c2, width, height)
 
     # ── Step 3: RCGS retrieval conditioning ───────────────────────────────────
-    if not reference and getattr(scene, "retrieval_conditioned", True):
+    if not reference and not painted and getattr(scene, "retrieval_conditioned", True):
         try:
             from ai_model.retrieval.rcgs import condition_background
             arr = condition_background(
@@ -448,6 +461,76 @@ def render_scene(scene: SceneConfig, width: int, height: int, scene_id: str = ""
     return _render_pil_based(scene, width, height, scene.duration, out_path)
 
 
+def _scene_filters(scene: SceneConfig, width: int, height: int, dur: float, *, graded: bool) -> List[str]:
+    """Look, frame and words of a scene as ffmpeg filters, for a still or a moving picture."""
+    vf_parts: List[str] = []
+
+    if scene.vignette > 0:
+        vf_parts.append(vignette_filter(scene.vignette))
+
+    grade_map = {
+        "cinematic": color_grade_cinematic,
+        "warm":      color_grade_warm,
+        "cool":      color_grade_cool,
+        "neon":      color_grade_neon,
+        "vintage":   color_grade_vintage,
+    }
+    if not graded and scene.color_grade and scene.color_grade in grade_map:
+        vf_parts.append(grade_map[scene.color_grade]())
+
+    if scene.letterbox_ratio > 0:
+        vf_parts.append(letterbox(width, height, scene.letterbox_ratio))
+    if scene.corner_accent_color:
+        vf_parts.append(corner_accents(width, height, scene.corner_accent_color))
+    if scene.border_color:
+        vf_parts.append(animated_border(width, height, scene.border_color))
+
+    for te in scene.texts:
+        vf_parts.extend(_build_text_filter(te, dur))
+
+    if scene.show_progress:
+        vf_parts.append(progress_bar(width, height, scene.progress_color))
+    return vf_parts
+
+
+def _studio_may_paint(scene: SceneConfig) -> bool:
+    """The caller's own picture, plain colour or brand colours always win."""
+    if not getattr(scene, "world", None) or getattr(scene, "reference_b64", None):
+        return False
+    if getattr(scene, "diffusion_meta", None) is not None:
+        return True
+    return (getattr(scene, "bg_type", "gradient") == "gradient"
+            and (scene.bg_color1.lower(), scene.bg_color2.lower()) == ("0x1a1a2e", "0x16213e"))
+
+
+def _studio_clip(scene: SceneConfig, width: int, height: int, dur: float, vf: str, out_path: str) -> bool:
+    """Put the scene's words and look on a moving scene from the trained creative model."""
+    from ai_model.studio import active, media
+    if active() is None or getattr(scene, "logo_b64", None) or not _studio_may_paint(scene):
+        return False
+    world = scene.world
+    frames = max(1, round(dur * scene.fps))
+    clip = os.path.join(TEMP_DIR, f"world_{uuid.uuid4().hex[:8]}.mp4")
+    try:
+        # A few frames more than needed: the scene must never run out before its words do.
+        if media.moving_scene(world["idea"], (frames + 2) / scene.fps, width, height, scene.fps, clip,
+                              index=world["index"], count=world["count"], seed=world["seed"],
+                              style=world.get("style", ""), mood=world.get("mood", "")) is None:
+            return False
+        size = f"scale={width}:{height}:flags=lanczos,setsar=1"
+        result = run_ffmpeg([
+            "ffmpeg", "-y", "-i", clip, "-vf", size if vf == "null" else f"{size},{vf}",
+            "-r", str(scene.fps), "-c:v", "libx264", "-preset", "ultrafast", "-crf", "20",
+            "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-frames:v", str(frames), "-an", out_path,
+        ], timeout=max(60, int(dur * 20)), niceness=0)
+        if result.returncode != 0:
+            print(f"[VideoRender][WARN] moving scene could not be composed: {(result.stderr or '')[-300:]}", file=sys.stderr)
+            return False
+        return _get_clip_duration(out_path) >= dur - max(0.25, 2.0 / max(scene.fps, 1))
+    finally:
+        _safe_remove(clip)
+
+
 def _render_pil_based(
     scene: SceneConfig,
     width: int,
@@ -463,6 +546,11 @@ def _render_pil_based(
          Falls back to disk path if the pipe approach fails.
     Falls back to a solid-colour render if PIL fails.
     """
+    if getattr(scene, "world", None):
+        moving = ",".join(_scene_filters(scene, width, height, dur, graded=False)) or "null"
+        if _studio_clip(scene, width, height, dur, moving, out_path):
+            return out_path
+
     _t0 = time.time()
     bg_png: Optional[str] = None
     png_bytes: Optional[bytes] = None
@@ -484,33 +572,7 @@ def _render_pil_based(
     # Grade timing — grade already applied on array inside _pil_bg_frame
     _t_grade = 0.0
 
-    vf_parts: List[str] = []
-
-    if scene.vignette > 0:
-        vf_parts.append(vignette_filter(scene.vignette))
-
-    grade_map = {
-        "cinematic": color_grade_cinematic,
-        "warm":      color_grade_warm,
-        "cool":      color_grade_cool,
-        "neon":      color_grade_neon,
-        "vintage":   color_grade_vintage,
-    }
-    if not _vrc_applied and scene.color_grade and scene.color_grade in grade_map:
-        vf_parts.append(grade_map[scene.color_grade]())
-
-    if scene.letterbox_ratio > 0:
-        vf_parts.append(letterbox(width, height, scene.letterbox_ratio))
-    if scene.corner_accent_color:
-        vf_parts.append(corner_accents(width, height, scene.corner_accent_color))
-    if scene.border_color:
-        vf_parts.append(animated_border(width, height, scene.border_color))
-
-    for te in scene.texts:
-        vf_parts.extend(_build_text_filter(te, dur))
-
-    if scene.show_progress:
-        vf_parts.append(progress_bar(width, height, scene.progress_color))
+    vf_parts = _scene_filters(scene, width, height, dur, graded=_vrc_applied)
 
     vf = ",".join(vf_parts) if vf_parts else "null"
 

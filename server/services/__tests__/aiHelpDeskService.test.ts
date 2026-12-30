@@ -42,6 +42,7 @@ describe("aiHelpDeskService.processMessage", () => {
   it("uses MaxCore only to rephrase an unknown answer", async () => {
     mocks.generate.mockResolvedValue({
       text: "Here is a short rephrased support answer.",
+      source: "ai_model",
     });
 
     const response = await aiHelpDeskService.processMessage(
@@ -52,6 +53,17 @@ describe("aiHelpDeskService.processMessage", () => {
     expect(mocks.generate).toHaveBeenCalledTimes(1);
     expect(mocks.generate.mock.calls[0]?.[0]).toBe("/api/generate/text");
     expect(response.message).toBe("Here is a short rephrased support answer.");
+  });
+
+  it("keeps its own answer when MaxCore only composed a post about the topic", async () => {
+    mocks.generate.mockResolvedValue({
+      text: "Mars — a helpful point of view. Made for listeners.",
+      source: "live_awareness",
+    });
+    const response = await aiHelpDeskService.processMessage("help-unknown-3", "Can I use this on Venus?");
+    expect(mocks.generate).toHaveBeenCalledTimes(1);
+    expect(response.message).not.toContain("point of view");
+    expect(response.message.trim().length).toBeGreaterThan(0);
   });
 
   it("keeps needsHumanSupport on a problem report even when words match a category", async () => {

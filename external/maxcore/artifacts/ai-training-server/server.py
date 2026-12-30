@@ -992,6 +992,10 @@ def _init_live_awareness_model():
                      "training_architecture": "candidate-transformer-review-required",
                      "training_model_config": public_model_config}
 
+    # The owner's trained creative model takes the serving slot at once, so the
+    # service starts with a finished model instead of waiting for a first one.
+    studio_serves = _install_studio()
+
     def internal_learning_source():
         from ai_model.training.internal_training_sources import (
             collect_internal_training_bundle,
@@ -1005,7 +1009,8 @@ def _init_live_awareness_model():
             operational = bool(getattr(model, "operational_available", False))
             _model_ready = ready or operational
             _trained_checkpoint_loaded = (
-                ready is True and status.get("trained_checkpoint_loaded") is True
+                (ready is True or operational)
+                and status.get("trained_checkpoint_loaded") is True
             )
             _model_init_error = None if (ready or operational) else status.get(
                 "unavailable_reason", "No operationally capable public peak-content model is selected")
@@ -1032,8 +1037,79 @@ def _init_live_awareness_model():
     if os.environ.get("MAXBOOSTER_RECOVERY_TEST_MODE") == "1":
         print("[RecoveryTest] Live-learning and fast-training loops suppressed", flush=True)
     else:
-        _live_learning_loop.start()
+        if studio_serves:
+            # One model, one trainer: the loop below would train a second, small
+            # text model on material that the creative model already learns from.
+            _live_learning_loop.stand_down("creative_model_trainer")
+        else:
+            _live_learning_loop.start()
         _start_fast_model_service()
+
+
+def _install_studio() -> bool:
+    """Put the trained creative model where MaxCore serves its trained model from."""
+    global _fast_model_status
+    from ai_model import studio
+    if not studio.wanted():
+        return False
+    try:
+        from ai_model.studio.model import StudioModel
+        from ai_model.studio.training import best_model
+        model = best_model()
+        try:
+            model.check()
+        except Exception as exc:
+            if model.path == studio.SHIPPED:
+                raise
+            # A learned version that fails here never blocks a start.
+            print(f"[Creative Model] learned version refused ({exc}); using the shipped one", flush=True)
+            model = StudioModel(studio.SHIPPED)
+            model.check()
+        _serve_studio(model.report, model)
+        return True
+    except Exception as exc:
+        _fast_model_status = {**_fast_model_status, "enabled": True, "loaded": False, "training": "failed",
+                              "error": f"{type(exc).__name__}: {exc}"}
+        print(f"[Creative Model] unavailable, MaxCore keeps its older engines: {exc}", flush=True)
+        return False
+
+
+def _serve_studio(report, model):
+    """Serve this version of the creative model from the next request on."""
+    global _fast_model_status, _model_ready, _trained_checkpoint_loaded, _tokenizer
+    global _model_init_error, _serving_release_status, _model_config
+    from ai_model import studio
+    from ai_model.studio.model import set_current
+    if _live_serving_model is None:
+        return
+    status = model.status()
+    _live_serving_model.install_operational(model, status, trained=True)
+    studio.install(model.path)
+    set_current(model)
+    with _model_lock:
+        _model_ready = _trained_checkpoint_loaded = True
+        _tokenizer = model.tokenizer
+        _model_init_error = None
+        _serving_release_status = _live_serving_model.status()
+        _model_config = {
+            **_model_config, "release": "maxcore-studio", "dim": model.shape["width"],
+            "layers": model.shape["layers"], "heads": model.shape["heads"], "max_len": model.max_len,
+            "learning_policy": "maxcore-lessons-and-owner-approved-texts-v1",
+            "training_architecture": "maxcore-studio-transformer",
+        }
+        _fast_model_status = {
+            "enabled": True, "loaded": True, "training": "trained", "kind": "creative_model",
+            "run_id": status["run_id"], "steps": report.get("steps"), "records": report.get("records"),
+            "validation_loss": report.get("validation_loss"), "perplexity": report.get("perplexity"),
+            "elapsed_seconds": report.get("elapsed_seconds"), "checkpoint_sha256": model.checkpoint_sha256,
+            "backend_scope": status["backend_scope"], "quality_scope": report.get("quality_scope", "shipped"),
+            "holdout_bits_per_character": (report.get("holdout") or {}).get("bits_per_character"),
+            "awareness": report.get("awareness"), "curriculum": report.get("curriculum"),
+            "modalities": status["modalities"], "parameters": status["parameters"],
+            "trained_checkpoint_loaded": True,
+        }
+    print(f"[Creative Model] serving {status['run_id']} ({status['parameters']:,} trained numbers) "
+          f"for {', '.join(status['modalities'])}", flush=True)
 
 
 def _install_fast_model(report, adapter):
@@ -1076,18 +1152,28 @@ def _install_fast_model(report, adapter):
 
 def _start_fast_model_service():
     global _fast_model_service, _fast_model_status
-    if os.environ.get("MAXCORE_FAST_MODEL", "0") != "1" or _fast_model_service is not None:
+    from ai_model.studio.model import current as current_studio
+    studio_serves = current_studio() is not None
+    # The creative model keeps learning unless training is switched off; the
+    # older text model trains only where an operator asked for it.
+    if (os.environ.get("MAXCORE_FAST_MODEL", "1" if studio_serves else "0") != "1"
+            or _fast_model_service is not None):
         return
     try:
-        from ai_model.training.fast_awareness_train import (
-            FastTrainService,
-            load_latest_adapter,
-        )
         from ai_model.awareness import get_engine
-
-        # Serve the last good checkpoint immediately after a restart, then
-        # refresh it with a new awareness-conditioned run in the background.
-        previous_adapter, previous_report = load_latest_adapter()
+        previous_adapter, previous_report = None, None
+        if studio_serves:
+            from ai_model.studio.training import StudioTrainService as TrainService
+            serve = _serve_studio
+        else:
+            from ai_model.training.fast_awareness_train import (
+                FastTrainService as TrainService,
+                load_latest_adapter,
+            )
+            serve = _install_fast_model
+            # Serve the last good checkpoint immediately after a restart, then
+            # refresh it with a new awareness-conditioned run in the background.
+            previous_adapter, previous_report = load_latest_adapter()
         if previous_adapter is not None and previous_report is not None:
             _install_fast_model(previous_report, previous_adapter)
             print(
@@ -1121,9 +1207,9 @@ def _start_fast_model_service():
             interval_seconds=interval,
             loop_running=continuous,
         )
-        _fast_model_service = FastTrainService(
+        _fast_model_service = TrainService(
             get_engine,
-            on_ready=_install_fast_model,
+            on_ready=serve,
             continuous=continuous,
             interval_seconds=interval,
             min_gain=min_gain,
@@ -1143,16 +1229,16 @@ def _start_fast_model_service():
             print("[Fast Model] single background training run started", flush=True)
     except Exception as exc:
         _fast_model_status = {
+            **(_fast_model_status if studio_serves else {}),
             "enabled": True,
-            "loaded": False,
+            "loaded": studio_serves,
             "training": "failed",
             "loop_running": False,
             "continuous": False,
             "interval_seconds": 0,
             "cycle": 0,
-            "run_id": None,
             "error": f"{type(exc).__name__}: {exc}",
-            "trained_checkpoint_loaded": False,
+            **({} if studio_serves else {"run_id": None, "trained_checkpoint_loaded": False}),
         }
         print(f"[Fast Model] start failed: {exc}", flush=True)
 
@@ -5315,6 +5401,7 @@ def _planned_generation(modality, *, specification=False, deterministic_planner=
             from ai_model.awareness import bind, current_snapshot, AwarenessUnavailable
             from contextlib import ExitStack
             from ai_model.generation.awareness import sampling_snapshot
+            from ai_model.studio.model import makes as creative_model_makes
             scope = ExitStack()
             # Notes from the handler (and its worker threads) for this answer only.
             notes: dict = {}
@@ -5350,9 +5437,12 @@ def _planned_generation(modality, *, specification=False, deterministic_planner=
                         or (live_awareness_text and specification)
                     )
                 )
+                # Pictures, sound and film take the same private, owner-bound way
+                # with the creative model as they do without any trained model.
                 live_media_generation = (
-                    live_release and not _model_ready and dedicated_media
+                    live_release and dedicated_media
                     and modality in MEDIA_OUTPUT_MODALITIES
+                    and (not _model_ready or creative_model_makes(modality))
                 )
                 if live_media_generation and not _request_job_owner.get():
                     raise HTTPException(
@@ -5677,12 +5767,17 @@ def _planned_generation(modality, *, specification=False, deterministic_planner=
                         if live_media_generation:
                             result.setdefault("source", f"{modality}_procedural_renderer")
                     if dedicated_media and not specification:
-                        result["renderer_mode"] = "procedural"
-                        # The serving contract may be conditioned by a trained
-                        # text checkpoint, but these renderer routes do not
-                        # execute trained image/audio/video weights.
-                        result["trained_modality_inference"] = False
-                        result["checkpoint_inference"] = False
+                        # A renderer route runs trained weights only when the
+                        # creative model made this very answer; it leaves a note.
+                        made_by_model = bool((notes.get("creative_model_work") or {}).keys()
+                                             & {"image": {"picture"}, "audio": {"music"},
+                                                "video": {"film"}}.get(modality, set()))
+                        result["renderer_mode"] = "creative_model" if made_by_model else "procedural"
+                        result["trained_modality_inference"] = made_by_model
+                        result["checkpoint_inference"] = made_by_model
+                        if made_by_model:
+                            result["generation_mode"] = "trained_checkpoint"
+                            result["trained_model_inference"] = True
                     if is_spec:
                         result["kind"] = "specification"
                 return result
@@ -5788,8 +5883,6 @@ async def generate_content(req: ContentRequest, _key = Depends(require_scope("ge
             "cta": sr.cta,
             "hashtags": hashtags,
             **_script_provenance(sr),
-            "generation_mode": "live_awareness" if live_awareness_mode else "trained_checkpoint",
-            "checkpoint_inference": not live_awareness_mode,
             "generation_contract": _GENERATION_CONTRACT,
         }
 
@@ -5813,9 +5906,8 @@ async def generate_content(req: ContentRequest, _key = Depends(require_scope("ge
             ),
         ))
         _result = dict(_out["result"])
-        allowed_sources = {"ai_model", "model", "model_composed"}
-        if live_awareness_mode:
-            allowed_sources.add("live_awareness")
+        from ai_model.generation.plan import copy_sources
+        allowed_sources = copy_sources()
         if (_result.get("source") not in allowed_sources
                 or _result.get("generation_contract") != _GENERATION_CONTRACT):
             raise HTTPException(status_code=503, detail="Cached content lacks model provenance")
@@ -6553,6 +6645,26 @@ async def platform_social_autopilot(req: PlatformAutopilotRequest, _key = Depend
     }
 
 
+def _song_words(mode: str, mood: str):
+    """Real song words from the creative model, or None for anything it does not write."""
+    from ai_model.agents.script_agent import ScriptResponse
+    from ai_model.generation.awareness import sampling_seed
+    from ai_model.safety import enforce
+    from ai_model.studio.engine import StudioUnavailable
+    from ai_model.studio.model import studio_of
+    studio = studio_of(_creative_model)
+    if studio is None or mode not in {"lyrics", "hook"}:
+        return None
+    try:
+        words = enforce(studio.write_song(mood=mood, part="song" if mode == "lyrics" else "hook", seed=sampling_seed()))
+    except StudioUnavailable:
+        return None
+    lines = [line for line in words.splitlines() if line.strip() and not line.startswith("[")]
+    if len(lines) < 2:
+        return None
+    return ScriptResponse(hook="\n".join(lines[:2]), body=words, cta=lines[-1], source="ai_model")
+
+
 @app.post("/platform/daw/generate")
 @_planned_generation("text")
 async def platform_daw_generate(req: PlatformDAWRequest, _key = Depends(require_scope("generate"))):
@@ -6597,10 +6709,11 @@ async def platform_daw_generate(req: PlatformDAWRequest, _key = Depends(require_
         from ai_model.agents.visual_spec_agent import VisualSpecRequest
 
         _daw_aw = _effective_awareness("youtube", _merged_awareness_for(req))
-        script = await _in_thread(lambda: _script_agent.run(ScriptRequest(
-            idea=topic, platform="youtube", goal=goal, tone=tone,
-            awareness=_daw_aw,
-        )))
+        script = await _in_thread(lambda: _song_words(req.mode, req.mood)) or await _in_thread(
+            lambda: _script_agent.run(ScriptRequest(
+                idea=topic, platform="youtube", goal=goal, tone=tone,
+                awareness=_daw_aw,
+            )))
         _require_model_script(script)
         visual = await _in_thread(lambda: _visual_spec_agent.run(VisualSpecRequest(
             idea=topic, platform="youtube", tone=tone, awareness=_daw_aw,
@@ -6656,7 +6769,8 @@ async def platform_distribution_plan(req: PlatformDistributionRequest, _key = De
         from ai_model.agents.distribution_agent import DistributionRequest
         bio_context = req.bio or f"{req.genre} artist"
         _dist_awareness = _effective_awareness("spotify", _merged_awareness_for(req))
-        if live_awareness_mode:
+        from ai_model.studio.model import makes as creative_model_makes
+        if live_awareness_mode or creative_model_makes("text"):
             from ai_model.agents.script_agent import ScriptRequest
             pitch = await _in_thread(lambda: _script_agent.run_live_awareness(ScriptRequest(
                 idea=req.track_title, platform="general", goal="streams", tone="authentic",
@@ -7218,10 +7332,11 @@ async def maxcore_generate_text(req: MaxcoreTextRequest, _key = Depends(require_
             },
         })
 
+    from_model = all(o["meta"].get("checkpoint_inference") is True for o in outputs)
     return {
         "outputs": outputs,
-        "generation_mode": "live_awareness" if live_awareness_mode else "trained_checkpoint",
-        "checkpoint_inference": not live_awareness_mode,
+        "generation_mode": "trained_checkpoint" if from_model else "live_awareness",
+        "checkpoint_inference": from_model,
         "processing_time_ms": round((time.time() - start) * 1000, 1),
     }
 
@@ -10060,7 +10175,8 @@ async def api_generate_content(req: ApiGenerateContentRequest, _key=Depends(requ
             )
         _out = await _get_async_coalescer().compute(_key, _coalesced_content)
         result = dict(_out["result"])
-        if (result.get("source") not in {"ai_model", "model", "model_composed"}
+        from ai_model.generation.plan import copy_sources
+        if (result.get("source") not in copy_sources()
                 or result.get("generation_contract") != _GENERATION_CONTRACT
                 or "quality_score" in result or "confidence" in result):
             raise HTTPException(status_code=503, detail="Cached content lacks current model provenance")
@@ -10622,9 +10738,8 @@ async def api_generate_text(req: ApiGenerateTextRequest, _key=Depends(require_sc
             )
         _out = await _get_async_coalescer().compute(_key, _coalesced_social)
         result = dict(_out["result"])
-        allowed_sources = {"ai_model", "model", "model_composed"}
-        if live_awareness_mode:
-            allowed_sources.add("live_awareness")
+        from ai_model.generation.plan import copy_sources
+        allowed_sources = copy_sources()
         if (result.get("source") not in allowed_sources
                 or result.get("generation_contract") != _GENERATION_CONTRACT
                 or "quality_score" in result):
@@ -11221,8 +11336,10 @@ async def api_generate_image(req: ApiGenerateImageRequest, _key=Depends(require_
                     "prompt_used":  result.prompt_used,
                     "style_tags":   slot_style_tags,
                     "engine":       ("rta-irc-pathtraced-v1" if _rta_bg is not None
+                                     else "maxcore-studio" if result.renderer.startswith("maxcore-studio")
                                      else "maxbooster-pil-v1"),
                     "render_scope": ("pathtraced_supported_geometry" if _rta_bg is not None
+                                     else "painted_scene" if result.renderer.startswith("maxcore-studio")
                                      else "procedural_typography_poster"),
                     "ai_disclosure": brief.ai_disclosure,
                     "technique":    _tech.to_dict() if _tech else None,
@@ -11543,7 +11660,11 @@ def _render_audio_from_dataset(job_id: str, bpm: float, key: str,
             f"bpm={target_bpm} key={target_key!r} job={job_id[:8]}",
             flush=True,
         )
-        _synth_duration = max(4.0, min(float(duration_sec or 30.0), 180.0))
+        from ai_model.studio import active as _studio_active, media as _studio_media
+        # The creative model composes the whole length; the synthesizer makes up
+        # to three minutes, which are repeated for anything longer.
+        _synth_duration = max(4.0, min(float(duration_sec or 30.0),
+                                       300.0 if _studio_active() else 180.0))
         _render_audio_clip(
             f"src_{job_id}", target_bpm, target_key,
             duration_sec=_synth_duration,
@@ -11552,6 +11673,9 @@ def _render_audio_from_dataset(job_id: str, bpm: float, key: str,
             prompt=str(opts.get("prompt") or ""),
             instrument=str(opts.get("instrument") or ""),
         )
+        _composed = _studio_media.composition(f"src_{job_id}")
+    else:
+        _composed = None
     src_wav = _UPLOADS_PATH / f"audio_srcwav_{job_id}.wav"
     looped_wav = _UPLOADS_PATH / f"audio_loop_{job_id}.wav"
 
@@ -11587,7 +11711,8 @@ def _render_audio_from_dataset(job_id: str, bpm: float, key: str,
         arrangement_plan = None
         arranged_wav = _UPLOADS_PATH / f"audio_arr_{job_id}.wav"
         _tmp.append(arranged_wav)
-        _want_arrange = (opts.get("arrange") is not False
+        # A song that the creative model composed already has its own form.
+        _want_arrange = (opts.get("arrange") is not False and _composed is None
                          and float(duration_sec) >= 24.0)
         if _want_arrange:
             try:
@@ -12842,8 +12967,9 @@ async def api_generate_video(req: ApiGenerateVideoRequest, request: Request, _ke
             validate_manifest(req.media_manifest)
         except (ValueError, TypeError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+    from ai_model.studio.model import makes as creative_model_makes
     live_awareness_mode = (
-        not _model_ready
+        (not _model_ready or creative_model_makes("video"))
         and os.environ.get("MAXCORE_SERVING_RELEASE", "live-awareness").strip().lower()
         == "live-awareness"
     )

@@ -4,6 +4,7 @@ import sys
 import uuid
 import time
 import threading
+import hashlib
 import math
 from dataclasses import dataclass
 from typing import Optional, List, Dict
@@ -46,6 +47,23 @@ class CinematicResult:
     error: str = ""
 
 
+
+
+def _give_scenes_a_world(scenes: List[SceneConfig], genre: str, label: str) -> None:
+    """All scenes of one film are painted as one place, from what the film is about."""
+    about = []
+    for scene in scenes:
+        meta = scene.diffusion_meta or {}
+        about.extend(text for text in (str(meta.get("idea") or ""), *(t.text for t in scene.texts)) if text.strip())
+    about = list(dict.fromkeys(about))
+    idea = ". ".join(about)[:600] or genre or label
+    if not idea:
+        return
+    seed = hashlib.sha256(idea.encode("utf-8", "replace")).hexdigest()[:16]
+    mood = next((str((scene.diffusion_meta or {}).get("tone") or "") for scene in scenes if scene.diffusion_meta), "")
+    for index, scene in enumerate(scenes):
+        if scene.world is None:
+            scene.world = {"idea": idea, "seed": seed, "index": index, "count": len(scenes), "style": genre, "mood": mood}
 
 
 def render_cinematic_open(
@@ -110,6 +128,7 @@ def render_cinematic_open(
         transition_dur = overlap_frames / fps
     else:
         scenes[0].duration = dur
+    _give_scenes_a_world(scenes, genre, label)
     if audio_path:
         try:
             require_audio_stream(audio_path)

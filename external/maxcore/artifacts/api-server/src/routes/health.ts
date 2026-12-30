@@ -13,7 +13,8 @@ export function classifyPythonServingReadiness(value: unknown): PythonServingMod
   if (state.model_loaded === true) return "trained_checkpoint";
   const awareness = state.live_awareness;
   if (
-    state.generation_mode === "live_awareness" &&
+    // A text model without a release claim serves inside the same contract.
+    (state.generation_mode === "live_awareness" || state.generation_mode === "operational_awareness_model") &&
     awareness && typeof awareness === "object" && !Array.isArray(awareness) &&
     (awareness as Record<string, unknown>).live_awareness_serving === true
   ) {

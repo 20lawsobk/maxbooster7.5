@@ -252,6 +252,10 @@ class DistributionAgent:
     @generation_guard
     def run(self, req: DistributionRequest) -> DistributionResponse:
         from ai_model.generation.awareness import require_context, sampling_seed, snapshot_hash
+        from ai_model.studio.model import studio_of
+        if studio_of(self.model) is not None:
+            # Its script is the finished caption; writing it twice would only blur it.
+            return self._package(req)
         awareness = require_context(req.platform, "text") + "\n" + (req.awareness or "")
         caption = self.model.generate(
             awareness + "\n" + f"Platform: {req.platform}\nCaption for:\n{req.script}",
@@ -288,6 +292,9 @@ class DistributionAgent:
         produced and safety-checked the actual copy from the caller brief and
         pinned fresh awareness; this step only derives distribution metadata.
         """
+        return self._package(req)
+
+    def _package(self, req: DistributionRequest) -> DistributionResponse:
         from ai_model.generation.awareness import require_context
 
         awareness = require_context(req.platform, "text") + "\n" + (req.awareness or "")

@@ -1,0 +1,187 @@
+// How a text about a song, an album or a show speaks to listeners. Same rules as text.txt; words come from "# release" in words.txt.
+// Nothing in here may promise a date, a number, a price or a place to click: only the artist knows those.
+# caption
+form: open detail close | open detail turn close | open turn close | view open close | view open detail close | open close
+open: This is {T}.
+open: {T} is for {act}.
+open: Play {T} and think of {see}.
+open: {T} is for {who}.
+open: {T} sounds like {see}.
+open: If you like {see}, start with {T}.
+open: Somewhere between {see} and {gain}, there is {T}.
+open: {T} has one job: {gain}.
+open: Put {T} on and leave {pain} outside.
+open: loud: Turn it up. This is {T}!
+open: loud: {T}. Loud, please!
+open: loud: {T}! From the first bar to the last!
+open: loud: {who^}, this is {T}!
+open: loud: No more {pain}. {T} is on!
+open: calm: {T}, for the quiet hours.
+open: calm: Put your headphones on. {T}.
+open: calm: No hurry. Just {T}.
+open: calm: {T} is what {see} feels like.
+open: calm: When {pain} is over, there is {T}.
+open: funny: {T}. Your neighbors will know the words too.
+open: funny: Side effect of {T}: {act}.
+open: funny: {T}. Not made for whispering.
+open: formal: Introducing {T}.
+open: formal: {T} was made for {who}.
+detail: Wait for {small}.
+detail: Made for {act}.
+detail: Listen for {small}.
+detail: Best heard in {place}.
+detail: One listen for the words, one for {small}.
+detail: It feels like {see}.
+detail: Good against {pain}.
+detail: You get {gain}.
+detail: loud: Every word at full volume!
+detail: calm: Nothing to do but listen.
+detail: funny: Not responsible for {act}.
+detail: formal: It was made with one aim: {gain}.
+turn: You will remember {small}.
+turn: Some songs fill a room. This one fills {place}.
+turn: You know the feeling: {see}.
+turn: Not perfect. Real.
+turn: It starts small. Then {small}.
+view: {see^}.
+view: {place^}. {see^}.
+view: Picture this: {see}.
+close: Where will you play it first?
+close: Who are you sending it to?
+close: Tell me the line that stays with you.
+close: Save it for {act}.
+close: {place^} or {place}?
+close: loud: Sound on!
+close: loud: Play it again!
+close: calm: Take your time with it.
+close: funny: Sing it badly. We do too.
+close: formal: Thank you for listening.
+# hook
+form: line
+line: Wait for {small}.
+line: This is the sound of {see}.
+line: Close your eyes and press play: {T}.
+line: {T} was made for {act}.
+line: Who do you think of when you hear {T}?
+line: If {see} were a song, it would be {T}.
+line: Play this when you are {act}.
+line: {who^}, this one is for you.
+line: One song against {pain}: {T}.
+line: {T}, and then {gain}.
+line: You need one song for {act}.
+line: Somebody you know needs {T} today.
+line: Think of {see}. Now press play: {T}.
+line: loud: Volume up. {T}!
+line: loud: Do not skip {T}!
+line: loud: This is the one for {act}!
+line: loud: Turn {T} up until {who} next door complain!
+line: loud: Speakers ready? {T}!
+line: loud: {who^}, wake up! This is {T}!
+line: loud: Press play and hold on: {T}!
+line: loud: Goodbye, {pain}! Hello, {T}!
+line: calm: A quiet moment with {T}.
+line: calm: Breathe in. {T}. Breathe out.
+line: calm: {T}, for when the day is done.
+line: calm: Sit down for a minute. This is {T}.
+line: calm: Some evenings need {T}.
+line: calm: Soft light, headphones, {T}.
+line: funny: {T}, as performed by me in the shower.
+line: funny: My cat knows every word of {T}.
+line: funny: Nobody asked for {T}. You are welcome.
+line: funny: I told myself one listen. Here I am, {act} to {T}.
+line: funny: {T}: tested on {who}, nobody asked for silence.
+line: funny: Yes, I cried at {small}. No, you cannot prove it.
+line: formal: Listen to {T}.
+line: formal: {T}: a song for {who}.
+line: formal: {T} was written for {act}.
+line: formal: A song about {see}: {T}.
+# post
+form: open detail | open turn | turn detail | view turn | open turn detail
+open: Question for {who}: where do you play {T} first?
+open: I keep coming back to {small} in {T}.
+open: {T} started with a picture: {see}.
+open: Name one thing better than {act} with the right song.
+open: Some songs are for dancing. {T} is for {act}.
+open: Every song needs a place. {T} belongs in {place}.
+detail: Tell me what you hear.
+detail: That is the whole idea.
+detail: Play it in {place} and tell me what you think.
+detail: What would you call that feeling?
+turn: A good {thing} does not need much. {small^}, and you are there.
+turn: {see^}. That is the feeling I wanted.
+turn: There is always one song for {act}.
+turn: You cannot explain {gain}. You can only play it.
+turn: funny: I said one last listen. That was five listens ago.
+turn: loud: Turn it up until {who} next door ask for the name!
+turn: calm: Quiet songs say the most.
+view: {see^}.
+view: {place^}, late. One good song.
+# ad
+form: pain offer proof close | offer proof close | offer close | pain offer close
+pain: {pain^}?
+pain: Ready for {act}?
+pain: Looking for {gain}?
+pain: loud: Enough of {pain}!
+offer: {T} gives you {gain}.
+offer: Press play on {T} and get {gain}.
+offer: {T} is your song for {act}.
+offer: Play {T} in {place}.
+offer: loud: {T} is {gain}!
+offer: calm: {T} is made for {act}.
+offer: formal: {T} offers {gain}.
+proof: Listen for {small}.
+proof: Made for {who}.
+proof: From {place} to {place}.
+proof: Hear {small} once and you will wait for it every time.
+close: Listen today.
+close: Press play.
+close: Add it to your playlist.
+close: Start with the chorus.
+close: loud: Press play. Loud!
+close: calm: Listen when you are ready.
+close: formal: Listen and share.
+# cta
+form: line
+line: Send this to somebody who needs {gain}.
+line: Comment the line that stays with you.
+line: Follow for the next one.
+line: Tell me where you will play it.
+line: Add it to your playlist.
+line: Share it with somebody who loves {act}.
+line: Which part did you play twice?
+line: Save it for {act}.
+line: Tell me: {place} or {place}?
+line: loud: Turn it up and tag a friend!
+line: loud: Hit save and play it loud!
+line: loud: Send it to the loudest person you know!
+line: loud: Play it in {place} and film it!
+line: calm: Save it for a quiet evening.
+line: calm: Keep it for {act}.
+line: funny: Share it before your mother does.
+line: funny: Tag the friend who sings the loudest.
+line: funny: Play it for your plants and tell me what they said.
+line: funny: Tag somebody who claps on the wrong beat.
+line: formal: Please listen and share it.
+line: formal: Tell us what you hear in it.
+line: formal: We are glad about every listener.
+# slogan
+form: line
+line: {T}. {gain^}.
+line: {T}: made for {act}.
+line: {T}. Play it in {place}.
+line: loud: {T}. Turn it up!
+line: calm: {T}. Press play, breathe out.
+line: funny: {T}. Sorry, neighbors.
+line: formal: {T}. For {who}.
+# script
+form: hook say say act close | hook say act close
+hook: HOOK: This is the sound of {see}.
+hook: HOOK: Wait for {small}.
+hook: HOOK: You need one song for {act}.
+say: SHOW: {see}. SAY: This is {T}.
+say: SHOW: {place}. SAY: Play it here first.
+say: SHOW: you, {act}. SAY: This is the part.
+act: SHOW: the chorus, lights up. SAY: Sing it with me.
+act: SHOW: your face, no words. SAY: This is it: {small}.
+close: END: Save it for later.
+close: END: Tell me your favorite line.

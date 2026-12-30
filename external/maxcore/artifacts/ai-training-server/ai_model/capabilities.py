@@ -100,9 +100,38 @@ CAPABILITIES = {
 }
 
 
-def capabilities(modality=None):
-    """Return detached metadata safe to serialize to clients."""
-    return deepcopy(CAPABILITIES if modality is None else CAPABILITIES[modality])
+# What the owner's trained creative model adds to each kind of work.
+CREATIVE_MODEL = {
+    "audio": {"kind": "composition", "styles": ["trap", "drill", "boombap", "lofi", "rnb", "house", "techno", "afrobeat",
+                                                "pop", "ambient", "cinematic", "reggaeton", "synthwave"],
+              "limitations": ["Instrumental only: no singing or speech.",
+                              "Genres and instruments outside its lessons are played by the synthesizer."]},
+    "image": {"kind": "illustration", "scenes": ["city", "mountains", "ocean", "desert", "forest", "space", "road", "clouds",
+                                                 "field", "street", "waves", "shapes", "flow", "rays", "portrait", "object"],
+              "limitations": ["Painted scenes and objects from its lessons; no photographs, real people or logos."]},
+    "video": {"kind": "animated_illustration",
+              "limitations": ["Moving painted scenes; no filmed footage, real people or lip movement."]},
+}
+
+
+def capabilities(modality=None, *, used=None):
+    """Return detached metadata safe to serialize to clients.
+
+    ``used`` tells whether the creative model made one particular result. Without
+    it the answer describes what the running service can do.
+    """
+    def one(name):
+        described = deepcopy(CAPABILITIES[name])
+        if used is None:
+            from ai_model.studio.model import makes
+            by_model = makes(name)
+        else:
+            by_model = used
+        if by_model and name in CREATIVE_MODEL:
+            described.update(renderer="maxcore-studio", trained=True, stands_in=CAPABILITIES[name]["renderer"],
+                             **deepcopy(CREATIVE_MODEL[name]))
+        return described
+    return {name: one(name) for name in CAPABILITIES} if modality is None else one(modality)
 
 
 def finite_number(value, name, low, high):

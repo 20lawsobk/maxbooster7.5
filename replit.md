@@ -37,6 +37,13 @@ services. Old external origins and remote credential incidents are historical,
 not current provisioning requirements. If an isolated acceptance run disables
 MaxCore, report it as not exercised, not as evidence of a remote outage.
 
+**Creative model (owner's direction, 2026-12-29).** The owner's own trained
+model sits in MaxCore's model slot and makes texts, pictures, music and moving
+scenes; MaxCore's training loop trains it. It came with an engine of its own, so
+it does not run on the digital GPU: the rule above covers the models built on
+that GPU. Any request it cannot serve goes to the engine that served it before.
+Notes and the switch (`MAXCORE_STUDIO=off`): [`docs/MAXCORE_CREATIVE_MODEL.md`](docs/MAXCORE_CREATIVE_MODEL.md).
+
 ### Distribution provider
 
 Too Lost is the current distribution provider. Do not build or restore LabelGrid
@@ -294,6 +301,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full diagram and requ
 | Frontend / React / PWA / DAW | [`docs/FRONTEND.md`](docs/FRONTEND.md) |
 | Deployment & ops | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) |
 | Contributing & conventions | [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) |
+| MaxCore's creative model and its training | [`docs/MAXCORE_CREATIVE_MODEL.md`](docs/MAXCORE_CREATIVE_MODEL.md) |
 | Security threat model | [`threat_model.md`](threat_model.md) |
 | Design system | [`design_guidelines.md`](design_guidelines.md) |
 

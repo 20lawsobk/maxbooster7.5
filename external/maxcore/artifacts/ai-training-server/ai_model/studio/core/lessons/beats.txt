@@ -1,0 +1,125 @@
+// How a text about beats, loops and studio work speaks to artists who write on them. No price, no license terms, no numbers: only the producer knows those.
+# caption
+form: open detail close | open detail turn close | open turn close | view open close | open close
+open: {T} is waiting for a voice.
+open: {T}: made for {act}.
+open: Leave {pain} behind. Start with {T}.
+open: {T} has room for your words.
+open: {T} is for {who}.
+open: You bring the words. {T} brings the rest.
+open: If you are {act}, start with {T}.
+open: loud: {T}! Your verse goes here!
+open: loud: {who^}, this one is yours: {T}!
+open: loud: No more {pain}. This is {T}!
+open: calm: {T}, for the late session.
+open: calm: Take your time with {T}.
+open: funny: {T}. Better than staring at {pain}.
+open: funny: {T}. Side effect: {act}.
+open: formal: Introducing {T}.
+open: formal: {T} was made for {who}.
+detail: Listen for {small}.
+detail: It leaves you {gain}.
+detail: Good for {act}.
+detail: From {place} to {place}.
+detail: I kept {small}. You will hear why.
+detail: loud: Hard drums, open middle!
+detail: calm: Quiet enough to think on.
+detail: funny: Warning: may cause {act} at red lights.
+turn: A good {thing} knows when to be quiet.
+turn: The best part is {small}.
+turn: You know the feeling: {see}.
+turn: It starts with a loop. It ends with your voice.
+view: {see^}.
+view: {place^}. {see^}.
+close: What would you write on this?
+close: Who do you hear on it?
+close: First word that comes to mind?
+close: Hum the hook below.
+close: loud: Show me your verse!
+close: calm: It is here when you are ready.
+close: funny: Your notebook has been waiting for this.
+close: formal: I look forward to hearing your version.
+# hook
+form: line
+line: What would you write on this?
+line: Wait for {small}.
+line: {T} needs one thing: your voice.
+line: Stuck on {pain}? Press play.
+line: {who^}, this one is for you.
+line: Listen first. Then open your notebook.
+line: You know {see}? This is the sound of it.
+line: {T}, and then {gain}.
+line: This {thing} wrote half of my hook for me.
+line: loud: {T}! Who wants it?
+line: loud: Run this one back!
+line: loud: {who^}, step up! {T}!
+line: calm: Close your eyes and write. {T}.
+line: calm: One loop, one lamp, {T}.
+line: funny: My neighbor already has a verse for {T}.
+line: funny: I made {T} instead of sleeping.
+line: formal: Listen to {T}.
+line: formal: {T}: for {who}.
+# post
+form: open detail | open turn | turn detail | view turn | open turn detail
+open: Question for {who}: hook first or verse first?
+open: I almost deleted {T}. Then I heard {small}.
+open: {T} started with {see}.
+open: Be honest: do you write to the drums or to the melody?
+open: What do you do with {pain}?
+detail: Tell me below.
+detail: I read every answer.
+detail: No wrong answers.
+detail: Mine is {act}.
+turn: Half of the work is leaving space. {small^}, for example.
+turn: {see^}. That is where the good lines come from.
+turn: A {thing} is only half a song.
+turn: funny: I have named this file final and it is not final.
+turn: loud: Stop waiting for the perfect {thing}. Write!
+turn: calm: Some loops need a day before they talk to you.
+view: {see^}.
+view: {place^}, late. One loop.
+# ad
+form: pain offer proof close | offer proof close | offer close | pain offer close
+pain: Stuck on {pain}?
+pain: Tired of {pain}?
+pain: Looking for {gain}?
+pain: loud: Enough of {pain}!
+offer: {T} gives you {gain}.
+offer: Put your voice on {T}.
+offer: {T} is made for {act}.
+offer: loud: {T} is {gain}!
+offer: calm: {T} leaves you {gain}.
+offer: formal: {T} offers {who} {gain}.
+proof: Listen for {small}.
+proof: Made for {who}.
+proof: From {place} to {place}.
+close: Have a listen.
+close: Write to it today.
+close: Make it yours.
+close: loud: Grab it and write!
+close: calm: Listen when you are ready.
+close: formal: Get in touch to use it.
+# cta
+form: line
+line: Tell me what you would write on this.
+line: Send me your first four bars.
+line: Tag a writer who needs this.
+line: Message me if you hear your voice on it.
+line: Save it for your next session.
+line: Who should be on this?
+line: Hum it into your phone and send it to me.
+line: loud: Drop your best line below!
+line: loud: Tag a rapper, right now!
+line: calm: Save it for a quiet session.
+line: funny: Tag the friend who is always almost done with his album.
+line: funny: Write one line below. Rhymes are optional.
+line: formal: Write to me if you would like to use it.
+# slogan
+form: line
+line: {T}. {gain^}.
+line: {T}: made for {act}.
+line: {T}. Your voice goes here.
+line: loud: {T}. Step up!
+line: calm: {T}. Room to think.
+line: funny: {T}. Your notebook says thanks.
+line: formal: {T}. For {who}.

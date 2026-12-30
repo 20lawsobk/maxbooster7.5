@@ -1,0 +1,17 @@
+{
+  "name": "content-studio",
+  "version": "1.0.0",
+  "description": "Text, music, pictures and video from one model of its own, trained from nothing. No packages, no outside services.",
+  "type": "module",
+  "main": "src/studio.js",
+  "exports": { ".": "./src/studio.js" },
+  "bin": { "studio": "cli.js" },
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/studio.test.mjs",
+    "lessons": "node train/lessons.mjs",
+    "train": "python3 train/train.py --minutes=45",
+    "train:more": "python3 train/train.py --resume --minutes=30 --rate=0.0015"
+  }
+}

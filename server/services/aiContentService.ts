@@ -354,9 +354,11 @@ export class AIContentService {
           userId,
         );
         const result = requireMaxCore(response, "multilingual content");
-        // The live composer writes English only. Without a trained language
-        // model its answer would be English text labelled as a translation.
-        if (result.trained_model_inference === false && !/^en\b/i.test(language)) {
+        // MaxCore's writers have learned English only. A text counts as another
+        // language when the answer itself says so; anything else would be English
+        // labelled as a translation.
+        const writtenIn = typeof result.language === "string" ? result.language : "en";
+        if (writtenIn.slice(0, 2).toLowerCase() !== language.slice(0, 2).toLowerCase()) {
           throw new AIUnavailableError(`translation into ${language}`);
         }
         const content = [

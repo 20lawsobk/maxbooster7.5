@@ -9,6 +9,7 @@
 
 import { BUSINESS_CONFIG } from "../config/businessConfig";
 import { MaxCoreAIClient } from "./maxcoreClient.js";
+import { wroteItself } from "../lib/aiSource.js";
 import { SharedMap } from "../lib/sharedMap.js";
 
 interface ChatMessage {
@@ -279,6 +280,8 @@ class AIHelpDeskService {
         },
         userId != null ? String(userId) : undefined,
       );
+      // The composer that steps in for the model writes posts, not answers.
+      if (!wroteItself(result)) return null;
       const text = this.extractGeneratedText(result);
       if (!text || text.length < 20 || text.length > 4000) return null;
       return text;

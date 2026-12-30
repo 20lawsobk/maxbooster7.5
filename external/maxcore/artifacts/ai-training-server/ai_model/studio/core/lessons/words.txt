@@ -1,0 +1,173 @@
+// What each field of life is made of. The model learns to speak about a subject from these lists.
+// thing: what you can touch. act: what people do. see: a moment you can picture. pain: what goes wrong. gain: what gets better. who: people. place: where. small: a detail only insiders notice.
+# music
+thing: beat | song | hook | demo | playlist | chorus | track | record | melody | verse
+act: writing a verse | mixing a track | digging for samples | singing in the car | recording one more take | tapping the table | looping four bars | playing it for a friend
+see: headphones around the neck at 2 a.m. | a red light on in a small room | a notebook full of crossed-out lines | bass you feel before you hear it | one lamp and a cheap microphone | the whole car going quiet for the drop
+pain: a hook that never comes | an empty session | drums that fight the voice | twenty versions and no final | a mix that dies on the phone
+gain: a line you hum all day | a song that is finished | drums that hit on small speakers | one take you keep
+who: rappers | singers | producers | songwriters | DJs | bedroom artists
+place: the studio | the back seat | the bedroom | the stage | the booth
+small: the breath before the first word | the snare a hair late | the hiss at the end of a tape
+# food
+thing: bowl | recipe | loaf | sauce | plate | soup | taco | pie | curry | sandwich
+act: chopping onions | tasting the sauce | baking on a Sunday | setting the table | waiting for the oven | sharing the last piece | stirring slowly
+see: steam on the kitchen window | butter going brown in a pan | flour on both sleeves | a table with too many chairs | the crust cracking as it cools | garlic in the whole hallway
+pain: a sad desk lunch | dry chicken | an empty fridge at eight | a sink full of pans | dough that will not rise
+gain: dinner in twenty minutes | a table that goes quiet | leftovers worth waking up for | one pan to wash
+who: home cooks | hungry friends | bakers | families | people with small kitchens
+place: the kitchen | the corner table | the market | the back porch | the counter
+small: the pinch of salt at the end | the sound when it hits the pan | the spoon everybody fights over
+# fitness
+thing: workout | run | set | plan | stretch | session | mile | routine | warm-up | program
+act: tying your shoes | counting the last rep | running before work | stretching on the floor | lifting a little more | walking home instead | sleeping early
+see: breath in the cold air | chalk on both hands | an empty track at six | sweat on a rubber mat | the last hill of the route | a gym bag by the door
+pain: a skipped Monday | sore knees | a plan that is too big | no time before work | quitting in week two
+gain: stairs that feel flat | better sleep | one more rep than last week | a morning that starts awake
+who: beginners | runners | busy parents | lifters | people who hate gyms
+place: the gym | the park | the living room floor | the track | the trail
+small: the first minute that feels wrong | the shoe that is always untied | the song for the last set
+# fashion
+thing: jacket | drop | fit | hoodie | pair of sneakers | collection | shirt | coat | cap | look
+act: rolling the sleeves | trying it on twice | packing light | wearing it all week | mixing old and new | saving the box
+see: a mirror selfie in bad light | laces still clean | a coat over a chair | a full rack and one empty hanger | denim that remembers your knees | a stranger asking where it is from
+pain: a closet full of nothing to wear | seams that give up | sizes that lie | a trend that is over by Friday
+gain: one piece that goes with everything | a fit that feels like you | fabric that gets better | getting dressed in two minutes
+who: sneaker people | stylists | students | collectors | people who dress for themselves
+place: the hallway mirror | the thrift store | the night market | the city | the front row
+small: the stitch nobody sees | the weight of a good zipper | the pocket inside the pocket
+# tech
+thing: app | tool | update | phone | feature | screen | gadget | dashboard | setup | laptop
+act: closing thirty tabs | setting it up once | clicking less | saving an hour | shipping on a Friday | reading the manual, finally
+see: a cursor blinking at midnight | cables in a drawer | one clean screen | a progress bar at ninety-nine | coffee next to a warm laptop | a phone face down on the table
+pain: another password | an update that breaks things | ten tools for one job | a form with forty fields | a meeting about a meeting
+gain: one tap instead of nine | an inbox at zero | a tool you forget about because it works | your evening back
+who: small teams | builders | founders | people who hate settings | developers
+place: the desk | the server room | the train | the home office | the lock screen
+small: the button exactly where the thumb is | the sound it makes when it is done | the default that is right
+# travel
+thing: trip | map | ticket | road | cabin | island | weekend | route | view | suitcase
+act: missing the turn on purpose | packing too much | sleeping on a train | swimming before breakfast | asking a local | watching the airport board | walking until it gets dark
+see: a window seat and a cold coffee | sand in the car for weeks | a town that wakes up at noon | mountains behind the gas station | wet towels on a balcony | a road with nobody on it
+pain: a plan with no air in it | a delayed flight | a hotel next to the highway | photos nobody looks at | ten sights in one day
+gain: a story you tell for years | one slow morning | a place you want back | a phone with no signal
+who: slow travelers | weekend drivers | families | people on their first flight | solo travelers
+place: the coast | the old town | the night train | the pass | the harbor
+small: the smell of the first morning | the key with a wooden tag | the song from the taxi
+# beauty
+thing: routine | serum | cream | cut | color | brush | bottle | shade | mask | scent
+act: washing the day off | doing one side twice | waiting for it to dry | sharing the mirror | starting with less | sleeping in a braid
+see: morning light on the sink | a towel around wet hair | three bottles and one that is empty | a nail color chosen in two seconds | steam and a wiped mirror | the good brush in the front row
+pain: twelve steps before work | a shade that is almost right | skin that says no | a shelf of half-full bottles
+gain: skin that calms down | five minutes for yourself | a color that stays | a face you know
+who: tired parents | night owls | people with sensitive skin | beginners | hair stylists
+place: the bathroom | the salon | the vanity | the train mirror | the studio chair
+small: the click of the cap | the first drop that is cold | the smell that stays on the scarf
+# business
+thing: offer | invoice | idea | plan | pitch | order | store | launch | client | price
+act: sending the invoice | answering the first email | saying no | raising the price | packing the first order | counting the drawer | asking for the sale
+see: a whiteboard nobody erased | the first dollar in a frame | boxes in the living room | a calendar with one free hour | a shop light on after closing | a handshake in a parking lot
+pain: a client who pays late | work without a price | a plan in twelve files | being busy and broke | a launch nobody heard about
+gain: a full week booked | a price you say without blinking | customers who come back | one page everybody understands
+who: founders | freelancers | shop owners | side hustlers | small teams
+place: the counter | the workshop | the back office | the first meeting | the garage
+small: the second email that gets the answer | the name they remember | the pen that signed it
+# home
+thing: chair | lamp | room | shelf | plant | table | blanket | corner | rug | kitchen
+act: moving the couch again | painting one wall | opening the windows | fixing the drawer | lighting a candle | watering on Sundays
+see: late sun on a wooden floor | books in two rows | a chair that became a closet | rain on the skylight | a cup on the window sill | keys in the same bowl every night
+pain: a room that echoes | cables everywhere | a drawer for everything | light like in an office | things without a place
+gain: a corner you fight over | a room that slows you down | space on the table | an evening without the phone
+who: renters | new parents | plant people | roommates | first-time owners
+place: the living room | the balcony | the hallway | the kitchen table | the reading corner
+small: the floorboard that talks | the lamp that is always on | the hook by the door
+# nature
+thing: river | forest | storm | field | garden | tide | mountain | season | sky | seed
+act: walking without a goal | waiting for the rain | planting too early | listening before talking | counting waves | following the creek
+see: fog that lifts off a field | light between two storms | frost on a fence | a heron that does not move | leaves in every pocket | the sea changing its mind
+pain: a summer without rain | a trail full of trash | noise where birds were | asphalt in July
+gain: air you can taste | an hour without a screen | quiet that is not empty | dirt under the nails
+who: hikers | gardeners | early risers | kids with buckets | people from the city
+place: the ridge | the shore | the woods | the lake | the garden
+small: moss on the north side | the smell before rain | the bird that starts first
+# love
+thing: letter | promise | dance | photo | secret | kiss | ring | song | goodbye | message
+act: calling without a reason | leaving the light on | holding hands in the cold | saying it first | waiting at the station | keeping the ticket
+see: two cups and one spoon | your jacket on my chair | a car that does not want to leave | your name on a fogged window | a slow dance in a kitchen | a phone that lights up at the right time
+pain: a message left on read | words that come a day late | a bed that is too wide | an old song in a store
+gain: a hand that finds yours | somebody who stays | a home that is a person | a quiet you can share
+who: lovers | old friends | people who are far apart | two strangers | the ones who came back
+place: the doorway | the station | the last table | the porch | the passenger seat
+small: the freckle by the left eye | the way you say hello | the scar with a story
+# games
+thing: level | boss | run | quest | controller | match | save file | map | team | score
+act: trying one more time | skipping the tutorial | passing the controller | grinding until morning | reading the lore | blaming the lag
+see: a health bar with one pixel left | three friends on one couch | a loading screen at 1 a.m. | snacks next to the keyboard | the door behind the waterfall | a scoreboard that shakes
+pain: a boss with a second phase | a lost save | lag in the last second | teammates who run ahead
+gain: a clean win | a secret nobody told you | a story you miss when it ends | bragging rights until Friday
+who: night players | speedrunners | casual players | old rivals | co-op friends
+place: the couch | the lobby | the arcade | the final room | the map's edge
+small: the sound of a rare drop | the pause before the last hit | the glitch everybody loves
+# learning
+thing: lesson | book | question | idea | skill | page | course | habit | test | word
+act: reading ten pages | asking the simple question | explaining it to a friend | getting it wrong first | writing it by hand | starting over
+see: a library at closing time | notes in three colors | a mistake with a circle around it | a pencil behind the ear | a teacher who waits | the second it clicks
+pain: a book you never open | words that sound smart and say nothing | learning for the test | giving up at page nine
+gain: one thing you can do on Friday that you could not on Monday | a question that opens a door | a habit that holds
+who: students | teachers | late starters | curious people | self-taught people
+place: the library | the kitchen table | the classroom | the bus | the workshop
+small: the margin note from somebody else | the word that finally fits | the quiet before the answer
+# art
+thing: painting | sketch | print | color | canvas | film | photo | frame | poster | line
+act: starting with a mess | mixing the wrong blue | stepping back three feet | drawing on receipts | leaving it unfinished | hanging it crooked
+see: paint on an old radio | a wall of failed versions | light through a dusty window | a model who cannot sit still | ink that ran and looks better | one brush in a jam jar
+pain: a white page | a comment that says nice | a style that is not yours | work that stays in a drawer
+gain: a picture people stop for | a mistake you keep | a color with your name on it | a finished piece
+who: painters | photographers | illustrators | people who draw in meetings | collectors
+place: the studio | the gallery | the kitchen floor | the darkroom | the wall
+small: the pencil line you left in | the thumbprint in the corner | the edge where the tape was
+# city
+thing: street | train | corner | night | block | rooftop | bridge | window | bus | crowd
+act: taking the long way | running for the last train | leaning on a warm car | buying flowers at the station | knowing the shortcut | looking up
+see: neon in a puddle | steam from the street | a window with one light on | laundry above an alley | the skyline from a parking deck | a basketball court at midnight
+pain: rent | a siren at four | everybody in a hurry | a door that closes too early
+gain: a block that knows your name | a view for free | a night that starts at a corner | a seat by the window
+who: night shift workers | neighbors | kids on bikes | cab drivers | people who just moved here
+place: the corner store | the rooftop | the platform | downtown | the bridge
+small: the crack shaped like a river | the bench with initials | the smell of the bakery at five
+# life
+thing: day | plan | morning | habit | change | year | list | choice | start | friend
+act: starting before you are ready | calling your mother | making the bed | saying what you mean | letting it go | trying again tomorrow
+see: a cup going cold | shoes by the door | a list with one thing left | sun on the wrong side of the bed | an old photo in a new phone | a kitchen at midnight
+pain: waiting for the right time | a head full of tabs | a yes that should have been a no | a week that ate itself
+gain: one honest hour | a lighter head | a small win before noon | people you can call at two
+who: people like you | tired optimists | friends | quiet people | the ones who keep going
+place: the kitchen table | the front steps | the car | the quiet end of the day | the open window
+small: the first minute after the alarm | the joke only two people get | the light at five o'clock
+# release
+thing: song | track | single | chorus | record | verse | melody | tune
+act: driving home late | dancing in the kitchen | getting ready to go out | singing with the windows down | walking home after a long day | turning it up one more time | cooking with the speaker on | closing your eyes for the chorus | cleaning the whole house | waiting for the last bus | getting through the last mile | staying up too late
+see: headlights on a wet street | the whole room singing the chorus | one speaker and an open window | a quiet street after midnight | hands up in a small room | a phone light in the dark | your best friend in the passenger seat | sunrise on the way home | rain on a taxi window | two people dancing in socks | an empty train and one good song | city lights from the back seat
+pain: a quiet party | a long shift | a silent ride home | a slow Monday | a heavy head | a bad day | an endless line | a playlist on repeat
+gain: a chorus you keep singing | a reason to turn it up | a song for the ride home | goosebumps on the first listen | a good mood by the second verse | a few minutes that are yours | a beat your shoulders know | a line that stays with you
+who: night drivers | early listeners | people who feel every word | late workers | slow dancers | dreamers | people who sing off key | headphone people
+place: the car | the kitchen | the dance floor | the back seat | your headphones | the living room | the shower | the back yard
+small: the breath before the chorus | the bass dropping out for one second | the last line of the second verse | the harmony under the hook | the way the drums come back in | the quiet part near the end | the first four bars | the whisper behind the lead
+# event
+thing: night | show | set | evening | concert | stage
+act: singing along from the first row | dancing until the lights come on | losing your voice in the best way | meeting your friends at the door | waiting for the first note | shouting the last line together | leaving the house for once | wearing your good shoes
+see: lights going down before the first note | a full room singing one line | hands in the air | smoke in the blue light | the crowd holding its breath | a drummer counting in | strangers dancing like friends | bass you feel in your chest
+pain: another evening on the couch | a phone full of old videos | an empty weekend | a week that was too long | an evening with the phone
+gain: a night you talk about all year | a reason to leave the house | a story for the morning after | a voice that is gone tomorrow | a room full of friends | one evening without a screen
+who: people who miss loud rooms | first rowers | friends of loud music | late dancers | everybody who sings along | people with tired feet
+place: the front row | the balcony | the back of the room | the dance floor | the queue at the door | the bar
+small: the second before the lights go down | the first line everybody knows | the pause before the last chorus | the look between the band | the shout after the last note
+# beats
+thing: beat | loop | instrumental | sound | rhythm | groove
+act: writing your next verse | freestyling in the car | recording a demo | finding your flow | building a hook | stacking your vocals | trying the second verse again | cutting one good take
+see: a notebook open on the desk | headphones on and eyes closed | a red light in a small booth | one mic and four walls | a phone full of half verses | a room that goes quiet for the drop | two friends arguing about the hook | a coffee gone cold next to the mic
+pain: a blank page | an empty session | the same three loops | a hook that never comes | a verse without a home | drums that fight the voice
+gain: a verse that writes itself | a hook you hum all day | room for your voice | a take you keep | a song that is finished | a sound of your own
+who: rappers | singers | writers | hook makers | bedroom artists | people with a full notebook
+place: the booth | the bedroom studio | the late session | the car | the desk | the back room
+small: the space left for your voice | the snare a hair late | the pause before the drop | the bass under the second bar | the hiss at the end of the loop | the way the drums come back in

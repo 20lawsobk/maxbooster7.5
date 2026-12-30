@@ -190,7 +190,7 @@ export class MaxCoreAIClient {
       const trainedReady = data?.model_loaded === true || python?.model_loaded === true;
       const liveGenerationReady =
         generationReady &&
-        generationMode === "live_awareness" &&
+        (generationMode === "live_awareness" || generationMode === "operational_awareness_model") &&
         liveAwareness?.live_awareness_serving === true;
       const ready = response.ok &&
         data?.ready === true &&
