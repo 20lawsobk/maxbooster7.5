@@ -35,7 +35,7 @@ function finish(j, out, error, status) {
   j.ended = Date.now(); if (error) { j.status = j.cancelled ? 'cancelled' : 'failed'; j.error = error; j.code = status; } else {
     let file; if (out.file) { const name = `${out.id}.${out.file.ext}`, data = Buffer.from(out.file.data.buffer, out.file.data.byteOffset, out.file.data.byteLength); fs.writeFileSync(at(name), data); file = { url: fileUrl(name), name, mime: out.file.mime, bytes: data.length }; if (j.inline) file.base64 = data.toString('base64'); if (j.wantRaw) j.raw = { data, mime: out.file.mime }; }
     if (out.extra?.song) { fs.writeFileSync(at(out.id + '.song.json'), JSON.stringify(out.extra)); file.stems = `${CFG.publicUrl}/v1/audio/${out.id}/stems`; file.midi = `${CFG.publicUrl}/v1/audio/${out.id}/midi`; }
-    const { file: _f, extra: _e, ...rest } = out; j.result = j.call ? out : { ...rest, file }; j.status = 'done'; j.progress = 1;
+    const rest = { ...out }; delete rest.file; delete rest.extra; j.result = j.call ? out : { ...rest, file }; j.status = 'done'; j.progress = 1;
   } for (const f of j.waiters.splice(0)) f();
 }
 const publicJob = (j) => ({ job: j.id, status: j.status, type: j.type, progress: j.status === 'done' ? 1 : j.progress || 0, queued: j.status === 'queued' ? waiting.indexOf(j) + 1 : undefined, created: new Date(j.created).toISOString(), ...(j.result && !j.call ? { result: j.result } : {}), ...(j.error ? { error: j.error } : {}) });
