@@ -117,6 +117,8 @@ export function planPicture(S, q = {}) {
 /** Raw RGB pixels for MaxCore's own layout to put its words on. */
 export function picture(S, q = {}) {
   const plan = planPicture(S, q), W = q.width, H = q.height, seed = String(q.seed ?? q.idea ?? "0"), r = dice("picture" + seed), d = design(S.model, r, plan), p = paint(d, W, H, Math.floor(r() * 1e9));
+  // Light letters across a light moon cannot be read: the title moves to the lower edge.
+  if (q.title && d.sun && d.titleAt < 0.5 && Math.abs(d.sun.x - 0.5) < 0.3) d.titleAt = 8 / 9;
   if (q.title) title(p.layers[4], String(q.title), W, H, d.titleAt, mix(p.lite, [1, 1, 1], 0.6));
   const rgb = toBytes(weather(flatten(p.layers, W, H), W, H, p.moving, 0, p.lite, p.seed), W, H, { vignette: d.mood === "happy" ? 0.12 : 0.3 });
   fs.writeFileSync(q.out, rgb);
