@@ -29,6 +29,8 @@ describe("MaxCore's creative model", () => {
     ["Campaign task: introduce the release. Release: Low Tide. Genre: soul.", "Low Tide", ""],
     ["Low Tide by Ella; account-specific measured style themes: story, video", "Low Tide", "Low Tide by Ella."],
     ["new music", "my new music", ""],
+    ["behind the scenes of recording my album", "my album", "Behind the scenes of recording my album."],
+    ["studio session tips for vocals", "", "Studio session tips for vocals."],
   ])("finds the name and keeps the facts of %j", (idea, subject, fact) => {
     expect(brief(idea)).toMatchObject({ subject, fact });
   });
@@ -51,6 +53,15 @@ describe("MaxCore's creative model", () => {
     expect(maker.honest("See you Friday.", "low tide drops friday")).toBe(true);
     expect(maker.honest("Low Tide is out now.", "low tide is out today")).toBe(true);
     expect(maker.honest("Wait for the breath before the chorus.", "low tide")).toBe(true);
+  });
+
+  it("refuses the same choice twice and the same sentence twice", () => {
+    for (const slip of [
+      "Tell me: the front row or the front row?", "From the late session to the late session.",
+      "The car, late. One good song. The car, late.", "Listen when the back yard.",
+    ]) expect(maker.honest(slip, "low tide"), slip).toBe(false);
+    expect(maker.honest("Tell me: the dance floor or the car?", "low tide")).toBe(true);
+    expect(maker.honest("Wait for it when the drums come back in.", "low tide")).toBe(true);
   });
 
   it("writes an opening line, a body and a request for every tone and purpose", () => {

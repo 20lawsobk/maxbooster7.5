@@ -40,7 +40,8 @@ learned (jazz, country, rock ...) goes to the synthesizer.
 ## What it may not say
 
 `node/maker.mjs` drops every text with a date, number, price, link, "out now" or
-similar that the customer did not write. The customer's own facts go in word for
+similar that the customer did not write, and every text that offers the same
+choice twice or says one sentence twice. The customer's own facts go in word for
 word.
 
 ## Training
@@ -61,6 +62,21 @@ serves. One cycle:
 
 Nothing new to learn means no run. A fresh round follows at least once a day.
 A release that ships another `model.json` replaces what was learned before it.
+
+Two rounds have run since the model was delivered. They added lessons for song
+releases, shows, beats and requests to the reader. The same measure before and
+after (lower is better), on pieces kept out of practice:
+
+| Kind | As delivered | Round 1 | Round 2 |
+| --- | --- | --- | --- |
+| Posts | 0.359 | 0.315 | 0.319 |
+| Posts about songs, shows and beats | 7.84 | 0.340 | 0.355 |
+| Music | 0.431 | 0.439 | 0.439 |
+| Pictures | 0.752 | 0.764 | 0.781 |
+| Film | 0.716 | 0.702 | 0.703 |
+
+Round 2 was measured on a larger, harder set (shows and beats included), on
+which the version of round 1 scored 0.956 / 0.602 / 0.443 / 0.788 / 0.704.
 
 New lessons go into `core/lessons/`. Settings: see `MAXCORE_STUDIO*` and
 `MAXCORE_FAST_MODEL*` in `.env.example`.

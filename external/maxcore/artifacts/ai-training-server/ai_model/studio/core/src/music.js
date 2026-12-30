@@ -7,14 +7,14 @@ const SCALE = { minor: [0, 2, 3, 5, 7, 8, 10], major: [0, 2, 4, 5, 7, 9, 11] }, 
 const KEYS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LIGHT = ['happy', 'romantic', 'dreamy', 'calm'];
 // Shapes the model must keep: drums are hits and two bar lines, bass and melody come as place, pitch and length.
-const triple = (a, b) => (t, out) => { const i = out.filter((x) => x !== '|').length % 3, bars = out.filter((x) => x === '|').length; if (bars >= 2) return false; if (i === 0) return t[0] === 's' || (t === '|' && out.length > 0) ; if (i === 1) return t[0] === a; return t[0] === 'l'; };
+const triple = (a) => (t, out) => { const i = out.filter((x) => x !== '|').length % 3, bars = out.filter((x) => x === '|').length; if (bars >= 2) return false; if (i === 0) return t[0] === 's' || (t === '|' && out.length > 0) ; if (i === 1) return t[0] === a; return t[0] === 'l'; };
 const ALLOW = {
   drums: (t, out) => (out.filter((x) => x === '|').length < 2 && (/^[KSCHOPR]\d+$/.test(t) || (t === '|' && out.length > 0 && out[out.length - 1] !== '|'))),
   chords: (t, out) => out.length < 4 && /^c\d+(?:m|M|s)\d?$/.test(t),
   bass: triple('i'), melody: triple('p'),
 };
 const bars = (toks) => { const out = [[]]; for (const t of toks) t === '|' ? out.push([]) : out[out.length - 1].includes(t) && /^[KSCHOPR]/.test(t) ? 0 : out[out.length - 1].push(t); const two = out.slice(0, 2); while (two.length < 2) two.push(two[0] || []); return two; };
-const triples = (l, a) => { const out = []; for (let i = 0; i + 2 < l.length; i += 3) out.push([+l[i].slice(1), +l[i + 1].slice(1), +l[i + 2].slice(1)]); return out.filter((x) => x.every(Number.isFinite)).sort((x, y) => x[0] - y[0]); };
+const triples = (l) => { const out = []; for (let i = 0; i + 2 < l.length; i += 3) out.push([+l[i].slice(1), +l[i + 1].slice(1), +l[i + 2].slice(1)]); return out.filter((x) => x.every(Number.isFinite)).sort((x, y) => x[0] - y[0]); };
 export function compose(M, r, ask = {}) {
   const style = STYLES.includes(ask.style) ? ask.style : r.any(STYLES), mood = ask.mood || r.any(['dark', 'calm', 'happy', 'energetic', 'dreamy', 'romantic', 'epic', 'sad']);
   const [lo, hi] = TEMPO[style], bpm = Math.round(ask.bpm ? Math.max(50, Math.min(190, ask.bpm)) : r.int(lo, hi)), mode = ask.mode || (LIGHT.includes(mood) ? (r.yes(0.7) ? 'major' : 'minor') : r.yes(0.12) ? 'major' : 'minor');

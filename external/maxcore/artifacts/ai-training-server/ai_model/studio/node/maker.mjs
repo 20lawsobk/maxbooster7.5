@@ -35,9 +35,13 @@ export function fieldOf(M, text, asked) {
 const DATES = /\b(?:mondays?|tuesdays?|wednesdays?|thursdays?|fridays?|saturdays?|sundays?|january|february|march|april|june|july|august|september|october|november|december)\b/gi;
 const STATUS = [[/\b(?:out now|is out|finally here|is here|is ready|are ready|now available|is available|just finished|today is the day)\b/i, /\b(?:out|available|live|dropped|released|ready|here)\b/i], [/\blinks?\b|\bwebsite\b|\bprofile\b|\bbio\b/i, /\blink|https?:|website|bio\b/i], [/\bfree\b|\bdiscount\b|%|\$/i, /\bfree\b|discount|sale|%|\$/i]];
 const NEVER = /\btherapy\b|\bguarantee|\baward|\bnumber one\b|#1\b|\bviral\b|\bsaves you\b|\{|\}|<|\bthe team\b|\bthis (?:this|these|my|our)\b/i;
+// The same choice offered twice, or one sentence said twice, tells the reader that nobody read the text before it was posted. So does a place where a moment belongs.
+const ECHO = /\b((?:the|a|an|my|your)\s[\w' ]{2,40}?)\s+or\s+\1\b|\bfrom\s+(\S[\w' ]{2,40}?)\s+to\s+\2\b|\bwhen the (?:back yard|living room|kitchen|car|bus|train|shower|gym|studio|dance floor|back seat|front row)[.!?]/i;
+const words = (t) => t.split(" ").length;
+const twice = (t) => { const all = sentences(t).map((x) => x.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, "").trim()).filter((x) => words(x) > 2); return new Set(all).size < all.length; };
 /** Nothing invented may reach a customer: no date, number, offer or promise that the customer did not write. */
 export function honest(text, facts) {
-  if (NEVER.test(text) || /\b(\w+) \1\b/i.test(text)) return false;
+  if (NEVER.test(text) || /\b(\w+) \1\b/i.test(text) || ECHO.test(text) || twice(text)) return false;
   for (const d of text.match(DATES) || []) if (!facts.includes(d.toLowerCase().replace(/s$/, ""))) return false;
   for (const n of text.match(/\d+/g) || []) if (!facts.includes(n)) return false;
   if (/\b(?:zero|more|less|enough with|was no) an? /i.test(text)) return false;
@@ -51,6 +55,8 @@ const shared = (a, b) => { const g = (t) => { const w = t.toLowerCase().match(/[
 
 const SELL = /sale|sell|purchas|buy|convers|ad\b|ads\b|advert|stream|pre-?save|merch|ticket/i, TALK = /engag|communit|convers(?:e|ation)|question|educat|teach|tip|behind|story/i;
 
+// Without a name there is only "this", which must not stand where a name belongs ("Press play: this.").
+const NAMELESS = /(?:^|[:.!?]\s*)this[.!:]/i;
 /** One finished piece of copy: an opening line, a body that keeps the customer's facts, and a request to the reader. */
 export function script(S, q = {}) {
   const M = S.model, b = brief(q.idea, { goal: q.goal }), tone = toneOf(q.tone), seed = String(q.seed ?? "0") + "/" + (q.variant || 0);
@@ -60,7 +66,7 @@ export function script(S, q = {}) {
   // The first honest try that is also the better kind; an honest one without that if there is none.
   const find = (kind, tries, fits, better = () => true) => { let spare = ""; for (let i = 0; i < tries; i++) { const t = say(kind, i, i > tries / 2 ? "plain" : tone); if (!honest(t, facts) || !fits(t)) continue; if (better(t)) return t; spare = spare || t; } return spare; };
 
-  const hook = find("hook", 14, (t) => t.length >= 12 && t.length <= 140, names);
+  const hook = find("hook", 14, (t) => t.length >= 12 && t.length <= 140 && (topic || !NAMELESS.test(t)), names);
   if (!hook) throw new Error("The model found no opening line that keeps to the facts.");
   const kind = SELL.test(q.goal || "") ? "ad" : TALK.test(q.goal || "") ? "post" : "caption", long = q.length === "long", short = q.length === "short";
   // The body: without a second request to the reader, and without saying the opening line again.

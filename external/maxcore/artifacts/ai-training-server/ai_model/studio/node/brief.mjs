@@ -60,8 +60,9 @@ export function brief(idea, { goal = "" } = {}) {
   const { name, known } = subjectOf(asked), core = strip(asked) || said;
   // "Tour announcement" and "new single release" name the occasion; the thing itself is the tour and the single.
   const thing = known ? name : name.replace(/\s+(?:announcement|release|promo(?:tion)?|launch|update|news|teaser|post|campaign)$/i, "").replace(/^(release|launch|announce(?:ment)?|promo)\s+(?=\w)/i, "");
-  // A long description is no name. It opens the text as the customer wrote it, and the song is just "this".
-  const described = !known && words(thing).length > 3, subject = described ? "" : phrase(thing, known);
+  // A long description is no name. It opens the text as the customer wrote it, and the song is "my album" if they said so, or just "this".
+  const described = !known && words(thing).length > 3, mine = described && core.match(new RegExp(`\\b(?:my|our)\\s+(?:(?:new|next|first|debut|latest)\\s+)?(?:${WORK})\\b`, "i"));
+  const subject = described ? (mine ? mine[0].toLowerCase() : "") : phrase(thing, known);
   // The customer's own facts (dates, guests, prices, places) go in as they wrote them.
   const extra = words(core.toLowerCase().replace(name.toLowerCase(), " ").replace(/[^\p{L}\p{N}$%'\s]/gu, " ")).filter((w) => !/^(?:my|our|the|this|a|an|new|is|and|for|of|to|by|song|single|track|album|music|promo|card|post|it)$/.test(w));
   let fact = "";
