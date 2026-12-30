@@ -432,7 +432,10 @@ async function runBrowserJourney(email, password, expectedUserId, browserEnv) {
     };
     ws.once("close", () => rejectPending(new Error("Chromium CDP target closed")));
     ws.once("error", (error) => rejectPending(new Error(`Chromium CDP transport failed: ${error.message}`)));
-    const command = (method, params = {}, timeoutMs = 5_000) => new Promise((resolveCommand, rejectCommand) => {
+    // A navigation only answers once the app has sent the page's first bytes,
+    // so it gets the same 20 s that each page has to show its content; every
+    // other browser command answers from the browser alone.
+    const command = (method, params = {}, timeoutMs = method === "Page.navigate" ? 20_000 : 5_000) => new Promise((resolveCommand, rejectCommand) => {
       if (transportFailure) {
         rejectCommand(transportFailure);
         return;
@@ -444,7 +447,8 @@ async function runBrowserJourney(email, password, expectedUserId, browserEnv) {
       const commandId = ++id;
       const timer = setTimeout(() => {
         pending.delete(commandId);
-        rejectCommand(new Error(`Chromium CDP command timed out: ${method}`));
+        const where = typeof params.url === "string" ? ` ${params.url.replace(/^https?:\/\/[^/]+/, "")}` : "";
+        rejectCommand(new Error(`Chromium CDP command timed out after ${timeoutMs / 1000}s: ${method}${where}`));
       }, timeoutMs);
       pending.set(commandId, {
         resolveCommand: (value) => { clearTimeout(timer); resolveCommand(value); },

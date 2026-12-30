@@ -190,7 +190,7 @@ describe("MaxCore public proxy contract", () => {
   it.each([
     ["post", "/api/generate/campaign"],
     ["post", "/api/video/extend"],
-    ["post", "/api/optimize/ad"],
+    ["post", "/api/platform/ads/optimize"],
     ["post", "/api/audio/mastering-recommendation"],
     ["post", "/api/audio/mixing-recommendation"],
     ["get", "/api/awareness/unified/admin/source-status"],
@@ -214,6 +214,13 @@ describe("MaxCore public proxy contract", () => {
     routeHandler(method, path);
   });
 
+  it("does not register MaxCore's retired paid-ad optimizer", () => {
+    const matches = (router as unknown as { stack: Layer[] }).stack.filter(
+      (candidate) => candidate.route?.path === "/api/optimize/ad",
+    );
+    expect(matches).toHaveLength(0);
+  });
+
   it("registers the generation capability proxy exactly once", () => {
     const matches = (router as unknown as { stack: Layer[] }).stack.filter(
       (candidate) =>
@@ -232,8 +239,8 @@ describe("MaxCore public proxy contract", () => {
     );
     const req = {
       method: "POST",
-      originalUrl: "/api/optimize/ad",
-      path: "/api/optimize/ad",
+      originalUrl: "/api/predict/engagement",
+      path: "/api/predict/engagement",
       params: {},
       body: {
         owner_id: "victim",
@@ -254,10 +261,10 @@ describe("MaxCore public proxy contract", () => {
     };
     const res = responseDouble();
 
-    await routeHandler("post", "/api/optimize/ad")(req, res);
+    await routeHandler("post", "/api/predict/engagement")(req, res);
 
     expect(transport).toHaveBeenCalledWith(
-      "http://maxcore.internal/api/optimize/ad",
+      "http://maxcore.internal/api/predict/engagement",
       expect.objectContaining({
         method: "POST",
         headers: expect.objectContaining({
