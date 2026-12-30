@@ -906,7 +906,8 @@ const POST_PATHS = [
   "/api/audio/analyze",
   "/api/safety/screen",
   "/api/infer/viral-score",
-  "/api/optimize/ad",
+  // "/api/optimize/ad" was the paid-ad optimizer; MaxCore retired it (410).
+  // Organic ad scoring goes through /api/platform/ads/optimize above.
   "/api/predict/engagement",
   "/api/audio/mastering-recommendation",
   "/api/audio/mixing-recommendation",

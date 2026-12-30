@@ -111,6 +111,12 @@ describe("organic ad system", () => {
     );
   });
 
+  it("does not forward the retired paid-ad optimizer to MaxCore", () => {
+    const proxy = fs.readFileSync(path.join(ROOT, "server/routes/maxcoreProxy.ts"), "utf8");
+    expect(proxy).not.toMatch(/^\s*"\/api\/optimize\/ad",/m);
+    expect(proxy).toMatch(/^\s*"\/api\/platform\/ads\/optimize",/m);
+  });
+
   it("posts through the artist's own connected profiles and keeps no budget", () => {
     const dispatch = fs.readFileSync(path.join(ROOT, "server/services/advertisingDispatchService.ts"), "utf8");
     expect(dispatch).toMatch(/platformAPI\??\.publishContent\(/);
