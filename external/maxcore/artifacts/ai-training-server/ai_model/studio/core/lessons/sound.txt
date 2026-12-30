@@ -1,4 +1,4 @@
-// How a text about a song, an album or a show speaks to listeners. Same rules as text.txt; words come from "# release" in words.txt.
+// How a text about a song, an album or a show speaks to listeners. Same rules as text.txt; words come from "# sound" in words.txt.
 // Nothing in here may promise a date, a number, a price or a place to click: only the artist knows those.
 # caption
 form: open detail close | open detail turn close | open turn close | view open close | view open detail close | open close

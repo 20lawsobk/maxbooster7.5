@@ -11776,7 +11776,16 @@ def _render_audio_from_dataset(job_id: str, bpm: float, key: str,
         stem_urls: dict = {}
         if opts.get("stems"):
             try:
-                stems = _pt.separate_stems(
+                # A song the creative model composed has real parts; any other
+                # mix is split by ear.
+                stems = None
+                if _composed is not None:
+                    from ai_model.studio import media as _studio_parts
+                    stems = _studio_parts.stems(
+                        _composed, _UPLOADS_PATH, f"audio_{job_id}",
+                        float(duration_sec), int(sample_rate),
+                        fade_in=0.05, fade_out=fade_len)
+                stems = stems or _pt.separate_stems(
                     looped_wav, _UPLOADS_PATH, f"audio_{job_id}",
                     bit_depth=bit_depth)
                 stem_urls = {name: f"/uploads/{p.name}"

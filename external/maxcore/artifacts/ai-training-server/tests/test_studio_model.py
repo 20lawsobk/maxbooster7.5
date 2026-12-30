@@ -154,6 +154,40 @@ def test_what_it_has_not_learned_is_left_to_the_synthesizer(installed, genre, mo
     assert media.track("job", 100, "C minor", 3, genre, mood, 44100, instrument=instrument) is None
 
 
+def test_stems_are_the_parts_of_the_song_itself(installed, tmp_path):
+    import wave
+    import numpy as np
+    samples, made = media.track("stems-1", 124, "G minor", 8, "house", "", 48000)
+    files = media.stems(made, tmp_path, "audio_1", 8, 48000)
+    assert set(files) == {"drums", "bass", "melody"}
+    parts = {}
+    for name, file in files.items():
+        with wave.open(str(file)) as wav:
+            assert (wav.getframerate(), wav.getnchannels(), wav.getnframes()) == (48000, 2, 8 * 48000)
+            parts[name] = np.frombuffer(wav.readframes(wav.getnframes()), "<i2").astype(np.float64) / 32767
+        assert np.abs(parts[name]).max() > 0.02, name
+    # Played together they are the song again.
+    assert np.corrcoef(sum(parts.values()), samples)[0, 1] > 0.9
+    # A song from elsewhere has no parts to play; its mix is split the older way.
+    assert media.stems(None, tmp_path, "audio_2", 8, 48000) is None
+
+
+def test_a_platform_with_little_room_gets_a_short_text(model):
+    for seed in range(8):
+        made = model.write_script(idea="Low Tide", platform="snapchat", tone="warm", goal="streams", length="long", seed=seed)
+        assert len("\n\n".join((made["hook"], made["body"], made["cta"]))) <= 250
+    assert model.write_script(idea="Low Tide", platform="linkedin", goal="sales", seed=1)["group"] == "pro"
+
+
+def test_nobody_is_told_to_play_what_is_not_out_yet(model):
+    import re
+    for seed in range(12):
+        made = model.write_script(idea="My new single Night Drive drops Friday", platform="tiktok", tone="hype", goal="streams", seed=seed)
+        text = " ".join((made["hook"], made["body"], made["cta"]))
+        assert "Friday" in text
+        assert not re.search(r"\b(?:is here|is live|out now|right now|today|tonight)\b", text, re.I), text
+
+
 def test_one_part_of_a_song_is_not_the_whole_song(installed):
     whole, _ = media.track("job", 100, "A minor", 6, "pop", "", 44100)
     drums, _ = media.track("job", 100, "A minor", 6, "pop", "drums part that fits", 44100)

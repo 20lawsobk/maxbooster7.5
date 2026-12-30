@@ -5,7 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { open } from "../core/src/studio.js";
-import { compose as writeText, KINDS } from "../core/src/text.js";
+import { compose as writeText, script as writeScript } from "../core/src/text.js";
+import { fit, ROOM } from "../core/src/shell.js";
 import { compose as writeSong, STYLES } from "../core/src/music.js";
 import { render as playSong, RATE } from "../core/src/sound.js";
 import { design, paint, weather, title, SCENES } from "../core/src/picture.js";
@@ -26,14 +27,14 @@ const OTHER = { food: /\b(?:recipe|restaurant|food|cooking)\b/i, fitness: /\b(?:
 export function fieldOf(M, text, asked) {
   if (asked && M.has("#" + asked)) return asked;
   const known = (field, other) => (M.has("#" + field) ? field : other);
-  if (SHOWS.test(text)) return known("event", "music");
-  if (MAKERS.test(text)) return known("beats", "music");
+  if (SHOWS.test(text)) return known("event", "sound");
+  if (MAKERS.test(text)) return known("beats", "sound");
   for (const [k, re] of Object.entries(OTHER)) if (re.test(text) && M.has("#" + k)) return k;
-  return known("release", "music");
+  return known("sound", "music");
 }
 
 const DATES = /\b(?:mondays?|tuesdays?|wednesdays?|thursdays?|fridays?|saturdays?|sundays?|january|february|march|april|june|july|august|september|october|november|december)\b/gi;
-const STATUS = [[/\b(?:out now|is out|finally here|is here|is ready|are ready|now available|is available|just finished|today is the day)\b/i, /\b(?:out|available|live|dropped|released|ready|here)\b/i], [/\blinks?\b|\bwebsite\b|\bprofile\b|\bbio\b/i, /\blink|https?:|website|bio\b/i], [/\bfree\b|\bdiscount\b|%|\$/i, /\bfree\b|discount|sale|%|\$/i]];
+const STATUS = [[/\b(?:out now|is out|out in the world|finally here|is here|is live|is ready|are ready|now available|is available|available for you|just finished|today is the day|just dropped)\b/i, /\b(?:out|available|live|dropped|released|ready|here)\b/i], [/\blinks?\b|\bwebsite\b|\bour (?:store|shop|page)\b|\bprofile\b|\bbio\b/i, /\blink|https?:|website|store|shop|bio\b/i], [/\bfree\b|\bdiscount\b|%|\$/i, /\bfree\b|discount|sale|%|\$/i]];
 const NEVER = /\btherapy\b|\bguarantee|\baward|\bnumber one\b|#1\b|\bviral\b|\bsaves you\b|\{|\}|<|\bthe team\b|\bthis (?:this|these|my|our)\b/i;
 // The same choice offered twice, or one sentence said twice, tells the reader that nobody read the text before it was posted. So does a place where a moment belongs.
 const ECHO = /\b((?:the|a|an|my|your)\s[\w' ]{2,40}?)\s+or\s+\1\b|\bfrom\s+(\S[\w' ]{2,40}?)\s+to\s+\2\b|\bwhen the (?:back yard|living room|kitchen|car|bus|train|shower|gym|studio|dance floor|back seat|front row)[.!?]/i;
@@ -48,38 +49,45 @@ export function honest(text, facts) {
   return STATUS.every(([claim, ground]) => !claim.test(text) || ground.test(facts));
 }
 /** Small slips of the pen that the lessons left in the model. */
-export const polish = (t) => t.replace(/\bNo an? (?=[a-z])/g, "No ").replace(/\bno an? (?=[a-z])/g, "no ").replace(/([ap]\.m\.)\./g, "$1").replace(/([.!?])\s*\.(?!\.)/g, "$1").replace(/\s+([.,!?])/g, "$1").replace(/[ \t]{2,}/g, " ").trim().replace(/(^|[.!?]["']?\s+)([a-z])/g, (_, a, c) => a + c.toUpperCase());
-const ASKS = /^(?:(?:listen|look|read) closer|tag |save (?:this|it)|tell (?:us|me)|which one|see you|go get it|link|take your time|it will be here|your group chat|find out more|follow|comment|share|who are you sending|where will you|get yours|try it|start with one|have a look|now is the time|go!|whenever you|learn more|press play|add it|listen (?:today|now)|sound on)/i;
+export const polish = (t) => t.replace(/\bNo an? (?=[a-z])/g, "No ").replace(/\bno an? (?=[a-z])/g, "no ").replace(/([ap]\.m\.)\./g, "$1").replace(/\bin the (?=(?:front porch|dance floor|balcony|bridge|front steps)\b)/g, "on the ").replace(/\bin (?=your headphones\b)/g, "on ").replace(/([.!?])\s*\.(?!\.)/g, "$1").replace(/\s+([.,!?])/g, "$1").replace(/[ \t]{2,}/g, " ").trim().replace(/(^|[.!?]["']?\s+)([a-z])/g, (_, a, c) => a + c.toUpperCase());
 const sentences = (t) => t.replace(/\s*\n+\s*/g, " ").match(/[^.!?]+(?:[.!?]+(?=\s|$)|\.(?=\S)[^.!?]*)+|[^.!?]+$/g)?.map((s) => s.trim()).filter(Boolean) || [];
 const shared = (a, b) => { const g = (t) => { const w = t.toLowerCase().match(/[\p{L}\p{N}']+/gu) || [], s = new Set(); for (let i = 0; i + 3 < w.length; i++) s.add(w.slice(i, i + 4).join(" ")); return s; }, x = g(a), y = g(b); for (const k of x) if (y.has(k)) return true; return false; };
 
-const SELL = /sale|sell|purchas|buy|convers|ad\b|ads\b|advert|stream|pre-?save|merch|ticket/i, TALK = /engag|communit|convers(?:e|ation)|question|educat|teach|tip|behind|story/i;
-
 // Without a name there is only "this", which must not stand where a name belongs ("Press play: this.").
 const NAMELESS = /(?:^|[:.!?]\s*)this[.!:]/i;
+// "Out Friday" is not out yet: nobody can play it today.
+const UPCOMING = /\b(?:pre-?(?:save|order)|coming(?: soon| up)?|soon|tomorrow|next (?:week|month|year)|(?:out|drops?|dropping|releas\w+|arriv\w+|lands?|premier\w+)\s+(?:on\s+|this\s+|next\s+)?(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:out|drops?|dropping|releas\w+)\s+(?:on\s+|in\s+)?(?:january|february|march|april|may|june|july|august|september|october|november|december|\d))/i;
+const TODAY = /\b(?:play|stream|listen|press play|hear|get|grab|take|add|out)\b[^.!?]*\b(?:now|today|tonight|wherever you listen)\b|\bright now\b|\bpress play\b/i;
+
 /** One finished piece of copy: an opening line, a body that keeps the customer's facts, and a request to the reader. */
 export function script(S, q = {}) {
   const M = S.model, b = brief(q.idea, { goal: q.goal }), tone = toneOf(q.tone), seed = String(q.seed ?? "0") + "/" + (q.variant || 0);
-  const field = fieldOf(M, `${b.said} ${q.goal || ""}`, q.field), topic = b.subject, facts = `${b.facts} ${String(q.known || "").toLowerCase()}`;
-  const say = (kind, i, t = tone) => polish(writeText(M, `${seed}:${kind}:${i}`, { kind, field, tone: t, topic: topic || undefined }).text);
+  const field = fieldOf(M, `${b.said} ${q.goal || ""}`, q.field), topic = b.subject, facts = `${b.facts} ${String(q.known || "").toLowerCase()}`, early = UPCOMING.test(b.facts);
+  const long = q.length === "long", short = q.length === "short", platform = String(q.platform || "").toLowerCase();
+  const fair = (t) => honest(t, facts) && !(early && (TODAY.test(t) || STATUS[0][0].test(t))) && (topic || !NAMELESS.test(t));
+  // What is wrong with one sentence of the body leaves with that sentence. A wrong opening or request spoils the whole try.
+  const mend = (hook, last = "", seen = "") => (p) => {
+    for (const k of ["hook", "body", "cta"]) p[k] = polish(p[k]);
+    if (hook) p.hook = hook;
+    p.body = sentences(p.body).filter((x) => fair(x) && !shared(x, `${p.hook} ${seen}`)).join(" ");
+    return fair(p.hook) && p.hook.length >= 12 && p.hook.length <= 140 && p.body.length >= 24 && !twice(`${p.hook} ${p.body} ${seen}`)
+      && (Boolean(last) || (fair(p.cta) && p.cta.length >= 10 && p.cta.length <= 120 && !shared(p.cta, `${p.hook} ${p.body}`)));
+  };
+  const ask = { topic: topic || undefined, exact: b.known, goal: q.goal, platform, field, max: 1e6 };
+  const write = (part, judge) => { for (const [t, tries] of tone === "plain" ? [["plain", 24]] : [[tone, 16], ["plain", 12]]) try { return writeScript(M, `${seed}${part}${t}`, { ...ask, tone: t, tries, judge }); } catch { /* No try in this tone kept to the facts; the plain one is next. */ } return null; };
+  const made = write("", mend());
+  if (!made) throw new Error("The model found no text that keeps to the facts.");
+  let { hook, body, cta } = made;
   const names = (t) => !topic || t.toLowerCase().includes(topic.toLowerCase());
-  // The first honest try that is also the better kind; an honest one without that if there is none.
-  const find = (kind, tries, fits, better = () => true) => { let spare = ""; for (let i = 0; i < tries; i++) { const t = say(kind, i, i > tries / 2 ? "plain" : tone); if (!honest(t, facts) || !fits(t)) continue; if (better(t)) return t; spare = spare || t; } return spare; };
-
-  const hook = find("hook", 14, (t) => t.length >= 12 && t.length <= 140 && (topic || !NAMELESS.test(t)), names);
-  if (!hook) throw new Error("The model found no opening line that keeps to the facts.");
-  const kind = SELL.test(q.goal || "") ? "ad" : TALK.test(q.goal || "") ? "post" : "caption", long = q.length === "long", short = q.length === "short";
-  // The body: without a second request to the reader, and without saying the opening line again.
-  const bodyOf = (k, not = "") => { let best = ""; for (let i = 0; i < 10; i++) { const t = say(k, i, i > 6 ? "plain" : tone); if (!honest(t, facts)) continue; const text = sentences(t).filter((x) => !ASKS.test(x) && !shared(x, hook) && !(not && shared(x, not))).join(" "); if (text.length < 16) continue; if (long || short || text.length >= 45) return text; best = best || text; } return best; };
-  let body = bodyOf(kind) || bodyOf("caption") || bodyOf("post"), lead = b.fact && !hook.toLowerCase().includes(b.core.toLowerCase()) ? b.fact : "";
-  if (!body) throw new Error("The model found no body that keeps to the facts.");
+  let lead = b.fact && !hook.toLowerCase().includes(b.core.toLowerCase()) ? b.fact : "";
   if (short) body = sentences(body).slice(0, 1).join(" ");
-  if (long) { const more = bodyOf(kind === "caption" ? "post" : "caption", body); if (more) body += "\n\n" + more; }
+  if (long) { const more = write(":more", mend(hook, cta, body)); if (more) body += `\n\n${more.body}`; }
   if (!lead && topic && !names(hook) && !names(body)) lead = `${topic[0].toUpperCase()}${topic.slice(1)}.`;
   if (lead) body = `${lead}${long ? "\n\n" : " "}${body}`;
-  // Asking the reader to do something is a skill of its own; an older version of the model may not have learned it yet.
-  const cta = KINDS.includes("cta") && M.has("@cta") ? find("cta", 6, (t) => t.length >= 10 && t.length <= 120 && !shared(t, `${hook} ${body}`)) : "";
-  return { hook, body, cta, field, tone, kind, topic };
+  // A platform with little room gets fewer sentences, never half of one. What the customer wrote goes last.
+  const room = Math.min(ROOM[platform] || 1e6, Number(q.max) || 1e6) - hook.length - cta.length - 4;
+  if (body.length > room) body = fit(body, Math.max(40, room));
+  return { hook, body, cta, field, tone: made.tone, kind: "promo", group: made.platform_group, goal: made.goal, topic };
 }
 
 /** Words for a song: the hook, or hook and two verses. */
@@ -148,23 +156,39 @@ export function styleOf(genre, text) {
 }
 const KEYS = { C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, F: 5, "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11 };
 const PARTS = { drums: { pad: 0, keys: 0, bass: 0, lead: 0, rise: 0 }, bass: { pad: 0, keys: 0, lead: 0, drums: null, crash: 0, rise: 0, fill: 0 }, synth: { bass: 0, drums: null, crash: 0, rise: 0, fill: 0, lead: 1, keys: 1 }, melody: { pad: 0, keys: 0, bass: 0, drums: null, crash: 0, rise: 0, fill: 0, lead: 1, double: 0 }, chords: { bass: 0, drums: null, crash: 0, rise: 0, fill: 0, lead: 0, pad: 1, keys: 1 } };
-/** A whole song of exactly the length asked for, as 32-bit samples (left, right, left …) at 44.1 kHz. */
-export function song(S, q = {}) {
+/** What the model composed, cut to the bars that the length needs. The same request always gives the same song. */
+function composed(S, q) {
   const style = styleOf(q.genre, `${q.mood || ""} ${q.prompt || ""}`); if (!style) throw new Error(`The model has not learned the genre "${q.genre || "in this request"}".`);
-  const seconds = q.seconds, r = dice("song" + (q.seed ?? 0)), [note, mode] = String(q.key || "").split(/\s+/), ask = { style, mood: moodOf(q.mood, q.prompt), seconds: seconds + 6, bpm: q.bpm || undefined };
+  const r = dice("song" + (q.seed ?? 0)), [note, mode] = String(q.key || "").split(/\s+/), ask = { style, mood: moodOf(q.mood, q.prompt), seconds: q.seconds + 6, bpm: q.bpm || undefined };
   if (KEYS[note] !== undefined) { ask.key = KEYS[note]; ask.mode = /^maj/i.test(mode || "") ? "major" : "minor"; }
   const made = writeSong(S.model, r, ask); if (q.bpm) made.bpm = q.bpm;
-  const bar = 240 / made.bpm, need = Math.ceil(seconds / bar), n = Math.floor(seconds * RATE + 1e-6), full = { pad: 1, keys: 1, bass: 1, lead: 1, drums: made.drums.full, crash: 1 };
+  const need = Math.ceil(q.seconds / (240 / made.bpm)), full = { pad: 1, keys: 1, bass: 1, lead: 1, drums: made.drums.full, crash: 1 };
   if (q.arrangement === "loop") made.sections = [{ name: "loop", bars: need, ...full, crash: 0 }];
   let have = made.sections.reduce((a, x) => a + x.bars, 0);
   while (have > need) { const l = made.sections, i = l.length > 2 ? l.length - 2 : l.length - 1; have--; if (--l[i].bars <= 0) l.splice(i, 1); }
   while (have < need) { made.sections[Math.max(0, made.sections.length - 2)].bars++; have++; }
   if (PARTS[q.part]) for (const s of made.sections) { Object.assign(s, PARTS[q.part], { soft: 0 }); if (q.part === "drums") s.drums = s.drums || made.drums.soft; if (q.part === "bass") s.bass = 1; }
-  const out = playSong(made), pcm = new Float32Array(n * 2), edge = Math.min(Math.round(RATE * 1.5), Math.floor(n * 0.2)), start = Math.min(Math.round(RATE * 0.005), Math.floor(n * 0.05)); let peak = 1e-9;
-  for (let i = 0; i < n; i++) { const g = Math.min(1, start ? i / start : 1, edge ? (n - 1 - i) / edge : 1); pcm[2 * i] = (out.L[i] || 0) * g; pcm[2 * i + 1] = (out.R[i] || 0) * g; peak = Math.max(peak, Math.abs(pcm[2 * i]), Math.abs(pcm[2 * i + 1])); }
+  return { made, style };
+}
+/** Writes exactly the asked length as 32-bit samples (left, right, left …) at 44.1 kHz and returns the loudest point. */
+function writeSamples(sound, seconds, file) {
+  const n = Math.floor(seconds * RATE + 1e-6), pcm = new Float32Array(n * 2), edge = Math.min(Math.round(RATE * 1.5), Math.floor(n * 0.2)), start = Math.min(Math.round(RATE * 0.005), Math.floor(n * 0.05)); let peak = 1e-9;
+  for (let i = 0; i < n; i++) { const g = Math.min(1, start ? i / start : 1, edge ? (n - 1 - i) / edge : 1); pcm[2 * i] = (sound.L[i] || 0) * g; pcm[2 * i + 1] = (sound.R[i] || 0) * g; peak = Math.max(peak, Math.abs(pcm[2 * i]), Math.abs(pcm[2 * i + 1])); }
+  fs.writeFileSync(file, Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength));
+  return { samples: n, peak };
+}
+/** A whole song of exactly the length asked for. */
+export function song(S, q = {}) {
+  const { made, style } = composed(S, q), out = playSong(made), { samples, peak } = writeSamples(out, q.seconds, q.out);
   if (peak < 1e-4) throw new Error("The song came out silent.");
-  fs.writeFileSync(q.out, Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength));
-  return { style, bpm: made.bpm, key: made.keyName, chords: made.chords.map((c) => c.name), form: made.sections.map((x) => ({ section: x.name, bars: x.bars })), samples: n, sampleRate: RATE, peak };
+  return { style, bpm: made.bpm, key: made.keyName, chords: made.chords.map((c) => c.name), form: made.sections.map((x) => ({ section: x.name, bars: x.bars })), samples, sampleRate: RATE, peak, gain: out.gain };
+}
+const STEMS = { drums: ["drums"], bass: ["bass"], melody: ["keys", "lead"] };
+/** The parts of a song made earlier (the same request again), each played alone at its level in the mix. */
+export function stems(S, q = {}) {
+  const { made } = composed(S, q), out = {};
+  for (const [name, file] of Object.entries(q.files || {})) if (STEMS[name]) out[name] = writeSamples(playSong(made, { only: STEMS[name], gain: q.gain }), q.seconds, file).peak;
+  return { stems: out, sampleRate: RATE };
 }
 
 /** A new version must be able to do its whole job before anybody gets it. */

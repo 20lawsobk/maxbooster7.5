@@ -144,15 +144,15 @@ gain: one honest hour | a lighter head | a small win before noon | people you ca
 who: people like you | tired optimists | friends | quiet people | the ones who keep going
 place: the kitchen table | the front steps | the car | the quiet end of the day | the open window
 small: the first minute after the alarm | the joke only two people get | the light at five o'clock
-# release
-thing: song | track | single | chorus | record | verse | melody | tune
-act: driving home late | dancing in the kitchen | getting ready to go out | singing with the windows down | walking home after a long day | turning it up one more time | cooking with the speaker on | closing your eyes for the chorus | cleaning the whole house | waiting for the last bus | getting through the last mile | staying up too late
-see: headlights on a wet street | the whole room singing the chorus | one speaker and an open window | a quiet street after midnight | hands up in a small room | a phone light in the dark | your best friend in the passenger seat | sunrise on the way home | rain on a taxi window | two people dancing in socks | an empty train and one good song | city lights from the back seat
-pain: a quiet party | a long shift | a silent ride home | a slow Monday | a heavy head | a bad day | an endless line | a playlist on repeat
-gain: a chorus you keep singing | a reason to turn it up | a song for the ride home | goosebumps on the first listen | a good mood by the second verse | a few minutes that are yours | a beat your shoulders know | a line that stays with you
-who: night drivers | early listeners | people who feel every word | late workers | slow dancers | dreamers | people who sing off key | headphone people
-place: the car | the kitchen | the dance floor | the back seat | your headphones | the living room | the shower | the back yard
-small: the breath before the chorus | the bass dropping out for one second | the last line of the second verse | the harmony under the hook | the way the drums come back in | the quiet part near the end | the first four bars | the whisper behind the lead
+# sound
+thing: song | track | record | single | tune
+act: driving home at night | getting ready to go out | warming up at the gym | cooking late | walking with headphones on | waiting for the party to start | riding the late train | cleaning the whole house | working past midnight | driving home late | dancing in the kitchen | singing with the windows down | walking home after a long day | turning it up one more time | cooking with the speaker on | closing your eyes for the chorus | waiting for the last bus | getting through the last mile | staying up too late
+see: windows down and the volume up | headphones on and the world off | a quiet street after midnight | a whole room nodding | the last light on in the house | the moment the drums come in | rain on the windshield | headlights on a wet street | the whole room singing the chorus | one speaker and an open window | hands up in a small room | a phone light in the dark | your best friend in the passenger seat | sunrise on the way home | rain on a taxi window | two people dancing in socks | an empty train and one good song | city lights from the back seat
+pain: a quiet room | a long day | a playlist you skip through | a slow Monday | the same five songs | a drive with nothing on | a quiet party | a long shift | a silent ride home | a heavy head | a bad day | an endless line | a playlist on repeat
+gain: a reason to press repeat | a little more fire | a clear head | a better drive home | the right kind of loud | a chorus for the whole car | a chorus you keep singing | a reason to turn it up | a song for the ride home | goosebumps on the first listen | a good mood by the second verse | a few minutes that are yours | a beat your shoulders know | a line that stays with you
+who: night drivers | late workers | people who hear the whole song | day one listeners | dreamers | people starting over | everybody still up at 2 a.m. | early listeners | people who feel every word | slow dancers | people who sing off key | headphone people
+place: the car | the gym | the kitchen | the back seat | the front porch | your headphones | the dance floor | the living room | the shower | the back yard
+small: the first four bars | the silence before the drop | the line after the hook | the way the bass sits | the last ten seconds | the breath before the chorus | the bass dropping out for one second | the last line of the second verse | the harmony under the hook | the way the drums come back in | the quiet part near the end | the whisper behind the lead
 # event
 thing: night | show | set | evening | concert | stage
 act: singing along from the first row | dancing until the lights come on | losing your voice in the best way | meeting your friends at the door | waiting for the first note | shouting the last line together | leaving the house for once | wearing your good shoes

@@ -24,7 +24,7 @@ import time
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-GROUPS = ("text", "release", "music", "picture", "film")
+GROUPS = ("text", "promo", "music", "picture", "film")
 
 
 def _net():
@@ -91,8 +91,9 @@ class Pieces:
         return x, y, w
 
     def group(self, i):
-        kind, field = (self.vocab[self.tokens[self.starts[i] + k]] for k in (1, 3))
-        return "release" if kind == "text" and field == "#release" else kind
+        kind, work = (self.vocab[self.tokens[self.starts[i] + k]] for k in (1, 2))
+        # Whole scripts are what MaxCore asks for most, so they count as a kind of their own.
+        return "promo" if work == "@promo" else kind
 
 
 def exam(net, weights, pieces, layers, heads, lettering):

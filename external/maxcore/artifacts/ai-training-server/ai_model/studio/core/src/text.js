@@ -3,19 +3,22 @@
 import { write } from './model.js';
 import { toText } from './words.js';
 import { dice } from './rand.js';
+import { groupOf, goalOf, toneOf, ROOM, fit } from './shell.js';
 
-export const KINDS = ['caption', 'hook', 'post', 'ad', 'product', 'email', 'title', 'open', 'point', 'close', 'story', 'script', 'slogan', 'bio', 'poem', 'article', 'lyrics', 'songverse', 'songhook', 'cta'];
-const ONE_LINE = new Set(['title', 'slogan', 'cta']);
-const NEEDS_TOPIC = new Set(['caption', 'ad', 'product', 'email', 'title', 'slogan']);
-const LEN = { title: 20, slogan: 24, cta: 24, hook: 40, open: 50, close: 50, point: 70, caption: 70, post: 70, bio: 70, ad: 90, product: 90, poem: 90, story: 110, script: 110, email: 120, songhook: 70, songverse: 120 };
+export const KINDS = ['caption', 'hook', 'post', 'ad', 'product', 'email', 'title', 'open', 'point', 'close', 'story', 'script', 'slogan', 'bio', 'poem', 'headline', 'cta', 'linkedin', 'tiktok', 'youtube', 'release', 'pitch', 'sms', 'promo', 'visual', 'article', 'lyrics', 'songverse', 'songhook'];
+const ONE_LINE = new Set(['title', 'slogan', 'headline', 'cta', 'sms', 'visual']);
+const NEEDS_TOPIC = new Set(['caption', 'ad', 'product', 'email', 'title', 'slogan', 'linkedin', 'tiktok', 'youtube', 'release', 'pitch', 'sms']);
+const LEN = { title: 20, slogan: 24, hook: 40, open: 50, close: 50, point: 70, caption: 70, post: 70, bio: 70, ad: 90, product: 90, poem: 90, story: 110, script: 110, email: 120, songhook: 70, songverse: 120, headline: 20, cta: 16, linkedin: 110, tiktok: 70, youtube: 90, release: 80, pitch: 110, sms: 30 };
 // Words only: no music, picture or film tokens, no heads.
-const wordy = (t) => t === '<e>' || /^\{[TNGLK]\}$/.test(t) || (!/^[<@#~%&*$^+]/.test(t) && !/^[a-z]+\d+$/i.test(t) && !/^[KSCHOPR]\d+$/.test(t) && t !== '|');
-
+const wordy = (t) => t === '<e>' || /^\{[TNGLK]\}$/.test(t) || (!/^[<@#~%&*$^+]/.test(t) && !/^!\w/.test(t) && !/^[a-z]+\d/i.test(t) && t !== '|');
 // The same few thousand words are asked about at every step, so each answer is kept.
 const answers = new Map(), isWord = (t) => { let a = answers.get(t); if (a === undefined) answers.set(t, (a = wordy(t))); return a; };
+
 function fill(text, s) {
   const lines = text.split('\n').filter((l) => s.link || !l.includes('{L}')).map((l) => (s.link ? l : l.replace(/\s*\{L\}/g, '')));
-  return lines.join('\n').replace(/\{T\}/g, s.topic || 'this').replace(/\{N\}/g, s.name || 'the team').replace(/\{G\}/g, s.greeting || 'there').replace(/\{L\}/g, s.link || '').replace(/\{K\}/g, s.keyword || s.topic || 'it').replace(/[ \t]+([.,!?:;])/g, '$1').replace(/\n{3,}/g, '\n\n').trim();
+  // A name or a title stays exactly as it was written. Only a subject taken from a sentence ("a new single") gets a capital where a sentence begins.
+  const T = s.topic || 'this', plain = !s.exact;
+  return lines.join('\n').replace(/(^|[.!?:]\s+|\n)\{T\}/g, (_, a) => a + (plain ? T[0].toUpperCase() + T.slice(1) : T)).replace(/\{T\}/g, T).replace(/\{N\}/g, s.name || 'the team').replace(/\{G\}/g, s.greeting || 'there').replace(/\{L\}/g, s.link || '').replace(/\{K\}/g, s.keyword || s.topic || 'it').replace(/[ \t]+([.,!?:;])/g, '$1').replace(/\n{3,}/g, '\n\n').replace(/([a-z]\.m\.)\.(?!\.)/g, '$1').trim();
 }
 
 // One piece of one kind. Tries a few times when a kind should name the topic and the model left no place for it.
@@ -23,11 +26,27 @@ function one(M, seed, kind, s, field) {
   const tone = s.tone || 'plain', head = ['<s>', 'text', '@' + kind, '#' + (kind.startsWith('song') ? 'music' : field), '~' + tone];
   let best = null;
   for (let k = 0; k < 8; k++) {
-    const toks = write(M, head, dice(seed + ':' + kind + (k ? '.' + k : '')), { allow: ONE_LINE.has(kind) ? (t) => t !== '¶' && isWord(t) : isWord, heat: s.heat ?? 0.85, max: LEN[kind] || 90 });
+    const toks = write(M, head, dice(seed + ':' + kind + (k ? '.' + k : '')), { allow: ONE_LINE.has(kind) ? (t) => t !== '¶' && isWord(t) : isWord, heat: s.heat ?? 0.85, max: LEN[kind] || 90, ban: s.ban || [], boost: s.boost || [] });
     const t = toText(toks); if (!best) best = t;
     if (!NEEDS_TOPIC.has(kind) || !s.topic || /\{T\}/.test(t)) return fill(t, s);
   }
   const t = fill(best, s); return kind === 'title' || kind === 'slogan' ? `${s.topic}: ${t}` : `${s.topic}. ${t}`;
+}
+
+// A whole post script in one go: hook, body and call to action that belong together, for a platform, a goal and a tone.
+// Up to five are written; the first that holds together wins, otherwise the one with the fewest faults.
+// s.judge(p) may mend a try or refuse it (MaxCore refuses what the customer never said), s.tries allows more than five.
+const words = (t) => t.split(/\s+/).filter(Boolean).length;
+function faults(p, s) { let n = 0; const [h, b, c] = [p.hook, p.body, p.cta]; if (words(h) < 4 || h.length < 14 || words(h) > 30) n += 2; if (words(b) < 9 || words(b) > 85) n += 2; if (words(c) < 3 || c.length < 14 || words(c) > 22) n += 2; const w = (h + ' ' + b + ' ' + c).toLowerCase().replace(/[^\p{L}\p{N}' ]/gu, ' ').split(/\s+/), seen = {}; for (let i = 0; i + 2 < w.length; i++) { const k = w.slice(i, i + 3).join(' '); seen[k] = (seen[k] || 0) + 1; if (seen[k] > 1) n += 1; } if (s.topic && !(h + b + c).toLowerCase().includes(String(s.topic).toLowerCase())) n += 2; if (!/[.!?]$/.test(h) || !/[.!?]$/.test(b) || !/[.!?]$/.test(c)) n += 1; return n; }
+export function script(M, seed, s = {}) {
+  const group = groupOf(s.platform), goal = goalOf(s.goal), tone = ['plain', 'loud', 'calm', 'funny', 'formal'].includes(s.tone) ? s.tone : toneOf(s.tone), field = s.field || 'sound', head = ['<s>', 'text', '@promo', '#' + field, '~' + tone, '+' + group, '!' + goal]; let best = null, low = 1e9;
+  for (let k = 0; k < (s.tries || 5); k++) {
+    const toks = write(M, head, dice(seed + ':promo' + (k ? '.' + k : '')), { allow: isWord, heat: s.heat ?? 0.7, max: 110, ban: s.ban || [], boost: s.boost || [] }), raw = toText(toks).split('\n').map((x) => x.trim()).filter(Boolean); if (raw.length < 3) continue;
+    const p = { hook: fill(raw[0], s), body: fill(raw.slice(1, -1).join(' '), s), cta: fill(raw[raw.length - 1], s) }; if (s.judge && !s.judge(p)) continue; const n = faults(p, s); if (n < low) { low = n; best = p; } if (!n) break;
+  }
+  if (!best) throw new Error('The model did not finish a script.');
+  const room = s.max || ROOM[String(s.platform || '').toLowerCase()]; if (room && best.hook.length + best.body.length + best.cta.length + 4 > room) best.body = fit(best.body, Math.max(40, room - best.hook.length - best.cta.length - 4));
+  const caption = [best.hook, best.body, best.cta].join('\n\n'); return { ...best, caption, characters: caption.length, platform_group: group, goal, tone, field };
 }
 
 export function compose(M, seed, s = {}) {
@@ -37,6 +56,7 @@ export function compose(M, seed, s = {}) {
     const title = (s.title || at('title')).replace(/[.!]+$/, ''), points = [1, 2, 3].map((i) => at('point', '#' + i));
     text = `# ${title}\n\n${at('open')}\n\n${points.join('\n\n')}\n\n${at('close')}`;
   } else if (kind === 'lyrics') text = `[Hook]\n${at('songhook')}\n\n[Verse 1]\n${at('songverse', '#1')}\n\n[Hook]\n${at('songhook')}\n\n[Verse 2]\n${at('songverse', '#2')}`;
+  else if (kind === 'promo') text = script(M, seed, s).caption;
   else text = at(kind);
   return { text, kind, field, tone: s.tone || 'plain', words: text.split(/\s+/).filter(Boolean).length };
 }

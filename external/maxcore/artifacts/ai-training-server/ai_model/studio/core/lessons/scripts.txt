@@ -1,0 +1,148 @@
+// Whole post scripts: a hook, a body and a call to action that belong together. The shell (MaxCore) asks for exactly this.
+// hook <platform group>[ tone]: ...   body[ tone]: ...   cta <goal>[ tone]: ...   visual[ tone]: ...
+// Groups: short (TikTok, Reels, Shorts), feed (Instagram, Facebook), talk (X, Threads), pro (LinkedIn), watch (YouTube).
+// Goals: streams, sales, follow, talk, aware. Nothing here claims numbers, awards, reviews or how something was made: only the artist knows that.
+hook short: Stop scrolling for a second. This is {T}.
+hook short: POV: you just found {T}.
+hook short: Turn your sound on for {T}.
+hook short: This is your sign to play {T}.
+hook short: Give {T} ten seconds. That is all.
+hook short: Wait for {small} in {T}.
+hook short: You have not heard {T} yet?
+hook short: If you like {act}, play {T}.
+hook short loud: Sound on. Right now. {T}!
+hook short loud: Do not scroll past {T}!
+hook short loud: {T}. Turn it up!
+hook short calm: Slow down for {T}.
+hook short calm: Headphones on. Here is {T}.
+hook short funny: Me, playing {T} again. No regrets.
+hook short funny: My neighbors know every bar of {T} now.
+hook short funny: Warning: {T} gets stuck in your head.
+hook short formal: Here is a first look at {T}.
+hook short formal: Please take a moment for {T}.
+hook feed: {T} is for {who}.
+hook feed: Picture this: {see}. Now add {T}.
+hook feed: This one is called {T}.
+hook feed: Say hello to {T}.
+hook feed: Some days need {gain}. That is {T}.
+hook feed: {see^}. What do you play?
+hook feed: {T}, for {act}.
+hook feed: For everybody tired of {pain}: {T}.
+hook feed loud: {T}, and make it loud!
+hook feed loud: You asked for it. This is {T}!
+hook feed calm: A quiet moment, and then {T}.
+hook feed calm: No rush tonight. Just {T}.
+hook feed funny: {T}. Louder than your neighbor.
+hook feed funny: We do not make the rules. {T} makes you dance.
+hook feed formal: We are pleased to share {T}.
+hook feed formal: Introducing {T}, for {who}.
+hook talk: Unpopular opinion: {T} sounds best while {act}.
+hook talk: Name a better plan than {T} and {act}.
+hook talk: One question: have you played {T} yet?
+hook talk: There is a place in your day for {T}.
+hook talk: Tonight is for {T}.
+hook talk: Thinking about {small} in {T}.
+hook talk loud: Everybody up. This is {T}!
+hook talk loud: This is not a drill. {T}!
+hook talk calm: Just {T} and a quiet room.
+hook talk calm: Good evening to {T} and nobody else.
+hook talk funny: I said one more time. That was {T}, six plays ago.
+hook talk funny: {T} fixed my mood. My bed time, not so much.
+hook talk formal: A short note about {T}.
+hook talk formal: Today we share {T} with you.
+hook pro: Today we are sharing {T}.
+hook pro: What does it take to finish something? For us, {T}.
+hook pro: Good work deserves to be heard. This is {T}.
+hook pro: A small lesson from working on {T}.
+hook pro loud: We cannot keep quiet about {T}!
+hook pro calm: Patience is part of the work. So is {T}.
+hook pro funny: The meeting could have been {T}.
+hook pro formal: I am proud to present {T}.
+hook pro formal: Our team is pleased to announce {T}.
+hook watch: In this video: {T}, from start to finish.
+hook watch: Press play and give {T} the big speakers.
+hook watch: This is {T}. Watch to the end.
+hook watch: You are about to hear {T}.
+hook watch loud: Full screen, full volume: {T}!
+hook watch calm: Sit back for a minute. This is {T}.
+hook watch funny: Yes, you can play {T} twice. We did.
+hook watch formal: Welcome. This is {T}.
+body: Play it while {act}. Let it run to the end before you decide.
+body: It is for {who}. If you know {see}, you know the feeling.
+body: Put it on when {pain} gets to you. Then play it once more for {gain}.
+body: Start with {small}. After that, just let it play.
+body: No long story here. Press play, turn it up, and see where it takes you.
+body: Take it to {place}. That is where a {thing} like this belongs.
+body: If you need {gain}, start here. If you need company, send it to a friend.
+body: Listen for {small}. Then tell me what you heard.
+body: Think of {see}. That is the mood for this one.
+body: There is a {thing} for every kind of day. This one is for {act}.
+body: Some music asks for attention. This one gives you {gain} and lets you get on with {act}.
+body: You bring {place}. We bring the {thing}. The rest is up to you.
+body: Save it for {act}, or play it right now while you read this.
+body: Made for {who}, and for anybody who is done with {pain}.
+body loud: Turn it up in {place}. Then turn it up again. This is {gain}, no waiting!
+body loud: Say goodbye to {pain}. Bring your friends, bring your voice, and play it loud!
+body loud: Full volume. {see^}. That is how you play this one!
+body loud: One rule: do not play it quietly. Not even in {place}!
+body calm: Let it play softly while you are {act}. There is no hurry.
+body calm: {see^}. A little time. That is all it needs from you.
+body calm: Take a breath, put it on, and let {pain} wait outside.
+body calm: It asks for nothing. It just keeps you company while {act}.
+body funny: Side effects may include {act} and singing in public. Ask nobody for permission.
+body funny: Try it on {who}. They will want it back. You can have the next turn.
+body funny: It will not do your dishes. It will make {pain} a lot shorter, though.
+body funny: Play it once for you and once for your neighbors. They have opinions anyway.
+body formal: It was created for {who} and is best enjoyed while {act}. We hope you will take the time to listen.
+body formal: We believe a good {thing} should offer {gain}. We look forward to hearing what you think.
+body formal: It is intended for {who}, and we hope it finds you well.
+cta streams: Play it now, wherever you listen.
+cta streams: Stream it today and add it to your playlist.
+cta streams: Press play and let it run.
+cta streams: Listen to the whole thing tonight.
+cta streams: Add it to the playlist you play most.
+cta streams loud: Go stream it right now!
+cta streams calm: Listen when you have a quiet minute.
+cta streams funny: Press play. Your other playlist will understand.
+cta streams formal: You can listen on your preferred platform today.
+cta sales: Get yours today.
+cta sales: Have a look and pick the one that fits you.
+cta sales: Grab it while you are here.
+cta sales: Take it home today.
+cta sales loud: Get it now, do not wait!
+cta sales calm: Take a look whenever you are ready.
+cta sales funny: Treat yourself. We will not tell anybody.
+cta sales formal: Please get in touch to learn more.
+cta follow: Follow for the next one.
+cta follow: Follow along, there is more on the way.
+cta follow: Stay close, the next {thing} is coming.
+cta follow loud: Follow now and be first for the next one!
+cta follow calm: Follow if you want to hear what comes next.
+cta follow funny: Follow us. We promise fewer cat videos. Maybe.
+cta follow formal: Follow our page for further updates.
+cta talk: Tell me your favorite part in the comments.
+cta talk: Where are you playing this first?
+cta talk: Send it to one person who needs it.
+cta talk: What does it make you think of? Tell me below.
+cta talk: Tag the friend who has to hear this.
+cta talk loud: Drop your favorite line in the comments!
+cta talk calm: Tell me how it felt, if you like.
+cta talk funny: Wrong answers only: what is this {thing} about?
+cta talk formal: We would welcome your thoughts in the comments.
+cta aware: Remember the name.
+cta aware: Now you know where to find it.
+cta aware: Share it with somebody new.
+cta aware: Save this for later, you will want it.
+cta aware loud: Remember the name and pass it on!
+cta aware calm: Keep it in mind for a quiet evening.
+cta aware funny: Act surprised when your friends find it next week.
+cta aware formal: Thank you for taking the time to listen.
+visual: A (car|city street|bedroom studio|rooftop|empty stage) at (night|dusk|dawn), (one warm lamp|neon light from the side|soft light from a window), big clear title at the (top|bottom).
+visual: Close shot of (headphones|a microphone|a record player|a cassette|two hands on a drum machine), dark background, one (gold|red|blue|green) light.
+visual: Wide view of the (city|ocean|desert|mountains|road) under a (large moon|low sun|sky full of stars), small figure in the middle, room for the title above.
+visual: Simple shapes in (two|three) colors, strong contrast, the title in big letters across the middle.
+visual loud: Bright (red|orange|pink) light, fast movement, a crowd in shadow, the title huge and bold.
+visual loud: High contrast, hard light from behind, smoke, and the title filling half the picture.
+visual calm: Soft (blue|grey|green) tones, a quiet (room|lake|street), plenty of empty space, a small title.
+visual funny: A (cat|dog|goldfish) wearing headphones on a plain (yellow|pink|blue) background, big friendly title.
+visual formal: Clean layout, neutral background, one centered object, title in a simple typeface.

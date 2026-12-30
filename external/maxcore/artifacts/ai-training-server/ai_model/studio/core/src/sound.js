@@ -57,7 +57,9 @@ function room(bus, wet) {
     for (let i = 0; i < n; i++) x[i] += y[i] * wet; }
 }
 // Puts a song together from what the model wrote. plan: bpm, key, kit, sections with which parts play.
-export function render(song) {
+// opt.only = ['drums', 'bass', 'keys', 'lead'] renders those parts alone (a stem); opt.gain uses the full mix's level so stems add up to it.
+export function render(song, opt = {}) {
+  const on = (part) => !opt.only || opt.only.includes(part);
   const { bpm, key, style, sections } = song, K = KIT[style], sixteenth = 60 / bpm / 4, bar = sixteenth * 16, total = sections.reduce((s, x) => s + x.bars, 0), n = Math.ceil((total * bar + 3) * RATE);
   const bus = { L: new Float32Array(n), R: new Float32Array(n) }, keys = { L: new Float32Array(n), R: new Float32Array(n) }, drum = {}, kicks = []; seed = song.seed | 0 || 7;
   const T = (barNo, step) => barNo * bar + step * sixteenth + (step % 2 ? K.swing * sixteenth : 0);
@@ -66,14 +68,14 @@ export function render(song) {
   for (const sec of sections) {
     for (let b = 0; b < sec.bars; b++) {
       const bn = at + b, two = b % 2, chord = song.chords[(b + (sec.shift || 0)) % song.chords.length], root = key + chord.root, last = b === sec.bars - 1;
-      if (sec.drums) { const line = sec.drums[two] || []; for (const d of line) { const k = d[0] === 'R' ? 'H' : d[0], s = +d.slice(1), roll = d[0] === 'R', v = k === 'H' ? 0.55 + 0.25 * ((s + 1) % 2) : 1; if (last && sec.fill && s >= 12 && k !== 'K') continue; add(bus, T(bn, s), drum[k], v * (sec.soft ? 0.6 : 1), k === 'H' ? 0.18 : k === 'P' ? -0.3 : k === 'O' ? 0.25 : 0); if (roll) for (const r of [1, 2]) add(bus, T(bn, s) + r * sixteenth / 3, drum.H, 0.4, 0.18); if (k === 'K') kicks.push(T(bn, s)); }
-        if (last && sec.fill) for (let s = 12; s < 16; s++) add(bus, T(bn, s), drum.S, 0.35 + (s - 12) * 0.15, 0); }
-      if (b === 0 && sec.crash) add(bus, T(bn, 0), drum.X, 0.7, 0.1);
-      if (sec.pad) for (const nt of chord.notes) add(keys, T(bn, 0), VOICE[K.pad](hz(root + 48 + nt), bar * 0.98, 0.18), 1, (nt % 2) * 0.3 - 0.15);
-      if (sec.keys) { const hits = K.keys === 'pluck' || K.keys === 'bell' ? [0, 3, 6, 10, 12] : K.keys === 'lead' ? [0, 4, 8, 12] : [0, 8]; for (const s of hits) for (const nt of chord.notes) add(keys, T(bn, s), VOICE[K.keys](hz(root + 60 + nt), sixteenth * (hits.length > 2 ? 2.5 : 7), 0.1), 1, nt % 2 ? 0.25 : -0.25); }
-      if (sec.bass) { let prev = null; for (const [s, i, l] of song.bass[two] || []) { const f = hz(root + 36 + i), len = Math.min(l, 16 - s) * sixteenth; add(bus, T(bn, s), VOICE[K.bass](f, len, 0.75, K.glide && prev && prev !== f ? prev : 0), 1, 0); prev = f; } }
-      if (sec.lead) for (const [s, p, l] of song.melody[(b + (sec.shift || 0)) % song.melody.length] || []) { const sc = song.scale, note = key + 72 + sc[p % 7] + 12 * Math.floor(p / 7) - (p > 9 ? 12 : 0); add(keys, T(bn, s), VOICE[K.lead](hz(note), l * sixteenth * 0.92, 0.32), 1, 0.08); if (sec.double) add(keys, T(bn, s) + 0.012, VOICE[K.keys === 'pluck' ? 'bell' : 'pluck'](hz(note + 12), l * sixteenth * 0.9, 0.12), 1, -0.2); }
-      if (last && sec.rise) add(bus, T(bn, 0), DRUM.riser(bar), 0.6, 0);
+      if (sec.drums) { const dr = on('drums'); const line = sec.drums[two] || []; for (const d of line) { const k = d[0] === 'R' ? 'H' : d[0], s = +d.slice(1), roll = d[0] === 'R', v = k === 'H' ? 0.55 + 0.25 * ((s + 1) % 2) : 1; if (last && sec.fill && s >= 12 && k !== 'K') continue; dr && add(bus, T(bn, s), drum[k], v * (sec.soft ? 0.6 : 1), k === 'H' ? 0.18 : k === 'P' ? -0.3 : k === 'O' ? 0.25 : 0); if (roll && dr) for (const r of [1, 2]) add(bus, T(bn, s) + r * sixteenth / 3, drum.H, 0.4, 0.18); if (k === 'K') kicks.push(T(bn, s)); }
+        if (last && sec.fill && dr) for (let s = 12; s < 16; s++) add(bus, T(bn, s), drum.S, 0.35 + (s - 12) * 0.15, 0); }
+      if (b === 0 && sec.crash && on('drums')) add(bus, T(bn, 0), drum.X, 0.7, 0.1);
+      if (sec.pad && on('keys')) for (const nt of chord.notes) add(keys, T(bn, 0), VOICE[K.pad](hz(root + 48 + nt), bar * 0.98, 0.18), 1, (nt % 2) * 0.3 - 0.15);
+      if (sec.keys && on('keys')) { const hits = K.keys === 'pluck' || K.keys === 'bell' ? [0, 3, 6, 10, 12] : K.keys === 'lead' ? [0, 4, 8, 12] : [0, 8]; for (const s of hits) for (const nt of chord.notes) add(keys, T(bn, s), VOICE[K.keys](hz(root + 60 + nt), sixteenth * (hits.length > 2 ? 2.5 : 7), 0.1), 1, nt % 2 ? 0.25 : -0.25); }
+      if (sec.bass && on('bass')) { let prev = null; for (const [s, i, l] of song.bass[two] || []) { const f = hz(root + 36 + i), len = Math.min(l, 16 - s) * sixteenth; add(bus, T(bn, s), VOICE[K.bass](f, len, 0.75, K.glide && prev && prev !== f ? prev : 0), 1, 0); prev = f; } }
+      if (sec.lead && on('lead')) for (const [s, p, l] of song.melody[(b + (sec.shift || 0)) % song.melody.length] || []) { const sc = song.scale, note = key + 72 + sc[p % 7] + 12 * Math.floor(p / 7) - (p > 9 ? 12 : 0); add(keys, T(bn, s), VOICE[K.lead](hz(note), l * sixteenth * 0.92, 0.32), 1, 0.08); if (sec.double) add(keys, T(bn, s) + 0.012, VOICE[K.keys === 'pluck' ? 'bell' : 'pluck'](hz(note + 12), l * sixteenth * 0.9, 0.12), 1, -0.2); }
+      if (last && sec.rise && on('drums')) add(bus, T(bn, 0), DRUM.riser(bar), 0.6, 0);
     }
     at += sec.bars;
   }
@@ -81,11 +83,11 @@ export function render(song) {
   // The kick gets room: everything else ducks a little when it hits.
   const duck = new Float32Array(n).fill(1); if (K.pump || ['trap', 'drill', 'rnb'].includes(style)) for (const t of kicks) { const a = Math.round(t * RATE), deep = K.pump ? 0.55 : 0.25; for (let i = 0; i < RATE * 0.25 && a + i < n; i++) duck[a + i] = Math.min(duck[a + i], 1 - deep * Math.exp(-i / RATE / 0.07)); }
   for (let i = 0; i < n; i++) { bus.L[i] += keys.L[i] * duck[i]; bus.R[i] += keys.R[i] * duck[i]; }
-  room(bus, K.room * 0.25); if (K.dust) for (let i = 0; i < n; i++) { const c = noise() > 0.9993 ? noise() * 0.08 : 0, h = noise() * 0.004; bus.L[i] += c + h; bus.R[i] += c + h; }
+  room(bus, K.room * 0.25); if (K.dust && !opt.only) for (let i = 0; i < n; i++) { const c = noise() > 0.9993 ? noise() * 0.08 : 0, h = noise() * 0.004; bus.L[i] += c + h; bus.R[i] += c + h; }
   // Master: fade in and out, level to -1 dB with a gentle limiter.
   let peak = 0; for (let i = 0; i < n; i++) { const f = Math.min(1, i / (RATE * 0.02), (n - i) / (RATE * 2.5)); bus.L[i] *= f; bus.R[i] *= f; } for (const x of [bus.L, bus.R]) for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(x[i]));
-  let s2 = 0; for (let i = 0; i < n; i += 7) s2 += bus.L[i] ** 2; const loud = Math.sqrt(s2 / (n / 7)), g = Math.min(0.89 / (peak || 1) * 2.2, 0.2 / (loud || 1)); for (const x of [bus.L, bus.R]) for (let i = 0; i < n; i++) { const v = x[i] * g; x[i] = Math.abs(v) < 0.6 ? v : Math.sign(v) * (0.6 + 0.29 * Math.tanh((Math.abs(v) - 0.6) / 0.29)); }
-  return { L: bus.L, R: bus.R, kicks, seconds: n / RATE, bar };
+  let s2 = 0; for (let i = 0; i < n; i += 7) s2 += bus.L[i] ** 2; const loud = Math.sqrt(s2 / (n / 7)), g = opt.gain ?? Math.min(0.89 / (peak || 1) * 2.2, 0.2 / (loud || 1)); for (const x of [bus.L, bus.R]) for (let i = 0; i < n; i++) { const v = x[i] * g; x[i] = Math.abs(v) < 0.6 ? v : Math.sign(v) * (0.6 + 0.29 * Math.tanh((Math.abs(v) - 0.6) / 0.29)); }
+  return { L: bus.L, R: bus.R, kicks, seconds: n / RATE, bar, gain: g };
 }
 export function wav({ L, R }) {
   const n = L.length, b = Buffer.alloc(44 + n * 4); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 4, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22); b.writeUInt32LE(RATE, 24); b.writeUInt32LE(RATE * 4, 28); b.writeUInt16LE(4, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 4, 40);

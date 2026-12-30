@@ -65,7 +65,7 @@ export function session(M) {
 // Writes tokens after a start. allow(token, soFar) says which tokens may come next; stop(soFar) ends early.
 // heat is the temperature; top keeps only the most likely few. Returns the new tokens as words.
 export function write(M, start, r, opt = {}) {
-  const { allow, stop, heat = 0.8, top = 40, max = 100, ban = [] } = opt, s = session(M), V = M.vocab.length, key = start.slice(1, 5).join(' '), bias = M.learned && M.learned.get(key), end = M.id.get('<e>'), never = new Set(['<pad>', '<s>', ...ban].map((t) => M.id.get(t)));
+  const { allow, stop, heat = 0.8, top = 40, max = 100, ban = [], boost = [] } = opt, liked = new Set(boost.map((t) => M.id.get(t))), s = session(M), V = M.vocab.length, key = start.slice(1, 5).join(' '), bias = M.learned && M.learned.get(key), end = M.id.get('<e>'), never = new Set(['<pad>', '<s>', ...ban].map((t) => M.id.get(t)));
   let lo; for (const t of start) { const i = M.id.get(t); if (i === undefined) throw new Error('The model does not know "' + t + '".'); lo = s.step(i); }
   const out = [], ids = [];
   while (out.length < max && s.length < M.T) {
@@ -73,7 +73,7 @@ export function write(M, start, r, opt = {}) {
     const pick = []; let found = 0;
     for (let v = 0; v < V; v++) {
       if (never.has(v) || (allow && !allow(M.vocab[v], out))) continue; found++;
-      const x = lo[v] / Math.max(0.05, heat) + (bias ? bias.get(v) || 0 : 0); if (pick.length === top && x <= pick[top - 1][0]) continue;
+      const x = lo[v] / Math.max(0.05, heat) + (bias ? bias.get(v) || 0 : 0) + (liked.has(v) ? 1.5 : 0); if (pick.length === top && x <= pick[top - 1][0]) continue;
       let at = pick.length; while (at > 0 && pick[at - 1][0] < x) at--; pick.splice(at, 0, [x, v]); if (pick.length > top) pick.pop();
     }
     if (!found) break;

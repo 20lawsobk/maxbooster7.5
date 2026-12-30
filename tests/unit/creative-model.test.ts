@@ -49,6 +49,7 @@ describe("MaxCore's creative model", () => {
     for (const claim of [
       "Low Tide is out now.", "See you Friday.", "Link in bio.", "Only $5 today.", "10 new songs.",
       "Cheaper than therapy.", "Zero a slow Monday.", "Get it for free.",
+      "Big day for us: Low Tide is live!", "It is available for you to hear today.", "Please visit our store to learn more.",
     ]) expect(maker.honest(claim, "low tide"), claim).toBe(false);
     expect(maker.honest("See you Friday.", "low tide drops friday")).toBe(true);
     expect(maker.honest("Low Tide is out now.", "low tide is out today")).toBe(true);

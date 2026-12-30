@@ -1,5 +1,5 @@
 // Text in, tokens out, and back again. Small letters inside, capitals come back where a sentence begins.
-const KEEP = new Set(['I', "I'm", "I'd", "I'll", 'DJs', 'Friday', 'Monday', 'Sunday', 'Sundays', 'July', 'Mars', 'HOOK', 'SHOW', 'SAY', 'END']);
+const KEEP = new Set(['I', "I'm", "I'd", "I'll", 'DJs', 'Friday', 'Monday', 'Sunday', 'Sundays', 'July', 'Mars', 'HOOK', 'SHOW', 'SAY', 'END', 'POV']);
 const PIECE = /\{[A-Z]\}|a\.m\.|[A-Za-z0-9]+(?:['-][A-Za-z0-9]+)*|\n|[.,!?:;"]/g;
 export function toTokens(text) { const out = []; let start = true; for (const m of text.matchAll(PIECE)) { let w = m[0]; if (/^[A-Z]/.test(w) && start && !KEEP.has(w)) w = w[0].toLowerCase() + w.slice(1); out.push(w === '\n' ? '¶' : w); start = /^[.!?\n"]$/.test(w) || w === ':'; } return out; }
 const big = (w) => w.replace(/^[a-z]/, (c) => c.toUpperCase());

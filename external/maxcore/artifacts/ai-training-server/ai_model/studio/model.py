@@ -95,9 +95,13 @@ class StudioModel:
         }
 
     # ── Texts ────────────────────────────────────────────────────────────────
-    def write_script(self, *, idea, goal="", tone="", genre="", length="optimal", variant=0, seed=0, known="") -> dict:
-        """An opening line, a body and a request to the reader. NotCopy when no text to post is wanted."""
-        return engine().ask("script", self.path, timeout=20, patience=3, idea=str(idea or "")[:2000], goal=str(goal or "")[:300],
+    def write_script(self, *, idea, platform="", goal="", tone="", genre="", length="optimal", variant=0, seed=0, known="") -> dict:
+        """An opening line, a body and a request to the reader that belong together, for a platform and a goal.
+
+        NotCopy when no text to post is wanted.
+        """
+        return engine().ask("script", self.path, timeout=20, patience=3, idea=str(idea or "")[:2000],
+                            platform=str(platform or "")[:60], goal=str(goal or "")[:300],
                             tone=str(tone or "")[:100], genre=str(genre or "")[:100], length=length, variant=int(variant or 0),
                             seed=str(seed), known=str(known or "")[:2000])
 

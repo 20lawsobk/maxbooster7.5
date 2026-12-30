@@ -35,5 +35,8 @@ export function compose(M, r, ask = {}) {
     push('intro', intro, { pad: 1, keys: !quiet, drums: quiet ? null : null, rise: 1 }); for (const [p, n] of parts) push(p, n, p === 'verse' ? { pad: !quiet, keys: 1, bass: 1, drums: quiet ? null : soft, fill: 1 } : p === 'hook' ? { pad: 1, keys: 1, bass: 1, lead: 1, double: !quiet, drums: quiet ? soft : full, crash: 1, fill: 1 } : { pad: 1, lead: 1, shift: 2, rise: 1 }); push('outro', outro, { pad: 1, keys: 1, drums: quiet ? null : soft, soft: 1 }); }
   return { style, mood, bpm, mode, key, keyName: KEYS[key] + (mode === 'minor' ? ' minor' : ' major'), seed: Math.floor(r() * 1e9), scale: sc, chords: chordList, drums: { soft, full }, bass, melody, sections: plan };
 }
-export function play(song) { const s = render(song); return { wav: wav(s), seconds: s.seconds, kicks: s.kicks, bar: s.bar }; }
+export function play(song) { const s = render(song); return { wav: wav(s), seconds: s.seconds, kicks: s.kicks, bar: s.bar, gain: s.gain }; }
+// One part alone (drums, bass, keys, lead), at the level it has in the full mix.
+export const PARTS = ['drums', 'bass', 'keys', 'lead'];
+export const stem = (song, part, gain) => wav(render(song, { only: [part], gain }));
 export const describe = (s) => ({ style: s.style, mood: s.mood, bpm: s.bpm, key: s.keyName, chords: s.chords.map((c) => c.name), form: s.sections.map((x) => `${x.name} ${x.bars}`) });

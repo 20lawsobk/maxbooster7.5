@@ -22,6 +22,7 @@ const JOBS = {
   picture: maker.picture,
   shot: maker.shot,
   song: maker.song,
+  stems: maker.stems,
   exam: maker.exam,
 };
 const answer = (o) => process.stdout.write(JSON.stringify(o) + "\n");

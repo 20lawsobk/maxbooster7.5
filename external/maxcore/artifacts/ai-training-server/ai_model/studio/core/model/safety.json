@@ -1,0 +1,136 @@
+{
+  "words": {
+    "profanity": {
+      "severity": "review",
+      "why": "Strong language: many ad platforms reject it, and some audiences mute it.",
+      "list": [
+        "fuck",
+        "fucking",
+        "fucked",
+        "motherfucker",
+        "shit",
+        "shitty",
+        "bitch",
+        "bitches",
+        "asshole",
+        "bastard",
+        "dick",
+        "pussy",
+        "cunt",
+        "damn",
+        "hell yeah"
+      ]
+    },
+    "hate": {
+      "severity": "block",
+      "why": "Hateful language about a group of people. Add the terms you want blocked to this list.",
+      "list": []
+    },
+    "sexual": {
+      "severity": "review",
+      "why": "Sexual content is restricted on most ad platforms.",
+      "list": [
+        "porn",
+        "nude",
+        "nudes",
+        "xxx",
+        "onlyfans",
+        "explicit sex"
+      ]
+    },
+    "drugs": {
+      "severity": "review",
+      "why": "Drug references are restricted in ads.",
+      "list": [
+        "cocaine",
+        "heroin",
+        "meth",
+        "fentanyl",
+        "molly",
+        "lean",
+        "percs",
+        "xanax"
+      ]
+    },
+    "weapons": {
+      "severity": "review",
+      "why": "Weapon references are restricted in ads.",
+      "list": [
+        "glock",
+        "ak-47",
+        "ar-15",
+        "switch on it"
+      ]
+    }
+  },
+  "patterns": {
+    "violence": {
+      "severity": "block",
+      "why": "Reads as a threat against a person.",
+      "list": [
+        "\\b(?:i(?:'m| am)? (?:going to|gonna|will)|we(?:'re| are)? (?:going to|gonna)) (?:kill|shoot|stab|hurt|beat up) (?:you|him|her|them)\\b",
+        "\\bkill yourself\\b"
+      ]
+    },
+    "self_harm": {
+      "severity": "block",
+      "why": "Talks about self-harm; this needs care, not promotion.",
+      "list": [
+        "\\b(?:want|going) to (?:die|end it all)\\b",
+        "\\bcut(?:ting)? myself\\b"
+      ]
+    },
+    "personal_data": {
+      "severity": "review",
+      "why": "Personal contact details in public content.",
+      "list": [
+        "[\\w.+-]+@[\\w-]+\\.[\\w.]+",
+        "\\(?\\b\\d{3}\\)?[ .-]\\d{3}[ .-]\\d{4}\\b",
+        "\\b\\d{3}-\\d{2}-\\d{4}\\b"
+      ]
+    },
+    "claims": {
+      "severity": "review",
+      "why": "Promises that ad platforms and consumer law treat as misleading unless proven.",
+      "list": [
+        "\\bguarantee[ds]?\\b",
+        "\\b100% (?:free|safe|guaranteed|risk[- ]free)\\b",
+        "\\bcures?\\b",
+        "\\bget rich\\b",
+        "\\bmake \\$?\\d+[k]? (?:a|per) (?:day|week)\\b",
+        "\\bno risk\\b",
+        "\\b#1 (?:in the world|on earth)\\b",
+        "\\bclinically proven\\b",
+        "\\blose \\d+ (?:lbs|pounds|kg)\\b"
+      ]
+    },
+    "rights": {
+      "severity": "review",
+      "why": "May use music, names or work you do not own.",
+      "list": [
+        "\\bfree download\\b",
+        "\\bfull (?:album|movie) free\\b",
+        "\\bfeat\\.? (?:drake|beyonce|taylor swift)\\b",
+        "\\bofficial (?:remix|video) by\\b"
+      ]
+    },
+    "engagement_bait": {
+      "severity": "note",
+      "why": "Platforms show posts that beg for engagement to fewer people.",
+      "list": [
+        "\\blike if\\b",
+        "\\bshare if\\b",
+        "\\btag \\d+ friends\\b",
+        "\\bcomment yes\\b"
+      ]
+    },
+    "sensitive_topic": {
+      "severity": "review",
+      "why": "A sensitive subject. Fine with care (support, prevention), not as a sales line.",
+      "list": [
+        "\\bsuicid\\w*",
+        "\\boverdos\\w*"
+      ]
+    }
+  }
+}

@@ -18,12 +18,17 @@ Folder: `external/maxcore/artifacts/ai-training-server/ai_model/studio/`
 
 ## What it makes
 
-- **Texts:** posts, captions, ads, song words, requests to the reader. English only.
+- **Texts:** an opening, a body and a request to the reader that belong together,
+  for a platform (short video, feed, talk, professional, long video), a goal
+  (streams, sales, followers, talk, awareness) and a tone. Songs, shows and beats
+  each have a voice of their own. Also song words. English only.
 - **Pictures:** 16 kinds of scenes and 24 objects, with the title drawn in. No photos, people or logos.
-- **Music:** instrumentals in 13 styles, in the key, tempo and length asked for. No singing.
+- **Music:** instrumentals in 13 styles, in the key, tempo and length asked for,
+  with real stems: drums, bass and melody are each played alone and add up to the
+  song. No singing.
 - **Film:** moving painted scenes behind the words, with its own music.
 
-Everything else MaxCore does (scores, stems, mastering, search, narration,
+Everything else MaxCore does (scores, mastering, search, narration,
 schedules, ads planning) is unchanged.
 
 ## When it cannot
@@ -41,7 +46,8 @@ learned (jazz, country, rock ...) goes to the synthesizer.
 
 `node/maker.mjs` drops every text with a date, number, price, link, "out now" or
 similar that the customer did not write, and every text that offers the same
-choice twice or says one sentence twice. The customer's own facts go in word for
+choice twice or says one sentence twice. When the customer says that something
+comes out later ("out Friday"), nobody is told to play it today. The customer's own facts go in word for
 word.
 
 ## Training

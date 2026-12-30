@@ -283,16 +283,146 @@ d: and then the light comes in.
 d: and it is enough.
 d: and I stay a little longer.
 d: and everything is quiet but the heart.
+# headline
+form: line
+line: {T}: {gain} without {pain}
+line: Meet {T}
+line: {gain^}, made simple
+line: The {thing} {who} keep talking about
+line: Say goodbye to {pain}
+line: {T} is here
+line: Made for {act}
+line: Your new favorite {thing}
+line: More {gain}. Less {pain}.
+line: Built for {who}
+line: loud: {T} just dropped
+line: loud: Stop settling for {pain}
+line: loud: This changes everything for {who}
+line: calm: A quieter way to {gain}
+line: calm: Slow down with {T}
+line: funny: {T}: your neighbors will ask
+line: funny: Warning: {T} may cause {act}
+line: formal: Introducing {T}
+line: formal: {T}, designed for {who}
 # cta
 form: line
-line: Save this for later.
-line: Tell us what you think.
-line: Send this to somebody who needs {gain}.
-line: Which one is yours?
-line: Follow for more.
-line: Share it with {who}.
-line: Ask us anything about {T}.
-line: loud: Tag a friend, right now!
-line: calm: Keep it for a quiet moment.
-line: funny: Show it to somebody who will not admit they like it.
-line: formal: Please get in touch with any question.
+line: Get {T} now
+line: Try it today
+line: Listen now
+line: Shop {T}
+line: Learn more
+line: Start {act} today
+line: Grab yours before it is gone
+line: See it for yourself
+line: Join {who} who already have it
+line: Tap the link and listen
+line: Save it for later
+line: loud: Go get it now!
+line: loud: Do not miss this!
+line: calm: Take a look when you are ready
+line: funny: Your future self says thanks
+line: formal: Visit our website to learn more
+line: formal: Request your copy today
+# linkedin
+form: open story lesson ask | open lesson ask | story lesson ask
+open: Today we are sharing {T}.
+open: A short note about {T}.
+open: We spent months on one question: how do we give {who} {gain}?
+open: formal: I am proud to announce {T}.
+open: formal: Our team has launched {T}.
+open: loud: Big news: {T} is live!
+story: It started with {pain}, the same problem every {who} knows.
+story: We watched {who} lose time to {pain}, again and again.
+story: The first version was rough. {small}. We kept going.
+story: What changed everything was {see}.
+lesson: The lesson: {gain} comes from small steps, not big promises.
+lesson: What we learned: start with {small}, and listen.
+lesson: Three things mattered most: focus, patience, and {act}.
+lesson: formal: The result is {gain} for {who}, with no {pain}.
+ask: What would you add? Tell me in the comments.
+ask: If this sounds useful, have a look: {L}
+ask: Thank you to everyone who helped. More soon.
+ask: formal: I would welcome your thoughts.
+# tiktok
+form: hook body end | hook end | hook body body end
+hook: POV: you finally found {T}.
+hook: Nobody talks about this: {T}.
+hook: Wait for it.
+hook: This is your sign to try {T}.
+hook: Things {who} never tell you about {pain}.
+hook: loud: Stop scrolling!
+hook: funny: Me pretending I do not need {T}.
+body: {see^}.
+body: No {pain}, just {gain}.
+body: Watch what happens when {act}.
+body: Part of the reason: {small}.
+end: Follow for part two.
+end: Save this for later.
+end: Which one are you? Comment below.
+end: Link in bio.
+end: loud: Share it with someone who needs it!
+# youtube
+form: say inside time ask | say inside ask
+say: In this video: {T}.
+say: Everything you need to know about {T}.
+say: {T}, from the first idea to {gain}.
+say: formal: This video presents {T}.
+say: loud: The video you asked for: {T}!
+inside: You will see {see}, and how we got past {pain}.
+inside: We cover {act}, {act}, and the one thing most {who} forget.
+inside: Made for {who} who want {gain}.
+time: Watch to the end for {small}.
+time: The best part comes near the end.
+ask: Like and subscribe for more.
+ask: Tell us in the comments what to make next.
+ask: More here: {L}
+ask: formal: Thank you for watching.
+# release
+form: news detail when ask | news when ask | news detail ask
+news: {T} is out now.
+news: New music: {T}.
+news: {N} is back with {T}.
+news: Finally: {T} is here.
+news: loud: {T}. Out now. Everywhere!
+news: calm: {T} is out. Take your time with it.
+news: formal: {N} has released {T}.
+detail: It was made for {act} and for {see}.
+detail: Every second of it came from {place}.
+detail: Turn it up. It sounds best with {see}.
+detail: You will hear {small} if you listen closely.
+when: Stream it on every platform today.
+when: Available everywhere you listen.
+when: Out now on all platforms.
+when: formal: It is available on all major streaming services.
+ask: Listen and tell me your favorite part.
+ask: Add it to your playlist: {L}
+ask: Share it with one person who needs it.
+ask: formal: Thank you for listening.
+# pitch
+form: hello who track why ask bye | hello track why ask bye
+hello: Hi {G},
+hello: Hello {G},
+hello: formal: Dear {G},
+who: I am {N}, a {thing} maker from {place}.
+who: My name is {N}. I make music for {who}.
+track: I would love for you to hear {T}.
+track: I am sharing my new release, {T}.
+track: formal: I am writing to submit {T} for your consideration.
+why: It fits {act}, and listeners who like {see} usually connect with it.
+why: It is built on {small} and a strong hook.
+why: It would sit well next to the music you already share.
+ask: Here is the link: {L}
+ask: You can listen here: {L}
+ask: Thank you for your time.
+bye: Best, {N}
+bye: Thank you, {N}
+bye: formal: Kind regards, {N}
+# sms
+form: line
+line: {T} is here. Have a look: {L}
+line: New: {T}. Tap to see it: {L}
+line: Hi! {T} is out today. {L}
+line: Only today: {T}. {L}
+line: loud: {T} just dropped! {L}
+line: calm: A small note: {T} is ready when you are. {L}
+line: formal: {T} is now available. {L}

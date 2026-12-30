@@ -1180,7 +1180,7 @@ class ScriptAgent:
         length = req.caption_length if req.caption_length in {"short", "optimal", "long"} else "optimal"
         try:
             made = studio.write_script(
-                idea=_clean_text(req.idea or ""), goal=req.goal, tone=req.tone, genre=req.genre, length=length,
+                idea=_clean_text(req.idea or ""), platform=req.platform, goal=req.goal, tone=req.tone, genre=req.genre, length=length,
                 variant=req.variant_idx if isinstance(req.variant_idx, int) else 0, seed=sampling_seed(),
                 known=" ".join(part for part in (req.target_audience, req.genre, req.goal) if part),
             )

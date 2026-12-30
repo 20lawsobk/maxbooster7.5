@@ -62,7 +62,7 @@ def test_a_cycle_teaches_the_model_and_measures_both_versions(run):
     report, seen = run
     assert report["steps"] == 20 and report["learned_from"] == StudioModel(studio.SHIPPED).checkpoint_sha256
     assert report["curriculum"]["owner_pieces"] == 1 and report["curriculum"]["customer_pieces"] == 0
-    assert report["holdout"]["bits_per_character"] > 0 and set(report["holdout"]["by_kind"]) >= {"text", "music", "picture", "film"}
+    assert report["holdout"]["bits_per_character"] > 0 and set(report["holdout"]["by_kind"]) >= {"text", "promo", "music", "picture", "film"}
     # It met the owner's words for the first time, and it understands them better afterwards.
     assert report["new_words"] > 0
     before, after = report["owner_loss"]
@@ -142,10 +142,14 @@ def test_own_texts_are_learned_and_the_models_own_style_is_not():
         {"text": "too short", "source": "x"},
         {"text": "Écoute la chanson que nous avons faite pour toi ce soir", "source": "x"},
         {"text": "Play it again and", "source": "x"},
+        {"text": "Rust on the strings again. The old amp hums and I let it. Come sit with me on the porch.", "source": "owner-admin:social:2"},
         {"text": "See https://example.test/private and call me about the studio night we planned", "source": "owner-admin:scripts:1"},
     ], known)
-    assert len(lines) == 2
-    assert all(re.match(r"(?:caption|post) release plain: ", line) for line in lines)
+    assert len(lines) == 4
+    assert all(re.match(r"(?:caption|post|promo) sound plain: ", line) for line in lines)
+    # A text that opens, tells and asks is also learned as the whole script it is.
+    assert ("promo sound plain: Rust on the strings again. / The old amp hums and I let it. / Come sit with me on the porch."
+            in lines)
     assert "example.test" not in "".join(lines)
 
 

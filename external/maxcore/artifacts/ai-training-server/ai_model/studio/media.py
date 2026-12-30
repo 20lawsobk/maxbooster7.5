@@ -102,6 +102,59 @@ def composition(job_id: str) -> Optional[dict]:
     return _compositions.get(job_id)
 
 
+def _samples(file, sample_rate: int, frames: int):
+    """Stereo samples of exactly this many frames at the rate asked for."""
+    import numpy as np
+    samples = np.fromfile(file, np.float32).reshape(-1, 2)
+    if sample_rate != RATE:
+        from math import gcd
+        from scipy.signal import resample_poly
+        share = gcd(int(sample_rate), RATE)
+        samples = resample_poly(samples, sample_rate // share, RATE // share, axis=0).astype(np.float32)
+    if len(samples) < frames:
+        samples = np.concatenate([samples, np.zeros((frames - len(samples), 2), np.float32)])
+    return np.ascontiguousarray(samples[:frames])
+
+
+def stems(made: Optional[dict], folder, name: str, seconds: float, sample_rate: int, *, fade_in: float = 0.0,
+          fade_out: float = 0.0) -> Optional[dict]:
+    """Drums, bass and melody of a song the model composed, each played alone. Together they are the song again.
+
+    The older way guesses the parts from the finished mix. It stays for songs the model did not make.
+    """
+    again = (made or {}).get("again")
+    if not again or active() is None:
+        return None
+    import numpy as np
+    import wave
+    frames, names, files = int(seconds * sample_rate), ("drums", "bass", "melody"), {}
+    ramp = np.ones(frames, np.float32)
+    head, tail = min(frames, int(fade_in * sample_rate)), min(frames, int(fade_out * sample_rate))
+    if head:
+        ramp[:head] *= np.linspace(0, 1, head, dtype=np.float32)
+    if tail:
+        ramp[-tail:] *= np.linspace(1, 0, tail, dtype=np.float32)
+    try:
+        with tempfile.TemporaryDirectory(prefix="studio-stems-") as desk:
+            parts = {part: str(Path(desk) / part) for part in names}
+            engine().ask("stems", Path(again["model"]), timeout=60 + 4 * seconds, patience=60, files=parts, **again["ask"])
+            for part, file in parts.items():
+                samples = _samples(file, sample_rate, frames) * float(again["level"]) * ramp[:, None]
+                out = Path(folder) / f"{name}_stem_{part}.wav"
+                with wave.open(str(out), "wb") as wav:
+                    wav.setnchannels(2)
+                    wav.setsampwidth(2)
+                    wav.setframerate(int(sample_rate))
+                    wav.writeframes((np.clip(samples, -1, 1) * 32767).round().astype("<i2").tobytes())
+                files[part] = out
+    except (StudioUnavailable, OSError, ValueError) as exc:
+        _failed("stems", exc)
+        for file in files.values():
+            file.unlink(missing_ok=True)
+        return None
+    return files
+
+
 def track(job_id: str, bpm: float, key: str, seconds: float, genre: str, mood: str, sample_rate: int,
           instrument: str = "ensemble", arrangement: str = "structured"):
     """A whole song as interleaved stereo samples of exactly the length asked for."""
@@ -112,30 +165,23 @@ def track(job_id: str, bpm: float, key: str, seconds: float, genre: str, mood: s
     frames = int(seconds * sample_rate)
     asked = ONE_PART.search(mood or "") if instrument == "ensemble" else None
     part = _PART_NAMES[asked.group(1).lower()] if asked else PARTS[instrument]
+    ask = {"genre": genre or "", "mood": (mood or "")[:600], "bpm": float(bpm), "key": key or "",
+           "seconds": frames / sample_rate + 2 / RATE, "part": part, "arrangement": arrangement, "seed": _seed(job_id)}
     try:
         with tempfile.TemporaryDirectory(prefix="studio-song-") as folder:
             out = Path(folder) / "samples"
-            info = engine().ask("song", model, timeout=60 + seconds, patience=60, genre=genre or "", mood=(mood or "")[:600],
-                                bpm=float(bpm), key=key or "", seconds=frames / sample_rate + 2 / RATE, part=part,
-                                arrangement=arrangement, seed=_seed(job_id), out=str(out))
-            samples = np.fromfile(out, np.float32).reshape(-1, 2)
+            info = engine().ask("song", model, timeout=60 + seconds, patience=60, out=str(out), **ask)
+            samples = _samples(out, sample_rate, frames)
     except (StudioUnavailable, OSError, ValueError) as exc:
         _failed("song", exc)
         return None
-    if sample_rate != RATE:
-        from math import gcd
-        from scipy.signal import resample_poly
-        share = gcd(int(sample_rate), RATE)
-        samples = resample_poly(samples, sample_rate // share, RATE // share, axis=0).astype(np.float32)
-    if len(samples) < frames:
-        samples = np.concatenate([samples, np.zeros((frames - len(samples), 2), np.float32)])
-    samples = np.ascontiguousarray(samples[:frames])
     peak = float(np.abs(samples).max())
     if not np.isfinite(peak) or peak < 1e-4:
         return None
     # The same loudest point as the synthesizer had, so that everything after it keeps its levels.
     samples = np.clip(samples * (0.92 / peak), -1, 1).astype(np.float32)
     _tell("music", {k: info.get(k) for k in ("style", "bpm", "key", "chords")})
+    info["again"] = {"model": str(model), "ask": {**ask, "gain": info.get("gain")}, "level": 0.92 / peak}
     _compositions[job_id] = info
     while len(_compositions) > 256:
         _compositions.popitem(last=False)
