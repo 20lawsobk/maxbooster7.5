@@ -150,6 +150,7 @@ function request(path, timeout = 10_000, options = {}) {
             body: Buffer.concat(chunks).toString("utf8"),
             bytes,
             setCookie: res.headers["set-cookie"] ?? [],
+            retryAfter: res.headers["retry-after"],
           }),
         );
       },
@@ -195,6 +196,21 @@ async function authRequest(jar, path, options = {}) {
   return response;
 }
 
+/** The server's own short reason for a refusal, without addresses or tokens. */
+function refusalReason(response) {
+  let parsed;
+  try {
+    parsed = JSON.parse(response.body);
+  } catch {
+    return response.contentType ? `(${response.contentType.split(";")[0]})` : "";
+  }
+  const parts = [parsed?.code, parsed?.error, parsed?.message]
+    .filter((part) => typeof part === "string" && part)
+    .map((part) => part.replace(/[\w.+-]+@[\w.-]+/g, "<email>").replace(/\b[A-Za-z0-9_-]{32,}\b/g, "<token>"));
+  const retry = response.retryAfter;
+  return [...new Set(parts)].join(" / ").slice(0, 200) + (retry ? ` (Retry-After ${retry})` : "");
+}
+
 async function runHttpAuthJourney(email, username, password) {
   const jar = new Map();
   let response = await authRequest(jar, "/api/csrf-token");
@@ -211,7 +227,7 @@ async function runHttpAuthJourney(email, username, password) {
   });
   const registered = jsonBody(response);
   if (response.status !== 200 || typeof registered.id !== "string" || "password" in registered) {
-    throw new Error(`registration contract failed with HTTP ${response.status}`);
+    throw new Error(`registration contract failed with HTTP ${response.status}${response.status === 200 ? "" : `: ${refusalReason(response)}`}`);
   }
 
   await client.query("UPDATE users SET subscription_tier='pro', subscription_status='active', onboarding_completed=true WHERE id=$1", [registered.id]);
@@ -1450,7 +1466,7 @@ try {
     });
     if (stop.status !== 0) failures.push("temporary PostgreSQL cleanup failed");
   }
-  if(appLogPath){try{writeFileSync(join(reportDirectory, "isolated-app.log"),sanitizedLogTail());}catch{}}
+  if(appLogPath){try{writeFileSync(join(reportDirectory, httpLoadOnly ? "isolated-app-http-load.log" : "isolated-app.log"),sanitizedLogTail());}catch{}}
   evidence.cleanup = failures.includes("temporary PostgreSQL cleanup failed") ? "fail" : "pass";
   rmSync(temp, { recursive: true, force: true });
 }
