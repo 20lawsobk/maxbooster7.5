@@ -9560,6 +9560,12 @@ class ApiGenerateImageRequest(_AwarenessMixin):
 
 class ApiGenerateAudioRequest(_AwarenessMixin):
     platform: Optional[str] = None
+    # A voice on the song the creative model composes: the words to rap or sing ([Hook] and [Verse] blocks, or plain lines), or
+    # `vocals` alone for words the model writes itself. `vocal_voice` names the voice, `vocal_flow` is "rap" or "sing".
+    lyrics: Optional[str] = None
+    vocals: Optional[bool] = None
+    vocal_voice: Optional[str] = None
+    vocal_flow: Optional[str] = None
     style_fingerprint: Optional[List[float]] = None
     # Select actual dataset bytes only when the caller explicitly requests a
     # reference sample, rather than substituting a genre-nearest pool track for
@@ -11815,6 +11821,9 @@ def _render_audio_from_dataset(job_id: str, bpm: float, key: str,
         # to three minutes, which are repeated for anything longer.
         _synth_duration = max(4.0, min(float(duration_sec or 30.0),
                                        300.0 if _studio_active() else 180.0))
+        # Words for the song, when the request brought some or asked for a voice: the creative model raps or sings them.
+        _studio_media.words_for(f"src_{job_id}", lyrics=opts.get("lyrics"), vocals=bool(opts.get("vocals")),
+                                voice=str(opts.get("vocal_voice") or ""), flow=str(opts.get("vocal_flow") or ""))
         _render_audio_clip(
             f"src_{job_id}", target_bpm, target_key,
             duration_sec=_synth_duration,
@@ -11991,6 +12000,9 @@ def _render_audio_from_dataset(job_id: str, bpm: float, key: str,
         "waveform_source": "dataset_chunk_bytes" if _src_from_pool else "digital_gpu_synthesis",
         "stems": stem_urls,
         "arrangement": arrangement_plan,
+        # The sung or rapped lines with the second each starts at, when the song has a voice.
+        **({"vocals": {"voice": _composed.get("voice"), "lines": _composed.get("lines"), "lrc": _composed.get("lrc"),
+                         "lyrics": _composed.get("lyrics")}} if _composed and _composed.get("lines") else {}),
         # Provenance: pool serve (bytes from dataset) or synthesis.
         "source_sample": (
             {"idx": _ref_sample.get("idx"), "bpm": _ref_sample.get("bpm"),
@@ -12297,6 +12309,10 @@ async def api_generate_audio(req: ApiGenerateAudioRequest, _key=Depends(require_
         "reference_sample_idx": req.reference_sample_idx,
         "duration":   req.duration,
         "awareness":  _effective_audio_awareness,
+        "lyrics":     req.lyrics or "",
+        "vocals":     bool(req.vocals),
+        "vocal_voice": req.vocal_voice or "",
+        "vocal_flow": req.vocal_flow or "",
     })
     with _active_jobs_lock:
         _existing_id = _active_jobs.get(_adigest)
@@ -12615,6 +12631,10 @@ async def api_generate_audio(req: ApiGenerateAudioRequest, _key=Depends(require_
             "explicit_targets": _has_explicit_targets,
             "prompt":           _creative_prompt,
             "instrument":       req.instrument or "",
+            "lyrics":           req.lyrics or None,
+            "vocals":           bool(req.vocals),
+            "vocal_voice":      req.vocal_voice or "",
+            "vocal_flow":       req.vocal_flow or "",
             "reference_sample_idx": req.reference_sample_idx,
             # Arrangement controls: genre + seed condition the section plan;
             # arrange=False opts out (plain loop).

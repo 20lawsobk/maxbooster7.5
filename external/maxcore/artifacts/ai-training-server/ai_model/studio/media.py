@@ -284,7 +284,8 @@ def stems(made: Optional[dict], folder, name: str, seconds: float, sample_rate: 
         return None
     import numpy as np
     import wave
-    frames, names, files = int(seconds * sample_rate), ("drums", "bass", "melody"), {}
+    frames, files = int(seconds * sample_rate), {}
+    names = ("drums", "bass", "melody") + (("vocals",) if again["ask"].get("vocals") else ())
     ramp = np.ones(frames, np.float32)
     head, tail = min(frames, int(fade_in * sample_rate)), min(frames, int(fade_out * sample_rate))
     if head:
@@ -312,6 +313,22 @@ def stems(made: Optional[dict], folder, name: str, seconds: float, sample_rate: 
     return files
 
 
+_song_words: "OrderedDict[str, dict]" = OrderedDict()
+
+
+def words_for(job_id: str, *, lyrics: Optional[str] = None, vocals: bool = False, voice: str = "", flow: str = "") -> None:
+    """The words the song of this job is to be sung with (or, with ``vocals`` alone, words the model writes itself)."""
+    text = str(lyrics or "").strip()[:6000]
+    if not text and not vocals:
+        _song_words.pop(job_id, None)
+        return
+    asked = str(flow or "").strip().lower()
+    _song_words[job_id] = {"lyrics": text or None, "vocals": True, "voice": voice_for(voice) if voice else None,
+                           "flow": asked if asked in {"rap", "sing"} else None}
+    while len(_song_words) > 256:
+        _song_words.popitem(last=False)
+
+
 def track(job_id: str, bpm: float, key: str, seconds: float, genre: str, mood: str, sample_rate: int,
           instrument: str = "ensemble", arrangement: str = "structured"):
     """A whole song as interleaved stereo samples of exactly the length asked for."""
@@ -324,10 +341,13 @@ def track(job_id: str, bpm: float, key: str, seconds: float, genre: str, mood: s
     part = _PART_NAMES[asked.group(1).lower()] if asked else PARTS[instrument]
     ask = {"genre": genre or "", "mood": (mood or "")[:600], "bpm": float(bpm), "key": key or "",
            "seconds": frames / sample_rate + 2 / RATE, "part": part, "arrangement": arrangement, "seed": _seed(job_id)}
+    sung = _song_words.pop(job_id, None)
+    if sung and instrument == "ensemble" and not asked:
+        ask.update({k: v for k, v in sung.items() if v is not None})
     try:
         with tempfile.TemporaryDirectory(prefix="studio-song-") as folder:
             out = Path(folder) / "samples"
-            info = engine().ask("song", model, timeout=60 + seconds, patience=60, out=str(out), **ask)
+            info = engine().ask("song", model, timeout=60 + seconds * (3 if ask.get("vocals") else 1), patience=60, out=str(out), **ask)
             samples = _samples(out, sample_rate, frames)
     except (StudioUnavailable, OSError, ValueError) as exc:
         _failed("song", exc)

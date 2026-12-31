@@ -50,7 +50,7 @@ export const KIT = {
   synthwave: { kick: 'punch', snare: 'snare', bass: 'pluckbass', keys: 'lead', lead: 'lead', pad: 'pad', swing: 0, room: 0.35 },
 };
 // Room: a small Schroeder reverb, the same on every machine.
-function room(bus, wet) {
+export function room(bus, wet) {
   if (!wet) return; const combs = [1557, 1617, 1491, 1422, 1277, 1356], all = [225, 556, 441], n = bus.L.length;
   for (const [side, off] of [['L', 0], ['R', 23]]) { const x = bus[side], y = new Float32Array(n); for (const c of combs) { const d = c + off, buf = new Float32Array(d); let j = 0, low = 0; for (let i = 0; i < n; i++) { const o = buf[j]; low = o * 0.8 + low * 0.2; buf[j] = x[i] * 0.015 + low * 0.84; y[i] += o; j = (j + 1) % d; } }
     for (const a of all) { const d = a + off, buf = new Float32Array(d); let j = 0; for (let i = 0; i < n; i++) { const o = buf[j], v = y[i] + o * 0.5; buf[j] = v; y[i] = o - v * 0.5; j = (j + 1) % d; } }
@@ -59,7 +59,7 @@ function room(bus, wet) {
 // Puts a song together from what the model wrote. plan: bpm, key, kit, sections with which parts play.
 // opt.only = ['drums', 'bass', 'keys', 'lead'] renders those parts alone (a stem); opt.gain uses the full mix's level so stems add up to it.
 export function render(song, opt = {}) {
-  const on = (part) => !opt.only || opt.only.includes(part);
+  const on = (part) => (!opt.only || opt.only.includes(part)) && !(song.mute || []).includes(part); // a part can be left out of the whole song, or of one section (below)
   const { bpm, key, style, sections } = song, K = KIT[style], sixteenth = 60 / bpm / 4, bar = sixteenth * 16, total = sections.reduce((s, x) => s + x.bars, 0), n = Math.ceil((total * bar + 3) * RATE);
   const bus = { L: new Float32Array(n), R: new Float32Array(n) }, keys = { L: new Float32Array(n), R: new Float32Array(n) }, drum = {}, kicks = []; seed = song.seed | 0 || 7;
   const T = (barNo, step) => barNo * bar + step * sixteenth + (step % 2 ? K.swing * sixteenth : 0);
@@ -73,8 +73,8 @@ export function render(song, opt = {}) {
       if (b === 0 && sec.crash && on('drums')) add(bus, T(bn, 0), drum.X, 0.7, 0.1);
       if (sec.pad && on('keys')) for (const nt of chord.notes) add(keys, T(bn, 0), VOICE[K.pad](hz(root + 48 + nt), bar * 0.98, 0.18), 1, (nt % 2) * 0.3 - 0.15);
       if (sec.keys && on('keys')) { const hits = K.keys === 'pluck' || K.keys === 'bell' ? [0, 3, 6, 10, 12] : K.keys === 'lead' ? [0, 4, 8, 12] : [0, 8]; for (const s of hits) for (const nt of chord.notes) add(keys, T(bn, s), VOICE[K.keys](hz(root + 60 + nt), sixteenth * (hits.length > 2 ? 2.5 : 7), 0.1), 1, nt % 2 ? 0.25 : -0.25); }
-      if (sec.bass && on('bass')) { let prev = null; for (const [s, i, l] of song.bass[two] || []) { const f = hz(root + 36 + i), len = Math.min(l, 16 - s) * sixteenth; add(bus, T(bn, s), VOICE[K.bass](f, len, 0.75, K.glide && prev && prev !== f ? prev : 0), 1, 0); prev = f; } }
-      if (sec.lead && on('lead')) for (const [s, p, l] of song.melody[(b + (sec.shift || 0)) % song.melody.length] || []) { const sc = song.scale, note = key + 72 + sc[p % 7] + 12 * Math.floor(p / 7) - (p > 9 ? 12 : 0); add(keys, T(bn, s), VOICE[K.lead](hz(note), l * sixteenth * 0.92, 0.32), 1, 0.08); if (sec.double) add(keys, T(bn, s) + 0.012, VOICE[K.keys === 'pluck' ? 'bell' : 'pluck'](hz(note + 12), l * sixteenth * 0.9, 0.12), 1, -0.2); }
+      if (sec.bass && on('bass')) { let prev = null; for (const [s, i, l] of (sec.ownBass || song.bass)[two] || []) { const f = hz(root + 36 + i), len = Math.min(l, 16 - s) * sixteenth; add(bus, T(bn, s), VOICE[K.bass](f, len, 0.75, K.glide && prev && prev !== f ? prev : 0), 1, 0); prev = f; } }
+      if (sec.lead && on('lead')) for (const [s, p, l] of (sec.ownMelody || song.melody)[(b + (sec.shift || 0)) % (sec.ownMelody || song.melody).length] || []) { const sc = song.scale, note = key + 72 + sc[p % 7] + 12 * Math.floor(p / 7) - (p > 9 ? 12 : 0); add(keys, T(bn, s), VOICE[K.lead](hz(note), l * sixteenth * 0.92, 0.32), sec.quiet ?? 1, 0.08); if (sec.double) add(keys, T(bn, s) + 0.012, VOICE[K.keys === 'pluck' ? 'bell' : 'pluck'](hz(note + 12), l * sixteenth * 0.9, 0.12), 1, -0.2); }
       if (last && sec.rise && on('drums')) add(bus, T(bn, 0), DRUM.riser(bar), 0.6, 0);
     }
     at += sec.bars;

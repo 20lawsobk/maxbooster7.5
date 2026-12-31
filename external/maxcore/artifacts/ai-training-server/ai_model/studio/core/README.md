@@ -15,7 +15,8 @@ node cli.js "realistic photo of a turntable, warm evening light"
 node --test tests/studio.test.mjs                # 25 checks
 node bench/run.mjs                               # makes five finished films and prints the scorecard (bench/README.md)
 node --test tests/films.test.mjs                 # the timeline, your clips, long films, the presenter, the looks
-node bench/versus/run.mjs invideo                # ours against what another maker says it can do, point by point (bench/versus/)
+node --test tests/songs.test.mjs                 # the singer, a song as pieces, long songs, the ear for tempo
+node bench/versus/run.mjs invideo                # ours against what another maker says it can do, point by point (bench/versus/); also: suno
 ```
 
 ## What it makes
@@ -145,6 +146,24 @@ const { plan } = await studio.calls.film({ brief: 'TikTok promo for my trap beat
 | `srt` `poster` | also write subtitles and a still |
 
 `plan` says what was made: `lines`, `captions` (with the time of every word), `cuts`, `beats`, `bpm`, `shots`, `took`. The sound is at −14 LUFS with peaks under −1 dB, the voice ten decibels above the music. A shot the camera cannot take is painted, so a film always comes. Set `STUDIO_SHOTS` to a folder and photographs are kept there (the newest 120): a change to a film then takes about half the time.
+
+## Songs with a voice, and songs as pieces
+
+`calls.song({ prompt | style, mood, bpm, key, seconds, lyrics | vocals: true, voice, flow, seed })` writes a song and, with words, puts a voice on it (`src/sing.js`): your `lyrics` (`[Hook]` and `[Verse]` blocks, or plain lines) or, with `vocals: true`, words the model writes. Verses of trap, drill and boom bap are rapped on the grid of the beat, everything else is sung on the song's own melody (`flow: 'rap' | 'sing'` decides otherwise). The voice is one of the recorded speaking voices, moved pitch period by pitch period to the place and the note the song asks for: it is in tune and in time by construction, and it sounds like a voice set to pitch, not like a trained singer. The answer has the WAV (at -14 LUFS when there is a voice), `lrc` and `words` (every line and word with the second it is sung at), `stems()` (drums, bass, keys, lead, vocals) and a `timeline`.
+
+`calls.songEdit({ timeline, ops })` plays the song again with pieces changed (`src/songedit.js`); what was not touched sounds exactly as it did, because a song is notes and not a recording:
+
+| op | |
+|---|---|
+| `tempo` `key` | `bpm`; `key: 'A'` or `semitones: 2` |
+| `style` | the same chords and melody in another style: its drums, bass, sounds and tempo |
+| `mute` `unmute` | a `part` (`drums`, `bass`, `keys`, `lead`, `vocals`), in the whole song or in one `section` |
+| `again` | `drums`, `bass` or `melody` written again by the model, in the whole song or in one `section` |
+| `repeat` `remove` `move` `bars` | a section twice, gone, somewhere else (`before`, `after`), or another length |
+| `extend` | `bars` or `seconds` more: verses and hooks in turn before the ending |
+| `lyrics` `voice` | other words (`text`), another voice (`name`, `flow`) |
+
+`calls.voiceOn({ audio_file, lyrics | vocals: true, voice, flow })` puts a voice on a beat of yours: the beat is listened to for its tempo, its bars and its key, and the words are rapped or sung to it. `calls.film({ brief, sing: true })` (or `sing: 'your words'`) makes a film on a song that did not exist: the model writes and sings it, and every word is on the picture as it is sung. A song of more than about two minutes gets a form of its own (verses and hooks in turn, breaks between, a hook last), up to ten minutes.
 
 ## Changing a finished film piece by piece
 

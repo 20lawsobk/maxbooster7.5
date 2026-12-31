@@ -101,6 +101,10 @@ More can be asked of a whole film on `/api/generate-video`:
 
 A finished job also carries `timeline`, for a long film `chapters`, and `presenter`, `look` and `reference` when they were used. A script of more than about a minute, or `whole_song`, is made in chapters and can be half an hour long; the chapters are kept under MaxCore's state folder for three days, so a change makes one chapter again.
 
+## A voice on a song
+
+`/api/generate/audio` takes `lyrics` (the words, as `[Hook]` and `[Verse]` blocks or plain lines), or `vocals: true` for words the model writes, with `vocal_voice` and `vocal_flow` (`rap` or `sing`). The creative model then raps or sings them on the song it composes (`media.words_for(job, ...)` before `media.track`), the finished job carries `vocals` (`voice`, `lines` with the second each starts at, `lrc`, `lyrics`), and `stems` has a `vocals` part beside drums, bass and melody. A request for one instrument alone is never sung. The voice is a recorded speaking voice set to the notes: in tune and in time, and audibly not a trained singer.
+
 ## When it cannot
 
 Every caller has an older way to fall back to, in the same request:

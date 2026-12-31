@@ -13,7 +13,7 @@ import { named } from "../core/src/supply.js";
 import { words as trendWords } from "../core/src/trends.js";
 import { fit, goalOf, ROOM } from "../core/src/shell.js";
 import { compose as writeSong, STYLES } from "../core/src/music.js";
-import { render as playSong, RATE } from "../core/src/sound.js";
+import { render as playSong, RATE } from "../core/src/sound.js"; import { songWithVoice } from "../core/src/sing.js";
 import { design, paint, weather, title, SCENES } from "../core/src/picture.js";
 import { flatten, mix, toBytes } from "../core/src/paint.js";
 import { storyboard, camera, NEAR } from "../core/src/video.js";
@@ -294,15 +294,22 @@ function writeSamples(sound, seconds, file) {
 }
 /** A whole song of exactly the length asked for. */
 export function song(S, q = {}) {
-  const { made, style } = composed(S, q), out = playSong(made), { samples, peak } = writeSamples(out, q.seconds, q.out);
+  const { made, style } = composed(S, q), sung = voiced(S, q, made), out = sung ? sung.stereo : playSong(made), { samples, peak } = writeSamples(out, q.seconds, q.out);
   if (peak < 1e-4) throw new Error("The song came out silent.");
-  return { style, bpm: made.bpm, key: made.keyName, chords: made.chords.map((c) => c.name), form: made.sections.map((x) => ({ section: x.name, bars: x.bars })), samples, sampleRate: RATE, peak, gain: out.gain };
+  return { style, bpm: made.bpm, key: made.keyName, chords: made.chords.map((c) => c.name), form: made.sections.map((x) => ({ section: x.name, bars: x.bars })), samples, sampleRate: RATE, peak, gain: out.gain, ...(sung ? { voice: sung.voice, lines: sung.lines.filter((l) => l.start < q.seconds), lrc: sung.lrc, lyrics: sung.text } : {}) };
+}
+/** The song with a voice on it, when words were sent or asked for: rapped or sung, the model's own words when none were given. */
+function voiced(S, q, made) {
+  if (!q.lyrics && !q.vocals) return null;
+  const text = String(q.lyrics || "").trim() || songWords(S, { mood: q.mood, seed: q.seed }).text, r = songWithVoice(made, text, { voice: q.voice, flow: q.flow, seed: q.seed ?? 0 });
+  return { ...r, text };
 }
 const STEMS = { drums: ["drums"], bass: ["bass"], melody: ["keys", "lead"] };
 /** The parts of a song made earlier (the same request again), each played alone at its level in the mix. */
 export function stems(S, q = {}) {
   const { made } = composed(S, q), out = {};
   for (const [name, file] of Object.entries(q.files || {})) if (STEMS[name]) out[name] = writeSamples(playSong(made, { only: STEMS[name], gain: q.gain }), q.seconds, file).peak;
+  if (q.files?.vocals) { const sung = voiced(S, q, made); if (sung) out.vocals = writeSamples(sung.vocals, q.seconds, q.files.vocals).peak; }
   return { stems: out, sampleRate: RATE };
 }
 

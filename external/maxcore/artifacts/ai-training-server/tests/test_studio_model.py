@@ -263,3 +263,27 @@ def test_the_switch_turns_it_off(installed, monkeypatch):
     studio._active = None
     monkeypatch.setenv("MAXCORE_STUDIO", "off")
     assert studio.wanted() is False and studio.active() is None
+
+
+LYRICS = ("[Hook]\nMidnight on the sleeve and the city is mine\nTurn it up loud let the low end shine\n\n"
+          "[Verse 1]\nI was up late with the drums in my head\nEvery line that I wrote was a thing that I said")
+
+
+def test_a_song_is_sung_when_words_come_with_the_job_and_only_then(installed, tmp_path):
+    media.words_for("sung-1", lyrics=LYRICS, voice="", flow="")
+    samples, made = media.track("sung-1", 110, "A minor", 30, "pop", "happy", 44100)
+    assert samples.size == 30 * 44100 * 2 and float(abs(samples).max()) <= 1
+    assert made["voice"] in media.VOICES and made["lrc"].startswith("[00:")
+    assert [line["text"] for line in made["lines"]][0] in LYRICS and all(line["start"] < 30 for line in made["lines"])
+    assert made["lyrics"] == LYRICS.strip()
+    files = media.stems(made, tmp_path, "sung", 30, 44100)
+    assert set(files) == {"drums", "bass", "melody", "vocals"} and all(path.stat().st_size > 1000 for path in files.values())
+    # The words were for that job alone: the next song has no voice, and neither has a single instrument.
+    _, plain = media.track("sung-1", 110, "A minor", 12, "pop", "happy", 44100)
+    assert "lines" not in plain
+    media.words_for("sung-2", vocals=True)
+    _, own = media.track("sung-2", 140, "C minor", 24, "trap", "dark", 44100)
+    assert own["lines"] and own["lyrics"]
+    media.words_for("sung-3", lyrics=LYRICS)
+    _, drums = media.track("sung-3", 140, "C minor", 12, "trap", "dark", 44100, instrument="drums")
+    assert "lines" not in drums
