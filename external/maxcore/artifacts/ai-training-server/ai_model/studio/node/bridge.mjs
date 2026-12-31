@@ -30,6 +30,13 @@ const JOBS = {
   project: maker.project,
   scopes: maker.scopes,
   voice_from: maker.voiceFrom,
+  song_lists: (S) => maker.songLists(),
+  chords: maker.chords,
+  cover: maker.cover,
+  band: maker.band,
+  play_on: maker.playOn,
+  apart: maker.apart,
+  profile: maker.profile,
   exam: maker.exam,
 };
 const answer = (o) => process.stdout.write(JSON.stringify(o) + "\n");

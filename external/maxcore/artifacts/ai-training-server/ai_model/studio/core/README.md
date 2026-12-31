@@ -168,6 +168,36 @@ const { plan } = await studio.calls.film({ brief: 'TikTok promo for my trap beat
 | `repeat` `remove` `move` `bars` | a section twice, gone, somewhere else (`before`, `after`), or another length |
 | `extend` | `bars` or `seconds` more: verses and hooks in turn before the ending |
 | `lyrics` `voice` | other words (`text`), another voice (`name`, `flow`) |
+| `level` `pan` `eq` `reverb` `echo` `drive` `filter` `moves` `solo` | one stem (or a group: `drums`, `keys`, `lead`) on the desk: `gain` in dB; `pan` -1 to 1; `low` `mid` `high` in dB; `amount`; `time` (`eighth`, `quarter` … or seconds), `feedback`, `mix`; `amount`; `lowpass`, `highpass` in Hz; `moves: [{ bar | at, gain }]`, a level that moves; `solo` |
+| `desk` `instrument` | several strips at once; a `part` (`bass`, `keys`, `lead`, `pad`, `second`) played by another instrument (`name`) |
+
+### The band: styles, bars, instruments, stems, a desk
+
+- **Styles.** Forty: the thirteen the model was taught (trap, drill, boombap, lofi, rnb, house, techno, afrobeat, pop, ambient, cinematic, reggaeton, synthwave) and twenty-seven that stand on one of them by rule (`src/styles.js`): phonk, dnb, dubstep, garage, jersey, disco, funk, soul, gospel, jazz, blues, rock, metal, punk, indie, country, folk, reggae, dancehall, amapiano, salsa, bossa, edm, trance, orchestral, piano, waltz. The model writes chords and tune as it would for the style underneath; the rule brings the beat, the bass line, the instruments, the tempo, sevenths where the style has them, twelve bars for a blues. Nothing was retrained. A genre outside the forty gets the nearest.
+- **Bars.** `metre: '3/4' | '6/8' | '12/8' | '2/4' | '5/4' | '7/8'` (or the words: "a waltz", "in six-eight"). Drums, bass and tune are laid on the grid of that bar; the MIDI file says the bar.
+- **Instruments.** `instruments: { keys: 'piano', bass: 'upright', lead: 'brass', pad: 'choir', second: 'bell' }`, or the words of the prompt ("with piano and upright bass"). `options().audio.instruments` lists them; a name it has not is refused with those it has.
+- **Stems.** `stems({ fine: true })` gives every kind of sound by itself: kick, snare, clap, hats, percussion, cymbals, bass, pad, keys, lead, second, and with words the voice and its doubles (`vocals`, `backing`): as many as sound in the song. They are played from the notes, so nothing of one is in another, and added up they are the band before the limiter of the master, to the sample (a plucked string and the crackle of a record are the same alone as in the whole).
+- **A desk.** `desk: { bass: { gain: -3, eq: { low: 2 } }, hats: { pan: -0.4 }, snare: { reverb: 0.3, echo: { time: 'eighth', feedback: 0.4, mix: 0.3 } }, kick: { moves: [{ bar: 0, gain: 0 }, { bar: 8, gain: -6 }] }, vocals: { highpass: 120 }, master: { loud: -14, eq: { high: 1 } } }` (`src/desk.js`): for every stem a fader, a place between left and right, three bands of tone, a room, an echo, drive, two filters, a level that moves, mute and solo. A group (`drums`, `keys`, `lead`) sets each of its stems. The same settings are `songEdit` ops, one at a time.
+
+### A recording of yours, made again
+
+Every one of these listens to the recording first (`src/hear.js`, `src/remake.js`): its tempo to a hundredth, where its bars begin (the beat on which the chords change and the low end comes in), its key, the chord of every bar. On songs of the model itself, where the answer is known, sixty recordings in thirty styles gave the tempo and the first beat of the bar right for 56 each, and forty recordings in twenty styles the chord right in 454 of 521 bars (a minor chord with its seventh is the usual miss: it is heard as the major chord a third above, which is three of its four notes); nothing here was measured on records. What you know about the recording is taken as said: `recording_bpm`, `recording_key: 'A minor'`, `first_bar` (the second its first bar begins at). A voice alone has no beat to find, so say them for one.
+
+| call | |
+|---|---|
+| `chords({ audio_file })` | `{ bpm, key, first, bar, bars, round, sure, chords: [{ bar, start, end, name, sure }] }`; up to 30 minutes |
+| `cover({ audio_file, style | prompt, bpm, metre, instruments, lyrics | vocals, voice })` | its chords, form, key and tempo played by the model in the style asked for, with drums, bass and a tune of its own; sung when words come with it. Comes back as any song does (timeline, stems, `songEdit`). Up to 10 minutes |
+| `band({ audio_file, parts, style, below, loud })` | drums, bass and keys (or `parts`: any of `drums`, `bass`, `keys`, `lead`) written to its bars and chords, coming in on its first bar, `below` dB under it (3); `stems()` gives `{ recording, band }` |
+| `playOn({ audio_file, seconds, style })` | the model plays on for `seconds` (30) from the bar line after the last full bar, in its key and tempo, on the chords it went round on. The recording is kept to the sample up to the join |
+| `apart({ audio_file })` | four rough parts that add up to the recording again: `drums` (what hits), `bass` (what is low and holds), `middle` (what holds in the middle of the stereo picture), `rest` |
+
+Two things are left out on purpose, because they were tried and did not hold: the tune of a recording (heard from a mix it came out right about half the time) and the pattern of its drums (every true kick was found, and three times as many that were none). So a cover has a tune of its own, and what plays on after a recording is the model's band, not the band that was recorded. Only major and minor chords are named, one to a bar, in bars of four beats.
+
+### Your sound and your voices
+
+`profile({ files })` listens to recordings of yours and returns `{ profile, traits }` (`src/yours.js`): your tempos (the middle half of them), your keys, major or minor, the rounds of chords you go round on, how loud and how bright you finish. Keep `traits` and send them with new `files` and the profile grows. `song({ profile, ... })` is then led by it wherever the request leaves things open (a tempo of yours inside the style's own range, one of your keys, one of your rounds) and finished as loud and as bright as your own; `info.led` says what was taken. `learnSound({ profile | rounds, strength })` makes the model itself lean toward the chords of your rounds when it writes in your mode (`forget({ kind: 'chords' })` undoes it). A style cannot be heard reliably, so a profile never picks one, and none of this is the sound of your recordings.
+
+A persona is a voice kept the same from song to song: `song({ persona: { name, voice, flow, above, desk: { vocals: { reverb: 0.3 } } } })`. `voice` is a built-in voice or the folder of a voice of your own (`voiceFrom`); `desk` may set `vocals` and `backing` only. What the request says itself comes first. MaxCore keeps personas by name for each caller.
 
 `calls.voiceOn({ audio_file, lyrics | vocals: true, voice, flow })` puts a voice on a beat of yours: the beat is listened to for its tempo, its bars and its key, and the words are rapped or sung to it. `calls.film({ brief, sing: true })` (or `sing: 'your words'`) makes a film on a song that did not exist: the model writes and sings it, and every word is on the picture as it is sung. A song of more than about two minutes gets a form of its own (verses and hooks in turn, breaks between, a hook last), up to ten minutes.
 
@@ -399,6 +429,7 @@ Measured on a 2-core machine: a post script or caption 0.1–0.2 s, an ad 0.2 s,
 - **The desk has no screen.** Mixer, colour, titles, keyframes, versions and comments are requests and answers: the backend an editor would call, not an editor.
 - **Ads are not a promise.** The lines follow what strong ads have in common; whether they work, only your results can tell.
 - Its words come from its lessons. It is a small model (about 1 million numbers): it mostly recombines the kinds of lines it was taught, and it does not know facts or hold a conversation. A topic it never saw (a product name, a place) is put in where the text names the topic; new vocabulary needs retraining (above). Songs use their own lines; the topic does not go into lyrics.
+- **The band is a synthesizer and the singer a speaking voice set to pitch.** Forty styles are forty ways of playing, not forty recorded bands. A recording of yours is heard for tempo, bars, key and chords, one major or minor chord to a bar of four beats; its tune, its drum pattern and its sound are not taken from it, and taking it apart is rough.
 - **A clip is one picture and a camera.** Nothing in it moves by itself, and it cannot show people, animals or anything outside the model's own things and places.
 - Video needs `ffmpeg` on the machine (any build with libx264 and aac). Text, music and pictures need nothing but Node.
 
@@ -417,6 +448,8 @@ src/sfx.js  src/colour.js  src/keys.js  src/templates.js   sound effects by name
 src/spoken.js  src/footage.js  src/handoff.js  mcp.js   a recording that tells the film; a first cut of footage; projects for other editors; the MCP server
 src/clip.js  src/depth.js  src/foley.js     one shot; how near things are in your picture; the sound of what is seen
 src/sing.js  src/songedit.js  src/mix.js    the singer; a song as pieces; loudness and tone
+src/styles.js  src/desk.js                  the styles that stand on a taught one, bars that are not four-four; the stems and their desk
+src/hear.js  src/remake.js  src/yours.js    a recording listened to; covered, played on, given a band; your sound and personas
 src/photo.js  src/sets.js  src/shapes.js  src/camera.js  src/film.js  src/reel.js   photographs: the choice, the things, their shapes, the camera; film
 photo/core.c  photo/photo.wasm  photo/light/   the camera itself; surroundings
 src/supply.js  src/trends.js                the camera's stock; what a trend report changes

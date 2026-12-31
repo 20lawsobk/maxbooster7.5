@@ -149,7 +149,7 @@ def test_songs_have_the_exact_length_key_and_tempo(installed):
     assert media.composition("job") == info
 
 
-@pytest.mark.parametrize("genre, mood, instrument", [("jazz", "", "ensemble"), ("trap", "with a piano", "ensemble"), ("trap", "", "piano")])
+@pytest.mark.parametrize("genre, mood, instrument", [("opera", "", "ensemble"), ("trap", "with a violin", "ensemble"), ("trap", "", "piano")])
 def test_what_it_has_not_learned_is_left_to_the_synthesizer(installed, genre, mood, instrument):
     assert media.track("job", 100, "C minor", 3, genre, mood, 44100, instrument=instrument) is None
 

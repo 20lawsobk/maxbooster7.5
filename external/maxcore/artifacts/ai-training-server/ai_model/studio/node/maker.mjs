@@ -12,8 +12,8 @@ import { VIEWS } from "../core/src/photo.js";
 import { named } from "../core/src/supply.js";
 import { words as trendWords } from "../core/src/trends.js";
 import { fit, goalOf, ROOM } from "../core/src/shell.js";
-import { compose as writeSong, STYLES } from "../core/src/music.js";
-import { render as playSong, RATE } from "../core/src/sound.js"; import { songWithVoice } from "../core/src/sing.js";
+import { compose as writeSong, STYLES, ALL_STYLES, METRES, INSTRUMENTS } from "../core/src/music.js"; import { MORE_WORDS, metreOfWords, instrumentsOfWords } from "../core/src/styles.js"; import { ledBy, finishLike, withPersona } from "../core/src/yours.js"; import { DESK_STEMS } from "../core/src/desk.js"; import { analyzeAudio } from "../core/src/analyze.js";
+import { render as playSong, RATE, wav as wavOf } from "../core/src/sound.js"; import { songWithVoice } from "../core/src/sing.js";
 import { design, paint, weather, title, SCENES } from "../core/src/picture.js";
 import { flatten, mix, toBytes } from "../core/src/paint.js";
 import { storyboard, camera, NEAR } from "../core/src/video.js";
@@ -282,13 +282,16 @@ export function voice(S, q = {}) {
 
 // ── Music ───────────────────────────────────────────────────────────────────
 const GENRES = { trap: /\btrap\b|\brage\b/, drill: /\bdrill\b/, boombap: /boom ?bap|\bhip[ -]?hop\b|\brap\b|old school/, lofi: /lo-?fi|chill ?hop/, rnb: /r&b|\brnb\b|\bsoul\b|neo[ -]soul/, house: /\bhouse\b/, techno: /\btechno\b/, afrobeat: /afro/, pop: /\bpop\b/, ambient: /ambient|meditat/, cinematic: /cinematic|\bepic\b|\bscore\b|orchestr/, reggaeton: /reggaeton|dembow/, synthwave: /synth ?wave|retro ?wave|\b80s\b/ };
-const UNLEARNED = /\b(?:jazz|country|rock|metal|gospel|classical|blues|folk|amapiano|phonk|latin|salsa|bachata|funk|punk|reggae|disco|dubstep|grime|k-?pop|opera)\b/;
+const UNLEARNED = /\b(?:bachata|grime|k-?pop|j-?pop|opera|flamenco|polka)\b/;
+// The styles that stand on a taught one (jazz, rock, country ...), by the words a request may use for them.
+const MORE_RE = Object.entries(MORE_WORDS).map(([k, words]) => [k, new RegExp(words.map((w) => `(?<![a-z])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z])`).join("|"))]);
+const wordStyle = (t) => { for (const [k, re] of MORE_RE) if (re.test(t)) return k; for (const [k, re] of Object.entries(GENRES)) if (re.test(t)) return k; return undefined; };
 const BY_MOOD = { dark: "trap", energetic: "trap", happy: "pop", calm: "lofi", dreamy: "ambient", romantic: "rnb", sad: "rnb", epic: "cinematic" };
 /** The style the request names. Undefined when it names a genre that the model has not learned (country, rock, jazz …). */
 export function styleOf(genre, text) {
   const g = String(genre || "").toLowerCase().replace(/[_]/g, " "), t = String(text || "").toLowerCase();
-  if (g.trim()) { for (const [k, re] of Object.entries(GENRES)) if (re.test(g)) return k; return STYLES.includes(g.trim()) ? g.trim() : undefined; }
-  for (const [k, re] of Object.entries(GENRES)) if (re.test(t)) return k;
+  if (g.trim()) return ALL_STYLES.includes(g.trim()) ? g.trim() : wordStyle(g);
+  const named = wordStyle(t); if (named) return named;
   if (UNLEARNED.test(t)) return undefined;
   return BY_MOOD[moodOf(t)] || "trap";
 }
@@ -297,17 +300,29 @@ const PARTS = { drums: { pad: 0, keys: 0, bass: 0, lead: 0, rise: 0 }, bass: { p
 /** What the model composed, cut to the bars that the length needs. The same request always gives the same song. */
 function composed(S, q) {
   const style = styleOf(q.genre, `${q.mood || ""} ${q.prompt || ""}`); if (!style) throw new Error(`The model has not learned the genre "${q.genre || "in this request"}".`);
-  const r = dice("song" + (q.seed ?? 0)), [note, mode] = String(q.key || "").split(/\s+/), ask = { style, mood: moodOf(q.mood, q.prompt), seconds: q.seconds + 6, bpm: q.bpm || undefined };
+  if (q.metre && !METRES[q.metre]) throw new Error(`A bar is one of: ${Object.keys(METRES).join(", ")}.`);
+  const r = dice("song" + (q.seed ?? 0)), [note, mode] = String(q.key || "").split(/\s+/), ask = { style, mood: moodOf(q.mood, q.prompt), seconds: q.seconds + 6, bpm: q.bpm || undefined, metre: q.metre || metreOfWords(`${q.mood || ""} ${q.prompt || ""}`) || undefined, instruments: q.instruments || instrumentsOfWords(`${q.mood || ""} ${q.prompt || ""}`, INSTRUMENTS) || undefined };
   if (KEYS[note] !== undefined) { ask.key = KEYS[note]; ask.mode = /^maj/i.test(mode || "") ? "major" : "minor"; }
-  const made = writeSong(S.model, r, ask); if (q.bpm) made.bpm = q.bpm;
-  const need = Math.ceil(q.seconds / (240 / made.bpm)), full = { pad: 1, keys: 1, bass: 1, lead: 1, drums: made.drums.full, crash: 1 };
+  // Your sound: a profile leads what the request leaves open; `lean` only makes the model lean toward the chords you go round on.
+  const led = q.profile ? ledBy(q.profile, ask, dice("led" + (q.seed ?? 0))) : null; let made;
+  if (q.lean?.rounds?.length) { S.calls.learnSound({ rounds: q.lean.rounds, strength: q.lean.strength }); try { made = writeSong(S.model, r, led ? led.ask : ask); } finally { S.forget({ kind: "chords" }); } } else made = writeSong(S.model, r, led ? led.ask : ask);
+  if (q.bpm) made.bpm = q.bpm;
+  if (q.desk) made.desk = q.desk;
+  const need = Math.ceil(q.seconds / ((60 / made.bpm / 4) * METRES[made.metre || "4/4"].steps)), full = { pad: 1, keys: 1, bass: 1, lead: 1, drums: made.drums.full, crash: 1 };
   if (q.arrangement === "loop") made.sections = [{ name: "loop", bars: need, ...full, crash: 0 }];
   let have = made.sections.reduce((a, x) => a + x.bars, 0);
   while (have > need) { const l = made.sections, i = l.length > 2 ? l.length - 2 : l.length - 1; have--; if (--l[i].bars <= 0) l.splice(i, 1); }
   while (have < need) { made.sections[Math.max(0, made.sections.length - 2)].bars++; have++; }
   if (PARTS[q.part]) for (const s of made.sections) { Object.assign(s, PARTS[q.part], { soft: 0 }); if (q.part === "drums") s.drums = s.drums || made.drums.soft; if (q.part === "bass") s.bass = 1; }
-  return { made, style };
+  // Finished as loud and as bright as your own: the master of its desk, unless the request sets one itself.
+  if (led) { const first = playSong(made), cut = Math.min(first.L.length, RATE * 60), b = analyzeAudio(wavOf({ L: first.L.subarray(0, cut), R: first.R.subarray(0, cut) })).balance, m = finishLike(q.profile, { low: b.sub + b.low, mid: b.lowMid, high: b.high + b.air }); if (Object.keys(m).length) made.desk = { ...(made.desk || {}), master: { ...m, ...(made.desk?.master || {}) } }; }
+  return { made, style, led };
 }
+/** A persona is a voice kept the same from song to song: its voice, its flow and how it sits come before the song is written. */
+const who = (q) => (q.persona ? { ...withPersona(q, q.persona).req, persona_name: String(q.persona.name || "") } : q);
+/** A song on its desk (or with a voice set over the band by a persona): made ready by the studio, as its own songs are. */
+function onDesk(S, q, made) { const text = q.lyrics || q.vocals ? String(q.lyrics || "").trim() || songWords(S, { mood: q.mood, seed: q.seed }).text : undefined; return { done: S.calls.finish({ song: made, desk: made.desk, lyrics: text, voice: q.voice, flow: q.flow, seed: q.seed ?? 0, above: q.above }), text }; }
+const told = (made, led, q) => ({ ...(made.metre ? { metre: made.metre } : {}), ...(made.sounds ? { instruments: made.sounds } : {}), ...(led ? { led: led.took } : {}), ...(q.persona_name ? { persona: q.persona_name } : {}), ...(made.desk ? { desk: true } : {}) });
 /** Writes exactly the asked length as 32-bit samples (left, right, left …) at 44.1 kHz and returns the loudest point. */
 function writeSamples(sound, seconds, file) {
   const n = Math.floor(seconds * RATE + 1e-6), pcm = new Float32Array(n * 2), edge = Math.min(Math.round(RATE * 1.5), Math.floor(n * 0.2)), start = Math.min(Math.round(RATE * 0.005), Math.floor(n * 0.05)); let peak = 1e-9;
@@ -317,9 +332,12 @@ function writeSamples(sound, seconds, file) {
 }
 /** A whole song of exactly the length asked for. */
 export function song(S, q = {}) {
-  const { made, style } = composed(S, q), sung = voiced(S, q, made), out = sung ? sung.stereo : playSong(made), { samples, peak } = writeSamples(out, q.seconds, q.out);
+  q = who(q); const { made, style, led } = composed(S, q);
+  if (made.desk || q.above !== undefined) { const { done, text } = onDesk(S, q, made), { samples, peak } = writeSamples(done.stereo, q.seconds, q.out); if (peak < 1e-4) throw new Error("The song came out silent.");
+    return { style, bpm: made.bpm, key: made.keyName, chords: made.chords.map((c) => c.name), form: made.sections.map((x) => ({ section: x.name, bars: x.bars })), samples, sampleRate: RATE, peak, ...told(made, led, q), ...(text ? { voice: done.info.voice, lines: done.lines.filter((l) => l.start < q.seconds), lrc: done.lrc, lyrics: text } : {}) }; }
+  const sung = voiced(S, q, made), out = sung ? sung.stereo : playSong(made), { samples, peak } = writeSamples(out, q.seconds, q.out);
   if (peak < 1e-4) throw new Error("The song came out silent.");
-  return { style, bpm: made.bpm, key: made.keyName, chords: made.chords.map((c) => c.name), form: made.sections.map((x) => ({ section: x.name, bars: x.bars })), samples, sampleRate: RATE, peak, gain: out.gain, ...(sung ? { voice: sung.voice, lines: sung.lines.filter((l) => l.start < q.seconds), lrc: sung.lrc, lyrics: sung.text } : {}) };
+  return { style, bpm: made.bpm, key: made.keyName, chords: made.chords.map((c) => c.name), form: made.sections.map((x) => ({ section: x.name, bars: x.bars })), samples, sampleRate: RATE, peak, gain: out.gain, ...told(made, led, q), ...(sung ? { voice: sung.voice, lines: sung.lines.filter((l) => l.start < q.seconds), lrc: sung.lrc, lyrics: sung.text } : {}) };
 }
 /** The song with a voice on it, when words were sent or asked for: rapped or sung, the model's own words when none were given. */
 function voiced(S, q, made) {
@@ -330,11 +348,37 @@ function voiced(S, q, made) {
 const STEMS = { drums: ["drums"], bass: ["bass"], melody: ["keys", "lead"] };
 /** The parts of a song made earlier (the same request again), each played alone at its level in the mix. */
 export function stems(S, q = {}) {
-  const { made } = composed(S, q), out = {};
+  q = who(q); const { made } = composed(S, q), out = {};
+  // Every stem by itself (`fine`, into the folder `dir`, one file for each that sounds), or the parts of old as the desk has them.
+  if (q.fine || made.desk || q.above !== undefined) { const { done } = onDesk(S, q, made), parts = done.stems({ fine: Boolean(q.fine), raw: true }), sum = (names) => { const have = names.filter((k) => parts[k]); if (!have.length) return null; const n = parts[have[0]].L.length, o = { L: new Float32Array(n), R: new Float32Array(n) }; for (const k of have) for (let i = 0; i < n; i++) { o.L[i] += parts[k].L[i]; o.R[i] += parts[k].R[i]; } return o; };
+    if (q.fine && q.dir) for (const [name, b] of Object.entries(parts)) out[name] = writeSamples(b, q.seconds, path.join(q.dir, name)).peak;
+    else for (const [name, file] of Object.entries(q.files || {})) { const b = name === "melody" ? sum(["keys", "lead"]) : parts[name]; if (b) out[name] = writeSamples(b, q.seconds, file).peak; }
+    return { stems: out, sampleRate: RATE }; }
   for (const [name, file] of Object.entries(q.files || {})) if (STEMS[name]) out[name] = writeSamples(playSong(made, { only: STEMS[name], gain: q.gain }), q.seconds, file).peak;
   if (q.files?.vocals) { const sung = voiced(S, q, made); if (sung) out.vocals = writeSamples(sung.vocals, q.seconds, q.files.vocals).peak; }
   return { stems: out, sampleRate: RATE };
 }
+
+/** What can be named in a song request. */
+export function songLists() { return { styles: ALL_STYLES, taught: STYLES, metres: Object.keys(METRES), instruments: INSTRUMENTS, stems: DESK_STEMS, parts: ["drums", "bass", "keys", "lead"] }; }
+// ── A recording of yours ──────────────────────────────────────────────────────
+const heardAs = (q) => ({ audio_file: q.audio_file, recording_bpm: q.recording_bpm, recording_key: q.recording_key, first_bar: q.first_bar });
+/** The style a request names, or none (the tempo of the recording then picks one). A genre it has not is refused. */
+const styleNamed = (q) => { if (q.genre) { const s = styleOf(q.genre, ""); if (!s) throw new Error(`The model has not learned the genre "${q.genre}".`); return s; } return wordStyle(`${q.mood || ""} ${q.prompt || ""}`.toLowerCase()); };
+const saved = (file, wav) => { fs.writeFileSync(file, Buffer.from(wav)); return file; };
+/** The chords of a recording: tempo, where the bars begin, key, the chord of every bar. */
+export function chords(S, q = {}) { return S.calls.chords(heardAs(q)); }
+/** A cover: its chords, form, key and tempo in another style, as a WAV at `out`. */
+export function cover(S, q = {}) { q = who(q); const text = q.lyrics || q.vocals ? String(q.lyrics || "").trim() || songWords(S, { mood: q.mood, seed: q.seed }).text : undefined, r = S.calls.cover({ ...heardAs(q), style: styleNamed(q), mood: q.mood ? moodOf(q.mood, q.prompt) : undefined, bpm: q.bpm, metre: q.metre || metreOfWords(`${q.mood || ""} ${q.prompt || ""}`) || undefined, instruments: q.instruments, desk: q.desk, lyrics: text, voice: q.voice, flow: q.flow, seed: q.seed ?? 0 }); saved(q.out, r.wav);
+  return { ...r.info, form: r.song.sections.map((x) => ({ section: x.name, bars: x.bars })), timeline: r.timeline, ...(text ? { lines: r.lines, lrc: r.lrc, lyrics: text } : {}) }; }
+/** A band under a recording, as a WAV at `out`; the band alone at `band_out` when that is given. */
+export function band(S, q = {}) { const r = S.calls.band({ ...heardAs(q), style: styleNamed(q), mood: q.mood ? moodOf(q.mood, q.prompt) : undefined, parts: q.parts, instruments: q.instruments, below: q.below, loud: q.loud, seed: q.seed ?? 0 }); saved(q.out, r.wav); if (q.band_out) saved(q.band_out, r.stems().band); return r.info; }
+/** The model plays on after a recording, as a WAV at `out`. */
+export function playOn(S, q = {}) { const r = S.calls.playOn({ ...heardAs(q), style: styleNamed(q), mood: q.mood ? moodOf(q.mood, q.prompt) : undefined, seconds: q.seconds, instruments: q.instruments, seed: q.seed ?? 0 }); saved(q.out, r.wav); return r.info; }
+/** A recording taken apart roughly: four WAV files in the folder `dir`. */
+export function apart(S, q = {}) { const r = S.calls.apart({ audio_file: q.audio_file }); fs.mkdirSync(q.dir, { recursive: true }); return { seconds: r.seconds, files: r.files.map((f) => saved(path.join(q.dir, f.name + ".wav"), f.data)) }; }
+/** Your sound: the profile of recordings (and of the traits kept from earlier ones). */
+export function profile(S, q = {}) { return S.calls.profile({ files: q.files, traits: q.traits }); }
 
 /** A new version must be able to do its whole job before anybody gets it. */
 export async function exam(S, { ffmpeg, texts = 18 } = {}) {

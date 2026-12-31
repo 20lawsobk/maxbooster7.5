@@ -132,6 +132,37 @@ One shot is one picture and a camera: nothing in it moves by itself, and it show
 
 `/api/generate/audio` takes `lyrics` (the words, as `[Hook]` and `[Verse]` blocks or plain lines), or `vocals: true` for words the model writes, with `vocal_voice` and `vocal_flow` (`rap` or `sing`). The creative model then raps or sings them on the song it composes (`media.words_for(job, ...)` before `media.track`), the finished job carries `vocals` (`voice`, `lines` with the second each starts at, `lrc`, `lyrics`), and `stems` has a `vocals` part beside drums, bass and melody. A request for one instrument alone is never sung. The voice is a recorded speaking voice set to the notes: in tune and in time, and audibly not a trained singer.
 
+## The band, a recording of yours, your sound
+
+`GET /api/audio/options` lists what a song request can name. `/api/generate/audio` also takes:
+
+| field | |
+|---|---|
+| `genre` | forty styles now: the thirteen the model was taught and twenty-seven that stand on one of them by rule (jazz, rock, metal, country, reggae, salsa, disco, funk, soul, gospel, blues, dnb, dubstep ...). A genre it has not (opera, k-pop, bachata ...) still goes the older way |
+| the words of the request | "with piano and upright bass" picks instruments; "a waltz", "in six-eight" picks the bar |
+| `time_signature` | `3/4`, `6/8`, `12/8`, `2/4`, `5/4`, `7/8` |
+| `instruments` | `{"keys": "piano", "bass": "upright", "lead": "brass", "pad": "choir"}` |
+| `desk` | a strip for any stem and the master: `{"bass": {"gain": -3, "eq": {"low": 2}}, "vocals": {"reverb": 0.3}, "master": {"loud": -14}}` |
+| `persona` | a name from `/api/voice/personas`, or one given whole: a voice kept the same from song to song |
+| `my_sound` | `"lead"`: the caller's profile leads tempo, key and chords where the request leaves them open and finishes the song as loud and as bright as their own; `"lean"`: the model only leans toward the chords they go round on |
+| `stems_fine` | every stem by itself (kick, snare, clap, hats, percussion, cymbals, bass, pad, keys, lead, second, vocals, backing) instead of drums, bass and melody |
+
+In `media`: `words_for(job, ..., extras={...})` carries these to `track` (`SONG_EXTRAS`), `stems(..., fine=True)` writes every stem, `song_lists()` answers the options.
+
+A recording of the caller's own (as `/api/audio/upload` returned it) is listened to and made again. What the caller knows about it is taken as said (`recording_bpm`, `recording_key`, `first_bar`); a voice alone has no beat to find.
+
+| route | |
+|---|---|
+| `POST /api/audio/chords` | its tempo, where its bars begin, its key, the chord of every bar with how sure it is (answers at once) |
+| `POST /api/audio/cover` | its chords, form, key and tempo played by the model in the style asked for, with a tune of its own; sung with `lyrics` or `vocals` (a job; poll it) |
+| `POST /api/audio/band` | drums, bass and keys (or `parts`) under it, `below` dB under; `url` is the mix, `band_url` the band alone |
+| `POST /api/audio/continue` | the model plays on for `seconds` from the bar line after its last full bar; the recording is kept to the sample |
+| `POST /api/audio/apart` | four rough parts (`drums`, `bass`, `middle`, `rest`) that add up to it |
+| `POST /api/audio/profile` `GET` `DELETE` | the caller's sound: recordings are listened to and what was heard is kept (`paths`, `replace`) |
+| `GET /api/voice/personas` `POST` `DELETE /api/voice/personas/{name}` | the caller's personas: `name`, `voice` (built-in or `mine:<name>`), `flow`, `above`, `desk` for `vocals` and `backing` |
+
+What is carried over from a recording is what can be heard reliably: tempo, bars, key and one major or minor chord to a bar. Its tune and the pattern of its drums are not; a cover has a tune of its own and what plays on is the model's band. Profiles and personas are kept for each caller under the private state folder (`studio-sound/<hash of the caller>`), never shared. These routes were compile-checked and their `media` functions tested against the model; the routes themselves were not run here.
+
 ## When it cannot
 
 Every caller has an older way to fall back to, in the same request:

@@ -9566,6 +9566,18 @@ class ApiGenerateAudioRequest(_AwarenessMixin):
     vocals: Optional[bool] = None
     vocal_voice: Optional[str] = None
     vocal_flow: Optional[str] = None
+    # The song itself (the creative model; GET /api/audio/options lists what can be named): the bar ("3/4", "6/8", "5/4" ...),
+    # instruments by name ({"keys": "piano", "bass": "upright"}), a desk ({"bass": {"gain": -3, "eq": {"low": 2}}, "vocals":
+    # {"reverb": 0.3}, "master": {"loud": -14}}), a persona (its name from /api/voice/personas, or one given whole), your sound
+    # (my_sound "lead": your profile leads tempo, key and chords where the request leaves them open and finishes the song as loud
+    # and as bright as your own; "lean": the model only leans toward the chords you go round on), and with stems_fine every
+    # stem by itself instead of drums, bass and melody.
+    time_signature: Optional[str] = None
+    instruments: Optional[Dict[str, str]] = None
+    desk: Optional[Dict[str, Any]] = None
+    persona: Optional[Union[str, Dict[str, Any]]] = None
+    my_sound: Optional[str] = None
+    stems_fine: Optional[bool] = None
     style_fingerprint: Optional[List[float]] = None
     # Select actual dataset bytes only when the caller explicitly requests a
     # reference sample, rather than substituting a genre-nearest pool track for
@@ -11847,7 +11859,8 @@ def _render_audio_from_dataset(job_id: str, bpm: float, key: str,
                                        300.0 if _studio_active() else 180.0))
         # Words for the song, when the request brought some or asked for a voice: the creative model raps or sings them.
         _studio_media.words_for(f"src_{job_id}", lyrics=opts.get("lyrics"), vocals=bool(opts.get("vocals")),
-                                voice=str(opts.get("vocal_voice") or ""), flow=str(opts.get("vocal_flow") or ""))
+                                voice=str(opts.get("vocal_voice") or ""), flow=str(opts.get("vocal_flow") or ""),
+                                extras=opts.get("song_extras"))
         _render_audio_clip(
             f"src_{job_id}", target_bpm, target_key,
             duration_sec=_synth_duration,
@@ -11967,7 +11980,7 @@ def _render_audio_from_dataset(job_id: str, bpm: float, key: str,
                     stems = _studio_parts.stems(
                         _composed, _UPLOADS_PATH, f"audio_{job_id}",
                         float(duration_sec), int(sample_rate),
-                        fade_in=0.05, fade_out=fade_len)
+                        fade_in=0.05, fade_out=fade_len, fine=bool(opts.get("stems_fine")))
                 stems = stems or _pt.separate_stems(
                     looped_wav, _UPLOADS_PATH, f"audio_{job_id}",
                     bit_depth=bit_depth)
@@ -12281,6 +12294,9 @@ async def api_generate_audio(req: ApiGenerateAudioRequest, request: Request, _ke
     # A song sung in a voice the caller built of themselves: vocal_voice "mine:<name>" (see /api/voice/build).
     if (req.vocal_voice or "").startswith("mine:"):
         req.vocal_voice = _own_voice_folder(request, req.vocal_voice[5:])
+    _song_extras = _audio_song_extras(req, request)
+    if req.stems_fine:
+        req.stems = True
     _creative_prompt = (req.prompt or req.instruction or "").strip()
     _prompt_raw = _creative_prompt.lower()
     _PROMPT_MOOD_KEYWORDS = (
@@ -12340,6 +12356,8 @@ async def api_generate_audio(req: ApiGenerateAudioRequest, request: Request, _ke
         "vocals":     bool(req.vocals),
         "vocal_voice": req.vocal_voice or "",
         "vocal_flow": req.vocal_flow or "",
+        "song_extras": json.dumps(_song_extras, sort_keys=True, default=str),
+        "stems_fine": bool(req.stems_fine),
     })
     with _active_jobs_lock:
         _existing_id = _active_jobs.get(_adigest)
@@ -12662,6 +12680,8 @@ async def api_generate_audio(req: ApiGenerateAudioRequest, request: Request, _ke
             "vocals":           bool(req.vocals),
             "vocal_voice":      req.vocal_voice or "",
             "vocal_flow":       req.vocal_flow or "",
+            "song_extras":      _song_extras,
+            "stems_fine":       bool(req.stems_fine),
             "reference_sample_idx": req.reference_sample_idx,
             # Arrangement controls: genre + seed condition the section plan;
             # arrange=False opts out (plain loop).
@@ -13145,6 +13165,325 @@ async def api_voice_forget(name: str, request: Request, _key=Depends(require_sco
     import shutil
     shutil.rmtree(_own_voice_folder(request, name), ignore_errors=True)
     return {"removed": re.sub(r"[^\w-]", "", name)[:24]}
+
+
+# ─── A song's own choices, a recording of the caller's made again, their sound and their personas ───
+def _sound_root(owner_id: str) -> Path:
+    return _PRIVATE_STATE_DIR / "studio-sound" / hashlib.sha256(owner_id.encode("utf-8")).hexdigest()
+
+
+def _sound_read(owner_id: str, name: str, default):
+    try:
+        return json.loads((_sound_root(owner_id) / name).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+def _sound_write(owner_id: str, name: str, value) -> None:
+    root = _sound_root(owner_id)
+    root.mkdir(parents=True, exist_ok=True)
+    fresh = root / f".{name}.{uuid.uuid4().hex[:8]}"
+    fresh.write_text(json.dumps(value), encoding="utf-8")
+    os.replace(fresh, root / name)
+
+
+def _persona_for(request: Request, persona) -> dict:
+    """A persona by its name (this caller's own) or given whole; a voice of the caller's own ("mine:<name>") as its folder."""
+    if isinstance(persona, str):
+        name = persona.strip()[:60]
+        found = _sound_read(_studio_owner(request), "personas.json", {}).get(name)
+        if not isinstance(found, dict):
+            raise HTTPException(status_code=404, detail="You have no persona of that name; make one with POST /api/voice/personas")
+        persona = found
+    persona = dict(persona)
+    if not str(persona.get("name") or "").strip():
+        raise HTTPException(status_code=422, detail="A persona needs a name")
+    if str(persona.get("voice") or "").startswith("mine:"):
+        persona["voice"] = _own_voice_folder(request, str(persona["voice"])[5:])
+    return persona
+
+
+def _audio_song_extras(req, request: Request) -> dict:
+    """What the request says about the song itself, checked and resolved for this caller (see ApiGenerateAudioRequest)."""
+    extras: dict = {}
+    if req.time_signature:
+        extras["metre"] = str(req.time_signature).strip()[:6]
+    if req.instruments:
+        extras["instruments"] = {str(part)[:12]: str(voice)[:16] for part, voice in list(req.instruments.items())[:6]}
+    if req.desk:
+        if len(json.dumps(req.desk, default=str)) > 20000:
+            raise HTTPException(status_code=422, detail="That desk is too large")
+        extras["desk"] = req.desk
+    if req.persona:
+        extras["persona"] = _persona_for(request, req.persona)
+    if req.my_sound:
+        how = str(req.my_sound).strip().lower()
+        if how not in {"lead", "lean"}:
+            raise HTTPException(status_code=422, detail='my_sound is "lead" or "lean"')
+        kept = _sound_read(_studio_owner(request), "profile.json", None)
+        if not isinstance(kept, dict) or not isinstance(kept.get("profile"), dict):
+            raise HTTPException(status_code=404, detail="You have no sound profile yet; make one with POST /api/audio/profile")
+        if how == "lead":
+            extras["profile"] = kept["profile"]
+            # The tempo and the key of a song are set before it is written, so where the request leaves them open they are
+            # taken from the profile here: a tempo from the caller's usual range, the key they use most.
+            if req.bpm is None and req.target_bpm is None and isinstance(kept["profile"].get("tempo"), dict):
+                span = kept["profile"]["tempo"]
+                pick = int(hashlib.sha256(f"{req.seed}:{req.prompt}:{req.genre}".encode("utf-8", "replace")).hexdigest()[:8], 16) / 0xFFFFFFFF
+                req.bpm = float(round(span.get("low", 100) + pick * max(0, span.get("high", 100) - span.get("low", 100))))
+            if not (req.key or req.target_key) and kept["profile"].get("keys"):
+                req.key = f'{kept["profile"]["keys"][0]["name"]} {kept["profile"].get("mode") or "minor"}'
+        else:
+            rounds = kept["profile"].get("rounds") or []
+            if not rounds:
+                raise HTTPException(status_code=409, detail="Your profile has no rounds of chords to lean toward: its recordings do not go round on chords that were heard clearly")
+            extras["lean"] = {"rounds": rounds}
+    return extras
+
+
+@app.get("/api/audio/options")
+async def api_audio_options(_key=Depends(require_scope("generate"))):
+    """What a song request can name: styles, bars, instruments, stems."""
+    from ai_model.studio import media as studio_media
+    found = await asyncio.to_thread(studio_media.song_lists)
+    if not found:
+        raise HTTPException(status_code=503, detail="The creative model is not in use")
+    return found
+
+
+class ApiRecordingRequest(BaseModel):
+    # The recording, as /api/audio/upload returned it.
+    path: str
+    # What you know about the recording is taken as said: a voice alone has no beat to find, so give its tempo and key.
+    recording_bpm: Optional[float] = None
+    recording_key: Optional[str] = None
+    first_bar: Optional[float] = None
+    genre: Optional[str] = None
+    mood: Optional[str] = None
+    prompt: Optional[str] = None
+    seed: Optional[Union[int, str]] = None
+    # cover: another tempo, another bar, instruments, a desk, words to sing (or vocals true), a voice, a persona
+    bpm: Optional[float] = None
+    time_signature: Optional[str] = None
+    instruments: Optional[Dict[str, str]] = None
+    desk: Optional[Dict[str, Any]] = None
+    lyrics: Optional[str] = None
+    vocals: Optional[bool] = None
+    vocal_voice: Optional[str] = None
+    vocal_flow: Optional[str] = None
+    persona: Optional[Union[str, Dict[str, Any]]] = None
+    # band: which parts (drums, bass, keys, lead), how far under the recording (dB), the loudness of the whole (LUFS)
+    parts: Optional[List[str]] = None
+    below: Optional[float] = None
+    loudness_lufs: Optional[float] = None
+    # continue: how many seconds the model plays on
+    seconds: Optional[float] = None
+
+
+def _said_of(req: ApiRecordingRequest) -> dict:
+    return {"bpm": req.recording_bpm, "key": req.recording_key, "first_bar": req.first_bar}
+
+
+def _recording_job(kind: str, request: Request, work) -> dict:
+    """One job on a recording of the caller's, made in the background. ``work(job_id)`` returns what the job says when done."""
+    job_id = str(uuid.uuid4())
+    _job_write(job_id, {"status": "pending", "created_at": datetime.utcnow().isoformat() + "Z", "kind": kind, "url": None})
+
+    def _make():
+        try:
+            _job_update(job_id, {"status": "running"})
+            told = work(job_id)
+            if not isinstance(told, dict) or told.get("error"):
+                raise RuntimeError((told or {}).get("error") or "it could not be made")
+            _job_update(job_id, {"status": "done", **told})
+        except Exception as exc:
+            _job_update(job_id, {"status": "error", "error": str(exc)[:300]})
+
+    threading.Thread(target=lambda: _run_gpu_job(job_id, _make), daemon=True, name=f"Recording-{kind}-{job_id}").start()
+    return {"job_id": job_id, "status": "processing", "poll_url": f"/api/video-job/{job_id}"}
+
+
+@app.post("/api/audio/chords")
+async def api_audio_chords(req: ApiRecordingRequest, request: Request, _key=Depends(require_scope("generate"))):
+    """The chords of a recording of yours: its tempo, where its bars begin, its key, the chord of every bar and how sure each is."""
+    from ai_model.studio import media as studio_media
+    file = _resolve_owner_audio_upload(req.path, request)
+    told = await asyncio.to_thread(studio_media.chords, file, recording=_said_of(req))
+    if told.get("error"):
+        raise HTTPException(status_code=422, detail=told["error"])
+    return told
+
+
+@app.post("/api/audio/cover")
+async def api_audio_cover(req: ApiRecordingRequest, request: Request, _key=Depends(require_scope("generate"))):
+    """A cover of a recording of yours: its chords, form, key and tempo played by the creative model in the style asked for, with
+    drums, bass and a tune of its own (the tune of a recording is not heard well enough to carry over); sung when words come with it."""
+    from ai_model.studio import media as studio_media
+    file = _resolve_owner_audio_upload(req.path, request)
+    voice = _own_voice_folder(request, req.vocal_voice[5:]) if (req.vocal_voice or "").startswith("mine:") else (req.vocal_voice or "")
+    persona = _persona_for(request, req.persona) if req.persona else None
+
+    def _work(job_id: str) -> dict:
+        out = _UPLOADS_PATH / f"audio_{job_id}.wav"
+        told = studio_media.cover(file, str(out), genre=req.genre or "", mood=req.mood or "", prompt=req.prompt or "", bpm=req.bpm,
+                                  metre=req.time_signature or "", instruments=req.instruments, desk=req.desk, lyrics=req.lyrics,
+                                  vocals=bool(req.vocals), voice=voice, flow=req.vocal_flow or "", persona=persona, seed=req.seed,
+                                  recording=_said_of(req))
+        return told if told.get("error") or not out.is_file() else {**told, "url": f"/uploads/{out.name}", "filename": out.name}
+
+    return _recording_job("audio_cover", request, _work)
+
+
+@app.post("/api/audio/band")
+async def api_audio_band(req: ApiRecordingRequest, request: Request, _key=Depends(require_scope("generate"))):
+    """A band under a recording of yours: drums, bass and keys (or the parts asked for) written to its bars and chords, coming in on
+    its first bar, a little under it. The band alone comes with it."""
+    from ai_model.studio import media as studio_media
+    file = _resolve_owner_audio_upload(req.path, request)
+
+    def _work(job_id: str) -> dict:
+        out, alone = _UPLOADS_PATH / f"audio_{job_id}.wav", _UPLOADS_PATH / f"audio_{job_id}_band.wav"
+        told = studio_media.band(file, str(out), band_out=str(alone), genre=req.genre or "", mood=req.mood or "", prompt=req.prompt or "",
+                                 parts=req.parts, instruments=req.instruments, below=req.below, loud=req.loudness_lufs, seed=req.seed,
+                                 recording=_said_of(req))
+        return told if told.get("error") or not out.is_file() else {**told, "url": f"/uploads/{out.name}", "filename": out.name,
+                                                                    "band_url": f"/uploads/{alone.name}" if alone.is_file() else None}
+
+    return _recording_job("audio_band", request, _work)
+
+
+@app.post("/api/audio/continue")
+async def api_audio_continue(req: ApiRecordingRequest, request: Request, _key=Depends(require_scope("generate"))):
+    """The creative model plays on after a recording of yours: from the bar line after its last full bar, in its key and tempo, on
+    the chords it went round on. The recording itself is kept to the sample; what follows is the model's own band."""
+    from ai_model.studio import media as studio_media
+    file = _resolve_owner_audio_upload(req.path, request)
+
+    def _work(job_id: str) -> dict:
+        out = _UPLOADS_PATH / f"audio_{job_id}.wav"
+        told = studio_media.play_on(file, str(out), seconds=req.seconds or 30.0, genre=req.genre or "", mood=req.mood or "",
+                                    prompt=req.prompt or "", instruments=req.instruments, seed=req.seed, recording=_said_of(req))
+        return told if told.get("error") or not out.is_file() else {**told, "url": f"/uploads/{out.name}", "filename": out.name}
+
+    return _recording_job("audio_continue", request, _work)
+
+
+@app.post("/api/audio/apart")
+async def api_audio_apart(req: ApiRecordingRequest, request: Request, _key=Depends(require_scope("generate"))):
+    """A recording of yours taken apart, roughly: what hits, what is low and holds, what stands in the middle, the rest. The four add
+    up to the recording again; each has some of the others in it."""
+    from ai_model.studio import media as studio_media
+    file = _resolve_owner_audio_upload(req.path, request)
+
+    def _work(job_id: str) -> dict:
+        import shutil
+        import tempfile
+        folder = Path(tempfile.mkdtemp(prefix="maxcore-apart-"))
+        try:
+            told = studio_media.apart(file, str(folder))
+            if told.get("error"):
+                return told
+            urls = {}
+            for part in ("drums", "bass", "middle", "rest"):
+                made = folder / f"{part}.wav"
+                if made.is_file():
+                    kept = _UPLOADS_PATH / f"audio_{job_id}_part_{part}.wav"
+                    shutil.move(str(made), kept)
+                    urls[part] = f"/uploads/{kept.name}"
+            return {"seconds": told.get("seconds"), "parts": urls} if urls else {"error": "the recording could not be taken apart"}
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
+
+    return _recording_job("audio_apart", request, _work)
+
+
+class ApiSoundProfileRequest(BaseModel):
+    # Recordings of yours, as /api/audio/upload returned them. They are listened to (tempo, key, the chords they go round on,
+    # how bright and how loud they are) and what was heard is added to what is kept; with replace true it starts anew.
+    paths: List[str] = []
+    replace: bool = False
+
+
+@app.post("/api/audio/profile")
+async def api_audio_profile_make(req: ApiSoundProfileRequest, request: Request, _key=Depends(require_scope("generate"))):
+    """Your sound: a profile of recordings of yours. Use it in a song with my_sound "lead" or "lean" (see /api/generate/audio)."""
+    from ai_model.studio import media as studio_media
+    owner_id = _studio_owner(request)
+    if not req.paths:
+        raise HTTPException(status_code=422, detail="Send paths: recordings of yours to listen to")
+    files = [_resolve_owner_audio_upload(path, request) for path in req.paths[:40]]
+    kept = {} if req.replace else _sound_read(owner_id, "profile.json", {})
+    told = await asyncio.to_thread(studio_media.sound_profile, files, kept.get("traits") if isinstance(kept, dict) else None)
+    if told.get("error") or not isinstance(told.get("profile"), dict):
+        raise HTTPException(status_code=422, detail=told.get("error") or "The recordings could not be listened to")
+    _sound_write(owner_id, "profile.json", {"profile": told["profile"], "traits": told.get("traits") or []})
+    return {"profile": told["profile"], "recordings": len(told.get("traits") or [])}
+
+
+@app.get("/api/audio/profile")
+async def api_audio_profile(request: Request, _key=Depends(require_scope("generate"))):
+    """The sound profile this caller has, and how many recordings it stands on."""
+    kept = _sound_read(_studio_owner(request), "profile.json", None)
+    if not isinstance(kept, dict) or not isinstance(kept.get("profile"), dict):
+        raise HTTPException(status_code=404, detail="You have no sound profile yet; make one with POST /api/audio/profile")
+    return {"profile": kept["profile"], "recordings": len(kept.get("traits") or [])}
+
+
+@app.delete("/api/audio/profile")
+async def api_audio_profile_forget(request: Request, _key=Depends(require_scope("generate"))):
+    """Forget this caller's sound profile and everything it was made from."""
+    (_sound_root(_studio_owner(request)) / "profile.json").unlink(missing_ok=True)
+    return {"removed": True}
+
+
+class ApiPersonaRequest(BaseModel):
+    name: str
+    # A built-in voice (joe, kathleen, mike) or one of your own as "mine:<name>" (see /api/voice/build).
+    voice: Optional[str] = None
+    flow: Optional[str] = None
+    above: Optional[float] = None
+    # How the voice sits: {"vocals": {"reverb": 0.3, "echo": {"time": "quarter", "mix": 0.2}, "eq": {"high": 2}}, "backing": {...}}
+    desk: Optional[Dict[str, Any]] = None
+
+
+@app.get("/api/voice/personas")
+async def api_voice_personas(request: Request, _key=Depends(require_scope("generate"))):
+    """The personas this caller keeps: a voice the same from song to song. Name one as ``persona`` in a song request."""
+    return {"personas": list(_sound_read(_studio_owner(request), "personas.json", {}).values())}
+
+
+@app.post("/api/voice/personas")
+async def api_voice_persona_keep(req: ApiPersonaRequest, request: Request, _key=Depends(require_scope("generate"))):
+    """Keep a persona (or change the one of that name)."""
+    owner_id = _studio_owner(request)
+    name = req.name.strip()[:60]
+    if not name:
+        raise HTTPException(status_code=422, detail="A persona needs a name")
+    if req.flow and req.flow not in {"sing", "rap"}:
+        raise HTTPException(status_code=422, detail='flow is "sing" or "rap"')
+    if (req.voice or "").startswith("mine:"):
+        _own_voice_folder(request, req.voice[5:])  # it must be a voice of this caller's
+    stray = set((req.desk or {}).get("stems", req.desk or {})) - {"vocals", "backing", "master"}
+    if stray:
+        raise HTTPException(status_code=422, detail=f"A persona sets the voice (vocals, backing); {', '.join(sorted(stray))} belongs to the song")
+    persona = {key: value for key, value in {"name": name, "voice": req.voice, "flow": req.flow, "above": req.above, "desk": req.desk}.items()
+               if value is not None}
+    kept = _sound_read(owner_id, "personas.json", {})
+    if name not in kept and len(kept) >= 50:
+        raise HTTPException(status_code=409, detail="Fifty personas are kept at most")
+    kept[name] = persona
+    _sound_write(owner_id, "personas.json", kept)
+    return persona
+
+
+@app.delete("/api/voice/personas/{name}")
+async def api_voice_persona_forget(name: str, request: Request, _key=Depends(require_scope("generate"))):
+    owner_id = _studio_owner(request)
+    kept = _sound_read(owner_id, "personas.json", {})
+    if kept.pop(name.strip()[:60], None) is None:
+        raise HTTPException(status_code=404, detail="You have no persona of that name")
+    _sound_write(owner_id, "personas.json", kept)
+    return {"removed": name.strip()[:60]}
 
 
 class ApiProjectCreateRequest(BaseModel):

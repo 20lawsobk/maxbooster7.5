@@ -19,8 +19,9 @@ from .engine import StudioUnavailable, _cores, engine
 
 logger = logging.getLogger("maxcore.studio")
 RATE = 44100
-# Words for sounds that the model has no voice for. The older synthesizer plays a piano.
-OTHER_SOUNDS = re.compile(r"\b(?:piano|guitar|violin|cello|sax(?:ophone)?|trumpet|brass|harp|banjo|accordion)\b", re.I)
+# Words for sounds that the model has no voice for. The older synthesizer plays those. (A piano, a guitar, an organ, brass,
+# strings and a choir it plays itself now: the words of a request choose them.)
+OTHER_SOUNDS = re.compile(r"\b(?:violin|cello|sax(?:ophone)?|harp|banjo|accordion)\b", re.I)
 PARTS = {"ensemble": None, "synth": "synth", "bass": "bass", "drums": "drums"}
 # "a drums part that fits the reference": one part of a song and not the whole song.
 ONE_PART = re.compile(r"\b(drums?|percussion|beat|bass ?line|bass|melody|melodic|lead|chords?|harmony|pads?)\s+(?:part|only|loop|stem|pattern|track only)\b", re.I)
@@ -574,9 +575,11 @@ def _samples(file, sample_rate: int, frames: int):
 
 
 def stems(made: Optional[dict], folder, name: str, seconds: float, sample_rate: int, *, fade_in: float = 0.0,
-          fade_out: float = 0.0) -> Optional[dict]:
+          fade_out: float = 0.0, fine: bool = False) -> Optional[dict]:
     """Drums, bass and melody of a song the model composed, each played alone. Together they are the song again.
 
+    With ``fine`` every kind of sound comes by itself (kick, snare, clap, hats, percussion, cymbals, bass, pad, keys, lead,
+    second, and the voice and its doubles when the song is sung): as many as sound in this song.
     The older way guesses the parts from the finished mix. It stays for songs the model did not make.
     """
     again = (made or {}).get("again")
@@ -585,7 +588,7 @@ def stems(made: Optional[dict], folder, name: str, seconds: float, sample_rate: 
     import numpy as np
     import wave
     frames, files = int(seconds * sample_rate), {}
-    names = ("drums", "bass", "melody") + (("vocals",) if again["ask"].get("vocals") else ())
+    names = ("drums", "bass", "melody") + (("vocals",) if again["ask"].get("vocals") or again["ask"].get("persona") else ())
     ramp = np.ones(frames, np.float32)
     head, tail = min(frames, int(fade_in * sample_rate)), min(frames, int(fade_out * sample_rate))
     if head:
@@ -595,7 +598,12 @@ def stems(made: Optional[dict], folder, name: str, seconds: float, sample_rate: 
     try:
         with tempfile.TemporaryDirectory(prefix="studio-stems-") as desk:
             parts = {part: str(Path(desk) / part) for part in names}
-            engine().ask("stems", Path(again["model"]), timeout=60 + 4 * seconds, patience=60, files=parts, **again["ask"])
+            if fine:
+                told = engine().ask("stems", Path(again["model"]), timeout=120 + 14 * seconds, patience=60, fine=True, dir=desk, **again["ask"])
+                parts = {part: str(Path(desk) / part) for part in (told.get("stems") or {}) if re.fullmatch(r"[a-z]{2,12}", part)}
+            else:
+                engine().ask("stems", Path(again["model"]), timeout=60 + 4 * seconds, patience=60, files=parts, **again["ask"])
+                parts = {part: file for part, file in parts.items() if os.path.isfile(file)}
             for part, file in parts.items():
                 samples = _samples(file, sample_rate, frames) * float(again["level"]) * ramp[:, None]
                 out = Path(folder) / f"{name}_stem_{part}.wav"
@@ -616,15 +624,26 @@ def stems(made: Optional[dict], folder, name: str, seconds: float, sample_rate: 
 _song_words: "OrderedDict[str, dict]" = OrderedDict()
 
 
-def words_for(job_id: str, *, lyrics: Optional[str] = None, vocals: bool = False, voice: str = "", flow: str = "") -> None:
-    """The words the song of this job is to be sung with (or, with ``vocals`` alone, words the model writes itself)."""
+# What a request may say about the song itself, beyond its words: the bar ("3/4"), instruments by name, a desk, a persona,
+# your sound (a profile that leads it, or rounds of chords the model leans toward) and how far the voice stands above the band.
+SONG_EXTRAS = ("metre", "instruments", "desk", "persona", "profile", "lean", "above")
+
+
+def words_for(job_id: str, *, lyrics: Optional[str] = None, vocals: bool = False, voice: str = "", flow: str = "",
+              extras: Optional[dict] = None) -> None:
+    """The words the song of this job is to be sung with (or, with ``vocals`` alone, words the model writes itself), and
+    what else the request says about the song (``extras``, see SONG_EXTRAS)."""
     text = str(lyrics or "").strip()[:6000]
-    if not text and not vocals:
+    more = {key: value for key, value in (extras or {}).items() if key in SONG_EXTRAS and value not in (None, "", {}, [])}
+    if not text and not vocals and not more:
         _song_words.pop(job_id, None)
         return
     asked = str(flow or "").strip().lower()
-    _song_words[job_id] = {"lyrics": text or None, "vocals": True, "voice": (voice if os.path.isfile(os.path.join(str(voice), "voice.gz")) else voice_for(voice)) if voice else None,
-                           "flow": asked if asked in {"rap", "sing"} else None}
+    entry = dict(more)
+    if text or vocals:
+        entry.update({"lyrics": text or None, "vocals": True, "voice": (voice if os.path.isfile(os.path.join(str(voice), "voice.gz")) else voice_for(voice)) if voice else None,
+                      "flow": asked if asked in {"rap", "sing"} else None})
+    _song_words[job_id] = entry
     while len(_song_words) > 256:
         _song_words.popitem(last=False)
 
@@ -647,7 +666,7 @@ def track(job_id: str, bpm: float, key: str, seconds: float, genre: str, mood: s
     try:
         with tempfile.TemporaryDirectory(prefix="studio-song-") as folder:
             out = Path(folder) / "samples"
-            info = engine().ask("song", model, timeout=60 + seconds * (3 if ask.get("vocals") else 1), patience=60, out=str(out), **ask)
+            info = engine().ask("song", model, timeout=60 + seconds * (3 if ask.get("vocals") or ask.get("persona") else 1) * (3 if ask.get("desk") or ask.get("profile") else 1), patience=60, out=str(out), **ask)
             samples = _samples(out, sample_rate, frames)
     except (StudioUnavailable, OSError, ValueError) as exc:
         _failed("song", exc)
@@ -657,9 +676,102 @@ def track(job_id: str, bpm: float, key: str, seconds: float, genre: str, mood: s
         return None
     # The same loudest point as the synthesizer had, so that everything after it keeps its levels.
     samples = np.clip(samples * (0.92 / peak), -1, 1).astype(np.float32)
-    _tell("music", {k: info.get(k) for k in ("style", "bpm", "key", "chords")})
+    _tell("music", {k: info.get(k) for k in ("style", "bpm", "key", "chords", "metre", "instruments", "persona", "led") if info.get(k) is not None})
     info["again"] = {"model": str(model), "ask": {**ask, "gain": info.get("gain")}, "level": 0.92 / peak}
     _compositions[job_id] = info
     while len(_compositions) > 256:
         _compositions.popitem(last=False)
     return samples.reshape(-1), info
+
+
+# ── A recording of the caller's own, listened to and made again ──────────────────────────────────────────────────────────────────
+def _on_recording(job: str, file: str, timeout: float, **ask) -> dict:
+    """One job of the model on a recording. Returns what it made, or ``{"error": why}`` (the model says plainly what it cannot do)."""
+    model = active()
+    if model is None:
+        return {"error": "The creative model is not in use."}
+    if not os.path.isfile(str(file)):
+        return {"error": "That recording is not there."}
+    try:
+        return engine().ask(job, model, timeout=timeout, patience=120, audio_file=str(file),
+                            **{key: value for key, value in ask.items() if value not in (None, "", {}, [])})
+    except (StudioUnavailable, OSError, ValueError) as exc:
+        return {"error": str(exc)[:300]}
+
+
+def _said(recording: Optional[dict]) -> dict:
+    """What the caller says about the recording itself, taken as said: its tempo, its key, the second its first bar begins at."""
+    told = recording if isinstance(recording, dict) else {}
+    return {"recording_bpm": _within(told.get("bpm"), 40, 220), "recording_key": str(told.get("key") or "")[:20] or None,
+            "first_bar": _within(told.get("first_bar"), 0, 600)}
+
+
+def song_lists() -> Optional[dict]:
+    """What a song request can name: styles, bars, instruments, stems."""
+    model = active()
+    if model is None:
+        return None
+    try:
+        return engine().ask("song_lists", model, timeout=30)
+    except (StudioUnavailable, OSError, ValueError) as exc:
+        _failed("song lists", exc)
+        return None
+
+
+def chords(file: str, *, recording: Optional[dict] = None) -> dict:
+    """The chords of a recording: its tempo, where its bars begin, its key, and the chord of every bar with how sure it is."""
+    return _on_recording("chords", file, 120, **_said(recording))
+
+
+def cover(file: str, out: str, *, genre: str = "", mood: str = "", prompt: str = "", bpm: Optional[float] = None, metre: str = "",
+          instruments: Optional[dict] = None, desk: Optional[dict] = None, lyrics: Optional[str] = None, vocals: bool = False,
+          voice: str = "", flow: str = "", persona: Optional[dict] = None, seed=None, recording: Optional[dict] = None) -> dict:
+    """A cover of a recording: its chords, form, key and tempo played by the model in another style, with a tune of its own; sung when
+    words come with it. A WAV at ``out``."""
+    asked = str(flow or "").strip().lower()
+    return _on_recording("cover", file, 600, out=str(out), genre=str(genre or "")[:60], mood=str(mood or "")[:300], prompt=str(prompt or "")[:600],
+                         bpm=_within(bpm, 50, 190), metre=str(metre or ""), instruments=instruments, desk=desk,
+                         lyrics=str(lyrics or "").strip()[:6000] or None, vocals=bool(vocals) or None,
+                         voice=(voice if os.path.isfile(os.path.join(str(voice), "voice.gz")) else voice_for(voice)) if voice else None,
+                         flow=asked if asked in {"rap", "sing"} else None, persona=persona, seed=_seed(seed if seed is not None else file),
+                         **_said(recording))
+
+
+def band(file: str, out: str, *, band_out: Optional[str] = None, genre: str = "", mood: str = "", prompt: str = "", parts: Optional[list] = None,
+         instruments: Optional[dict] = None, below: Optional[float] = None, loud: Optional[float] = None, seed=None,
+         recording: Optional[dict] = None) -> dict:
+    """A band under a recording: drums, bass and keys (or the ``parts`` asked for) on its bars and chords, a little under it. A WAV at
+    ``out``; the band alone at ``band_out``."""
+    return _on_recording("band", file, 600, out=str(out), band_out=str(band_out) if band_out else None, genre=str(genre or "")[:60],
+                         mood=str(mood or "")[:300], prompt=str(prompt or "")[:600],
+                         parts=[str(part).lower() for part in (parts or [])][:4] or None, instruments=instruments,
+                         below=_within(below, -12, 24), loud=_within(loud, -30, -6), seed=_seed(seed if seed is not None else file),
+                         **_said(recording))
+
+
+def play_on(file: str, out: str, *, seconds: float = 30.0, genre: str = "", mood: str = "", prompt: str = "",
+            instruments: Optional[dict] = None, seed=None, recording: Optional[dict] = None) -> dict:
+    """The model plays on after a recording, from the bar line after its last full bar, in its key and on its chords. A WAV at ``out``."""
+    return _on_recording("play_on", file, 600, out=str(out), seconds=_within(seconds, 4, 600), genre=str(genre or "")[:60],
+                         mood=str(mood or "")[:300], prompt=str(prompt or "")[:600], instruments=instruments,
+                         seed=_seed(seed if seed is not None else file), **_said(recording))
+
+
+def apart(file: str, folder: str) -> dict:
+    """A recording taken apart roughly: drums, bass, middle and rest as WAV files in ``folder``. The four add up to the recording."""
+    return _on_recording("apart", file, 900, dir=str(folder))
+
+
+def sound_profile(files: list, traits: Optional[list] = None) -> dict:
+    """Your sound: the profile of these recordings (and of the traits kept from earlier ones). Returns {"profile", "traits"}."""
+    model = active()
+    if model is None:
+        return {"error": "The creative model is not in use."}
+    there = [str(file) for file in (files or []) if os.path.isfile(str(file))][:40]
+    kept = [trait for trait in (traits or []) if isinstance(trait, dict)][:400]
+    if not there and not kept:
+        return {"error": "No recording to listen to."}
+    try:
+        return engine().ask("profile", model, timeout=120 + 60 * len(there), patience=120, files=there, traits=kept)
+    except (StudioUnavailable, OSError, ValueError) as exc:
+        return {"error": str(exc)[:300]}
