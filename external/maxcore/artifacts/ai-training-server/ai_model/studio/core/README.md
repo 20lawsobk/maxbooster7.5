@@ -16,7 +16,8 @@ node --test tests/studio.test.mjs                # 25 checks
 node bench/run.mjs                               # makes five finished films and prints the scorecard (bench/README.md)
 node --test tests/films.test.mjs                 # the timeline, your clips, long films, the presenter, the looks
 node --test tests/songs.test.mjs                 # the singer, a song as pieces, long songs, the ear for tempo
-node bench/versus/run.mjs invideo                # ours against what another maker says it can do, point by point (bench/versus/); also: suno
+node --test tests/clips.test.mjs                 # one shot: from a sentence, from your picture, made longer; depth; the sound of what is seen
+node bench/versus/run.mjs invideo                # ours against what another maker says it can do, point by point (bench/versus/); also: suno, veo
 ```
 
 ## What it makes
@@ -203,6 +204,36 @@ await studio.calls.film({ brief: 'How to release a single, by Max Booster', scri
 
 Known limits: English voices only; the beat of your own song is found to within a frame in most styles, but in some (trap and reggaeton in our checks) the cuts can sit on the half beat; no people and no faces.
 
+## One shot: a clip
+
+A film is cut from many shots, with words and a card. A clip (`src/clip.js`) is one shot and nothing else: the camera moving through one picture, with the sound of what is seen.
+
+```js
+await studio.calls.clip({ prompt: 'a vinyl record on a turntable in a dark room, the camera slowly pushes in', seconds: 6, out: 'a.mp4' });
+await studio.calls.clip({ image_file: 'cover.png', prompt: 'the camera orbits', seconds: 8, out: 'b.mp4' });       // your picture is the first frame
+await studio.calls.clip({ first_file: 'dawn.png', last_file: 'night.png', seconds: 8, out: 'c.mp4' });            // from one picture to another
+const more = await studio.calls.clip({ extend: clip.plan.timeline, seconds: 7, prompt: 'it starts to rain', out: 'd.mp4' });
+```
+
+| field | |
+|---|---|
+| `prompt` | what the shot shows: one of the things the camera has (a photograph) or one of the places it paints; and, in plain words, how the camera moves, rain or snow, a look |
+| `image_file` | your picture as the first frame, as it is (`grade: true` lays the film's grade over it). The camera walks into it by a guess of how near everything is (`src/depth.js`) |
+| `first_file`, `last_file` | the clip starts on one and ends on the other; in between one melts into the other while the camera travels |
+| `art_file` | a picture of yours on the sleeve, the phone or the frame in a photographed shot |
+| `seconds` | 2 to 20 (8 when left out) |
+| `move` | `push pull left right rise fall still orbit crane dolly reveal handheld`, or said in the prompt ("zoom out", "handheld", "a crane shot") |
+| `sound`, `music` | the sound of what is seen is on unless `sound: false`; `music: true` adds a song the model writes |
+| `say`, `voice`, `presenter` | one line spoken in the shot, by whom, and a drawn presenter whose mouth says it |
+| `shape`, `side`, `width`, `height`, `look`, `seed` | `16:9`, `9:16` or `1:1`; the size; one of the looks; the same seed is the same clip |
+| `extend` | the `plan.timeline` of a clip: the same clip, longer by `seconds` (1 to 20, 7 when left out), up to 148 seconds |
+
+`plan.clip` says what was made (`kind`: `text`, `image` or `travel`; `shows`; `move`; `weather`), `plan.timeline` is what `extend` takes. A longer clip keeps what was there and the camera goes on from where it stopped.
+
+The sound (`src/foley.js`) is made from noise and tones, nothing recorded: a room, the crackle of a record, tape hiss, the hum of a speaker, taps on keys, a neon tube, a flame, a city, the sea, wind, birds, deep space, and rain on top. A film can have it under its music with `foley: true`.
+
+What a clip is not: nothing in the picture moves by itself. Nobody walks and no water runs; the camera moves, and dust, rain or snow fall. It shows the 18 things and 14 places the model has, or your picture, and nothing else. `bench/versus/VEO.md` sets this against Veo point by point.
+
 ## Photographs and realistic film
 
 `look: "photo"` takes a photograph, `look: "art"` draws, `auto` (the default) photographs what the camera can and draws the rest. `info.look` says which it was.
@@ -306,6 +337,7 @@ Measured on a 2-core machine: a post script or caption 0.1–0.2 s, an ad 0.2 s,
 - **Voices speak, they do not sing.** They are put together from recordings, so now and then a seam can be heard, most of all in unusual names. English only.
 - **Ads are not a promise.** The lines follow what strong ads have in common; whether they work, only your results can tell.
 - Its words come from its lessons. It is a small model (about 1 million numbers): it mostly recombines the kinds of lines it was taught, and it does not know facts or hold a conversation. A topic it never saw (a product name, a place) is put in where the text names the topic; new vocabulary needs retraining (above). Songs use their own lines; the topic does not go into lyrics.
+- **A clip is one picture and a camera.** Nothing in it moves by itself, and it cannot show people, animals or anything outside the model's own things and places.
 - Video needs `ffmpeg` on the machine (any build with libx264 and aac). Text, music and pictures need nothing but Node.
 
 ## Files
@@ -317,6 +349,10 @@ src/understand.js  src/shell.js            request in plain words → settings; 
 src/text.js  src/music.js  src/sound.js    words; songs; synthesizer and WAV
 src/picture.js  src/paint.js  src/letters.js  src/color.js   pictures, painter + PNG, typeface, colors
 src/video.js  src/worker.js                video; worker thread for the server
+src/cut.js  src/brief.js  src/stage.js  stage/   finished films: the director, the brief, the frame stage (C to wasm)
+src/timeline.js  src/long.js  src/presenter.js  src/looks.js   a film as pieces; long films; drawn presenters; looks
+src/clip.js  src/depth.js  src/foley.js     one shot; how near things are in your picture; the sound of what is seen
+src/sing.js  src/songedit.js  src/mix.js    the singer; a song as pieces; loudness and tone
 src/photo.js  src/sets.js  src/shapes.js  src/camera.js  src/film.js  src/reel.js   photographs: the choice, the things, their shapes, the camera; film
 photo/core.c  photo/photo.wasm  photo/light/   the camera itself; surroundings
 src/supply.js  src/trends.js                the camera's stock; what a trend report changes
@@ -328,5 +364,6 @@ maxcore/connect.py  maxcore/content_base.py   the MaxCore side
 lessons/   train/lessons.mjs  train/net.py  train/train.py   what it learns and how
 train/voice.py  train/align.py  train/phones.mjs  train/words.mjs  train/spell.py   how the voices are made
 model/model.json  model/fields.json        the trained model
-tests/studio.test.mjs
+tests/studio.test.mjs  tests/films.test.mjs  tests/songs.test.mjs  tests/clips.test.mjs
+bench/  bench/versus/                      the scorecard; ours against Invideo, Suno and Veo, point by point
 ```

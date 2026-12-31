@@ -101,6 +101,14 @@ More can be asked of a whole film on `/api/generate-video`:
 
 A finished job also carries `timeline`, for a long film `chapters`, and `presenter`, `look` and `reference` when they were used. A script of more than about a minute, or `whole_song`, is made in chapters and can be half an hour long; the chapters are kept under MaxCore's state folder for three days, so a change makes one chapter again.
 
+## One shot instead of a film
+
+`/api/generate-video` makes one shot instead of a cut film when `one_shot` is true or a `first_frame_b64` comes with the request (`media.one_shot`, `core/src/clip.js`): no cuts, nothing written on it, no card, and the sound of what is seen instead of a song. `idea` says what the shot shows and how the camera moves, `duration` is 2 to 20 seconds, `camera_motion` names the move (`orbit`, `crane`, `handheld`, `dolly_zoom` and `reveal` are new beside the pans and zooms), `say` is one line spoken in it, and `generate_audio: false` leaves the sound out. With `first_frame_b64` the picture is the first frame, as it is, and the camera walks into it; with `last_frame_b64` as well the shot travels from one picture to the other. The finished job carries `clip` (what was made) and `timeline`.
+
+`/api/video/extend` on such a job makes the same shot longer by `extend_duration` (up to 20 seconds at a time, 148 in all): what was there stays and the camera goes on. The first and last picture are kept beside the film for that. Any other source goes the older way, as before.
+
+One shot is one picture and a camera: nothing in it moves by itself, and it shows only what the model has (18 photographed things, 14 painted places) or the picture given. `core/bench/versus/VEO.md` has the comparison with Veo, point by point.
+
 ## A voice on a song
 
 `/api/generate/audio` takes `lyrics` (the words, as `[Hook]` and `[Verse]` blocks or plain lines), or `vocals: true` for words the model writes, with `vocal_voice` and `vocal_flow` (`rap` or `sing`). The creative model then raps or sings them on the song it composes (`media.words_for(job, ...)` before `media.track`), the finished job carries `vocals` (`voice`, `lines` with the second each starts at, `lrc`, `lyrics`), and `stems` has a `vocals` part beside drums, bass and melody. A request for one instrument alone is never sung. The voice is a recorded speaking voice set to the notes: in tune and in time, and audibly not a trained singer.

@@ -108,3 +108,28 @@ def test_a_script_of_more_than_a_minute_is_a_film_in_chapters(installed, tmp_pat
     assert info["chapters"][-1]["end"] == pytest.approx(info["seconds"], abs=0.01)
     kinds, length = streams(out)
     assert set(kinds) == {"video", "audio"} and length == pytest.approx(info["seconds"], abs=0.2)
+
+
+def test_one_shot_instead_of_a_film_and_the_same_shot_made_longer(installed, tmp_path):
+    out = tmp_path / "shot.mp4"
+    info = media.finished_film("waves on a beach at dusk", str(out), width=120, height=214, seconds=4, seed="s", posts=[],
+                               clip={"prompt": "waves on a beach at dusk", "move": "crane_up"})
+    assert info["clip"]["kind"] == "text" and info["clip"]["shows"] == "ocean" and info["clip"]["move"] == "rise"
+    assert info["cuts"] == [] and info["captions"] == [] and info["voice"] is False
+    kinds, length = streams(out)
+    assert set(kinds) == {"video", "audio"} and kinds["video"]["width"] == 120 and length == pytest.approx(4, abs=0.2)
+    more = tmp_path / "more.mp4"
+    longer = media.finished_film("", str(more), width=120, height=214, seconds=3, posts=[],
+                                 clip={"extend": info["timeline"], "seconds": 3, "prompt": "it starts to rain"})
+    assert longer["seconds"] == pytest.approx(7, abs=0.05) and longer["clip"]["longer"] == 1
+    assert [shot["weather"] for shot in longer["timeline"]["video"] if shot.get("weather")] == ["rain"]
+    assert streams(more)[1] == pytest.approx(7, abs=0.2)
+
+
+def test_what_is_not_a_shot_is_not_made_as_one(installed, tmp_path):
+    assert media.one_shot({"prompt": " a ", "seconds": 99, "move": "zoom_in", "first_file": "/nowhere.png", "sound": False}) == {
+        "prompt": "a", "seconds": 20.0, "move": "push", "sound": False}
+    assert media.one_shot({"move": "left"}) is None and media.one_shot("a shot") is None
+    assert media.one_shot({"extend": {"ask": {}}}) is None
+    assert media.finished_film("x", str(tmp_path / "no.mp4"), width=120, height=214, seconds=4, clip={"move": "left"}) is None
+    assert not (tmp_path / "no.mp4").exists()

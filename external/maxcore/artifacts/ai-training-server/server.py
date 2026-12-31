@@ -9660,6 +9660,10 @@ class ApiGenerateVideoRequest(_AwarenessMixin):
     whole_song: Optional[bool] = None
     timeline: Optional[Dict[str, Any]] = None
     edits: Optional[Any] = None
+    # One shot instead of a film (no cuts, nothing written on it, the sound of what is seen), and a line somebody says in it.
+    # A first_frame_b64 (and last_frame_b64) asks for one shot too: the camera walks into that picture, or travels to the last one.
+    one_shot: Optional[bool] = None
+    say: Optional[str] = None
     extra_context: Optional[str] = None
     content_themes: Optional[List[str]] = None
     energy: Optional[float] = None
@@ -12865,8 +12869,19 @@ async def api_generate_audio(req: ApiGenerateAudioRequest, _key=Depends(require_
     return {"job_id": job_id, "status": "processing", "intelligence": _audio_intelligence}
 
 
-def _finished_film(*, brief: str, width: int, height: int, seconds: float, images=None, **ask) -> Optional[dict]:
-    """A whole film from the creative model as the fields of a finished job, or None for the older way."""
+def _clip_seconds(value) -> float:
+    """How long one shot is: 2 to 20 seconds, 8 when nothing sensible is asked."""
+    try:
+        return max(2.0, min(20.0, float(value or 8)))
+    except (TypeError, ValueError):
+        return 8.0
+
+
+def _finished_film(*, brief: str, width: int, height: int, seconds: float, images=None, frames=None, **ask) -> Optional[dict]:
+    """A whole film from the creative model as the fields of a finished job, or None for the older way.
+
+    With ``clip`` it is one shot instead (see ``studio.media.one_shot``); ``frames`` are its first and last picture.
+    """
     import base64
     from ai_model.studio import media as studio_media
     if not studio_media.directs():
@@ -12885,6 +12900,19 @@ def _finished_film(*, brief: str, width: int, height: int, seconds: float, image
                 held.append(name)
         if images and not held:
             return None
+        if frames and isinstance(ask.get("clip"), dict):
+            # The first and the last picture of one shot. They stay beside the film: making the shot longer needs them again.
+            shot = dict(ask["clip"])
+            for key, image in zip(("first_file", "last_file"), list(frames)[:2]):
+                data = base64.b64decode(str(image).split(",", 1)[-1], validate=False) if image else b""
+                if len(data) > 100:
+                    name = f"{path}.{key}.img"
+                    with open(name, "wb") as handle:
+                        handle.write(data)
+                    shot[key] = name
+            if "first_file" not in shot:
+                return None
+            ask["clip"] = shot
         info = studio_media.finished_film(brief, path, width=width, height=height, seconds=seconds,
                                           pictures=held or None, **ask)
     except Exception as exc:  # the older way still delivers
@@ -12897,6 +12925,11 @@ def _finished_film(*, brief: str, width: int, height: int, seconds: float, image
             except OSError:
                 pass
     if not info:
+        for key in ("first_file", "last_file"):  # pictures of a shot that was not made
+            try:
+                os.remove(f"{path}.{key}.img")
+            except OSError:
+                pass
         return None
     return {
         "status": "done", "url": f"/uploads/videos/{filename}", "filename": filename,
@@ -12906,7 +12939,7 @@ def _finished_film(*, brief: str, width: int, height: int, seconds: float, image
         "captions": info["captions"], "bpm": info.get("bpm"), "cuts": info["cuts"], "voiceover": info["voice"],
         **({"left_out": info["left_out"]} if info.get("left_out") else {}),
         **({"changed": info["changed"]} if info.get("changed") else {}),
-        **({key: info[key] for key in ("timeline", "chapters", "presenter", "look", "reference") if info.get(key)}),
+        **({key: info[key] for key in ("timeline", "chapters", "presenter", "look", "reference", "clip") if info.get(key)}),
         "source": "maxcore-studio",
     }
 
@@ -13064,6 +13097,20 @@ def _start_video_job(req: ApiGenerateVideoRequest, platform: str) -> tuple[str, 
             # The creative model makes the whole film when it can: words, voice,
             # song, pictures and the cut on the beat come from one hand. A request
             # with production controls it does not have goes the older way.
+            # One shot instead of a film: asked for outright, or a first picture to start from (and a last one to end on).
+            if (req.one_shot or req.first_frame_b64) and not (req.media_manifest or req.style_reference or req.negative_prompt):
+                _film = _finished_film(
+                    brief=req.idea, width=width, height=height, seconds=_clip_seconds(req.duration),
+                    fps=req.fps or 24, seed=req.seed if req.seed is not None else job_id, platform=platform,
+                    voice=(req.voiceover_voice or True) if (req.say or "").strip() else False,
+                    mood=req.mood or "", finish=req.look or "",
+                    frames=[req.first_frame_b64, req.last_frame_b64] if req.first_frame_b64 else None,
+                    clip={"prompt": req.idea, "move": req.camera_motion or "", "say": req.say or "",
+                          "sound": bool(getattr(req, "generate_audio", True)), "seconds": _clip_seconds(req.duration)},
+                )
+                if _film:
+                    _job_update(job_id, _film)
+                    return
             if not (req.media_manifest or req.first_frame_b64 or req.last_frame_b64 or req.style_reference
                     or req.composition or req.color_temperature or req.negative_prompt):
                 _spoken = [part for part in (req.hook, req.body, req.cta) if part and part.strip()]
@@ -13365,6 +13412,18 @@ async def api_video_extend(req: ApiVideoExtendRequest, request: Request, _key=De
             from ai_model.video import ai_scene_builder
 
             _job_update(job_id, {"status": "running"})
+
+            # A shot of the creative model goes on from its own last picture: what is there stays as it is, the camera goes on.
+            _tl = src_job.get("timeline") if src_job else None
+            if isinstance(_tl, dict) and isinstance(_tl.get("ask"), dict) and _tl["ask"].get("clip"):
+                _more = _finished_film(
+                    brief=req.idea, width=int(_tl.get("width") or 1080), height=int(_tl.get("height") or 1920), seconds=add_dur,
+                    clip={"extend": _tl, "seconds": min(20.0, add_dur), "prompt": req.idea, "move": req.camera_motion or ""},
+                )
+                if _more:
+                    _job_update(job_id, {**_more, "kind": "video_extend", "extended_from": src_name,
+                                         "added_duration": min(20.0, add_dur)})
+                    return
 
             # 1) Extract the source's last frame → conditioning image
             frame_png = _UPLOADS_PATH / f"extend_lastframe_{job_id[:8]}.png"
@@ -13679,6 +13738,18 @@ async def api_video_generate_ai(request: Request, _key=Depends(require_scope("ge
             from ai_model.video.cinematic_engine import render_cinematic_open
 
             _texts = [s.text for s in _production.scenes if (s.text or "").strip()] if scenes_override_raw else None
+            if (body.get("one_shot") or body.get("first_frame_b64")) and not any(body.get(k) for k in ("style_reference", "negative_prompt")):
+                _shot = _finished_film(
+                    brief=_req.idea, width=_width, height=_height, seconds=_clip_seconds(body.get("duration")), seed=job_id,
+                    platform=_production.platform or "", voice=bool(str(body.get("say") or "").strip()),
+                    finish=str(body.get("look") or ""),
+                    frames=[body.get("first_frame_b64"), body.get("last_frame_b64")] if body.get("first_frame_b64") else None,
+                    clip={"prompt": _req.idea, "move": str(body.get("camera_motion") or ""), "say": str(body.get("say") or ""),
+                          "sound": bool(_gen_audio), "seconds": _clip_seconds(body.get("duration"))},
+                )
+                if _shot:
+                    _job_update(job_id, _shot)
+                    return
             _film = None if any(body.get(k) for k in ("first_frame_b64", "last_frame_b64", "style_reference", "composition",
                                                       "color_temperature", "negative_prompt")) else _finished_film(
                 brief=_req.idea, width=_width, height=_height, seconds=_production.total_duration, seed=job_id,

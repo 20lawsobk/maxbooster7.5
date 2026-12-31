@@ -145,7 +145,43 @@ def moving_scene(idea: str, seconds: float, width: int, height: int, fps: int, o
 
 LAMPS = {"neon": "gel", "night": "gel", "golden_hour": "sunset", "natural": "window", "studio": "soft", "dramatic": "spot"}
 MOVES = {"pan_left": "left", "pan_right": "right", "zoom_in": "push", "dolly_in": "push", "zoom_out": "pull", "dolly_out": "pull",
-         "tilt_up": "rise", "crane_up": "rise", "tilt_down": "fall", "crane_down": "fall", "static": "still"}
+         "tilt_up": "rise", "crane_up": "rise", "tilt_down": "fall", "crane_down": "fall", "static": "still",
+         "orbit": "orbit", "arc": "orbit", "crane": "crane", "handheld": "handheld", "dolly_zoom": "dolly", "reveal": "reveal"}
+CAMERA = ("push", "pull", "left", "right", "rise", "fall", "still", "orbit", "crane", "dolly", "reveal", "handheld")
+
+
+def one_shot(ask: Any) -> Optional[dict]:
+    """What a clip is asked to be, with only what the creative model reads; None when it is not a clip.
+
+    A clip is one shot and the sound of what is seen: from a sentence (``prompt``), from a picture (``image_file``), from a first and
+    a last picture (``first_file``, ``last_file``), or an earlier clip made longer (``extend``: that clip's timeline).
+    """
+    if not isinstance(ask, dict):
+        return None
+    out: dict = {}
+    for key, most in (("prompt", 600), ("say", 220), ("shape", 8), ("look", 20), ("object", 20), ("angle", 8)):
+        value = ask.get(key)
+        if isinstance(value, str) and value.strip():
+            out[key] = value.strip()[:most]
+    for key in ("image_file", "first_file", "last_file", "art_file"):
+        value = ask.get(key)
+        if isinstance(value, str) and os.path.isfile(value):
+            out[key] = value
+    if isinstance(ask.get("extend"), dict) and isinstance(ask["extend"].get("ask"), dict) and ask["extend"]["ask"].get("clip"):
+        out["extend"] = ask["extend"]
+    move = str(ask.get("move") or "").strip().lower()
+    move = MOVES.get(move, move)
+    if move in CAMERA:
+        out["move"] = move
+    for key in ("sound", "music", "captions", "grade"):
+        if isinstance(ask.get(key), bool):
+            out[key] = ask[key]
+    try:
+        if ask.get("seconds"):
+            out["seconds"] = max(1.0 if "extend" in out else 2.0, min(20.0, float(ask["seconds"])))
+    except (TypeError, ValueError):
+        pass
+    return out if any(key in out for key in ("prompt", "image_file", "first_file", "extend")) else None
 
 
 def directs() -> bool:
@@ -159,19 +195,28 @@ def finished_film(brief: str, out: str, *, width: int, height: int, seconds: flo
                   pictures: Optional[list] = None, posts: Optional[list] = None, change: str = "",
                   logo: Optional[str] = None, color: str = "", finish: str = "", presenter: Any = None, presenter_at: str = "",
                   clips: Optional[list] = None, lyrics: Optional[str] = None, whole: bool = False,
-                  timeline: Optional[dict] = None, edits: Any = None, reference: Optional[str] = None) -> Optional[dict]:
+                  timeline: Optional[dict] = None, edits: Any = None, reference: Optional[str] = None,
+                  clip: Optional[dict] = None) -> Optional[dict]:
     """A finished film in ``out``, or None when the caller should make it the older way.
 
     ``script`` keeps its words exactly; without one the model writes them. ``voice`` speaks them (True, or a voice's name).
     ``song`` is the customer's own: the film takes its best stretch and cuts on its beat; with ``whole`` it is the whole song, made in
     chapters, and so is a ``script`` of more than a minute. ``finish`` names a look (``noir``, ``vhs`` ...), ``presenter`` a drawn person who
     speaks the words, ``clips`` are the customer's own film, ``reference`` is a film whose pace of cutting this one takes. ``timeline`` with ``edits`` makes a finished film again with pieces changed.
+    ``clip`` asks for one shot instead of a film (see ``one_shot``): no cuts, no words on it, no card, the sound of what is seen.
     """
     model = active()
     lines = [str(line)[:400] for line in script if str(line).strip()][:400] if script else None
-    long = bool(whole and song) or (lines is not None and sum(len(line.split()) for line in lines) > 150)
-    if model is None or not directs() or not str(brief or "").strip() or not (long or 4 <= float(seconds) <= 120):
+    shot = one_shot(clip)
+    long = not shot and (bool(whole and song) or (lines is not None and sum(len(line.split()) for line in lines) > 150))
+    if model is None or not directs() or (clip is not None and not shot):
         return None
+    if not shot and (not str(brief or "").strip() or not (long or 4 <= float(seconds) <= 120)):
+        return None
+    if shot and "extend" not in shot and "prompt" not in shot and "image_file" not in shot and "first_file" not in shot:
+        return None
+    if shot and "seconds" not in shot and "extend" not in shot:
+        shot["seconds"] = max(2.0, min(20.0, float(seconds or 8)))
     cores = _cores()
     about = {"brief": str(brief)[:600], "width": int(width) & ~1, "height": int(height) & ~1, "seconds": None if long else float(seconds),
              "fps": max(12, min(30, int(fps or 24))), "seed": _seed(brief if seed is None else seed), "platform": platform or None,
@@ -186,11 +231,12 @@ def finished_film(brief: str, out: str, *, width: int, height: int, seconds: flo
              "presenter": (str(presenter).strip().lower()[:20] if isinstance(presenter, str) and presenter.strip() else True) if presenter else None,
              "clips": [str(clip) for clip in clips][:24] if clips else None, "lyrics": str(lyrics)[:20000] if lyrics else None,
              "whole": True if whole and song else None, "timeline": timeline if isinstance(timeline, dict) else None,
-             "edits": edits if isinstance(edits, (list, dict)) and edits else None, "reference_file": reference or None}
+             "edits": edits if isinstance(edits, (list, dict)) and edits else None, "reference_file": reference or None,
+             "clip": shot}
     try:
         # On two cores a second of finished film takes about seven; the clock is set for a busy server.
         # A long film is as long as its song or its words: half an hour at most.
-        length = 1800.0 if whole and song else max(60.0, sum(len(line.split()) for line in lines) / 2.2) if long else float(seconds)
+        length = 1800.0 if long and whole and song else max(60.0, sum(len(line.split()) for line in lines) / 2.2) if long else (160.0 if "extend" in shot else 24.0) if shot else float(seconds)
         info = engine().ask("film", model, timeout=180 + 60 * length / max(1, cores / 2), patience=600,
                             out=str(out), **{k: v for k, v in about.items() if v is not None})
     except (StudioUnavailable, OSError, ValueError) as exc:
