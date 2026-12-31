@@ -9574,6 +9574,14 @@ class ApiGenerateAudioRequest(_AwarenessMixin):
     # stem by itself instead of drums, bass and melody.
     time_signature: Optional[str] = None
     instruments: Optional[Dict[str, str]] = None
+    # Who plays: "recorded" (what is done when nothing is said: the piano, double bass, guitar, strings, trumpet, flute and drum kit
+    # are recordings where the style has them) or "synth" (the synthesizer alone, as before the recordings were added).
+    band: Optional[str] = None
+    # Sounds of your own, as /api/audio/upload returned them: one hit of a drum plays that drum (kick, snare, clap, hat, open, crash,
+    # perc, rim, tomlo, tomhi, ride), one note of an instrument plays that part (bass, keys, lead, pad, second), each as loud as what it
+    # replaces: {"kick": "/uploads/audio-inputs/...", "bass": {"path": "/uploads/audio-inputs/...", "note": "A1"}}. The note
+    # of an instrument is heard when it is not said.
+    my_sounds: Optional[Dict[str, Any]] = None
     desk: Optional[Dict[str, Any]] = None
     persona: Optional[Union[str, Dict[str, Any]]] = None
     my_sound: Optional[str] = None
@@ -13246,6 +13254,9 @@ def _persona_for(request: Request, persona) -> dict:
     return persona
 
 
+_OWN_SOUND_NAMES = ("kick", "snare", "clap", "hat", "open", "crash", "perc", "rim", "tomlo", "tomhi", "ride", "bass", "keys", "lead", "pad", "second")
+
+
 def _audio_song_extras(req, request: Request) -> dict:
     """What the request says about the song itself, checked and resolved for this caller (see ApiGenerateAudioRequest)."""
     extras: dict = {}
@@ -13253,6 +13264,26 @@ def _audio_song_extras(req, request: Request) -> dict:
         extras["metre"] = str(req.time_signature).strip()[:6]
     if req.instruments:
         extras["instruments"] = {str(part)[:12]: str(voice)[:16] for part, voice in list(req.instruments.items())[:6]}
+    if getattr(req, "band", None):
+        band = str(req.band).strip().lower()
+        if band not in ("recorded", "synth"):
+            raise HTTPException(status_code=422, detail="band is one of: recorded, synth")
+        extras["band"] = band
+    if getattr(req, "my_sounds", None):
+        own = {}
+        for name, given in list(req.my_sounds.items())[:16]:
+            said = given if isinstance(given, dict) else {"path": given}
+            where = str(said.get("path") or "").strip()
+            if not where:
+                continue
+            if str(name) not in _OWN_SOUND_NAMES:
+                raise HTTPException(status_code=422, detail="A sound of your own plays one of: " + ", ".join(_OWN_SOUND_NAMES))
+            entry = {"file": str(_resolve_owner_audio_upload(where, request))}
+            if said.get("note"):
+                entry["note"] = str(said["note"])[:6]
+            own[str(name)] = entry
+        if own:
+            extras["own"] = own
     if req.desk:
         if len(json.dumps(req.desk, default=str)) > 20000:
             raise HTTPException(status_code=422, detail="That desk is too large")

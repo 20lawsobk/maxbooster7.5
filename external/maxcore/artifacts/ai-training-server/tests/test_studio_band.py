@@ -53,6 +53,48 @@ def test_styles_that_stand_on_a_taught_one_and_instruments_by_their_names(instal
     assert len(lists["stems"]) == 13
 
 
+def test_the_recorded_band_plays_where_it_has_the_instrument_and_the_synthesizer_when_asked(installed):
+    samples, jazz = media.track("band-1", 120, "D minor", 8, "jazz", "", 44100)
+    assert jazz["band"] == "recorded" and {"doublebass", "uprightpiano", "kit"} <= set(jazz["recorded"])
+    media.words_for("band-1", extras={"band": "synth"})
+    other, synth = media.track("band-1", 120, "D minor", 8, "jazz", "", 44100)
+    assert synth["band"] == "synth" and synth["recorded"] == [] and other.size == samples.size
+    # the same song, played by others
+    assert synth["chords"] == jazz["chords"] and float(np.abs(samples - other).mean()) > 0.005
+    lists = media.song_lists()
+    assert lists["band"] == ["recorded", "synth"] and lists["recorded"]["kit"]["licence"] == "CC0 1.0" and len(lists["recorded"]) == 9
+    assert {"harp", "uprightpiano", "sections", "trumpet"} <= set(lists["instruments"])
+    # the five kinds the stores list that had no style: by their own names and by the store's
+    assert {"children", "christmas", "jpop", "kpop", "worldmusic"} <= set(lists["styles"]) and len(lists["styles"]) == 45
+    for genre, style in (("k-pop", "kpop"), ("holiday", "christmas"), ("world", "worldmusic"), ("children's music", "children"), ("anime", "jpop")):
+        _, made = media.track("band-" + style, 110, "A minor", 6, genre, "", 44100)
+        assert made["style"] == style, genre
+    # a word that is also an instrument does not take the style from the one that is named
+    _, trap = media.track("band-trap", 140, "A minor", 6, "", "a trap beat with a piano", 44100)
+    assert trap["style"] == "trap" and trap["instruments"] == {"keys": "piano"}
+
+
+def test_sounds_of_your_own_are_played_by_the_band(installed, tmp_path):
+    rate = 44100
+    t = np.arange(int(0.4 * rate)) / rate
+    kick = np.sin(2 * np.pi * np.cumsum(45 + 120 * np.exp(-t * 30)) / rate) * np.exp(-t * 9) * 0.7
+    t = np.arange(int(1.2 * rate)) / rate
+    note = (np.sin(2 * np.pi * 110 * t) + 0.4 * np.sin(2 * np.pi * 220 * t)) * np.exp(-2 * t) * 0.5
+    kick_file = as_wav(np.repeat(np.concatenate([np.zeros(4000), kick]), 2), rate, tmp_path / "kick.wav")
+    bass_file = as_wav(np.repeat(np.concatenate([np.zeros(4000), note]), 2), rate, tmp_path / "bass.wav")
+    media.words_for("own-1", extras={"own": {"kick": {"file": kick_file}, "bass": {"file": bass_file}}})
+    samples, made = media.track("own-1", 140, "A minor", 8, "trap", "", 44100)
+    assert sorted(made["own"]) == ["bass", "kick"] and samples.size == 8 * 44100 * 2
+    _, plain = media.track("own-1", 140, "A minor", 8, "trap", "", 44100)
+    assert "own" not in plain
+    assert {"kick", "snare", "hat", "bass", "keys", "lead", "pad"} <= set(media.song_lists()["own"])
+    # a sound that cannot be played is said, not passed over
+    media.words_for("own-2", extras={"own": {"tuba": {"file": kick_file}}})
+    assert media.track("own-2", 140, "A minor", 8, "trap", "", 44100) is None
+    media.words_for("own-3", extras={"own": {"kick": {"file": str(tmp_path / "nothing.wav")}}})
+    assert media.track("own-3", 140, "A minor", 8, "trap", "", 44100) is None
+
+
 def test_a_song_takes_a_bar_a_desk_and_a_persona_and_gives_every_stem(installed, tmp_path):
     media.words_for("waltz-1", extras={"metre": "3/4", "instruments": {"keys": "piano"}})
     samples, waltz = media.track("waltz-1", 96, "A minor", 12, "pop", "", 44100)

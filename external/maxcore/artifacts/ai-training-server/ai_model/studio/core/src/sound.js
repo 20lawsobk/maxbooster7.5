@@ -1,4 +1,6 @@
 // THE SOUND. A synthesizer of its own: every drum and every note is computed from sine waves and noise. Out comes a WAV file.
+// Some instruments are recordings instead (band.js); a song that asks for them plays those where it can.
+import { sampled, struck, recorded, takesOf, ownSound, ownNote, ownHit } from './band.js'; import { loudness } from './analyze.js';
 export const RATE = 44100;
 const TAU = Math.PI * 2;
 export const hz = (n) => 440 * 2 ** ((n - 69) / 12);
@@ -62,7 +64,19 @@ Object.assign(VOICE, {
   upright: (f, len, v) => buf(Math.min(2.2, len + 0.5), (t, i) => (Math.sin(TAU * f * t) + 0.5 * Math.sin(TAU * 2 * f * t) * Math.exp(-t * 7) + 0.22 * Math.sin(TAU * 3 * f * t) * Math.exp(-t * 13)) * Math.min(1, t / 0.006) * Math.exp(-t * 2.3) * (t > len ? Math.exp(-(t - len) * 10) : 1) + (i < 200 ? noise2() * 0.1 * (1 - i / 200) : 0)).map((x) => x * v * 0.9),
   marimba: (f, len, v) => buf(Math.min(1.2, len + 0.5), (t) => Math.sin(TAU * f * t) * Math.exp(-t * 6.5) + 0.3 * Math.sin(TAU * 4 * f * t) * Math.exp(-t * 19) + 0.1 * Math.sin(TAU * 9.9 * f * t) * Math.exp(-t * 42)).map((x) => x * v * 0.6),
 });
-export const VOICES_OF_THE_BAND = Object.keys(VOICE);
+// Instruments that are recordings (band.js). Each names the synthesized voice that plays in its place where the recordings cannot be
+// unpacked, the level at which it is as loud as that voice (measured over a phrase: train/band-levels.mjs), and, for those that are
+// struck or plucked hard, how high the first instant of a note may stand (a recorded pluck peaks far above its body; it is rounded off
+// there, as a limiter on that instrument would).
+export const RECORDED = { uprightpiano: ['piano', 3.76, 1.6], doublebass: ['upright', 5.8, 1.5], harp: ['guitar', 2.46, 1.6], cleanguitar: ['steel', 2.54, 0], overdriven: ['dist', 0.38, 0], violins: ['strings', 0.93, 0], cellos: ['strings', 0.97, 0], sections: ['strings', 1, 0], trumpet: ['brass', 2.85, 0], concertflute: ['flute', 2.95, 0] };
+// What is played from the recordings for each: the string sections share one name (cellos below the violins' lowest string, violins
+// from there), and the overdriven guitar is the clean one driven hard.
+const takenFor = (name) => (name === 'sections' ? ['violins', 'cellos'] : name === 'overdriven' ? ['cleanguitar'] : [name]);
+for (const [name, [synth, level, knee]] of Object.entries(RECORDED)) VOICE[name] = name === 'overdriven'
+  ? (f, len, v, glide) => { const x = sampled('cleanguitar', f, len + 0.4, 1); return x ? lowpass(highpass(x.map((q) => sat(q * 18, 2.2)), 90), 3600).map((q) => q * v * level) : VOICE[synth](f, len, v, glide); }
+  : name === 'sections' ? (f, len, v, glide) => VOICE[f < 196 ? 'cellos' : 'violins'](f, len, v, glide)
+  : (f, len, v, glide) => { const x = sampled(name, f, len, level); if (!x) return VOICE[synth](f, len, v, glide); if (knee) for (let i = 0; i < x.length; i++) x[i] = v * knee * Math.tanh(x[i] / knee); else for (let i = 0; i < x.length; i++) x[i] *= v; return x; };
+export const VOICES_OF_THE_BAND = Object.keys(VOICE), noteOf = (voice, f, len, v = 1) => VOICE[voice](f, len, v, 0), drumOf = (name, ...a) => DRUM[name](...a);
 // The sound of each style: which voices, how much swing, how wet.
 export const KIT = {
   trap: { kick: 'deep', snare: 'clap', bass: 'sub808', keys: 'bell', lead: 'pluck', pad: 'pad', swing: 0, room: 0.18, glide: true },
@@ -95,8 +109,43 @@ export const METRES = { '4/4': { steps: 16, groups: [4, 4, 4, 4] }, '3/4': { ste
 export const metreOf = (song) => (song.metre && METRES[song.metre] ? { name: song.metre, ...METRES[song.metre] } : { name: '4/4', ...METRES['4/4'] });
 // The voices that draw noise when they play (a plucked string starts as noise): found once by playing each, and how much each note of
 // theirs draws is kept as it is found.
-const COUNT = new Map(), DRAWS = new Set(); { const keep = [seed, seed2, drawn, drawn2]; for (const name of Object.keys(VOICE)) { const from = drawn + drawn2; VOICE[name](220, 0.05, 0.1, 0); if (drawn + drawn2 !== from) DRAWS.add(name); } [seed, seed2, drawn, drawn2] = keep; }
-export const kitOf = (song) => ({ ...(KIT[song.style] || KIT.pop), ...(song.sounds || {}) });
+const COUNT = new Map(), DRAWS = new Set(); { const keep = [seed, seed2, drawn, drawn2]; for (const name of Object.keys(VOICE)) { if (RECORDED[name]) continue; /* a recording draws no noise; where it cannot play, the song is given the voice that stands in for it by name (render) */ const from = drawn + drawn2; VOICE[name](220, 0.05, 0.1, 0); if (drawn + drawn2 !== from) DRAWS.add(name); } [seed, seed2, drawn, drawn2] = keep; }
+// A song that asks for the recorded band (band: 'recorded', as every song written from now on does) has the recordings play where the
+// style names an instrument there is a recording of, and a recorded drum kit in the styles a drummer plays. A song without that word is
+// played as it always was; one that says 'synth' is played by the synthesizer alone.
+const REAL = { piano: 'uprightpiano', upright: 'doublebass', strings: 'sections', brass: 'trumpet', flute: 'concertflute', steel: 'cleanguitar', dist: 'overdriven' }, PLAYED = ['bass', 'keys', 'lead', 'pad', 'second'];
+export const DRUMMER = ['jazz', 'blues', 'rock', 'metal', 'punk', 'indie', 'country', 'folk', 'soul', 'funk', 'gospel', 'reggae', 'bossa', 'salsa', 'disco', 'waltz', 'orchestral', 'children', 'christmas', 'jpop'];
+export const kitOf = (song) => { const K = { ...(KIT[song.style] || KIT.pop), ...(song.sounds || {}) }; if (song.band === 'recorded') { for (const p of PLAYED) if (REAL[K[p]]) K[p] = REAL[K[p]]; if (K.kit === undefined && DRUMMER.includes(song.style)) K.kit = 'acoustic'; } else if (song.band === 'synth') { for (const p of PLAYED) if (RECORDED[K[p]]) K[p] = RECORDED[K[p]][0]; K.kit = undefined; } return K; };
+// The drums of the recorded kit and how loud each is set. Kick, snare, toms, rim and crash as loud as the drum the synthesizer makes in
+// their place (train/band-levels.mjs); the hats and the ride as a drummer's sit against the snare (12, 10 and 10 dB under it), since the
+// synthesizer's are thin ticks no kit sounds like. A hit is rounded off at its peak, as on a drum bus.
+const HITS = { K: ['kick', 2.09], S: ['snare', 1.55], H: ['hat', 0.4], O: ['open', 0.3], X: ['crash', 0.25], M: ['rim', 0.88], T: ['tomlo', 1.6], U: ['tomhi', 2.4], D: ['ride', 0.41] };
+// The same, with what cannot be played here given back to the synthesizer: { K, band: the recordings that play }.
+// SOUNDS OF YOUR OWN (song.own): one hit of a drum of yours plays that drum, one note of an instrument of yours plays that part,
+// each as loud as what it takes the place of. { kick: { file }, bass: { file, hz } ... }; a file that is gone is left to the band.
+const OWN_DRUM = { kick: 'K', snare: 'S', clap: 'C', hat: 'H', open: 'O', crash: 'X', perc: 'P', rim: 'M', tomlo: 'T', tomhi: 'U', ride: 'D' };
+export const OWN_NAMES = [...Object.keys(OWN_DRUM), ...PLAYED];
+const NOTE_AT = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, hzNamed = (n) => { const m = String(n || '').trim().match(/^([A-Ga-g])(#|b)?(-?\d)$/); return m ? hz(NOTE_AT[m[1].toUpperCase()] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (Number(m[3]) + 1) * 12) : 0; };
+// What a request says about them, checked and read once: { name: { file, hz? } }, or null. A name that is no drum and no part, a file
+// that is not there, a note that cannot be heard are said.
+export function ownAsked(given) { if (!given || typeof given !== 'object') return null; const out = {}, bad = (m) => { throw Object.assign(new Error(m), { status: 400 }); };
+  for (const [name, o] of Object.entries(given)) { if (o === null || o === undefined || o === '') continue; if (!OWN_NAMES.includes(name)) bad(`A sound of your own plays one of: ${OWN_NAMES.join(', ')}.`); const file = typeof o === 'string' ? o : o.file, said = typeof o === 'object' ? (Number(o.hz) > 0 ? Number(o.hz) : o.note ? hzNamed(o.note) : 0) : 0; if (typeof o === 'object' && o.note && !said) bad(`A note is said as "A2" or "F#3"; not "${String(o.note).slice(0, 12)}".`); if (said && (said < 20 || said > 5000)) bad('That note is outside what can be played.');
+    ownSound(file, { pitched: PLAYED.includes(name), hz: said, what: name + ' sound' }); out[name] = said ? { file, hz: +said.toFixed(3) } : { file }; }
+  return Object.keys(out).length ? out : null; }
+const phraseLoud = (bufs, gap) => { const n = Math.round(RATE * (gap * bufs.length + 2)), x = new Float32Array(n); bufs.forEach((b, k) => { const a = Math.round(k * gap * RATE); for (let i = 0; i < b.length && a + i < n; i++) x[a + i] += b[i]; }); return loudness([x], RATE).integrated; };
+const OWN_PHRASE = { bass: [[36, 40, 43, 45, 48], 0.5], keys: [[60, 64, 67, 72], 0.6], lead: [[72, 76, 79, 84], 0.5], second: [[72, 76, 79, 84], 0.5], pad: [[48, 55, 60, 64], 1.5] }, OWN_LEVEL = new WeakMap();
+// How loud a sound of yours is played: as loud as what it takes the place of, a phrase of each set side by side. The hats sit 12 dB
+// under the snare and an open hat 8.5 (the synthesizer's hats are thin ticks to measure by). The noise the drums are made of is put
+// back as it was, so that measuring changes no song.
+function ownLevel(sound, name, K) { const ref = OWN_DRUM[name] ? `${name}:${K.kick}:${K.snare}:${K.perc || ''}` : `${name}:${K[name] || ''}:${K.keys}`; let m = OWN_LEVEL.get(sound); if (!m) OWN_LEVEL.set(sound, (m = new Map())); if (m.has(ref)) return m.get(ref); const keep = [seed, seed2, drawn, drawn2]; let level = 1;
+  try { if (OWN_DRUM[name]) { const k = OWN_DRUM[name], snare = () => (K.snare === 'clap' ? DRUM.clap(0.9) : DRUM.snare(0.85, K.snare)), of = { K: () => DRUM.kick(1, K.kick), S: snare, C: () => DRUM.clap(0.6), H: snare, O: snare, X: () => DRUM.crash(0.5), P: () => DRUM.perc(1, K.perc || 520), M: () => DRUM.rim(1), T: () => DRUM.tom(1, 96), U: () => DRUM.tom(1, 150), D: () => DRUM.ride(1) }[k], twelve = (f) => Array.from({ length: 12 }, f); level = 10 ** ((phraseLoud(twelve(of), 0.5) - (k === 'H' ? 12 : k === 'O' ? 8.5 : 0) - phraseLoud(twelve(() => ownHit(sound, 1)), 0.5)) / 20); }
+    else { const [keys, len] = OWN_PHRASE[name], voice = K[name] || (K.keys === 'pluck' ? 'bell' : 'pluck'); level = 10 ** ((phraseLoud(keys.map((q) => VOICE[voice](hz(q), len, 1, 0)), len + 0.2) - phraseLoud(keys.map((q) => ownNote(sound, hz(q), len, 1)), len + 0.2)) / 20); } } finally { [seed, seed2, drawn, drawn2] = keep; }
+  level = Math.min(20, Math.max(0.02, Number.isFinite(level) ? level : 1)); m.set(ref, level); return level; }
+function playable(song) { const K = kitOf(song), band = []; for (const p of PLAYED) if (RECORDED[K[p]]) { if (!takenFor(K[p]).every(recorded)) K[p] = RECORDED[K[p]][0]; else if (!(p === 'pad' && K.nopad) && !band.includes(K[p])) band.push(K[p]); } if (K.kit === 'acoustic') { if (recorded('kit')) band.push('kit'); else K.kit = undefined; }
+  const own = {}; for (const [name, o] of Object.entries(song.own || {})) { if (!OWN_NAMES.includes(name) || !o || !o.file) continue; try { const sound = ownSound(o.file, { pitched: PLAYED.includes(name), hz: o.hz, what: name + ' sound' }); own[name] = { sound, level: ownLevel(sound, name, K) }; } catch { /* the file is gone or cannot be read any more: the band's own plays */ } }
+  for (const p of PLAYED) if (own[p]) { K[p] = 'own:' + p; if (p === 'pad') K.nopad = false; const i = band.indexOf(kitOf(song)[p]); if (i >= 0 && !PLAYED.some((q) => q !== p && !own[q] && K[q] === band[i])) band.splice(i, 1); }
+  return { K, band, own }; }
+export const recordedIn = (song) => playable(song).band, ownIn = (song) => Object.keys(playable(song).own);
 // When every step of a song sounds. A swing moves each second sixteenth later; a shuffle moves the second half of every beat later, as
 // far as the third of three (0.67), and everything between with it. `at` takes steps counted from a bar's start, also in fractions.
 export function gridOf(song) { const K = kitOf(song), M = metreOf(song), sixteenth = 60 / song.bpm / 4, bar = sixteenth * M.steps, compound = M.groups[0] === 6, sh = compound ? 0 : K.shuffle || 0, warp = (step) => { if (!sh) return step; const beat = Math.floor(step / 4), pos = step - beat * 4; return beat * 4 + (pos < 2 ? (pos * (2 + sh)) / 2 : 2 + sh + ((pos - 2) * (2 - sh)) / 2); }; return { K, M, steps: M.steps, sixteenth, bar, compound, warp, T: (barNo, step) => barNo * bar + warp(step) * sixteenth + (step % 2 && !compound ? K.swing * sixteenth : 0) }; }
@@ -108,26 +157,31 @@ export function gridOf(song) { const K = kitOf(song), M = metreOf(song), sixteen
 export function render(song, opt = {}) {
   const want = opt.stems ? new Set(opt.stems) : opt.only ? new Set(opt.only.flatMap((p) => GROUP[p] || [p])) : null, off = new Set((song.mute || []).flatMap((p) => GROUP[p] || [p]));
   const on = (stem) => (!want || want.has(stem)) && !off.has(stem); // a stem can be left out of the whole song, or of one section (below)
-  const { bpm, key, style, sections } = song, K = kitOf(song), M = metreOf(song), steps = M.steps, sixteenth = 60 / bpm / 4, bar = sixteenth * steps, total = sections.reduce((s, x) => s + x.bars, 0), n = Math.ceil((total * bar + 3) * RATE);
+  const { bpm, key, style, sections } = song, { K, band, own } = playable(song), M = metreOf(song), MINE = Object.fromEntries(PLAYED.filter((p) => own[p]).map((p) => ['own:' + p, (f, len, v) => ownNote(own[p].sound, f, len, v * own[p].level)])), steps = M.steps, sixteenth = 60 / bpm / 4, bar = sixteenth * steps, total = sections.reduce((s, x) => s + x.bars, 0), n = Math.ceil((total * bar + 3) * RATE);
   const bus = { L: new Float32Array(n), R: new Float32Array(n) }, keys = { L: new Float32Array(n), R: new Float32Array(n) }, drum = {}, kicks = []; seed = song.seed | 0 || 7; seed2 = (song.seed | 0 || 7) ^ 0x5bd1e995; LFO = (bpm / 60) * 2;
   const { T } = gridOf(song);
   for (const [k, f] of [['K', () => DRUM.kick(1, K.kick)], ['S', () => (K.snare === 'clap' ? DRUM.clap(0.9) : DRUM.snare(0.85, K.snare))], ['C', () => DRUM.clap(0.6)], ['H', () => DRUM.hat(1, false)], ['O', () => DRUM.hat(0.8, true)], ['P', () => DRUM.perc(1, K.perc || (style === 'afrobeat' ? 720 : 520))], ['X', () => DRUM.crash(0.5)]]) drum[k] = f();
-  const later = { M: () => DRUM.rim(1), T: () => DRUM.tom(1, 96), U: () => DRUM.tom(1, 150), D: () => DRUM.ride(1), B: () => DRUM.cowbell(1), G: () => DRUM.conga(1), V: () => DRUM.clave(1), A: () => DRUM.shaker(1) }, hit = (k) => drum[k] || (later[k] ? (drum[k] = later[k]()) : null);
+  const later = { M: () => DRUM.rim(1), T: () => DRUM.tom(1, 96), U: () => DRUM.tom(1, 150), D: () => DRUM.ride(1), B: () => DRUM.cowbell(1), G: () => DRUM.conga(1), V: () => DRUM.clave(1), A: () => DRUM.shaker(1) };
+  // A recorded kit has more than one take of a drum: they take turns, hit after hit, so that two hits in a row are not one recording.
+  // The turn is counted for every hit written, played or not, so that a stem alone gets the takes it has in the whole song.
+  const takes = {}, turn = {}; if (K.kit === 'acoustic') for (const [k, [name, level]] of Object.entries(HITS)) { if (k === 'S' && K.snare === 'clap') continue; const n = takesOf(name); if (n) takes[k] = Array.from({ length: n }, (_, i) => struck(name, level, i).map((q) => 1.3 * Math.tanh(q / 1.3))); }
+  for (const [name, k] of Object.entries(OWN_DRUM)) if (own[name]) takes[k] = [ownHit(own[name].sound, own[name].level)]; /* a drum of your own: one take, every time */
+  const hit = (k) => { if (takes[k]) { turn[k] = (turn[k] ?? -1) + 1; return takes[k][turn[k] % takes[k].length]; } return drum[k] || (later[k] ? (drum[k] = later[k]()) : null); };
   const PAN = { H: 0.18, O: 0.25, P: -0.3, M: -0.2, T: -0.25, U: 0.25, D: 0.3, B: -0.35, G: 0.3, V: -0.4, A: 0.35 }, fillFrom = steps - 4;
   // Where the chords are struck in a bar of this length: what the style asks for in four-four, the starts of the beats otherwise.
-  const starts = M.groups.reduce((a, g) => [...a, a.length ? a[a.length - 1] + M.groups[a.length - 1] : 0], []), strike = (voice) => (K.hits && steps === 16 ? K.hits : steps === 16 ? (voice === 'pluck' || voice === 'bell' ? [0, 3, 6, 10, 12] : voice === 'lead' ? [0, 4, 8, 12] : [0, 8]) : voice === 'pluck' || voice === 'bell' || K.arp ? Array.from({ length: steps / 2 }, (_, i) => i * 2) : starts);
+  const starts = M.groups.reduce((a, g) => [...a, a.length ? a[a.length - 1] + M.groups[a.length - 1] : 0], []), strike = (voice) => (K.hits && steps === 16 ? K.hits : steps === 16 ? (voice === 'pluck' || voice === 'bell' || voice === 'harp' ? [0, 3, 6, 10, 12] : voice === 'lead' ? [0, 4, 8, 12] : [0, 8]) : voice === 'pluck' || voice === 'bell' || K.arp ? Array.from({ length: steps / 2 }, (_, i) => i * 2) : starts);
   // A note is played into its bus when its stem is wanted. When a stem is played alone, the notes of the others are not, but the noise
   // they would have drawn is passed over, so that a plucked string or a riser sounds exactly as it does in the whole song and the
   // stems add up to it. (How much noise a note draws is found by playing it once.)
   const alone = (stem) => want && !off.has(stem), pass = (n, m = 0) => { for (let i = 0; i < n; i++) seed = (seed * 1664525 + 1013904223) | 0; for (let i = 0; i < m; i++) seed2 = (seed2 * 22695477 + 1) | 0; drawn += n; drawn2 += m; };
-  const put = (stem, to, when, name, f, len, v, gain, pan, glide) => { if (on(stem)) return add(to, when, VOICE[name](f, len, v, glide), gain, pan); if (!alone(stem) || !DRAWS.has(name)) return; const id = `${name}:${f.toFixed(4)}:${len.toFixed(5)}`, n = COUNT.get(id); if (n === undefined) { const from = drawn, from2 = drawn2; VOICE[name](f, len, v, glide); COUNT.set(id, [drawn - from, drawn2 - from2]); } else pass(n[0], n[1]); };
+  const put = (stem, to, when, name, f, len, v, gain, pan, glide) => { if (on(stem)) return add(to, when, (MINE[name] || VOICE[name])(f, len, v, glide), gain, pan); if (!alone(stem) || !DRAWS.has(name)) return; const id = `${name}:${f.toFixed(4)}:${len.toFixed(5)}`, n = COUNT.get(id); if (n === undefined) { const from = drawn, from2 = drawn2; VOICE[name](f, len, v, glide); COUNT.set(id, [drawn - from, drawn2 - from2]); } else pass(n[0], n[1]); };
   let at = 0;
   for (const sec of sections) {
     for (let b = 0; b < sec.bars; b++) {
       const bn = at + b, two = b % 2, chord = sec.chords ? sec.chords[b % sec.chords.length] : song.chords[(b + (sec.shift || 0)) % song.chords.length], root = key + chord.root, last = b === sec.bars - 1;
-      if (sec.drums) { const line = sec.drums[two] || []; for (const d of line) { const k = d[0] === 'R' ? 'H' : d[0], s = +d.slice(1), roll = d[0] === 'R', v = k === 'H' ? 0.55 + 0.25 * ((s + 1) % 2) : k === 'A' ? 0.6 + 0.3 * ((s + 1) % 2) : 1, dr = on(DRUM_STEM[d[0]] || 'percussion'), b0 = hit(k); if (!b0 || s >= steps) continue; if (last && sec.fill && s >= fillFrom && k !== 'K') continue; dr && add(bus, T(bn, s), b0, v * (sec.soft ? 0.6 : 1), PAN[k] || 0); if (roll && dr) for (const r of [1, 2]) add(bus, T(bn, s) + r * sixteenth / 3, drum.H, 0.4, 0.18); if (k === 'K') kicks.push(T(bn, s)); }
-        if (last && sec.fill && on('snare')) for (let s = fillFrom; s < steps; s++) add(bus, T(bn, s), drum.S, 0.35 + (s - fillFrom) * 0.15, 0); }
-      if (b === 0 && sec.crash && on('cymbals')) add(bus, T(bn, 0), drum.X, 0.7, 0.1);
+      if (sec.drums) { const line = sec.drums[two] || []; for (const d of line) { const k = d[0] === 'R' ? 'H' : d[0], s = +d.slice(1), roll = d[0] === 'R', v = k === 'H' ? 0.55 + 0.25 * ((s + 1) % 2) : k === 'A' ? 0.6 + 0.3 * ((s + 1) % 2) : 1, dr = on(DRUM_STEM[d[0]] || 'percussion'), b0 = hit(k); if (!b0 || s >= steps) continue; if (last && sec.fill && s >= fillFrom && k !== 'K') continue; dr && add(bus, T(bn, s), b0, v * (sec.soft ? 0.6 : 1), PAN[k] || 0); if (roll) for (const r of [1, 2]) { const again = hit('H'); dr && add(bus, T(bn, s) + r * sixteenth / 3, again, 0.4, 0.18); } if (k === 'K') kicks.push(T(bn, s)); }
+        if (last && sec.fill) for (let s = fillFrom; s < steps; s++) { const roll = hit('S'); on('snare') && add(bus, T(bn, s), roll, 0.35 + (s - fillFrom) * 0.15, 0); } }
+      if (b === 0 && sec.crash) { const crash = hit('X'); on('cymbals') && add(bus, T(bn, 0), crash, 0.7, 0.1); }
       if (sec.pad && !K.nopad) for (const nt of chord.notes) put('pad', keys, T(bn, 0), K.pad, hz(root + 48 + nt), bar * 0.98, 0.18, 1, (nt % 2) * 0.3 - 0.15);
       if (sec.keys) { const hits = strike(K.keys), notes = K.power ? [0, 7, 12] : chord.notes, low = K.power ? 48 : 60, held = sixteenth * (K.hold || (hits.length > 2 ? 2.5 : 7)); hits.forEach((s, h) => { if (K.arp) { const nt = notes[h % notes.length] + (Math.floor(h / notes.length) % 2 ? 12 : 0); put('keys', keys, T(bn, s), K.keys, hz(root + low + nt), held, 0.16, 1, h % 2 ? 0.25 : -0.25); } else notes.forEach((nt, q) => put('keys', keys, T(bn, s) + (K.strum ? q * K.strum : 0), K.keys, hz(root + low + nt), held, K.power ? 0.13 : 0.1, 1, nt % 2 ? 0.25 : -0.25)); }); }
       if (sec.bass) { let prev = null; for (const [s, i, l] of (sec.ownBass || song.bass)[two] || []) { if (s >= steps) continue; const f = hz(root + 36 + i), len = Math.min(l, steps - s) * sixteenth; put('bass', bus, T(bn, s), K.bass, f, len, 0.75, 1, 0, K.glide && prev && prev !== f ? prev : 0); prev = f; } }
@@ -144,7 +198,7 @@ export function render(song, opt = {}) {
   // Master: fade in and out, level to -1 dB with a gentle limiter.
   let peak = 0; if (!opt.dry) for (let i = 0; i < n; i++) { const f = Math.min(1, i / (RATE * 0.02), (n - i) / (RATE * 2.5)); bus.L[i] *= f; bus.R[i] *= f; } for (const x of [bus.L, bus.R]) for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(x[i]));
   let s2 = 0; for (let i = 0; i < n; i += 7) s2 += bus.L[i] ** 2; const loud = Math.sqrt(s2 / (n / 7)), g = opt.gain ?? Math.min(0.89 / (peak || 1) * 2.2, 0.2 / (loud || 1)); for (const x of [bus.L, bus.R]) for (let i = 0; i < n; i++) { const v = x[i] * g; x[i] = opt.dry || Math.abs(v) < 0.6 ? v : Math.sign(v) * (0.6 + 0.29 * Math.tanh((Math.abs(v) - 0.6) / 0.29)); }
-  return { L: bus.L, R: bus.R, kicks, seconds: n / RATE, bar, gain: g };
+  return { L: bus.L, R: bus.R, kicks, seconds: n / RATE, bar, gain: g, band, own: Object.keys(own) };
 }
 export function wav({ L, R }) {
   const n = L.length, b = Buffer.alloc(44 + n * 4); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 4, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22); b.writeUInt32LE(RATE, 24); b.writeUInt32LE(RATE * 4, 28); b.writeUInt16LE(4, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 4, 40);

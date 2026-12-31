@@ -42,9 +42,11 @@ Folder: `external/maxcore/artifacts/ai-training-server/ai_model/studio/`
   stand in the picture. A request that names no picture gets one of these.
 - **Pictures:** what the camera cannot take (streets, forests, weather) is
   painted: 16 kinds of scenes and 24 objects. No people or logos in either.
-- **Music:** instrumentals in 13 styles, in the key, tempo and length asked for,
-  with real stems: drums, bass and melody are each played alone and add up to the
-  song. No singing.
+- **Music:** songs in 45 styles, in the key, tempo, bar and length asked for,
+  played by a synthesizer and nine recorded instruments, sung or rapped by a
+  recorded speaking voice set to pitch when words come with them, with real
+  stems: every kind of sound is played alone and they add up to the song. It is
+  not a band recorded together, and not a singer (see "The band" below).
 - **Film:** moving scenes behind the words, with its own music. Photographed on
   servers with four cores or more, painted on smaller ones.
 - **Voices:** three recorded people (CC0 recordings) read English for
@@ -157,16 +159,18 @@ What one shot is not: a film of whatever the sentence says. It shows only what t
 
 | field | |
 |---|---|
-| `genre` | forty styles now: the thirteen the model was taught and twenty-seven that stand on one of them by rule (jazz, rock, metal, country, reggae, salsa, disco, funk, soul, gospel, blues, dnb, dubstep ...). A genre it has not (opera, k-pop, bachata ...) still goes the older way |
+| `genre` | forty-five styles now: the thirteen the model was taught and thirty-two that stand on one of them by rule (jazz, rock, metal, country, reggae, salsa, disco, funk, soul, gospel, blues, dnb, dubstep ... and `children`, `christmas`, `jpop`, `kpop`, `worldmusic`, also by the names a store has for them: "holiday", "children's music", "k-pop", "anime", "world"). A genre it has not (opera, polka, bachata ...) still goes the older way |
 | the words of the request | "with piano and upright bass" picks instruments; "a waltz", "in six-eight" picks the bar |
 | `time_signature` | `3/4`, `6/8`, `12/8`, `2/4`, `5/4`, `7/8` |
 | `instruments` | `{"keys": "piano", "bass": "upright", "lead": "brass", "pad": "choir"}` |
+| `band` | who plays. `"recorded"` (what is done when nothing is said): nine instruments are recordings of real ones (an upright piano, a double bass, a harp, a clean electric guitar, violins, cellos, a trumpet, a flute, a drum kit; CC0 sample sets, credited in `ai_model/studio/core/band/CREDITS.md`) and play wherever the style names them; `"synth"`: the synthesizer alone, as before. The answer's `recorded` lists what played. Needs ffmpeg on the server; without it the synthesizer plays |
+| `my_sounds` | sounds of the caller's own, as `/api/audio/upload` returned them: `{"kick": "/uploads/audio-inputs/...", "bass": {"path": "/uploads/audio-inputs/...", "note": "A1"}}`. One hit of a drum plays that drum (kick, snare, clap, hat, open, crash, perc, rim, tomlo, tomhi, ride); one note of an instrument plays that part (bass, keys, lead, pad, second), its note heard when it is not said. Each is set as loud as what it replaces; the answer's `own` lists what played |
 | `desk` | a strip for any stem and the master: `{"bass": {"gain": -3, "eq": {"low": 2}}, "vocals": {"reverb": 0.3}, "master": {"loud": -14}}` |
 | `persona` | a name from `/api/voice/personas`, or one given whole: a voice kept the same from song to song |
 | `my_sound` | `"lead"`: the caller's profile leads tempo, key and chords where the request leaves them open and finishes the song as loud and as bright as their own; `"lean"`: the model only leans toward the chords they go round on |
 | `stems_fine` | every stem by itself (kick, snare, clap, hats, percussion, cymbals, bass, pad, keys, lead, second, vocals, backing) instead of drums, bass and melody |
 
-In `media`: `words_for(job, ..., extras={...})` carries these to `track` (`SONG_EXTRAS`), `stems(..., fine=True)` writes every stem, `song_lists()` answers the options.
+In `media`: `words_for(job, ..., extras={...})` carries these to `track` (`SONG_EXTRAS`, where the two above are `band` and `own`), `stems(..., fine=True)` writes every stem, `song_lists()` answers the options (with `band`, `recorded`: who recorded each instrument, and `own`: the names a sound of one's own can take).
 
 A recording of the caller's own (as `/api/audio/upload` returned it) is listened to and made again. What the caller knows about it is taken as said (`recording_bpm`, `recording_key`, `first_bar`); a voice alone has no beat to find.
 

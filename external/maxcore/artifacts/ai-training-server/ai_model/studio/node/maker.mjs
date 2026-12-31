@@ -12,7 +12,7 @@ import { VIEWS } from "../core/src/photo.js";
 import { named } from "../core/src/supply.js";
 import { words as trendWords } from "../core/src/trends.js";
 import { fit, goalOf, ROOM } from "../core/src/shell.js";
-import { compose as writeSong, STYLES, ALL_STYLES, METRES, INSTRUMENTS } from "../core/src/music.js"; import { MORE_WORDS, metreOfWords, instrumentsOfWords } from "../core/src/styles.js"; import { ledBy, finishLike, withPersona } from "../core/src/yours.js"; import { DESK_STEMS } from "../core/src/desk.js"; import { analyzeAudio } from "../core/src/analyze.js";
+import { compose as writeSong, STYLES, ALL_STYLES, METRES, INSTRUMENTS } from "../core/src/music.js"; import { recordedIn, ownAsked, ownIn, OWN_NAMES } from "../core/src/sound.js"; import { bandCredits } from "../core/src/band.js"; import { MORE_WORDS, metreOfWords, instrumentsOfWords } from "../core/src/styles.js"; import { ledBy, finishLike, withPersona } from "../core/src/yours.js"; import { DESK_STEMS } from "../core/src/desk.js"; import { analyzeAudio } from "../core/src/analyze.js";
 import { render as playSong, RATE, wav as wavOf } from "../core/src/sound.js"; import { songWithVoice } from "../core/src/sing.js";
 import { design, paint, weather, title, SCENES } from "../core/src/picture.js";
 import { flatten, mix, toBytes } from "../core/src/paint.js";
@@ -288,15 +288,19 @@ export function voice(S, q = {}) {
 
 // ── Music ───────────────────────────────────────────────────────────────────
 const GENRES = { trap: /\btrap\b|\brage\b/, drill: /\bdrill\b/, boombap: /boom ?bap|\bhip[ -]?hop\b|\brap\b|old school/, lofi: /lo-?fi|chill ?hop/, rnb: /r&b|\brnb\b|\bsoul\b|neo[ -]soul/, house: /\bhouse\b/, techno: /\btechno\b/, afrobeat: /afro/, pop: /\bpop\b/, ambient: /ambient|meditat/, cinematic: /cinematic|\bepic\b|\bscore\b|orchestr/, reggaeton: /reggaeton|dembow/, synthwave: /synth ?wave|retro ?wave|\b80s\b/ };
-const UNLEARNED = /\b(?:bachata|grime|k-?pop|j-?pop|opera|flamenco|polka)\b/;
+const UNLEARNED = /\b(?:bachata|grime|opera|flamenco|polka)\b/;
 // The styles that stand on a taught one (jazz, rock, country ...), by the words a request may use for them.
-const MORE_RE = Object.entries(MORE_WORDS).map(([k, words]) => [k, new RegExp(words.map((w) => `(?<![a-z])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z])`).join("|"))]);
-const wordStyle = (t) => { for (const [k, re] of MORE_RE) if (re.test(t)) return k; for (const [k, re] of Object.entries(GENRES)) if (re.test(t)) return k; return undefined; };
+// A word that is also an instrument ("with a piano") names its style only when the request names no other.
+const ALSO_AN_INSTRUMENT = ["piano", "cowbell", "wobble", "log drum"], reOf = (words) => new RegExp(words.map((w) => `(?<![a-z])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z])`).join("|"));
+const MORE_RE = Object.entries(MORE_WORDS).map(([k, words]) => [k, words.filter((w) => !ALSO_AN_INSTRUMENT.includes(w))]).filter(([, words]) => words.length).map(([k, words]) => [k, reOf(words)]), MORE_LAST = Object.entries(MORE_WORDS).map(([k, words]) => [k, words.filter((w) => ALSO_AN_INSTRUMENT.includes(w))]).filter(([, words]) => words.length).map(([k, words]) => [k, reOf(words)]);
+const wordStyle = (t) => { for (const [k, re] of MORE_RE) if (re.test(t)) return k; for (const [k, re] of Object.entries(GENRES)) if (re.test(t)) return k; for (const [k, re] of MORE_LAST) if (re.test(t)) return k; return undefined; };
 const BY_MOOD = { dark: "trap", energetic: "trap", happy: "pop", calm: "lofi", dreamy: "ambient", romantic: "rnb", sad: "rnb", epic: "cinematic" };
-/** The style the request names. Undefined when it names a genre that the model has not learned (country, rock, jazz …). */
+// A genre given by the name a store has for it, where that name alone is too plain a word to look for in a sentence.
+const GENRE_NAMED = { holiday: "christmas", holidays: "christmas", kids: "children", children: "children", "children music": "children", world: "worldmusic", international: "worldmusic" };
+/** The style the request names. Undefined when it names a genre that the model has not learned (opera, polka …). */
 export function styleOf(genre, text) {
   const g = String(genre || "").toLowerCase().replace(/[_]/g, " "), t = String(text || "").toLowerCase();
-  if (g.trim()) return ALL_STYLES.includes(g.trim()) ? g.trim() : wordStyle(g);
+  if (g.trim()) return ALL_STYLES.includes(g.trim()) ? g.trim() : GENRE_NAMED[g.trim()] || wordStyle(g);
   const named = wordStyle(t); if (named) return named;
   if (UNLEARNED.test(t)) return undefined;
   return BY_MOOD[moodOf(t)] || "trap";
@@ -307,13 +311,15 @@ const PARTS = { drums: { pad: 0, keys: 0, bass: 0, lead: 0, rise: 0 }, bass: { p
 function composed(S, q) {
   const style = styleOf(q.genre, `${q.mood || ""} ${q.prompt || ""}`); if (!style) throw new Error(`The model has not learned the genre "${q.genre || "in this request"}".`);
   if (q.metre && !METRES[q.metre]) throw new Error(`A bar is one of: ${Object.keys(METRES).join(", ")}.`);
-  const r = dice("song" + (q.seed ?? 0)), [note, mode] = String(q.key || "").split(/\s+/), ask = { style, mood: moodOf(q.mood, q.prompt), seconds: q.seconds + 6, bpm: q.bpm || undefined, metre: q.metre || metreOfWords(`${q.mood || ""} ${q.prompt || ""}`) || undefined, instruments: q.instruments || instrumentsOfWords(`${q.mood || ""} ${q.prompt || ""}`, INSTRUMENTS) || undefined };
+  const r = dice("song" + (q.seed ?? 0)), [note, mode] = String(q.key || "").split(/\s+/), ask = { style, mood: moodOf(q.mood, q.prompt), seconds: q.seconds + 6, bpm: q.bpm || undefined, metre: q.metre || metreOfWords(`${q.mood || ""} ${q.prompt || ""}`) || undefined, instruments: q.instruments || instrumentsOfWords(`${q.mood || ""} ${q.prompt || ""}`, INSTRUMENTS) || undefined, band: q.band === "synth" ? "synth" : undefined };
   if (KEYS[note] !== undefined) { ask.key = KEYS[note]; ask.mode = /^maj/i.test(mode || "") ? "major" : "minor"; }
   // Your sound: a profile leads what the request leaves open; `lean` only makes the model lean toward the chords you go round on.
   const led = q.profile ? ledBy(q.profile, ask, dice("led" + (q.seed ?? 0))) : null; let made;
   if (q.lean?.rounds?.length) { S.calls.learnSound({ rounds: q.lean.rounds, strength: q.lean.strength }); try { made = writeSong(S.model, r, led ? led.ask : ask); } finally { S.forget({ kind: "chords" }); } } else made = writeSong(S.model, r, led ? led.ask : ask);
   if (q.bpm) made.bpm = q.bpm;
   if (q.desk) made.desk = q.desk;
+  // Sounds of the caller's own (one hit of a drum, one note of an instrument): read and checked here, played by the band in the place of its own.
+  if (q.own) { const mine = ownAsked(q.own); if (mine) made.own = mine; }
   const need = Math.ceil(q.seconds / ((60 / made.bpm / 4) * METRES[made.metre || "4/4"].steps)), full = { pad: 1, keys: 1, bass: 1, lead: 1, drums: made.drums.full, crash: 1 };
   if (q.arrangement === "loop") made.sections = [{ name: "loop", bars: need, ...full, crash: 0 }];
   let have = made.sections.reduce((a, x) => a + x.bars, 0);
@@ -328,7 +334,7 @@ function composed(S, q) {
 const who = (q) => (q.persona ? { ...withPersona(q, q.persona).req, persona_name: String(q.persona.name || "") } : q);
 /** A song on its desk (or with a voice set over the band by a persona): made ready by the studio, as its own songs are. */
 function onDesk(S, q, made) { const text = q.lyrics || q.vocals ? String(q.lyrics || "").trim() || songWords(S, { mood: q.mood, seed: q.seed }).text : undefined; return { done: S.calls.finish({ song: made, desk: made.desk, lyrics: text, voice: q.voice, flow: q.flow, seed: q.seed ?? 0, above: q.above }), text }; }
-const told = (made, led, q) => ({ ...(made.metre ? { metre: made.metre } : {}), ...(made.sounds ? { instruments: made.sounds } : {}), ...(led ? { led: led.took } : {}), ...(q.persona_name ? { persona: q.persona_name } : {}), ...(made.desk ? { desk: true } : {}) });
+const told = (made, led, q) => ({ ...(made.metre ? { metre: made.metre } : {}), ...(made.sounds ? { instruments: made.sounds } : {}), ...(made.band ? { band: made.band, recorded: recordedIn(made) } : {}), ...(made.own ? { own: ownIn(made) } : {}), ...(led ? { led: led.took } : {}), ...(q.persona_name ? { persona: q.persona_name } : {}), ...(made.desk ? { desk: true } : {}) });
 /** Writes exactly the asked length as 32-bit samples (left, right, left …) at 44.1 kHz and returns the loudest point. */
 function writeSamples(sound, seconds, file) {
   const n = Math.floor(seconds * RATE + 1e-6), pcm = new Float32Array(n * 2), edge = Math.min(Math.round(RATE * 1.5), Math.floor(n * 0.2)), start = Math.min(Math.round(RATE * 0.005), Math.floor(n * 0.05)); let peak = 1e-9;
@@ -366,7 +372,7 @@ export function stems(S, q = {}) {
 }
 
 /** What can be named in a song request. */
-export function songLists() { return { styles: ALL_STYLES, taught: STYLES, metres: Object.keys(METRES), instruments: INSTRUMENTS, stems: DESK_STEMS, parts: ["drums", "bass", "keys", "lead"] }; }
+export function songLists() { return { styles: ALL_STYLES, taught: STYLES, metres: Object.keys(METRES), instruments: INSTRUMENTS, stems: DESK_STEMS, parts: ["drums", "bass", "keys", "lead"], band: ["recorded", "synth"], recorded: bandCredits(), own: OWN_NAMES }; }
 // ── A recording of yours ──────────────────────────────────────────────────────
 const heardAs = (q) => ({ audio_file: q.audio_file, recording_bpm: q.recording_bpm, recording_key: q.recording_key, first_bar: q.first_bar });
 /** The style a request names, or none (the tempo of the recording then picks one). A genre it has not is refused. */

@@ -1,6 +1,6 @@
 // MUSIC. The model writes chords, drums, bass and melody as tokens. This turns them into a song plan, and sound.js plays it.
 import { write } from './model.js';
-import { render, wav, METRES, STEMS, GROUP, VOICES_OF_THE_BAND } from './sound.js'; import { MORE, MORE_STYLES, dress, withSevenths } from './styles.js';
+import { render, wav, METRES, STEMS, GROUP, VOICES_OF_THE_BAND, recordedIn, ownIn } from './sound.js'; import { MORE, MORE_STYLES, dress, withSevenths } from './styles.js';
 export const STYLES = ['trap', 'drill', 'boombap', 'lofi', 'rnb', 'house', 'techno', 'afrobeat', 'pop', 'ambient', 'cinematic', 'reggaeton', 'synthwave'];
 // Every style a song can be asked for: the thirteen the model was taught, and those that stand on one of them (styles.js).
 export const ALL_STYLES = [...STYLES, ...MORE_STYLES], baseOf = (style) => MORE[style]?.base || style;
@@ -26,7 +26,7 @@ const FORM_NAME = { intro: 'intro', verse: 'verse', hook: 'hook', chorus: 'hook'
 // ask.bars: a chord for every bar of the song, from its first; the sections then carry their own. ask.form: [{ name, bars }].
 export function compose(M, r, ask = {}) {
   const style = ALL_STYLES.includes(ask.style) ? ask.style : r.any(STYLES), base = baseOf(style), metre = METRES[ask.metre] ? ask.metre : MORE[style]?.metre || '4/4', steps = METRES[metre].steps, mood = ask.mood || r.any(['dark', 'calm', 'happy', 'energetic', 'dreamy', 'romantic', 'epic', 'sad']);
-  const [lo, hi] = TEMPO[style], bpm = Math.round(ask.bpm ? Math.max(50, Math.min(190, ask.bpm)) : r.int(lo, hi)), mode = ask.mode || (LIGHT.includes(mood) ? (r.yes(0.7) ? 'major' : 'minor') : r.yes(0.12) ? 'major' : 'minor');
+  const [lo, hi] = TEMPO[style], bpm = Math.round(ask.bpm ? Math.max(50, Math.min(190, ask.bpm)) : r.int(lo, hi)), mode = ask.mode || MORE[style]?.mode || (LIGHT.includes(mood) ? (r.yes(0.7) ? 'major' : 'minor') : r.yes(0.12) ? 'major' : 'minor');
   const keyGiven = Number.isInteger(ask.key) && ask.key >= 0 && ask.key < 12, token = (c) => `c${(((c.root - ask.key) % 12) + 12) % 12}${c.minor ? 'm' : 'M'}`, round = keyGiven && Array.isArray(ask.chords) ? ask.chords.map(chordNamed).filter(Boolean) : [], perBar = keyGiven && Array.isArray(ask.bars) ? ask.bars.map(chordNamed) : [], given = round.length ? round : perBar.filter(Boolean).slice(0, 4);
   let chords = []; if (given.length) chords = given.map(token); else for (let k = 0; k < 5; k++) { chords = write(M, ['<s>', 'music', '@chords', '%' + base, '&' + mode], r, { allow: ALLOW.chords, heat: 0.9 + k * 0.1, max: 4 }); if (new Set(chords).size >= (['house', 'techno'].includes(base) ? 1 : 3) || k === 4) break; }
   while (chords.length < 4) chords.push(chords[chords.length - 1] || (mode === 'major' ? 'c0M' : 'c0m'));
@@ -52,7 +52,7 @@ export function compose(M, r, ask = {}) {
     push('intro', intro, { pad: 1, keys: !quiet, drums: quiet ? null : null, rise: 1 }); for (const [p, n] of parts) push(p, n, p === 'verse' ? { pad: !quiet, keys: 1, bass: 1, drums: quiet ? null : soft, fill: 1 } : p === 'hook' ? { pad: 1, keys: 1, bass: 1, lead: 1, double: !quiet, drums: quiet ? soft : full, crash: 1, fill: 1 } : { pad: 1, lead: 1, shift: 2, rise: 1 }); push('outro', outro, { pad: 1, keys: 1, drums: quiet ? null : soft, soft: 1 }); }
   // A chord for every bar: each section carries the chords of its own bars (a bar that was not heard takes the one before it).
   if (perBar.length) { const tone = (c) => ({ name: KEYS[c.root] + (c.minor ? 'm' : ''), root: (((c.root - key) % 12) + 12) % 12 > 6 ? (((c.root - key) % 12) + 12) % 12 - 12 : (((c.root - key) % 12) + 12) % 12, notes: c.minor ? TONE.m : TONE.M }); let at = 0, last = perBar.find(Boolean) || { root: key, minor: mode === 'minor' }; for (const s of plan) { const own = []; for (let b = 0; b < s.bars; b++) { last = perBar[at + b] || last; own.push(tone(last)); } s.chords = withSevenths(style, own); at += s.bars; } }
-  return { style, mood, bpm, mode, key, keyName: KEYS[key] + (mode === 'minor' ? ' minor' : ' major'), seed: Math.floor(r() * 1e9), scale: sc, chords: chordList, tokens: cond, drums: { soft, full }, bass, melody, sections: plan, ...(base !== style ? { base } : {}), ...(metre !== '4/4' ? { metre } : {}), ...(sounds ? { sounds } : {}) };
+  return { style, mood, bpm, mode, key, keyName: KEYS[key] + (mode === 'minor' ? ' minor' : ' major'), seed: Math.floor(r() * 1e9), scale: sc, chords: chordList, tokens: cond, drums: { soft, full }, bass, melody, sections: plan, ...(base !== style ? { base } : {}), ...(metre !== '4/4' ? { metre } : {}), ...(sounds ? { sounds } : {}), band: ask.band === 'synth' ? 'synth' : 'recorded' }; // the recorded band plays what it has (sound.js), unless the synthesizer alone is asked for
 }
 // Which instrument plays which part, when the request says so: { bass, keys, lead, pad, second } by the name of a voice of the band,
 // { kick: 'deep' | 'punch', snare: 'snare' | 'tight' | 'clap' }. A name it does not know is refused, with the names it has.
@@ -73,4 +73,4 @@ export function play(song, { raw } = {}) { const s = render(song); return { wav:
 // One part alone (drums, bass, keys, lead), at the level it has in the full mix.
 export const PARTS = ['drums', 'bass', 'keys', 'lead'];
 export const stem = (song, part, gain) => wav(render(song, { only: [part], gain }));
-export const describe = (s) => ({ style: s.style, mood: s.mood, bpm: s.bpm, key: s.keyName, ...(s.metre ? { metre: s.metre } : {}), chords: s.chords.map((c) => c.name), form: s.sections.map((x) => `${x.name} ${x.bars}`), ...(s.sounds ? { instruments: s.sounds } : {}) });
+export const describe = (s) => ({ style: s.style, mood: s.mood, bpm: s.bpm, key: s.keyName, ...(s.metre ? { metre: s.metre } : {}), chords: s.chords.map((c) => c.name), form: s.sections.map((x) => `${x.name} ${x.bars}`), ...(s.sounds ? { instruments: s.sounds } : {}), ...(s.band ? { band: s.band, recorded: recordedIn(s) } : {}), ...(s.own ? { own: ownIn(s) } : {}) });

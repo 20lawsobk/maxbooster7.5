@@ -682,8 +682,11 @@ _song_words: "OrderedDict[str, dict]" = OrderedDict()
 
 
 # What a request may say about the song itself, beyond its words: the bar ("3/4"), instruments by name, a desk, a persona,
-# your sound (a profile that leads it, or rounds of chords the model leans toward) and how far the voice stands above the band.
-SONG_EXTRAS = ("metre", "instruments", "desk", "persona", "profile", "lean", "above")
+# your sound (a profile that leads it, or rounds of chords the model leans toward), how far the voice stands above the band, and
+# who plays ("recorded": the recorded instruments where the band has them, which is what is done when nothing is said; "synth"),
+# and sounds of the caller's own ("own": {"kick": {"file": ...}, "bass": {"file": ..., "note": "A1"}}: one hit of a drum plays that
+# drum, one note of an instrument plays that part).
+SONG_EXTRAS = ("metre", "instruments", "desk", "persona", "profile", "lean", "above", "band", "own")
 
 
 def words_for(job_id: str, *, lyrics: Optional[str] = None, vocals: bool = False, voice: str = "", flow: str = "",
@@ -733,7 +736,7 @@ def track(job_id: str, bpm: float, key: str, seconds: float, genre: str, mood: s
         return None
     # The same loudest point as the synthesizer had, so that everything after it keeps its levels.
     samples = np.clip(samples * (0.92 / peak), -1, 1).astype(np.float32)
-    _tell("music", {k: info.get(k) for k in ("style", "bpm", "key", "chords", "metre", "instruments", "persona", "led") if info.get(k) is not None})
+    _tell("music", {k: info.get(k) for k in ("style", "bpm", "key", "chords", "metre", "instruments", "persona", "led", "band", "recorded", "own") if info.get(k) is not None})
     info["again"] = {"model": str(model), "ask": {**ask, "gain": info.get("gain")}, "level": 0.92 / peak}
     _compositions[job_id] = info
     while len(_compositions) > 256:
