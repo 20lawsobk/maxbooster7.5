@@ -201,6 +201,8 @@ Two things are left out on purpose, because they were tried and did not hold: th
 
 `profile({ files })` listens to recordings of yours and returns `{ profile, traits }` (`src/yours.js`): your tempos (the middle half of them), your keys, major or minor, the rounds of chords you go round on, how loud and how bright you finish. Keep `traits` and send them with new `files` and the profile grows. `song({ profile, ... })` is then led by it wherever the request leaves things open (a tempo of yours inside the style's own range, one of your keys, one of your rounds) and finished as loud and as bright as your own; `info.led` says what was taken. `learnSound({ profile | rounds, strength })` makes the model itself lean toward the chords of your rounds when it writes in your mode (`forget({ kind: 'chords' })` undoes it). A style cannot be heard reliably, so a profile never picks one, and none of this is the sound of your recordings.
 
+`calls.voiceLike({ file, consent: true, name, out })` is for when there is only half a minute of you (`voiceLikeScript()` is what to read; its first line is the consent). No voice can be made of half a minute, and none is: `src/like.js` hears how high you speak, how fast and how bright, picks the built-in voice nearest to that and sets it there. The folder it returns goes where a voice of your own goes (`voice_dir`), and a film it speaks carries `plan.voice_like` with the words "It is not a copy of your voice." It is refused without consent, when the recording does not begin with the consent line, when that line is in another voice than the rest, and when there are fewer than 20 seconds of talk. It moves a voice four semitones at most; further away it says how far short it stopped.
+
 A persona is a voice kept the same from song to song: `song({ persona: { name, voice, flow, above, desk: { vocals: { reverb: 0.3 } } } })`. `voice` is a built-in voice or the folder of a voice of your own (`voiceFrom`); `desk` may set `vocals` and `backing` only. What the request says itself comes first. MaxCore keeps personas by name for each caller.
 
 `calls.voiceOn({ audio_file, lyrics | vocals: true, voice, flow })` puts a voice on a beat of yours: the beat is listened to for its tempo, its bars and its key, and the words are rapped or sung to it. `calls.film({ brief, sing: true })` (or `sing: 'your words'`) makes a film on a song that did not exist: the model writes and sings it, and every word is on the picture as it is sung. A song of more than about two minutes gets a form of its own (verses and hooks in turn, breaks between, a hook last), up to ten minutes.
@@ -263,13 +265,24 @@ In plain words too: `change: 'warmer, more contrast, the music quieter, voice lo
 
 ## Templates
 
-`calls.templates()` lists 43, each with what it `needs` and what it `takes`: a release, a pre-save, a countdown, a cover reveal, a lyric teaser, a beat pack, tour dates, a show, a playlist, a milestone, merch, a sale, a product, a testimonial, a quote, a list, a how-to, before and after, an event, a podcast clip, a course, a giveaway, a question and its answer, a product ad spoken to camera, and more.
+`calls.templates()` lists 62, each with what it `needs` and what it `takes`: a release, a pre-save, a countdown, a cover reveal, a lyric teaser, a beat pack, tour dates, a show, a playlist, a milestone, merch, a sale, a restock, a menu, a recipe, opening hours, a job, a class, a product, a testimonial, a quote, a list, a how-to, before and after, an event, a podcast clip, a course, a giveaway, a poll, myth and fact, a question and its answer, a product ad spoken to camera, and more.
 
 ```js
 await studio.calls.film({ template: 'tour', name: 'B-Lawz', dates: ['June 3  Detroit', 'June 5  Chicago'], out: 'tour.mp4' });
 ```
 
 A template is a plan the model fills, not a drawn design: it sets the length, the titles and where they stand, what is spoken (nothing, unless the template is one that talks or you send `voice`), and which of your pictures and clips go where. Everything a film request takes can be sent along.
+
+Every template can be had in a design: one of 19 looks and one of 7 colours, named after it as in `tour.noir.gold`. The look is the finish of the film, the colour is the colour of its pills, its card and the word being said; a look or a colour the request names itself wins. That gives 62 x 19 x 7 = 8,246 names. `calls.templates({ template, look, colour, find, page, size })` lists them by the page. They are 62 plans in 133 coats of paint, not 8,246 layouts.
+
+```js
+await studio.calls.film({ template: 'menu.warm.mint', lines: ['Flat white  3.50', 'Cold brew  4'], out: 'menu.mp4' });
+studio.calls.templates({ find: 'tour', colour: 'gold' });   // { count, page, pages, size, templates: [{ id: 'tour.noir.gold', … }] }
+```
+
+### B-roll between the film's own pictures
+
+`broll: [files]` are pictures and clips that fill in between: every second shot that is neither yours nor the card shows one, framed like a picture of yours. The film opens on its own picture, b-roll is never the art on a thing, and a film made again from its timeline keeps what its shots show. Under MaxCore a film asks for free stock with `stock` and gets the credits back (see docs/MAXCORE_CREATIVE_MODEL.md).
 
 ## A first cut of footage in which somebody talks
 
@@ -278,13 +291,13 @@ await studio.calls.talk({ footage: ['take1.mp4', 'take2.mp4'], script: ['So this
 await studio.calls.talk({ cameras: [['a1.mp4'], ['b1.mp4']], out: 'cut.mp4' });   // two cameras that ran together
 ```
 
-`src/footage.js` listens for where the talking is: the silences go, and so do the short blips alone between two pauses (most "ums" and false starts are those); what is left is put end to end with the footage's own sound, cleaned (`clean: false` leaves it). Cameras that ran at the same time are lined up by their sound, to a few hundredths of a second, and cut between; it refuses cameras whose sound is not the same moment. With `script` the lines stand on the picture as they are said. `plan.talk` has the `takes`, what was `removed` and the `offsets` found. Nothing is recognised: it does not know what was said, so it cannot pick the better of two takes of a sentence, and it finds no person or action.
+`src/footage.js` listens for where the talking is: the silences go, and so do the short blips alone between two pauses (most "ums" and false starts are those); what is left is put end to end with the footage's own sound, cleaned (`clean: false` leaves it). A sentence that is said again within the next few stretches is kept once, the last time; a start that was broken off and begun again goes; so does a short held sound between two breaths, an "um" that lasts (`retakes: false` and `fillers: false` leave them in, and `plan.talk.removed` counts what went). `src/takes.js` hears this without knowing a word: it compares how two stretches move through time. So it keeps the last take, not the better one. It was tried on a built-in voice saying sentences again at a drifting pace and on a made-up held sound, not on recordings of people. Cameras that ran at the same time are lined up by their sound, to a few hundredths of a second, and cut between; it refuses cameras whose sound is not the same moment. With `script` the lines stand on the picture as they are said. `plan.talk` has the `takes`, what was `removed` and the `offsets` found. Nothing is recognised: it does not know what was said, so it cannot pick the better of two takes of a sentence, and it finds no person or action.
 
 ## For another editor, and for agents
 
-`calls.project({ timeline, dir, zip, name })` makes a folder another editor opens: every shot as a clip without words on it (`clips/`), voice, music and effects by themselves (`sound/`), `captions.srt`, the finished film, and the cut as `project.fcpxml` (Final Cut Pro), `project.xml` (Final Cut 7 XML, which Premiere Pro and DaVinci Resolve import) and `project.edl`. The clips add up to the film to the frame. The project files are well-formed, but they have not been opened in those three editors here.
+`calls.project({ timeline, dir, zip, name })` makes a folder another editor opens: every shot as a clip without words on it (`clips/`), voice, music and effects by themselves (`sound/`), `captions.srt`, the finished film, and the cut as `project.fcpxml` (Final Cut Pro), `project.xml` (Final Cut 7 XML, which Premiere Pro and DaVinci Resolve import) and `project.edl`. The clips add up to the film to the frame. Every project is read back before it is handed over (`checked` in the answer, `checkProject(dir)` for a folder you have): each of the two XML files is whole (read with `xmllint` where the machine has it, otherwise by its tags), every clip and sound they name is there, what points at something finds it, and the cut adds up to the frame and is the same cut in all three files. The Final Cut file was also held against Apple's own definition of FCPXML 1.9 here and is valid (`xmllint --dtdvalid`; the definition is Apple's and is not in this repository). None of this is the same as opening the project: that has not been done in any of the three editors. The files name their clips by the folder they were written in, so after moving or unzipping it elsewhere an editor asks once where the clips are.
 
-`node mcp.js` is an MCP server (JSON-RPC on standard input and output) with 13 tools: `film`, `film_edit`, `timeline`, `clip`, `clip_extend`, `talk_cut`, `project`, `song`, `song_edit`, `voice_on_beat`, `scopes`, `templates`, `options`. An agent makes a film, reads its pieces by id and changes them. It reads the files it is given and writes only into `STUDIO_MCP_DIR`. The command line does the same from a terminal: `node cli.js film "<brief>" -o a.mp4`, `edit a.timeline.json '[{"op":"move","id":"v1","move":"orbit"}]' -o b.mp4`, `clip`, `talk`, `project`.
+`node mcp.js` is an MCP server (JSON-RPC on standard input and output) with 24 tools: `film`, `tape`, `film_edit`, `timeline`, `clip`, `clip_change`, `clip_extend`, `mark_check`, `cutout`, `talk_cut`, `project`, `song`, `song_edit`, `song_stems`, `recording_chords`, `recording_cover`, `recording_band`, `recording_continue`, `recording_apart`, `sound_profile`, `voice_on_beat`, `scopes`, `templates`, `options`. An agent makes a film, reads its pieces by id and changes them. It reads the files it is given and writes only into `STUDIO_MCP_DIR`. The command line does the same from a terminal: `node cli.js film "<brief>" -o a.mp4`, `edit a.timeline.json '[{"op":"move","id":"v1","move":"orbit"}]' -o b.mp4`, `clip`, `talk`, `project`.
 
 ## Long films
 
@@ -298,6 +311,17 @@ await studio.calls.film({ brief: 'How to release a single, by Max Booster', scri
 `plan.chapters` has every chapter with its own timeline, `plan.sections` the headings with their times. With `work` (or `STUDIO_LONG`) the chapters are kept for three days: a film that was stopped goes on where it was, and `edits: { 2: [ops] }` makes chapter 2 again and nothing else. From one sentence alone (`long: true` with `seconds`) the model writes the chapters itself, each on another angle of the same thing (what it is, who it is for, the offer, how to get it …). It has about ten angles: past some two minutes it says things again, so a longer film wants your words or your song.
 
 Known limits: the built-in voices speak English only (in another language, record the voiceover yourself: `voice_file`); the beat of your own song is found to within a frame in most styles, but in some (trap and reggaeton in our checks) the cuts can sit on the half beat; no people and no faces.
+
+### A tape: half an hour from one sentence
+
+`calls.tape({ brief, minutes, tracks, styles, name, artist, side | width, height, seed, out })` makes a mix film, what an artist posts as a beat tape: new songs back to back (twelve for half an hour), each with a picture of its own that moves, its title large at first and then small in the corner, out of black and into black between them. The whole is at -14 LUFS with its peak held, and it carries the mark.
+
+```js
+const made = await studio.calls.tape({ brief: 'A lofi beat tape called "Low Tide" by B-Lawz', minutes: 30, out: 'tape.mp4' });
+made.plan.tracklist;   // "00:00 Warm Garden\n02:31 Blue Shore\n…": the list to post under it; the tracks are also the chapters of the file
+```
+
+The model writes every song and takes every picture. The picture of a track is a clip of five seconds played to and fro for as long as its song lasts, and ffmpeg joins the pieces, which is why half an hour costs minutes instead of hours: at 1280 x 720 on two cores about as long as the tape plays, at a small `side` a minute or two. The titles are two words drawn from lists that suit the temper of the tape; the model does not write them. It is music with pictures, not a film that tells something for half an hour: a spoken film from one sentence still runs out of new things to say after about two minutes.
 
 ## One shot: a clip
 
@@ -445,12 +469,15 @@ Measured on a 2-core machine: a post script or caption 0.1–0.2 s, an ad 0.2 s,
 
 - **No realistic people or faces, and no photographs of just anything.** That takes a model trained on millions of photographs with serious GPUs. The camera photographs the things and landscapes listed above; everything else is drawn. Landscapes look more like fine computer graphics than like photographs; the things look real.
 - **Voices are put together from recordings,** so now and then a seam can be heard, most of all in unusual names. The three built-in ones speak English only; captions are drawn in Latin, Cyrillic and Greek letters, not in Chinese, Japanese, Korean or joined Arabic.
+- **A voice like yours is not your voice.** From half a minute it is a built-in voice at your pitch, pace and brightness. Your own voice takes about twenty minutes of you reading (`voiceFrom`).
+- **Notes in, script out: nothing added.** On a subject you tell it nothing about it has nothing to say. A script from notes is your points, made speakable.
+- **Stock, tape, takes.** The free stock is a few works for a place or a thing and its check for people is a check of words. A tape's titles come from lists. Takes said again are told by how they sound, tried on a built-in voice and not on recordings of people, and the last take is kept, not the better one.
 - **The desk has no screen.** Mixer, colour, titles, keyframes, versions and comments are requests and answers: the backend an editor would call, not an editor.
 - **Ads are not a promise.** The lines follow what strong ads have in common; whether they work, only your results can tell.
 - Its words come from its lessons. It is a small model (about 1 million numbers): it mostly recombines the kinds of lines it was taught, and it does not know facts or hold a conversation. A topic it never saw (a product name, a place) is put in where the text names the topic; new vocabulary needs retraining (above). Songs use their own lines; the topic does not go into lyrics.
 - **Nine instruments of the band are recordings; the rest is a synthesizer, and the singer a speaking voice set to pitch.** A recorded instrument is single notes played one after another: every time a note comes it is the same take of it (the drums have two or three), at one loudness, with nobody's phrasing, and a guitar or a bowed string does not slide from one note to the next. It is not a band recorded playing together. Forty-five styles are forty-five ways of playing, not forty-five recorded bands. A recording of yours is heard for tempo, bars, key and chords, one major or minor chord to a bar of four beats; its tune, its drum pattern and its sound are not taken from it, and taking it apart is rough.
 - **A clip shows the model's own things and places, or your picture.** Six things do something, places have clouds, water, birds, boats and lights that move, and the hour can pass; no people, no animals, nothing outside those sets, and no physics. The camera truly goes round a thing; through a place or your picture it moves through one picture.
-- **The mark is a mark, not a lock.** It says a machine made the film to whoever asks with the key. It survives encoding, scaling and a cut at the front; cropping or filming a screen can remove it, and so can anyone who has the key.
+- **The mark is a mark, not a lock.** Films, clips, tapes and the pictures that go out carry it (a picture also says so in the details of its file). It says a machine made them to whoever asks with the key. It survives encoding, scaling and a cut at the front; cropping or filming a screen can remove it, and so can anyone who has the key.
 - Video needs `ffmpeg` on the machine (any build with libx264 and aac). Text, music and pictures need nothing but Node.
 
 ## Files
@@ -469,6 +496,8 @@ src/spoken.js  src/footage.js  src/handoff.js  mcp.js   a recording that tells t
 src/clip.js  src/depth.js  src/foley.js     one shot; how near things are in your picture; the sound of what is seen
 src/alive.js  src/living.js  src/morph.js   what moves in a place and the hour passing; your picture's sky and water; from one picture to another
 src/mark.js  src/cutout.js                  the mark that says a machine made it; your product off its background, a part of a picture filled in
+src/tape.js  src/notes.js                   a mix film of new songs back to back; a script out of your notes
+src/takes.js  src/like.js                   a sentence said again, a broken start, a held sound; a built-in voice set towards yours
 src/sing.js  src/songedit.js  src/mix.js    the singer; a song as pieces; loudness and tone
 src/styles.js  src/desk.js                  the styles that stand on a taught one, bars that are not four-four; the stems and their desk
 src/band.js  band/  train/band.mjs  train/band-levels.mjs   the recorded instruments: playing them; the recordings and who made them; how they are built and set
@@ -484,6 +513,6 @@ maxcore/connect.py  maxcore/content_base.py   the MaxCore side
 lessons/   train/lessons.mjs  train/net.py  train/train.py   what it learns and how
 train/voice.py  train/align.py  train/phones.mjs  train/words.mjs  train/spell.py   how the voices are made
 model/model.json  model/fields.json        the trained model
-tests/studio.test.mjs  tests/films.test.mjs  tests/songs.test.mjs  tests/clips.test.mjs  tests/desk.test.mjs  tests/band.test.mjs  tests/veo.test.mjs  tests/recorded.test.mjs
+tests/studio.test.mjs  tests/films.test.mjs  tests/songs.test.mjs  tests/clips.test.mjs  tests/desk.test.mjs  tests/band.test.mjs  tests/veo.test.mjs  tests/recorded.test.mjs  tests/more.test.mjs
 bench/  bench/versus/                      the scorecard; ours against Invideo, Suno and Veo, point by point
 ```

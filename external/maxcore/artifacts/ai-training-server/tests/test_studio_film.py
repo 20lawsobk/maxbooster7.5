@@ -206,3 +206,50 @@ def test_a_film_becomes_a_project_for_another_editor_and_a_voice_is_not_built_wi
     assert "consent" in refused["error"] and not (tmp_path / "voice").exists()
     wrong = media.own_voice(str(tmp_path / "voice"), "mine", [{"file": spoken(tmp_path / "a.wav"), "text": "Hello."}] * 25, consent=True)
     assert "consent line" in wrong["error"]
+
+
+def test_a_mix_film_is_songs_back_to_back_with_their_titles_and_goes_no_way_without_the_model(installed, tmp_path, monkeypatch):
+    out = tmp_path / "tape.mp4"
+    info = media.mix_tape('A lofi beat tape called "Low Tide" by B-Lawz', str(out), width=320, height=180, minutes=1.0, tracks=2, seed="t")
+    found, seconds = streams(out)
+    assert info["tape"] and info["name"] == "Low Tide" and info["artist"] == "B-Lawz" and len(info["tracks"]) == 2
+    assert (found["video"]["width"], found["video"]["height"]) == (320, 180) and "audio" in found and abs(seconds - info["seconds"]) < 0.1
+    assert 50 < info["seconds"] < 80 and info["tracks"][0]["title"] != info["tracks"][1]["title"]
+    assert info["tracklist"].splitlines()[0].startswith("00:00 ") and [c["title"] for c in info["chapters"]] == [t["title"] for t in info["tracks"]]
+    assert media.mix_tape("", str(tmp_path / "none.mp4")) is None, "nothing to go by"
+    monkeypatch.setenv("MAXCORE_STUDIO_DIRECTOR", "off")
+    assert media.mix_tape("A lofi beat tape", str(tmp_path / "off.mp4")) is None, "switched off"
+
+
+def test_notes_become_the_script_and_the_answer_says_what_was_left_out(installed, tmp_path):
+    notes = ["We opened in 2019 w/ two rooms", "The live room fits a band of 6", "Open every day, 10-22", "More at https://example.com/studio",
+             "Mixing & mastering are done in house", "Parking is behind the building"]
+    info = media.finished_film("About our studio", str(tmp_path / "notes.mp4"), width=180, height=320, seconds=9, seed="n", voice=True, notes=notes, posts=[])
+    assert info["lines"][0] == "We opened in 2019 with two rooms." and all(line.endswith(".") for line in info["lines"])
+    assert info["notes"]["points"] == 5 and info["notes"]["links_left_out"] == 1 and info["notes"]["lines"] == len(info["lines"])
+    assert len(info["lines"]) + len(info["notes"]["left_out"]) == 5 and info["voice"]
+
+
+def test_a_voice_like_the_callers_is_made_only_with_consent_and_a_film_says_what_spoke_it(installed, tmp_path):
+    import numpy as np
+    import wave
+    script = [line.strip() for line in (MODEL.parent.parent / "voice/SCRIPT.txt").read_text(encoding="utf-8").splitlines() if line.strip()][:9]
+    parts = []
+    for line in script:  # somebody to be like: a built-in voice moved up and slowed
+        one = tmp_path / "line.wav"
+        assert media.speech(line, str(one), voice="mike", speed=0.92, pitch=2.5)
+        with wave.open(str(one)) as w:
+            data = np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").reshape(-1, w.getnchannels())[:, 0]
+            rate = w.getframerate()
+        parts += [data, np.zeros(rate // 2, dtype="<i2")]
+    me = tmp_path / "me.wav"
+    with wave.open(str(me), "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
+        w.writeframes(np.concatenate(parts).tobytes())
+    assert "consent" in media.voice_like(str(tmp_path / "no"), "mine", str(me), consent=False)["error"]
+    made = media.voice_like(str(tmp_path / "like"), "mine", str(me), consent=True)
+    assert made["kind"] == "like" and made["base"] in media.VOICES and "not a copy of your voice" in made["says"] and (tmp_path / "like" / "like.json").is_file()
+    info = media.finished_film("Promo for my beat pack, 20% off until Friday", str(tmp_path / "like.mp4"), width=180, height=320, seconds=8, seed="l",
+                               voice=True, own_voice=str(tmp_path / "like"), posts=[])
+    assert info["voice"] and info["voice_like"] == {"name": "mine", "base": made["base"], "says": made["says"]}
+

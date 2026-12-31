@@ -1060,6 +1060,10 @@ def _init_live_awareness_model():
             # camera, fetched beside the work and never waited for.
             from ai_model.studio import supply as _camera_supply
             _camera_supply.start()
+            # Free pictures and clips for films (b-roll), of what the trend
+            # report says is wanted now. Also beside the work.
+            from ai_model.studio import stock as _film_stock
+            _film_stock.start()
 
 
 def _install_studio() -> bool:
@@ -1266,6 +1270,15 @@ def _camera_supply_status() -> dict:
         return supply.status()
     except Exception as exc:
         return {"enabled": False, "error": type(exc).__name__}
+
+
+def _film_stock_status() -> dict:
+    """The stock of free pictures, clips and sounds for films."""
+    try:
+        from ai_model.studio import stock
+        return stock.status()
+    except Exception as exc:
+        return {"wanted": False, "error": type(exc).__name__}
 
 
 def _init_ai_model():
@@ -3447,6 +3460,7 @@ async def live_learning_status(_admin=Depends(verify_admin)):
         "operational_model": _fast_model_status,
         "fast_trainer": _fast_model_service.status() if _fast_model_service is not None else {"training": "disabled"},
         "camera_supply": _camera_supply_status(),
+        "film_stock": _film_stock_status(),
     }
 
 
@@ -4503,6 +4517,66 @@ async def api_quality_awareness_status(key: dict = Depends(verify_api_key)):
     buffer's automatic retirement."""
     from ai_model.quality_awareness import status as qa_status
     return {"success": True, **qa_status()}
+
+# ─── Free stock for films, led by awareness ──────────────────────────────────
+# Pictures, clips and sounds that are given to everybody (CC0 or public domain),
+# checked here again and without people. Awareness says what is wanted now; a
+# film asks for stock with its request (``stock``) and gets the credits back.
+def _stock_public(item: dict) -> dict:
+    return {key: item.get(key) for key in ("kind", "id", "title", "creator", "licence", "page", "source", "tags", "width", "height",
+                                           "seconds", "credit") if item.get(key) is not None}
+
+
+@app.get("/api/awareness/stock")
+async def api_awareness_stock(q: str = "", kind: str = "picture", offered: bool = False, limit: int = 8,
+                              key: dict = Depends(verify_api_key)):
+    """What the stock holds for these words, the best fit first. With ``offered`` also what the catalogues have for
+    them right now: checked rows (licence, a page it came from, nobody named), not fetched."""
+    from ai_model.studio import stock
+    if kind not in stock.KINDS:
+        raise HTTPException(status_code=400, detail=f"kind is one of: {', '.join(stock.KINDS)}")
+    words, limit = str(q or "")[:80], max(1, min(40, int(limit or 8)))
+    if stock.people(words):
+        raise HTTPException(status_code=400, detail="The stock has places and things, no people.")
+    have = [{**item, "credit": stock.credit(item)} for item in stock.have(words, kind)[:limit]] if words.strip() else \
+        [{**item, "credit": stock.credit(item)} for item in stock.items(kind)[-limit:]]
+    answer = {"success": True, "kind": kind, "words": words, "have": [_stock_public(item) for item in have]}
+    if offered and words.strip():
+        try:
+            rows = await _in_thread(lambda: stock.search(words, kind, most=limit))
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=f"The catalogue did not answer: {type(exc).__name__}")
+        answer["offered"] = [_stock_public(row) for row in rows]
+    return answer
+
+
+@app.get("/api/awareness/stock/wanted")
+async def api_awareness_stock_wanted(key: dict = Depends(verify_api_key)):
+    """Which places and things the current trend report speaks of most (counts only, nothing of a post), and what
+    the stock holds."""
+    from ai_model.studio import stock
+    wanted = await _in_thread(stock.wanted_now)
+    return {"success": True, "wanted": wanted, "subjects": sorted(stock.SUBJECTS), "stock": stock.status()}
+
+
+@app.post("/api/awareness/stock/admin/lead")
+async def api_awareness_stock_lead(q: str = "", kind: str = "picture", most: int = 3, admin=Depends(verify_admin)):
+    """Fill the stock now: with ``q`` the works for these words, without it what awareness says is wanted."""
+    from ai_model.studio import stock
+    if kind not in stock.KINDS:
+        raise HTTPException(status_code=400, detail=f"kind is one of: {', '.join(stock.KINDS)}")
+    words, most = str(q or "")[:80].strip(), max(1, min(12, int(most or 3)))
+    if words and stock.people(words):
+        raise HTTPException(status_code=400, detail="The stock has places and things, no people.")
+    try:
+        if words:
+            found = await _in_thread(lambda: stock.find(words, kind, most=most, fetch=True))
+            return {"success": True, "words": words, "have": [_stock_public(item) for item in found], "stock": stock.status()}
+        told = await _in_thread(lambda: stock.lead(per=most, kinds=(kind,)))
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"The stock was not filled: {type(exc).__name__}")
+    return {"success": True, **told, "stock": stock.status()}
+
 
 def _run_hyper_scaleup(req: HyperScaleUpRequest, job_id: str):
     _reject_serving_write()
@@ -9719,8 +9793,24 @@ class ApiGenerateVideoRequest(_AwarenessMixin):
     talk_clip_paths: Optional[List[str]] = None
     talk_camera_paths: Optional[List[List[str]]] = None
     talk_script: Optional[List[str]] = None
+    # What the first cut leaves in though it would take it out: "retakes" (an earlier take of a sentence that is said again,
+    # a start that was broken off) and "fillers" (a short held sound between two breaths).
+    talk_keep: Optional[List[str]] = None
     reference_match: Optional[List[str]] = None
     long_form: Optional[bool] = None
+    # Free pictures between the film's own (b-roll): true for the places and things the idea names, a text that names them,
+    # or {"words", "clips", "most"}. The answer's "stock" lists what the film shows, each with its credit.
+    stock: Optional[Any] = None
+    # A mix film instead of a film: true, or {"minutes" (up to 30), "tracks", "styles", "name", "artist", "band"}. New songs back
+    # to back, each with its own moving picture and its title; the answer has "tracks", "chapters" and a "tracklist" to post.
+    tape: Optional[Any] = None
+    # What is true about the subject, as a text or a list of points (with "# headings" if you like). Without script_lines the
+    # script is made of them: your points in your order, made speakable, cut to the length, nothing added. The answer's
+    # "notes" says how many were used and which were left out.
+    notes: Optional[Any] = None
+    # The language of the script lines (de, es, pt-BR ...). A voice model registered for it speaks them (/api/studio/models);
+    # the built-in voices speak English only, so without one the film has no voice and says so under "language".
+    voice_language: Optional[str] = None
     extra_context: Optional[str] = None
     content_themes: Optional[List[str]] = None
     energy: Optional[float] = None
@@ -13033,9 +13123,34 @@ def _finished_film(*, brief: str, width: int, height: int, seconds: float, image
         **({"left_out": info["left_out"]} if info.get("left_out") else {}),
         **({"changed": info["changed"]} if info.get("changed") else {}),
         **({key: info[key] for key in ("timeline", "chapters", "presenter", "look", "reference", "clip", "meters", "effects",
-                                        "template", "talk") if info.get(key)}),
+                                        "template", "talk", "stock", "language", "notes", "voice_like") if info.get(key)}),
         "source": "maxcore-studio",
     }
+
+
+def _finished_tape(*, brief: str, width: int, height: int, ask, artist: str = "", fps: int = 24, seed=None) -> Optional[dict]:
+    """A mix film from the creative model as the fields of a finished job, or None when it could not be made."""
+    from ai_model.studio import media as studio_media
+    if not studio_media.directs():
+        return None
+    from ai_model.video.cinematic_engine import OUTPUT_DIR
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    filename, started, said = f"ai_{uuid.uuid4().hex[:12]}.mp4", time.time(), ask if isinstance(ask, dict) else {}
+    try:
+        info = studio_media.mix_tape(brief, os.path.join(OUTPUT_DIR, filename), width=width, height=height,
+                                     minutes=float(said.get("minutes") or 30), tracks=said.get("tracks"),
+                                     styles=said.get("styles") if isinstance(said.get("styles"), list) else None,
+                                     name=str(said.get("name") or ""), artist=str(said.get("artist") or artist or ""),
+                                     fps=fps, seed=seed, band=str(said.get("band") or ""))
+    except Exception as exc:
+        print(f"[VideoJob] mix film not made: {type(exc).__name__}: {exc}", flush=True)
+        info = None
+    if not info:
+        return None
+    return {"status": "done", "url": f"/uploads/videos/{filename}", "filename": filename, "width": info["width"], "height": info["height"],
+            "duration": info["seconds"], "fps": info["fps"], "scenes_rendered": len(info["tracks"]),
+            "render_ms": (time.time() - started) * 1000, "tape": True, "name": info.get("name"), "artist": info.get("artist"),
+            "tracks": info["tracks"], "chapters": info["chapters"], "tracklist": info["tracklist"], "source": "maxcore-studio"}
 
 
 # ─── Around a finished film: what can be named, its scopes, a project for another editor, a voice of one's own, versions and review ───
@@ -13054,8 +13169,8 @@ def _own_voice_folder(request: Request, name: str) -> str:
     """The folder of a voice this caller built, by its name; never anybody else's."""
     clean = re.sub(r"[^\w-]", "", str(name or ""))[:24]
     folder = _own_voice_root(_studio_owner(request)) / clean
-    if not clean or not (folder / "voice.gz").is_file():
-        raise HTTPException(status_code=404, detail="You have no voice of that name; build one with /api/voice/build")
+    if not clean or not ((folder / "voice.gz").is_file() or (folder / "like.json").is_file()):
+        raise HTTPException(status_code=404, detail="You have no voice of that name; build one with /api/voice/build, or make one like yours with /api/voice/like")
     return str(folder)
 
 
@@ -13097,6 +13212,55 @@ async def api_video_options(_key=Depends(require_scope("generate"))):
     if not found:
         raise HTTPException(status_code=503, detail="The creative model is not in use")
     return found
+
+
+@app.get("/api/video/templates")
+async def api_video_templates(template: str = "", look: str = "", colour: str = "", find: str = "", page: int = 1, size: int = 50,
+                              _key=Depends(require_scope("generate"))):
+    """The templates a film can start from, each in a design: a look and a colour, as in ``release.noir.gold`` (62 templates in 19
+    looks and 7 colours). A page at a time, narrowed by ``template``, ``look``, ``colour`` or a word to ``find``."""
+    from ai_model.studio import media as studio_media
+    found = await asyncio.to_thread(studio_media.templates, template=template, look=look, colour=colour, find=find, page=page, size=size)
+    if found.get("error"):
+        raise HTTPException(status_code=503 if "not in use" in found["error"] else 422, detail=found["error"])
+    return found
+
+
+# ─── One place for the models ────────────────────────────────────────────────
+# What serves each kind of work, what is still open, and the models the owner of
+# this server trained and registered. Only first-party models are taken.
+class ApiRegisterModelRequest(BaseModel):
+    folder: str
+
+
+@app.get("/api/studio/models")
+async def api_studio_models(_key=Depends(require_scope("generate"))):
+    """Every model in one list: the built-in ones, the registered ones (which of them serve, and what each was trained on),
+    and the kinds of work no model here does yet, each with what a model for it would have to learn from."""
+    from ai_model.studio import registry
+    return {"success": True, **await asyncio.to_thread(registry.listing)}
+
+
+@app.post("/api/studio/models/admin/register")
+async def api_studio_models_register(req: ApiRegisterModelRequest, admin=Depends(verify_admin)):
+    """Take a model that lies in a folder on this server (``model.json`` with its name, what it does, what it was trained on
+    with the right to each part, the command that runs it and every file with its SHA-256). It serves its kind of work at once."""
+    from ai_model.studio import registry
+    if not os.path.isabs(req.folder) or not os.path.isdir(req.folder):
+        raise HTTPException(status_code=400, detail="folder: the absolute path of the model's folder on this server")
+    try:
+        taken = await asyncio.to_thread(registry.register, req.folder)
+    except registry.Refused as exc:
+        raise HTTPException(status_code=422, detail=f"Not taken: {exc}")
+    return {"success": True, "model": {key: taken[key] for key in ("name", "version", "capability", "languages", "trained_on", "serves")}}
+
+
+@app.delete("/api/studio/models/admin/{name}")
+async def api_studio_models_remove(name: str, admin=Depends(verify_admin)):
+    from ai_model.studio import registry
+    if not await asyncio.to_thread(registry.remove, name):
+        raise HTTPException(status_code=404, detail="No registered model of that name")
+    return {"success": True, "removed": name}
 
 
 class ApiVideoScopesRequest(BaseModel):
@@ -13172,6 +13336,43 @@ async def api_voice_script(_key=Depends(require_scope("generate"))):
             "note": "Record each line as its own file. About 20 minutes of speech is the least that sounds connected; an hour is good."}
 
 
+class ApiVoiceLikeRequest(BaseModel):
+    name: str = "mine"
+    consent: bool = False
+    # One recording as /api/audio/upload returned it: about half a minute of the caller talking, the consent line first
+    # (GET /api/voice/like/script), then the rest of that script or anything else.
+    recording_path: str = ""
+
+
+@app.get("/api/voice/like/script")
+async def api_voice_like_script(_key=Depends(require_scope("generate"))):
+    """What to read for a voice like yours from half a minute: the consent line first, then lines enough for thirty seconds."""
+    path = Path(__file__).parent / "ai_model" / "studio" / "core" / "voice" / "SCRIPT.txt"
+    lines = [line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()][:9]
+    return {"consent": lines[0], "lines": lines, "least_seconds": 20,
+            "note": "Record it as one file. The first line has to be said as it stands; after it anything will do. What is made is one of "
+                    "the built-in voices set to your pitch, your pace and your brightness. It is not a copy of your voice."}
+
+
+@app.post("/api/voice/like")
+async def api_voice_like(req: ApiVoiceLikeRequest, request: Request, _key=Depends(require_scope("generate"))):
+    """A voice like the caller's from about half a minute of them: the nearest built-in voice, set to their pitch, pace and
+    brightness. Only with consent, spoken as the first line of the recording, and only for the caller. Use it as ``my_voice``."""
+    from ai_model.studio import media as studio_media
+    owner_id = _studio_owner(request)
+    if not req.consent:
+        raise HTTPException(status_code=422, detail="A voice is set towards somebody only when that person agrees: send consent true")
+    file = _resolve_owner_audio_upload(str(req.recording_path or ""), request)
+    name = re.sub(r"[^\w-]", "", req.name or "mine")[:24] or "mine"
+    folder = _own_voice_root(owner_id) / name
+    if (folder / "voice.gz").is_file():
+        raise HTTPException(status_code=409, detail="A voice built from your recordings has that name already; give this one another name")
+    made = await asyncio.to_thread(studio_media.voice_like, str(folder), name, file, consent=True)
+    if made.get("error") or not (folder / "like.json").is_file():
+        raise HTTPException(status_code=422, detail=str(made.get("error") or "The voice could not be made")[:300])
+    return {"success": True, "voice": name, **{key: made.get(key) for key in ("kind", "base", "pitch", "speed", "tone", "heard", "short_of", "says") if made.get(key) is not None}}
+
+
 @app.post("/api/voice/build")
 async def api_voice_build(req: ApiVoiceBuildRequest, request: Request, _key=Depends(require_scope("generate"))):
     """Build a voice of the caller's own from their own recordings. Only with consent, and only for the caller."""
@@ -13205,9 +13406,12 @@ async def api_voice_build(req: ApiVoiceBuildRequest, request: Request, _key=Depe
 
 @app.get("/api/voice/mine")
 async def api_voice_mine(request: Request, _key=Depends(require_scope("generate"))):
-    """The voices this caller has built; use one as ``my_voice`` in a film request."""
+    """The voices this caller has: built from their recordings (``voices``) and built-in voices set towards theirs from half a
+    minute (``like``). Use either as ``my_voice`` in a film request."""
     root = _own_voice_root(_studio_owner(request))
-    return {"voices": sorted(d.name for d in root.iterdir() if (d / "voice.gz").is_file()) if root.is_dir() else []}
+    found = list(root.iterdir()) if root.is_dir() else []
+    return {"voices": sorted(d.name for d in found if (d / "voice.gz").is_file()),
+            "like": sorted(d.name for d in found if (d / "like.json").is_file() and not (d / "voice.gz").is_file())}
 
 
 @app.delete("/api/voice/mine/{name}")
@@ -13657,13 +13861,102 @@ async def api_review_page(token: str):
     store = _projects()
     shown = _project_call(lambda: store.review(token))
     return HTMLResponse(_project_call(lambda: store.review_page(token, str(shown["version"].get("film") or ""),
-                                                               f"/api/video/review/{token}/comments")))
+                                                               f"/api/video/review/{token}/comments", f"/api/video/review/{token}/here")))
 
 
 @app.post("/api/video/review/{token}/comments")
 async def api_review_comment(token: str, req: ApiProjectCommentRequest):
     """A guest's comment through a review link, at the frame they stopped on."""
     return _project_call(lambda: _projects().review_comment(token, req.at, req.text, req.by or ""))
+
+
+class ApiProjectHereRequest(BaseModel):
+    # Where somebody is in a project: the version they have open and the second of it. ``guest`` is the id a review page made for
+    # its visitor; ``name`` (or ``by`` on a review page) is what they are called on the list.
+    version: Optional[str] = None
+    at: Optional[float] = None
+    name: Optional[str] = None
+    by: Optional[str] = None
+    guest: Optional[str] = None
+
+
+async def _project_waited(read, wait: float) -> dict:
+    """A project's feed, waited for without holding a thread: answers as soon as something happened, or with nothing new once
+    ``wait`` seconds (thirty at most) are over."""
+    until = time.monotonic() + max(0.0, min(30.0, float(wait or 0)))
+    while True:
+        found = _project_call(read)
+        if found["events"] or time.monotonic() >= until:
+            return found
+        await asyncio.sleep(0.5)
+
+
+@app.get("/api/video/projects/{project_id}/feed")
+async def api_project_feed(project_id: str, request: Request, after: int = 0, wait: float = 0, _key=Depends(require_scope("generate"))):
+    """What happened in a project after event number ``after``, oldest first: versions, comments, comments settled, branches,
+    review links; ``last`` is the number to ask after next. With ``wait`` the answer comes when something happens."""
+    owner, store = _studio_owner(request), _projects()
+    return await _project_waited(lambda: store.feed(project_id, owner, after), wait)
+
+
+@app.post("/api/video/projects/{project_id}/here")
+async def api_project_here(project_id: str, req: ApiProjectHereRequest, request: Request, _key=Depends(require_scope("generate"))):
+    """Says that the caller has the project open now (at which version and second) and answers who has: everybody heard from in
+    the last twenty seconds. Say it again every few seconds to stay on the list."""
+    owner = _studio_owner(request)
+    return {"here": _project_call(lambda: _projects().here(project_id, owner, name=req.name or "", version=req.version, at=req.at))}
+
+
+@app.post("/api/video/projects/{project_id}/page")
+async def api_project_page_link(project_id: str, request: Request, _key=Depends(require_scope("generate"))):
+    """A link to the page of the project for the caller: every version with its film, the comments at their frames, who is here,
+    and what happens as it happens. Whoever has the link comments as the caller; it gives no way to change a film."""
+    made = _project_call(lambda: _projects().page_link(project_id, _studio_owner(request)))
+    return {**made, "page_url": f"/api/video/page/{made['token']}"}
+
+
+@app.get("/api/video/page/{token}")
+async def api_project_page(token: str):
+    """The page of a project. No key: the link is the permission, for one of the project's people."""
+    from fastapi.responses import HTMLResponse
+    return HTMLResponse(_project_call(lambda: _projects().project_page(token, f"/api/video/page/{token}")))
+
+
+@app.get("/api/video/page/{token}/data")
+async def api_project_page_data(token: str):
+    return _project_call(lambda: _projects().page(token))
+
+
+@app.get("/api/video/page/{token}/feed")
+async def api_project_page_feed(token: str, after: int = 0, wait: float = 0):
+    store = _projects()
+    return await _project_waited(lambda: store.page_feed(token, after), wait)
+
+
+@app.post("/api/video/page/{token}/here")
+async def api_project_page_here(token: str, req: ApiProjectHereRequest):
+    return _project_call(lambda: _projects().page_here(token, name=req.name or "", version=req.version, at=req.at))
+
+
+@app.post("/api/video/page/{token}/left")
+async def api_project_page_left(token: str):
+    _project_call(lambda: _projects().page_left(token))
+    return {}
+
+
+@app.post("/api/video/page/{token}/comments")
+async def api_project_page_comment(token: str, req: ApiProjectCommentRequest):
+    """A comment at the frame the page stands on; or, with ``comment`` and ``done``, a comment settled or opened again."""
+    if req.comment:
+        return _project_call(lambda: _projects().page_settle(token, req.comment, req.done is not False))
+    return _project_call(lambda: _projects().page_comment(token, req.version or "", req.at, req.text))
+
+
+@app.post("/api/video/review/{token}/here")
+async def api_review_here(token: str, req: ApiProjectHereRequest):
+    """A guest's review page saying that somebody is watching, and where. It is told nothing back."""
+    _project_call(lambda: _projects().review_here(token, req.guest or "", name=req.by or req.name or "", at=req.at))
+    return {}
 
 
 def _start_video_job(req: ApiGenerateVideoRequest, platform: str) -> tuple[str, Any]:
@@ -13819,6 +14112,13 @@ def _start_video_job(req: ApiGenerateVideoRequest, platform: str) -> tuple[str, 
             # The creative model makes the whole film when it can: words, voice,
             # song, pictures and the cut on the beat come from one hand. A request
             # with production controls it does not have goes the older way.
+            # A mix film: new songs back to back, each with its own moving picture and its title, up to half an hour.
+            # It is its own kind of film, so a request for one is answered with one or with the reason why not.
+            if req.tape:
+                _tape = _finished_tape(brief=req.idea, width=width, height=height, ask=req.tape, artist=req.artist_name or "",
+                                       fps=req.fps or 24, seed=req.seed if req.seed is not None else job_id)
+                _job_update(job_id, _tape or {"status": "error", "error": "The mix film could not be made: the creative model is not in use here, or the request names a style it does not have."})
+                return
             # One shot instead of a film: asked for outright, or a first picture to start from (and a last one to end on).
             if (req.one_shot or req.first_frame_b64) and not (req.media_manifest or req.style_reference or req.negative_prompt):
                 _film = _finished_film(
@@ -13855,9 +14155,11 @@ def _start_video_job(req: ApiGenerateVideoRequest, platform: str) -> tuple[str, 
                     mix=req.mix, effects=req.sound_effects, colour=req.colour, titles=req.titles, sharp=("full" if req.sharp == "full" else bool(req.sharp)),
                     voiceover=req.voiceover_path, own_voice=req.my_voice, template=req.template, fields=req.template_fields,
                     talk=({"footage": req.talk_clip_paths, "cameras": req.talk_camera_paths, "script": req.talk_script,
-                           "music": bool(getattr(req, "generate_audio", True)) and not req.user_audio_path}
+                           "music": bool(getattr(req, "generate_audio", True)) and not req.user_audio_path,
+                           "retakes": "retakes" not in (req.talk_keep or []), "fillers": "fillers" not in (req.talk_keep or [])}
                           if (req.talk_clip_paths or req.talk_camera_paths) else None),
-                    reference_match=req.reference_match, long_form=bool(req.long_form),
+                    reference_match=req.reference_match, long_form=bool(req.long_form), stock=req.stock,
+                    language=req.voice_language or "", notes=req.notes,
                 )
                 if _film:
                     _job_update(job_id, _film)

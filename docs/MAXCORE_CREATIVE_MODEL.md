@@ -101,9 +101,13 @@ More can be asked of a whole film on `/api/generate-video`:
 | `mix`, `sound_effects`, `colour`, `titles`, `sharp` | the desk: faders, tone, ducking and target loudness; effects by name at a second, a cut or the card; the colour knobs, curves, single colours and a LUT sent as text in `colour.lut_cube`; free titles; the film drawn at its full size (`sharp: true`; `"full"` takes every photograph at the size of the frame too, minutes a shot) |
 | `voiceover_path`, `script_lines` | a recording from `POST /api/audio/upload` that tells the film, in any language; with `script_lines` (its lines, word for word) its words stand on the picture as they are said. `script_lines` also gives any film more lines than `hook`, `body` and `cta` hold |
 | `my_voice` | the name of a voice the caller built (below) |
-| `template`, `template_fields` | one of the 43 templates and what it needs; `GET /api/video/options` lists them with the effects, looks, presenters and camera moves |
-| `talk_clip_paths`, `talk_camera_paths`, `talk_script` | uploaded footage in which somebody talks: the first cut (silences and stumbles out; cameras that ran together lined up by their sound) |
+| `template`, `template_fields` | one of the 62 templates (also in a design, as in `release.noir.gold`) and what it needs; `GET /api/video/options` lists them with the effects, looks, presenters and camera moves |
+| `talk_clip_paths`, `talk_camera_paths`, `talk_script`, `talk_keep` | uploaded footage in which somebody talks: the first cut (silences and stumbles out; a sentence said again kept once, the last time; a broken start and a held "um" out; cameras that ran together lined up by their sound). `talk_keep: ["retakes", "fillers"]` leaves those in |
+| `notes` | what is true about the subject, as a text or a list of points; without `script_lines` the script is made of them, nothing added, and the answer's `notes` names what was left out |
 | `long_form` | a long film in chapters the model writes from the idea alone |
+| `tape` | a mix film instead of a film: `true`, or `{ "minutes" (up to 30), "tracks", "styles", "name", "artist", "band" }`. New songs back to back, each with its own moving picture and its title; the job's answer has `tracks`, `chapters` and a `tracklist` to post. At 1280 x 720 on two cores it takes about as long to make as it plays |
+| `stock` | free pictures between the film's own: `true`, a text, or `{ "words", "clips", "most" }` (see "Free stock, led by awareness") |
+| `voice_language` | the language of `script_lines`; a voice model registered for it speaks them (see "One place for the models") |
 | `lyrics`, `whole_song` | the words of `user_audio_path` (`[00:12.40] line`), and the whole song as the film instead of its best stretch |
 | `timeline`, `edits` | the `timeline` of a finished job and a list of changes to it (`{ "op": "replace", "id": "v3", "object": "cassette" }` ...): the same film with those pieces changed |
 
@@ -117,10 +121,42 @@ A finished job also carries `timeline`, for a long film `chapters`, and `present
 | `POST /api/video/scopes` `{ job_id, at }` | one frame of the caller's finished film: levels, clipping, histogram, and the three scopes as a picture |
 | `POST /api/video/project` `{ job_id, name }` | a job that makes the film a project for another editor, as one `.zip`: clips without words, the sound in its parts, subtitles, Final Cut Pro XML, Final Cut 7 XML (Premiere Pro, DaVinci Resolve) and an EDL. Poll it like a video job |
 | `GET /api/voice/script`, `POST /api/voice/build`, `GET /api/voice/mine`, `DELETE /api/voice/mine/{name}` | a voice of the caller's own. The script to read (its first line is the consent), then `{ name, consent: true, recordings: [{ path, text }] }` with at least 20 recordings from `/api/audio/upload`. It is built only with `consent: true`, only when the first recording is the consent line in the same voice as the rest, and it is kept under the caller's own id: nobody else can name it. In a film it is `my_voice`, in a song `vocal_voice: "mine:<name>"` |
+| `GET /api/voice/like/script`, `POST /api/voice/like` `{ name, consent: true, recording_path }` | a voice like the caller's from about half a minute of them (the consent line first): the nearest built-in voice set to their pitch, pace and brightness. It is not a copy of their voice, the answer says so (`says`), and a film it speaks carries `voice_like`. Use its name as `my_voice`; `GET /api/voice/mine` lists it under `like` |
 | `POST /api/video/projects` `{ job_id, name, members }` and under `/api/video/projects/{id}`: `GET`, `/timeline`, `/versions`, `/branches`, `/compare?a=&b=`, `/comments`, `/share` | a project keeps every version of a film with what changed, on branches; comments are kept at their frame; members the owner names can add versions and comment (`ai_model/studio/projects.py`, files under the private state folder) |
 | `GET /api/video/review/{token}`, `POST /api/video/review/{token}/comments` | the review page of a share link, and a guest's comment through it. No key: the link is the permission, and it permits watching that one version and commenting, nothing else |
 
-There is no live presence and there are no screens beyond that one page: these are the routes an editor would call.
+| `GET /api/video/projects/{id}/feed?after=&wait=`, `POST /api/video/projects/{id}/here` `{ name, version, at }` | what happened in a project since event number `after` (a new version, a comment, a comment settled, a branch, a share link), waiting up to `wait` seconds for the next thing; and who has the project open right now, at which version and which second of it. Somebody who has not been heard from for 20 seconds is gone |
+| `POST /api/video/projects/{id}/page`, `GET /api/video/page/{token}` (with `/data`, `/feed`, `/here`, `/left`, `/comments`) | a link to the project's page for one member, and the page: the film of every version by branch, stepping by the frame, comments at their frames with a box to settle them, who is here and where, and a log. What the others do appears on it as they do it, without loading again. The link is that member's permission, so it is for them alone |
+| `GET /api/video/templates?template=&look=&colour=&find=&page=&size=` | the templates in their designs, a page at a time: 62 templates in 19 looks and 7 colours, 8,246 names such as `release.noir.gold` |
+
+Nobody edits on the project's page. A film is changed by a request and comes back as the next version, so two people do not drag the same timeline; what is live is seeing each other, the comments and the versions.
+
+## Free stock, led by awareness
+
+`ai_model/studio/stock.py` keeps a stock of pictures, clips and sounds that are given to everybody: CC0 1.0 or public domain, found through two open catalogues (Openverse for pictures and sounds, Wikimedia Commons for clips). A catalogue's word is not enough. Every work is checked again: its licence, a page it came from, the kind of file and that the file can be read. A picture is kept no larger than a film needs and without what the camera wrote into it, a clip without its sound and at most 20 seconds long. Each keeps its credit.
+
+No people. A work whose title, tags or description name a person, a face, a crowd or a portrait stays out, and the stock cannot be asked for people. That is a check of words, not of the picture: a face nobody wrote down can slip through, so look at what a film shows before it goes out.
+
+Awareness leads it. The posts of the trend report are counted for the places and things they speak of (the sea, rain, a city at night, a recording studio ... thirty in all), and b-roll for the commonest is fetched ahead of time, seven minutes after a start and then twice a day. Only counts are used; nothing of a post is kept. This is what awareness may be used for under its rights review (`ai_model/awareness/platform-rights.md`): it says what is wanted, it does not hand over anybody's pictures.
+
+| | |
+|---|---|
+| a film request with `stock` | `true`: of the places and things the idea names; a text: of what it names (`"ocean, rain"`); `{ "words", "clips": true, "most": 4 }` says more. The film shows the stock in every second shot between its own pictures, and its answer has `stock: { asked, used: [{ kind, title, creator, licence, page }], credits }` |
+| `GET /api/awareness/stock?q=&kind=picture|clip|sound&offered=` | what the stock holds for these words, best fit first; with `offered` also what the catalogues have right now (checked rows, not fetched) |
+| `GET /api/awareness/stock/wanted` | which places and things the trend report speaks of most, and what the stock holds |
+| `POST /api/awareness/stock/admin/lead?q=&kind=&most=` | fill the stock now: for these words, or without `q` for what awareness says is wanted |
+
+`MAXCORE_STUDIO_STOCK=off` switches the fetching off; `MAXCORE_STUDIO_STOCK_MB` (600) is how large the stock may grow before the oldest goes. Without network a film is made as it always was. It is a few works for a place or a thing, not a library of millions, and nothing of it is in the repository. The catalogues are asked without a key, through the server's careful fetcher (public hosts only, no sign-in headers), and they limit how often a server without a key may ask in a day; the stock is kept and used again so that this is seldom needed. Where this was built there was no network to them: the checks were tried against stand-in answers in the shape the catalogues give, so the first fill on a server with network is the first real one.
+
+## One place for the models
+
+`ai_model/studio/registry.py` and `GET /api/studio/models` list in one place what serves each kind of work: the built-in models (the creative model for words, pictures, films, clips and songs; three recorded voices; the recorded band), the models you registered, and what is still open (a voice in another language, translation, pictures and clips of any subject, a singer), each with what a model for it would have to learn from.
+
+A model you trained yourself takes over a kind of work when it is registered: `POST /api/studio/models/admin/register { "folder": "/abs/path" }`. The folder holds `model.json` with its `name`, `version`, `capability` (`speech`, `translate`, `picture`, `clip`, `singing`), for speech and translation its `languages`, `made_by: "first-party"`, what it was `trained_on` with the right to each part (`own`, `consented`, `cc0`, `public-domain`, `licensed`), the command that `runs` it (`python3` or `node` and a file of the folder) and every one of its `files` with its SHA-256. Models of other companies are not taken, nor one whose training material has no stated right, nor one whose command names an address, nor one whose files changed since. The registry cannot look inside a model, so who made it and what it learned from is the manifest's word.
+
+A registered model is asked with one JSON request on its standard input and answers with one line of JSON; it runs in its own folder and gets none of this server's secrets. One kind of work is wired through today: a film request with `voice_language` (`de`, `es`, `pt-BR` ...) and its `script_lines` in that language is spoken by the voice registered for it, the film is cut to that recording, and the answer says under `language` which model spoke. Without one the film has no voice and says so, because the built-in voices speak English only.
+
+No such model comes with MaxCore. Each needs recordings or pictures that are cleared for training, and the large ones need far more computing than this server or a Replit machine has.
 
 ## One shot instead of a film
 

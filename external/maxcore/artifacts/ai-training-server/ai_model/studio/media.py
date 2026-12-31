@@ -304,6 +304,10 @@ def first_cut(ask: Any) -> Optional[dict]:
         out["gap"] = _within(ask.get("gap"), 0.2, 3)
     if ask.get("clean") is False:
         out["clean"] = False
+    # A sentence said again is kept once and a held "um" goes, unless the caller wants them left in.
+    for left_in in ("retakes", "fillers"):
+        if ask.get(left_in) is False:
+            out[left_in] = False
     return out
 
 
@@ -317,6 +321,21 @@ def lists() -> Optional[dict]:
     except (StudioUnavailable, OSError, ValueError) as exc:
         _failed("lists", exc)
         return None
+
+
+def templates(*, template: str = "", look: str = "", colour: str = "", find: str = "", page: int = 1, size: int = 50) -> dict:
+    """A page of the templates a film can start from, each in a design (a look and a colour, as in ``release.noir.gold``):
+    ``{count, page, pages, size, templates}``. ``{"error": ...}`` when a template, look or colour is asked for that is not there."""
+    model = active()
+    if model is None:
+        return {"error": "The creative model is not in use"}
+    try:
+        return engine().ask("templates", model, timeout=30, template=str(template or "")[:40], look=str(look or "")[:20],
+                            colour=str(colour or "")[:20], find=str(find or "")[:60], page=max(1, int(page or 1)),
+                            size=max(1, min(500, int(size or 50))))
+    except (StudioUnavailable, OSError, ValueError) as exc:
+        _failed("templates", exc)
+        return {"error": str(exc)[:300]}
 
 
 def project(timeline: dict, folder: str, *, name: str = "", archive: Optional[str] = None) -> Optional[dict]:
@@ -361,6 +380,24 @@ def own_voice(folder: str, name: str, items: list, *, consent: bool) -> dict:
         made = engine().ask("voice_from", model, timeout=4 * 3600, patience=3600, name=re.sub(r"[^\w-]", "", str(name or "mine"))[:24] or "mine",
                             items=clean, out=str(folder), consent=bool(consent))
         return made
+    except (StudioUnavailable, OSError, ValueError) as exc:
+        return {"error": str(exc)[:300]}
+
+
+def voice_like(folder: str, name: str, file: str, *, consent: bool) -> dict:
+    """A built-in voice set towards the caller's own pitch, pace and brightness, from about half a minute of them talking. The
+    recording begins with the consent line. It is not a copy of their voice, and what comes back says so (``says``).
+
+    Returns what was made, or ``{"error": why}``: without consent, without the consent line at the beginning, when that line is not
+    in the voice of the rest, or when there is too little talk."""
+    model = active()
+    if model is None:
+        return {"error": "The creative model is not in use."}
+    if not os.path.isfile(str(file)):
+        return {"error": "The recording was not found."}
+    try:
+        return engine().ask("voice_like", model, timeout=600, patience=300, name=re.sub(r"[^\w-]", "", str(name or "mine"))[:24] or "mine",
+                            file=str(file), out=str(folder), consent=bool(consent))
     except (StudioUnavailable, OSError, ValueError) as exc:
         return {"error": str(exc)[:300]}
 
@@ -461,6 +498,31 @@ def directs() -> bool:
     return active() is not None and os.environ.get("MAXCORE_STUDIO_DIRECTOR", "on").strip().lower() not in {"0", "off", "false", "no"}
 
 
+def mix_tape(brief: str, out: str, *, width: int = 1280, height: int = 720, minutes: float = 30.0, tracks: Optional[int] = None,
+             styles: Optional[list] = None, name: str = "", artist: str = "", fps: int = 24, seed=None, band: str = "") -> Optional[dict]:
+    """A mix film in ``out``: new songs back to back, each with its own moving picture and its title, up to half an hour. The tracks
+    are its chapters and ``tracklist`` is the list to put under it. None when the creative model is not in use or it could not be made.
+    At 1280 x 720 on two cores it takes about as long to make as it plays; smaller is much faster."""
+    model = active()
+    if model is None or not directs() or not (str(brief or "").strip() or styles):
+        return None
+    minutes = max(1.0, min(30.0, float(minutes or 30)))
+    ask = {"brief": str(brief or "")[:600] or None, "width": int(width) & ~1, "height": int(height) & ~1, "minutes": minutes,
+           "tracks": max(1, min(16, int(tracks))) if tracks else None, "styles": [str(style)[:20].lower() for style in styles][:8] if styles else None,
+           "name": str(name or "")[:60] or None, "artist": str(artist or "")[:40] or None, "fps": max(12, min(30, int(fps or 24))),
+           "seed": _seed(brief if seed is None else seed), "band": band if band in ("recorded", "synth") else None}
+    try:
+        info = engine().ask("tape", model, timeout=900 + minutes * 60 * 3 / max(1, _cores() / 2), patience=900, out=str(out),
+                            **{key: value for key, value in ask.items() if value is not None})
+    except (StudioUnavailable, OSError, ValueError) as exc:
+        _failed("tape", exc)
+        return None
+    if not os.path.isfile(out) or os.path.getsize(out) < 1000:
+        return None
+    _tell("tape", {"made": "whole", "tracks": len(info.get("tracks") or []), "seconds": info.get("seconds")})
+    return info
+
+
 def finished_film(brief: str, out: str, *, width: int, height: int, seconds: float, fps: int = 24, seed=None, platform: str = "",
                   script: Optional[list] = None, voice: Any = False, name: str = "", topic: str = "", mood: str = "", style: str = "",
                   bpm=None, song: Optional[str] = None, audio: bool = True, lighting: str = "", move: str = "",
@@ -472,7 +534,7 @@ def finished_film(brief: str, out: str, *, width: int, height: int, seconds: flo
                   colour: Optional[dict] = None, titles: Optional[list] = None, layers: Optional[list] = None, sharp: Any = False,
                   voiceover: Optional[str] = None, own_voice: Optional[str] = None, template: Optional[str] = None,
                   fields: Optional[dict] = None, talk: Optional[dict] = None, reference_match: Optional[list] = None,
-                  long_form: bool = False) -> Optional[dict]:
+                  long_form: bool = False, stock: Any = None, language: str = "", notes: Any = None) -> Optional[dict]:
     """A finished film in ``out``, or None when the caller should make it the older way.
 
     ``script`` keeps its words exactly; without one the model writes them. ``voice`` speaks them (True, or a voice's name).
@@ -485,6 +547,12 @@ def finished_film(brief: str, out: str, *, width: int, height: int, seconds: flo
     the film, ``sharp`` draws it at its full size. ``voiceover`` is a recording that tells the film, ``own_voice`` the folder of a voice the
     caller built of themselves. ``template`` with ``fields`` starts from a template. ``talk`` makes the first cut of footage in which
     somebody talks (``footage`` or ``cameras``, with ``script`` and ``music``). ``long_form`` has the model write a long film in chapters.
+    ``stock`` puts free pictures between the film's own (``True``: of the places and things the brief names; a text names them; a dict
+    with ``words``, ``clips`` and ``most`` says more). The answer's ``stock`` lists what its shots show, each with its credit.
+    ``notes`` (a text or a list of points, with ``# headings`` if you like) become the script when none is given: your points in your
+    order, made speakable, cut to the length of a short film, nothing added; the answer's ``notes`` says what was left out.
+    ``language`` (``de``, ``es`` ...) has the ``script`` spoken by a voice model registered for that language (``registry``); the
+    built-in voices speak English only, so without such a model the film has no voice and its answer says so.
     """
     model = active()
     lines = [str(line)[:400] for line in script if str(line).strip()][:400] if script else None
@@ -502,6 +570,25 @@ def finished_film(brief: str, out: str, *, width: int, height: int, seconds: flo
     if shot and "seconds" not in shot and "extend" not in shot and "change" not in shot:
         shot["seconds"] = max(2.0, min(20.0, float(seconds or 8)))
     cores = _cores()
+    tongue, spoken, spoken_file = str(language or "").strip().lower()[:12], None, None
+    if tongue and not tongue.startswith("en") and voice and not voiceover and not shot and not cut:
+        # Another language: a voice model registered for it reads the script, and the film is cut to that recording.
+        from . import registry
+        spoken = {"asked": tongue, "model": None}
+        if lines:
+            handle = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
+            handle.close()
+            try:
+                said = registry.speak(lines, tongue, handle.name)
+            except (registry.Refused, OSError, ValueError) as exc:
+                logger.warning("[Studio] no voice in %s: %s", tongue, exc)
+                said = None
+            if said:
+                spoken, spoken_file, voiceover = {"asked": tongue, **said}, handle.name, handle.name
+            else:
+                os.remove(handle.name)
+        if spoken["model"] is None:
+            voice = False
     about = {"brief": str(brief)[:600], "width": int(width) & ~1, "height": int(height) & ~1, "seconds": None if long else float(seconds),
              "fps": max(12, min(30, int(fps or 24))), "seed": _seed(brief if seed is None else seed), "platform": platform or None,
              "voice": voice_for(voice) if isinstance(voice, str) else bool(voice), "name": str(name or "")[:60] or None,
@@ -519,9 +606,22 @@ def finished_film(brief: str, out: str, *, width: int, height: int, seconds: flo
              "clip": shot, "talk": cut, "template": start, "mix": faders(mix), "sfx": sounds(effects), "colour": knobs(colour),
              "titles": pieces(titles), "layers": pieces(layers, picture=True), "sharp": "full" if sharp == "full" else True if sharp else None,
              "voice_file": voiceover if voiceover and os.path.isfile(voiceover) else None,
-             "voice_dir": own_voice if own_voice and os.path.isfile(os.path.join(own_voice, "voice.gz")) else None,
+             "voice_dir": own_voice if own_voice and (os.path.isfile(os.path.join(own_voice, "voice.gz")) or os.path.isfile(os.path.join(own_voice, "like.json"))) else None,
              "reference_match": [str(x)[:12] for x in reference_match][:3] if reference_match else None,
              "long": True if long_form and not shot and not cut else None}
+    if notes and not lines and not shot and not cut and not start:
+        about["notes"] = [str(point)[:2000] for point in notes][:400] if isinstance(notes, (list, tuple)) else str(notes)[:40000]
+        if not (4 <= float(seconds or 0) <= 75):
+            about["seconds"] = None  # as long as the notes need; many of them make a film in chapters
+    free_stock = None
+    if stock and not shot and not cut:
+        from . import stock as library
+        try:
+            free_stock = library.for_film(stock, " ".join(str(part or "") for part in (brief, topic)))
+        except Exception as exc:  # the stock is an extra: the film is made without it
+            logger.info("[Studio] no stock for this film: %s", exc)
+        if free_stock and free_stock["items"]:
+            about["broll"] = [item["path"] for item in free_stock["items"]]
     if start or cut:
         # A template makes the brief from what it is given, and footage is as long as what is said in it.
         about["seconds"] = float(seconds) if seconds and 4 <= float(seconds) <= 120 else None
@@ -549,16 +649,22 @@ def finished_film(brief: str, out: str, *, width: int, height: int, seconds: flo
         _failed("film", exc)
         return None
     finally:
-        if lut:
-            try:
-                os.remove(lut)
-            except OSError:
-                pass
+        for held in (lut, spoken_file):
+            if held:
+                try:
+                    os.remove(held)
+                except OSError:
+                    pass
     if not os.path.isfile(out) or os.path.getsize(out) < 1000:
         return None
+    if spoken is not None:
+        info["language"] = spoken
     _tell("film", {"look": look(), "made": "whole", "shots": info.get("shots"), "lines": info.get("lines"), "bpm": info.get("bpm")})
     from ai_model.generation.awareness import note_trend_use
     note_trend_use("film", (info.get("trends") or {}).get("gave"))
+    if free_stock is not None:
+        from . import stock as library
+        info["stock"] = library.shown(info, free_stock)
     return info
 
 

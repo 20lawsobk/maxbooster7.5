@@ -67,3 +67,112 @@ def test_comments_sit_on_frames_and_a_review_link_lets_a_guest_comment_and_nothi
         store.review(link["token"])
     with pytest.raises(ProjectError):
         store.comment(project["id"], "ann", "v9", 1, "x")
+
+
+def test_a_feed_says_what_happened_in_order_and_a_wait_ends_when_something_does(tmp_path):
+    import json
+    import threading
+    import time
+
+    store = Projects(tmp_path)
+    pid = store.create("ann", timeline(), name="X", film="/uploads/videos/a.mp4", members=["ben"])["id"]
+    assert [event["kind"] for event in store.feed(pid, "ann")["events"]] == ["version"]
+    store.commit(pid, "ben", timeline(seconds=12.0), note="longer", film="/uploads/videos/b.mp4")
+    comment = store.comment(pid, "ann", "v2", 1.0, "too long")
+    store.settle(pid, "ben", comment["id"])
+    store.branch(pid, "ann", "noir")
+    store.share(pid, "ann")
+    feed = store.feed(pid, "ben")
+    assert [event["kind"] for event in feed["events"]] == ["version", "version", "comment", "settled", "branch", "shared"]
+    assert [event["n"] for event in feed["events"]] == [1, 2, 3, 4, 5, 6] and feed["last"] == 6
+    second = feed["events"][1]
+    assert second["by"] == "ben" and second["version"] == "v2" and second["film"] == "/uploads/videos/b.mp4" and second["changed"] >= 1
+    assert feed["events"][2]["text"] == "too long" and feed["events"][2]["frame"] == 24
+    assert [event["kind"] for event in store.feed(pid, "ann", after=4)["events"]] == ["branch", "shared"]
+    # a wait with nothing new ends on time with nothing; one in which something happens ends then
+    began = time.time()
+    assert store.wait(pid, "ann", after=6, seconds=0.6)["events"] == [] and 0.5 <= time.time() - began < 3
+    threading.Timer(0.3, lambda: store.comment(pid, "ben", "v2", 2.0, "better")).start()
+    began = time.time()
+    got = store.wait(pid, "ann", after=6, seconds=10)
+    assert got["events"][0]["text"] == "better" and got["last"] == 7 and time.time() - began < 4
+    with pytest.raises(ProjectError) as stranger:
+        store.feed(pid, "eve")
+    assert stranger.value.status == 403
+    # a project from before there was a feed gets one from what it holds
+    path = tmp_path / f"{pid}.json"
+    old = json.loads(path.read_text())
+    del old["events"]
+    path.write_text(json.dumps(old))
+    again = store.feed(pid, "ann")
+    assert [event["kind"] for event in again["events"]] == ["version", "version", "comment", "comment"] and again["last"] == 4
+    store.comment(pid, "ann", "v1", 0.0, "and on")
+    assert store.feed(pid, "ann", after=4)["events"][0]["n"] == 5
+
+
+def test_who_is_here_is_known_for_twenty_seconds_and_a_guest_is_seen_but_told_nothing(tmp_path):
+    store, now = Projects(tmp_path), 1000.0
+    pid = store.create("ann", timeline(), members=["ben"])["id"]
+    store.commit(pid, "ann", timeline(seconds=12.0))
+    assert store.here(pid, "ann", name="Ann", version="v2", at=3.25, now=now) == [
+        {"who": "ann", "name": "Ann", "version": "v2", "at": 3.25, "since": 1000, "guest": False, "you": True}]
+    both = store.here(pid, "ben", version="v1", at=0, now=now + 5)
+    assert [(one["who"], one["you"], one["version"], one["at"]) for one in both] == [("ann", False, "v2", 3.25), ("ben", True, "v1", 0.0)]
+    # said again, somebody stays, with where they are now; not said again, they are gone after twenty seconds
+    again = store.here(pid, "ann", name="Ann", version="v2", at=7.5, now=now + 15)
+    assert again[0]["at"] == 7.5 and again[0]["since"] == 1000
+    assert [one["who"] for one in store.present(pid, "ann", now=now + 26)] == ["ann"]
+    assert store.present(pid, "ann", now=now + 40) == []
+    # a version that is not there is not passed on, a second that is no number neither; a stranger is refused
+    odd = store.here(pid, "ann", version="v9", at="soon", now=now + 50)
+    assert odd[0]["version"] is None and odd[0]["at"] is None
+    with pytest.raises(ProjectError):
+        store.here(pid, "eve", now=now)
+    # a guest on a review link is seen by the people of the project, and is told nothing
+    token = store.share(pid, "ann")["token"]
+    assert store.review_here(token, "g7x2k9abcd", name="Dre", at=1.5, now=now + 60) is None
+    seen = store.present(pid, "ann", now=now + 61)
+    assert [(one["who"], one["name"], one["guest"], one["at"]) for one in seen] == [("ann", "ann", False, None), ("guest:g7x2k9abcd", "Dre", True, 1.5)]
+    with pytest.raises(ProjectError):
+        store.review_here(token, "<script>", now=now)
+    with pytest.raises(ProjectError):
+        store.review_here("nothing", "g7x2k9abcd", now=now)
+    # leaving takes somebody off the list at once
+    store.here(pid, "ann")
+    store.here(pid, "ben")
+    store.left(pid, "ann")
+    assert [one["who"] for one in store.present(pid, "ben")] == ["ben"]
+
+
+def test_a_page_link_shows_a_project_to_one_of_its_people_who_can_comment_and_cannot_change_it(tmp_path):
+    store = Projects(tmp_path)
+    pid = store.create("ann", timeline(), name="Midnight <Sleeve>", film="/uploads/videos/a.mp4", members=["ben"])["id"]
+    token = store.page_link(pid, "ben")["token"]
+    shown = store.page(token)
+    assert shown["you"] == "ben" and shown["newest"] == "v1" and shown["last"] == 1 and shown["fps"] == 24 and shown["versions"][0]["film"] == "/uploads/videos/a.mp4"
+    comment = store.page_comment(token, "v1", 1.0, "nice </script><img src=x onerror=alert(1)>")
+    assert comment["by"] == "ben" and comment["guest"] is False and comment["frame"] == 24
+    assert store.page_feed(token, after=1)["events"][0]["comment"] == comment["id"]
+    assert store.page_settle(token, comment["id"])["done"] is True
+    assert [event["kind"] for event in store.page_feed(token)["events"]] == ["version", "comment", "settled"]
+    assert store.page_here(token, version="v1", at=2.0)[0]["you"] is True
+    store.page_left(token)
+    assert store.present(pid, "ann") == []
+    page = store.project_page(token, "/api/video/page/" + token)
+    assert "Midnight &lt;Sleeve&gt;" in page and "<Sleeve>" not in page
+    assert page.count("</script>") == 1 and "<img src=x" not in page and "\\u003c/script\\u003e" in page
+    assert 'BASE="/api/video/page/' + token + '"' in page and "/feed?after=" in page and "'/here'" in page and "sendBeacon" in page
+    # the review page says that a guest is watching only when it is given where to say it
+    link = store.share(pid, "ann")["token"]
+    assert "setInterval(beat,4000)" in store.review_page(link, "/uploads/videos/a.mp4", "/c", "/h") and 'HERE=""' in store.review_page(link, "/uploads/videos/a.mp4", "/c")
+    # only the people of a project get a link; a link that was withdrawn is dead; so is that of somebody no longer a member
+    with pytest.raises(ProjectError) as stranger:
+        store.page_link(pid, "eve")
+    assert stranger.value.status == 403
+    with pytest.raises(ProjectError):
+        store.page("nothing")
+    assert store.page_unlink(pid, "ann", token) is True
+    with pytest.raises(ProjectError):
+        store.page(token)
+    with pytest.raises(ProjectError):
+        store.page_comment(token, "v1", 0.0, "still here?")

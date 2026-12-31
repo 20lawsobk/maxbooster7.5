@@ -30,6 +30,7 @@ const JOBS = {
   project: maker.project,
   scopes: maker.scopes,
   voice_from: maker.voiceFrom,
+  voice_like: maker.voiceLike,
   song_lists: (S) => maker.songLists(),
   chords: maker.chords,
   cover: maker.cover,
@@ -40,6 +41,8 @@ const JOBS = {
   mark: maker.markOf,
   cutout: maker.cutoutOf,
   clip_lists: maker.clipLists,
+  templates: maker.templatePage,
+  tape: maker.tape,
   exam: maker.exam,
 };
 const answer = (o) => process.stdout.write(JSON.stringify(o) + "\n");

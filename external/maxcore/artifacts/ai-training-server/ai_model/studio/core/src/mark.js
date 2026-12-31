@@ -3,7 +3,7 @@
 // little louder or softer, changing a few times a second), and plain words in the file's own details. The patterns come from a key; with
 // the key a film can be asked afterwards whether it carries them, also after it was encoded again or made smaller. Nothing here is a
 // lock: whoever has the key and this file can also take the mark off, and a copy that was cropped or filmed off a screen may lose it.
-import crypto from 'crypto'; import { spawnSync } from 'child_process'; import { fft, decode } from './analyze.js'; import { wav as toWav } from './sound.js';
+import fs from 'fs'; import crypto from 'crypto'; import { spawnSync } from 'child_process'; import { fft, decode } from './analyze.js'; import { wav as toWav } from './sound.js';
 export const MARK = { version: 1, words: 'Made by a machine: MaxCore Studio (first-party model). Carries an invisible mark in picture and sound.', sure: 5 };
 export const markKey = () => process.env.STUDIO_MARK_KEY || 'maxcore-studio-mark-1', markOn = () => !/^(off|0|false|no)$/i.test(process.env.STUDIO_MARK || '');
 const rng = (label) => { let s = crypto.createHash('sha256').update(label).digest().readUInt32LE(0) || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; };
@@ -37,7 +37,7 @@ export function seenIn(mean, gw, gh, key = markKey()) {
 const probe = (ffmpeg, file) => { const r = spawnSync((ffmpeg || 'ffmpeg').replace(/ffmpeg(\.exe)?$/, 'ffprobe$1'), ['-v', 'error', '-show_entries', 'stream=codec_type,width,height:format=duration:format_tags', '-of', 'json', file], { maxBuffer: 1 << 24 }); if (r.status !== 0) throw Object.assign(new Error('That file could not be read.'), { status: 400 }); const j = JSON.parse(r.stdout.toString() || '{}'), v = (j.streams || []).find((s) => s.codec_type === 'video'); return { width: v?.width, height: v?.height, audio: (j.streams || []).some((s) => s.codec_type === 'audio'), seconds: +j.format?.duration || 0, tags: j.format?.tags || {} }; };
 export function seenInFile(file, { ffmpeg, key = markKey(), most = 900 } = {}) {
   const p = probe(ffmpeg, file); if (!p.width) return null; const tries = [gridOf(p.width, p.height), [64, 36], [36, 64], [64, 64], [64, 48], [48, 64]].filter((g, i, all) => all.findIndex((x) => x[0] === g[0] && x[1] === g[1]) === i); let best = null;
-  for (const [gw, gh] of tries) { const rate = p.seconds > 0 ? Math.min(24, Math.max(0.5, most / p.seconds)) : 12, r = spawnSync(ffmpeg || 'ffmpeg', ['-v', 'error', '-i', file, '-an', '-vf', `fps=${rate.toFixed(3)},scale=${gw}:${gh}:flags=area,format=gray`, '-frames:v', String(most), '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { maxBuffer: 1 << 28 }); if (r.status !== 0 || r.stdout.length < gw * gh) continue;
+  for (const [gw, gh] of tries) { const still = !(p.seconds > 0.06) /* a picture: its one frame, as it is */, rate = Math.min(24, Math.max(0.5, most / (p.seconds || 1))), r = spawnSync(ffmpeg || 'ffmpeg', ['-v', 'error', '-i', file, '-an', '-vf', `${still ? '' : `fps=${rate.toFixed(3)},`}scale=${gw}:${gh}:flags=area,format=gray`, '-frames:v', String(still ? 1 : most), '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { maxBuffer: 1 << 28 }); if (r.status !== 0 || r.stdout.length < gw * gh) continue;
     const frames = Math.floor(r.stdout.length / (gw * gh)), mean = new Float64Array(gw * gh); for (let k = 0; k < frames; k++) for (let i = 0; i < mean.length; i++) mean[i] += r.stdout[k * gw * gh + i]; for (let i = 0; i < mean.length; i++) mean[i] /= frames; const got = { ...seenIn(mean, gw, gh, key), frames, grid: [gw, gh] }; if (!best || got.score > best.score) best = got; if (best.score >= MARK.sure + 2) break; }
   return best && { ...best, found: best.score >= MARK.sure };
 }
@@ -74,7 +74,9 @@ export function heardInFile(file, { ffmpeg, key = markKey(), most = 600 } = {}) 
 // ---- the file's own details, and the whole answer ----
 export const markTags = () => ['-metadata', `comment=${MARK.words}`, '-metadata', `description=${MARK.words}`];
 // { made_by_machine, picture: { found, score, strength, frames }, sound: { found, score, cut } | null, says: the words in the file, or null }
+// The words in the details of a PNG picture (its Comment), where a film has its tags.
+const pngSays = (file) => { try { const fd = fs.openSync(file, 'r'), b = Buffer.alloc(4096), n = fs.readSync(fd, b, 0, 4096, 0); fs.closeSync(fd); if (n < 16 || b.readUInt32BE(0) !== 0x89504e47) return null; const at = b.indexOf('tEXtComment\0', 0, 'latin1'); if (at < 4) return null; const len = b.readUInt32BE(at - 4); return b.toString('latin1', at + 12, Math.min(n, at + 4 + len)); } catch { return null; } };
 export function readMark(file, opt = {}) {
-  const p = probe(opt.ffmpeg, file), picture = p.width ? seenInFile(file, opt) : null, sound = p.audio ? heardInFile(file, opt) : null, says = [p.tags.comment, p.tags.description].find((t) => t && /made by a machine/i.test(t)) || null;
+  const p = probe(opt.ffmpeg, file), picture = p.width ? seenInFile(file, opt) : null, sound = p.audio ? heardInFile(file, opt) : null, says = [p.tags.comment, p.tags.description, p.tags.Comment, pngSays(file)].find((t) => t && /made by a machine/i.test(t)) || null;
   return { made_by_machine: !!(picture?.found || sound?.found), picture, sound, says, key: (opt.key || markKey()) === 'maxcore-studio-mark-1' ? 'the built-in key' : 'this server\'s own key' };
 }
