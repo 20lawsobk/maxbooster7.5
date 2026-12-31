@@ -1,0 +1,330 @@
+// What is said in a finished film, by what the film is for. Every line can be spoken in one breath and stands on its own, so any opening, reasons and ask of
+// one kind fit together. Nothing here says where a thing was made, how many people have it, what it costs or how fast it comes: only the owner knows that.
+// {T} is the name; it may be one thing or many, so no line lets it do something in the singular. hook|body|ask <kind>[ tone]: ...
+hook release: This is {T}.
+hook release: Headphones in. This is {T}.
+hook release: Before you scroll on, hear {T}.
+hook release: Some songs wait for the right night. This is {T}.
+hook release: You know that feeling with no name? Call it {T}.
+hook release: Play {T} once with your eyes closed.
+hook release: The first ten seconds of {T} tell you everything.
+hook release: One song for the ride home: {T}.
+hook release loud: Turn it up. This is {T}!
+hook release loud: Sound on, right now! This is {T}!
+hook release loud: This is the one. {T}!
+hook release calm: Slow down for a minute. This is {T}.
+hook release calm: For the quiet end of the day: {T}.
+hook release calm: Lights low. This is {T}.
+hook release funny: Sorry in advance. {T} will not leave your head.
+hook release funny: My neighbors already know {T} by heart.
+hook release formal: Please take a moment for {T}.
+body release: It starts small, and then the drums walk in.
+body release: Listen for the second verse. That is where it turns.
+body release: Every word in it was lived first.
+body release: Written for the ones who stay up too late.
+body release: Play it in the car. It was built for the road.
+body release: Let it run to the end. The last minute matters most.
+body release: You will hear something new the third time around.
+body release: It sounds like the walk home after a good night.
+body release: No filler. Just the parts that stay with you.
+body release: The hook comes in, and the whole room moves.
+body release: It says the thing you never sent.
+body release: Put it on when you need the world to wait.
+body release: The bass sits low, so the words can stand up.
+body release: It is for people who listen to the whole song.
+body release loud: When the drop comes, you will know!
+body release loud: Big drums. Big hook. No skips!
+body release loud: Windows down. Volume up!
+body release calm: Soft keys, a slow beat, and room to breathe.
+body release calm: Nothing in it is in a hurry.
+body release calm: Let it play while the kettle warms up.
+body release funny: Dance like the blinds are closed.
+body release funny: Side effects include humming in the elevator.
+ask release: Listen all the way through.
+ask release: Add it to your playlist.
+ask release: Play it tonight.
+ask release: Save it for the ride home.
+ask release: Send it to somebody who needs it.
+ask release: Press play and stay a while.
+ask release loud: Play it loud!
+ask release loud: Run it back!
+ask release calm: Listen when the day goes quiet.
+ask release funny: Play it. Apologize to the neighbors later.
+hook beats: You have the words. {T} has the drums.
+hook beats: Rappers, this one is for you. {T}.
+hook beats: Your next verse starts here. {T}.
+hook beats: Open your notes app and play {T}.
+hook beats: Stuck on the same loop? Try {T}.
+hook beats: Your hook is waiting inside {T}.
+hook beats: Singers and rappers, meet {T}.
+hook beats: The studio is quiet. Then {T} comes on.
+hook beats: Writers, press record. This is {T}.
+hook beats loud: Turn the monitors up! This is {T}!
+hook beats loud: The booth is open! This is {T}!
+hook beats loud: Bars ready? {T}!
+hook beats calm: Late session, low light. This is {T}.
+hook beats calm: Take your time with {T}.
+hook beats funny: Your notes app is full. {T} can help.
+hook beats funny: Writer's block has met {T}. It did not go well for the block.
+hook beats formal: For artists in need of a beat: {T}.
+body beats: Hard drums, deep low end, and space for your voice.
+body beats: Leave room for the hook. The beat already did.
+body beats: Write the first line that comes to you. Keep it.
+body beats: It hits on small speakers and it hits in the car.
+body beats: Load it up, hit record, and see where it goes.
+body beats: The melody stays out of the way of your words.
+body beats: Built for verses, not for background noise.
+body beats: Your voice goes in the middle. Everything else moves over.
+body beats: Loop the first eight bars and start talking.
+body beats: Every drum has its own place, so your voice has one too.
+body beats: Find your pocket, then stay in it.
+body beats: Dark keys on top, heavy drums below.
+body beats: You bring the story. The beat brings the weather.
+body beats: Freestyle it once. Then write it for real.
+body beats loud: The eight oh eight does not ask for permission!
+body beats loud: Heavy kicks! Sharp snares! Room for you!
+body beats loud: Say the first line like you mean it!
+body beats calm: Slow drums and a warm bass. Nothing gets in the way.
+body beats calm: Sit back and let the first line find you.
+body beats funny: Even your shower voice sounds better on it.
+body beats funny: Your cousin who raps is going to ask for the link.
+ask beats: Listen first, then write.
+ask beats: Find your beat and start writing.
+ask beats: Grab the one that fits your voice.
+ask beats: Pick your beat today.
+ask beats: Play it, then hit record.
+ask beats: Write your verse tonight.
+ask beats loud: Pick yours and get in the booth!
+ask beats loud: Load it up and record!
+ask beats calm: Take a listen and take your time.
+ask beats funny: Pick one before your cousin does.
+hook service: Your song is almost there. {T}.
+hook service: Good idea, muddy sound? {T}.
+hook service: You finished the song. Now finish the sound. {T}.
+hook service: Does it sound great in your room and small in the car? {T}.
+hook service: Need another pair of hands? {T}.
+hook service: The hard part is done. Leave the rest to {T}.
+hook service: Your work deserves a proper finish. {T}.
+hook service: Tired of doing it all alone? {T}.
+hook service loud: Make it hit! {T}!
+hook service loud: Stop settling for almost! {T}!
+hook service calm: Breathe out. {T}, from start to finish.
+hook service calm: You do your part. {T} does the rest.
+hook service funny: Friends do not let friends mix at three in the morning. {T}.
+hook service formal: For work that has to be right: {T}.
+body service: Send what you have. It does not need to be perfect.
+body service: You keep your sound. It just gets clearer.
+body service: Every part gets its own space.
+body service: You hear it first, and you have the last word.
+body service: Bring the messy version. That is what this is for.
+body service: Tell me how it should feel, and we start there.
+body service: Less guessing. More finishing.
+body service: You stay in charge. The work gets lighter.
+body service: The low end gets tight and the voice comes forward.
+body service: It should sound right everywhere, not only at your desk.
+body service: One conversation, one plan, and then we get to work.
+body service: Small details, done with care.
+body service loud: Loud where it should be, clean where it counts!
+body service loud: Bring the rough version. Leave with the real one!
+body service calm: No rush and no jargon. Just good work.
+body service calm: We go through it together, one step at a time.
+body service funny: Yes, even the file called final final two.
+ask service: Send your first track today.
+ask service: Send me a message and tell me about it.
+ask service: Tell me what you are working on.
+ask service: Let us finish it together.
+ask service: Start with one message.
+ask service loud: Send it over and hear the difference!
+ask service loud: Bring me your best one!
+ask service calm: Write to me whenever you are ready.
+ask service funny: Send it before you open the project again.
+hook show: One night, one room, all of us. {T}.
+hook show: You have heard the songs. Now stand in front of them. {T}.
+hook show: Clear your evening. {T}.
+hook show: Some songs only make sense live. {T}.
+hook show: Lights go down. The room goes quiet. {T}.
+hook show: Who are you bringing to {T}?
+hook show loud: Get loud with us! {T}!
+hook show loud: Front row, who is with me? {T}!
+hook show calm: Come as you are. {T}.
+hook show funny: Your couch will still be there tomorrow. {T}.
+hook show formal: You are invited. {T}.
+body show: Bring the friend who knows every word.
+body show: You will feel the bass before you hear it.
+body show: New songs, old favorites, and a few surprises.
+body show: No screen sounds like a full room.
+body show: Sing the parts you know. Hum the rest.
+body show: Come early and stay for the last song.
+body show: This is the kind of night you talk about on Monday.
+body show: Every city sings it a little differently.
+body show loud: Hands up from the first beat!
+body show loud: Lose your voice with the rest of us!
+body show calm: A small light, a few chairs, and the songs up close.
+body show calm: Take the evening slowly. We will be there.
+body show funny: Comfortable shoes. Trust me.
+ask show: Get your ticket and pick your spot.
+ask show: Come and stand with us.
+ask show: Save the date and bring somebody.
+ask show: Tell a friend and come along.
+ask show loud: Get your ticket and get loud!
+ask show loud: See you in the front row!
+ask show calm: Come and spend the evening with us.
+ask show funny: Get your ticket before your friends do.
+hook goods: Meet {T}.
+hook goods: Say hello to {T}.
+hook goods: Look closer. {T}.
+hook goods: The small things you use every day matter. {T}.
+hook goods: One look and you know. {T}.
+hook goods: For people who keep the things they buy: {T}.
+hook goods: You will reach for this one first. {T}.
+hook goods: Some things simply feel right. {T}.
+hook goods loud: Stop right there! {T}!
+hook goods loud: This is the one you have been looking for! {T}!
+hook goods calm: Quiet, simple, yours. {T}.
+hook goods calm: Take a slow look at {T}.
+hook goods funny: Your old one will understand. {T}.
+hook goods formal: Allow us to introduce {T}.
+body goods: Pick it up once and you will feel the difference.
+body goods: Good in the morning, still good at midnight.
+body goods: It goes with what you already have.
+body goods: Every edge and every seam has a reason.
+body goods: Simple on the outside, thought through on the inside.
+body goods: Wear it, use it, live with it.
+body goods: Nothing loud. Nothing missing.
+body goods: It gets better the longer you have it.
+body goods: The kind of thing people ask you about.
+body goods: Made for real days, not for the shelf.
+body goods: Easy to love and hard to put down.
+body goods: You notice the details first. Then you notice you stopped noticing.
+body goods loud: Put it on and walk out the door like you own the street!
+body goods loud: Bold when you want it. Ready when you are!
+body goods calm: Soft light, good material, and no hurry.
+body goods calm: Made to stay with you for a long time.
+body goods funny: Warning: people will want to borrow it.
+body goods funny: You will find excuses to use it.
+ask goods: Take a closer look.
+ask goods: Find yours today.
+ask goods: See the details for yourself.
+ask goods: Pick your favorite.
+ask goods: Try it and see how it feels.
+ask goods loud: Go get yours!
+ask goods loud: Make it yours today!
+ask goods calm: Have a look whenever you like.
+ask goods funny: Get one before somebody borrows it.
+hook food: Good morning starts with {T}.
+hook food: You can almost smell it. {T}.
+hook food: First sip, first bite, first smile. {T}.
+hook food: Hungry? Good. {T}.
+hook food: Save a seat. {T}.
+hook food: The best part of the day has a name. {T}.
+hook food loud: Wake up! {T}!
+hook food loud: Come hungry! {T}!
+hook food calm: Sit down for a minute. {T}.
+hook food calm: Warm hands, slow morning. {T}.
+hook food funny: Do not talk to me before {T}.
+hook food formal: Welcome to {T}.
+body food: Warm, rich, and gone too soon.
+body food: The first taste wakes you up. The second one is for fun.
+body food: Made for slow mornings and long talks.
+body food: Bring a friend, or keep it all for yourself.
+body food: Simple things taste best when somebody cares.
+body food: The smell does half the work.
+body food: Take one for now and one for later.
+body food: It turns a normal Tuesday into something to look forward to.
+body food: A good cup makes a good conversation.
+body food loud: Big flavor! No small talk!
+body food loud: One taste and you are back for more!
+body food calm: Steam, a spoon, and five quiet minutes.
+body food calm: Let the day wait a little.
+body food funny: Sharing is optional.
+body food funny: Mondays have asked for a double.
+ask food: Come by and taste it.
+ask food: Treat yourself today.
+ask food: Order yours and put your feet up.
+ask food: Tell us your favorite.
+ask food loud: Come and get it!
+ask food loud: Get yours while you are hungry!
+ask food calm: Stop by whenever you need a break.
+ask food funny: Get two. You know why.
+hook app: There is an easier way. {T}.
+hook app: Still keeping it all in your head? {T}.
+hook app: Less tapping, more living. {T}.
+hook app: You have better things to do. {T}.
+hook app: One small app, one less worry. {T}.
+hook app: Open your phone and breathe out. {T}.
+hook app loud: Take your time back! {T}!
+hook app loud: Finally, something simple! {T}!
+hook app calm: Quiet your phone and your mind. {T}.
+hook app funny: Your sticky notes want a vacation. {T}.
+hook app formal: A clear way to stay on top of things: {T}.
+body app: Open it, see what matters, and get on with your day.
+body app: Everything in one place, and nothing you do not need.
+body app: Set it up once. Then let it help.
+body app: You see where you stand at a glance.
+body app: A few taps in the morning, and the day has a shape.
+body app: Small steps add up when you can see them.
+body app: It keeps track, so you do not have to.
+body app: No long manual. You already know how it works.
+body app: Start small. Change one habit first.
+body app loud: Big goals, small steps, zero stress!
+body app loud: See it! Plan it! Done!
+body app calm: Clear screens and calm colors.
+body app calm: Take five minutes now and save yourself an hour later.
+body app funny: Even your future self says thank you.
+ask app: Try it today.
+ask app: Open it and see for yourself.
+ask app: Start with one small step.
+ask app: Give it a try this week.
+ask app loud: Try it now!
+ask app loud: Get started today!
+ask app calm: Try it when you have a quiet minute.
+ask app funny: Try it. Your sticky notes agree.
+hook learn: What if you started today? {T}.
+hook learn: You do not need to know everything first. {T}.
+hook learn: Learn it by doing it. {T}.
+hook learn: The first step is smaller than you think. {T}.
+hook learn: Always wanted to? {T}.
+hook learn loud: Today is day one! {T}!
+hook learn calm: No pressure, just practice. {T}.
+hook learn funny: Talent is nice. Showing up is better. {T}.
+hook learn formal: For everyone ready to learn: {T}.
+body learn: Short lessons, real practice, and no showing off.
+body learn: Ask the question you think is silly. It is not.
+body learn: You make something from the very first lesson.
+body learn: Go at your own pace and come back as often as you like.
+body learn: Mistakes are part of the plan.
+body learn: One idea at a time, until it feels easy.
+body learn: Watch it, try it, make it yours.
+body learn loud: Stop watching and start making!
+body learn calm: Fifteen quiet minutes a day go a long way.
+body learn funny: Nobody will ask about your homework from school.
+ask learn: Take the first lesson.
+ask learn: Join in and start today.
+ask learn: Try one lesson and decide then.
+ask learn loud: Start now!
+ask learn calm: Begin when you are ready.
+hook brand: This is {T}.
+hook brand: There is a story behind {T}.
+hook brand: Remember this name: {T}.
+hook brand: Nice to meet you. This is {T}.
+hook brand: You might not know {T} yet.
+hook brand loud: Remember this name! {T}!
+hook brand calm: Take a moment with {T}.
+hook brand funny: Yes, there is another one. This one is {T}.
+hook brand formal: Introducing {T}.
+body brand: We care about the small things, because they are not small.
+body brand: Come for one thing and stay for the people.
+body brand: We do it our way, and we do it with care.
+body brand: Good work speaks quietly and stays with you.
+body brand: Built by hand, by heart, and one day at a time.
+body brand: If you like it honest, you are in the right place.
+body brand: Come as you are. That is the idea.
+body brand loud: Big ideas, open doors, no limits!
+body brand calm: No rush. Look around.
+body brand funny: We take the work seriously. Ourselves, not so much.
+ask brand: Come and see for yourself.
+ask brand: Follow along and say hello.
+ask brand: Stay a while and look around.
+ask brand: Join us.
+ask brand loud: Come and join us!
+ask brand calm: Drop by whenever you like.

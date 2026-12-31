@@ -57,7 +57,7 @@ planning) is unchanged.
 ## What awareness changes
 
 The current report leads three things, by counting and never by copying: words
-that several posts share become a little more likely in texts and ads, a
+that several posts share become more likely in texts and ads (in our checks about one text in three then says one of them), a
 photograph may take its thing, light, hour or mood from what posts show, and
 posts carry hashtags. The asked platform's posts come first. Every answer says
 what happened: `trends_used` is true only when the report changed something, and
@@ -83,6 +83,10 @@ picture used. `/api/training/live/status` (admin) shows the stock as
 PDIM's dataset finder follows the same rules (`external/pdim`,
 `datasetPolicy.ts`). Its `/api/datasets/supply` lists single CC0 files; with
 `MAXCORE_DATASET_FINDER_URL` set, the stock takes from there first.
+
+## Whole films
+
+`/api/generate-video` and `/api/video/generate-ai` hand the request to the model's director (`media.finished_film`, `core/src/cut.js`): it writes the words (or keeps `hook`, `body`, `cta` and edited scene texts word for word), speaks them when `voiceover` is set, writes the song or cuts on the beat of `user_audio_path`, takes the photographs, sets every word on the picture while it is said and ends on a card. `instruction` is read as a change in plain words ("a woman's voice, calmer, 10 seconds"). `lighting`, `camera_motion`, `bpm`, `mood`, `genre`, `seed`, `fps` and `reference_images` are honoured; `platforms` gives the same film in every shape. A request with `media_manifest`, a first or last frame, `style_reference`, `composition`, `color_temperature` or `negative_prompt` goes the older way, and so does every request when the model cannot (`MAXCORE_STUDIO_DIRECTOR=off` switches the director off). The job answers with `scenes` (the lines), `captions`, `cuts`, `bpm`, and `left_out` or `changed` where that applies.
 
 ## When it cannot
 
@@ -171,6 +175,10 @@ was lost. On the same measure, before and after 5000 steps:
 
 New lessons go into `core/lessons/`. Settings: see `MAXCORE_STUDIO*` and
 `MAXCORE_FAST_MODEL*` in `.env.example`.
+
+### Cores
+
+A training run deals every batch out over half the server's cores (`MAXCORE_STUDIO_TRAIN_CORES` sets another number) at low priority. The trained model is the same on any number of cores (`tests/test_studio_train_cores.py`); on two cores a run takes a little over half the time.
 
 ## Switch it off
 

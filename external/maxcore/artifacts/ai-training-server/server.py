@@ -12739,6 +12739,51 @@ async def api_generate_audio(req: ApiGenerateAudioRequest, _key=Depends(require_
     return {"job_id": job_id, "status": "processing", "intelligence": _audio_intelligence}
 
 
+def _finished_film(*, brief: str, width: int, height: int, seconds: float, images=None, **ask) -> Optional[dict]:
+    """A whole film from the creative model as the fields of a finished job, or None for the older way."""
+    import base64
+    from ai_model.studio import media as studio_media
+    if not studio_media.directs():
+        return None
+    from ai_model.video.cinematic_engine import OUTPUT_DIR
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    filename, started, held = f"ai_{uuid.uuid4().hex[:12]}.mp4", time.time(), []
+    path = os.path.join(OUTPUT_DIR, filename)
+    try:
+        for index, image in enumerate((images or [])[:10]):
+            data = base64.b64decode(str(image).split(",", 1)[-1], validate=False)
+            if len(data) > 100:
+                name = f"{path}.{index}.img"
+                with open(name, "wb") as handle:
+                    handle.write(data)
+                held.append(name)
+        if images and not held:
+            return None
+        info = studio_media.finished_film(brief, path, width=width, height=height, seconds=seconds,
+                                          pictures=held or None, **ask)
+    except Exception as exc:  # the older way still delivers
+        print(f"[VideoJob] whole film not made: {type(exc).__name__}: {exc}", flush=True)
+        info = None
+    finally:
+        for name in held:
+            try:
+                os.remove(name)
+            except OSError:
+                pass
+    if not info:
+        return None
+    return {
+        "status": "done", "url": f"/uploads/videos/{filename}", "filename": filename,
+        "width": info["width"], "height": info["height"], "duration": info["seconds"], "fps": info["fps"],
+        "scenes_rendered": len(info["shots"]), "render_ms": (time.time() - started) * 1000,
+        "scenes": [{"type": "line", "text": line} for line in info["lines"]],
+        "captions": info["captions"], "bpm": info.get("bpm"), "cuts": info["cuts"], "voiceover": info["voice"],
+        **({"left_out": info["left_out"]} if info.get("left_out") else {}),
+        **({"changed": info["changed"]} if info.get("changed") else {}),
+        "source": "maxcore-studio",
+    }
+
+
 def _start_video_job(req: ApiGenerateVideoRequest, platform: str) -> tuple[str, Any]:
     """
     Kick off a single fully AI-driven async video render job for ``platform``.
@@ -12889,6 +12934,29 @@ def _start_video_job(req: ApiGenerateVideoRequest, platform: str) -> tuple[str, 
             except Exception:
                 _tech, _tech_dna = None, None
 
+            # The creative model makes the whole film when it can: words, voice,
+            # song, pictures and the cut on the beat come from one hand. A request
+            # with production controls it does not have goes the older way.
+            if not (req.media_manifest or req.first_frame_b64 or req.last_frame_b64 or req.style_reference
+                    or req.composition or req.color_temperature or req.negative_prompt):
+                _spoken = [part for part in (req.hook, req.body, req.cta) if part and part.strip()]
+                if req.scenes_override:
+                    _spoken = [s.text for s in production.scenes if (s.text or "").strip()]
+                _film = _finished_film(
+                    brief=req.idea, width=width, height=height, seconds=production.total_duration,
+                    fps=req.fps or 24, seed=req.seed if req.seed is not None else job_id, platform=platform,
+                    script=_spoken or None,
+                    voice=(req.voiceover_voice or True) if getattr(req, "voiceover", False) else False,
+                    name=req.artist_name or "", mood=req.mood or production.tone_used or "",
+                    style=req.genre or production.genre_detected or "", bpm=req.bpm, song=req.user_audio_path,
+                    audio=getattr(req, "generate_audio", True), lighting=req.lighting or "", move=req.camera_motion or "",
+                    images=req.reference_images,
+                    change=req.instruction or "",
+                )
+                if _film:
+                    _job_update(job_id, _film)
+                    return
+
             # ── Soundtrack: start in background immediately — it only needs
             # `production` (already known) and is independent of scene building.
             # This overlaps soundtrack I/O with extract_technique + build_open_scenes,
@@ -13036,6 +13104,9 @@ async def api_generate_video(req: ApiGenerateVideoRequest, request: Request, _ke
         _plats = list(dict.fromkeys(_plats))
         if _plats:
             jobs: dict[str, Any] = {}
+            if req.seed is None and len(_plats) > 1:
+                # One film in every shape: the same words, voice and song on each platform.
+                req = req.model_copy(update={"seed": uuid.uuid4().int % (2**31)})
             for _plat in _plats:
                 _jid, _brief = _start_video_job(req, _plat)
                 jobs[_plat] = {"job_id": _jid, "intelligence": _brief.to_dict()}
@@ -13473,6 +13544,20 @@ async def api_video_generate_ai(request: Request, _key=Depends(require_scope("ge
         try:
             from ai_model.video.cinematic_engine import render_cinematic_open
 
+            _texts = [s.text for s in _production.scenes if (s.text or "").strip()] if scenes_override_raw else None
+            _film = None if any(body.get(k) for k in ("first_frame_b64", "last_frame_b64", "style_reference", "composition",
+                                                      "color_temperature", "negative_prompt")) else _finished_film(
+                brief=_req.idea, width=_width, height=_height, seconds=_production.total_duration, seed=job_id,
+                platform=_production.platform or "", script=_texts, voice=bool(_want_voiceover),
+                name=_req.artist_name or "", mood=_production.tone_used or "",
+                style=_production.genre_detected or _req.genre or "", song=_req.artist_context.get("audio_path"),
+                audio=bool(_gen_audio), lighting=str(body.get("lighting") or ""), move=str(body.get("camera_motion") or ""),
+                images=body.get("reference_images"),
+                change=str(body.get("instruction") or ""),
+            )
+            if _film:
+                _job_update(job_id, _film)
+                return
             _t0 = time.time()
             scene_configs = _agent.build_open_scenes(_req, _production, _width, _height)
             _t_build = time.time() - _t0

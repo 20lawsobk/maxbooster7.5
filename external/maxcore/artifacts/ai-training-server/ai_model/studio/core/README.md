@@ -12,7 +12,8 @@ It also works by itself, three ways: as an **HTTP API** (`server.js`), as a **mo
 node server.js                                   # API on 127.0.0.1:8787 (STUDIO_HOST=0.0.0.0 to open it up)
 node cli.js "a dark trap beat, 140 bpm, 30 seconds"
 node cli.js "realistic photo of a turntable, warm evening light"
-node --test tests/studio.test.mjs                # 19 checks
+node --test tests/studio.test.mjs                # 25 checks
+node bench/run.mjs                               # makes five finished films and prints the scorecard (bench/README.md)
 ```
 
 ## What it makes
@@ -113,6 +114,32 @@ Errors: `{ "error": { "message": "scene must be one of: …", "status": 400 } }`
 | `STUDIO_MODEL` / `STUDIO_LEARNED` | `model/model.json` / `model/learned.json` | |
 
 Jobs live in memory; files on disk. Run one server per machine (or one per `STUDIO_FILES` folder) behind your load balancer.
+
+## Finished films from one sentence
+
+`studio.calls.film({ brief })` reads the sentence, writes the words, has them spoken, writes the song, takes the photographs, cuts on the beat of that song, sets every word on the picture at the moment it is said and ends on a card that says what to do. `src/cut.js` is the director, `src/brief.js` the reader, `stage/stage.c` puts each frame together, `src/type.js` sets the type (Anton and Archivo Black, SIL Open Font License, in `type/`).
+
+```js
+const { plan } = await studio.calls.film({ brief: 'TikTok promo for my trap beat pack "Midnight Sleeve", 20% off until Friday, 15 seconds', out: 'film.mp4', srt: 'film.srt', poster: 'film.jpg' });
+```
+
+| setting | |
+|---|---|
+| `brief` | the sentence. Name, maker ("by …"), offer, end date, release date, price, platform, length, style, tempo and mood are read from it; nothing else is ever claimed |
+| `seconds` `width` `height` `fps` `platform` `mood` `style` `bpm` `name` | say it by setting instead |
+| `voice` | `false` for none, or `joe`, `kathleen`, `mike`. Without a voice the film tells it in signs on the beat |
+| `script` | your own lines, kept word for word. Too many for the length: read faster first, then whole lines are left out and named in `plan.left_out` |
+| `song_file` | your own song: the film takes its best stretch and cuts on its beat. `song_start` picks the place yourself |
+| `lyrics` | `[00:12.40] line` per line (or `[{ text, start, end }]`), in seconds of the whole song. Lines without times stand on the bars |
+| `pictures` | your own pictures (files); the first is also the cover on sleeves, labels and screens |
+| `logo` `color` | your logo on the end card, your colour (`#rrggbb`) for the word being said |
+| `change` | a change in plain words to the same request: "shorter, a woman's voice, other music, bigger captions, open with \"…\"". What is not named stays |
+| `look` | `art` for painted scenes only |
+| `srt` `poster` | also write subtitles and a still |
+
+`plan` says what was made: `lines`, `captions` (with the time of every word), `cuts`, `beats`, `bpm`, `shots`, `took`. The sound is at −14 LUFS with peaks under −1 dB, the voice ten decibels above the music. A shot the camera cannot take is painted, so a film always comes. Set `STUDIO_SHOTS` to a folder and photographs are kept there (the newest 120): a change to a film then takes about half the time.
+
+Known limits: English voices only; the beat of your own song is found to within a frame in most styles, but in some (trap and reggaeton in our checks) the cuts can sit on the half beat; no people and no faces.
 
 ## Photographs and realistic film
 

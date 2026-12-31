@@ -143,6 +143,54 @@ def moving_scene(idea: str, seconds: float, width: int, height: int, fps: int, o
     return info
 
 
+LAMPS = {"neon": "gel", "night": "gel", "golden_hour": "sunset", "natural": "window", "studio": "soft", "dramatic": "spot"}
+MOVES = {"pan_left": "left", "pan_right": "right", "zoom_in": "push", "dolly_in": "push", "zoom_out": "pull", "dolly_out": "pull",
+         "tilt_up": "rise", "crane_up": "rise", "tilt_down": "fall", "crane_down": "fall", "static": "still"}
+
+
+def directs() -> bool:
+    """Whether the model makes whole films itself: words, voice, song, pictures and cut in one hand."""
+    return active() is not None and os.environ.get("MAXCORE_STUDIO_DIRECTOR", "on").strip().lower() not in {"0", "off", "false", "no"}
+
+
+def finished_film(brief: str, out: str, *, width: int, height: int, seconds: float, fps: int = 24, seed=None, platform: str = "",
+                  script: Optional[list] = None, voice: Any = False, name: str = "", topic: str = "", mood: str = "", style: str = "",
+                  bpm=None, song: Optional[str] = None, audio: bool = True, lighting: str = "", move: str = "",
+                  pictures: Optional[list] = None, posts: Optional[list] = None, change: str = "",
+                  logo: Optional[str] = None, color: str = "") -> Optional[dict]:
+    """A finished film in ``out``, or None when the caller should make it the older way.
+
+    ``script`` keeps its words exactly; without one the model writes them. ``voice`` speaks them (True, or a voice's name).
+    ``song`` is the customer's own: the film takes its best stretch and cuts on its beat.
+    """
+    model = active()
+    if model is None or not directs() or not 4 <= float(seconds) <= 120 or not str(brief or "").strip():
+        return None
+    cores = _cores()
+    about = {"brief": str(brief)[:600], "width": int(width) & ~1, "height": int(height) & ~1, "seconds": float(seconds),
+             "fps": max(12, min(30, int(fps or 24))), "seed": _seed(brief if seed is None else seed), "platform": platform or None,
+             "voice": voice_for(voice) if isinstance(voice, str) else bool(voice), "name": str(name or "")[:60] or None,
+             "topic": str(topic or "")[:60] or None, "mood": str(mood or "")[:40] or None, "style": str(style or "")[:40] or None,
+             "bpm": float(bpm) if bpm and 50 <= float(bpm) <= 190 else None, "audio": bool(audio),
+             "light": LAMPS.get(str(lighting or "").lower()), "move": MOVES.get(str(move or "").lower()), "look": look(),
+             "script": [str(line)[:220] for line in script if str(line).strip()][:12] if script else None,
+             "song_file": song, "pictures": pictures or None, "change": str(change or "")[:300] or None, "logo": logo,
+             "color": str(color or "")[:7] or None, "trends": trends() if posts is None else posts}
+    try:
+        # On two cores a second of finished film takes about seven; the clock is set for a busy server.
+        info = engine().ask("film", model, timeout=180 + 60 * float(seconds) / max(1, cores / 2), patience=600,
+                            out=str(out), **{k: v for k, v in about.items() if v is not None})
+    except (StudioUnavailable, OSError, ValueError) as exc:
+        _failed("film", exc)
+        return None
+    if not os.path.isfile(out) or os.path.getsize(out) < 1000:
+        return None
+    _tell("film", {"look": look(), "made": "whole", "shots": info.get("shots"), "lines": info.get("lines"), "bpm": info.get("bpm")})
+    from ai_model.generation.awareness import note_trend_use
+    note_trend_use("film", (info.get("trends") or {}).get("gave"))
+    return info
+
+
 VOICES = ("joe", "kathleen", "mike")
 
 

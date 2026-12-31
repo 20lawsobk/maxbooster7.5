@@ -73,7 +73,7 @@ export function write(M, start, r, opt = {}) {
     const pick = []; let found = 0;
     for (let v = 0; v < V; v++) {
       if (never.has(v) || (allow && !allow(M.vocab[v], out))) continue; found++;
-      const x = lo[v] / Math.max(0.05, heat) + (bias ? bias.get(v) || 0 : 0) + (liked.has(v) ? 1.5 : 0); if (pick.length === top && x <= pick[top - 1][0]) continue;
+      const x = lo[v] / Math.max(0.05, heat) + (bias ? bias.get(v) || 0 : 0) + (liked.has(v) ? 3 : 0); if (pick.length === top && x <= pick[top - 1][0]) continue;
       let at = pick.length; while (at > 0 && pick[at - 1][0] < x) at--; pick.splice(at, 0, [x, v]); if (pick.length > top) pick.pop();
     }
     if (!found) break;

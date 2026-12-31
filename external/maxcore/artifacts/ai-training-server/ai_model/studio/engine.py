@@ -22,7 +22,7 @@ from typing import Any, Optional
 logger = logging.getLogger("maxcore.studio")
 BRIDGE = Path(__file__).resolve().parent / "node" / "bridge.mjs"
 # Work that takes seconds. One process always stays free for texts.
-HEAVY = {"picture", "shot", "song", "voice", "exam"}
+HEAVY = {"picture", "shot", "film", "song", "voice", "exam"}
 IDLE_SECONDS = 300.0
 MAX_ANSWER = 4 * 1024 * 1024
 
@@ -70,6 +70,8 @@ class _Process:
         # A photograph is taken on as many cores as this server may use, not on all that the machine has.
         env["STUDIO_PHOTO_CORES"] = str(min(16, _cores()))
         env["STUDIO_CACHE"] = _voice_cache()
+        # Photographs of a film are kept (the newest 120), so that a change to it does not take them again.
+        env.setdefault("STUDIO_SHOTS", str(Path(_voice_cache()).parent / "shots"))
         supply = os.environ.get("MAXCORE_CAMERA_SUPPLY_DIR", "").strip()
         if supply:
             env["STUDIO_SUPPLY_DIR"] = supply

@@ -210,6 +210,7 @@ public/generated-content/
 external/maxcore/artifacts/ai-training-server/ai_model/training/candidate_runs/live-*/
 external/maxcore/artifacts/ai-training-server/ai_model/training/live_candidate_admissions/live-*/
 external/maxcore/artifacts/ai-training-server/ai_model/training/live_learning_runs/live-*/
+external/maxcore/artifacts/ai-training-server/ai_model/training/live_learning_runs/internal-*/
 
 # Regenerable verification output and downloaded test toolchains.
 /reports/aso/isolated-full-20261106T233139Z/toolchains/rust-1.93.1/lib/libLLVM.so.21.1-rust-1.93.1-stable

@@ -22,6 +22,7 @@ const JOBS = {
   plan: maker.planPicture,
   picture: maker.picture,
   shot: maker.shot,
+  film: maker.film,
   voice: maker.voice,
   song: maker.song,
   stems: maker.stems,

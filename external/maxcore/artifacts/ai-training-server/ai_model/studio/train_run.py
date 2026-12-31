@@ -24,7 +24,7 @@ import time
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-GROUPS = ("text", "promo", "chain", "ad", "music", "picture", "photo", "film")
+GROUPS = ("text", "promo", "chain", "ad", "spot", "music", "picture", "photo", "film")
 
 
 def _net():
@@ -103,7 +103,84 @@ class Pieces:
         kind, work = (self.vocab[self.tokens[self.starts[i] + k]] for k in (1, 2))
         # Whole scripts are what MaxCore asks for most, campaign posts follow each other and ads keep to an angle:
         # each counts as a kind of its own.
-        return {"@promo": "promo", "@chain": "chain", "@paid": "ad"}.get(work, kind)
+        return {"@promo": "promo", "@chain": "chain", "@paid": "ad", "@spot": "spot"}.get(work, kind)
+
+
+def _views(block, layout):
+    numbers = np.frombuffer(block, np.float32)
+    return {name: numbers[at:at + int(np.prod(shape))].reshape(shape) for name, shape, at in layout}
+
+
+def _helper(link, layout, shared, mine, layers, heads):
+    """One more core: works out its part of every batch and leaves the corrections in its own shared block."""
+    net, weights, gradient = _net(), _views(shared, layout), _views(mine, layout)
+    while True:
+        try:
+            task = link.recv()
+        except (EOFError, OSError):
+            return
+        if task is None:
+            return
+        x, y, w = task
+        loss, found = net.step(weights, x, y, w, layers, heads)
+        for name, value in found.items():
+            gradient[name][...] = value
+        link.send((float(loss), float(w.sum())))
+
+
+class Crew:
+    """Every batch is dealt out over the cores. Each part is worked out exactly as it would be in the whole batch,
+    and the parts are added up by how much each graded, so the corrections are the same numbers as on one core."""
+
+    def __init__(self, weights, cores, layers, heads):
+        import multiprocessing
+        fork = multiprocessing.get_context("fork")
+        self.layout, at = [], 0
+        for name, value in weights.items():
+            self.layout.append((name, value.shape, at))
+            at += value.size
+        shared = fork.RawArray("f", at)
+        self.weights = _views(shared, self.layout)
+        for name, value in weights.items():
+            self.weights[name][...] = value
+        self.layers, self.heads, self.helpers = layers, heads, []
+        for _ in range(cores - 1):
+            block, (here, there) = fork.RawArray("f", at), fork.Pipe()
+            process = fork.Process(target=_helper, args=(there, self.layout, shared, block, layers, heads), daemon=True)
+            process.start()
+            there.close()
+            self.helpers.append((process, here, _views(block, self.layout)))
+
+    def step(self, net, x, y, w):
+        parts = [rows for rows in np.array_split(np.arange(len(x)), len(self.helpers) + 1) if len(rows)]
+        busy = []
+        for rows, (_process, link, found) in zip(parts[1:], self.helpers):
+            link.send((x[rows], y[rows], w[rows]))
+            busy.append((link, found))
+        loss, gradient = net.step(self.weights, x[parts[0]], y[parts[0]], w[parts[0]], self.layers, self.heads)
+        graded = max(float(w[parts[0]].sum()), 1.0)
+        answers = [(loss, graded, gradient)]
+        for link, found in busy:
+            if not link.poll(600):
+                raise SystemExit("A training helper stopped answering; nothing was kept")
+            value, count = link.recv()
+            answers.append((value, max(count, 1.0), found))
+        total = sum(count for _value, count, _found in answers)
+        for name in gradient:
+            gradient[name] *= graded / total
+            for _value, count, found in answers[1:]:
+                gradient[name] += found[name] * (count / total)
+        return sum(value * count for value, count, _found in answers) / total, gradient
+
+    def close(self):
+        for process, link, _found in self.helpers:
+            try:
+                link.send(None)
+            except (BrokenPipeError, OSError):
+                pass
+            process.join(5)
+            if process.is_alive():
+                process.terminate()
 
 
 def exam(net, weights, pieces, layers, heads, lettering):
@@ -138,6 +215,8 @@ def main(argv=None):
     parser.add_argument("--batch", type=int, default=48)
     parser.add_argument("--rate", type=float, default=1e-3)
     parser.add_argument("--seed", type=int, default=5)
+    parser.add_argument("--workers", type=int, default=int(os.environ.get("STUDIO_TRAIN_WORKERS", "1") or 1),
+                        help="cores to deal every batch out over; the result is the same on any number")
     options = parser.parse_args(argv)
     say = lambda **values: print(json.dumps(values), flush=True)
 
@@ -190,12 +269,15 @@ def main(argv=None):
                 pieces.append(practice.piece(known[rng.integers(len(known))]))
         return packed(pieces)
 
+    crew = Crew(weights, min(options.workers, options.batch // 4), layers, heads) if options.workers > 1 else None
+    if crew:
+        weights = crew.weights
     momentum = {k: np.zeros_like(v) for k, v in weights.items()}
     spread = {k: np.zeros_like(v) for k, v in weights.items()}
     recent, trained = [], 0
     for step in range(1, options.steps + 1):
         x, y, w = lesson()
-        loss, gradient = net.step(weights, x, y, w, layers, heads)
+        loss, gradient = crew.step(net, x, y, w) if crew else net.step(weights, x, y, w, layers, heads)
         if not math.isfinite(float(loss)):
             raise SystemExit("Training became unstable; nothing was kept")
         warm = min(1.0, step / max(1, min(50, options.steps // 5)))
@@ -207,7 +289,10 @@ def main(argv=None):
             momentum[name] = 0.9 * momentum[name] + 0.1 * g
             spread[name] = 0.99 * spread[name] + 0.01 * g * g
             change = momentum[name] / (1 - 0.9 ** step) / (np.sqrt(spread[name] / (1 - 0.99 ** step)) + 1e-8)
-            weights[name] = value - rate * (change + (0.01 * value if value.ndim == 2 else 0))
+            if crew:  # the helpers read these very numbers: they are changed where they lie
+                value -= rate * (change + (0.01 * value if value.ndim == 2 else 0))
+            else:
+                weights[name] = value - rate * (change + (0.01 * value if value.ndim == 2 else 0))
         recent, trained = (recent + [float(loss)])[-50:], trained + int(w.sum())
         if step % 25 == 0 or step == options.steps:
             if os.getppid() != parent:
@@ -215,6 +300,8 @@ def main(argv=None):
             say(stage="training", step=step, steps=options.steps, loss=round(sum(recent) / len(recent), 4),
                 elapsed=round(time.time() - started, 1))
 
+    if crew:
+        crew.close()
     stored, served = rounded(weights)
     after = exam(net, served, test, layers, heads, lettering)
     out = Path(options.out)

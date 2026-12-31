@@ -210,6 +210,12 @@ function draw(S, q, plan) {
   return { width: W, height: H, look: "art", scene: d.scene, mood: d.mood, time: d.time, adds: d.adds, object: d.object || null, colors: p.colors, matched: plan.matched, titleAt: d.titleAt };
 }
 
+/** A finished film from one sentence: words, voice, song, pictures, cuts on the beat, captions and a card at the end. */
+export async function film(S, q = {}) {
+  const { out, ...ask } = q, made = await S.calls.film({ ...ask, out }), p = made.plan;
+  return { seconds: p.seconds, width: p.width, height: p.height, fps: p.fps, mood: p.mood, style: p.style ?? null, bpm: p.bpm, key: p.key ?? null, cuts: p.cuts, shots: p.shots, lines: p.lines, script: p.script ?? null, captions: p.captions.map((c) => ({ text: c.text, start: +c.start.toFixed(2), end: +c.end.toFixed(2) })), voice: Boolean(p.said.length), took: p.took, ...(p.left_out ? { left_out: p.left_out } : {}), ...(p.changed?.length ? { changed: p.changed } : {}), ...(p.painted ? { painted: p.painted } : {}), ...(p.trends ? { trends: p.trends } : {}) };
+}
+
 /** One shot of a film without sound: the same world for every shot of that film, seen from another place. */
 export async function shot(S, q = {}) {
   const plan = planPicture(S, q);

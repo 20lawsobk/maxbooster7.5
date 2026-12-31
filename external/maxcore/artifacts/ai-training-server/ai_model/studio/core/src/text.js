@@ -77,6 +77,14 @@ export function paid(M, seed, s = {}) {
   return { angle: s.angle, ...best, text: [best.hook, best.body, best.cta].join('\n\n'), platform_group: group, goal, tone, field };
 }
 
+// The words of a finished film: an opening, a few reasons and one ask, each a whole line (lessons/spots.txt).
+export const SPOTS = ['release', 'beats', 'service', 'show', 'goods', 'food', 'app', 'learn', 'brand'];
+export const writesSpots = (M) => knows(M, '@spot');
+export function spot(M, seed, s = {}) {
+  const tone = ['plain', 'loud', 'calm', 'funny', 'formal'].includes(s.tone) ? s.tone : toneOf(s.tone), odds = [], toks = sure(write(M, ['<s>', 'text', '@spot', '^' + s.kind, '~' + tone], dice(seed + ':spot'), { allow: isWord, heat: s.heat ?? 0.85, max: 112, ban: s.ban || [], boost: s.boost || [], odds }), odds); if (!toks) return null;
+  const l = [...new Set(toText(toks).split('\n').map((x) => fill(x.trim(), s)).filter(Boolean))]; /* a line said twice is said once */ if (l.length < 4 || !l.every((x) => /[.!?]$/.test(x))) return null; return { hook: l[0], lines: l.slice(1, -1), body: l.slice(1, -1).join(' '), cta: l[l.length - 1], tone, kind: s.kind, field: 'spot' };
+}
+
 export function compose(M, seed, s = {}) {
   const kind = s.kind || 'caption', field = s.field || 'life', at = (k, i = '') => one(M, seed + i, k, s, field);
   let text;

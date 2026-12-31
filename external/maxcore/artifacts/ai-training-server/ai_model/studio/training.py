@@ -268,12 +268,12 @@ def _own_phrases(folder: Path) -> set:
 
 
 def _lessons(out: Path, *, vocab: Path, seed: str, much: float, scripts: float = 1.0, campaigns: float = 1.0,
-             ads: float = 1.0, photographs: float = 1.0, weights: Optional[dict] = None, mine: Optional[Path] = None) -> dict:
+             ads: float = 1.0, photographs: float = 1.0, spots: float = 1.0, weights: Optional[dict] = None, mine: Optional[Path] = None) -> dict:
     node = node_binary()
     if not node:
         raise RuntimeError("Node.js is needed to write the lessons")
     command = [node, str(HERE / "core/train/lessons.mjs"), f"--out={out}", f"--vocab={vocab}", f"--seed={seed}",
-               f"--much={much}", f"--promo={scripts}", f"--chain={campaigns}", f"--paid={ads}", f"--photo={photographs}",
+               f"--much={much}", f"--promo={scripts}", f"--chain={campaigns}", f"--paid={ads}", f"--photo={photographs}", f"--spot={spots}",
                f"--mine={mine or out / 'none'}"]
     if weights:
         command.append(f"--weights={json.dumps(weights)}")
@@ -291,6 +291,16 @@ def _material_hash(weights: dict, lines: list[str]) -> str:
     return digest.hexdigest()
 
 
+def train_cores() -> int:
+    """Cores a training run uses. Half of them unless MAXCORE_STUDIO_TRAIN_CORES says otherwise; the run has low priority,
+    so the server keeps the right of way. The trained model is the same on any number of cores, only sooner."""
+    try:
+        asked = int(os.environ.get("MAXCORE_STUDIO_TRAIN_CORES", "") or 0)
+    except ValueError:
+        asked = 0
+    return max(1, min(_cores(), asked or _cores() // 2))
+
+
 class Stopped(RuntimeError):
     """The operator or a shutdown ended a run. That is no failure of the model."""
 
@@ -299,8 +309,10 @@ class Stopped(RuntimeError):
 
 def _practise(command: list[str], *, stop: threading.Event, tell) -> dict:
     """Run the training process beside the server: low priority, few cores, and it ends when asked."""
-    env = {**os.environ, **{name: str(max(1, _cores() // 8)) for name in
-                            ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS")}}
+    # One thread per core in use: the run itself deals every batch out over its cores (train_run.py --workers).
+    env = {**os.environ, **{name: "1" for name in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS")}}
+    if "--workers" not in command:
+        command = [*command, "--workers", str(train_cores())]
     if shutil.which("nice"):
         command = ["nice", "-n", "15", *command]
     with tempfile.TemporaryFile() as errors:
@@ -374,7 +386,7 @@ def train_studio(*, engine=None, steps: int = 300, max_records: int = 2000, epoc
                 _lessons(desk / "own-words", vocab=words, seed="own", much=0, mine=desk / "mine")
                 words = desk / "own-words" / "vocab.json"
             about = _lessons(desk / "practice", vocab=words, seed=run, much=much, scripts=1.3, campaigns=1.5, ads=1.5,
-                             photographs=1.5, weights=weights,
+                             photographs=1.5, spots=1.5, weights=weights,
                              mine=desk / "mine" if lines else None)
             words = desk / "practice" / "vocab.json"
             command = [sys.executable, str(HERE / "train_run.py"), "--base", str(base.path), "--practice", str(desk / "practice"),

@@ -120,3 +120,38 @@ test('trends lean the words: only what several posts share, never a name, a day 
   const report = [say('midnight drive with the bass up'), say('that bass at midnight'), say('Zanzibarquux tickets free on Friday'), say('Zanzibarquux tickets free on Friday'), say('quiet kitchen', 'x')];
   assert.deepEqual(words(report, 'tiktok', knows), ['bass', 'midnight']); assert.deepEqual(words([], 'tiktok', knows), []);
 });
+
+const { BRIEFS } = await import('../bench/briefs.mjs'), { readBrief, change } = await import('../src/brief.js'), { trade, TRADE, UNSEEN } = await import('../bench/words.mjs');
+test('a brief is read the way a careful person reads it, and a change touches only what it names', () => {
+  for (const b of BRIEFS) { const r = readBrief(b.text), w = b.want; assert.ok(r.topic.toLowerCase().includes(w.topic.toLowerCase()), `${b.id}: ${r.topic}`); if (w.seconds) assert.equal(r.seconds, w.seconds); if (w.bpm) assert.equal(r.bpm, w.bpm); if (w.style) assert.equal(r.style, w.style); if (w.name) assert.equal(r.name, w.name); assert.ok(Math.abs(r.shape - w.shape) < 0.01, b.id); assert.equal(r.voice !== false, w.voice !== false); }
+  assert.equal(readBrief('Promo for my beat pack "X", 20% off until Friday').offer, '20% off'); assert.equal(readBrief('Promo for my beat pack "X"').offer, undefined, 'nothing is offered that the brief does not offer');
+  const c = change({ seconds: 20, voice: 'joe', style: 'trap' }, 'make it 12 seconds with a woman\'s voice'); assert.equal(c.ask.seconds, 12); assert.equal(c.ask.voice, 'kathleen'); assert.equal(c.ask.style, 'trap'); assert.deepEqual(c.ask.vary, {});
+});
+
+test('the words of the trade are said right', async () => { for (const l of [TRADE, UNSEEN]) { const t = await trade(l); assert.ok(t.right >= 95, t.wrong.join('; ')); } });
+
+const probe = (f) => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=codec_type,width,height,nb_read_frames', '-show_entries', 'format=duration', '-of', 'json', f]).toString()), heard = (f) => S.calls.listen({ data: execFileSync('ffmpeg', ['-v', 'error', '-i', f, '-vn', '-f', 'wav', '-'], { maxBuffer: 1 << 28 }) });
+test('a finished film from one sentence: exact length, cut on the beat, every word shown while it is said, one loudness', { skip: !hasFfmpeg }, async () => {
+  const out = path.join(tmp, 'film.mp4'), srt = path.join(tmp, 'film.srt'), poster = path.join(tmp, 'film.jpg'), { plan: p } = await S.calls.film({ brief: BRIEFS[0].text, seed: 'test', side: 160, look: 'art', out, srt, poster }), i = probe(out), v = i.streams.find((s) => s.codec_type === 'video');
+  assert.equal(+v.nb_read_frames, Math.round(15 * p.fps)); assert.ok(Math.abs(+i.format.duration - 15) < 0.05); assert.equal(v.width, 160); assert.ok(p.cuts.length >= 3); for (const c of p.cuts) assert.ok(p.beats.some((b) => Math.abs(b - c) < 0.5 / p.fps + 0.005), `cut at ${c} is off the beat`); // a cut can only fall on a frame
+  const said = p.said.map((w) => w.t), shown = p.captions.slice(0, -1).flatMap((c) => c.words.map((w) => w.t.toLowerCase())); assert.deepEqual(shown, said.map((w) => w.toLowerCase())); assert.match(p.lines.join(' '), /20% off until Friday/); assert.match(p.captions.at(-1).text, /MIDNIGHT SLEEVE/); for (const c of p.captions) assert.ok(c.box[0] >= 0.09 && c.box[2] <= 0.91 && c.box[1] >= 0.138 && c.box[3] <= 0.862, `${c.text} leaves the safe middle: ${c.box.map((v) => v.toFixed(2))}`);
+  const h = heard(out); assert.ok(Math.abs(h.loudness.integratedLUFS + 14) < 1.2, `${h.loudness.integratedLUFS} LUFS`); assert.ok(h.truePeakDBTP < -0.3); assert.match(fs.readFileSync(srt, 'utf8'), /^1\n00:00:00,\d+ --> /); assert.ok(fs.statSync(poster).size > 1000);
+});
+
+test('a film on your own song: its tempo, its beat to the frame, your lyrics and your picture', { skip: !hasFfmpeg }, async () => {
+  const o = await S.make({ type: 'audio', style: 'trap', bpm: 143, seconds: 45, seed: 'own' }), wav = path.join(tmp, 'own.wav'), mp3 = path.join(tmp, 'own.mp3'), pic = path.join(tmp, 'own.png'); fs.writeFileSync(wav, o.file.data); execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', wav, '-af', 'atempo=1.0035', mp3]); fs.writeFileSync(pic, (await S.make({ type: 'image', look: 'art', width: 96, height: 96, prompt: 'a cover', seed: 1 })).file.data);
+  const out = path.join(tmp, 'own.mp4'), { plan: p } = await S.calls.film({ brief: 'Reel for my trap beat "Night Bus"', song_file: mp3, pictures: [pic], lyrics: Array.from({ length: 12 }, (_, i) => `[00:${String(i * 4).padStart(2, '0')}.0] line number ${i} goes here`).join('\n'), seconds: 9, side: 160, look: 'art', seed: 'own', out });
+  assert.ok(Math.abs(p.bpm - 143.5) < 0.7, `${p.bpm} BPM`); // nine seconds of song cannot say more; the beat itself is held to the frame below assert.equal(p.said.length, 0); assert.ok(p.captions.filter((c) => /line|number|goes/i.test(c.text)).length >= 2); for (const c of p.cuts) assert.ok(p.beats.some((b) => Math.abs(b - c) < 0.035)); assert.ok(p.shots.includes('yours')); assert.ok(Math.abs(+probe(out).format.duration - 9) < 0.06);
+});
+
+test('lines without times stand on the bars of your song; the camera off still gives a film; your colour and logo are used', { skip: !hasFfmpeg }, async () => {
+  const mp3 = path.join(tmp, 'own.mp3'), out = path.join(tmp, 'bars.mp4'), logo = path.join(tmp, 'logo.png'); if (!fs.existsSync(mp3)) { const wav = path.join(tmp, 'own2.wav'); fs.writeFileSync(wav, (await S.make({ type: 'audio', style: 'trap', bpm: 143, seconds: 30, seed: 'own' })).file.data); execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', wav, mp3]); } execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=red:s=60x24', '-frames:v', '1', logo]);
+  const off = open({ learned: false, camera: false }), { plan: p } = await off.calls.film({ brief: 'Reel for my trap beat "Night Bus"', song_file: mp3, lyrics: 'First line here\nSecond line here\nThird line here', seconds: 9, side: 120, seed: 'bars', color: '#00ff88', logo, out });
+  const bar = 240 / p.bpm, first = p.captions.filter((c) => /^(?:First|Second|Third)/.test(c.text)); assert.equal(first.length, 3); assert.ok(Math.abs(first[1].start - first[0].start - Math.round((first[1].start - first[0].start) / bar) * bar) < 0.05, 'a whole number of bars apart'); assert.ok(p.painted >= 1 && !p.shots.some((x) => ['pads', 'keys', 'turntable'].includes(x))); assert.deepEqual(p.accent, [0, 255, 136]); assert.ok(Math.abs(+probe(out).format.duration - 9) < 0.06);
+});
+
+const { spot, SPOTS } = await import('../src/text.js');
+test('film words invent nothing: no number, price, offer, date or claim that the brief did not give', () => {
+  let done = 0, tries = 0; for (const kind of SPOTS) for (const tone of ['plain', 'loud', 'calm']) for (let i = 0; i < 2; i++) { tries++; const s = spot(S.model, `guard${i}`, { kind, tone, topic: 'Zed Vega', exact: true }); if (!s) continue; done++; const all = [s.hook, ...s.lines, s.cta].join(' '); assert.doesNotMatch(all, /\d|[%$€£{}<>]|\b(?:discount|percent|dollars?|free shipping|sale|out now|available now|award|guarantee|sold out|thousands|millions)\b/i, all); for (const x of [s.hook, ...s.lines, s.cta]) assert.ok(x.split(' ').length <= 16 && /[.!?]$/.test(x), x); }
+  assert.ok(done >= tries * 0.85, `${done} of ${tries} finished`);
+});
