@@ -514,8 +514,15 @@ def conditioning(snapshot, platform="", modality="", topic=""):
                "make", "create", "video", "image", "audio", "text"}
     words = lambda value: set(re.findall(r"\w+(?:[&'-]\w+)*", value.casefold()))
     terms = {word for word in words(topic[:2000]) if len(word) > 2 and word not in ignored}
-    ordered = {domain: sorted(rows, key=lambda row: -len(terms & words(row["text"])))
-               if terms else rows for domain, rows in doc["domains"].items()}
+    # Posts of the platform the work is for come before posts of other platforms,
+    # which only fill the places that are left.
+    from .platform_discovery import platform_of
+    from .reading import platform_of_row, sections
+    wanted = platform_of(platform)
+    def place(row):
+        return bool(wanted) and platform_of_row(row) != wanted, -len(terms & words(row["text"]))
+    ordered = sections({domain: sorted(rows, key=place) if terms or wanted else rows
+                        for domain, rows in doc["domains"].items()})
     data = {domain: [{"id": r["id"], "text": clean(r["text"]), "citation": r["citation"],
                       "source": r["source"], "observed_at": r["observed_at"],
                       "metric": r["metric"], "score": r["score"],

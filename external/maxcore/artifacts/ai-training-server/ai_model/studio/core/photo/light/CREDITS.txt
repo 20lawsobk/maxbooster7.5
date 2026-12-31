@@ -1,0 +1,2 @@
+The surroundings (.hdr) are photographs of real places from HDRI Haven, now Poly Haven (polyhaven.com), CC0 1.0: no conditions, commercial use included.
+They light the scenes and stand, out of focus, behind them. Everything else in the photographs is made by the code in this folder and in src/.

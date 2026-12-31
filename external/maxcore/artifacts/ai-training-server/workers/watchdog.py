@@ -37,7 +37,8 @@ MEMORY_CRIT_PCT        = 85          # % to trigger GC aggressively
 MEMORY_DANGER_PCT      = 92          # % to take extreme measures (clear all caches)
 KEEPALIVE_INTERVAL         = 300         # 5 min between rendering keep-alive probes
 MAX_LOG_ENTRIES            = 200         # rolling alert log size
-QUALITY_HARVEST_STALE_SEC  = 86400      # 24 h before triggering auto-harvest
+AWARENESS_MISSING_SEC      = 7200       # 2 h without a current report before a warning
+AWARENESS_ALERT_EVERY_SEC  = 86400      # and at most one warning a day
 
 
 class WatchdogAlert:
@@ -129,7 +130,8 @@ class Watchdog:
         self._continuous_stuck_since: Optional[float] = None
         # Extended stay-alive per-check state
         self._audio_empty_since: Optional[float] = None
-        self._quality_harvest_alerted_at: Optional[float] = None
+        self._awareness_missing_since: Optional[float] = None
+        self._awareness_alerted_at: Optional[float] = None
 
     # ------------------------------------------------------------------ #
     # Lifecycle                                                            #
@@ -211,7 +213,7 @@ class Watchdog:
         self._check_audio_dataset(now)
         self._check_gen_coalescer(now)
         self._check_render_manager(now)
-        self._check_quality_harvester_freshness(now)
+        self._check_awareness_freshness(now)
         self._check_storage_health_thread(now)
         self._check_checkpoint_integrity()
         self._check_storage(now)
@@ -662,54 +664,40 @@ class Watchdog:
             except Exception as exc:
                 logger.error("[Watchdog] RenderManager executor restart failed: %s", exc)
 
-    def _check_quality_harvester_freshness(self, now: float):
-        """Trigger a background quality harvest when awareness data goes stale.
+    def _check_awareness_freshness(self, now: float):
+        """Speak up when no current awareness report has existed for a while.
 
-        quality_harvester.harvest() writes mb:awareness:quality:doc.  If that
-        data is absent or older than QUALITY_HARVEST_STALE_SEC, generation
-        quality degrades because the awareness blending layer has no live
-        chart or engagement signal to draw from.
+        Generation works without trends, so this is a warning and not a fault.
+        It looks at the report that requests read. The old quality document is
+        no longer written and says nothing about freshness.
         """
-        if self.storage is None or not self.storage.is_available:
-            return
-
         try:
-            doc = self.storage.get("mb:awareness:quality:doc")
-            if isinstance(doc, dict):
-                harvested_at_str = doc.get("harvested_at", "")
-                if harvested_at_str:
-                    ts = time.strptime(harvested_at_str, "%Y-%m-%dT%H:%M:%SZ")
-                    age_sec = now - time.mktime(ts)
-                    if age_sec < QUALITY_HARVEST_STALE_SEC:
-                        self._quality_harvest_alerted_at = None
-                        return
-        except Exception:
-            pass  # missing or unparseable — treat as stale
-
-        # Rate-limit alerts: at most one per QUALITY_HARVEST_STALE_SEC window
-        if (self._quality_harvest_alerted_at is not None and
-                now - self._quality_harvest_alerted_at < QUALITY_HARVEST_STALE_SEC):
+            from ai_model.awareness import get_engine
+            engine = get_engine()
+            status = engine.readiness_status()
+        except Exception as exc:
+            logger.debug("[Watchdog] awareness status unavailable: %s", type(exc).__name__)
             return
-        self._quality_harvest_alerted_at = now
-
+        if status.get("ready"):
+            self._awareness_missing_since = self._awareness_alerted_at = None
+            return
+        if self._awareness_missing_since is None:
+            self._awareness_missing_since = now
+        if now - self._awareness_missing_since < AWARENESS_MISSING_SEC:
+            return
+        if self._awareness_alerted_at is not None and now - self._awareness_alerted_at < AWARENESS_ALERT_EVERY_SEC:
+            return
+        self._awareness_alerted_at = now
         self._alert(
-            "warning", "quality_harvest_stale",
-            f"Quality awareness data is stale or absent (>{QUALITY_HARVEST_STALE_SEC // 3600}h) — "
-            "triggering background harvest so generation has live chart signal.",
-            "Spawned quality_harvester.harvest() in background thread"
+            "warning", "awareness_report_missing",
+            f"No current awareness report for {int((now - self._awareness_missing_since) // 60)} minutes "
+            f"(scan: {status.get('source_scan_state')}). Work goes on without trends.",
+            "Made sure that the awareness scanner is running"
         )
-
-        def _do_harvest():
-            try:
-                from workers.quality_harvester import harvest as _harvest  # noqa: PLC0415
-                _harvest(replace=False)   # never overwrite a concurrent successful harvest
-                logger.info("[Watchdog] Quality harvest complete.")
-            except Exception as exc:
-                logger.warning("[Watchdog] Quality harvest failed (non-fatal): %s", exc)
-
-        threading.Thread(
-            target=_do_harvest, daemon=True, name="WatchdogQualityHarvest"
-        ).start()
+        try:
+            engine.start()
+        except Exception as exc:
+            logger.warning("[Watchdog] awareness scanner did not start: %s", exc)
 
     def _check_storage_health_thread(self, now: float):
         """Restart the StorageClient's periodic health-check thread if it died.

@@ -268,12 +268,13 @@ def _own_phrases(folder: Path) -> set:
 
 
 def _lessons(out: Path, *, vocab: Path, seed: str, much: float, scripts: float = 1.0, campaigns: float = 1.0,
-             weights: Optional[dict] = None, mine: Optional[Path] = None) -> dict:
+             ads: float = 1.0, photographs: float = 1.0, weights: Optional[dict] = None, mine: Optional[Path] = None) -> dict:
     node = node_binary()
     if not node:
         raise RuntimeError("Node.js is needed to write the lessons")
     command = [node, str(HERE / "core/train/lessons.mjs"), f"--out={out}", f"--vocab={vocab}", f"--seed={seed}",
-               f"--much={much}", f"--promo={scripts}", f"--chain={campaigns}", f"--mine={mine or out / 'none'}"]
+               f"--much={much}", f"--promo={scripts}", f"--chain={campaigns}", f"--paid={ads}", f"--photo={photographs}",
+               f"--mine={mine or out / 'none'}"]
     if weights:
         command.append(f"--weights={json.dumps(weights)}")
     done = subprocess.run(command, capture_output=True, text=True, timeout=600)
@@ -372,7 +373,8 @@ def train_studio(*, engine=None, steps: int = 300, max_records: int = 2000, epoc
                 (desk / "mine" / "owner.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
                 _lessons(desk / "own-words", vocab=words, seed="own", much=0, mine=desk / "mine")
                 words = desk / "own-words" / "vocab.json"
-            about = _lessons(desk / "practice", vocab=words, seed=run, much=much, scripts=1.3, campaigns=1.5, weights=weights,
+            about = _lessons(desk / "practice", vocab=words, seed=run, much=much, scripts=1.3, campaigns=1.5, ads=1.5,
+                             photographs=1.5, weights=weights,
                              mine=desk / "mine" if lines else None)
             words = desk / "practice" / "vocab.json"
             command = [sys.executable, str(HERE / "train_run.py"), "--base", str(base.path), "--practice", str(desk / "practice"),

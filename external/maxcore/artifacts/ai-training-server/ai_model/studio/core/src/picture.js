@@ -2,7 +2,7 @@
 import { write } from './model.js';
 import { tokensColor } from './color.js';
 import { layer, poly, disc, glow, line, ring, noise2, mix, over, flatten, toBytes, png } from './paint.js';
-import { strokes, layout } from './letters.js';
+import { strokes, layout, soften } from './letters.js';
 import { dice } from './rand.js';
 export const SCENES = ['city', 'mountains', 'ocean', 'desert', 'forest', 'space', 'road', 'clouds', 'field', 'street', 'waves', 'shapes', 'flow', 'rays', 'portrait', 'object'];
 export const OBJECTS = ['vinyl', 'headphones', 'microphone', 'speaker', 'cassette', 'heart', 'crown', 'star', 'flower', 'cup', 'bottle', 'phone', 'book', 'camera', 'gamepad', 'sneaker', 'dumbbell', 'leaf', 'house', 'key', 'bulb', 'diamond', 'planet', 'cake'];
@@ -83,8 +83,8 @@ export function weather(base, W, H, moving, t, lite, seed) { const r = dice('air
   if (moving.grain) { const g = dice('grain' + Math.floor(t * 24)); for (let i = 0; i < out.length; i += 3) { const v = (g() - 0.5) * 0.045; out[i] += v; out[i + 1] += v; out[i + 2] += v; } }
   return out; }
 // Writes a title in the picture with the typeface, a soft shadow behind it.
-export function title(L, text, W, H, at, color) { const box = layout(text, W * 0.8); if (!box) return; const rows = box.rows, size = Math.min(box.size, (H * 0.34) / (rows.length * 8.2)), lh = size * 8.2, h0 = rows.length * lh, y0 = Math.max(size * 2, Math.min(H - h0 - size * 2, at * H - h0 / 2)), wdt = size * 0.95;
-  for (const pass of [0, 1]) rows.forEach((row, ri) => { const rw = row.length * size * 5.4 - size * 1.4; let x = (W - rw) / 2; const y = y0 + ri * lh; for (const ch of row) { const { lines, dots } = strokes(ch); const P = (p) => [x + p[0] * size + (pass ? 0 : size * 0.35), y + p[1] * size + (pass ? 0 : size * 0.35)], c = pass ? color : [0, 0, 0], a = pass ? 1 : 0.45; for (const l of lines) for (let i = 0; i + 1 < l.length; i++) { const [ax, ay] = P(l[i]), [bx, by] = P(l[i + 1]); line(L, ax, ay, bx, by, wdt, c, a); disc(L, ax, ay, wdt / 2, c, a); disc(L, bx, by, wdt / 2, c, a); } for (const p of dots) { const [px, py] = P(p); disc(L, px, py, wdt * 0.62, c, a); } x += size * 5.4; } }); }
+export function title(L, text, W, H, at, color, { weight = 0.95, shade = 0.45, scale = 1, round = true } = {}) { const box = layout(text, W * 0.8); if (!box) return; const rows = box.rows, size = scale * Math.min(box.size, (H * 0.34) / (rows.length * 8.2)), lh = size * 8.2, h0 = rows.length * lh, y0 = Math.max(size * 2, Math.min(H - h0 - size * 2, at * H - h0 / 2)), wdt = size * weight;
+  for (const pass of [0, 1]) rows.forEach((row, ri) => { const rw = row.length * size * 5.4 - size * 1.4; let x = (W - rw) / 2; const y = y0 + ri * lh; for (const ch of row) { const { lines, dots } = strokes(ch); const P = (p) => [x + p[0] * size + (pass ? 0 : size * 0.35), y + p[1] * size + (pass ? 0 : size * 0.35)], c = pass ? color : [0, 0, 0], a = pass ? 1 : shade; for (const l0 of lines) { const l = round ? soften(l0, 1.1) : l0; for (let i = 0; i + 1 < l.length; i++) { const [ax, ay] = P(l[i]), [bx, by] = P(l[i + 1]); line(L, ax, ay, bx, by, wdt, c, a); disc(L, ax, ay, wdt / 2, c, a); disc(L, bx, by, wdt / 2, c, a); } } for (const p of dots) { const [px, py] = P(p); disc(L, px, py, wdt * 0.62, c, a); } x += size * 5.4; } }); }
 // The object in the middle of a cover: drawn from circles, lines and polygons.
 function icon(L, kind, cx, cy, s, pal, r, air) {
   const [, , far, near, lite] = pal, C = mix(near, [0, 0, 0], 0.35), A = mix(lite, [1, 1, 1], 0.2), B = mix(far, lite, 0.35), u = s / 10, rr = (x0, y0, x1, y1, c, a = 1) => poly(L, [[cx + x0 * u, cy + y0 * u], [cx + x1 * u, cy + y0 * u], [cx + x1 * u, cy + y1 * u], [cx + x0 * u, cy + y1 * u]], c, a), dd = (x, y, rad, c, a = 1) => disc(L, cx + x * u, cy + y * u, rad * u, c, a), ln = (x0, y0, x1, y1, w0, c) => line(L, cx + x0 * u, cy + y0 * u, cx + x1 * u, cy + y1 * u, w0 * u, c), pg = (pts, c) => poly(L, pts.map(([x, y]) => [cx + x * u, cy + y * u]), c);
@@ -119,5 +119,5 @@ function icon(L, kind, cx, cy, s, pal, r, air) {
 export async function picture(M, seed, ask = {}) {
   const r = dice('picture' + seed), d = design(M, r, ask), W = ask.width || 1024, H = ask.height || 1024, p = paint(d, W, H, Math.floor(r() * 1e9));
   if (d.title) title(p.layers[4], d.title, W, H, d.titleAt, mix(p.lite, [1, 1, 1], 0.6)); const img = weather(flatten(p.layers, W, H), W, H, p.moving, 0, p.lite, p.seed);
-  return { png: await png(toBytes(img, W, H, { vignette: d.mood === 'happy' ? 0.12 : 0.3 }), W, H), design: { scene: d.scene, mood: d.mood, time: d.time, adds: d.adds, object: d.object, colors: p.colors, tokens: d.tokens.join(' ') }, width: W, height: H, _d: d, _p: p };
+  const rgb = toBytes(img, W, H, { vignette: d.mood === 'happy' ? 0.12 : 0.3 }); return { rgb, png: ask.raw ? undefined : await png(rgb, W, H), design: { scene: d.scene, mood: d.mood, time: d.time, adds: d.adds, object: d.object, colors: p.colors, tokens: d.tokens.join(' ') }, width: W, height: H, _d: d, _p: p };
 }

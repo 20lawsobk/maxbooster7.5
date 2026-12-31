@@ -9,3 +9,5 @@ export function layout(text, width, maxLines = 3) {
     if (rows.length <= lines) { const long = Math.max(...rows.map((r) => r.length)), size = Math.min(width / (long * 5.4), width / 7); if (size > width / 34 || lines === maxLines) return { rows, size }; } }
   return null;
 }
+// The same strokes with rounded corners, for neon tubes and for titles on photographs.
+export function soften(p, r) { const o = [p[0]]; for (let i = 1; i < p.length - 1; i++) { const a = p[i - 1], b = p[i], c = p[i + 1], u = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, v = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, q = Math.min(r, u / 2.01, v / 2.01), s = b.map((x, k) => x + ((a[k] - x) / u) * q), e = b.map((x, k) => x + ((c[k] - x) / v) * q); for (let k = 0; k <= 5; k++) { const t = k / 5; o.push(b.map((x, j) => (1 - t) ** 2 * s[j] + 2 * t * (1 - t) * x + t * t * e[j])); } } o.push(p[p.length - 1]); return o; }

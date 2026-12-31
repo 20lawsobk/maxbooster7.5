@@ -11,7 +11,10 @@ context and stay coherent.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import logging
 from typing import Dict, List, Optional
+
+logger = logging.getLogger("maxcore.director")
 
 
 @dataclass
@@ -59,48 +62,46 @@ class AwarenessBus:
         """Capture current awareness across all streams."""
         snap = AwarenessSnapshot()
 
-        # Stream 1: Landscape (live trends)
+        # Stream 1: Landscape (live trends). The current awareness report is the
+        # source; a separately configured landscape endpoint only fills gaps.
+        try:
+            from ai_model.awareness import current_snapshot
+            from ai_model.awareness.reading import formats, hashtags
+            report = current_snapshot()
+            if report is not None:
+                domains = report.to_dict()["domains"]
+                snap.hashtags = hashtags(domains, platforms or ())
+                snap.viral_formats = formats(domains, platforms or ())
+        except Exception as exc:
+            logger.warning("[AwarenessBus] report unavailable: %s", type(exc).__name__)
         try:
             from ai_model.awareness.sources import landscape_feed
-            for kind in ("hashtags", "sounds", "viral_formats"):
-                try:
-                    items = landscape_feed(kind) or []
-                    texts = [i.get("text", i) if isinstance(i, dict) else str(i)
-                             for i in items[:8]]
-                    if kind == "hashtags":
-                        snap.hashtags = texts
-                    elif kind == "sounds":
-                        snap.sounds = texts
-                    else:
-                        snap.viral_formats = texts
-                except Exception:
-                    pass
-        except Exception:
-            pass
+            for kind, name in (("hashtags", "hashtags"), ("sounds", "sounds"), ("formats", "viral_formats")):
+                if getattr(snap, name):
+                    continue
+                items = landscape_feed(kind) or []
+                setattr(snap, name, [i.get("text", "") if isinstance(i, dict) else str(i) for i in items[:8]])
+        except Exception as exc:
+            logger.warning("[AwarenessBus] landscape endpoint unavailable: %s", type(exc).__name__)
 
         # Stream 2: Algorithm (platform research)
+        # The registry module finds the file from its own place in the project.
         try:
-            import json
-            from pathlib import Path
-            # Try multiple locations for the research JSON.
-            for p in [
-                Path.home() / "workspace/maxbooster7.5/shared/social-platform-optimization.json",
-                Path("/home/hatch/workspace/maxbooster7.5/shared/social-platform-optimization.json"),
-            ]:
-                if p.is_file():
-                    data = json.loads(p.read_text())
-                    for plat in (platforms or []):
-                        prof = data.get("platforms", {}).get(plat, {})
-                        if prof:
-                            snap.platform_signals[plat] = {
-                                "cta": prof.get("cta", ""),
-                                "signals": prof.get("engagementSignals", []),
-                                "quality": prof.get("qualityDimensions", []),
-                                "hashtag_policy": prof.get("hashtagKeywordPolicy", ""),
-                            }
-                    break
-        except Exception:
-            pass
+            from ai_model.awareness.platform_discovery import platform_of
+            from ai_model.platform_optimization import platform_profile
+            for plat in (platforms or []):
+                name = platform_of(plat)
+                if not name:
+                    continue
+                prof = platform_profile(name)
+                snap.platform_signals[plat] = {
+                    "cta": prof.get("cta", ""),
+                    "signals": prof.get("engagementSignals", []),
+                    "quality": prof.get("qualityDimensions", []),
+                    "hashtag_policy": prof.get("hashtagKeywordPolicy", ""),
+                }
+        except Exception as exc:
+            logger.warning("[AwarenessBus] platform rules unavailable: %s", type(exc).__name__)
 
         # Stream 3: Performance (feedback loop).
         # When analytics is connected, real engagement data informs generation.

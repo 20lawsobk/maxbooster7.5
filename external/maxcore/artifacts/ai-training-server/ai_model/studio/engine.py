@@ -22,7 +22,7 @@ from typing import Any, Optional
 logger = logging.getLogger("maxcore.studio")
 BRIDGE = Path(__file__).resolve().parent / "node" / "bridge.mjs"
 # Work that takes seconds. One process always stays free for texts.
-HEAVY = {"picture", "shot", "song", "exam"}
+HEAVY = {"picture", "shot", "song", "voice", "exam"}
 IDLE_SECONDS = 300.0
 MAX_ANSWER = 4 * 1024 * 1024
 
@@ -49,6 +49,15 @@ def _cores() -> int:
         return max(1, os.cpu_count() or 1)
 
 
+def _voice_cache() -> str:
+    """Where a voice's recordings lie unpacked (about 170 MB each), outside the program's own folder."""
+    try:
+        from .training import state_directory
+        return str(state_directory() / "voices")
+    except (OSError, ValueError):
+        return str(Path(tempfile.gettempdir()) / "studio-voices")
+
+
 class _Process:
     def __init__(self):
         node = node_binary()
@@ -58,6 +67,12 @@ class _Process:
         self.errors = tempfile.TemporaryFile()
         env = {k: v for k, v in os.environ.items()
                if k in {"PATH", "HOME", "LANG", "LD_LIBRARY_PATH", "TMPDIR", "TZ"}}
+        # A photograph is taken on as many cores as this server may use, not on all that the machine has.
+        env["STUDIO_PHOTO_CORES"] = str(min(16, _cores()))
+        env["STUDIO_CACHE"] = _voice_cache()
+        supply = os.environ.get("MAXCORE_CAMERA_SUPPLY_DIR", "").strip()
+        if supply:
+            env["STUDIO_SUPPLY_DIR"] = supply
         self.child = subprocess.Popen(
             [node, "--max-old-space-size=1024", str(BRIDGE)], stdin=subprocess.PIPE,
             stdout=subprocess.PIPE, stderr=self.errors, env=env)

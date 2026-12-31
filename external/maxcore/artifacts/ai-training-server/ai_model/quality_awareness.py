@@ -238,6 +238,12 @@ def music_targets(genre: str = "") -> Dict[str, Any]:
         return {}
     doc = get_doc()
     feats = doc["music_features"]
+    if not feats:
+        # Awareness reads the eight platforms only, and none of them hands out
+        # audio to measure. Posts do state tempos; enough of them are a target.
+        from ai_model.awareness.reading import stated_tempos
+        stated = stated_tempos(doc["domains"], genre) or {}
+        return {**stated, "energy": None, "duration_sec": None, "measured_previews": 0} if stated else {}
     name = (genre or "").lower().strip()
     entry = feats.get(name)
     if not entry:

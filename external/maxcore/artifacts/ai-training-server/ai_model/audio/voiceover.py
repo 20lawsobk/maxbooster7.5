@@ -3,8 +3,12 @@ In-house voice-over synthesis for video renders.
 =================================================
 
 Turns script text (hook / body / cta) into an intelligible spoken narration
-track using the local eSpeak NG engine (no external APIs), then optionally
-mixes it over a music soundtrack with the music ducked under the voice.
+track (no external APIs), then optionally mixes it over a music soundtrack
+with the music ducked under the voice.
+
+English is read by a recorded person: the creative model puts the text together
+from CC0 recordings (``ai_model/studio``). The local eSpeak NG program reads
+every other language, and English too when the model is not installed.
 
 Why this module exists: the ``voiceover`` request flag used to be a silent
 no-op — videos "with voice-over" shipped the procedural arpeggio soundtrack,
@@ -72,6 +76,11 @@ def normalize_wpm(wpm) -> int:
         return _WPM_DEFAULT
     return w
 
+def _program_voice(name: str) -> str:
+    """The narrator program does not know the recorded people; it reads with its own nearest voice."""
+    return {"joe": _VOICE_DEFAULT, "mike": _VOICE_DEFAULT, "kathleen": f"{_VOICE_DEFAULT}+f3"}.get(name.lower(), name)
+
+
 # ── Text cleaning ─────────────────────────────────────────────────────────────
 
 _URL_RE = re.compile(r"https?://\S+")
@@ -112,6 +121,22 @@ def _run_espeak(args: list[str], timeout: float = 60.0) -> int:
     return proc.returncode
 
 
+def _recorded_voice(spoken: str, out_path: str, *, voice, wpm: int, pitch: float = 1.0) -> Optional[str]:
+    """Read by a recorded person into ``out_path`` (44.1 kHz mono WAV); the voice's name, or None for the narrator program."""
+    try:
+        import math
+        from ai_model.studio import media
+        name = media.voice_for(voice)
+        if name is None:
+            return None
+        steps = 12 * math.log2(max(0.5, min(2.0, float(pitch) or 1.0)))
+        made = media.speech(spoken, out_path, voice=name, speed=wpm / _WPM_DEFAULT, pitch=max(-6.0, min(6.0, steps)))
+        return made["voice"] if made else None
+    except Exception as exc:  # noqa: BLE001 - the narrator program is still there
+        _logger.warning("[voiceover] recorded voice unavailable: %s", exc)
+        return None
+
+
 def synthesize_voiceover(
     text: str,
     out_path: str,
@@ -127,26 +152,29 @@ def synthesize_voiceover(
     ``voice`` and ``wpm`` are normalized here: invalid values silently fall
     back to defaults, so no caller input can break the render.
     """
+    asked = voice
     voice = normalize_voice(voice)
     wpm = normalize_wpm(wpm)
     spoken = text.strip() if exact_text else clean_vo_text(text)
-    if not spoken or not ESPEAK_BIN:
-        if not ESPEAK_BIN:
-            _logger.warning("[voiceover] espeak-ng binary not found — narration skipped")
+    if not spoken:
         return False
 
     raw_wav = None
     try:
         fd, raw_wav = tempfile.mkstemp(suffix=".vo_raw.wav")
         os.close(fd)
-        rc = _run_espeak(
-            # -a 175: louder narration so the voice clearly leads the mix
-            ["-v", voice, "-s", str(int(wpm)), "-a", "175", "-w", raw_wav, "--", spoken],
-            timeout=120.0,
-        )
-        if rc != 0 or not os.path.getsize(raw_wav):
-            _logger.warning("[voiceover] espeak-ng failed (rc=%s)", rc)
-            return False
+        if _recorded_voice(spoken, raw_wav, voice=asked, wpm=wpm) is None:
+            if not ESPEAK_BIN:
+                _logger.warning("[voiceover] espeak-ng binary not found — narration skipped")
+                return False
+            rc = _run_espeak(
+                # -a 175: louder narration so the voice clearly leads the mix
+                ["-v", _program_voice(voice), "-s", str(int(wpm)), "-a", "175", "-w", raw_wav, "--", spoken],
+                timeout=120.0,
+            )
+            if rc != 0 or not os.path.getsize(raw_wav):
+                _logger.warning("[voiceover] espeak-ng failed (rc=%s)", rc)
+                return False
 
         # Resample to the pipeline rate EXPLICITLY (espeak outputs 22050 Hz;
         # muxing that against 44100 Hz music without -ar is exactly the
@@ -270,20 +298,25 @@ def speak(text: str, *, voice=None, words_per_minute=None, pitch: float = 1.0,
     spoken = clean_vo_text(text)
     if not spoken:
         raise ValueError("There are no words to read aloud in this text")
-    if not ESPEAK_BIN:
-        raise SpeechUnavailable("The narrator program (espeak-ng) is not installed on this server")
     name = normalize_voice(voice)
     speed = normalize_wpm(words_per_minute if words_per_minute is not None else _WPM_DEFAULT)
     tone = int(max(0, min(99, round(50 * float(pitch)))))
     with tempfile.TemporaryDirectory(prefix="maxcore-speech-") as folder:
         raw = os.path.join(folder, "raw.wav")
-        try:
-            code = _run_espeak(["-v", name, "-s", str(speed), "-p", str(tone), "-a", "175",
-                                "-w", raw, "--", spoken], timeout=120.0)
-        except (OSError, subprocess.SubprocessError) as exc:
-            raise SpeechUnavailable(f"The narrator stopped: {type(exc).__name__}") from exc
-        if code != 0 or not os.path.exists(raw) or os.path.getsize(raw) <= 44:
-            raise SpeechUnavailable(f"The narrator could not read this text (code {code})")
+        person = _recorded_voice(spoken, raw, voice=voice, wpm=speed, pitch=pitch)
+        if person is not None:
+            name = person
+        else:
+            if not ESPEAK_BIN:
+                raise SpeechUnavailable("The narrator program (espeak-ng) is not installed on this server")
+            try:
+                name = _program_voice(name)
+                code = _run_espeak(["-v", name, "-s", str(speed), "-p", str(tone), "-a", "175",
+                                    "-w", raw, "--", spoken], timeout=120.0)
+            except (OSError, subprocess.SubprocessError) as exc:
+                raise SpeechUnavailable(f"The narrator stopped: {type(exc).__name__}") from exc
+            if code != 0 or not os.path.exists(raw) or os.path.getsize(raw) <= 44:
+                raise SpeechUnavailable(f"The narrator could not read this text (code {code})")
         final = os.path.join(folder, f"speech.{audio_format}")
         command = ["ffmpeg", "-y", "-i", raw]
         if max_duration:
@@ -299,4 +332,4 @@ def speak(text: str, *, voice=None, words_per_minute=None, pitch: float = 1.0,
         with open(final, "rb") as handle:
             audio = handle.read()
     return {"audio": audio, "duration": round(float(duration), 3),
-            "sample_rate": VO_SAMPLE_RATE, "voice": name}
+            "sample_rate": VO_SAMPLE_RATE, "voice": name, "recorded_person": person is not None}

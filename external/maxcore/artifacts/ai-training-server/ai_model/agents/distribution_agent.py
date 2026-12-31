@@ -140,72 +140,46 @@ def _parse_hashtags_from_awareness(awareness: str, platform: str) -> List[str]:
     return result[:8]
 
 
+_CLOCK_RE = re.compile(r"(?<!\d)(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*(am|pm)\b", re.IGNORECASE)
+_POSTING_RE = re.compile(r"\b(?:post(?:ing|ed)?|publish\w*|best times?|peak|engagement window|schedule\w*)\b", re.IGNORECASE)
+
+
+def _clock(line: str) -> Optional[str]:
+    m = _CLOCK_RE.search(line)
+    if not m:
+        return None
+    hour = int(m.group(1)) % 12 + (12 if m.group(3).lower() == "pm" else 0)
+    return f"{hour:02d}:{int(m.group(2) or 0):02d}"
+
+
 def _parse_timing_from_awareness(awareness: str, platform: str) -> str:
     """
-    Extract posting time from the awareness context.
-    Falls back to broader time-pattern search, then to engagement-keyword
-    inference, so the result is always non-empty when awareness is non-empty.
+    The posting time that the context states for this platform, or the
+    platform's own usual hour. Words in people's posts ("latest", "tonight",
+    "doors 8pm") are no statement about when to post and are not read.
     """
     if not awareness:
         return ""
 
     plat_lower = platform.lower()
     today = datetime.datetime.now(datetime.timezone.utc).date()
-
-    # 1. Dedicated PLATFORM TIMING section
     in_timing = False
     for line in awareness.splitlines():
         stripped = line.strip()
-        if "PLATFORM TIMING" in stripped or "TIMING" in stripped:
+        # Observed posts arrive as one line of JSON. They are other people's words.
+        if stripped.startswith(("{", "[{", "External observations")):
+            continue
+        if "TIMING" in stripped:
             in_timing = True
             continue
-        if in_timing:
-            if stripped.startswith("==="):
-                break
-            if plat_lower in stripped.lower():
-                m = re.search(r"(\d{1,2})(?::(\d{2}))?\s*(am|pm)", stripped, re.IGNORECASE)
-                if m:
-                    hour = int(m.group(1))
-                    minute = int(m.group(2) or 0)
-                    meridiem = m.group(3).lower()
-                    if meridiem == "pm" and hour != 12:
-                        hour += 12
-                    elif meridiem == "am" and hour == 12:
-                        hour = 0
-                    return f"{today}T{hour:02d}:{minute:02d}:00Z"
-
-    # 2. Any time pattern on a line mentioning the platform
-    for line in awareness.splitlines():
-        if plat_lower in line.lower():
-            m = re.search(r"(\d{1,2})(?::(\d{2}))?\s*(am|pm)", line, re.IGNORECASE)
-            if m:
-                hour = int(m.group(1))
-                minute = int(m.group(2) or 0)
-                meridiem = m.group(3).lower()
-                if meridiem == "pm" and hour != 12:
-                    hour += 12
-                elif meridiem == "am" and hour == 12:
-                    hour = 0
-                return f"{today}T{hour:02d}:{minute:02d}:00Z"
-
-    # 3. Infer from engagement-time keywords anywhere in the awareness text
-    text_lower = awareness.lower()
-    if "peak evening" in text_lower or "evening engagement" in text_lower or "6pm" in text_lower or "7pm" in text_lower:
-        hour = 19
-    elif "morning" in text_lower or "9am" in text_lower:
-        hour = 9
-    elif "afternoon" in text_lower or "2pm" in text_lower or "3pm" in text_lower:
-        hour = 14
-    elif "lunch" in text_lower or "midday" in text_lower or "noon" in text_lower:
-        hour = 12
-    elif "night" in text_lower or "late" in text_lower:
-        hour = 21
-    else:
-        # Awareness is present but has no time signal — use 18:00 as the
-        # highest-engagement default across all major platforms.
-        hour = 18
-
-    return f"{today}T{hour:02d}:00:00Z"
+        if stripped.startswith("==="):
+            in_timing = False
+        if plat_lower in stripped.lower() and (in_timing or _POSTING_RE.search(stripped)):
+            stated = _clock(stripped)
+            if stated:
+                return f"{today}T{stated}:00Z"
+    name = {"x": "twitter", "meta": "facebook"}.get(plat_lower, plat_lower)
+    return f"{today}{BEST_POSTING_TIMES.get(name, 'T18:00:00Z')}"
 
 
 def _pdim_hashtags(platform: str) -> List[str]:
@@ -301,9 +275,14 @@ class DistributionAgent:
         caption = (req.script or "").strip()
         if not self._is_meaningful(caption):
             raise ValueError("Live-awareness social script is not usable for distribution")
+        hashtags = _parse_hashtags_from_awareness(awareness, req.platform)
+        # The report changed this answer only if one of its hashtags is in it.
+        from ai_model.generation.awareness import note_trend_use, trend_rows
+        posts = " ".join(row["text"] for row in trend_rows() or []).lower()
+        note_trend_use("hashtags", [tag for tag in hashtags if posts and tag.lower() in posts])
         return DistributionResponse(
             caption=caption,
-            hashtags=_parse_hashtags_from_awareness(awareness, req.platform),
+            hashtags=hashtags,
             posting_time=_parse_timing_from_awareness(awareness, req.platform),
         )
 

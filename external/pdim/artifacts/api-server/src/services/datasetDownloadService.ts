@@ -5,6 +5,9 @@
  * as the primary storage model. Supports streaming large files, parallel chunk
  * downloads, and resumable sessions.
  *
+ * A dataset is refused here too when it has no free licence or shows people
+ * (datasetPolicy.ts), and only its real files are fetched (datasetFiles.ts).
+ *
  * Flow:
  *   discovered_datasets (DB) → HTTP stream → PDIM pocket → datasetDownloads (DB)
  */
@@ -18,131 +21,30 @@ import {
   MemoryBudget,
   ParallelDownloadProcessor,
 } from "./parallelProcessor.js";
+import { refusal } from "./datasetPolicy.js";
+import { isWebPage, resolveFiles } from "./datasetFiles.js";
 import { createHash } from "crypto";
 import https from "https";
 import http from "http";
 
-// ── Source-aware URL Resolver ─────────────────────────────────────────────
+// ── What to fetch ─────────────────────────────────────────────────────────
 
-const AUDIO_EXT =
-  /\.(mp3|flac|wav|ogg|mid|midi|aac|m4a|opus|aiff|aif|wma|alac|ape|wv|au|snd|ra|dsf|dff|ac3|amr|xm|s3m|it|mod|mpc|tta|tak|spx|caf|w64|rf64)$/i;
-const DATA_EXT =
-  /\.(parquet|csv|json|jsonl|tsv|zip|tar|gz|7z|arrow|hdf5|h5|pkl|pt|pth|bin|safetensors|npy|npz|msgpack|avro|feather|orc|xml|yaml|yml|toml|txt|pdf|db|sqlite|sqlite3|pq|bz2|xz|zst|lz4|cbor|pb|onnx|tflite|gguf|ggml)$/i;
+/** Files taken from one dataset. It is a sample and is reported as one. */
+const FILES_PER_DATASET = Math.max(
+  1,
+  parseInt(process.env.DATASET_FILES_PER_SET ?? "5", 10) || 5,
+);
 
-/** Resolve a page/index URL to an actual downloadable file URL for each source. */
-async function resolveDownloadUrl(
-  source: string,
-  url: string,
-  downloadUrl: string | null,
-  externalId: string,
-): Promise<{ fileUrl: string; fileName: string }[]> {
-  try {
-    if (source === "archive.org") {
-      // Extract archive identifier from URL or externalId
-      const identifier = externalId.replace("archive:", "");
-      const meta = await fetch(`https://archive.org/metadata/${identifier}`, {
-        signal: AbortSignal.timeout(10_000),
-        headers: { "User-Agent": "MaxBooster-PDIM/1.0" },
-      });
-      if (!meta.ok) throw new Error("Archive metadata failed");
-      const body = (await meta.json()) as any;
-      const files: any[] = body.files ?? [];
-
-      // Prefer audio files, fall back to any data file
-      const audioFiles = files.filter((f: any) => AUDIO_EXT.test(f.name));
-      const dataFiles = files.filter((f: any) => DATA_EXT.test(f.name));
-      const targets = (audioFiles.length ? audioFiles : dataFiles).slice(0, 5);
-
-      if (targets.length === 0) {
-        // Fallback: return the item page itself
-        return [{ fileUrl: url, fileName: identifier }];
-      }
-
-      return targets.map((f: any) => ({
-        fileUrl: `https://archive.org/download/${identifier}/${encodeURIComponent(f.name)}`,
-        fileName: f.name,
-      }));
-    }
-
-    if (source === "huggingface") {
-      const repoId = externalId.replace("hf:", "");
-      // Fetch dataset card to find parquet/data files
-      const infoRes = await fetch(
-        `https://huggingface.co/api/datasets/${repoId}`,
-        {
-          signal: AbortSignal.timeout(10_000),
-          headers: { "User-Agent": "MaxBooster-PDIM/1.0" },
-        },
-      );
-      if (!infoRes.ok) throw new Error("HuggingFace API failed");
-      const info = await infoRes.json();
-
-      // Try to get parquet info via datasets-server
-      const parquetRes = await fetch(
-        `https://datasets-server.huggingface.co/parquet?dataset=${encodeURIComponent(repoId)}`,
-        {
-          signal: AbortSignal.timeout(10_000),
-          headers: { "User-Agent": "MaxBooster-PDIM/1.0" },
-        },
-      ).catch(() => null);
-
-      if (parquetRes?.ok) {
-        const parquet = (await parquetRes.json()) as any;
-        const splits: any[] = parquet.parquet_files ?? [];
-        const targets = splits.slice(0, 3);
-        if (targets.length > 0) {
-          return targets.map((f: any) => ({
-            fileUrl: f.url,
-            fileName: `${repoId.replace("/", "_")}_${f.split}_${f.filename}`,
-          }));
-        }
-      }
-
-      // Fall back to README if nothing else available
-      const readmeUrl = `https://huggingface.co/datasets/${repoId}/resolve/main/README.md`;
-      return [
-        {
-          fileUrl: readmeUrl,
-          fileName: `${repoId.replace("/", "_")}_README.md`,
-        },
-      ];
-    }
-
-    if (source === "zenodo") {
-      // Zenodo gives us a direct file URL already in downloadUrl
-      if (downloadUrl) {
-        const parts = downloadUrl.split("/");
-        return [
-          {
-            fileUrl: downloadUrl,
-            fileName: parts[parts.length - 1] || "zenodo_file",
-          },
-        ];
-      }
-    }
-
-    // Default: use whatever URL we have
-    const finalUrl = downloadUrl ?? url;
-    const parts = finalUrl.split("/");
-    return [
-      {
-        fileUrl: finalUrl,
-        fileName: parts[parts.length - 1] || "dataset_file",
-      },
-    ];
-  } catch (err) {
-    logger.warn(
-      `[DatasetDownload] URL resolve failed for ${externalId}: ${(err as Error).message}`,
-    );
-    const finalUrl = downloadUrl ?? url;
-    const parts = finalUrl.split("/");
-    return [
-      {
-        fileUrl: finalUrl,
-        fileName: parts[parts.length - 1] || "dataset_file",
-      },
-    ];
-  }
+async function askJson(url: string): Promise<any> {
+  const res = await fetch(url, {
+    signal: AbortSignal.timeout(20_000),
+    headers: {
+      "User-Agent": "MaxBooster-PDIM/1.0",
+      Accept: "application/json",
+    },
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+  return res.json();
 }
 
 // Bounded-parallel ingestion. Each download buffers the whole file in RAM (no
@@ -309,6 +211,14 @@ function streamToBuffer(
                         ),
                       );
                     }
+                    if (
+                      !chunks.length &&
+                      isWebPage(res.headers["content-type"], chunk)
+                    ) {
+                      return fail(
+                        new Error("A web page came instead of the file"),
+                      );
+                    }
                     chunks.push(chunk);
                     onProgress?.(received, total);
                   });
@@ -395,8 +305,9 @@ export class DatasetDownloadService {
     if (!dataset) throw new Error(`Dataset ${datasetId} not found`);
     if (dataset.isDownloaded) throw new Error("Dataset already downloaded");
     if (dataset.isQueued) throw new Error("Dataset already in queue");
-    if (!dataset.downloadUrl && !dataset.url)
-      throw new Error("No download URL available");
+    // Rows from before the policy are still in the DB: ask here, too.
+    const reason = refusal(dataset);
+    if (reason) throw new Error(`Not downloaded: ${reason}`);
 
     const [download] = await db
       .insert(datasetDownloads)
@@ -464,23 +375,23 @@ export class DatasetDownloadService {
       .set({ status: "downloading", startedAt: new Date() })
       .where(eq(datasetDownloads.id, downloadId));
 
-    // Resolve actual file URLs (source-aware: archive.org metadata, HF parquet, etc.)
-    logger.info(
-      `[DatasetDownload] Resolving files for "${dataset.name}" [${dataset.source}]`,
-    );
-    const targets = await resolveDownloadUrl(
-      dataset.source,
-      dataset.url,
-      dataset.downloadUrl,
-      dataset.externalId,
-    );
-
-    logger.info(
-      `[DatasetDownload] Resolved ${targets.length} file(s) for "${dataset.name}": ` +
-        targets.map((t) => t.fileName).join(", "),
-    );
-
     try {
+      const early = refusal(dataset);
+      if (early) throw new Error(`Not downloaded: ${early}`);
+
+      // The real files behind the dataset's page, and its licence as stated today.
+      const resolved = await resolveFiles(dataset, askJson, FILES_PER_DATASET);
+      const late = refusal({
+        ...dataset,
+        license: resolved.licence ?? dataset.license,
+      });
+      if (late) throw new Error(`Not downloaded: ${late}`);
+      const targets = resolved.files;
+      logger.info(
+        `[DatasetDownload] "${dataset.name}": ${targets.length} of ${resolved.total} file(s): ` +
+          targets.map((t) => t.name).join(", "),
+      );
+
       // All dataset bytes flow through the single fabric data path: each file
       // becomes a fabric object (compression + erasure coding + chunk placement)
       // under the "max-booster-datasets" pocket. No direct PocketDimension writes.
@@ -496,7 +407,7 @@ export class DatasetDownloadService {
       const pdimKeys: string[] = [];
 
       for (let i = 0; i < targets.length; i++) {
-        const { fileUrl, fileName } = targets[i];
+        const { url: fileUrl, name: fileName, sha256 } = targets[i];
         logger.info(
           `[DatasetDownload] Fetching (${i + 1}/${targets.length}): ${fileUrl}`,
         );
@@ -519,6 +430,12 @@ export class DatasetDownloadService {
         // encode in putNamedObject allocates extra transient buffers on top of
         // `data`), then release it on every exit path.
         try {
+          if (
+            sha256 &&
+            createHash("sha256").update(data).digest("hex") !== sha256
+          ) {
+            throw new Error(`Damaged on the way: ${fileName}`);
+          }
           const safeFileName = fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
           const pdimKey =
             targets.length === 1 ? pdimBase : `${pdimBase}/${safeFileName}`;
@@ -568,7 +485,7 @@ export class DatasetDownloadService {
       this.activeDownloads.set(downloadId, progress);
 
       logger.info(
-        `[DatasetDownload] Done: "${dataset.name}" → ${pdimKeys.length} file(s) in PDIM ` +
+        `[DatasetDownload] Done: "${dataset.name}" → ${pdimKeys.length} of ${resolved.total} file(s) in PDIM ` +
           `(${(totalBytes / 1024 / 1024).toFixed(1)} MB total)`,
       );
     } catch (err) {
@@ -625,7 +542,7 @@ export class DatasetDownloadService {
     const candidates = rows
       .filter((r) => {
         if (r.isDownloaded || r.isQueued) return false;
-        if (!r.downloadUrl && !r.url) return false;
+        if (refusal(r)) return false;
         if (opts.category && r.category !== opts.category) return false;
         if (opts.minLikes !== undefined && (r.likes ?? 0) < opts.minLikes)
           return false;

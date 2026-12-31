@@ -79,6 +79,11 @@ def normalize_platform(value: Any) -> str:
     return normalized
 
 
+def platform_profile(value: Any) -> dict[str, Any]:
+    """The researched profile of one of the eight platforms."""
+    return dict(_load_registry()["platforms"][normalize_platform(value)])
+
+
 def format_platform_optimization(value: Any) -> str:
     platform = normalize_platform(value)
     registry = _load_registry()

@@ -1,0 +1,1 @@
+{"cases":[{"expected":"Choose a careful route while preserving resources.","id":"owner-rights-probe","max_new_tokens":4,"prompt":"Describe an amber boat below the city wall."}],"cycle":7,"decoding":{"method":"greedy"},"frozen":true,"schema":1,"source":"separate-synthetic-holdout-v1"}

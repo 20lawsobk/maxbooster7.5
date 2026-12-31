@@ -38,8 +38,8 @@ not current provisioning requirements. If an isolated acceptance run disables
 MaxCore, report it as not exercised, not as evidence of a remote outage.
 
 **Creative model (owner's direction, 2026-12-29).** The owner's own trained
-model sits in MaxCore's model slot and makes texts, pictures, music and moving
-scenes; MaxCore's training loop trains it. It came with an engine of its own, so
+model sits in MaxCore's model slot and makes texts, ads, photographs, pictures,
+music, moving scenes and spoken English; MaxCore's training loop trains it. It came with an engine of its own, so
 it does not run on the digital GPU: the rule above covers the models built on
 that GPU. Any request it cannot serve goes to the engine that served it before.
 Notes and the switch (`MAXCORE_STUDIO=off`): [`docs/MAXCORE_CREATIVE_MODEL.md`](docs/MAXCORE_CREATIVE_MODEL.md).

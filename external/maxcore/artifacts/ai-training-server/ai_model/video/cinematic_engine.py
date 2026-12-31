@@ -61,9 +61,13 @@ def _give_scenes_a_world(scenes: List[SceneConfig], genre: str, label: str) -> N
         return
     seed = hashlib.sha256(idea.encode("utf-8", "replace")).hexdigest()[:16]
     mood = next((str((scene.diffusion_meta or {}).get("tone") or "") for scene in scenes if scene.diffusion_meta), "")
+    # Scenes are rendered in other threads, where the request and its trend report are out of reach.
+    from ai_model.studio.media import trends
+    posts = trends() or []
     for index, scene in enumerate(scenes):
         if scene.world is None:
-            scene.world = {"idea": idea, "seed": seed, "index": index, "count": len(scenes), "style": genre, "mood": mood}
+            scene.world = {"idea": idea, "seed": seed, "index": index, "count": len(scenes), "style": genre, "mood": mood,
+                           "posts": posts}
 
 
 def render_cinematic_open(

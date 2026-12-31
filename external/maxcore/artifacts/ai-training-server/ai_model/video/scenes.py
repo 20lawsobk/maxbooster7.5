@@ -356,7 +356,8 @@ def _pil_bg_frame(scene: SceneConfig, width: int, height: int) -> tuple:
     if arr is None and _studio_may_paint(scene):
         from ai_model.studio import media
         made = media.background(scene.world["idea"], width, height, seed=f"{scene.world['seed']}:{scene.world['index']}",
-                                style=scene.world.get("style", ""), mood=scene.world.get("mood", ""))
+                                style=scene.world.get("style", ""), mood=scene.world.get("mood", ""),
+                                posts=scene.world.get("posts", []))
         if made is not None:
             arr, painted = np.array(made[0]), True
 
@@ -515,7 +516,8 @@ def _studio_clip(scene: SceneConfig, width: int, height: int, dur: float, vf: st
         # A few frames more than needed: the scene must never run out before its words do.
         if media.moving_scene(world["idea"], (frames + 2) / scene.fps, width, height, scene.fps, clip,
                               index=world["index"], count=world["count"], seed=world["seed"],
-                              style=world.get("style", ""), mood=world.get("mood", "")) is None:
+                              style=world.get("style", ""), mood=world.get("mood", ""),
+                              posts=world.get("posts", [])) is None:
             return False
         size = f"scale={width}:{height}:flags=lanczos,setsar=1"
         result = run_ffmpeg([

@@ -8,16 +8,18 @@ if (TYPES.includes(words[0]) || ['music', 'picture'].includes(words[0])) req.typ
 function help() { console.log(`Makes text, music (WAV), pictures (PNG) and videos (MP4) with the studio's own model.
 
   node cli.js "<what you want>"                  the prompt says what to make
-  node cli.js text|audio|image|video [prompt] [--setting value ...]
+  node cli.js text|audio|image|video|voice [prompt] [--setting value ...]
 
 Settings: --kind --tone --topic --name --link --count   --style --mood --bpm --key --seconds
           --scene --object --time --add rain,fog --title --width --height --fps   --seed
+          --look photo|art --on --light --angle --grade --prop --quality   --cover <your picture>   --voice --speed --speech "<said in the video>"
 Other:    -o <folder> (default here)   --json (print everything as JSON)
           --learn "<your own text>" --kind caption --field music --tone loud
 Examples: node cli.js "3 hype captions for my single \\"Midnight Sleeve\\""
           node cli.js audio --style lofi --mood calm --seconds 45 --key "F minor"
           node cli.js video "rainy city at night, synthwave, 20 seconds" --title "Night Drive"`); }
 if (!req.prompt && !req.type && !req._learn) { help(); process.exit(1); }
+if (req.cover) { req.art_file = req.cover; delete req.cover; }
 const studio = open();
 try {
   if (req._learn) { console.log(JSON.stringify(studio.learn({ text: req._learn, kind: req.kind, field: req.field, tone: req.tone }), null, 2)); process.exit(0); }

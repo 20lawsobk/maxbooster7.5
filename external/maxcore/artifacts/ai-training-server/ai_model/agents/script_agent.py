@@ -57,6 +57,9 @@ class ScriptRequest:
     campaign_avoid: str = ""
     campaign_day: Optional[int] = None
     release_date: str = ""
+    # An ad of a set: {count, results, offer, fact, until}. ``results`` are the account's own
+    # measured runs; the model picks each ad's angle from them. None for everything else.
+    ad: Optional[dict] = None
 
 
 @dataclass
@@ -65,6 +68,9 @@ class ScriptResponse:
     body: str
     cta: str
     source: str = "template"
+    headline: str = ""
+    # What an ad keeps to, and how it was chosen: {angle, chosen, first_shot, voice_speed, ...}.
+    ad: Optional[dict] = None
 
 
 def _clean_text(text: str) -> str:
@@ -1185,8 +1191,15 @@ class ScriptAgent:
         if studio is None:
             return None
         length = req.caption_length if req.caption_length in {"short", "optimal", "long"} else "optimal"
+        from ai_model.generation.awareness import note_trend_use
+        from ai_model.studio.media import trends
+        if req.ad is not None and studio.writes_ads:
+            response = self._studio_ad(req, studio, trends())
+            if response is not None:
+                return response
         try:
             made = studio.write_script(
+                trends=trends(),
                 idea=_clean_text(req.idea or ""), platform=req.platform, goal=req.goal, tone=req.tone, genre=req.genre, length=length,
                 variant=req.variant_idx if isinstance(req.variant_idx, int) else 0, seed=sampling_seed(),
                 known=" ".join(part for part in (req.target_audience, req.genre, req.goal) if part),
@@ -1196,6 +1209,7 @@ class ScriptAgent:
         except StudioUnavailable as exc:
             logger.info("[Studio] text composed from the brief instead: %s", exc)
             return None
+        note_trend_use("text", made.get("leaned"))
         # A stronger or softer request to the reader is a caller's choice; it has fixed wording.
         strength = req.cta_strength if req.cta_strength in {"soft", "strong"} else "medium"
         cta = made["cta"] if strength == "medium" and made.get("cta") else _live_cta(req.platform, strength)
@@ -1206,6 +1220,35 @@ class ScriptAgent:
             enforce(part) for part in (response.hook, response.body, response.cta))
         if not all(self._is_meaningful(part) for part in (response.hook, response.body, response.cta)):
             return None
+        return response
+
+    def _studio_ad(self, req: ScriptRequest, studio, posts) -> Optional[ScriptResponse]:
+        """One ad of a set, on an angle of its own, or None to write a plain script."""
+        from ai_model.generation.awareness import note_trend_use, sampling_seed
+        from ai_model.safety import enforce
+        from ai_model.studio.engine import StudioUnavailable
+        ask = req.ad or {}
+        try:
+            made = studio.write_ad(
+                idea=_clean_text(req.idea or ""), platform=req.platform, goal=req.goal, tone=ask.get("tone") or "",
+                variant=req.variant_idx if isinstance(req.variant_idx, int) else 0, count=ask.get("count") or 0,
+                seed=sampling_seed(), known=" ".join(part for part in (req.target_audience, req.genre, req.goal) if part),
+                offer=ask.get("offer") or "", fact=ask.get("fact") or "", until=ask.get("until") or "",
+                angles=ask.get("angles"), results=ask.get("results"), trends=posts,
+            )
+        except StudioUnavailable as exc:
+            logger.info("[Studio] ad written as a plain script instead: %s", exc)
+            return None
+        note_trend_use("text", made.get("leaned"))
+        response = _apply_direction(req.awareness, ScriptResponse(
+            hook=made["hook"], body=made["body"], cta=made["cta"], source="ai_model"))
+        response.hook, response.body, response.cta = (
+            enforce(part) for part in (response.hook, response.body, response.cta))
+        if not all(self._is_meaningful(part) for part in (response.hook, response.body, response.cta)):
+            return None
+        response.headline = enforce(made["headline"])
+        response.ad = {key: made[key] for key in ("angle", "chosen", "first_shot", "voice_speed", "leading", "leader",
+                                                  "certainty", "counted_as") if made.get(key) is not None}
         return response
 
     def _validated_live_awareness_script(self, req: ScriptRequest) -> ScriptResponse:
@@ -1257,7 +1300,14 @@ class ScriptAgent:
         # Awareness contributes only a bounded strategy class, never verbatim
         # third-party observations. The snapshot provides the live signal
         # boundary; user-authored topic/tone/audience remain the copy inputs.
-        context = (req.awareness or "").lower()
+        # With a report its posts decide; the platform's fixed profile, which is
+        # part of the same text, decides only when there is none.
+        from ai_model.generation.awareness import note_trend_use, trend_rows
+        posts = " ".join(row["text"] for row in trend_rows() or []).lower()
+        context = posts or (req.awareness or "").lower()
+        note_trend_use("text", ["angle"] if posts and any(term in posts for term in (
+            "short-form", "short form", "reels", "shorts", "playlist", "listening mood", "discovery",
+            "community", "creator", "conversation")) else None)
         if any(term in context for term in ("short-form", "short form", "reels", "shorts")):
             strategy = "Open with a clear musical idea that reads quickly in a short-form post."
         elif any(term in context for term in ("playlist", "listening mood", "discovery")):

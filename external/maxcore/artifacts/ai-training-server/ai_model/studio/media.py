@@ -1,4 +1,4 @@
-"""Pictures, moving scenes and music from the creative model for MaxCore's renderers.
+"""Pictures, moving scenes, voices and music from the creative model for MaxCore's renderers.
 
 Every function returns None when the model is not installed, cannot do this or
 fails. The renderer then does what it did before the model existed.
@@ -15,7 +15,7 @@ import tempfile
 from typing import Optional
 
 from . import active
-from .engine import StudioUnavailable, engine
+from .engine import StudioUnavailable, _cores, engine
 
 logger = logging.getLogger("maxcore.studio")
 RATE = 44100
@@ -46,8 +46,46 @@ def _failed(what: str, exc: Exception) -> None:
     logger.warning("[Studio] %s made the older way: %s", what, exc)
 
 
-def background(idea: str, width: int, height: int, *, seed=None, style: str = "", mood: str = "", title: str = ""):
-    """A painted scene as height x width x 3 pixels, and what is on it."""
+def look(default: str = "auto") -> str:
+    """``photo``: the model's camera wherever it can; ``art``: drawings only; ``auto``: the camera for things, wide landscapes
+    and requests that name no picture, a drawing for streets, forests and weather."""
+    asked = os.environ.get("MAXCORE_STUDIO_LOOK", default).strip().lower()
+    return asked if asked in {"auto", "photo", "art"} else default
+
+
+def _number(name: str, default: float, low: float, high: float) -> float:
+    try:
+        return max(low, min(high, float(os.environ.get(name, "") or default)))
+    except ValueError:
+        return default
+
+
+def _film_look() -> tuple:
+    """Look and quality of moving scenes. A photographed second takes about 24 core seconds at ``draft``, so a small
+    server draws its films unless the owner asks for photographs."""
+    cores = _cores()
+    asked = os.environ.get("MAXCORE_STUDIO_FILM_LOOK", "").strip().lower()
+    chosen = asked if asked in {"auto", "photo", "art"} else (look() if cores >= 4 or look() != "auto" else "art")
+    quality = os.environ.get("MAXCORE_STUDIO_FILM_QUALITY", "").strip().lower()
+    return chosen, quality if quality in {"draft", "normal", "high"} else ("normal" if cores >= 12 else "draft")
+
+
+def trends() -> Optional[list]:
+    """The posts of this request's trend report. The model counts what they are about and copies no text from them."""
+    if os.environ.get("MAXCORE_STUDIO_TRENDS", "on").strip().lower() in {"0", "off", "false", "no"}:
+        return None
+    from ai_model.generation.awareness import trend_rows
+    rows = trend_rows()
+    return rows or None
+
+
+def _trends_used(info: dict) -> None:
+    from ai_model.generation.awareness import note_trend_use
+    note_trend_use("picture", (info.get("trends") or {}).get("gave"))
+
+
+def background(idea: str, width: int, height: int, *, seed=None, style: str = "", mood: str = "", title: str = "", platform: str = "", posts: Optional[list] = None):
+    """A photograph or a painted scene as height x width x 3 pixels, and what is on it."""
     model = active()
     if model is None:
         return None
@@ -55,12 +93,16 @@ def background(idea: str, width: int, height: int, *, seed=None, style: str = ""
     # Painting at most 1080 points wide keeps big covers quick; the picture is soft enough to enlarge.
     scale = min(1.0, 1080 / max(1, min(width, height)))
     w, h = max(64, round(width * scale)), max(64, round(height * scale))
+    budget = _number("MAXCORE_STUDIO_PHOTO_SECONDS", 12, 2, 300)
+    side = 1080 if _cores() >= 8 else 864 if _cores() >= 4 else 720
     try:
         with tempfile.TemporaryDirectory(prefix="studio-picture-") as folder:
             out = Path(folder) / "pixels"
-            info = engine().ask("picture", model, timeout=60, patience=30, idea=str(idea)[:600], style=str(style)[:200],
-                                mood=str(mood)[:100], title=title, width=w, height=h,
+            info = engine().ask("picture", model, timeout=60 + 3 * budget, patience=30 + budget, idea=str(idea)[:600],
+                                style=str(style)[:200], mood=str(mood)[:100], title=title, width=w, height=h,
+                                look=look(), budget=budget, side=side, trends=trends() if posts is None else posts, platform=platform,
                                 seed=_seed(idea if seed is None else seed), out=str(out))
+            w, h = int(info["width"]), int(info["height"])
             pixels = np.frombuffer(out.read_bytes(), np.uint8).reshape(h, w, 3)
     except (StudioUnavailable, OSError, ValueError) as exc:
         _failed("picture", exc)
@@ -68,29 +110,83 @@ def background(idea: str, width: int, height: int, *, seed=None, style: str = ""
     if (w, h) != (width, height):
         from PIL import Image
         pixels = np.asarray(Image.fromarray(pixels, "RGB").resize((width, height), Image.LANCZOS))
-    _tell("picture", {k: info.get(k) for k in ("scene", "mood", "time", "object", "matched")})
+    _tell("picture", {k: info.get(k) for k in ("look", "scene", "mood", "time", "object", "matched")})
+    _trends_used(info)
     return pixels, info
 
 
 def moving_scene(idea: str, seconds: float, width: int, height: int, fps: int, out: str, *,
-                 index: int = 0, count: int = 1, seed=None, style: str = "", mood: str = "") -> Optional[dict]:
+                 index: int = 0, count: int = 1, seed=None, style: str = "", mood: str = "", platform: str = "",
+                 posts: Optional[list] = None) -> Optional[dict]:
     """One silent shot in ``out``. All shots with the same idea and seed show the same world."""
     model = active()
     if model is None or seconds <= 0:
         return None
+    chosen, quality = _film_look()
     small = max(360, min(720, 135 * max(2, os.cpu_count() or 2)))
     scale = min(1.0, small / max(1, min(width, height)))
     w, h = max(64, int(width * scale) & ~1), max(64, int(height * scale) & ~1)
     try:
-        info = engine().ask("shot", model, timeout=60 + 12 * seconds * (w * h) / 230400, patience=120, idea=str(idea)[:600],
-                            style=str(style)[:200], mood=str(mood)[:100], seconds=seconds, width=w, height=h, fps=fps,
+        # Shots of one film are made side by side and share the cores.
+        light = {"draft": 24, "normal": 76, "high": 150}[quality] * seconds * max(1, min(count, 4)) / _cores() if chosen != "art" else 0
+        info = engine().ask("shot", model, timeout=60 + 12 * seconds * (w * h) / 230400 + 2 * light, patience=120 + light,
+                            idea=str(idea)[:600], look=chosen, quality=quality, trends=(trends() if posts is None else posts) if chosen != "art" else None,
+                            platform=platform, style=str(style)[:200], mood=str(mood)[:100], seconds=seconds, width=w, height=h, fps=fps,
                             index=index, count=count, seed=_seed(idea if seed is None else seed), out=str(out))
     except (StudioUnavailable, OSError) as exc:
         _failed("moving scene", exc)
         return None
     if not os.path.isfile(out) or not os.path.getsize(out):
         return None
-    _tell("film", {"scene": info.get("scene"), "mood": info.get("mood"), "matched": info.get("matched")})
+    _tell("film", {"look": info.get("look"), "scene": info.get("scene"), "mood": info.get("mood"), "matched": info.get("matched")})
+    _trends_used(info)
+    return info
+
+
+VOICES = ("joe", "kathleen", "mike")
+
+
+def voice_for(asked) -> Optional[str]:
+    """The recorded voice for a voice name of MaxCore, or None when the narrator program must read (another language).
+
+    MaxCore names voices as eSpeak does: "en-us", "en-gb", "en-us+f3" (a woman), "fr".
+    """
+    own = os.environ.get("MAXCORE_STUDIO_VOICE", "joe").strip().lower()
+    if own in {"off", "none", "espeak"}:
+        return None
+    own = own if own in VOICES else "joe"
+    name = str(asked or "").strip().lower()
+    if name in VOICES:
+        return name
+    if name and not re.match(r"en(?:[-_+]|$)", name) and name not in {"male", "female", "man", "woman", "default"}:
+        return None
+    return "kathleen" if re.search(r"\+f\d*\b|female|woman", name) else own
+
+
+def speech(text: str, out: str, *, voice: str, speed: float = 1.0, pitch: float = 0.0) -> Optional[dict]:
+    """The text read aloud by a recorded person, as a 44.1 kHz mono WAV in ``out``."""
+    model = active()
+    if model is None or not str(text or "").strip():
+        return None
+    import numpy as np
+    import wave
+    try:
+        with tempfile.TemporaryDirectory(prefix="studio-voice-") as folder:
+            raw = Path(folder) / "samples"
+            info = engine().ask("voice", model, timeout=60 + len(text) / 20, patience=30, text=str(text)[:6000], voice=voice,
+                                speed=float(speed), pitch=float(pitch), out=str(raw))
+            samples = np.fromfile(raw, np.float32)
+        if not len(samples) or not np.isfinite(samples).all():
+            return None
+        with wave.open(str(out), "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(RATE)
+            wav.writeframes((np.clip(samples, -1, 1) * 32767).round().astype("<i2").tobytes())
+    except (StudioUnavailable, OSError, ValueError) as exc:
+        _failed("voice", exc)
+        return None
+    _tell("voice", {"name": info.get("voice"), "seconds": round(float(info["seconds"]), 2)})
     return info
 
 

@@ -17,10 +17,12 @@ function version(file) {
 const JOBS = {
   hello: (S) => ({ ...S.info, kinds: S.options().text.kinds.length }),
   script: maker.script,
+  ad: maker.ad,
   words: maker.songWords,
   plan: maker.planPicture,
   picture: maker.picture,
   shot: maker.shot,
+  voice: maker.voice,
   song: maker.song,
   stems: maker.stems,
   exam: maker.exam,

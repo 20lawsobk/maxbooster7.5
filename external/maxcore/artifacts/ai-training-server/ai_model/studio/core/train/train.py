@@ -45,7 +45,7 @@ def run(rank, W, shapes, bufs, ctl, bar, vocab, minutes, peak, parent):
     share = min(BATCH // 8, max(1, -(-len(extra) // 24))) if len(extra) else 0; twins = {}
     if share:
         first = lambda i: tuple(int(t) for t in tok[starts[i]:starts[i] + heads[i]]); want = {first(i) for i in extra}
-        for i in train_i[heads[train_i] == 7]:
+        for i in train_i[np.isin(heads[train_i], (7, 8))]:
             k = first(i)
             if k in want: twins.setdefault(k, []).append(i)
     def fresh(): a = rng.choice(extra, share); return [*a, *(rng.choice(twins.get(first(i)) or extra) for i in a)]

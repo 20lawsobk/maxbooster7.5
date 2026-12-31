@@ -1,32 +1,40 @@
 /**
  * DATASET DISCOVERY SERVICE
  *
- * Automatically searches public repositories for datasets across all content
- * types required for photorealistic content generation. Runs on a configurable
- * schedule and persists results to the DB.
+ * Automatically searches public repositories for datasets that photorealistic
+ * content generation can use. Runs on a configurable schedule and persists
+ * results to the DB.
  *
- * Sources:
- *   - HuggingFace Hub  (primary — free REST API, no auth)
- *   - Zenodo           (academic datasets, no auth)
- *   - Papers With Code (ML benchmark datasets, no auth)
- *   - Archive.org      (public domain collections — audio, image, video, text)
- *   - OpenML           (ML repository, no auth)
- *   - FigShare         (academic data repository, no auth)
+ * Only free datasets without people are kept: see datasetPolicy.ts. A result
+ * without a stated free licence, or about faces, bodies or other people's
+ * posts, is counted and dropped. It never reaches the DB.
+ *
+ * Sources (all public, no auth):
+ *   - HuggingFace Hub
+ *   - Zenodo
+ *   - Archive.org
+ *   - FigShare
+ *
+ * Papers With Code closed in July 2025. OpenML holds tables of numbers, no
+ * media, and its list names no licence. Neither is asked any more.
  *
  * Content-type coverage:
- *   Music · Social · Visual Images · Faces/Humans · Video · 3D/Depth ·
- *   Text-Image Pairs · Synthetic Renders · Textures/Materials
+ *   Music · Visual Images · Video · 3D/Depth · Text-Image Pairs ·
+ *   Synthetic Renders · Textures/Materials/Light
  */
 
 import { db } from "../lib/db.js";
 import { discoveredDatasets } from "@workspace/db/schema";
 import { logger } from "../logger.js";
+import { licenceOf, refusal } from "./datasetPolicy.js";
 
 // ── Config ────────────────────────────────────────────────────────────────
 
 const DISCOVERY_INTERVAL_MS = 6 * 60 * 60 * 1000; // every 6 hours
 const REQUEST_TIMEOUT_MS = 15_000;
 const MAX_PER_SOURCE = 100; // raised from 50
+/** FigShare states the licence only on the article: read this many per search. */
+const FIGSHARE_DETAILS = 8;
 
 /** Max concurrent outbound requests per batch — avoids overwhelming sources. */
 const BATCH_SIZE = 12;
@@ -153,26 +161,6 @@ const MUSIC_QUERIES: string[] = [
   "Million Song Dataset",
 ];
 
-// ── Social media search queries ───────────────────────────────────────────
-
-const SOCIAL_QUERIES: string[] = [
-  "social media dataset",
-  "twitter dataset",
-  "reddit dataset",
-  "instagram dataset",
-  "tiktok dataset",
-  "youtube comments dataset",
-  "social network dataset",
-  "sentiment analysis dataset",
-  "user generated content dataset",
-  "viral content dataset",
-  "social media engagement",
-  "online community dataset",
-  "hashtag dataset",
-  "influencer dataset",
-  "social media misinformation",
-];
-
 // ── Visual / photographic image queries ──────────────────────────────────
 
 const VISUAL_IMAGE_QUERIES: string[] = [
@@ -243,67 +231,6 @@ const VISUAL_IMAGE_QUERIES: string[] = [
   "CIFAR image dataset",
   "STL-10 dataset",
   "Tiny ImageNet dataset",
-];
-
-// ── Face and human body queries ───────────────────────────────────────────
-
-const FACE_HUMAN_QUERIES: string[] = [
-  // Face general
-  "face dataset",
-  "facial recognition dataset",
-  "face detection dataset",
-  "portrait dataset",
-  "face generation dataset",
-  "high resolution face dataset",
-  "face image collection",
-
-  // Facial attributes and analysis
-  "facial expression dataset",
-  "face attribute dataset",
-  "face age estimation dataset",
-  "face landmark dataset",
-  "face alignment dataset",
-  "face parsing dataset",
-  "face occlusion dataset",
-  "face in the wild dataset",
-  "unconstrained face dataset",
-  "face makeup dataset",
-  "face emotion recognition",
-
-  // Human body
-  "human pose estimation dataset",
-  "body pose dataset",
-  "skeleton detection dataset",
-  "human body segmentation",
-  "person re-identification dataset",
-  "pedestrian detection dataset",
-  "crowd counting dataset",
-  "human action recognition faces",
-  "whole body dataset",
-  "hand gesture dataset",
-
-  // Well-known benchmarks
-  "FFHQ face dataset",
-  "CelebA dataset",
-  "LFW dataset Labeled Faces",
-  "VGGFace dataset",
-  "AFLW face dataset",
-  "300W face dataset",
-  "WIDER face dataset",
-  "IJB face dataset",
-  "MegaFace dataset",
-  "MS-Celeb dataset",
-  "HELEN face dataset",
-  "CelebA-HQ dataset",
-  "Multi-PIE face dataset",
-  "CMU Multi-PIE",
-  "CASIA webface dataset",
-  "AffectNet dataset",
-  "RAF-DB expression dataset",
-  "MPII human pose dataset",
-  "COCO keypoints dataset",
-  "Human3.6M dataset",
-  "CMU Panoptic dataset",
 ];
 
 // ── Video dataset queries ─────────────────────────────────────────────────
@@ -642,16 +569,21 @@ async function searchHuggingFace(
   if (!res.ok) return [];
   const data = (await res.json()) as any[];
 
-  return data.map((d: any) => ({
+  return data.filter((d: any) => !d.private && !d.gated).map((d: any) => ({
     externalId: `hf:${d.id}`,
     source: "huggingface",
     name: d.id,
     description: d.description ?? d.cardData?.description ?? "",
     url: `https://huggingface.co/datasets/${d.id}`,
-    downloadUrl: `https://huggingface.co/datasets/${d.id}/resolve/main/`,
     category,
-    tags: (d.tags ?? []).slice(0, 20),
-    license: d.cardData?.license ?? d.license ?? "unknown",
+    tags: (d.tags ?? [])
+      .filter((t: any) => !String(t).startsWith("license:"))
+      .slice(0, 20),
+    // The list has no card data; the licence stands among the tags.
+    license: licenceOf(
+      d.cardData?.license,
+      (d.tags ?? []).filter((t: any) => String(t).startsWith("license:")),
+    ).id,
     author: d.author ?? d.id.split("/")[0],
     likes: d.likes ?? 0,
     downloads: d.downloads ?? 0,
@@ -697,47 +629,10 @@ async function searchZenodo(
         files.reduce((s: number, f: any) => s + (f.size ?? 0), 0) || undefined,
       category,
       tags: (h.metadata?.keywords ?? []).slice(0, 20),
-      license: h.metadata?.license?.id ?? "unknown",
+      license: licenceOf(h.metadata?.license).id,
       author: h.metadata?.creators?.[0]?.name ?? "unknown",
     };
   });
-}
-
-// ── Source: Papers With Code ──────────────────────────────────────────────
-
-async function searchPapersWithCode(
-  query: string,
-  category: string,
-): Promise<DatasetResult[]> {
-  const params = new URLSearchParams({
-    q: query,
-    items_per_page: String(MAX_PER_SOURCE),
-  });
-
-  const res = await fetch(
-    `https://paperswithcode.com/api/v1/datasets/?${params}`,
-    {
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      headers: { "User-Agent": "MaxBooster-PDIM/1.0" },
-    },
-  );
-
-  if (!res.ok) return [];
-  const body = (await res.json()) as any;
-  const results: any[] = body.results ?? [];
-
-  return results.map((d: any) => ({
-    externalId: `pwc:${d.id}`,
-    source: "paperswithcode",
-    name: d.name,
-    description: d.description ?? "",
-    url: d.url ?? `https://paperswithcode.com/dataset/${d.id}`,
-    downloadUrl: d.url,
-    category,
-    tags: [],
-    license: "unknown",
-    author: "unknown",
-  }));
 }
 
 // ── Source: Archive.org ───────────────────────────────────────────────────
@@ -776,60 +671,9 @@ async function searchArchiveOrg(
     sizeBytes: d.item_size ? Number(d.item_size) : undefined,
     category,
     tags: Array.isArray(d.subject) ? d.subject.slice(0, 20) : [],
-    license: d.licenseurl ?? "public domain",
+    // Most uploads state none, and that does not make them public domain.
+    license: licenceOf(d.licenseurl).id,
     author: Array.isArray(d.creator) ? d.creator[0] : (d.creator ?? "unknown"),
-  }));
-}
-
-// ── Source: OpenML ────────────────────────────────────────────────────────
-// Free REST API — no authentication required.
-// https://www.openml.org/apis
-
-async function searchOpenML(
-  query: string,
-  category: string,
-): Promise<DatasetResult[]> {
-  const params = new URLSearchParams({
-    data_name: query,
-    status: "active",
-    limit: String(MAX_PER_SOURCE),
-  });
-
-  const res = await fetch(
-    `https://www.openml.org/api/v1/json/data/list/${params}`,
-    {
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      headers: {
-        "User-Agent": "MaxBooster-PDIM/1.0",
-        Accept: "application/json",
-      },
-    },
-  );
-
-  if (!res.ok) return [];
-
-  let body: any;
-  try {
-    body = await res.json();
-  } catch {
-    return [];
-  }
-
-  const datasets: any[] = body?.data?.dataset ?? [];
-
-  return datasets.map((d: any) => ({
-    externalId: `openml:${d.did}`,
-    source: "openml",
-    name: d.name ?? `OpenML ${d.did}`,
-    description: d.description ?? "",
-    url: `https://www.openml.org/d/${d.did}`,
-    downloadUrl: `https://www.openml.org/data/download/${d.did}`,
-    sizeBytes: d.file_size ? Number(d.file_size) : undefined,
-    category,
-    tags: (d.tag ?? []).slice(0, 20),
-    license: d.licence ?? "unknown",
-    author: d.creator ?? d.uploader ?? "unknown",
-    downloads: d.version ?? 0,
   }));
 }
 
@@ -869,17 +713,26 @@ async function searchFigShare(
   }
   if (!Array.isArray(articles)) return [];
 
-  return articles.map((a: any) => ({
+  // The search answer leaves the licence out; the article itself states it.
+  const read: any[] = [];
+  for (const a of articles.slice(0, FIGSHARE_DETAILS)) {
+    const detail = await fetch(`https://api.figshare.com/v2/articles/${a.id}`, {
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      headers: { "User-Agent": "MaxBooster-PDIM/1.0" },
+    }).catch(() => null);
+    if (detail?.ok) read.push({ ...a, ...((await detail.json()) as any) });
+  }
+
+  return read.map((a: any) => ({
     externalId: `figshare:${a.id}`,
     source: "figshare",
     name: a.title ?? `FigShare ${a.id}`,
     description: a.description ?? "",
     url: a.url_public_html ?? `https://figshare.com/articles/dataset/${a.id}`,
-    downloadUrl: a.url_public_html,
     sizeBytes: a.size ? Number(a.size) : undefined,
     category,
     tags: (a.tags ?? []).slice(0, 20),
-    license: a.license?.name ?? "unknown",
+    license: licenceOf(a.license).id,
     author: a.authors?.[0]?.full_name ?? "unknown",
   }));
 }
@@ -915,6 +768,9 @@ async function upsertDatasets(datasets: DatasetResult[]): Promise<number> {
             downloads: d.downloads ?? 0,
             lastSeenAt: new Date(),
             downloadUrl: d.downloadUrl,
+            // A licence can change, and rows from before carry "unknown".
+            license: d.license,
+            tags: d.tags,
           },
         });
       newCount++;
@@ -938,15 +794,15 @@ export class DatasetDiscoveryService {
   stats = {
     totalDiscovered: 0,
     musicDatasets: 0,
-    socialDatasets: 0,
     visualImageDatasets: 0,
-    faceHumanDatasets: 0,
     videoDatasets: 0,
     depth3dDatasets: 0,
     textImageDatasets: 0,
     syntheticRenderDatasets: 0,
     textureMaterialDatasets: 0,
     runs: 0,
+    /** Results left out in the last sweep, by reason. */
+    refused: {} as Record<string, number>,
     sourceBreakdown: {} as Record<string, number>,
     categoryBreakdown: {} as Record<string, number>,
   };
@@ -965,16 +821,23 @@ export class DatasetDiscoveryService {
    * Requests are batched (BATCH_SIZE at a time) with a small delay between
    * batches to avoid hammering third-party APIs.
    *
-   * Categories: music · social · visual-image · face-human · video ·
-   *             depth-3d · text-image · synthetic-render · texture-material
+   * Categories: music · visual-image · video · depth-3d · text-image ·
+   *             synthetic-render · texture-material
    */
   async discover(): Promise<{ found: number; new: number }> {
+    if (this.running) return { found: 0, new: 0 };
     this.running = true;
+    try {
+      return await this.sweep();
+    } finally {
+      this.running = false;
+    }
+  }
+
+  private async sweep(): Promise<{ found: number; new: number }> {
     const totalQueries =
       MUSIC_QUERIES.length +
-      SOCIAL_QUERIES.length +
       VISUAL_IMAGE_QUERIES.length +
-      FACE_HUMAN_QUERIES.length +
       VIDEO_QUERIES.length +
       DEPTH_3D_QUERIES.length +
       TEXT_IMAGE_QUERIES.length +
@@ -982,7 +845,7 @@ export class DatasetDiscoveryService {
       TEXTURE_MATERIAL_QUERIES.length;
 
     logger.info(
-      `[DatasetDiscovery] Starting full sweep — ${totalQueries} queries across 9 categories × 6 sources`,
+      `[DatasetDiscovery] Starting full sweep — ${totalQueries} queries across 7 categories, 4 sources`,
     );
 
     const tasks: Array<() => Promise<DatasetResult[]>> = [];
@@ -993,31 +856,6 @@ export class DatasetDiscoveryService {
       tasks.push(() => searchZenodo(q, "music").catch(() => []));
       tasks.push(() => searchArchiveOrg(q, "music", "audio").catch(() => []));
       tasks.push(() => searchFigShare(q, "music").catch(() => []));
-      tasks.push(() => searchOpenML(q, "music").catch(() => []));
-    }
-    for (const q of [
-      "music audio",
-      "music information retrieval",
-      "audio classification",
-      "automatic music transcription",
-      "music generation",
-      "music source separation",
-    ]) {
-      tasks.push(() => searchPapersWithCode(q, "music").catch(() => []));
-    }
-
-    // ── Social ────────────────────────────────────────────────────────────
-    for (const q of SOCIAL_QUERIES) {
-      tasks.push(() => searchHuggingFace(q, "social").catch(() => []));
-      tasks.push(() => searchZenodo(q, "social").catch(() => []));
-    }
-    for (const q of [
-      "social media",
-      "sentiment analysis",
-      "social network analysis",
-      "user behavior dataset",
-    ]) {
-      tasks.push(() => searchPapersWithCode(q, "social").catch(() => []));
     }
 
     // ── Visual Images ─────────────────────────────────────────────────────
@@ -1029,35 +867,6 @@ export class DatasetDiscoveryService {
       );
       tasks.push(() => searchFigShare(q, "visual-image").catch(() => []));
     }
-    for (const q of [
-      "image recognition",
-      "object detection",
-      "image segmentation",
-      "super resolution",
-      "image generation",
-      "scene understanding",
-      "image captioning",
-      "visual recognition",
-    ]) {
-      tasks.push(() => searchPapersWithCode(q, "visual-image").catch(() => []));
-    }
-
-    // ── Faces / Humans ────────────────────────────────────────────────────
-    for (const q of FACE_HUMAN_QUERIES) {
-      tasks.push(() => searchHuggingFace(q, "face-human").catch(() => []));
-      tasks.push(() => searchZenodo(q, "face-human").catch(() => []));
-      tasks.push(() => searchFigShare(q, "face-human").catch(() => []));
-    }
-    for (const q of [
-      "face recognition",
-      "face detection",
-      "facial expression recognition",
-      "human pose estimation",
-      "face generation",
-      "person re-identification",
-    ]) {
-      tasks.push(() => searchPapersWithCode(q, "face-human").catch(() => []));
-    }
 
     // ── Video ─────────────────────────────────────────────────────────────
     for (const q of VIDEO_QUERIES) {
@@ -1066,17 +875,6 @@ export class DatasetDiscoveryService {
       tasks.push(() => searchArchiveOrg(q, "video", "movies").catch(() => []));
       tasks.push(() => searchFigShare(q, "video").catch(() => []));
     }
-    for (const q of [
-      "action recognition",
-      "video classification",
-      "video understanding",
-      "video object detection",
-      "optical flow estimation",
-      "video generation",
-      "video prediction",
-    ]) {
-      tasks.push(() => searchPapersWithCode(q, "video").catch(() => []));
-    }
 
     // ── Depth / 3D ────────────────────────────────────────────────────────
     for (const q of DEPTH_3D_QUERIES) {
@@ -1084,33 +882,12 @@ export class DatasetDiscoveryService {
       tasks.push(() => searchZenodo(q, "depth-3d").catch(() => []));
       tasks.push(() => searchFigShare(q, "depth-3d").catch(() => []));
     }
-    for (const q of [
-      "depth estimation",
-      "3D reconstruction",
-      "point cloud segmentation",
-      "novel view synthesis",
-      "NeRF neural radiance",
-      "stereo matching",
-      "3D object detection",
-    ]) {
-      tasks.push(() => searchPapersWithCode(q, "depth-3d").catch(() => []));
-    }
 
     // ── Text-Image Pairs ──────────────────────────────────────────────────
     for (const q of TEXT_IMAGE_QUERIES) {
       tasks.push(() => searchHuggingFace(q, "text-image").catch(() => []));
       tasks.push(() => searchZenodo(q, "text-image").catch(() => []));
       tasks.push(() => searchFigShare(q, "text-image").catch(() => []));
-    }
-    for (const q of [
-      "image captioning",
-      "visual question answering",
-      "text to image generation",
-      "multimodal learning",
-      "visual grounding",
-      "image text matching",
-    ]) {
-      tasks.push(() => searchPapersWithCode(q, "text-image").catch(() => []));
     }
 
     // ── Synthetic Renders ─────────────────────────────────────────────────
@@ -1121,17 +898,6 @@ export class DatasetDiscoveryService {
       tasks.push(() => searchZenodo(q, "synthetic-render").catch(() => []));
       tasks.push(() => searchFigShare(q, "synthetic-render").catch(() => []));
     }
-    for (const q of [
-      "synthetic data generation",
-      "domain adaptation",
-      "sim to real",
-      "virtual dataset",
-      "photorealistic rendering",
-    ]) {
-      tasks.push(() =>
-        searchPapersWithCode(q, "synthetic-render").catch(() => []),
-      );
-    }
 
     // ── Textures / Materials ──────────────────────────────────────────────
     for (const q of TEXTURE_MATERIAL_QUERIES) {
@@ -1140,16 +906,6 @@ export class DatasetDiscoveryService {
       );
       tasks.push(() => searchZenodo(q, "texture-material").catch(() => []));
       tasks.push(() => searchFigShare(q, "texture-material").catch(() => []));
-    }
-    for (const q of [
-      "texture recognition",
-      "material recognition",
-      "texture synthesis",
-      "surface material classification",
-    ]) {
-      tasks.push(() =>
-        searchPapersWithCode(q, "texture-material").catch(() => []),
-      );
     }
 
     // Execute with batching
@@ -1164,13 +920,24 @@ export class DatasetDiscoveryService {
       return true;
     });
 
-    const found = unique.length;
-    const newCount = await upsertDatasets(unique);
+    // Free and without people, or not at all. The reasons are counted, so that
+    // the status shows what a sweep left out.
+    const refused: Record<string, number> = {};
+    const kept = unique.filter((d) => {
+      const reason = refusal(d);
+      if (!reason) return true;
+      const plain = reason.replace(/ \(.*\)$/, "");
+      refused[plain] = (refused[plain] ?? 0) + 1;
+      return false;
+    });
+
+    const found = kept.length;
+    const newCount = await upsertDatasets(kept);
 
     // Per-category and per-source breakdown
     const catBreakdown: Record<string, number> = {};
     const srcBreakdown: Record<string, number> = {};
-    for (const d of unique) {
+    for (const d of kept) {
       catBreakdown[d.category] = (catBreakdown[d.category] ?? 0) + 1;
       srcBreakdown[d.source] = (srcBreakdown[d.source] ?? 0) + 1;
     }
@@ -1180,22 +947,19 @@ export class DatasetDiscoveryService {
     this.lastFoundCount = found;
     this.stats.totalDiscovered += newCount;
     this.stats.musicDatasets = catBreakdown["music"] ?? 0;
-    this.stats.socialDatasets = catBreakdown["social"] ?? 0;
     this.stats.visualImageDatasets = catBreakdown["visual-image"] ?? 0;
-    this.stats.faceHumanDatasets = catBreakdown["face-human"] ?? 0;
     this.stats.videoDatasets = catBreakdown["video"] ?? 0;
     this.stats.depth3dDatasets = catBreakdown["depth-3d"] ?? 0;
     this.stats.textImageDatasets = catBreakdown["text-image"] ?? 0;
     this.stats.syntheticRenderDatasets = catBreakdown["synthetic-render"] ?? 0;
     this.stats.textureMaterialDatasets = catBreakdown["texture-material"] ?? 0;
     this.stats.runs++;
+    this.stats.refused = refused;
     this.stats.sourceBreakdown = srcBreakdown;
     this.stats.categoryBreakdown = catBreakdown;
 
-    this.running = false;
-
     logger.info(
-      `[DatasetDiscovery] Sweep complete: ${found} found, ${newCount} new/updated\n` +
+      `[DatasetDiscovery] Sweep complete: ${found} free datasets of ${unique.length} found, ${newCount} new/updated\n` +
         `  Categories: ` +
         Object.entries(catBreakdown)
           .map(([c, n]) => `${c}:${n}`)

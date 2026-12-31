@@ -1,11 +1,16 @@
-// What MaxCore asks of the new model: finished copy, song words, pictures, moving scenes and music.
+// What MaxCore asks of the new model: finished copy, ads, song words, pictures, moving scenes, voices and music.
 // The model writes; this file only sorts out what may not go to a customer (made-up dates, numbers and promises).
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { open } from "../core/src/studio.js";
-import { compose as writeText, script as writeScript } from "../core/src/text.js";
+import { compose as writeText, script as writeScript, paid } from "../core/src/text.js";
+import { choose, SHOW } from "../core/src/ads.js";
+import { narrate, resample, VOICES } from "../core/src/voice.js";
+import { VIEWS } from "../core/src/photo.js";
+import { named } from "../core/src/supply.js";
+import { words as trendWords } from "../core/src/trends.js";
 import { fit, goalOf, ROOM } from "../core/src/shell.js";
 import { compose as writeSong, STYLES } from "../core/src/music.js";
 import { render as playSong, RATE } from "../core/src/sound.js";
@@ -49,7 +54,7 @@ export function honest(text, facts) {
   return STATUS.every(([claim, ground]) => !claim.test(text) || ground.test(facts));
 }
 /** Small slips of the pen that the lessons left in the model. */
-export const polish = (t) => t.replace(/\bNo an? (?=[a-z])/g, "No ").replace(/\bno an? (?=[a-z])/g, "no ").replace(/([ap]\.m\.)\./g, "$1").replace(/\bin the (?=(?:front porch|dance floor|balcony|bridge|front steps)\b)/g, "on the ").replace(/\bin (?=your headphones\b)/g, "on ").replace(/([.!?])\s*\.(?!\.)/g, "$1").replace(/\s+([.,!?])/g, "$1").replace(/[ \t]{2,}/g, " ").trim().replace(/(^|[.!?]["']?\s+)([a-z])/g, (_, a, c) => a + c.toUpperCase());
+export const polish = (t) => t.replace(/\bfor waiting for\b/g, "while you wait for").replace(/\bNo an? (?=[a-z])/g, "No ").replace(/\bno an? (?=[a-z])/g, "no ").replace(/([ap]\.m\.)\./g, "$1").replace(/\bin the (?=(?:front porch|dance floor|balcony|bridge|front steps)\b)/g, "on the ").replace(/\bin (?=your headphones\b)/g, "on ").replace(/([.!?])\s*\.(?!\.)/g, "$1").replace(/\s+([.,!?])/g, "$1").replace(/[ \t]{2,}/g, " ").trim().replace(/(^|[.!?]["']?\s+)([a-z])/g, (_, a, c) => a + c.toUpperCase());
 const sentences = (t) => t.replace(/\s*\n+\s*/g, " ").match(/[^.!?]+(?:[.!?]+(?=\s|$)|\.(?=\S)[^.!?]*)+|[^.!?]+$/g)?.map((s) => s.trim()).filter(Boolean) || [];
 const shared = (a, b) => { const g = (t) => { const w = t.toLowerCase().match(/[\p{L}\p{N}']+/gu) || [], s = new Set(); for (let i = 0; i + 3 < w.length; i++) s.add(w.slice(i, i + 4).join(" ")); return s; }, x = g(a), y = g(b); for (const k of x) if (y.has(k)) return true; return false; };
 
@@ -76,6 +81,10 @@ function dated(stage, day, release) {
   return "";
 }
 
+/** What many posts of the current report speak about makes the model's own words for it a little more likely. */
+const leaning = (S, q) => (q.trends ? trendWords(q.trends, q.platform, (w) => S.model.has(w)) : []);
+const leaned = (list, ...texts) => { const said = new Set(texts.join(" ").toLowerCase().match(/[a-z]+/g) || []), l = list.filter((w) => said.has(w)); return l.length ? { leaned: l } : {}; };
+
 /** One finished piece of copy: an opening line, a body that keeps the customer's facts, and a request to the reader. */
 export function script(S, q = {}) {
   const M = S.model, b = brief(q.idea, { goal: q.goal }), tone = toneOf(q.tone), seed = String(q.seed ?? "0") + "/" + (q.variant || 0);
@@ -98,7 +107,7 @@ export function script(S, q = {}) {
   };
   // Nobody can stream or buy it yet, so the reader is asked to stay close.
   const goal = early && ["streams", "sales"].includes(goalOf(q.goal)) ? "follow" : q.goal;
-  const ask = { topic: topic || undefined, exact: b.known, goal, platform, field, max: 1e6, stage: stage || undefined, after: after || undefined };
+  const lean = leaning(S, q), ask = { boost: lean, topic: topic || undefined, exact: b.known, goal, platform, field, max: 1e6, stage: stage || undefined, after: after || undefined };
   const write = (part, judge) => { for (const [t, tries] of tone === "plain" ? [["plain", 24]] : [[tone, 16], ["plain", 12]]) try { return writeScript(M, `${seed}${part}${t}`, { ...ask, tone: t, tries, judge }); } catch { /* No try in this tone kept to the facts; the plain one is next. */ } return null; };
   const made = write("", mend());
   if (!made) throw new Error("The model found no text that keeps to the facts.");
@@ -112,7 +121,39 @@ export function script(S, q = {}) {
   // A platform with little room gets fewer sentences, never half of one. What the customer wrote goes last.
   const room = Math.min(ROOM[platform] || 1e6, Number(q.max) || 1e6) - hook.length - cta.length - 4;
   if (body.length > room) body = fit(body, Math.max(40, room));
-  return { hook, body, cta, field, tone: made.tone, kind: stage ? "campaign" : "promo", group: made.platform_group, goal: made.goal, topic, ...(stage ? { stage, after } : {}) };
+  return { hook, body, cta, field, tone: made.tone, kind: stage ? "campaign" : "promo", group: made.platform_group, goal: made.goal, topic, ...(stage ? { stage, after } : {}), ...leaned(lean, hook, body, cta) };
+}
+
+/**
+ * One ad of a set. Every ad of the set keeps to an angle of its own (a problem, a contrast, a doubt …), and the angles are
+ * chosen from what this account's ads did before: `results` are its measured runs. Without results the set is a spread.
+ */
+export function ad(S, q = {}) {
+  const M = S.model;
+  if (!M.has("@paid")) throw new Error("This version of the model has not learned ads.");
+  const b = brief(q.idea, { goal: q.goal }), field = fieldOf(M, `${b.said} ${q.goal || ""}`, q.field), seed = String(q.seed ?? "0"), nth = Math.max(0, q.variant || 0), count = Math.max(4, Math.min(10, q.count || 0), nth + 1);
+  const say = (v) => String(v || "").replace(/\s+/g, " ").trim().slice(0, 120), given = { offer: say(q.offer), fact: say(q.fact), until: say(q.until) };
+  const early = UPCOMING.test(b.facts), wanted = goalOf(q.goal), goal = early && ["streams", "sales"].includes(wanted) ? "follow" : wanted === "streams" && !["sound", "music"].includes(field) ? "aware" : wanted;
+  const picked = choose(Array.isArray(q.results) ? q.results : [], { goal, platform: q.platform, angles: q.angles, ...given }, count, dice("ads" + seed)), known = picked.learned;
+  const facts = `${b.facts} ${String(q.known || "").toLowerCase()} ${Object.values(given).join(" ").toLowerCase()}`, asked = toneOf(q.tone), lean = leaning(S, q);
+  const fair = (t) => honest(t, facts) && !(early && (TODAY.test(t) || STATUS[0][0].test(t))) && (b.subject || !NAMELESS.test(t));
+  const judge = (p) => {
+    if (!["sound", "music", "beats", "event"].includes(field) && ["headline", "hook", "body", "cta"].some((k) => /\b(?:play|listen|loud(?:er)?|turn it up|hear)\b/i.test(p[k]))) return false;
+    // Without a name the lessons say "this", and "this is this" says nothing.
+    if (!b.subject && ["headline", "hook", "body", "cta"].some((k) => /\bthis\b[^.!?]*\bthis\b|\b(?:here is|is|of|on) this(?=[.,!?]|$)/i.test(p[k]))) return false;
+    for (const k of ["headline", "hook", "body", "cta"]) p[k] = polish(p[k]);
+    let gone = false; p.body = sentences(p.body).filter((x) => { const keep = fair(x) && !shared(x, p.hook) && !(gone && LEANS.test(x)); gone = !keep; return keep; }).join(" ");
+    return ["headline", "hook", "cta"].every((k) => fair(p[k])) && p.headline.length >= 4 && p.hook.length >= 12 && p.hook.length <= 140 && p.body.length >= 24 && p.cta.length >= 10 && p.cta.length <= 120 && !twice(`${p.hook} ${p.body}`) && !shared(p.cta, `${p.hook} ${p.body}`);
+  };
+  // The angle first asked for; if nothing on it keeps to the facts, the next one of the set.
+  for (const angle of [...picked.list.slice(nth % count), ...picked.list]) for (const tone of [...new Set([asked === "plain" ? SHOW[angle].tone : asked, SHOW[angle].tone, "plain"])]) {
+    try {
+      const made = paid(M, `${seed}:${nth}:${angle}:${tone}`, { angle, platform: String(q.platform || "").toLowerCase(), goal, tone, field, topic: b.subject || undefined, exact: b.known, ...given, boost: lean, tries: 12, judge });
+      if (b.subject && ![made.headline, made.hook, made.body].some((t) => t.toLowerCase().includes(b.subject.toLowerCase()))) made.body = `${b.subject[0].toUpperCase()}${b.subject.slice(1)}. ${made.body}`;
+      return { headline: made.headline.slice(0, 60), hook: made.hook, body: made.body, cta: made.cta, angle, tone: made.tone, goal: made.goal, field, topic: b.subject, group: made.platform_group, first_shot: SHOW[angle].first, voice_speed: SHOW[angle].speed, chosen: picked.why, ...(known && known.impressions ? { leading: known.leading, leader: known.leader, certainty: known.certainty, counted_as: known.counted_as } : {}), ...leaned(lean, made.headline, made.hook, made.body, made.cta) };
+    } catch { /* Nothing on this angle in this tone kept to the facts. */ }
+  }
+  throw new Error("The model found no ad that keeps to the facts.");
 }
 
 /** Words for a song: the hook, or hook and two verses. */
@@ -137,20 +178,47 @@ export function planPicture(S, q = {}) {
   const scene = u.scene && !(u.scene === "object" && !u.object) ? u.scene : hint || r.any(fits);
   return { scene, object: u.object, time: u.time, add: u.add || [], mood, matched: Boolean(u.scene || hint || u.object || (u.add || []).length) };
 }
-/** Raw RGB pixels for MaxCore's own layout to put its words on. */
-export function picture(S, q = {}) {
-  const plan = planPicture(S, q), W = q.width, H = q.height, seed = String(q.seed ?? q.idea ?? "0"), r = dice("picture" + seed), d = design(S.model, r, plan), p = paint(d, W, H, Math.floor(r() * 1e9));
+// What a request must hold for the camera: a thing or a wide landscape it can take, or nothing in particular (then it takes
+// a record, a phone, a turntable … with a cover that the model draws for the request). Streets, forests and weather are drawn.
+const camera_can = (plan, q) => q.look === "photo" || (q.look === "auto" && !(plan.add || []).length && (!plan.matched || plan.object || VIEWS.includes(plan.scene) || named(q.idea)));
+const shoot_ask = (plan, q) => ({ prompt: [q.idea, q.style].filter(Boolean).join(". ").slice(0, 3000) || "a new release", look: q.look, loose: true, mood: plan.mood, time: plan.time, object: plan.object, scene: plan.matched && !plan.object && VIEWS.includes(plan.scene) ? plan.scene : undefined,
+  width: q.width, height: q.height, seed: String(q.seed ?? q.idea ?? "0"), platform: q.platform || undefined, ...(q.trends ? { trends: q.trends } : {}) });
+/** A photograph by the model's own camera, or null when a drawing suits the request better. */
+async function photograph(S, q, plan) {
+  if (!camera_can(plan, q)) return null;
+  // Light costs time by the pixel: a small server takes a smaller photograph, and MaxCore enlarges it.
+  const k = Math.min(1, (q.side || 1080) / Math.min(q.width, q.height)), size = { width: Math.max(64, Math.round(q.width * k)), height: Math.max(64, Math.round(q.height * k)) };
+  const made = await S.make({ type: "image", ...shoot_ask(plan, q), ...size, title: q.title || undefined, budget: q.budget || 12 }, { raw: true });
+  if (made.info.look !== "photo") return null;
+  fs.writeFileSync(q.out, made.file.data);
+  const i = made.info;
+  return { width: i.width, height: i.height, look: "photo", scene: i.scene || i.object, object: i.object || null, mood: i.mood, time: i.time, light: i.light, surface: i.on, angle: i.angle, place: i.place, samples: i.samples, from: i.from, matched: plan.matched, ...(made.settings.trends ? { trends: made.settings.trends } : {}) };
+}
+/** Raw RGB pixels for MaxCore's own layout to put its words on: a photograph (look "auto" or "photo") or a drawing. */
+export async function picture(S, q = {}) {
+  const plan = planPicture(S, q);
+  if (q.look && q.look !== "art") { const made = await photograph(S, q, plan); if (made) return made; }
+  return draw(S, q, plan);
+}
+function draw(S, q, plan) {
+  const W = q.width, H = q.height, seed = String(q.seed ?? q.idea ?? "0"), r = dice("picture" + seed), d = design(S.model, r, plan), p = paint(d, W, H, Math.floor(r() * 1e9));
   // Light letters across a light moon cannot be read: the title moves to the lower edge.
   if (q.title && d.sun && d.titleAt < 0.5 && Math.abs(d.sun.x - 0.5) < 0.3) d.titleAt = 8 / 9;
   if (q.title) title(p.layers[4], String(q.title), W, H, d.titleAt, mix(p.lite, [1, 1, 1], 0.6));
   const rgb = toBytes(weather(flatten(p.layers, W, H), W, H, p.moving, 0, p.lite, p.seed), W, H, { vignette: d.mood === "happy" ? 0.12 : 0.3 });
   fs.writeFileSync(q.out, rgb);
-  return { width: W, height: H, scene: d.scene, mood: d.mood, time: d.time, adds: d.adds, object: d.object || null, colors: p.colors, matched: plan.matched, titleAt: d.titleAt };
+  return { width: W, height: H, look: "art", scene: d.scene, mood: d.mood, time: d.time, adds: d.adds, object: d.object || null, colors: p.colors, matched: plan.matched, titleAt: d.titleAt };
 }
 
 /** One shot of a film without sound: the same world for every shot of that film, seen from another place. */
 export async function shot(S, q = {}) {
-  const plan = planPicture(S, q), seed = String(q.seed ?? q.idea ?? "0"), count = Math.max(1, q.count || 1), at = Math.max(0, q.index || 0) % count, W = q.width & ~1, H = q.height & ~1, fps = q.fps || 24, frames = Math.max(1, Math.round(q.seconds * fps));
+  const plan = planPicture(S, q);
+  // Water and clouds move, and the camera's do not: those films are drawn.
+  if (q.look && q.look !== "art" && camera_can(plan, q) && !(plan.matched && !plan.object && ["ocean", "clouds"].includes(plan.scene))) {
+    const made = await S.make({ type: "video", ...shoot_ask(plan, q), fps: Math.min(30, q.fps || 24), quality: q.quality || "draft", audio: false }, { only: { index: q.index || 0, count: q.count || 1, seconds: q.seconds }, out: q.out }), i = made.info;
+    if (i.look === "photo") return { width: i.width, height: i.height, look: "photo", frames: Math.ceil(i.seconds * i.fps), scene: i.scene, mood: i.mood, shot: i.shots[0], matched: plan.matched, ...(made.settings.trends ? { trends: made.settings.trends } : {}) };
+  }
+  const seed = String(q.seed ?? q.idea ?? "0"), count = Math.max(1, q.count || 1), at = Math.max(0, q.index || 0) % count, W = q.width & ~1, H = q.height & ~1, fps = q.fps || 24, frames = Math.max(1, Math.round(q.seconds * fps));
   const r = dice("film" + seed), base = design(S.model, r, plan), shots = storyboard(S.model, dice("shots" + seed), base.mood, Math.max(2, Math.min(6, count))), s = shots[at % shots.length], first = at === 0;
   const d = first || s.frame === "wide" ? base : { ...design(S.model, dice(`film${seed}:${at}`), { ...plan, time: base.time, mood: base.mood, scene: s.frame === "other" ? NEAR[base.scene] || base.scene : base.scene, object: s.frame === "close" ? base.object : undefined }), pal: base.pal };
   const PW = Math.round(W * 1.25), PH = Math.round(H * 1.25), p = paint(d, PW, PH, 1000 + at * 17), calm = ["calm", "dreamy", "sad", "romantic"].includes(base.mood);
@@ -166,7 +234,20 @@ export async function shot(S, q = {}) {
     }
     ff.stdin.end(); await done;
   } catch (e) { ff.kill("SIGKILL"); throw e; }
-  return { width: W, height: H, frames, scene: d.scene, mood: base.mood, shot: `${s.frame} ${s.cam}`, matched: plan.matched, colors: p.colors };
+  return { width: W, height: H, look: "art", frames, scene: d.scene, mood: base.mood, shot: `${s.frame} ${s.cam}`, matched: plan.matched, colors: p.colors };
+}
+
+// ── Voices ──────────────────────────────────────────────────────────────────
+/** The text read aloud by a recorded person (CC0 recordings), as 32-bit samples of one channel at 44.1 kHz. */
+export function voice(S, q = {}) {
+  const all = VOICES(), name = all.includes(q.voice) ? q.voice : all[0];
+  if (!name) throw new Error("No recorded voice is installed.");
+  const said = narrate(String(q.text || "").slice(0, 6000), { voice: name, speed: Math.max(0.6, Math.min(1.7, q.speed || 1)), pitch: Math.max(-6, Math.min(6, q.pitch || 0)), ffmpeg: q.ffmpeg });
+  const x = Float32Array.from(resample(said.samples, said.rate, RATE)); let peak = 1e-9; for (const v of x) peak = Math.max(peak, Math.abs(v));
+  if (peak < 1e-3) throw new Error("The voice came out silent.");
+  for (let i = 0; i < x.length; i++) x[i] *= 0.89 / peak;
+  fs.writeFileSync(q.out, Buffer.from(x.buffer, x.byteOffset, x.byteLength));
+  return { voice: name, voices: all, seconds: x.length / RATE, sampleRate: RATE, lines: said.lines };
 }
 
 // ── Music ───────────────────────────────────────────────────────────────────
@@ -225,7 +306,7 @@ export async function exam(S, { ffmpeg, texts = 18 } = {}) {
     const ideas = ["Midnight Sleeve", "my new single Night Drive", "beat pack for rappers", "Announce my album \"Low Tide\""], tones = ["hype", "calm", "funny", "professional", ""], goals = ["awareness", "sales", "engagement"];
     for (let i = 0; i < texts; i++) { result.tried++; try { const s = script(S, { idea: ideas[i % 4], tone: tones[i % 5], goal: goals[i % 3], seed: i }); if (s.hook && s.body) result.texts++; } catch (e) { result.last = e.message; } }
     result.words = songWords(S, { mood: "dark", seed: 1 }).text.split("\n").length;
-    const p = picture(S, { idea: "rainy city at night", width: 160, height: 160, seed: 1, out: path.join(dir, "p") }); result.picture = p.scene;
+    const p = await picture(S, { idea: "rainy city at night", width: 160, height: 160, seed: 1, out: path.join(dir, "p") }); result.picture = p.scene;
     const m = song(S, { genre: "trap", seconds: 6, bpm: 140, key: "C minor", seed: 1, out: path.join(dir, "m") }); result.song = m.style;
     if (ffmpeg !== false) { const v = await shot(S, { idea: "ocean at dusk", seconds: 0.5, width: 96, height: 64, fps: 8, seed: 1, out: path.join(dir, "v.mp4"), ffmpeg }); result.shot = v.scene; }
     return { ...result, passed: result.texts >= result.tried * 0.95 && result.words > 6 && SCENES.includes(p.scene) };

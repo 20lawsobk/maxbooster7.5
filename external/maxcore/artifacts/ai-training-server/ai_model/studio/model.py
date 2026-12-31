@@ -96,13 +96,15 @@ class StudioModel:
 
     # ── Texts ────────────────────────────────────────────────────────────────
     def write_script(self, *, idea, platform="", goal="", tone="", genre="", length="optimal", variant=0, seed=0, known="",
-                     stage="", after="", avoid="", day=None, release="") -> dict:
+                     stage="", after="", avoid="", day=None, release="", trends=None) -> dict:
         """An opening line, a body and a request to the reader that belong together, for a platform and a goal.
 
         In a campaign, ``stage`` is this post's place in the rollout (announce, tease, story, snippet, lyric,
         process, follow, countdown, release, thanks, react, discuss, discover), ``after`` the stage of the post
         before it, ``avoid`` the text of the earlier posts, ``day`` the planned day counted from release day and
-        ``release`` that day as YYYY-MM-DD. NotCopy when no text to post is wanted.
+        ``release`` that day as YYYY-MM-DD. ``trends`` are the posts of the current report: the words that several of
+        them share are a little more likely, and ``leaned`` in the answer names those that were written. NotCopy when
+        no text to post is wanted.
         """
         return engine().ask("script", self.path, timeout=20, patience=3, idea=str(idea or "")[:2000],
                             platform=str(platform or "")[:60], goal=str(goal or "")[:300],
@@ -110,7 +112,27 @@ class StudioModel:
                             seed=str(seed), known=str(known or "")[:2000], stage=str(stage or "")[:20],
                             after=str(after or "")[:20], avoid=str(avoid or "")[-8000:],
                             day=day if isinstance(day, int) and not isinstance(day, bool) else None,
-                            release=str(release or "")[:10])
+                            release=str(release or "")[:10], trends=trends or None)
+
+    @property
+    def writes_ads(self) -> bool:
+        """Versions from before the ad lessons write plain scripts instead."""
+        return "@paid" in self.tokenizer.vocab
+
+    def write_ad(self, *, idea, platform="", goal="", tone="", variant=0, count=0, seed=0, known="", offer="", fact="", until="",
+                 angles=None, results=None, trends=None) -> dict:
+        """One ad of a set: headline, opening, body and request, on an angle of its own.
+
+        ``results`` are the account's own measured ads ({angle, platform, goal, impressions, clicks, engagements,
+        conversions}). The more they say, the more the set leans toward the angles that worked; untried angles keep
+        their turn. ``offer``, ``fact`` and ``until`` are the customer's own and open the angles that need them.
+        """
+        rows = [{key: row.get(key) for key in ("angle", "platform", "goal", "impressions", "clicks", "engagements", "conversions")}
+                for row in (results or []) if isinstance(row, dict) and row.get("angle")][:500]
+        return engine().ask("ad", self.path, timeout=25, patience=3, idea=str(idea or "")[:2000], platform=str(platform or "")[:60],
+                            goal=str(goal or "")[:300], tone=str(tone or "")[:100], variant=int(variant or 0), count=int(count or 0),
+                            seed=str(seed), known=str(known or "")[:2000], offer=str(offer or "")[:120], fact=str(fact or "")[:120],
+                            until=str(until or "")[:120], angles=[str(a)[:20] for a in (angles or [])][:11], results=rows, trends=trends or None)
 
     def write_song(self, *, mood="", part="song", seed=0) -> str:
         return engine().ask("words", self.path, timeout=30, patience=8, mood=str(mood or "")[:200], part=part, seed=str(seed))["text"]
@@ -174,7 +196,8 @@ def makes(modality: str) -> bool:
 
 def health() -> dict:
     model = current()
-    return {"installed": model is not None, "node": node_binary() is not None,
+    from . import supply
+    return {"installed": model is not None, "node": node_binary() is not None, "camera_supply": supply.status(),
             **({"model": model.status(), "engine": engine().status()} if model else {})}
 
 

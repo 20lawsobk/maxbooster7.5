@@ -24,7 +24,7 @@ import time
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-GROUPS = ("text", "promo", "chain", "music", "picture", "film")
+GROUPS = ("text", "promo", "chain", "ad", "music", "picture", "photo", "film")
 
 
 def _net():
@@ -101,8 +101,9 @@ class Pieces:
 
     def group(self, i):
         kind, work = (self.vocab[self.tokens[self.starts[i] + k]] for k in (1, 2))
-        # Whole scripts are what MaxCore asks for most, and campaign posts follow each other: each counts as a kind of its own.
-        return {"@promo": "promo", "@chain": "chain"}.get(work, kind)
+        # Whole scripts are what MaxCore asks for most, campaign posts follow each other and ads keep to an angle:
+        # each counts as a kind of its own.
+        return {"@promo": "promo", "@chain": "chain", "@paid": "ad"}.get(work, kind)
 
 
 def exam(net, weights, pieces, layers, heads, lettering):

@@ -955,6 +955,7 @@ class AdsClient:
       mb:ads:{user_id}:peaks         — list of peak performer records (top 20%)
       mb:ads:{user_id}:patterns      — dict of extracted winning patterns
       mb:ads:{user_id}:stats         — aggregate stats hash
+      mb:ads:{user_id}:made          — opening line and angle of the last ads written
       mb:ads:global:patterns         — cross-user peak patterns for cold-start
     """
 
@@ -977,6 +978,13 @@ class AdsClient:
         record.setdefault("recorded_at", time.time())
         record.setdefault("user_id", user_id)
         record.setdefault("run_id", f"run-{int(time.time() * 1000)}")
+        if not record.get("angle"):
+            # The result of an ad that this server wrote teaches its angle, also
+            # when the caller sends back only the text.
+            known = self._written(user_id, record.get("hook"))
+            if known:
+                record["angle"] = known.get("angle")
+                record["goal"] = record.get("goal") or known.get("goal")
 
         impressions = max(0, int(record.get("impressions", 0) or 0))
         engagements = max(0, int(record.get("engagements", 0) or 0))
@@ -1016,6 +1024,24 @@ class AdsClient:
                     f"(peak={is_peak}, engagement={engagement_rate}%, "
                     f"clicks={click_rate}%)")
         return record
+
+    def remember_written(self, user_id: str, creatives: list, goal: str = "") -> None:
+        """Keep the opening line and angle of ads just written, so that their results can be read later."""
+        rows = [{"hook": c["hook"], "angle": c["angle"], "goal": goal} for c in creatives if c.get("hook") and c.get("angle")]
+        if rows:
+            self.storage.lpush(f"mb:ads:{user_id}:made", *rows)
+            self.storage.ltrim(f"mb:ads:{user_id}:made", 0, 499)
+
+    def _written(self, user_id: str, hook) -> Optional[dict]:
+        said = " ".join(str(hook or "").split()).casefold()
+        if not said:
+            return None
+        try:
+            rows = self.storage.lrange(f"mb:ads:{user_id}:made", 0, 499) or []
+        except Exception:
+            return None
+        return next((row for row in rows if isinstance(row, dict)
+                     and " ".join(str(row.get("hook") or "").split()).casefold() == said), None)
 
     def _update_patterns(self, user_id: str, peak: dict):
         """Extract and persist winning pattern signatures from a peak performer."""

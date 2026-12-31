@@ -1,6 +1,6 @@
 # Content Studio — the base model
 
-One model of its own makes **text, music, pictures and video**. It was trained here from nothing on the lessons in `lessons/`, with its own training code. No outside AI, no packages, no service in between: Node 20+ runs it; `ffmpeg` is used only to pack video frames and sound into an MP4.
+One model of its own makes **text, ads, music, voices, pictures and video**, realistic or drawn. It was trained here from nothing on the lessons in `lessons/`, with its own training code. No outside AI, no packages, no service in between: Node 20+ runs it; `ffmpeg` packs video files and unpacks the voices and your cover art.
 
 **In this repository** the model already sits in MaxCore's model slot, and MaxCore's own trainer teaches it: see `docs/MAXCORE_CREATIVE_MODEL.md`. The folder `maxcore/` and the steps under *Under MaxCore* are the way to connect it from outside and are not needed here; the saved numbers of the trainer are in `train/saved`.
 
@@ -11,7 +11,8 @@ It also works by itself, three ways: as an **HTTP API** (`server.js`), as a **mo
 ```
 node server.js                                   # API on 127.0.0.1:8787 (STUDIO_HOST=0.0.0.0 to open it up)
 node cli.js "a dark trap beat, 140 bpm, 30 seconds"
-node --test tests/studio.test.mjs                # 13 checks
+node cli.js "realistic photo of a turntable, warm evening light"
+node --test tests/studio.test.mjs                # 19 checks
 ```
 
 ## What it makes
@@ -20,7 +21,10 @@ node --test tests/studio.test.mjs                # 13 checks
 |---|---|---|---|
 | `text` | — | the words, in a field (sound, music, food, fitness, fashion, tech, travel, beauty, business, home, nature, love, games, learning, art, city, life) and a tone (plain, loud, calm, funny, formal) | `src/text.js`: 4 drafts, scored for length, ending, repeats and the model's own confidence; the best goes out |
 | `audio` | WAV, 44.1 kHz stereo | chords, drum patterns (soft and full), bass line, melody | `src/sound.js`: its own synthesizer (808, keys, pads, plucks, strings, bells, flute, acid), room reverb, sidechain, limiter at −1 dB |
-| `image` | PNG | five colors, horizon, sun or moon, what else is in the scene, detail, where the title sits | `src/picture.js` + `src/paint.js`: painter with soft edges, gradients, glow, its own typeface (`src/letters.js`) and PNG writer |
+| `image`, photograph | PNG | what it stands on, the light, the angle, the grade, what else is in the picture | `src/photo.js` + `src/sets.js` + `photo/core.c`: a camera that follows light through the scene (see *Photographs*) |
+| `voice` | WAV | how long, how high and with what color each sound is said | `src/say.js` + `src/voice.js`: real recorded people (see *Voices*) |
+| `ads` | — | headline, opening, reason and ask, on one of eleven angles | `src/ads.js` (see *Ads*) |
+| `image`, drawn | PNG | five colors, horizon, sun or moon, what else is in the scene, detail, where the title sits | `src/picture.js` + `src/paint.js`: painter with soft edges, gradients, glow, its own typeface (`src/letters.js`) and PNG writer |
 | `video` | MP4 (H.264 + AAC) | storyboard (shots, camera move, how each moves with the beat, the cut) and the song | `src/video.js`: each shot painted once in five depth layers, moved per frame (parallax), synced to the kicks |
 
 Text kinds: `promo` (hook, body and call to action together, for a platform and a goal) `caption hook post ad product email title headline cta linkedin tiktok youtube release pitch sms article story script slogan bio poem visual lyrics songverse songhook`.
@@ -44,9 +48,13 @@ Start: `node server.js`. Everything is JSON. Send a `prompt` in plain words, set
 | `POST /v1/learn` | `{ "text": "your own writing", "kind": "caption", "field": "music", "tone": "loud" }` |
 | `POST /v1/forget` | `{}` clears everything learned; `{ "kind": "caption" }` just that kind |
 | `POST /v1/script` | `{ idea, platform, goal, tone, genre, target_audience, count, max_chars, avoid, prefer, seed }` → `hook`, `body`, `cta`, `caption`. Platform, goal and tone names from elsewhere ("energetic", "drive_conversion") are understood |
+| `POST /v1/voice` | `{ text, voice, speed, pitch, music }` → a WAV, with the time of every line |
+| `POST /v1/ads` | `{ product, platforms, goal, count, account, offer, fact, until }` → a set of ads on different angles |
+| `POST /v1/ads/results` | `{ account, results: [{ id, impressions, clicks, engagements, conversions }] }` → what they taught |
+| `GET /v1/ads/learned?account=&goal=` | what works for this account so far, and how sure that is |
 | `POST /v1/visual` | a picture idea in words, for a cover or a thumbnail |
 | `POST /v1/judge` | the model's view of a text, a checklist, a safety screen and its mood |
-| `POST /v1/uploads` | a sound file as the body → `audio_id` |
+| `POST /v1/uploads` | a sound or a picture as the body → `audio_id`, `art_id` |
 | `POST /v1/listen` | `{ audio_id }` → tempo, key, beats, sections, loudness (LUFS), balance, mix and master advice |
 | `GET /v1/audio/:id/stems` `/midi` | drums, bass, keys and lead of a song it made, as WAVs; the notes as a MIDI file |
 | `DELETE /v1/jobs/:job` | cancels, also while it is being made |
@@ -96,9 +104,60 @@ Errors: `{ "error": { "message": "scene must be one of: …", "status": 400 } }`
 | `STUDIO_PUBLIC_URL` | *(empty)* | prefix for `file.url`, e.g. `https://media.example.com` |
 | `STUDIO_CORS` | *(off)* | e.g. `*` or your product's origin |
 | `STUDIO_MAX_VIDEO_SECONDS` / `_AUDIO_SECONDS` / `_VIDEO_SIDE` / `_IMAGE_SIDE` | 120 / 600 / 1920 / 4096 | |
+| `STUDIO_LOOK` | auto | `photo`, `art` or `auto` when a request does not say |
+| `STUDIO_VOICE` | joe | the voice when a request does not say |
+| `STUDIO_SUPPLY_DIR` | `supply/` | the stock of light, surfaces and objects for the camera |
+| `STUDIO_PHOTO_CORES` | all cores | cores one photograph may use |
+| `STUDIO_CACHE` | `data/voices` | where the unpacked voices are kept (about 0.5 GB for all three) |
+| `STUDIO_EXTRA` | `lessons/extra/shell.jsonl` | where the examples a shell sends in are written |
 | `STUDIO_MODEL` / `STUDIO_LEARNED` | `model/model.json` / `model/learned.json` | |
 
 Jobs live in memory; files on disk. Run one server per machine (or one per `STUDIO_FILES` folder) behind your load balancer.
+
+## Photographs and realistic film
+
+`look: "photo"` takes a photograph, `look: "art"` draws, `auto` (the default) photographs what the camera can and draws the rest. `info.look` says which it was.
+
+| | |
+|---|---|
+| `object` | `vinyl sleeve turntable headphones microphone speaker cassette phone keys pads neon frame cup bottle candle books plant ring` |
+| `scene` | `mountains desert ocean clouds` (`time`: dawn, day, dusk, night) |
+| `on` | `walnut oak ash marble blackmarble concrete darkconcrete terrazzo linen velvet denim leather asphalt sand sweep` (`sweep` is a studio backdrop) |
+| `light` | `window soft sunset gel spot sun night` |
+| `angle` | `front three top low close` |
+| `grade` | `clean warm cool film noir teal` |
+| `prop`, `place` | what stands behind it; which surrounding lights it (`GET /v1/options` lists them) |
+| `quality` | `draft normal high best`, or `budget: 30` for as much light as fits in 30 seconds |
+
+**Your cover in the picture:** upload it (`POST /v1/uploads`), then send `art_id`. It goes on the sleeve, the record's label, the cassette, the framed print or the phone's player. Without one, the model draws a cover with the title. A scene the camera cannot photograph (a city, a forest) becomes the artwork on a sleeve when you insist on `look: "photo"`.
+
+How it works: no picture is copied from anywhere. The objects are built to size, the materials (wood, marble, brushed metal, record grooves, glass) are worked out from what gives them their look, and `photo/core.c` follows light rays through the scene, through a lens with a real aperture. The surroundings are photographs of real places, free for any use (`photo/light/CREDITS.txt`). The camera runs as WebAssembly (`photo/photo.wasm`, already built); `photo/build.sh` rebuilds it after a change.
+
+**A stock of real light, surfaces and objects:** put a folder in `STUDIO_SUPPLY_DIR` (MaxCore fills one by itself, see `../supply.py`) with a `manifest.json` and the camera uses it: photographed surroundings (Radiance HDR), photographed surfaces at their real size, and scanned objects. A request that names one of the objects gets it ("an old violin at dusk"); `info.from` names what was used and who made it. Without a stock everything works as before.
+
+**Trends:** `trends` (MaxCore's current report, or a list of `{ text, platform }`) may lead a photograph where the request leaves things open. Only counts are taken from the posts: how many speak of candles, of neon, of rooftops at night. `settings.trends.gave` says what the report decided.
+
+**Film:** the same scenes with a moving camera, several shots, cuts and light on the beat. Two full pictures are taken for each second and the frames between them are worked out point by point. Ocean and clouds move, so films of those are drawn.
+
+## Voices
+
+`voice`: `joe`, `kathleen`, `mike` (US English). `speed` 0.6–1.7, `pitch` −6…6 half steps, `music: true` or `{ "style": "lofi" }` puts a song under it that steps back while somebody speaks. In a video, `speech: "…"` (or `{ text, voice, speed }`) adds the voice, its length sets the length of the film, and its lines appear on the picture at their time (`captions: []` turns that off).
+
+They are real people: `train/voice.py` lines up about an hour of recordings each with its text, learns how that person says each sound in its place, and `src/voice.js` puts new sentences together from the person's own sounds. Numbers, prices, times, dates and initials are read as a person would. New names are sounded out; if one comes out wrong, write it the way it sounds.
+
+**Your own voice:** record 20 minutes or more, one line per file, with the words in a `.txt` of the same name, then `python3 train/voice.py me recordings/` (numpy; numba makes it much faster). It is then `voice: "me"`. Only use your own voice, or that of someone who agreed to it.
+
+## Ads
+
+`POST /v1/ads` writes ads that differ in the one thing that matters most, the angle: `problem contrast curious identity demo story doubt direct`, and `offer proof clock` when you give it an `offer`, a `fact` or an `until`. Nothing about numbers, reviews, prizes or deadlines is ever made up: those go in letter for letter from what you send. Each ad comes with `image`, `video` and `voice` requests ready to send back as they are.
+
+Send the measured totals to `/v1/ads/results` under the same `account`. From then on:
+
+- the next set leans toward the angles that work for this account and goal, and still gives an untried one its turn;
+- small samples are pulled toward the account's own average, and a `leader` is named only at 95% certainty; until then `more_impressions_needed` says how far off that is;
+- ads that clearly did better or worse move the wording too, and clear winners join the extra training.
+
+What counts as success follows the goal: clicks for streams and follows, conversions for sales, engagements for talk and awareness. It cannot know how an ad will do before people have seen it, and it comes with no results of anybody else.
 
 ## Under MaxCore
 
@@ -111,10 +170,14 @@ MAXCORE_BASE_DIR=/path/to/content-studio                                        
 | MaxCore | now comes from the base |
 |---|---|
 | ScriptAgent, VisualSpecAgent, DistributionAgent → `/generate/content` `/generate/text` `/content/generate` `/generate/campaign` `/platform/social/*` `/platform/ads/*` `/platform/daw/generate` | every hook, body, call to action, caption and picture idea |
-| `/generate/image`, campaign artwork | the picture, with its title |
+| `/platform/ads/generate`, `/platform/ads/autopilot` | each ad of a set on another angle; `/platform/ads/record` teaches the base what worked for that account |
+| `/generate/image`, campaign artwork | the picture, with its title: a photograph where the camera can take it |
+| `/api/generate/speech`, `voiceover` in videos | a recorded person instead of the robot narrator (English; other languages stay with the narrator) |
 | `/generate/audio`, with stems, format, sample rate and loudness | the song; what is reported as measured is measured on the finished file |
 | `/generate-video` `/video/generate-ai` | the lines of each scene, the soundtrack (or the artist's own song) and the video |
 | `/training/fast/start` `/stop` `/status` | extra training of the base itself, on all cores; `MAXCORE_BASE_TRAIN_CONTINUOUS=1` repeats it every `MAXCORE_BASE_TRAIN_SECONDS` (21600) |
+
+`MAXCORE_BASE_LOOK` (auto, photo, art), `MAXCORE_BASE_IMAGE_SECONDS` (40), `MAXCORE_BASE_VIDEO_QUALITY` (draft, normal, high) and `MAXCORE_BASE_VOICE` (joe, kathleen, mike) set how it looks and sounds.
 
 What stays with MaxCore: owners and logins, jobs and polling, trends, profiles, campaigns, safety, scores and analysis, ad planning and measuring. Requests that send `dedicated_controls` (exact layouts, such as Beat Money Loop's) stay with MaxCore's own renderers, because their results carry a record of which renderer made them. `/training/start`, `/schedule` and `/start-from-storage` stay switched off, as MaxCore has them.
 
@@ -135,23 +198,24 @@ studio.options();                            // every allowed value
 ```
 `make` runs in the calling thread; the server puts it in worker threads so requests never block each other.
 
-## Speed (one CPU core)
+## Speed
 
-Measured on a 2-core machine: a post script or caption 0.1–0.2 s, an article 0.5 s · a 60 s song about 5 s, 150 s with four stems 37 s · a 1024² picture under 1 s · video about 2× its length at 640×360, 6–7× at 1280×720 and at 1080×1920 (painted at 720p scale). Each worker uses one core. Lengths of music round to whole bars so songs end on the beat.
+Measured on a 2-core machine: a post script or caption 0.1–0.2 s, an ad 0.2 s, an article 0.5 s · speech about 0.1 s for each second said (the first time a voice is used it is unpacked, 5–10 s) · a 60 s song about 5 s, 150 s with four stems 37 s · a drawn 1024² picture under 1 s · a **photograph** 1024² about 60 s at `normal`, or as long as `budget` says · a drawn video about 2× its length at 640×360, 6–7× at 1280×720 and 1080×1920 · a **realistic film** about 12 s for each second at `draft`, 38 s at `normal`. Photographs and films use every core, so eight cores take about a quarter of that. Everything else uses one core each. Lengths of music round to whole bars so songs end on the beat.
 
 ## Learning
 
 - **Feedback** (`rating` −1…1) and **your own writing** (`learn`) shift which tokens the model prefers in that exact context (for example captions about music in a loud tone). Saved in `model/learned.json`, shared by all workers at once, cleared with `forget`.
 - **Real retraining** teaches it new words, styles and your voice for good:
   1. Put your writing in `lessons/mine/*.txt`, one piece per line: `caption music loud: New drop Friday. / Link in bio.` (`/` is a new line). Add to the lists in `lessons/` for new topics, chord banks, drum patterns, palettes or scenes.
-  2. `node train/lessons.mjs` builds the training data (about 330,000 pieces).
+  2. `node train/lessons.mjs` builds the training data (about 380,000 pieces).
   3. `python3 train/train.py --minutes=45` trains from nothing (numpy only; about 1M numbers in the model: 3 layers, width 160, 4 heads), **on every core at once**: each core works out its own examples at the same time, the results are added up, and all go on with one and the same model. `--workers=8` sets how many, `--resume` goes on from the last run and adds new words, `--steps=300` stops after that many, `--check` compares its backward pass with small steps.
   4. Restart the server. The model file is `model/model.json` (8-bit weights).
 
 ## Limits, stated plainly
 
-- It does not sing or speak: there is no voice in the songs, and lyrics are text. A natural voice needs many hours of recorded voice to learn from.
-- Pictures are stylized illustration (flat layers, gradients, light, its own typeface), not photographs. It has no faces or brand logos.
+- **No realistic people or faces, and no photographs of just anything.** That takes a model trained on millions of photographs with serious GPUs. The camera photographs the things and landscapes listed above; everything else is drawn. Landscapes look more like fine computer graphics than like photographs; the things look real.
+- **Voices speak, they do not sing.** They are put together from recordings, so now and then a seam can be heard, most of all in unusual names. English only.
+- **Ads are not a promise.** The lines follow what strong ads have in common; whether they work, only your results can tell.
 - Its words come from its lessons. It is a small model (about 1 million numbers): it mostly recombines the kinds of lines it was taught, and it does not know facts or hold a conversation. A topic it never saw (a product name, a place) is put in where the text names the topic; new vocabulary needs retraining (above). Songs use their own lines; the topic does not go into lyrics.
 - Video needs `ffmpeg` on the machine (any build with libx264 and aac). Text, music and pictures need nothing but Node.
 
@@ -164,10 +228,16 @@ src/understand.js  src/shell.js            request in plain words → settings; 
 src/text.js  src/music.js  src/sound.js    words; songs; synthesizer and WAV
 src/picture.js  src/paint.js  src/letters.js  src/color.js   pictures, painter + PNG, typeface, colors
 src/video.js  src/worker.js                video; worker thread for the server
+src/photo.js  src/sets.js  src/shapes.js  src/camera.js  src/film.js  src/reel.js   photographs: the choice, the things, their shapes, the camera; film
+photo/core.c  photo/photo.wasm  photo/light/   the camera itself; surroundings
+src/supply.js  src/trends.js                the camera's stock; what a trend report changes
+src/say.js  src/voice.js  voice/           writing to sounds; the voices
+src/ads.js                                 which angles to try, what the results say
 src/analyze.js  src/midi.js                scores, safety, listening; MIDI
 src/trainer.js  src/store.js               training control; small JSON store
 maxcore/connect.py  maxcore/content_base.py   the MaxCore side
 lessons/   train/lessons.mjs  train/net.py  train/train.py   what it learns and how
+train/voice.py  train/align.py  train/phones.mjs  train/words.mjs  train/spell.py   how the voices are made
 model/model.json  model/fields.json        the trained model
 tests/studio.test.mjs
 ```

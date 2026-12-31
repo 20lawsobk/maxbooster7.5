@@ -62,13 +62,17 @@ export function brief(idea, { goal = "" } = {}) {
   const thing = known ? name : name.replace(/\s+(?:announcement|release|promo(?:tion)?|launch|update|news|teaser|post|campaign)$/i, "").replace(/^(release|launch|announce(?:ment)?|promo)\s+(?=\w)/i, "");
   // A long description is no name. It opens the text as the customer wrote it, and the song is "my album" if they said so, or just "this".
   const described = !known && words(thing).length > 3, mine = described && core.match(new RegExp(`\\b(?:my|our)\\s+(?:(?:new|next|first|debut|latest)\\s+)?(?:${WORK})\\b`, "i"));
-  const subject = described ? (mine ? mine[0].toLowerCase() : "") : phrase(thing, known);
+  // "My dark trap beat pack for rappers" is about "my beat pack"; a text about "this" would leave the reader guessing.
+  const kind = described && !mine && core.match(new RegExp(`\\b(?:(my|our)\\s+)?(?:[\\w'-]+\\s+){0,4}?((?:beat|sample|drum|loop|preset|vocal)\\s+(?:packs?|kits?|bundles?|presets?)|hoodies?|t-?shirts?|merch|${WORK})\\b`, "i"));
+  const subject = described ? (mine ? mine[0].toLowerCase() : kind ? `${(kind[1] || "the").toLowerCase()} ${kind[2].toLowerCase()}` : "") : phrase(thing, known);
   // The customer's own facts (dates, guests, prices, places) go in as they wrote them.
   const extra = words(core.toLowerCase().replace(name.toLowerCase(), " ").replace(/[^\p{L}\p{N}$%'\s]/gu, " ")).filter((w) => !/^(?:my|our|the|this|a|an|new|is|and|for|of|to|by|song|single|track|album|music|promo|card|post|it)$/.test(w));
   let fact = "";
   if (described || (extra.length && (words(core).length >= 4 || /\d/.test(core)))) {
     fact = core.length > 220 ? strip(core.slice(0, 220).replace(/\s+\S*$/, "").replace(/([.!?])[^.!?]*$/, "$1")) : core;
     fact = fact[0].toUpperCase() + fact.slice(1);
+    // Trimming took a closing quote with it.
+    for (const q of ["'", '"']) if (new RegExp(`(?:^|\\s)${q}[^${q}]+$`).test(fact)) fact += q;
     if (!/[.!?\p{Extended_Pictographic}\uFE0F]$/u.test(fact)) fact += ".";
   }
   return { said, core, name, known, subject, fact, wasOrder, facts: said.toLowerCase() };

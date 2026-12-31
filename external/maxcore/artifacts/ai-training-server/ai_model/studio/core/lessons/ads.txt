@@ -1,0 +1,242 @@
+// Ads that have to earn their place: every one is built on ONE angle, says one thing, and asks for one step.
+// What strong paid ads have in common, and what these lines are made to teach: the first line works without sound or context; it speaks to one
+// kind of person or one moment; it shows instead of praising; the reason to act comes before the ask; the ask fits the goal; short words, short lines.
+// hook <angle>[ tone]: ...   body <angle>[ tone]: ...   head <angle>: ... (40 letters at most)   ask <goal>[ tone]: ...
+// Angles: problem, contrast, curious, identity, demo, story, doubt, direct, offer (needs {O}, your offer), proof (needs {F}, a fact you can back up), clock (needs {D}, a real date or end).
+// No line claims a number, a review, a prize, a shortage or what other people did: that comes only from what the advertiser gives.
+// A line that starts with * is for music and sound only; one that starts with - is for everything else.
+hook problem: Tired of {pain}?
+hook problem: {pain^} again? Try this.
+hook problem: If {pain} sounds familiar, stay for ten seconds.
+hook problem: Nobody needs more {pain}.
+hook problem: You do not have to live with {pain}.
+hook problem: It is not you. It is {pain}.
+hook problem: Still putting up with {pain}?
+hook problem loud: Enough of {pain}. Really. Enough!
+hook problem loud: Stop settling for {pain}!
+hook problem calm: Some days it is just {pain}, from morning on.
+hook problem funny: {pain^}. We have all been in that relationship.
+hook problem formal: {pain^} costs more than it seems.
+body problem: {T} gives you {gain} instead. Start with {small}, and you will know in a minute if it is for you.
+body problem: It starts small and it takes the fun out of {act}. {T} is for exactly that moment.
+body problem: You have tried to ignore it. Try {T} instead: made for {gain}.
+body problem: That is why there is {T}. No long setup, no big promises. Just {gain} when you need it.
+body problem: *Put on {T} the next time it happens. Notice what changes while {act}.
+body problem loud: Throw it out! {T} brings {gain} to {place}, today!
+body problem calm: {T} will not fix everything. It gives you {gain} for a while, and that helps.
+head problem: Less {pain}. More {gain}.
+head problem: Done with {pain}?
+head problem: {T}. For {gain}.
+hook contrast: Before: {pain}. After: {gain}.
+hook contrast: *Same day, two versions: one without {T}, one with it.
+hook contrast: *You could scroll for another hour. Or you could play {T}.
+hook contrast: Two ways to spend tonight. Only one has {T}.
+hook contrast: Another day of {pain}? Or a day with {T}?
+hook contrast: Take {place}. Now add {T}.
+hook contrast loud: Forget {pain}. This is {gain}!
+hook contrast funny: *You before {T}: {pain}. You after: singing to strangers.
+hook contrast calm: First the noise of the day. Then {T}.
+body contrast: Nothing else has to change. Only {small}. Try {T} once and compare.
+body contrast: On one side, {pain}. On the other, {gain}. {T} is made to get you from one to the other.
+body contrast: *The old way: put up with it. The new way: {T}, turned up, while {act}.
+body contrast: Try it like this. One day without {T}, one day with it. Keep the day you like better.
+body contrast loud: Do not take our word for it. Play {T}, then go back to what you had. You will not want to!
+head contrast: Not another {thing}. This is {T}.
+head contrast: From {pain} to {gain}
+head contrast: {T}. Try the difference.
+hook curious: *Play {T} twice. The second time you will hear why.
+hook curious: Look out for {small}. It is easy to miss the first time.
+hook curious: What does {T} do to {place}?
+hook curious: You will know in the first five seconds.
+hook curious: Something in {T} is hiding in plain sight.
+hook curious: *Do not read this. Just press play and wait for {small}.
+hook curious: The best part of {T} is not where you think.
+hook curious loud: Wait for it. Wait for it. {small^}!
+hook curious calm: There is a quiet spot in {T}. See if you find it.
+hook curious funny: We are not allowed to tell you what happens at the end of {T}.
+body curious: *Play {T} from the start and listen for {small}. Then tell us when you heard it.
+body curious: *It starts like something you know. Then comes {small}, and it goes somewhere else.
+body curious: We could explain it, but that would spoil it. Give {T} a minute while {act}.
+body curious: Some see it right away. Some need a second look. {T} is worth both. Which one are you?
+head curious: Look out for {small}
+head curious: What is hiding in {T}?
+head curious: *You will want to play it twice
+hook identity: This is for {who}.
+hook identity: For {who}. You will get this right away.
+hook identity: Calling {who}.
+hook identity: Not for everybody. For {who}.
+hook identity: *You know who you are: {act}, sound on.
+hook identity: Every group of friends has one person who finds the {thing} first. Be that person.
+hook identity loud: Attention, {who}: this one is yours!
+hook identity calm: For {who}, and for quiet hours.
+hook identity funny: *If you have ever danced while {act}, we need to talk.
+hook identity formal: Made with {who} in mind.
+body identity: {T} was made for {act} and for {gain}. If that is your kind of day, it is your kind of {thing}.
+body identity: You care about {small}. So do we. {T} is full of it.
+body identity: Somebody else sees a {thing}. You notice {small}. That is why {T} is for you.
+body identity: *Take {T} to {place} and see who else nods along.
+body identity loud: *Turn it up! {T} is your side of the room!
+head identity: For {who}
+head identity: {T}. Made for {who}.
+head identity: Your kind of {thing}
+hook demo: *Sound on. Five seconds. That is {T}.
+hook demo: *Listen to what happens at {small}.
+hook demo: Here is {T}, from the first second. No intro.
+hook demo: Let the {thing} speak for itself.
+hook demo: *This is how {T} sounds in {place}.
+hook demo: *Close your eyes and play this.
+hook demo loud: *Full volume. Right now. This is {T}!
+hook demo calm: *Put your headphones on for this one.
+hook demo formal: A short look at {T}, with nothing added.
+body demo: First {small}. Then the part that stays with you. The rest of {T} is up to you.
+body demo: What you hear is what you get. {T}, start to finish, ready for {act}.
+body demo: *That was the first part. The full {thing} is waiting, and it is better loud.
+body demo: *No talking over it. {see^}, and {T}. You can hear the rest right now.
+head demo: *Hear it for yourself
+head demo: *{T}. Sound on.
+head demo: *Five seconds of {T}
+hook story: {see^}. That is where {T} begins.
+hook story: Picture the end of a long day. Then {T}.
+hook story: Tonight: {act}, {T}, nothing else.
+hook story: *Somebody is going to ask you what this song is. It is {T}.
+hook story: Imagine this: you are {act}, and there is {T}.
+hook story: *One light on. {T} playing. That is the whole story.
+hook story loud: *The room goes quiet. Then {T} comes on!
+hook story calm: {see^}. And {T}. That is enough.
+hook story funny: *You tell yourself you will only play it once.
+body story: For a while there is no {pain}. Only {T}, and you, {act}.
+body story: You know the scene: {see}. {T} is the {thing} that belongs in it. Now it is your turn.
+body story: Nobody says much. Everybody waits for {small}. That is the evening {T} is made for.
+body story: It starts with {small}. It ends with {gain}. Take {T} to {place} and make it your own story.
+head story: It starts with {small}
+head story: Tonight, {T}
+head story: *One light on. {T} playing.
+hook doubt: Think you have heard it all? Good. Then try {T}.
+hook doubt: No time? {T} goes along while you are {act}.
+hook doubt: *You do not have to like it. Just give it one play.
+hook doubt: "Not my style." Give {T} thirty seconds first.
+hook doubt: Fair question: does the world need another {thing}?
+hook doubt: You probably skip ads. We will be quick.
+hook doubt loud: Skeptical? Perfect. Try {T}!
+hook doubt calm: You can always go back to what you had. First, this.
+hook doubt funny: Yes, this is an ad. Yes, it has a better {thing} than most.
+body doubt: If it is not for you, you lose half a minute. If it is, you have {gain} for all the times you are {act}.
+body doubt: We will not tell you it is the best. Look at {small} in {T} and decide for yourself.
+body doubt: *No speech and no long story. Play {T} once. If you skip it, no hard feelings.
+body doubt: {T} is for people who are hard to please. Start with {small}.
+head doubt: *Give it one play
+head doubt: Hard to please? Try {T}.
+head doubt: *Not sure? Listen first.
+hook direct: {T} is here.
+hook direct: *Play {T} today.
+hook direct: New: {T}.
+hook direct: {T}. For {act}. That is it.
+hook direct: One {thing}, one minute: {T}.
+hook direct: Add {T} to your day.
+hook direct loud: {T} is out! Go!
+hook direct calm: {T} is ready when you are.
+hook direct formal: {T} is now available.
+body direct: Made for {who}. Good for {act}. Ready when you are.
+body direct: Take it along for {act}, or for no reason at all.
+body direct: *It takes one tap. Then {place} sounds the way it should.
+body direct: A {thing} for {gain}. Start at the top and let it run.
+head direct: {T}
+head direct: {T} is here
+head direct: *Play {T}
+hook offer: {O}. On {T}.
+hook offer: {T}, now with this: {O}.
+hook offer: Want {T}? {O}.
+hook offer: You were going to get {T} anyway. So here: {O}.
+hook offer loud: {O}! Yes, on {T}!
+hook offer calm: A small reason to start today: {O}.
+hook offer formal: Our current offer on {T}: {O}.
+body offer: {T} is for {act} and {gain}. With this offer there is no reason to wait: {O}.
+body offer: What you get: {T}, made for {who}. What it takes: one tap. The deal: {O}.
+body offer: No tricks. {O}. Take {T}, use it for {act}, and see if it earns its place.
+body offer: If {pain} has bothered you long enough, this is a good day to change it. {O}.
+head offer: {O}
+head offer: {T}: {O}
+hook proof: {F}. This is {T}.
+hook proof: {F}. See why.
+hook proof: Fact: {F}.
+hook proof: We could say a lot about {T}. This says it better: {F}.
+hook proof loud: {F}! Now it is your turn!
+hook proof calm: {F}. Here it is for everybody who missed it.
+hook proof formal: {F}. Learn more about {T}.
+body proof: That is the fact. The rest you can check yourself: start with {small}.
+body proof: That says something. {T} is made for {gain}. See for yourself.
+body proof: *Do not trust us, trust your ears. Play {T} while {act} and make up your own mind.
+head proof: {F}
+head proof: See why
+hook clock: {T}. {D}.
+hook clock: Mark this down: {T}, {D}.
+hook clock: {D}. Do not say nobody told you.
+hook clock: A date for {T}: {D}.
+hook clock loud: {D}! {T}! Go!
+hook clock calm: A quiet reminder: {T}, {D}.
+hook clock formal: Please note: {T}, {D}.
+body clock: If {T} is on your list, take a minute for it now. {D}.
+body clock: {T} is for {who}, and the time for it is now. {D}.
+body clock: Put it in your calendar or do it right now. It takes less time than reading this twice. {D}.
+head clock: {T}: {D}
+head clock: {D}
+ask streams: Play it now.
+ask streams: Tap to listen.
+ask streams: Listen now, it is one tap away.
+ask streams: Add it to your playlist now.
+ask streams: Hear the full {thing} now.
+ask streams loud: Press play now and turn it up!
+ask streams calm: Listen when you have a quiet minute.
+ask streams funny: Tap play. Your neighbors will understand.
+ask streams formal: Listen now on your preferred service.
+ask sales: Get yours now.
+ask sales: Tap to get it today.
+ask sales: Pick the one that fits you and take it home.
+ask sales: See it in the store now.
+ask sales loud: Get it now, before you scroll on!
+ask sales calm: Have a look in the store, no rush.
+ask sales funny: Add to cart. You have bought worse things this week.
+ask sales formal: Visit the store to place your order.
+ask follow: Follow to hear the next one first.
+ask follow: Follow now, more is coming.
+ask follow: Follow if you want more like this.
+ask follow loud: Hit follow now and be first!
+ask follow calm: Follow along, there is more on the way.
+ask follow funny: Follow us. Your feed could use it.
+ask follow formal: Follow the page for the next release.
+ask talk: Tell us the exact second that got you.
+ask talk: *Comment the place where you would play it.
+ask talk: Send this to the person you thought of.
+ask talk: Yes or no? Tell us in the comments.
+ask talk loud: Tag the friend who needs this right now!
+ask talk calm: Tell us how it felt, in one word.
+ask talk funny: *Tag a friend who sings badly and proudly.
+ask talk formal: Share your view in the comments.
+ask aware: See more.
+ask aware: Save this for later.
+ask aware: Take one more look, then remember the name.
+ask aware: Learn more about it here.
+ask aware loud: Remember the name and tell somebody!
+ask aware calm: Keep it in mind for later.
+ask aware funny: Save it. Act surprised when your friends find it.
+ask aware formal: Learn more on the page.
+hook demo: -{T}, up close.
+hook demo: -Here is {T} at work. No tricks.
+hook demo: -Thirty seconds, and you have seen what {T} does.
+hook demo loud: -Look at this. This is {T}!
+hook demo calm: -Take a quiet look at {T}.
+body demo: -This is {T} in {place}. Look at {small}. That is the whole idea.
+body demo: -You just saw it: {small}. {T} does the rest while you are {act}.
+head demo: -See {T} at work
+head demo: -{T}, up close
+head doubt: -Not sure? Look first.
+head doubt: -Give it one try
+hook doubt: -You do not have to believe it. Just try {T} once.
+body doubt: -No speech and no long story. Try {T} once. If it is not for you, no hard feelings.
+head curious: -You will want a second look
+hook curious: -Look at {T} twice. The second time you will see it.
+hook story: -Somebody is going to ask you where you got it. It is {T}.
+hook story loud: -The door opens. There it is: {T}!
+head direct: -Get to know {T}
+hook direct: -Get to know {T} today.
+body direct: -One step, and {place} works the way it should. That is {T}.

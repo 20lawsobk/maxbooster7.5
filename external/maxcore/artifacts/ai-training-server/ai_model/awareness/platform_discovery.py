@@ -83,7 +83,8 @@ PLATFORM_DISCOVERY = {
     },
     "threads": {
         "network_group": "meta",
-        "domains": ("threads.net",),
+        # Threads moved to threads.com in 2025; older links still use threads.net.
+        "domains": ("threads.com", "threads.net"),
         "paths": (r"/@[^/]+/post/",),
         "topics": "music artists independent releases creators culture trends",
     },
@@ -94,6 +95,16 @@ PLATFORM_DISCOVERY = {
         "topics": "music venue live music artist event business profile updates",
     },
 }
+
+
+def platform_of(name) -> str:
+    """The registry's name for a platform, or "" for anything that is not one of the eight."""
+    try:
+        found = normalize_platform(str(name or ""))
+    except (TypeError, ValueError, KeyError):
+        return ""
+    return found if found in PLATFORMS else ""
+
 
 # This is an operational allow/deny matrix, not legal advice. Public visibility
 # is not treated as a license to collect, retain, or train. Search-index snippets

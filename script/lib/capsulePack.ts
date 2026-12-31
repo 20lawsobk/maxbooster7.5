@@ -76,6 +76,8 @@ export const MAXCORE_CAPSULE_EXCLUDE_PATHS = [
   "artifacts/ai-training-server/ai_model/training/live_candidate_admissions",
   "artifacts/ai-training-server/ai_model/training/candidate_registry",
   "artifacts/ai-training-server/ai_model/weights/model.corrupt",
+  // Voices unpacked at run time; the packed recordings beside them are kept.
+  "artifacts/ai-training-server/ai_model/studio/core/data",
 ];
 
 export const PDIM_CAPSULE_EXCLUDE_PATHS = [

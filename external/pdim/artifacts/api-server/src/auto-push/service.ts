@@ -1,7 +1,12 @@
 // ============================================================================
 // AUTO PUSH SERVICE
-// Automatically pushes dataset chunk metadata from agent → training pipeline
+// Automatically pushes dataset chunk DESCRIPTORS from agent → training pipeline
 // on server startup. Resumes from last checkpoint after restarts.
+//
+// A descriptor is a small record (number, size, offset). No picture, sound or
+// film is moved or stored here, and "complete" says that the list of
+// descriptors is complete. Real files come only from the dataset finder
+// (services/datasetDiscoveryService.ts, services/datasetDownloadService.ts).
 // ============================================================================
 
 import { redisManager } from "../redis/manager.js";
@@ -11,10 +16,8 @@ import type { RedisStore } from "../redis/store.js";
 const AGENT_INSTANCE_ID = "22c8e6d237afe8ae41541f87";
 const TRAINING_INSTANCE_ID = "f26378c8b4faf9f237a0f816";
 
-// Dataset config — 100 TB corpus spread across all 9 content categories:
-// Visual Images: ~50 TB + Video: ~16 TB + Text-Image pairs: ~10 TB +
-// Synthetic Renders: ~8 TB + 3D/Depth: ~6 TB + Faces/Humans: ~4 TB +
-// Audio/Music: ~3 TB + Textures/Materials: ~2 TB + Social: ~1 TB = 100 TB
+// The size that the descriptors describe together. It is a plan for a
+// transfer pipeline and not the size of anything that this server holds.
 const TOTAL_DATASET_BYTES = 100 * 1024 * 1024 * 1024 * 1024; // 100 TB
 const CHUNK_SIZE_BYTES = 64 * 1024 * 1024; // 64 MB per chunk
 const TOTAL_CHUNKS = Math.ceil(TOTAL_DATASET_BYTES / CHUNK_SIZE_BYTES); // 1,638,400
@@ -82,7 +85,7 @@ class AutoPushService {
         );
         this.agentStore.execSync("SET", [PROGRESS_KEY, String(TOTAL_CHUNKS)]);
       } else {
-        console.log("[AutoPush] Dataset fully transferred. Nothing to push.");
+        console.log("[AutoPush] All descriptors are listed. Nothing to push.");
       }
       return;
     }
@@ -99,7 +102,7 @@ class AutoPushService {
     }
 
     if (this.chunkIndex >= TOTAL_CHUNKS) {
-      console.log("[AutoPush] Dataset fully transferred. Nothing to push.");
+      console.log("[AutoPush] All descriptors are listed. Nothing to push.");
       return;
     }
 

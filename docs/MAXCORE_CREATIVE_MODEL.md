@@ -1,7 +1,7 @@
 # MaxCore's creative model
 
-One trained model writes texts, paints pictures, composes music and animates
-scenes. It is the owner's own model, trained from nothing on written lessons,
+One trained model writes texts and ads, takes photographs with a camera of its
+own, paints pictures, composes music, films scenes and speaks. It is the owner's own model, trained from nothing on written lessons,
 and it sits in the slot where MaxCore serves its trained model. MaxCore's
 training loop keeps teaching it.
 
@@ -13,7 +13,8 @@ Folder: `external/maxcore/artifacts/ai-training-server/ai_model/studio/`
 | `node/` | Turns MaxCore's requests into finished work and refuses invented claims. |
 | `engine.py` | Keeps the model's processes alive. No port, no key. Replaces a process that dies or hangs. |
 | `model.py` | The model in MaxCore's serving slot. |
-| `media.py` | Pictures, scenes and music for MaxCore's renderers. |
+| `media.py` | Pictures, scenes, voices and music for MaxCore's renderers. |
+| `supply.py` | Fetches free light, surfaces and objects for the camera. |
 | `training.py`, `train_run.py` | A training cycle, the exam and the choice of the version that serves. |
 
 ## What it makes
@@ -29,21 +30,68 @@ Folder: `external/maxcore/artifacts/ai-training-server/ai_model/studio/`
   countdown). No sentence of an earlier post comes back. The campaign builder
   (`/api/generate/campaign`) hands every post its stage, the one before and the
   text so far.
-- **Pictures:** 16 kinds of scenes and 24 objects, with the title drawn in. No photos, people or logos.
+- **Ads:** `/platform/ads/generate` gives every ad of a set an angle of its own
+  (problem, contrast, curiosity, identity, demo, story, doubt, direct). `offer`,
+  `proof` and `offer_ends` open three more and go in word for word; nothing of
+  the kind is made up. `/platform/ads/record` teaches it which angles work for
+  that account: send `angle` back, or just the text. A leader is named only at
+  95 % certainty, and an untried angle keeps its turn.
+- **Photographs:** real light calculated in a real surrounding. It takes 18 things
+  (records, turntables, headphones, phones, neon signs ...), four landscapes, and
+  the objects of its stock. The words of the request or a cover drawn for it
+  stand in the picture. A request that names no picture gets one of these.
+- **Pictures:** what the camera cannot take (streets, forests, weather) is
+  painted: 16 kinds of scenes and 24 objects. No people or logos in either.
 - **Music:** instrumentals in 13 styles, in the key, tempo and length asked for,
   with real stems: drums, bass and melody are each played alone and add up to the
   song. No singing.
-- **Film:** moving painted scenes behind the words, with its own music.
+- **Film:** moving scenes behind the words, with its own music. Photographed on
+  servers with four cores or more, painted on smaller ones.
+- **Voices:** three recorded people (CC0 recordings) read English for
+  `/api/generate/speech` and for `voiceover` in videos. Other languages stay with
+  the narrator program.
 
-Everything else MaxCore does (scores, mastering, search, narration,
-schedules, ads planning) is unchanged.
+Everything else MaxCore does (scores, mastering, search, schedules, ads
+planning) is unchanged.
+
+## What awareness changes
+
+The current report leads three things, by counting and never by copying: words
+that several posts share become a little more likely in texts and ads, a
+photograph may take its thing, light, hour or mood from what posts show, and
+posts carry hashtags. The asked platform's posts come first. Every answer says
+what happened: `trends_used` is true only when the report changed something, and
+`trend_use` names it. Posting times are the platform's usual hour or what an
+operator states; words in posts are not read as times. The music, advertising
+and culture sections of a report hold the posts of the eight platforms that
+speak about them. Tempo targets are what posts state (`basis: stated_in_posts`),
+because no allowed source hands out audio to measure.
+
+## Light, surfaces and objects for the camera
+
+`supply.py` fetches a small stock in the background, three minutes after a start
+and then once a day until it is full: about 28 surroundings (Open HDRI 1K on
+Hugging Face), 24 surfaces (ambientCG) and 10 scanned objects such as
+instruments, radios and cameras (Smithsonian Open Access). Only CC0 material
+gets in; a row without that licence is never downloaded. No people, busts,
+masks, remains or weapons. Every file is checked (SHA-256 where the list has
+one, brightness, size, form) and nothing half done is ever used. `CREDITS.txt`
+beside the files names every maker, and an answer's `from` names what one
+picture used. `/api/training/live/status` (admin) shows the stock as
+`camera_supply`.
+
+PDIM's dataset finder follows the same rules (`external/pdim`,
+`datasetPolicy.ts`). Its `/api/datasets/supply` lists single CC0 files; with
+`MAXCORE_DATASET_FINDER_URL` set, the stock takes from there first.
 
 ## When it cannot
 
 Every caller has an older way to fall back to, in the same request:
 
 - texts: the composer writes from the customer's brief (`source: live_awareness`);
-- pictures: the poster layout; music: the synthesizer; film: the still background.
+- ads: a plain script of the same model, then the composer;
+- photographs: a painting, then the poster layout; music: the synthesizer;
+- film: a painted scene, then the still background; voices: the narrator program.
 
 A question, a support request or an assigned task is refused as "not a text to
 post", so an advert is never passed off as an answer. A genre it has not
@@ -105,6 +153,21 @@ Campaign posts went from 6.85 to 0.29 on the same measure; posts 0.424 to 0.415,
 other texts 0.299, music 0.435 to 0.431, pictures 0.742 to 0.743 and film 0.699
 to 0.696 stayed where they were. A sentence with a word the model itself found
 very unlikely is left out (about one sentence in a thousand).
+
+The third version came later that day, with ads (`core/lessons/ads.txt`) and the
+photographer's choices. It began from the version above, so nothing learned
+was lost. On the same measure, before and after 5000 steps:
+
+| Kind | Before | After |
+| --- | --- | --- |
+| Whole scripts | 0.415 | 0.416 |
+| Other texts | 0.299 | 0.298 |
+| Campaigns | 0.287 | 0.282 |
+| Ads | 7.042 | 0.206 |
+| Music | 0.427 | 0.430 |
+| Pictures | 0.759 | 0.763 |
+| Photographs | 14.635 | 0.793 |
+| Film | 0.688 | 0.688 |
 
 New lessons go into `core/lessons/`. Settings: see `MAXCORE_STUDIO*` and
 `MAXCORE_FAST_MODEL*` in `.env.example`.

@@ -1044,6 +1044,11 @@ def _init_live_awareness_model():
         else:
             _live_learning_loop.start()
         _start_fast_model_service()
+        if studio_serves:
+            # Free photographed light, surfaces and objects for the model's
+            # camera, fetched beside the work and never waited for.
+            from ai_model.studio import supply as _camera_supply
+            _camera_supply.start()
 
 
 def _install_studio() -> bool:
@@ -1241,6 +1246,15 @@ def _start_fast_model_service():
             **({} if studio_serves else {"run_id": None, "trained_checkpoint_loaded": False}),
         }
         print(f"[Fast Model] start failed: {exc}", flush=True)
+
+
+def _camera_supply_status() -> dict:
+    """The stock of free light, surfaces and objects for the model's camera."""
+    try:
+        from ai_model.studio import supply
+        return supply.status()
+    except Exception as exc:
+        return {"enabled": False, "error": type(exc).__name__}
 
 
 def _init_ai_model():
@@ -3421,6 +3435,7 @@ async def live_learning_status(_admin=Depends(verify_admin)):
         "serving": _live_serving_model.status() if _live_serving_model is not None else _serving_release_status,
         "operational_model": _fast_model_status,
         "fast_trainer": _fast_model_service.status() if _fast_model_service is not None else {"training": "disabled"},
+        "camera_supply": _camera_supply_status(),
     }
 
 
@@ -5748,7 +5763,8 @@ def _planned_generation(modality, *, specification=False, deterministic_planner=
                         result["snapshot_id"] = plan.snapshot_hash
                     else:
                         result.pop("snapshot_id", None)
-                    result["trends_used"] = plan.snapshot_hash is not None and not measured
+                    from ai_model.generation.awareness import trend_report
+                    result.update(trend_report(notes, plan.snapshot_hash is not None and not measured))
                     result.update(notes)
                     result["seed"] = plan.seed
                     result["validation"] = validation
@@ -7710,6 +7726,10 @@ class AdRecordRequest(BaseModel):
     body: str = ""
     cta: str = ""
     audience_tags: List[str] = []
+    # The creative's angle and goal as /platform/ads/generate returned them.
+    # Without them the server recognises its own ads by their opening line.
+    angle: str = Field("", max_length=20)
+    goal: str = Field("", max_length=60)
     impressions: int = Field(0, ge=0)
     engagements: int = Field(0, ge=0)
     clicks: int = Field(0, ge=0)
@@ -7749,6 +7769,11 @@ class AdGenerateRequest(_AwarenessMixin):
     # conditioning layer can push creative quality toward the 100/100 standard.
     instruction: Optional[str] = None
     content_themes: Optional[List[str]] = None
+    # The seller's own facts. Each one opens the angle that needs it; nothing
+    # of the kind is ever made up.
+    offer: Optional[str] = Field(None, max_length=120)       # "20% off all beat packs"
+    proof: Optional[str] = Field(None, max_length=120)       # "over 300 artists use them"
+    offer_ends: Optional[str] = Field(None, max_length=120)  # "Sunday night"
 
 
 def _ad_social_platform(platform: str) -> str:
@@ -7872,6 +7897,7 @@ async def _generate_ad_creative(
     instruction: Optional[str] = None,
     content_themes: Optional[List[str]] = None,
     curriculum_tags: Optional[List[str]] = None,
+    ad: Optional[dict] = None,
 ) -> dict:
     """
     Generate an ad-copy creative and placement specification for one subtype.
@@ -7898,7 +7924,7 @@ async def _generate_ad_creative(
         for tag in (curriculum_tags or [])
         if isinstance(tag, str) and tag.strip()
     ][:5]
-    idea = f"{product} by {artist}"
+    idea = f"{product} by {artist_name}" if artist_name else product
     if safe_curriculum_tags:
         idea += (
             "; account-specific measured style themes: "
@@ -7908,7 +7934,7 @@ async def _generate_ad_creative(
         idea=idea, genre=genre or "",
         platform=_ad_social_platform(platform), goal=goal,
         tone=type_spec["copy_tone"], awareness=awareness,
-        variant_idx=variant_idx,
+        variant_idx=variant_idx, ad=ad or {},
     )
     script_runner = (
         _script_agent.run_live_awareness
@@ -7924,7 +7950,8 @@ async def _generate_ad_creative(
         raise HTTPException(status_code=503, detail="Ad script generation returned incomplete copy")
     _require_model_script(script)
     hook, body, base_cta = script.hook, script.body, script.cta
-    headline = script.cta[:50]
+    headline = getattr(script, "headline", "") or script.cta[:50]
+    angle = getattr(script, "ad", None) or {}
     source = str(getattr(script, "source", "") or "unknown")
 
     # ── Subtype-specific copy defaults ───────────────────────────────────────
@@ -7986,6 +8013,7 @@ async def _generate_ad_creative(
                             "score": _ad_hook_score(hook),
                             "kind": "heuristic_not_engagement_prediction"},
         "asset_status":  "spec_only",
+        **({"angle": angle["angle"], "angle_choice": angle} if angle.get("angle") else {}),
     }
 
 
@@ -8223,6 +8251,17 @@ async def ads_generate(req: AdGenerateRequest, _key = Depends(require_scope("gen
     _social_req = req.model_copy(update={"platform": _social_plat})
     _merged_aw = _effective_awareness(_social_plat, _merged_awareness_for(_social_req))
 
+    # Every ad of the set keeps to an angle of its own, chosen from this
+    # account's measured runs. No results yet: a spread of different angles.
+    try:
+        measured_runs = [run for run in ads.get_ad_runs(req.user_id, limit=300)
+                         if isinstance(run, dict) and run.get("angle")]
+    except Exception as exc:
+        _note_history_unavailable("advertising", exc)
+        measured_runs = []
+    ad_brief = {"count": req.num_creatives, "results": measured_runs, "offer": req.offer, "fact": req.proof,
+                "until": req.offer_ends}
+
     # Generate N creatives — each slot picks its subtype from the resolved cycle
     creatives = []
     for i in range(req.num_creatives):
@@ -8239,8 +8278,13 @@ async def ads_generate(req: AdGenerateRequest, _key = Depends(require_scope("gen
             instruction=req.instruction,
             content_themes=req.content_themes,
             curriculum_tags=organic_tags,
+            ad=ad_brief,
         )
         creatives.append(creative)
+    try:
+        ads.remember_written(req.user_id, creatives, goal=req.goal)
+    except Exception as exc:
+        _note_history_unavailable("advertising", exc)
 
     # Audience targeting recommendations
     genre_key = (req.genre or "music_fan").lower().replace("-", "_").replace(" ", "_")
@@ -12009,8 +12053,8 @@ def _voiceover_track_path(job_id: str, narration_text: str,
                           music_path: Optional[str] = None,
                           voice: Optional[str] = None,
                           wpm: Optional[int] = None) -> Optional[str]:
-    """Synthesize a spoken narration track (in-house eSpeak NG) and duck any
-    music soundtrack under it. Requested narration failure is terminal.
+    """Synthesize a spoken narration track (a recorded voice for English, eSpeak
+    NG otherwise) and duck any music soundtrack under it. Requested narration failure is terminal.
     ``voice``/``wpm`` are normalized downstream."""
     try:
         from ai_model.audio.voiceover import (
@@ -14398,7 +14442,7 @@ async def api_generate_speech(req: ApiSpeechRequest, _key=Depends(require_scope(
         "duration": spoken["duration"],
         "sample_rate": spoken["sample_rate"],
         "voice": spoken["voice"],
-        "source": "maxcore_narrator",
+        "source": "maxcore_recorded_voice" if spoken.get("recorded_person") else "maxcore_narrator",
     }
 
 

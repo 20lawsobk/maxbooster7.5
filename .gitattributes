@@ -19,6 +19,9 @@
 *.dylib  binary
 *.br     binary
 *.gz     binary
+*.hdr    binary
+*.opus   binary
+*.wasm   binary
 *.odb    binary
 *.nar    binary
 *.rar    binary
