@@ -72,6 +72,8 @@ class _Process:
         env["STUDIO_CACHE"] = _voice_cache()
         # Photographs of a film are kept (the newest 120), so that a change to it does not take them again.
         env.setdefault("STUDIO_SHOTS", str(Path(_voice_cache()).parent / "shots"))
+        # The chapters of long films are kept here: a film that was stopped goes on, a change makes one chapter again.
+        env.setdefault("STUDIO_LONG", str(Path(_voice_cache()).parent / "long"))
         supply = os.environ.get("MAXCORE_CAMERA_SUPPLY_DIR", "").strip()
         if supply:
             env["STUDIO_SUPPLY_DIR"] = supply

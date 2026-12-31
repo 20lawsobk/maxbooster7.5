@@ -212,8 +212,9 @@ function draw(S, q, plan) {
 
 /** A finished film from one sentence: words, voice, song, pictures, cuts on the beat, captions and a card at the end. */
 export async function film(S, q = {}) {
-  const { out, ...ask } = q, made = await S.calls.film({ ...ask, out }), p = made.plan;
-  return { seconds: p.seconds, width: p.width, height: p.height, fps: p.fps, mood: p.mood, style: p.style ?? null, bpm: p.bpm, key: p.key ?? null, cuts: p.cuts, shots: p.shots, lines: p.lines, script: p.script ?? null, captions: p.captions.map((c) => ({ text: c.text, start: +c.start.toFixed(2), end: +c.end.toFixed(2) })), voice: Boolean(p.said.length), took: p.took, ...(p.left_out ? { left_out: p.left_out } : {}), ...(p.changed?.length ? { changed: p.changed } : {}), ...(p.painted ? { painted: p.painted } : {}), ...(p.trends ? { trends: p.trends } : {}) };
+  // An edited timeline makes the same film with those pieces changed; everything else is a film from the request itself (long ones in chapters).
+  const { out, timeline, edits, ...ask } = q, made = timeline && Array.isArray(edits) ? await S.calls.edit({ timeline, ops: edits, out }) : await S.calls.film({ ...ask, ...(edits ? { edits } : {}), out }), p = made.plan;
+  return { seconds: p.seconds, width: p.width, height: p.height, fps: p.fps, mood: p.mood, style: p.style ?? null, bpm: p.bpm, key: p.key ?? null, cuts: p.cuts, shots: p.shots, lines: p.lines, script: p.script ?? null, captions: p.captions.map((c) => ({ text: c.text, start: +c.start.toFixed(2), end: +c.end.toFixed(2) })), voice: Boolean(p.said?.length), took: p.took, timeline: p.timeline ?? null, ...(p.chapters ? { chapters: p.chapters } : {}), ...(p.presenter ? { presenter: p.presenter } : {}), ...(p.look ? { look: p.look } : {}), ...(p.reference ? { reference: p.reference } : {}), ...(p.left_out ? { left_out: p.left_out } : {}), ...(p.changed?.length ? { changed: p.changed } : {}), ...(p.painted ? { painted: p.painted } : {}), ...(p.trends ? { trends: p.trends } : {}) };
 }
 
 /** One shot of a film without sound: the same world for every shot of that film, seen from another place. */

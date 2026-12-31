@@ -1,6 +1,7 @@
 // The stage's host: loads stage/stage.wasm and hands it layers, photographs, words and settings. One per worker.
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 const WASM = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'stage', 'stage.wasm'); let code = null;
+const LIGHT = Float32Array.from({ length: 256 }, (_, i) => { const v = i / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
 export function openStage(W, H) {
   code ||= new WebAssembly.Module(fs.readFileSync(WASM)); const X = new WebAssembly.Instance(code, {}).exports, mem = () => X.memory.buffer, need = (n) => { const p = X.alloc(n) >>> 0; if (!p) throw new Error('The film needs more memory than there is.'); return p; };
   const n = W * H, A = need(n * 16), B = need(n * 16), C = need(n * 16), OUT = need(n * 3 + 64), P = need(256), words = new Map(); let base = X.mark(), floor = base; const sets = new Map();
@@ -14,6 +15,9 @@ export function openStage(W, H) {
     turn(to, a, b, kind, k) { X.turn(to, a, b, W, H, { melt: 0, whip: 1, push: 2, flash: 3, wipe: 4, lift: 5 }[kind] ?? 0, k); },
     develop(from, p, seed) { new Float32Array(mem(), P, p.length).set(p); X.develop(OUT, from, W, H, P, seed); },
     stamp(w, x, y, z = 1, a = 1) { let q = words.get(w.id); if (!q) { q = need(w.d.length); new Uint8Array(mem(), q, w.d.length).set(w.d); words.set(w.id, q); } X.stamp(OUT, W, H, q, w.W, w.H, x, y, z, a); },
+    // A frame of your own film, as it is, onto the stage. And the finished bytes, for a last touch before the words.
+    put(to, b) { const F = new Float32Array(mem(), to, n * 4); for (let i = 0, j = 0, k = 0; i < n; i++, j += 3, k += 4) { F[k] = LIGHT[b[j]]; F[k + 1] = LIGHT[b[j + 1]]; F[k + 2] = LIGHT[b[j + 2]]; F[k + 3] = 1; } },
+    bytes: () => new Uint8Array(mem(), OUT, n * 3),
     out: () => Buffer.from(new Uint8Array(mem(), OUT, n * 3)),
   };
 }

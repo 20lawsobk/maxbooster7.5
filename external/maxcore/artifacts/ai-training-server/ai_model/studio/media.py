@@ -157,28 +157,41 @@ def finished_film(brief: str, out: str, *, width: int, height: int, seconds: flo
                   script: Optional[list] = None, voice: Any = False, name: str = "", topic: str = "", mood: str = "", style: str = "",
                   bpm=None, song: Optional[str] = None, audio: bool = True, lighting: str = "", move: str = "",
                   pictures: Optional[list] = None, posts: Optional[list] = None, change: str = "",
-                  logo: Optional[str] = None, color: str = "") -> Optional[dict]:
+                  logo: Optional[str] = None, color: str = "", finish: str = "", presenter: Any = None, presenter_at: str = "",
+                  clips: Optional[list] = None, lyrics: Optional[str] = None, whole: bool = False,
+                  timeline: Optional[dict] = None, edits: Any = None, reference: Optional[str] = None) -> Optional[dict]:
     """A finished film in ``out``, or None when the caller should make it the older way.
 
     ``script`` keeps its words exactly; without one the model writes them. ``voice`` speaks them (True, or a voice's name).
-    ``song`` is the customer's own: the film takes its best stretch and cuts on its beat.
+    ``song`` is the customer's own: the film takes its best stretch and cuts on its beat; with ``whole`` it is the whole song, made in
+    chapters, and so is a ``script`` of more than a minute. ``finish`` names a look (``noir``, ``vhs`` ...), ``presenter`` a drawn person who
+    speaks the words, ``clips`` are the customer's own film, ``reference`` is a film whose pace of cutting this one takes. ``timeline`` with ``edits`` makes a finished film again with pieces changed.
     """
     model = active()
-    if model is None or not directs() or not 4 <= float(seconds) <= 120 or not str(brief or "").strip():
+    lines = [str(line)[:400] for line in script if str(line).strip()][:400] if script else None
+    long = bool(whole and song) or (lines is not None and sum(len(line.split()) for line in lines) > 150)
+    if model is None or not directs() or not str(brief or "").strip() or not (long or 4 <= float(seconds) <= 120):
         return None
     cores = _cores()
-    about = {"brief": str(brief)[:600], "width": int(width) & ~1, "height": int(height) & ~1, "seconds": float(seconds),
+    about = {"brief": str(brief)[:600], "width": int(width) & ~1, "height": int(height) & ~1, "seconds": None if long else float(seconds),
              "fps": max(12, min(30, int(fps or 24))), "seed": _seed(brief if seed is None else seed), "platform": platform or None,
              "voice": voice_for(voice) if isinstance(voice, str) else bool(voice), "name": str(name or "")[:60] or None,
              "topic": str(topic or "")[:60] or None, "mood": str(mood or "")[:40] or None, "style": str(style or "")[:40] or None,
              "bpm": float(bpm) if bpm and 50 <= float(bpm) <= 190 else None, "audio": bool(audio),
              "light": LAMPS.get(str(lighting or "").lower()), "move": MOVES.get(str(move or "").lower()), "look": look(),
-             "script": [str(line)[:220] for line in script if str(line).strip()][:12] if script else None,
+             "script": lines if long else [line[:220] for line in lines][:12] if lines else None,
              "song_file": song, "pictures": pictures or None, "change": str(change or "")[:300] or None, "logo": logo,
-             "color": str(color or "")[:7] or None, "trends": trends() if posts is None else posts}
+             "color": str(color or "")[:7] or None, "trends": trends() if posts is None else posts,
+             "finish": str(finish or "").strip().lower()[:20] or None, "presenter_at": str(presenter_at or "").strip().lower()[:10] or None,
+             "presenter": (str(presenter).strip().lower()[:20] if isinstance(presenter, str) and presenter.strip() else True) if presenter else None,
+             "clips": [str(clip) for clip in clips][:24] if clips else None, "lyrics": str(lyrics)[:20000] if lyrics else None,
+             "whole": True if whole and song else None, "timeline": timeline if isinstance(timeline, dict) else None,
+             "edits": edits if isinstance(edits, (list, dict)) and edits else None, "reference_file": reference or None}
     try:
         # On two cores a second of finished film takes about seven; the clock is set for a busy server.
-        info = engine().ask("film", model, timeout=180 + 60 * float(seconds) / max(1, cores / 2), patience=600,
+        # A long film is as long as its song or its words: half an hour at most.
+        length = 1800.0 if whole and song else max(60.0, sum(len(line.split()) for line in lines) / 2.2) if long else float(seconds)
+        info = engine().ask("film", model, timeout=180 + 60 * length / max(1, cores / 2), patience=600,
                             out=str(out), **{k: v for k, v in about.items() if v is not None})
     except (StudioUnavailable, OSError, ValueError) as exc:
         _failed("film", exc)

@@ -88,6 +88,19 @@ PDIM's dataset finder follows the same rules (`external/pdim`,
 
 `/api/generate-video` and `/api/video/generate-ai` hand the request to the model's director (`media.finished_film`, `core/src/cut.js`): it writes the words (or keeps `hook`, `body`, `cta` and edited scene texts word for word), speaks them when `voiceover` is set, writes the song or cuts on the beat of `user_audio_path`, takes the photographs, sets every word on the picture while it is said and ends on a card. `instruction` is read as a change in plain words ("a woman's voice, calmer, 10 seconds"). `lighting`, `camera_motion`, `bpm`, `mood`, `genre`, `seed`, `fps` and `reference_images` are honoured; `platforms` gives the same film in every shape. A request with `media_manifest`, a first or last frame, `style_reference`, `composition`, `color_temperature` or `negative_prompt` goes the older way, and so does every request when the model cannot (`MAXCORE_STUDIO_DIRECTOR=off` switches the director off). The job answers with `scenes` (the lines), `captions`, `cuts`, `bpm`, and `left_out` or `changed` where that applies.
 
+More can be asked of a whole film on `/api/generate-video`:
+
+| field | |
+|---|---|
+| `look` | one of twenty finishes by name (`noir`, `vhs`, `cinema` ...) |
+| `presenter`, `presenter_position` | a drawn person who says the words (`true` or a name), in a `corner`, at the `right` or `full` in the middle |
+| `user_clip_paths` | the customer's own film clips, as `POST /api/video/upload` returned them (raw body, `video/mp4`, `video/quicktime`, `video/webm` or `video/x-matroska`, the caller's own only; `MAXCORE_VIDEO_UPLOAD_MB`, default 300, and the newest `MAXCORE_VIDEO_UPLOAD_KEEP`, default 40, stay) |
+| `reference_clip_path` | an uploaded film whose pace of cutting this one takes |
+| `lyrics`, `whole_song` | the words of `user_audio_path` (`[00:12.40] line`), and the whole song as the film instead of its best stretch |
+| `timeline`, `edits` | the `timeline` of a finished job and a list of changes to it (`{ "op": "replace", "id": "v3", "object": "cassette" }` ...): the same film with those pieces changed |
+
+A finished job also carries `timeline`, for a long film `chapters`, and `presenter`, `look` and `reference` when they were used. A script of more than about a minute, or `whole_song`, is made in chapters and can be half an hour long; the chapters are kept under MaxCore's state folder for three days, so a change makes one chapter again.
+
 ## When it cannot
 
 Every caller has an older way to fall back to, in the same request:

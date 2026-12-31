@@ -14,6 +14,8 @@ node cli.js "a dark trap beat, 140 bpm, 30 seconds"
 node cli.js "realistic photo of a turntable, warm evening light"
 node --test tests/studio.test.mjs                # 25 checks
 node bench/run.mjs                               # makes five finished films and prints the scorecard (bench/README.md)
+node --test tests/films.test.mjs                 # the timeline, your clips, long films, the presenter, the looks
+node bench/versus/run.mjs invideo                # ours against what another maker says it can do, point by point (bench/versus/)
 ```
 
 ## What it makes
@@ -133,11 +135,52 @@ const { plan } = await studio.calls.film({ brief: 'TikTok promo for my trap beat
 | `lyrics` | `[00:12.40] line` per line (or `[{ text, start, end }]`), in seconds of the whole song. Lines without times stand on the bars |
 | `pictures` | your own pictures (files); the first is also the cover on sleeves, labels and screens |
 | `logo` `color` | your logo on the end card, your colour (`#rrggbb`) for the word being said |
+| `clips` | your own film clips (files): cut into the film on the beat, each at its liveliest stretch, a stretch never twice |
+| `look` | one of twenty finishes: `film`, `noir`, `mono`, `sepia`, `duotone`, `teal`, `warm`, `cold`, `golden`, `neon`, `pastel`, `bleach`, `vivid`, `dream`, `vhs`, `super8`, `cinema`, `poster` (and `natural`, `art`). `calls.looks()` lists them; with `look: 'art'` name the finish in `finish` |
+| `presenter` | `true` or a name (`kai`, `dre`, `mira`, `june`, `sol`, `noor`): a drawn person says the words, the mouth in the shape of every sound. `presenter_at`: `corner` (a round badge), `right`, or `full` (head and shoulders in the middle). `calls.presenters()` lists them |
+| `reference_file` | a film to go by: this one is cut as fast as that one |
+| `card` | `false` for no end card, or `{ title, name, tag, ask }` to write it yourself |
 | `change` | a change in plain words to the same request: "shorter, a woman's voice, other music, bigger captions, open with \"…\"". What is not named stays |
 | `look` | `art` for painted scenes only |
 | `srt` `poster` | also write subtitles and a still |
 
 `plan` says what was made: `lines`, `captions` (with the time of every word), `cuts`, `beats`, `bpm`, `shots`, `took`. The sound is at −14 LUFS with peaks under −1 dB, the voice ten decibels above the music. A shot the camera cannot take is painted, so a film always comes. Set `STUDIO_SHOTS` to a folder and photographs are kept there (the newest 120): a change to a film then takes about half the time.
+
+## Changing a finished film piece by piece
+
+Every film comes back with `plan.timeline`: its shots (`video`), spoken lines (`voice`), captions, music and card, each with an id and its times. `calls.edit({ timeline, ops, out })` makes the same film with those pieces changed; what is not named stays as it was, photograph for photograph.
+
+```js
+const { plan } = await studio.calls.film({ brief, out: 'a.mp4' });
+await studio.calls.edit({ timeline: plan.timeline, out: 'b.mp4', ops: [
+  { op: 'replace', id: 'v3', object: 'cassette' },        // or clip: file (from: seconds), picture: file, painted: 'city'
+  { op: 'cut', id: 'v4', at: 6.5 },                       // where shot v4 starts, to the frame
+  { op: 'say', id: 's1', text: 'Midnight Sleeve is here.' },
+  { op: 'card', ask: 'Link in bio' } ] });
+```
+
+| op | |
+|---|---|
+| `replace` | what a shot shows: `object` (a thing the camera knows), `clip`, `picture`, `painted` (a scene) |
+| `swap` | two shots change places (`id`, `with`) |
+| `cut` `split` `join` | move the start of a shot (`at`), add a cut (`at`), take a shot out |
+| `move` `turn` | the camera in a shot (`push`, `pull`, `left`, `right`, `rise`, `fall`, `still`); how a shot comes in (`cut`, `melt`, `whip`, `push`, `flash`, `wipe`, `lift`) |
+| `say` `add` `drop` | change, add (`after`) or remove a spoken line or a sign |
+| `card` | `title`, `name`, `tag`, `ask`, or `show: false` |
+| `length` `music` `voice` `look` `presenter` `captions` | the whole film: `seconds`; `style`, `bpm`, `other: true`; `name`; `look`; `name`, `at`; `show`, `size`, `color` |
+
+A change of length or music plans the cuts anew (the shots keep their pictures, in order); every other change leaves the cuts where they are.
+
+## Long films
+
+A request for more than 75 seconds, a whole song (`whole: true` with `song_file`), a script with `# headings` or one of more than about a minute goes to `src/long.js`: the film is made in chapters of about half a minute, each by the director, with one ground, one light and one set of colours for all of them, the music running through, and the sound brought to one loudness for the whole film. It can be half an hour long and needs no more memory than a short one.
+
+```js
+await studio.calls.film({ brief: 'Lyric video for my single "Night Bus" by B-Lawz', song_file: 'song.mp3', whole: true, lyrics: lrc, out: 'film.mp4', work: 'kept/' });
+await studio.calls.film({ brief: 'How to release a single, by Max Booster', script: '# Why release day matters\nRelease day is ...', voice: 'kathleen', out: 'film.mp4' });
+```
+
+`plan.chapters` has every chapter with its own timeline, `plan.sections` the headings with their times. With `work` (or `STUDIO_LONG`) the chapters are kept for three days: a film that was stopped goes on where it was, and `edits: { 2: [ops] }` makes chapter 2 again and nothing else. A long film needs your words or your song: from one sentence alone the model writes a film of up to 75 seconds, not a script of ten minutes.
 
 Known limits: English voices only; the beat of your own song is found to within a frame in most styles, but in some (trap and reggaeton in our checks) the cuts can sit on the half beat; no people and no faces.
 

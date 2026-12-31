@@ -755,6 +755,17 @@ def _audio_upload_owner_dir(owner_id: str) -> Path:
     return _UPLOADS_PATH / "audio-inputs" / digest
 
 
+# The customer's own film clips, for films cut from them: the same rules as their audio, and only the newest stay.
+_VIDEO_UPLOAD_MAX_BYTES = int(os.environ.get("MAXCORE_VIDEO_UPLOAD_MB", "300")) * 1024 * 1024
+_VIDEO_UPLOAD_KEEP = int(os.environ.get("MAXCORE_VIDEO_UPLOAD_KEEP", "40"))
+_VIDEO_UPLOAD_TYPES = {"video/mp4": ".mp4", "video/quicktime": ".mov", "video/webm": ".webm", "video/x-matroska": ".mkv"}
+
+
+def _video_upload_owner_dir(owner_id: str) -> Path:
+    digest = hashlib.sha256(owner_id.encode("utf-8")).hexdigest()
+    return _UPLOADS_PATH / "video-inputs" / digest
+
+
 # ─── Uploads janitor ─────────────────────────────────────────────────────────
 # Renders (audio_*, video_*, stems, temp WAVs) accumulate on the VM's
 # persistent disk and are never re-read after the client fetches them.  An
@@ -9632,6 +9643,17 @@ class ApiGenerateVideoRequest(_AwarenessMixin):
     is_drop: Optional[bool] = None
     # Freeform creative direction for THIS request (parity with content route).
     instruction: Optional[str] = None
+    # Whole films by the creative model: a look by name, a drawn presenter, the customer's own clips (from /api/video/upload),
+    # the words of their song with the whole song as the film, and a finished film's timeline with changes to it.
+    look: Optional[str] = None
+    presenter: Optional[Any] = None
+    presenter_position: Optional[str] = None
+    user_clip_paths: Optional[List[str]] = None
+    reference_clip_path: Optional[str] = None   # a film (from /api/video/upload) whose pace of cutting this one takes
+    lyrics: Optional[str] = None
+    whole_song: Optional[bool] = None
+    timeline: Optional[Dict[str, Any]] = None
+    edits: Optional[Any] = None
     extra_context: Optional[str] = None
     content_themes: Optional[List[str]] = None
     energy: Optional[float] = None
@@ -11033,6 +11055,90 @@ async def _analyze_audio_reference(reference: Optional[str], request: Request) -
         "source": "maxcore_audio_conductor",
     })
     return result
+
+
+@app.post("/api/video/upload")
+async def api_video_upload(request: Request, _key=Depends(require_scope("generate"))):
+    """Store one authenticated raw film clip for owner-scoped use in films (``user_clip_paths``)."""
+    owner_id = (request.headers.get("x-maxcore-user-id") or "").strip()
+    if not owner_id:
+        raise HTTPException(status_code=401, detail="Authenticated MaxCore user identity is required")
+    content_type = (request.headers.get("content-type") or "").split(";", 1)[0].lower()
+    extension = _VIDEO_UPLOAD_TYPES.get(content_type)
+    if not extension:
+        raise HTTPException(status_code=415, detail="Content-Type must be a supported video type")
+    declared = request.headers.get("content-length")
+    if declared:
+        try:
+            if int(declared) > _VIDEO_UPLOAD_MAX_BYTES:
+                raise HTTPException(status_code=413, detail="Video upload exceeds size limit")
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Invalid Content-Length")
+
+    owner_dir = _video_upload_owner_dir(owner_id)
+    owner_dir.mkdir(parents=True, exist_ok=True)
+    asset_id = uuid.uuid4().hex
+    final_path = owner_dir / f"{asset_id}{extension}"
+    temp_path = owner_dir / f".{asset_id}.part"
+    received = 0
+    try:
+        with temp_path.open("xb") as output:
+            async for chunk in request.stream():
+                received += len(chunk)
+                if received > _VIDEO_UPLOAD_MAX_BYTES:
+                    raise HTTPException(status_code=413, detail="Video upload exceeds size limit")
+                output.write(chunk)
+        if received == 0:
+            raise HTTPException(status_code=422, detail="Video upload is empty")
+
+        def _has_pictures() -> bool:
+            import subprocess
+            probe = subprocess.run(
+                ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_type",
+                 "-of", "csv=p=0", str(temp_path)], capture_output=True, text=True, timeout=30)
+            return probe.returncode == 0 and probe.stdout.strip().startswith("video")
+        try:
+            readable = await _in_thread(_has_pictures)
+        except Exception as exc:
+            raise HTTPException(status_code=422, detail=f"Uploaded body could not be read: {type(exc).__name__}")
+        if not readable:
+            raise HTTPException(status_code=422, detail="Uploaded body is not a film clip that can be read")
+        temp_path.replace(final_path)
+        relative = final_path.relative_to(_UPLOADS_PATH).as_posix()
+        try:
+            from ai_model.generation.private_assets import register_private_asset
+            register_private_asset(_UPLOADS_PATH, f"/uploads/{relative}", [owner_id], ttl_seconds=None)
+        except (OSError, ValueError) as exc:
+            final_path.unlink(missing_ok=True)
+            raise HTTPException(status_code=503, detail="Uploaded clip could not be secured for private retrieval") from exc
+        # Only the newest clips of a customer stay, so their film never fills the disk.
+        kept = sorted((p for p in owner_dir.iterdir() if p.is_file() and not p.name.startswith(".")),
+                      key=lambda p: p.stat().st_mtime, reverse=True)
+        for old in kept[max(1, _VIDEO_UPLOAD_KEEP):]:
+            old.unlink(missing_ok=True)
+    except Exception:
+        temp_path.unlink(missing_ok=True)
+        final_path.unlink(missing_ok=True)
+        raise
+    return {"url": f"/uploads/{relative}"}
+
+
+def _resolve_owner_video_upload(reference: str, request: Request) -> str:
+    """Resolve only this caller's own clip, as /api/video/upload returned it, to a contained file."""
+    parsed = urlparse(str(reference))
+    if parsed.scheme or parsed.netloc:
+        raise HTTPException(status_code=422, detail="Remote and file URLs are not accepted; upload the clip first")
+    raw_path = str(reference)
+    if not raw_path.startswith("/uploads/video-inputs/"):
+        raise HTTPException(status_code=422, detail="user_clip_paths must be returned by /api/video/upload")
+    root = _UPLOADS_PATH.resolve()
+    path = (root / raw_path[len("/uploads/"):]).resolve()
+    owner_id = (request.headers.get("x-maxcore-user-id") or "").strip()
+    if not owner_id or not path.is_relative_to(_video_upload_owner_dir(owner_id).resolve()):
+        raise HTTPException(status_code=403, detail="Cannot access another user's clip")
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Clip not found")
+    return str(path)
 
 
 def _resolve_owner_audio_upload(reference: str, request: Request) -> str:
@@ -12780,6 +12886,7 @@ def _finished_film(*, brief: str, width: int, height: int, seconds: float, image
         "captions": info["captions"], "bpm": info.get("bpm"), "cuts": info["cuts"], "voiceover": info["voice"],
         **({"left_out": info["left_out"]} if info.get("left_out") else {}),
         **({"changed": info["changed"]} if info.get("changed") else {}),
+        **({key: info[key] for key in ("timeline", "chapters", "presenter", "look", "reference") if info.get(key)}),
         "source": "maxcore-studio",
     }
 
@@ -12952,6 +13059,9 @@ def _start_video_job(req: ApiGenerateVideoRequest, platform: str) -> tuple[str, 
                     audio=getattr(req, "generate_audio", True), lighting=req.lighting or "", move=req.camera_motion or "",
                     images=req.reference_images,
                     change=req.instruction or "",
+                    finish=req.look or "", presenter=req.presenter, presenter_at=req.presenter_position or "",
+                    clips=req.user_clip_paths, lyrics=req.lyrics, whole=bool(req.whole_song),
+                    timeline=req.timeline, edits=req.edits, reference=req.reference_clip_path,
                 )
                 if _film:
                     _job_update(job_id, _film)
@@ -13098,6 +13208,10 @@ async def api_generate_video(req: ApiGenerateVideoRequest, request: Request, _ke
         await _wait_for_model_ready()
     if req.user_audio_path:
         req.user_audio_path = _resolve_owner_audio_upload(req.user_audio_path, request)
+    if req.user_clip_paths:
+        req.user_clip_paths = [_resolve_owner_video_upload(clip, request) for clip in req.user_clip_paths[:24]]
+    if req.reference_clip_path:
+        req.reference_clip_path = _resolve_owner_video_upload(req.reference_clip_path, request)
 
     if req.platforms:
         _plats = [normalize_platform(p) for p in req.platforms if p]
@@ -13554,6 +13668,9 @@ async def api_video_generate_ai(request: Request, _key=Depends(require_scope("ge
                 audio=bool(_gen_audio), lighting=str(body.get("lighting") or ""), move=str(body.get("camera_motion") or ""),
                 images=body.get("reference_images"),
                 change=str(body.get("instruction") or ""),
+                finish=str(body.get("look") or ""), presenter=body.get("presenter"),
+                presenter_at=str(body.get("presenter_position") or ""), lyrics=body.get("lyrics"),
+                timeline=body.get("timeline"), edits=body.get("edits"),
             )
             if _film:
                 _job_update(job_id, _film)

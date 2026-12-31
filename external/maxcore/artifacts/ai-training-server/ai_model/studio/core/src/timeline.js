@@ -1,0 +1,49 @@
+// THE TIMELINE. A finished film as a list of pieces that can be changed one at a time: every shot, every spoken line, the music and the card.
+// `timelineOf` writes it down, `edit` changes it and gives back the request that makes exactly that film; nothing that was not touched moves.
+const round = (x) => Math.round(x * 1000) / 1000, TURNS = ['cut', 'melt', 'whip', 'push', 'flash', 'wipe', 'lift'], MOVES = ['push', 'pull', 'left', 'right', 'rise', 'fall', 'still'];
+const fail = (m) => { throw Object.assign(new Error(m), { status: 400 }); };
+
+export function timelineOf(plan, d, req = {}) {
+  const fps = plan.fps, noCard = req.card === false, c = plan.card, text = (k) => c.rows.find((x) => x.role === k)?.text;
+  const video = plan.shots.map((s, i) => ({ id: 'v' + (i + 1), start: round(s.a / fps), end: round(s.b / fps), what: s.what || s.d?.scene, source: s.clip ? { clip: s.clip.file, from: round(s.clip.from || 0) } : s.mine ? { picture: s.mine, again: s.again || 0 } : s.like !== undefined ? { like: 'v' + (s.like + 1), near: s.near } : s.photo ? { object: s.photo.object, angle: s.photo.angle } : { painted: s.d?.scene, design: s.d }, key: s.key ?? i, seed: s.seed, move: s.move, turn: s.turn, ...(s.gain ? { gain: s.gain.map((x) => Math.round(x * 1e4) / 1e4) } : {}), ...(s.card ? { card: true } : {}) }));
+  return { version: 1, seconds: plan.seconds, fps, width: plan.OW, height: plan.OH, accent: plan.accent, video, voice: plan.lines.map((l, i) => ({ id: 's' + (i + 1), start: round(l.start), end: round(l.end), text: l.text })), signs: plan.lines.length ? [] : plan.told.map((t, i) => ({ id: 't' + (i + 1), text: t })), captions: plan.words.map((w, i) => ({ id: 'c' + (i + 1), start: round(w.start), end: round(w.end), text: w.text })), music: { id: 'm1', start: 0, end: plan.seconds, style: d.song.style, bpm: d.song.bpm, key: d.song.keyName, ...(d.song.own ? { yours: req.song_file, from: round(d.song.start) } : {}) }, card: noCard ? null : { id: 'card', start: round(c.at), end: round(c.end), title: text('title'), name: text('name'), tag: text('tag'), ask: text('ask') }, ask: { ...req, out: undefined, srt: undefined, poster: undefined, trends: undefined, change: undefined, raw_sound: undefined } };
+}
+
+// ops: { op, id, ... }. See README: replace, swap, move, turn, cut, split, join, say, add, drop, card, length, music, voice, look, captions.
+export function edit(tl, ops = []) {
+  if (!tl || tl.version !== 1 || !Array.isArray(tl.video)) fail('A timeline from a finished film is needed.');
+  const t = JSON.parse(JSON.stringify(tl)), did = [], ask = { ...t.ask }, V = t.video, at = (id, list = V) => { const i = list.findIndex((x) => x.id === id); if (i < 0) fail(`There is no piece "${id}". There are: ${list.map((x) => x.id).join(', ')}.`); return i; };
+  let words = false, replan = false; const lines = t.voice.length ? t.voice : t.signs, name = (i) => `shot ${i + 1}`;
+  // What a shot shows, apart from where it stands: a shot that borrowed another's photograph takes its own when either changes.
+  const own = (i) => { const s = V[i].source; if (s.like) { const j = at(s.like); V[i].source = { object: V[j].source.object, angle: V[j].source.angle }; } }, loose = (i) => { V.forEach((v, j) => { if (v.source.like === V[i].id) own(j); }); own(i); };
+  for (const o of Array.isArray(ops) ? ops : [ops]) {
+    if (!o || typeof o.op !== 'string') fail('Every change needs an "op".');
+    if (o.op === 'replace') { const i = at(o.id); loose(i); const src = o.clip ? { clip: String(o.clip), from: o.from } : o.picture ? { picture: String(o.picture), again: 0 } : o.object ? { object: String(o.object), angle: o.angle || V[i].source.angle } : o.painted ? { painted: o.painted } : null; if (!src) fail('replace needs one of: clip, picture, object, painted.'); V[i].source = src; delete V[i].gain; V[i].key = 'e' + (did.length + 1) + V[i].id; did.push(`${name(i)} shows ${o.clip ? 'your clip' : o.picture ? 'your picture' : o.object || 'a painted scene'}`); }
+    else if (o.op === 'swap') { const i = at(o.id), j = at(o.with); loose(i); loose(j); for (const k of ['source', 'key', 'seed', 'move', 'what', 'gain']) [V[i][k], V[j][k]] = [V[j][k], V[i][k]]; did.push(`${name(i)} and ${name(j)} changed places`); }
+    else if (o.op === 'move') { const i = at(o.id); if (!MOVES.includes(o.move)) fail(`The camera can: ${MOVES.join(', ')}.`); V[i].move = o.move; did.push(`${name(i)}: the camera moves ${o.move}`); }
+    else if (o.op === 'turn') { const i = at(o.id); if (!TURNS.includes(o.turn)) fail(`A shot can come in by: ${TURNS.join(', ')}.`); if (!i) fail('The first shot has nothing before it.'); V[i].turn = o.turn; did.push(`${name(i)} comes in by ${o.turn}`); }
+    else if (o.op === 'cut') { const i = at(o.id), x = Number(o.at); if (!i) fail('The first shot starts the film.'); if (!(x > V[i - 1].start + 0.25 && x < V[i].end - 0.25)) fail(`${name(i)} can start between ${round(V[i - 1].start + 0.25)} and ${round(V[i].end - 0.25)} seconds.`); V[i].start = V[i - 1].end = round(x); if (V[i].card && t.card) t.card.start = round(x); did.push(`${name(i)} starts at ${round(x)} s`); }
+    else if (o.op === 'split') { const x = Number(o.at), i = V.findIndex((v) => x > v.start + 0.25 && x < v.end - 0.25); if (i < 0 || V[i].card) fail('A cut needs a quarter of a second of shot on both sides, before the card.'); own(i); V.splice(i + 1, 0, { ...JSON.parse(JSON.stringify(V[i])), id: 'v' + (V.reduce((a, v) => Math.max(a, +v.id.slice(1)), 0) + 1), start: round(x), turn: o.turn && TURNS.includes(o.turn) ? o.turn : 'cut', key: 'e' + (did.length + 1) + V[i].id }); V[i].end = round(x); if (V[i + 1].source.picture) V[i + 1].source.again = (V[i].source.again || 0) + 1; did.push(`a cut at ${round(x)} s`); }
+    else if (o.op === 'join' || o.op === 'remove') { const i = at(o.id); if (V.length < 2) fail('A film needs one shot.'); if (V[i].card) fail('The card goes with { op: "card", show: false }.'); loose(i); if (i) V[i - 1].end = V[i].end; else { V[1].start = 0; V[1].turn = 'cut'; } V.splice(i, 1); did.push(`${name(i)} is gone`); }
+    else if (o.op === 'say') { const i = at(o.id, lines); if (!String(o.text || '').trim()) fail('say needs the new words.'); lines[i].text = String(o.text).trim(); words = true; did.push(`line ${i + 1} says: ${lines[i].text}`); }
+    else if (o.op === 'add') { const i = o.after ? at(o.after, lines) + 1 : 0; if (!String(o.text || '').trim()) fail('add needs the words.'); lines.splice(i, 0, { id: (t.voice.length ? 's' : 't') + (lines.reduce((a, l) => Math.max(a, +l.id.slice(1)), 0) + 1), text: String(o.text).trim() }); words = true; did.push(`a new line: ${String(o.text).trim()}`); }
+    else if (o.op === 'drop') { const i = at(o.id, lines); if (lines.length < 2) fail('One line has to stay; { op: "voice", name: false } makes a film without a voice.'); lines.splice(i, 1); words = true; did.push(`line ${i + 1} is gone`); }
+    else if (o.op === 'card') { if (o.show === false) { t.card = null; replan = true; did.push('no card at the end'); } else { t.card ||= { id: 'card' }; for (const k of ['title', 'name', 'tag', 'ask']) if (o[k] !== undefined) t.card[k] = o[k] === null ? '' : String(o[k]); t.card.edited = true; did.push('the card says what you wrote'); } }
+    else if (o.op === 'length') { const s = Number(o.seconds); if (!(s >= 4 && s <= 600)) fail('A film is 4 to 600 seconds long; longer ones are made in chapters.'); ask.seconds = s; replan = true; did.push(`${s} seconds long`); }
+    else if (o.op === 'music') { for (const k of ['style', 'bpm', 'mood']) if (o[k] !== undefined) ask[k] = o[k]; if (o.other) ask.vary = { ...ask.vary, song: (ask.vary?.song || 0) + 1 }; if (o.off) ask.music = false; if (o.song_file) { ask.song_file = String(o.song_file); if (o.from !== undefined) ask.song_start = Number(o.from); } replan = true; did.push('other music'); }
+    else if (o.op === 'voice') { ask.voice = o.name === undefined ? true : o.name; replan = o.name === false || !t.voice.length; did.push(o.name === false ? 'no voice' : `the voice is ${o.name}`); }
+    else if (o.op === 'look') { ask.look = o.look; did.push(`the look is ${o.look}`); }
+    else if (o.op === 'presenter') { ask.presenter = o.name === undefined ? true : o.name; if (o.at) ask.presenter_at = o.at; did.push(o.name === false ? 'no presenter' : 'a presenter speaks it'); }
+    else if (o.op === 'captions') { if (o.show !== undefined) ask.captions = o.show !== false; if (o.size) ask.type = Number(o.size); if (o.color) ask.color = String(o.color); did.push('the words on the picture changed'); }
+    else fail(`"${o.op}" is not a change the timeline knows.`);
+  }
+  // The request for exactly this film: where it cuts and what every shot shows, said outright; words only when one of them changed.
+  const index = new Map(V.map((v, i) => [v.id, i])), shots = V.map((v) => ({ ...(v.source.like ? { like: index.get(v.source.like), near: v.source.near } : v.source), key: v.key, seed: v.seed, move: v.move, turn: v.turn, gain: v.gain }));
+  if (replan) { delete ask.cuts; delete ask.card_at; delete ask.snap; } else { ask.cuts = V.slice(1).filter((v) => !v.card).map((v) => v.start); ask.snap = false; if (t.card && V[V.length - 1].card) ask.card_at = t.card.start; }
+  // The colour of the word being said was chosen against the pictures of the first cut; it stays, so changing one shot does not recolour the rest.
+  if (!ask.color && Array.isArray(t.accent)) ask.color = '#' + t.accent.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('');
+  ask.shots = shots; if (words) ask.script = lines.map((l) => l.text);
+  ask.card = t.card === null ? false : t.card.edited ? Object.fromEntries(['title', 'name', 'tag', 'ask'].filter((k) => t.card[k] !== undefined).map((k) => [k, t.card[k]])) : tl.ask.card;
+  if (ask.card === undefined) delete ask.card;
+  return { ask, did };
+}
