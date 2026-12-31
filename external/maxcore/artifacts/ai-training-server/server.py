@@ -26,7 +26,7 @@ import logging
 from contextvars import ContextVar
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from typing import Any, Literal, Optional, List, Dict
+from typing import Any, Literal, Optional, List, Dict, Union
 from urllib.parse import urlparse
 import html as _html
 import urllib.request as _urllib_request
@@ -9664,6 +9664,26 @@ class ApiGenerateVideoRequest(_AwarenessMixin):
     # A first_frame_b64 (and last_frame_b64) asks for one shot too: the camera walks into that picture, or travels to the last one.
     one_shot: Optional[bool] = None
     say: Optional[str] = None
+    # The desk: the faders and tone of the mix, sound effects by name, the colour (knobs, curves, a LUT as ``lut_cube``), free titles,
+    # and a film drawn at its full size instead of enlarged.
+    mix: Optional[Dict[str, Any]] = None
+    sound_effects: Optional[List[Dict[str, Any]]] = None
+    colour: Optional[Dict[str, Any]] = None
+    titles: Optional[List[Dict[str, Any]]] = None
+    sharp: Optional[Union[bool, str]] = None      # true: drawn at its full size; "full": every photograph at the size of the frame too (slow)
+    script_lines: Optional[List[str]] = None       # the lines of the film word for word, when hook, body and cta are too few (a recorded voiceover, a talk)
+    # A recording that tells the film (from /api/audio/upload), a voice the caller built of themselves (/api/voice/build), a template
+    # with what it needs (/api/video/options lists them), raw footage for a first cut (from /api/video/upload), how far a reference
+    # film is followed (pace, structure, style), and a long film the model writes in chapters from one sentence.
+    voiceover_path: Optional[str] = None
+    my_voice: Optional[str] = None
+    template: Optional[str] = None
+    template_fields: Optional[Dict[str, Any]] = None
+    talk_clip_paths: Optional[List[str]] = None
+    talk_camera_paths: Optional[List[List[str]]] = None
+    talk_script: Optional[List[str]] = None
+    reference_match: Optional[List[str]] = None
+    long_form: Optional[bool] = None
     extra_context: Optional[str] = None
     content_themes: Optional[List[str]] = None
     energy: Optional[float] = None
@@ -12256,8 +12276,11 @@ def _auto_soundtrack_path(job_id: str, duration_sec: float,
 
 @app.post("/api/generate/audio")
 @_planned_generation("audio", dedicated_media=True)
-async def api_generate_audio(req: ApiGenerateAudioRequest, _key=Depends(require_scope("generate"))):
+async def api_generate_audio(req: ApiGenerateAudioRequest, request: Request, _key=Depends(require_scope("generate"))):
     """Async audio generation — style-conditioned via AI model for concept, BPM/key, creative direction."""
+    # A song sung in a voice the caller built of themselves: vocal_voice "mine:<name>" (see /api/voice/build).
+    if (req.vocal_voice or "").startswith("mine:"):
+        req.vocal_voice = _own_voice_folder(request, req.vocal_voice[5:])
     _creative_prompt = (req.prompt or req.instruction or "").strip()
     _prompt_raw = _creative_prompt.lower()
     _PROMPT_MOOD_KEYWORDS = (
@@ -12939,9 +12962,295 @@ def _finished_film(*, brief: str, width: int, height: int, seconds: float, image
         "captions": info["captions"], "bpm": info.get("bpm"), "cuts": info["cuts"], "voiceover": info["voice"],
         **({"left_out": info["left_out"]} if info.get("left_out") else {}),
         **({"changed": info["changed"]} if info.get("changed") else {}),
-        **({key: info[key] for key in ("timeline", "chapters", "presenter", "look", "reference", "clip") if info.get(key)}),
+        **({key: info[key] for key in ("timeline", "chapters", "presenter", "look", "reference", "clip", "meters", "effects",
+                                        "template", "talk") if info.get(key)}),
         "source": "maxcore-studio",
     }
+
+
+# ─── Around a finished film: what can be named, its scopes, a project for another editor, a voice of one's own, versions and review ───
+def _studio_owner(request: Request) -> str:
+    owner_id = (request.headers.get("x-maxcore-user-id") or "").strip()
+    if not owner_id:
+        raise HTTPException(status_code=401, detail="Authenticated MaxCore user identity is required")
+    return owner_id
+
+
+def _own_voice_root(owner_id: str) -> Path:
+    return _PRIVATE_STATE_DIR / "studio-voices" / hashlib.sha256(owner_id.encode("utf-8")).hexdigest()
+
+
+def _own_voice_folder(request: Request, name: str) -> str:
+    """The folder of a voice this caller built, by its name; never anybody else's."""
+    clean = re.sub(r"[^\w-]", "", str(name or ""))[:24]
+    folder = _own_voice_root(_studio_owner(request)) / clean
+    if not clean or not (folder / "voice.gz").is_file():
+        raise HTTPException(status_code=404, detail="You have no voice of that name; build one with /api/voice/build")
+    return str(folder)
+
+
+def _finished_job_film(request: Request, job_id: str) -> tuple[dict, Path]:
+    """A finished video job of this caller's, and its film file."""
+    job = _job_read(str(job_id))
+    if not job:
+        raise HTTPException(status_code=404, detail="No such video job")
+    _require_job_owner(job, request)
+    if job.get("status") != "done" or not job.get("filename"):
+        raise HTTPException(status_code=409, detail="That job has no finished film")
+    videos_dir = (_UPLOADS_PATH / "videos").resolve()
+    path = (videos_dir / str(job["filename"]).rsplit("/", 1)[-1]).resolve()
+    if not path.is_relative_to(videos_dir) or not path.is_file():
+        raise HTTPException(status_code=404, detail="The film of that job is gone")
+    return job, path
+
+
+def _projects():
+    from ai_model.studio.projects import Projects
+    return Projects(_PRIVATE_STATE_DIR / "studio-projects")
+
+
+def _project_call(work):
+    """Runs one call on the projects and turns what it refuses into the HTTP answer that says so."""
+    from ai_model.studio.projects import ProjectError
+    try:
+        return work()
+    except ProjectError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+
+
+@app.get("/api/video/options")
+async def api_video_options(_key=Depends(require_scope("generate"))):
+    """What a film request can name: templates with what each needs, sound effects, looks, presenters, camera moves."""
+    from ai_model.studio import media as studio_media
+    found = studio_media.lists()
+    if not found:
+        raise HTTPException(status_code=503, detail="The creative model is not in use")
+    return found
+
+
+class ApiVideoScopesRequest(BaseModel):
+    job_id: str
+    at: float = 0.0
+
+
+@app.post("/api/video/scopes")
+async def api_video_scopes(req: ApiVideoScopesRequest, request: Request, _key=Depends(require_scope("generate"))):
+    """What one frame of a finished film holds: levels, clipping, histogram, and the three scopes as a picture."""
+    from ai_model.studio import media as studio_media
+    _job, film = _finished_job_film(request, req.job_id)
+    picture = film.with_suffix(f".scopes-{int(max(0.0, req.at) * 100)}.png")
+    found = studio_media.scopes(str(film), at=req.at, picture=str(picture))
+    if not found:
+        raise HTTPException(status_code=503, detail="The scopes could not be read")
+    return {**{key: found[key] for key in ("width", "height", "at", "levels", "clipped", "histogram")},
+            "picture_url": f"/uploads/videos/{picture.name}" if picture.is_file() else None}
+
+
+class ApiVideoProjectRequest(BaseModel):
+    job_id: str
+    name: Optional[str] = None
+
+
+@app.post("/api/video/project")
+async def api_video_project(req: ApiVideoProjectRequest, request: Request, _key=Depends(require_scope("generate"))):
+    """A finished film as a project for another editor, as one .zip: clips without words, the sound in its parts, subtitles,
+    FCPXML, Final Cut 7 XML (Premiere Pro, DaVinci Resolve) and EDL. Made in the background; poll the job."""
+    from ai_model.studio import media as studio_media
+    source, film = _finished_job_film(request, req.job_id)
+    if not isinstance(source.get("timeline"), dict):
+        raise HTTPException(status_code=409, detail="That film has no timeline; only films of the creative model can be handed off")
+    job_id = str(uuid.uuid4())
+    _job_write(job_id, {"status": "pending", "created_at": datetime.utcnow().isoformat() + "Z", "kind": "video_project",
+                        "from_job": req.job_id, "url": None, "filename": None})
+    archive = film.with_name(f"project_{job_id[:12]}.zip")
+
+    def _make():
+        import shutil
+        import tempfile
+        folder = Path(tempfile.mkdtemp(prefix="maxcore-project-"))
+        try:
+            _job_update(job_id, {"status": "running"})
+            made = studio_media.project(source["timeline"], str(folder), name=req.name or "", archive=str(archive))
+            if not made or not archive.is_file():
+                raise RuntimeError("the project could not be made")
+            _job_update(job_id, {"status": "done", "url": f"/uploads/videos/{archive.name}", "filename": archive.name,
+                                 "clips": made.get("clips"), "sound": made.get("sound"), "files": made.get("files")})
+        except Exception as exc:
+            _job_update(job_id, {"status": "error", "error": f"{type(exc).__name__}: {exc}"})
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
+
+    threading.Thread(target=lambda: _run_gpu_job(job_id, _make), daemon=True, name=f"VideoProject-{job_id}").start()
+    return {"job_id": job_id, "status": "processing", "poll_url": f"/api/video-job/{job_id}"}
+
+
+class ApiVoiceBuildRequest(BaseModel):
+    name: str = "mine"
+    consent: bool = False
+    # Each recording as /api/audio/upload returned it, with the words spoken in it. The first one is the consent line
+    # (GET /api/voice/script, line 1); the rest can be the other lines of that script, or any text the speaker read.
+    recordings: List[Dict[str, str]] = []
+
+
+@app.get("/api/voice/script")
+async def api_voice_script(_key=Depends(require_scope("generate"))):
+    """What to read to make a voice: the consent line first, then lines that hold every sound of English several times."""
+    path = Path(__file__).parent / "ai_model" / "studio" / "core" / "voice" / "SCRIPT.txt"
+    lines = [line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return {"consent": lines[0], "lines": lines, "least_minutes": 20,
+            "note": "Record each line as its own file. About 20 minutes of speech is the least that sounds connected; an hour is good."}
+
+
+@app.post("/api/voice/build")
+async def api_voice_build(req: ApiVoiceBuildRequest, request: Request, _key=Depends(require_scope("generate"))):
+    """Build a voice of the caller's own from their own recordings. Only with consent, and only for the caller."""
+    from ai_model.studio import media as studio_media
+    owner_id = _studio_owner(request)
+    if not req.consent:
+        raise HTTPException(status_code=422, detail="A voice is built only from recordings of yourself, or of someone who agreed: send consent true")
+    if len(req.recordings) < 20:
+        raise HTTPException(status_code=422, detail="A voice needs at least 20 recordings with their words")
+    items = [{"file": _resolve_owner_audio_upload(str(item.get("path") or ""), request), "text": str(item.get("text") or "")}
+             for item in req.recordings[:600]]
+    name = re.sub(r"[^\w-]", "", req.name or "mine")[:24] or "mine"
+    folder = _own_voice_root(owner_id) / name
+    job_id = str(uuid.uuid4())
+    _job_write(job_id, {"status": "pending", "created_at": datetime.utcnow().isoformat() + "Z", "kind": "voice_build", "voice": name})
+
+    def _build():
+        try:
+            _job_update(job_id, {"status": "running"})
+            made = studio_media.own_voice(str(folder), name, items, consent=True)
+            if made.get("error") or not (folder / "voice.gz").is_file():
+                raise RuntimeError(made.get("error") or "the voice could not be built")
+            _job_update(job_id, {"status": "done", "voice": name, "minutes": made.get("minutes"), "lines": made.get("lines"),
+                                 "left_out": made.get("left_out"), "enough": made.get("enough")})
+        except Exception as exc:
+            _job_update(job_id, {"status": "error", "error": str(exc)[:300]})
+
+    threading.Thread(target=lambda: _run_gpu_job(job_id, _build), daemon=True, name=f"VoiceBuild-{job_id}").start()
+    return {"job_id": job_id, "status": "processing", "voice": name, "poll_url": f"/api/video-job/{job_id}"}
+
+
+@app.get("/api/voice/mine")
+async def api_voice_mine(request: Request, _key=Depends(require_scope("generate"))):
+    """The voices this caller has built; use one as ``my_voice`` in a film request."""
+    root = _own_voice_root(_studio_owner(request))
+    return {"voices": sorted(d.name for d in root.iterdir() if (d / "voice.gz").is_file()) if root.is_dir() else []}
+
+
+@app.delete("/api/voice/mine/{name}")
+async def api_voice_forget(name: str, request: Request, _key=Depends(require_scope("generate"))):
+    """Remove a voice the caller built, with its recordings."""
+    import shutil
+    shutil.rmtree(_own_voice_folder(request, name), ignore_errors=True)
+    return {"removed": re.sub(r"[^\w-]", "", name)[:24]}
+
+
+class ApiProjectCreateRequest(BaseModel):
+    job_id: str
+    name: Optional[str] = None
+    note: Optional[str] = None
+    members: Optional[List[str]] = None
+
+
+class ApiProjectVersionRequest(BaseModel):
+    job_id: str
+    branch: str = "main"
+    parent: Optional[str] = None
+    note: Optional[str] = None
+
+
+class ApiProjectBranchRequest(BaseModel):
+    name: str
+    at: Optional[str] = None
+
+
+class ApiProjectCommentRequest(BaseModel):
+    version: Optional[str] = None
+    at: float = 0.0
+    text: str = ""
+    by: Optional[str] = None
+    done: Optional[bool] = None
+    comment: Optional[str] = None
+
+
+@app.post("/api/video/projects")
+async def api_project_create(req: ApiProjectCreateRequest, request: Request, _key=Depends(require_scope("generate"))):
+    """Start a project from a finished film: its timeline becomes the first version."""
+    job, _film = _finished_job_film(request, req.job_id)
+    if not isinstance(job.get("timeline"), dict):
+        raise HTTPException(status_code=409, detail="That film has no timeline")
+    return _project_call(lambda: _projects().create(_studio_owner(request), job["timeline"], name=req.name or "", note=req.note or "",
+                                                    film=str(job.get("url") or ""), members=req.members))
+
+
+@app.get("/api/video/projects/{project_id}")
+async def api_project_get(project_id: str, request: Request, branch: str = "main", _key=Depends(require_scope("generate"))):
+    """A project: its branches, versions (each with what changed), comments and review links; and the history of one branch."""
+    owner = _studio_owner(request)
+    return _project_call(lambda: {**_projects().get(project_id, owner), "history": _projects().history(project_id, owner, branch)})
+
+
+@app.get("/api/video/projects/{project_id}/timeline")
+async def api_project_timeline(project_id: str, request: Request, version: Optional[str] = None, branch: str = "main",
+                               _key=Depends(require_scope("generate"))):
+    """The timeline of a version (or of the newest version of a branch), to send back with edits."""
+    return _project_call(lambda: _projects().timeline(project_id, _studio_owner(request), version, branch))
+
+
+@app.post("/api/video/projects/{project_id}/versions")
+async def api_project_version(project_id: str, req: ApiProjectVersionRequest, request: Request, _key=Depends(require_scope("generate"))):
+    """Keep a finished film as the next version of a branch; a branch name that is new starts there."""
+    job, _film = _finished_job_film(request, req.job_id)
+    if not isinstance(job.get("timeline"), dict):
+        raise HTTPException(status_code=409, detail="That film has no timeline")
+    return _project_call(lambda: _projects().commit(project_id, _studio_owner(request), job["timeline"], branch=req.branch,
+                                                    parent=req.parent, note=req.note or "", film=str(job.get("url") or "")))
+
+
+@app.post("/api/video/projects/{project_id}/branches")
+async def api_project_branch(project_id: str, req: ApiProjectBranchRequest, request: Request, _key=Depends(require_scope("generate"))):
+    return _project_call(lambda: _projects().branch(project_id, _studio_owner(request), req.name, req.at))
+
+
+@app.get("/api/video/projects/{project_id}/compare")
+async def api_project_compare(project_id: str, a: str, b: str, request: Request, _key=Depends(require_scope("generate"))):
+    """What differs between two versions, in plain words."""
+    return {"changed": _project_call(lambda: _projects().compare(project_id, _studio_owner(request), a, b))}
+
+
+@app.post("/api/video/projects/{project_id}/comments")
+async def api_project_comment(project_id: str, req: ApiProjectCommentRequest, request: Request, _key=Depends(require_scope("generate"))):
+    """A comment at a second of a version (kept at its frame); or, with ``comment`` and ``done``, a comment settled or opened again."""
+    owner = _studio_owner(request)
+    if req.comment:
+        return _project_call(lambda: _projects().settle(project_id, owner, req.comment, req.done is not False))
+    return _project_call(lambda: _projects().comment(project_id, owner, req.version or _projects().get(project_id, owner)["branches"]["main"],
+                                                     req.at, req.text))
+
+
+@app.post("/api/video/projects/{project_id}/share")
+async def api_project_share(project_id: str, request: Request, version: Optional[str] = None, _key=Depends(require_scope("generate"))):
+    """A review link for one version: whoever has it can watch the film and comment at a frame, and nothing else."""
+    made = _project_call(lambda: _projects().share(project_id, _studio_owner(request), version))
+    return {**made, "review_url": f"/api/video/review/{made['token']}"}
+
+
+@app.get("/api/video/review/{token}")
+async def api_review_page(token: str):
+    """The review page of a link. No key: the link is the permission, and it permits watching and commenting only."""
+    from fastapi.responses import HTMLResponse
+    store = _projects()
+    shown = _project_call(lambda: store.review(token))
+    return HTMLResponse(_project_call(lambda: store.review_page(token, str(shown["version"].get("film") or ""),
+                                                               f"/api/video/review/{token}/comments")))
+
+
+@app.post("/api/video/review/{token}/comments")
+async def api_review_comment(token: str, req: ApiProjectCommentRequest):
+    """A guest's comment through a review link, at the frame they stopped on."""
+    return _project_call(lambda: _projects().review_comment(token, req.at, req.text, req.by or ""))
 
 
 def _start_video_job(req: ApiGenerateVideoRequest, platform: str) -> tuple[str, Any]:
@@ -13119,7 +13428,7 @@ def _start_video_job(req: ApiGenerateVideoRequest, platform: str) -> tuple[str, 
                 _film = _finished_film(
                     brief=req.idea, width=width, height=height, seconds=production.total_duration,
                     fps=req.fps or 24, seed=req.seed if req.seed is not None else job_id, platform=platform,
-                    script=_spoken or None,
+                    script=[str(line)[:400] for line in (req.script_lines or [])[:200] if str(line).strip()] or _spoken or None,
                     voice=(req.voiceover_voice or True) if getattr(req, "voiceover", False) else False,
                     name=req.artist_name or "", mood=req.mood or production.tone_used or "",
                     style=req.genre or production.genre_detected or "", bpm=req.bpm, song=req.user_audio_path,
@@ -13129,6 +13438,12 @@ def _start_video_job(req: ApiGenerateVideoRequest, platform: str) -> tuple[str, 
                     finish=req.look or "", presenter=req.presenter, presenter_at=req.presenter_position or "",
                     clips=req.user_clip_paths, lyrics=req.lyrics, whole=bool(req.whole_song),
                     timeline=req.timeline, edits=req.edits, reference=req.reference_clip_path,
+                    mix=req.mix, effects=req.sound_effects, colour=req.colour, titles=req.titles, sharp=("full" if req.sharp == "full" else bool(req.sharp)),
+                    voiceover=req.voiceover_path, own_voice=req.my_voice, template=req.template, fields=req.template_fields,
+                    talk=({"footage": req.talk_clip_paths, "cameras": req.talk_camera_paths, "script": req.talk_script,
+                           "music": bool(getattr(req, "generate_audio", True)) and not req.user_audio_path}
+                          if (req.talk_clip_paths or req.talk_camera_paths) else None),
+                    reference_match=req.reference_match, long_form=bool(req.long_form),
                 )
                 if _film:
                     _job_update(job_id, _film)
@@ -13279,6 +13594,14 @@ async def api_generate_video(req: ApiGenerateVideoRequest, request: Request, _ke
         req.user_clip_paths = [_resolve_owner_video_upload(clip, request) for clip in req.user_clip_paths[:24]]
     if req.reference_clip_path:
         req.reference_clip_path = _resolve_owner_video_upload(req.reference_clip_path, request)
+    if req.voiceover_path:
+        req.voiceover_path = _resolve_owner_audio_upload(req.voiceover_path, request)
+    if req.talk_clip_paths:
+        req.talk_clip_paths = [_resolve_owner_video_upload(clip, request) for clip in req.talk_clip_paths[:24]]
+    if req.talk_camera_paths:
+        req.talk_camera_paths = [[_resolve_owner_video_upload(clip, request) for clip in camera[:24]] for camera in req.talk_camera_paths[:4]]
+    if req.my_voice:
+        req.my_voice = _own_voice_folder(request, req.my_voice)
 
     if req.platforms:
         _plats = [normalize_platform(p) for p in req.platforms if p]

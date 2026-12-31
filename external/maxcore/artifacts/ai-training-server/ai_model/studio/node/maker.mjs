@@ -214,8 +214,30 @@ function draw(S, q, plan) {
 export async function film(S, q = {}) {
   // An edited timeline makes the same film with those pieces changed; everything else is a film from the request itself (long ones in chapters).
   // A clip is one shot and its sound, nothing written on it: from a sentence, a picture, a first and a last picture, or an earlier clip made longer.
-  const { out, timeline, edits, clip, ...ask } = q, made = clip ? await S.calls.clip({ width: ask.width, height: ask.height, fps: ask.fps, seed: ask.seed, ...(ask.mood ? { mood: ask.mood } : {}), ...(ask.finish ? { look: ask.finish } : {}), ...(ask.look === 'art' ? { art: true } : {}), ...(clip.say && ask.voice ? { voice: ask.voice } : {}), ...(!clip.prompt && !clip.extend && !clip.first_file && !clip.image_file && ask.brief ? { prompt: ask.brief } : {}), ...clip, out }) : timeline && Array.isArray(edits) ? await S.calls.edit({ timeline, ops: edits, out }) : await S.calls.film({ ...ask, ...(edits ? { edits } : {}), out }), p = made.plan;
-  return { seconds: p.seconds, width: p.width, height: p.height, fps: p.fps, mood: p.mood, style: p.style ?? null, bpm: p.bpm, key: p.key ?? null, cuts: p.cuts, shots: p.shots, lines: p.lines, script: p.script ?? null, captions: p.captions.map((c) => ({ text: c.text, start: +c.start.toFixed(2), end: +c.end.toFixed(2) })), voice: Boolean(p.said?.length), took: p.took, timeline: p.timeline ?? null, ...(p.chapters ? { chapters: p.chapters } : {}), ...(p.presenter ? { presenter: p.presenter } : {}), ...(p.look ? { look: p.look } : {}), ...(p.reference ? { reference: p.reference } : {}), ...(p.clip ? { clip: p.clip } : {}), ...(p.left_out ? { left_out: p.left_out } : {}), ...(p.changed?.length ? { changed: p.changed } : {}), ...(p.painted ? { painted: p.painted } : {}), ...(p.trends ? { trends: p.trends } : {}) };
+  // A first cut of footage in which somebody talks goes to the cutting room for that; a template is a film request like any other.
+  const { out, timeline, edits, clip, talk, ...ask } = q, made = talk ? await S.calls.talk({ width: ask.width, height: ask.height, fps: ask.fps, seed: ask.seed, title: ask.topic || undefined, name: ask.name, ...(ask.brief ? { brief: ask.brief } : {}), ...(ask.finish ? { look: ask.finish } : {}), ...Object.fromEntries(['colour', 'mix', 'sfx', 'titles', 'layers', 'sharp'].filter((k) => ask[k] !== undefined && ask[k] !== null).map((k) => [k, ask[k]])), ...talk, out }) : clip ? await S.calls.clip({ width: ask.width, height: ask.height, fps: ask.fps, seed: ask.seed, ...(ask.mood ? { mood: ask.mood } : {}), ...(ask.finish ? { look: ask.finish } : {}), ...(ask.look === 'art' ? { art: true } : {}), ...(clip.say && ask.voice ? { voice: ask.voice } : {}), ...(!clip.prompt && !clip.extend && !clip.first_file && !clip.image_file && ask.brief ? { prompt: ask.brief } : {}), ...clip, out }) : timeline && Array.isArray(edits) ? await S.calls.edit({ timeline, ops: edits, out }) : await S.calls.film({ ...ask, ...(edits ? { edits } : {}), out }), p = made.plan;
+  return { seconds: p.seconds, width: p.width, height: p.height, fps: p.fps, mood: p.mood, style: p.style ?? null, bpm: p.bpm, key: p.key ?? null, cuts: p.cuts, shots: p.shots, lines: p.lines, script: p.script ?? null, captions: p.captions.map((c) => ({ text: c.text, start: +c.start.toFixed(2), end: +c.end.toFixed(2) })), voice: Boolean(p.said?.length), took: p.took, timeline: p.timeline ?? null, ...(p.chapters ? { chapters: p.chapters } : {}), ...(p.presenter ? { presenter: p.presenter } : {}), ...(p.look ? { look: p.look } : {}), ...(p.reference ? { reference: p.reference } : {}), ...(p.clip ? { clip: p.clip } : {}), ...(p.meters ? { meters: p.meters } : {}), ...(p.effects ? { effects: p.effects } : {}), ...(p.template ? { template: p.template } : {}), ...(p.talk ? { talk: p.talk } : {}), ...(p.left_out ? { left_out: p.left_out } : {}), ...(p.changed?.length ? { changed: p.changed } : {}), ...(p.painted ? { painted: p.painted } : {}), ...(p.trends ? { trends: p.trends } : {}) };
+}
+
+/** What can be named in a film request: templates, sound effects, looks, presenters, camera moves. */
+export function lists(S) {
+  return { templates: S.calls.templates(), effects: S.calls.effects(), looks: S.calls.looks(), presenters: S.calls.presenters(), moves: ["push", "pull", "left", "right", "rise", "fall", "still", "orbit", "crane", "dolly", "reveal", "handheld"], turns: ["cut", "melt", "whip", "push", "flash", "wipe", "lift"] };
+}
+
+/** A finished film as a project for another editor: clips without words, the sound in its parts, subtitles, FCPXML, Final Cut 7 XML and EDL. */
+export async function project(S, q = {}) {
+  return S.calls.project({ timeline: q.timeline, dir: q.dir, zip: q.zip, name: q.name });
+}
+
+/** What a frame holds, for a colourist: levels, clipping and the three scopes as a picture. */
+export function scopes(S, q = {}) {
+  const s = S.calls.scopes({ video_file: q.video_file, image_file: q.image_file, at: q.at, picture: q.picture });
+  return { width: s.width, height: s.height, at: s.at, levels: s.levels, clipped: s.clipped, histogram: s.histogram, picture: s.picture ?? null };
+}
+
+/** A voice of somebody's own, built from their recordings; the first one is the consent line. */
+export function voiceFrom(S, q = {}) {
+  return S.calls.voiceFrom({ name: q.name, items: q.items, out: q.out, consent: q.consent, credit: q.credit });
 }
 
 /** One shot of a film without sound: the same world for every shot of that film, seen from another place. */

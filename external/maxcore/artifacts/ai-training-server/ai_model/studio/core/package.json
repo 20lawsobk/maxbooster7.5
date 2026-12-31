@@ -5,7 +5,7 @@
   "type": "module",
   "main": "src/studio.js",
   "exports": { ".": "./src/studio.js" },
-  "bin": { "studio": "cli.js" },
+  "bin": { "studio": "cli.js", "studio-mcp": "mcp.js" },
   "engines": { "node": ">=20" },
   "scripts": {
     "start": "node server.js",

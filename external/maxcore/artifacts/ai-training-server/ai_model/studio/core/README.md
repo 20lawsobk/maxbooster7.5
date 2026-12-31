@@ -139,14 +139,19 @@ const { plan } = await studio.calls.film({ brief: 'TikTok promo for my trap beat
 | `logo` `color` | your logo on the end card, your colour (`#rrggbb`) for the word being said |
 | `clips` | your own film clips (files): cut into the film on the beat, each at its liveliest stretch, a stretch never twice |
 | `look` | one of twenty finishes: `film`, `noir`, `mono`, `sepia`, `duotone`, `teal`, `warm`, `cold`, `golden`, `neon`, `pastel`, `bleach`, `vivid`, `dream`, `vhs`, `super8`, `cinema`, `poster` (and `natural`, `art`). `calls.looks()` lists them; with `look: 'art'` name the finish in `finish` |
-| `presenter` | `true` or a name (`kai`, `dre`, `mira`, `june`, `sol`, `noor`): a drawn person says the words, the mouth in the shape of every sound. `presenter_at`: `corner` (a round badge), `right`, or `full` (head and shoulders in the middle). `calls.presenters()` lists them |
-| `reference_file` | a film to go by: this one is cut as fast as that one |
+| `presenter` | `true` or a name (`kai`, `dre`, `mira`, `june`, `sol`, `noor`): a drawn person says the words, the mouth in the shape of every sound. `presenter_at`: `corner` (a round badge), `right`, or `full` (head and shoulders in the middle). `calls.presenters()` lists them. One of your own: `{ name, like: 'mira', skin, hair, top: '#rrggbb', cut: 'short' … , wears: 'glasses' … }` |
+| `reference_file` | a film to go by: this one takes its pace, the pattern of its cuts, and its style as far as that can be measured: its colour, whether its shots cut or melt into each other, and whether its camera is restless. `reference_match: ['pace']` (or `structure`, `style`) to follow less |
 | `card` | `false` for no end card, or `{ title, name, tag, ask }` to write it yourself |
 | `change` | a change in plain words to the same request: "shorter, a woman's voice, other music, bigger captions, open with \"…\"". What is not named stays |
 | `look` | `art` for painted scenes only |
-| `srt` `poster` | also write subtitles and a still |
+| `voice_file` | a recording of you that tells the film (any language): cleaned, set over the music, the film cut to it; with `script` its lines stand on the picture as they are said. `clean: false` leaves it as recorded |
+| `voice_dir` | a voice of your own, built with `calls.voiceFrom` (below) |
+| `template` | one of the templates, with what it needs (below) |
+| `mix` `sfx` `colour` `titles` `layers` `sharp` | the desk (below) |
+| `long` | `true` with `seconds`: a long film from the sentence alone, in chapters the model writes |
+| `srt` `poster` `stems_dir` | also write subtitles, a still, and the sound in its parts (`voice.wav`, `music.wav`, `effects.wav`, `mix.wav`) |
 
-`plan` says what was made: `lines`, `captions` (with the time of every word), `cuts`, `beats`, `bpm`, `shots`, `took`. The sound is at −14 LUFS with peaks under −1 dB, the voice ten decibels above the music. A shot the camera cannot take is painted, so a film always comes. Set `STUDIO_SHOTS` to a folder and photographs are kept there (the newest 120): a change to a film then takes about half the time.
+`plan` says what was made: `lines`, `captions` (with the time of every word), `cuts`, `beats`, `bpm`, `shots`, `meters` (how loud each track and the mix came out), `took`. The sound is at −14 LUFS with peaks under −1 dB, the voice ten decibels above the music. A shot the camera cannot take is painted, so a film always comes. Set `STUDIO_SHOTS` to a folder and photographs are kept there (the newest 120): a change to a film then takes about half the time.
 
 ## Songs with a voice, and songs as pieces
 
@@ -187,9 +192,65 @@ await studio.calls.edit({ timeline: plan.timeline, out: 'b.mp4', ops: [
 | `move` `turn` | the camera in a shot (`push`, `pull`, `left`, `right`, `rise`, `fall`, `still`); how a shot comes in (`cut`, `melt`, `whip`, `push`, `flash`, `wipe`, `lift`) |
 | `say` `add` `drop` | change, add (`after`) or remove a spoken line or a sign |
 | `card` | `title`, `name`, `tag`, `ask`, or `show: false` |
+| `keys` | the camera of a shot on keyframes: `keys: [{ t: 0, zoom: 1 }, { t: 1, zoom: 1.6, x: 0.05, ease: 'out' }]` (`t` 0 to 1 through the shot, or `at` in seconds; `zoom`, `x`, `y`, `bright`; `ease`: `linear`, `in`, `out`, `inout`, `hold`) |
+| `speed` | your own clip faster, slower or backwards: `speed` 0.1 to 8, `reverse`, `smooth` (in-between frames when slowed) |
+| `title` `layer` | a title or a picture laid over the film: `text` or `picture`, `start`, `end`, `x`, `y`, `size` or `width`, `keys`; with `id` and `remove` it goes |
+| `effect` | a sound effect by name at a second, a cut or the card; with `id`: moved or removed |
+| `mix` `colour` | the faders and the colour of the whole film, as in a request |
 | `length` `music` `voice` `look` `presenter` `captions` | the whole film: `seconds`; `style`, `bpm`, `other: true`; `name`; `look`; `name`, `at`; `show`, `size`, `color` |
 
 A change of length or music plans the cuts anew (the shots keep their pictures, in order); every other change leaves the cuts where they are.
+
+## The desk: sound, colour, titles, size
+
+Left alone, every film is mixed, graded and lettered for you. Each of these can also be set, in the request or later on the timeline.
+
+```js
+await studio.calls.film({ brief, out: 'film.mp4',
+  mix: { voice: 2, music: -6, effects: 0, duck: 14, loud: -16, eq: { voice: { high: 2 }, music: { low: 3 } } },
+  sfx: [{ name: 'riser', at: 'cut 2' }, { name: 'cash', at: 'card', gain: -3 }, { name: 'ding', at: 4.25, pan: -0.5 }],
+  colour: { temperature: 20, contrast: 1.15, saturation: 0.9, lift: [0.02, 0.02, 0.04], curve: [[0.25, 0.2], [0.75, 0.8]], hues: [{ hue: 'green', saturation: 0.4 }], lut_file: 'mine.cube', lut_mix: 0.6 },
+  titles: [{ text: 'OUT FRIDAY', start: 1, end: 3, y: 0.2, size: 0.09, color: '#ffe14d' }],
+  layers: [{ picture: 'logo.png', start: 0, end: 6, x: 0.85, y: 0.1, width: 0.2 }],
+  sharp: true });
+```
+
+| | |
+|---|---|
+| `mix` | three tracks, `voice`, `music` and `effects`: a fader each (dB), three bands of tone each (`eq.<track>.low`, `mid`, `high`), `duck` (how many dB the music stays under the voice; `false` for not at all) and `loud` (the loudness the film aims at, −14 LUFS left alone). `plan.meters` has loudness and peak of each track and of the mix |
+| `sfx` | 26 effects the model makes itself: `boom cash chime clap click ding downer error glitch heartbeat impact notification pop rewind riser scratch shutter snap static sub success swish tapestop tick typing whoosh`. `at` is a second, `'start'`, `'end'`, `'card'` or `'cut 3'`; a whoosh, swish, riser and rewind arrive at their moment. `calls.effects()` lists them, `calls.effect({ name })` gives one alone as a WAV |
+| `colour` | `exposure` (stops), `temperature` and `tint` (−100 to 100), `lift`, `gamma`, `gain` (a number, or one for each of red, green, blue: what colour wheels set), `contrast` around `pivot`, `saturation`, `curve` for all and `curves: { r, g, b }` (points from 0 to 1), up to eight `hues` (`hue` by name or degrees, `width`, then `shift` round the wheel, `saturation`, `lightness` for that colour alone), and a LUT of your own (`lut_file`, a 3D `.cube`; `lut_mix`). It comes after the look |
+| `titles` `layers` | text or a picture over the film from `start` to `end` at `x`, `y` (0 to 1), with `keys` to move, grow or fade it. A title has `size`, `font` (`anton`, `archivo`), `color`, `back` (`shade`, `pill`, `none`). On a timeline they can also be put by place: `on: 'card'`, `on: 3` (shot 3), `line: 2` (while line 2 is said) |
+| `sharp` | the film is made at 1280 × 720 points and enlarged, which is quick. With `sharp: true` it is drawn at its full size, up to 4K: paintings at every point, photographs at four times the points. `sharp: 'full'` takes every photograph at the size of the frame: minutes a shot. It is the same picture either way, at any size |
+
+`calls.scopes({ video_file, at } | { image_file })` reads a frame: `levels` (black, middle, white, mean, saturation, the mean of each colour), `clipped` (the share burnt out or crushed), `histogram`, `waveform`, `vectorscope`; with `picture: 'scopes.png'` it draws the three.
+
+In plain words too: `change: 'warmer, more contrast, the music quieter, voice louder'` turns the same knobs a step each.
+
+## Templates
+
+`calls.templates()` lists 43, each with what it `needs` and what it `takes`: a release, a pre-save, a countdown, a cover reveal, a lyric teaser, a beat pack, tour dates, a show, a playlist, a milestone, merch, a sale, a product, a testimonial, a quote, a list, a how-to, before and after, an event, a podcast clip, a course, a giveaway, a question and its answer, a product ad spoken to camera, and more.
+
+```js
+await studio.calls.film({ template: 'tour', name: 'B-Lawz', dates: ['June 3  Detroit', 'June 5  Chicago'], out: 'tour.mp4' });
+```
+
+A template is a plan the model fills, not a drawn design: it sets the length, the titles and where they stand, what is spoken (nothing, unless the template is one that talks or you send `voice`), and which of your pictures and clips go where. Everything a film request takes can be sent along.
+
+## A first cut of footage in which somebody talks
+
+```js
+await studio.calls.talk({ footage: ['take1.mp4', 'take2.mp4'], script: ['So this is the new pack.', '…'], music: true, out: 'cut.mp4' });
+await studio.calls.talk({ cameras: [['a1.mp4'], ['b1.mp4']], out: 'cut.mp4' });   // two cameras that ran together
+```
+
+`src/footage.js` listens for where the talking is: the silences go, and so do the short blips alone between two pauses (most "ums" and false starts are those); what is left is put end to end with the footage's own sound, cleaned (`clean: false` leaves it). Cameras that ran at the same time are lined up by their sound, to a few hundredths of a second, and cut between; it refuses cameras whose sound is not the same moment. With `script` the lines stand on the picture as they are said. `plan.talk` has the `takes`, what was `removed` and the `offsets` found. Nothing is recognised: it does not know what was said, so it cannot pick the better of two takes of a sentence, and it finds no person or action.
+
+## For another editor, and for agents
+
+`calls.project({ timeline, dir, zip, name })` makes a folder another editor opens: every shot as a clip without words on it (`clips/`), voice, music and effects by themselves (`sound/`), `captions.srt`, the finished film, and the cut as `project.fcpxml` (Final Cut Pro), `project.xml` (Final Cut 7 XML, which Premiere Pro and DaVinci Resolve import) and `project.edl`. The clips add up to the film to the frame. The project files are well-formed, but they have not been opened in those three editors here.
+
+`node mcp.js` is an MCP server (JSON-RPC on standard input and output) with 13 tools: `film`, `film_edit`, `timeline`, `clip`, `clip_extend`, `talk_cut`, `project`, `song`, `song_edit`, `voice_on_beat`, `scopes`, `templates`, `options`. An agent makes a film, reads its pieces by id and changes them. It reads the files it is given and writes only into `STUDIO_MCP_DIR`. The command line does the same from a terminal: `node cli.js film "<brief>" -o a.mp4`, `edit a.timeline.json '[{"op":"move","id":"v1","move":"orbit"}]' -o b.mp4`, `clip`, `talk`, `project`.
 
 ## Long films
 
@@ -200,9 +261,9 @@ await studio.calls.film({ brief: 'Lyric video for my single "Night Bus" by B-Law
 await studio.calls.film({ brief: 'How to release a single, by Max Booster', script: '# Why release day matters\nRelease day is ...', voice: 'kathleen', out: 'film.mp4' });
 ```
 
-`plan.chapters` has every chapter with its own timeline, `plan.sections` the headings with their times. With `work` (or `STUDIO_LONG`) the chapters are kept for three days: a film that was stopped goes on where it was, and `edits: { 2: [ops] }` makes chapter 2 again and nothing else. A long film needs your words or your song: from one sentence alone the model writes a film of up to 75 seconds, not a script of ten minutes.
+`plan.chapters` has every chapter with its own timeline, `plan.sections` the headings with their times. With `work` (or `STUDIO_LONG`) the chapters are kept for three days: a film that was stopped goes on where it was, and `edits: { 2: [ops] }` makes chapter 2 again and nothing else. From one sentence alone (`long: true` with `seconds`) the model writes the chapters itself, each on another angle of the same thing (what it is, who it is for, the offer, how to get it …). It has about ten angles: past some two minutes it says things again, so a longer film wants your words or your song.
 
-Known limits: English voices only; the beat of your own song is found to within a frame in most styles, but in some (trap and reggaeton in our checks) the cuts can sit on the half beat; no people and no faces.
+Known limits: the built-in voices speak English only (in another language, record the voiceover yourself: `voice_file`); the beat of your own song is found to within a frame in most styles, but in some (trap and reggaeton in our checks) the cuts can sit on the half beat; no people and no faces.
 
 ## One shot: a clip
 
@@ -265,7 +326,7 @@ How it works: no picture is copied from anywhere. The objects are built to size,
 
 They are real people: `train/voice.py` lines up about an hour of recordings each with its text, learns how that person says each sound in its place, and `src/voice.js` puts new sentences together from the person's own sounds. Numbers, prices, times, dates and initials are read as a person would. New names are sounded out; if one comes out wrong, write it the way it sounds.
 
-**Your own voice:** record 20 minutes or more, one line per file, with the words in a `.txt` of the same name, then `python3 train/voice.py me recordings/` (numpy; numba makes it much faster). It is then `voice: "me"`. Only use your own voice, or that of someone who agreed to it.
+**Your own voice.** Read `voice/SCRIPT.txt` (50 lines that hold every sound of English several times; more of your own text is better), one line per file, then `calls.voiceFrom({ name, items: [{ file, text }], out: 'voices/me', consent: true })`. The first recording has to be the first line of the script, which is the consent itself ("I am recording my own voice, and I agree that it is used to speak for me."); it is checked to be in the same voice as the rest, and it is kept with the voice. Without `consent: true`, without that line, or with that line in another voice, nothing is built. The folder is then a voice: `voice_dir` in a film, `voice` in a song. It is your recordings cut and joined, not a voice learned from them: about 20 minutes of you sounds connected, the 50 lines alone sound pieced together (`enough: false` says so). Needs python3 with numpy (numba makes it much faster). Only ever a voice of yourself, or of someone who agreed in that first line.
 
 ## Ads
 
@@ -334,7 +395,8 @@ Measured on a 2-core machine: a post script or caption 0.1–0.2 s, an ad 0.2 s,
 ## Limits, stated plainly
 
 - **No realistic people or faces, and no photographs of just anything.** That takes a model trained on millions of photographs with serious GPUs. The camera photographs the things and landscapes listed above; everything else is drawn. Landscapes look more like fine computer graphics than like photographs; the things look real.
-- **Voices speak, they do not sing.** They are put together from recordings, so now and then a seam can be heard, most of all in unusual names. English only.
+- **Voices are put together from recordings,** so now and then a seam can be heard, most of all in unusual names. The three built-in ones speak English only; captions are drawn in Latin, Cyrillic and Greek letters, not in Chinese, Japanese, Korean or joined Arabic.
+- **The desk has no screen.** Mixer, colour, titles, keyframes, versions and comments are requests and answers: the backend an editor would call, not an editor.
 - **Ads are not a promise.** The lines follow what strong ads have in common; whether they work, only your results can tell.
 - Its words come from its lessons. It is a small model (about 1 million numbers): it mostly recombines the kinds of lines it was taught, and it does not know facts or hold a conversation. A topic it never saw (a product name, a place) is put in where the text names the topic; new vocabulary needs retraining (above). Songs use their own lines; the topic does not go into lyrics.
 - **A clip is one picture and a camera.** Nothing in it moves by itself, and it cannot show people, animals or anything outside the model's own things and places.
@@ -351,6 +413,8 @@ src/picture.js  src/paint.js  src/letters.js  src/color.js   pictures, painter +
 src/video.js  src/worker.js                video; worker thread for the server
 src/cut.js  src/brief.js  src/stage.js  stage/   finished films: the director, the brief, the frame stage (C to wasm)
 src/timeline.js  src/long.js  src/presenter.js  src/looks.js   a film as pieces; long films; drawn presenters; looks
+src/sfx.js  src/colour.js  src/keys.js  src/templates.js   sound effects by name; the colour desk and scopes; keyframes, titles, layers; templates
+src/spoken.js  src/footage.js  src/handoff.js  mcp.js   a recording that tells the film; a first cut of footage; projects for other editors; the MCP server
 src/clip.js  src/depth.js  src/foley.js     one shot; how near things are in your picture; the sound of what is seen
 src/sing.js  src/songedit.js  src/mix.js    the singer; a song as pieces; loudness and tone
 src/photo.js  src/sets.js  src/shapes.js  src/camera.js  src/film.js  src/reel.js   photographs: the choice, the things, their shapes, the camera; film
@@ -364,6 +428,6 @@ maxcore/connect.py  maxcore/content_base.py   the MaxCore side
 lessons/   train/lessons.mjs  train/net.py  train/train.py   what it learns and how
 train/voice.py  train/align.py  train/phones.mjs  train/words.mjs  train/spell.py   how the voices are made
 model/model.json  model/fields.json        the trained model
-tests/studio.test.mjs  tests/films.test.mjs  tests/songs.test.mjs  tests/clips.test.mjs
+tests/studio.test.mjs  tests/films.test.mjs  tests/songs.test.mjs  tests/clips.test.mjs  tests/desk.test.mjs
 bench/  bench/versus/                      the scorecard; ours against Invideo, Suno and Veo, point by point
 ```

@@ -12,7 +12,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
-from typing import Optional
+from typing import Any, Optional
 
 from . import active
 from .engine import StudioUnavailable, _cores, engine
@@ -150,6 +150,220 @@ MOVES = {"pan_left": "left", "pan_right": "right", "zoom_in": "push", "dolly_in"
 CAMERA = ("push", "pull", "left", "right", "rise", "fall", "still", "orbit", "crane", "dolly", "reveal", "handheld")
 
 
+def _within(value, low: float, high: float) -> Optional[float]:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return max(low, min(high, number)) if number == number else None
+
+
+def faders(ask: Any) -> Optional[dict]:
+    """The mix as the creative model reads it: faders in decibels, how far the music steps back, the loudness of the whole, three bands a track."""
+    if not isinstance(ask, dict):
+        return None
+    out: dict = {}
+    for key, low, high in (("voice", -60, 12), ("music", -60, 12), ("effects", -60, 12), ("loud", -30, -8)):
+        number = _within(ask.get(key), low, high)
+        if number is not None:
+            out[key] = number
+    if ask.get("duck") is False:
+        out["duck"] = False
+    elif _within(ask.get("duck"), 0, 30) is not None and not isinstance(ask.get("duck"), bool):
+        out["duck"] = _within(ask.get("duck"), 0, 30)
+    if isinstance(ask.get("eq"), dict):
+        tone = {track: {band: _within(bands.get(band), -18, 18) for band in ("low", "mid", "high") if _within(bands.get(band), -18, 18) is not None}
+                for track, bands in ask["eq"].items() if track in ("voice", "music", "effects") and isinstance(bands, dict)}
+        tone = {track: bands for track, bands in tone.items() if bands}
+        if tone:
+            out["eq"] = tone
+    return out or None
+
+
+def sounds(ask: Any) -> Optional[list]:
+    """Sound effects by name, each with its place: a second, or ``start``, ``card``, ``end``, ``cut 2``."""
+    if not isinstance(ask, list):
+        return None
+    out = []
+    for item in ask[:40]:
+        if not isinstance(item, dict) or not str(item.get("name") or "").strip():
+            continue
+        at = item.get("at", "start")
+        place = _within(at, 0, 1800) if not isinstance(at, str) else at.strip().lower()[:12]
+        if place is None or place == "":
+            continue
+        one = {"name": str(item["name"]).strip().lower()[:20], "at": place}
+        for key, low, high in (("gain", -40, 12), ("pan", -1, 1)):
+            if _within(item.get(key), low, high) is not None:
+                one[key] = _within(item.get(key), low, high)
+        out.append(one)
+    return out or None
+
+
+def knobs(ask: Any) -> Optional[dict]:
+    """The colour desk: numbers, three numbers for the wheels, curves as lists of points, hue ranges."""
+    if not isinstance(ask, dict):
+        return None
+    out: dict = {}
+    for key, low, high in (("exposure", -4, 4), ("temperature", -100, 100), ("tint", -100, 100), ("contrast", 0, 3),
+                           ("pivot", 0.05, 0.95), ("saturation", 0, 3), ("lut_mix", 0, 1)):
+        if _within(ask.get(key), low, high) is not None:
+            out[key] = _within(ask.get(key), low, high)
+    for key, low, high in (("lift", -0.5, 0.5), ("gamma", 0.2, 5), ("gain", 0, 4)):
+        value = ask.get(key)
+        if isinstance(value, list) and len(value) == 3 and all(_within(x, low, high) is not None for x in value):
+            out[key] = [_within(x, low, high) for x in value]
+        elif _within(value, low, high) is not None and not isinstance(value, bool):
+            out[key] = _within(value, low, high)
+    points = lambda value: [[_within(p[0], 0, 1), _within(p[1], 0, 1)] for p in value[:16]
+                            if isinstance(p, (list, tuple)) and len(p) == 2 and _within(p[0], 0, 1) is not None and _within(p[1], 0, 1) is not None]
+    if isinstance(ask.get("curve"), list) and points(ask["curve"]):
+        out["curve"] = points(ask["curve"])
+    if isinstance(ask.get("curves"), dict):
+        each = {ch: points(v) for ch, v in ask["curves"].items() if ch in ("r", "g", "b") and isinstance(v, list) and points(v)}
+        if each:
+            out["curves"] = each
+    if isinstance(ask.get("hues"), list):
+        hues = []
+        for item in ask["hues"][:8]:
+            if not isinstance(item, dict):
+                continue
+            hue = item.get("hue")
+            one = {"hue": hue.strip().lower()[:10] if isinstance(hue, str) else _within(hue, 0, 360)}
+            if one["hue"] in (None, ""):
+                continue
+            for key, low, high in (("width", 8, 180), ("shift", -180, 180), ("saturation", 0, 3), ("lightness", 0.2, 2)):
+                if _within(item.get(key), low, high) is not None:
+                    one[key] = _within(item.get(key), low, high)
+            hues.append(one)
+        if hues:
+            out["hues"] = hues
+    if isinstance(ask.get("lut_cube"), str) and len(ask["lut_cube"]) > 20:
+        out["lut_mix"] = out.get("lut_mix", 1.0)
+    return out or None
+
+
+def pieces(ask: Any, picture: bool = False) -> Optional[list]:
+    """Titles (free text) or layers (pictures laid over the film), with their places and times; keyframes pass as they are given."""
+    if not isinstance(ask, list):
+        return None
+    out = []
+    for item in ask[:40 if not picture else 12]:
+        if not isinstance(item, dict):
+            continue
+        one: dict = {}
+        if picture:
+            if not isinstance(item.get("picture"), str) or not os.path.isfile(item["picture"]):
+                continue
+            one["picture"] = item["picture"]
+        else:
+            text = str(item.get("text") or "").strip()
+            if not text:
+                continue
+            one["text"] = text[:160]
+        for key, low, high in (("start", 0, 1800), ("end", 0, 1800), ("x", 0, 1), ("y", 0, 1), ("size", 0.015, 0.4), ("width", 0.02, 1.5),
+                               ("opacity", 0, 1), ("part", 1, 40), ("of", 1, 40), ("line", 1, 400)):
+            if _within(item.get(key), low, high) is not None:
+                one[key] = _within(item.get(key), low, high)
+        for key in ("font", "color", "pill", "back", "in", "out", "on"):
+            if isinstance(item.get(key), (str, int)) and str(item[key]).strip():
+                one[key] = str(item[key]).strip()[:12]
+        if isinstance(item.get("keys"), list):
+            one["keys"] = [{k: v for k, v in key.items() if isinstance(v, (int, float, str)) and k in ("t", "at", "x", "y", "size", "opacity", "ease")}
+                           for key in item["keys"][:40] if isinstance(key, dict)]
+        out.append(one)
+    return out or None
+
+
+def drawn(look: dict) -> Any:
+    """A presenter of the caller's own: what they are called and what they look like, and nothing else of what was sent."""
+    kept = {key: str(look[key]).strip()[:24] for key in ("name", "like", "skin", "hair", "top", "cut", "wears")
+            if isinstance(look.get(key), str) and look[key].strip()}
+    return kept or True
+
+
+def first_cut(ask: Any) -> Optional[dict]:
+    """Footage in which somebody talks, for its first cut: one camera's clips, or several cameras that ran together."""
+    if not isinstance(ask, dict):
+        return None
+    files = lambda value: [str(f) for f in value[:24] if isinstance(f, str) and os.path.isfile(f)] if isinstance(value, list) else []
+    out: dict = {}
+    cameras = [files(camera) for camera in ask.get("cameras") or [] if isinstance(camera, list)][:4]
+    if len(cameras) >= 2 and all(cameras) and len({len(c) for c in cameras}) == 1:
+        out["cameras"] = cameras
+    elif files(ask.get("footage")):
+        out["footage"] = files(ask.get("footage"))
+    else:
+        return None
+    if isinstance(ask.get("script"), list) and ask["script"]:
+        out["script"] = [str(line)[:300] for line in ask["script"] if str(line).strip()][:200]
+    if ask.get("music"):
+        out["music"] = True
+    if _within(ask.get("gap"), 0.2, 3) is not None:
+        out["gap"] = _within(ask.get("gap"), 0.2, 3)
+    if ask.get("clean") is False:
+        out["clean"] = False
+    return out
+
+
+def lists() -> Optional[dict]:
+    """What can be named in a film request: templates with what each needs, sound effects, looks, presenters, camera moves."""
+    model = active()
+    if model is None:
+        return None
+    try:
+        return engine().ask("lists", model, timeout=30)
+    except (StudioUnavailable, OSError, ValueError) as exc:
+        _failed("lists", exc)
+        return None
+
+
+def project(timeline: dict, folder: str, *, name: str = "", archive: Optional[str] = None) -> Optional[dict]:
+    """A finished film as a project for another editor, in ``folder`` and, with ``archive``, as one .zip."""
+    model = active()
+    if model is None or not directs() or not isinstance(timeline, dict) or not isinstance(timeline.get("video"), list):
+        return None
+    try:
+        seconds = float(timeline.get("seconds") or 30)
+        return engine().ask("project", model, timeout=240 + 120 * seconds / max(1, _cores() / 2), patience=600,
+                            timeline=timeline, dir=str(folder), zip=str(archive) if archive else None, name=str(name or "")[:80] or None)
+    except (StudioUnavailable, OSError, ValueError) as exc:
+        _failed("project", exc)
+        return None
+
+
+def scopes(file: str, *, at: float = 0.0, picture: Optional[str] = None) -> Optional[dict]:
+    """What a frame of a film or a picture holds: levels, clipping, histogram, and the three scopes as a picture."""
+    model = active()
+    if model is None or not os.path.isfile(str(file)):
+        return None
+    still = str(file).lower().endswith((".png", ".jpg", ".jpeg", ".webp"))
+    try:
+        return engine().ask("scopes", model, timeout=60, at=max(0.0, float(at or 0)), picture=picture,
+                            **({"image_file": str(file)} if still else {"video_file": str(file)}))
+    except (StudioUnavailable, OSError, ValueError) as exc:
+        _failed("scopes", exc)
+        return None
+
+
+def own_voice(folder: str, name: str, items: list, *, consent: bool) -> dict:
+    """A voice of the caller's own, built in ``folder`` from their recordings. The first recording is the consent line.
+
+    Returns what was built, or ``{"error": why}``: without consent, without the consent line, or when the line is not in the voice of the rest.
+    """
+    model = active()
+    if model is None:
+        return {"error": "The creative model is not in use."}
+    clean = [{"file": str(item.get("file")), "text": str(item.get("text") or "")[:400]} for item in items[:600]
+             if isinstance(item, dict) and os.path.isfile(str(item.get("file")))]
+    try:
+        made = engine().ask("voice_from", model, timeout=4 * 3600, patience=3600, name=re.sub(r"[^\w-]", "", str(name or "mine"))[:24] or "mine",
+                            items=clean, out=str(folder), consent=bool(consent))
+        return made
+    except (StudioUnavailable, OSError, ValueError) as exc:
+        return {"error": str(exc)[:300]}
+
+
 def one_shot(ask: Any) -> Optional[dict]:
     """What a clip is asked to be, with only what the creative model reads; None when it is not a clip.
 
@@ -196,7 +410,11 @@ def finished_film(brief: str, out: str, *, width: int, height: int, seconds: flo
                   logo: Optional[str] = None, color: str = "", finish: str = "", presenter: Any = None, presenter_at: str = "",
                   clips: Optional[list] = None, lyrics: Optional[str] = None, whole: bool = False,
                   timeline: Optional[dict] = None, edits: Any = None, reference: Optional[str] = None,
-                  clip: Optional[dict] = None) -> Optional[dict]:
+                  clip: Optional[dict] = None, mix: Optional[dict] = None, effects: Optional[list] = None,
+                  colour: Optional[dict] = None, titles: Optional[list] = None, layers: Optional[list] = None, sharp: Any = False,
+                  voiceover: Optional[str] = None, own_voice: Optional[str] = None, template: Optional[str] = None,
+                  fields: Optional[dict] = None, talk: Optional[dict] = None, reference_match: Optional[list] = None,
+                  long_form: bool = False) -> Optional[dict]:
     """A finished film in ``out``, or None when the caller should make it the older way.
 
     ``script`` keeps its words exactly; without one the model writes them. ``voice`` speaks them (True, or a voice's name).
@@ -204,14 +422,22 @@ def finished_film(brief: str, out: str, *, width: int, height: int, seconds: flo
     chapters, and so is a ``script`` of more than a minute. ``finish`` names a look (``noir``, ``vhs`` ...), ``presenter`` a drawn person who
     speaks the words, ``clips`` are the customer's own film, ``reference`` is a film whose pace of cutting this one takes. ``timeline`` with ``edits`` makes a finished film again with pieces changed.
     ``clip`` asks for one shot instead of a film (see ``one_shot``): no cuts, no words on it, no card, the sound of what is seen.
+    ``mix`` sets the faders (``voice``, ``music``, ``effects`` in decibels, ``duck``, ``loud``, ``eq``), ``effects`` are sounds by name with
+    their place, ``colour`` the colour desk (with ``lut_cube``: the text of a .cube file), ``titles`` and ``layers`` free text and pictures on
+    the film, ``sharp`` draws it at its full size. ``voiceover`` is a recording that tells the film, ``own_voice`` the folder of a voice the
+    caller built of themselves. ``template`` with ``fields`` starts from a template. ``talk`` makes the first cut of footage in which
+    somebody talks (``footage`` or ``cameras``, with ``script`` and ``music``). ``long_form`` has the model write a long film in chapters.
     """
     model = active()
     lines = [str(line)[:400] for line in script if str(line).strip()][:400] if script else None
     shot = one_shot(clip)
-    long = not shot and (bool(whole and song) or (lines is not None and sum(len(line.split()) for line in lines) > 150))
-    if model is None or not directs() or (clip is not None and not shot):
+    cut = first_cut(talk)
+    start = str(template or "").strip().lower()[:40] or None
+    long = not shot and not cut and (bool(whole and song) or bool(long_form) or
+                                     (lines is not None and sum(len(line.split()) for line in lines) > 150))
+    if model is None or not directs() or (clip is not None and not shot) or (talk is not None and not cut):
         return None
-    if not shot and (not str(brief or "").strip() or not (long or 4 <= float(seconds) <= 120)):
+    if not shot and not cut and not start and (not str(brief or "").strip() or not (long or 4 <= float(seconds) <= 120)):
         return None
     if shot and "extend" not in shot and "prompt" not in shot and "image_file" not in shot and "first_file" not in shot:
         return None
@@ -228,20 +454,48 @@ def finished_film(brief: str, out: str, *, width: int, height: int, seconds: flo
              "song_file": song, "pictures": pictures or None, "change": str(change or "")[:300] or None, "logo": logo,
              "color": str(color or "")[:7] or None, "trends": trends() if posts is None else posts,
              "finish": str(finish or "").strip().lower()[:20] or None, "presenter_at": str(presenter_at or "").strip().lower()[:10] or None,
-             "presenter": (str(presenter).strip().lower()[:20] if isinstance(presenter, str) and presenter.strip() else True) if presenter else None,
+             "presenter": (drawn(presenter) if isinstance(presenter, dict) else str(presenter).strip().lower()[:20] if isinstance(presenter, str) and presenter.strip() else True) if presenter else None,
              "clips": [str(clip) for clip in clips][:24] if clips else None, "lyrics": str(lyrics)[:20000] if lyrics else None,
              "whole": True if whole and song else None, "timeline": timeline if isinstance(timeline, dict) else None,
              "edits": edits if isinstance(edits, (list, dict)) and edits else None, "reference_file": reference or None,
-             "clip": shot}
+             "clip": shot, "talk": cut, "template": start, "mix": faders(mix), "sfx": sounds(effects), "colour": knobs(colour),
+             "titles": pieces(titles), "layers": pieces(layers, picture=True), "sharp": "full" if sharp == "full" else True if sharp else None,
+             "voice_file": voiceover if voiceover and os.path.isfile(voiceover) else None,
+             "voice_dir": own_voice if own_voice and os.path.isfile(os.path.join(own_voice, "voice.gz")) else None,
+             "reference_match": [str(x)[:12] for x in reference_match][:3] if reference_match else None,
+             "long": True if long_form and not shot and not cut else None}
+    if start or cut:
+        # A template makes the brief from what it is given, and footage is as long as what is said in it.
+        about["seconds"] = float(seconds) if seconds and 4 <= float(seconds) <= 120 else None
+        if not str(brief or "").strip():
+            about["brief"] = None
+    if start and isinstance(fields, dict):
+        for key, value in list(fields.items())[:40]:
+            if isinstance(key, str) and re.fullmatch(r"[a-z_]{2,20}", key) and about.get(key) is None and key not in ("out", "template"):
+                about[key] = value if isinstance(value, (int, float, bool)) else str(value)[:600] if isinstance(value, str) else (
+                    [str(item)[:300] for item in value][:12] if isinstance(value, list) else None)
+    lut = None
+    if about["colour"] and isinstance((colour or {}).get("lut_cube"), str) and 20 < len(colour["lut_cube"]) < 3_000_000:
+        handle = tempfile.NamedTemporaryFile("w", suffix=".cube", delete=False, encoding="utf-8")
+        handle.write(colour["lut_cube"])
+        handle.close()
+        lut = handle.name
+        about["colour"]["lut_file"] = lut
     try:
         # On two cores a second of finished film takes about seven; the clock is set for a busy server.
         # A long film is as long as its song or its words: half an hour at most.
-        length = 1800.0 if long and whole and song else max(60.0, sum(len(line.split()) for line in lines) / 2.2) if long else (160.0 if "extend" in shot else 24.0) if shot else float(seconds)
+        length = 1800.0 if long and whole and song else (max(60.0, sum(len(line.split()) for line in lines) / 2.2) if lines else 300.0) if long else (160.0 if "extend" in shot else 24.0) if shot else 120.0 if cut or start else float(seconds)
         info = engine().ask("film", model, timeout=180 + 60 * length / max(1, cores / 2), patience=600,
                             out=str(out), **{k: v for k, v in about.items() if v is not None})
     except (StudioUnavailable, OSError, ValueError) as exc:
         _failed("film", exc)
         return None
+    finally:
+        if lut:
+            try:
+                os.remove(lut)
+            except OSError:
+                pass
     if not os.path.isfile(out) or os.path.getsize(out) < 1000:
         return None
     _tell("film", {"look": look(), "made": "whole", "shots": info.get("shots"), "lines": info.get("lines"), "bpm": info.get("bpm")})
@@ -369,7 +623,7 @@ def words_for(job_id: str, *, lyrics: Optional[str] = None, vocals: bool = False
         _song_words.pop(job_id, None)
         return
     asked = str(flow or "").strip().lower()
-    _song_words[job_id] = {"lyrics": text or None, "vocals": True, "voice": voice_for(voice) if voice else None,
+    _song_words[job_id] = {"lyrics": text or None, "vocals": True, "voice": (voice if os.path.isfile(os.path.join(str(voice), "voice.gz")) else voice_for(voice)) if voice else None,
                            "flow": asked if asked in {"rap", "sing"} else None}
     while len(_song_words) > 256:
         _song_words.popitem(last=False)

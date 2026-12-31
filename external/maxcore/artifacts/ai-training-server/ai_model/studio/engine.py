@@ -22,7 +22,7 @@ from typing import Any, Optional
 logger = logging.getLogger("maxcore.studio")
 BRIDGE = Path(__file__).resolve().parent / "node" / "bridge.mjs"
 # Work that takes seconds. One process always stays free for texts.
-HEAVY = {"picture", "shot", "film", "song", "voice", "exam"}
+HEAVY = {"picture", "shot", "film", "song", "voice", "exam", "project", "voice_from"}
 IDLE_SECONDS = 300.0
 MAX_ANSWER = 4 * 1024 * 1024
 

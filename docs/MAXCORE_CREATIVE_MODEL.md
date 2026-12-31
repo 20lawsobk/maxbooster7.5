@@ -93,13 +93,32 @@ More can be asked of a whole film on `/api/generate-video`:
 | field | |
 |---|---|
 | `look` | one of twenty finishes by name (`noir`, `vhs`, `cinema` ...) |
-| `presenter`, `presenter_position` | a drawn person who says the words (`true` or a name), in a `corner`, at the `right` or `full` in the middle |
+| `presenter`, `presenter_position` | a drawn person who says the words (`true`, a name, or one of the caller's own: `{ "name", "like", "skin", "hair", "top", "cut", "wears" }`), in a `corner`, at the `right` or `full` in the middle |
 | `user_clip_paths` | the customer's own film clips, as `POST /api/video/upload` returned them (raw body, `video/mp4`, `video/quicktime`, `video/webm` or `video/x-matroska`, the caller's own only; `MAXCORE_VIDEO_UPLOAD_MB`, default 300, and the newest `MAXCORE_VIDEO_UPLOAD_KEEP`, default 40, stay) |
-| `reference_clip_path` | an uploaded film whose pace of cutting this one takes |
+| `reference_clip_path` | an uploaded film to go by: its pace, the pattern of its cuts, its colour, whether its shots cut or melt into each other and whether its camera is restless. `reference_match` (`["pace"]`, `structure`, `style`) follows less |
+| `mix`, `sound_effects`, `colour`, `titles`, `sharp` | the desk: faders, tone, ducking and target loudness; effects by name at a second, a cut or the card; the colour knobs, curves, single colours and a LUT sent as text in `colour.lut_cube`; free titles; the film drawn at its full size (`sharp: true`; `"full"` takes every photograph at the size of the frame too, minutes a shot) |
+| `voiceover_path`, `script_lines` | a recording from `POST /api/audio/upload` that tells the film, in any language; with `script_lines` (its lines, word for word) its words stand on the picture as they are said. `script_lines` also gives any film more lines than `hook`, `body` and `cta` hold |
+| `my_voice` | the name of a voice the caller built (below) |
+| `template`, `template_fields` | one of the 43 templates and what it needs; `GET /api/video/options` lists them with the effects, looks, presenters and camera moves |
+| `talk_clip_paths`, `talk_camera_paths`, `talk_script` | uploaded footage in which somebody talks: the first cut (silences and stumbles out; cameras that ran together lined up by their sound) |
+| `long_form` | a long film in chapters the model writes from the idea alone |
 | `lyrics`, `whole_song` | the words of `user_audio_path` (`[00:12.40] line`), and the whole song as the film instead of its best stretch |
 | `timeline`, `edits` | the `timeline` of a finished job and a list of changes to it (`{ "op": "replace", "id": "v3", "object": "cassette" }` ...): the same film with those pieces changed |
 
-A finished job also carries `timeline`, for a long film `chapters`, and `presenter`, `look` and `reference` when they were used. A script of more than about a minute, or `whole_song`, is made in chapters and can be half an hour long; the chapters are kept under MaxCore's state folder for three days, so a change makes one chapter again.
+A finished job also carries `timeline`, for a long film `chapters`, and `presenter`, `look`, `reference`, `meters` (loudness and peak of voice, music, effects and mix), `effects`, `template` and `talk` when they were used. A script of more than about a minute, or `whole_song`, is made in chapters and can be half an hour long; the chapters are kept under MaxCore's state folder for three days, so a change makes one chapter again.
+
+## Around a finished film
+
+| route | |
+|---|---|
+| `GET /api/video/options` | what a request can name: templates with what each needs, sound effects, looks, presenters, camera moves |
+| `POST /api/video/scopes` `{ job_id, at }` | one frame of the caller's finished film: levels, clipping, histogram, and the three scopes as a picture |
+| `POST /api/video/project` `{ job_id, name }` | a job that makes the film a project for another editor, as one `.zip`: clips without words, the sound in its parts, subtitles, Final Cut Pro XML, Final Cut 7 XML (Premiere Pro, DaVinci Resolve) and an EDL. Poll it like a video job |
+| `GET /api/voice/script`, `POST /api/voice/build`, `GET /api/voice/mine`, `DELETE /api/voice/mine/{name}` | a voice of the caller's own. The script to read (its first line is the consent), then `{ name, consent: true, recordings: [{ path, text }] }` with at least 20 recordings from `/api/audio/upload`. It is built only with `consent: true`, only when the first recording is the consent line in the same voice as the rest, and it is kept under the caller's own id: nobody else can name it. In a film it is `my_voice`, in a song `vocal_voice: "mine:<name>"` |
+| `POST /api/video/projects` `{ job_id, name, members }` and under `/api/video/projects/{id}`: `GET`, `/timeline`, `/versions`, `/branches`, `/compare?a=&b=`, `/comments`, `/share` | a project keeps every version of a film with what changed, on branches; comments are kept at their frame; members the owner names can add versions and comment (`ai_model/studio/projects.py`, files under the private state folder) |
+| `GET /api/video/review/{token}`, `POST /api/video/review/{token}/comments` | the review page of a share link, and a guest's comment through it. No key: the link is the permission, and it permits watching that one version and commenting, nothing else |
+
+There is no live presence and there are no screens beyond that one page: these are the routes an editor would call.
 
 ## One shot instead of a film
 

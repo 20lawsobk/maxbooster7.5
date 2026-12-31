@@ -133,3 +133,76 @@ def test_what_is_not_a_shot_is_not_made_as_one(installed, tmp_path):
     assert media.one_shot({"extend": {"ask": {}}}) is None
     assert media.finished_film("x", str(tmp_path / "no.mp4"), width=120, height=214, seconds=4, clip={"move": "left"}) is None
     assert not (tmp_path / "no.mp4").exists()
+
+
+def spoken(path, bursts=((0.3, 1.2), (1.9, 3.0), (3.8, 4.9)), seconds=5.6, rate=24000):
+    """A recording with something like speech in it: buzzing stretches with pauses between them."""
+    import math
+    import struct
+    import wave
+    data = bytearray()
+    for i in range(int(seconds * rate)):
+        t = i / rate
+        on = any(a <= t < b for a, b in bursts)
+        value = 0.25 * math.sin(2 * math.pi * 140 * t) * (0.6 + 0.4 * math.sin(2 * math.pi * 5 * t)) + 0.1 * math.sin(2 * math.pi * 900 * t) if on else 0.0
+        data += struct.pack("<h", int(value * 32767))
+    with wave.open(str(path), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(rate)
+        out.writeframes(bytes(data))
+    return str(path)
+
+
+def test_the_desk_reaches_a_film_through_maxcore_mix_effects_colour_titles_and_a_template(installed, tmp_path):
+    out = tmp_path / "desk.mp4"
+    info = media.finished_film("Reel for my lofi beat tape \"Rainy Desk\"", str(out), width=120, height=214, seconds=8, seed="d", posts=[],
+                               mix={"music": -6, "loud": -16, "duck": False, "nonsense": 3, "eq": {"music": {"low": 2, "x": 1}}},
+                               effects=[{"name": "whoosh", "at": 1.5}, {"name": "ding", "at": "card", "gain": -3}, {"at": 2}],
+                               colour={"saturation": 0, "contrast": 1.2, "bad": "x"},
+                               titles=[{"text": "OUT FRIDAY", "start": 1, "end": 3, "y": 0.2}, {"start": 1}])
+    assert [effect["name"] for effect in info["effects"]] == ["whoosh", "ding"] and info["meters"]["mix"]["lufs"] == pytest.approx(-16, abs=1.2)
+    assert [title["text"] for title in info["timeline"]["titles"]] == ["OUT FRIDAY"] and info["timeline"]["mix"]["music"] == -6
+    made = media.finished_film("", str(tmp_path / "tour.mp4"), width=120, height=214, seconds=0, seed="t", posts=[], template="tour",
+                               fields={"name": "B-Lawz", "dates": ["June 3  Detroit", "June 5  Chicago"], "out": "/etc/passwd"})
+    assert made["template"] == "tour" and [t["text"] for t in made["timeline"]["titles"]] == ["JUNE 3 DETROIT", "JUNE 5 CHICAGO"]
+    assert media.faders({"voice": "loud"}) is None and media.sounds([{"name": ""}]) is None and media.knobs({"gain": [1, 2]}) is None
+    assert media.drawn({"name": "Bee", "like": "mira", "cut": "curly", "file": "/etc/passwd", "skin": 7}) == {"name": "Bee", "like": "mira", "cut": "curly"}
+    assert media.drawn({"nothing": 1}) is True
+    found = media.lists()
+    assert len(found["templates"]) >= 40 and "whoosh" in found["effects"] and "orbit" in found["moves"]
+    seen = media.scopes(str(out), at=2.0, picture=str(tmp_path / "scopes.png"))
+    assert seen["levels"]["saturation"] < 10 and (tmp_path / "scopes.png").stat().st_size > 500  # the words on it keep their colour
+
+
+def test_a_recording_tells_the_film_and_talking_footage_gets_its_first_cut(installed, tmp_path):
+    voice = spoken(tmp_path / "voice.wav")
+    out = tmp_path / "told.mp4"
+    info = media.finished_film("Reel for my beat pack \"Midnight Sleeve\"", str(out), width=120, height=214, seconds=0, seed="v", posts=[],
+                               script=["Midnight Sleeve is here.", "Forty new beats.", "Link in bio."], voiceover=voice, template=None)
+    assert info is None  # without a length a film is not asked for
+    info = media.finished_film("Reel for my beat pack \"Midnight Sleeve\"", str(out), width=120, height=214, seconds=8, seed="v", posts=[],
+                               script=["Midnight Sleeve is here.", "Forty new beats.", "Link in bio."], voiceover=voice)
+    lines = [caption["text"] for caption in info["captions"]]
+    assert info["voice"] is True and any("Midnight" in text for text in lines) and info["meters"]["voice"]["lufs"] is not None
+    footage = tmp_path / "take.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=160x284:r=24:d=5.6", "-i", voice, "-c:v", "libx264",
+                    "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(footage)], check=True)
+    cut = media.finished_film("", str(tmp_path / "talk.mp4"), width=120, height=214, seconds=0, seed="k", posts=[],
+                              talk={"footage": [str(footage), "/nowhere.mp4"], "music": False})
+    assert len(cut["talk"]["takes"]) == 3 and cut["talk"]["removed"]["silence"] > 1.5 and cut["seconds"] < 4.6
+    assert media.first_cut({"footage": ["/nowhere.mp4"]}) is None and media.finished_film("x", str(tmp_path / "n.mp4"), width=120, height=214, seconds=8, talk={}) is None
+
+
+def test_a_film_becomes_a_project_for_another_editor_and_a_voice_is_not_built_without_consent(installed, tmp_path):
+    import zipfile
+    info = media.finished_film("Reel for my lofi beat tape \"Rainy Desk\"", str(tmp_path / "p.mp4"), width=120, height=214, seconds=6, seed="p", posts=[])
+    made = media.project(info["timeline"], str(tmp_path / "project"), name="Rainy Desk", archive=str(tmp_path / "project.zip"))
+    assert sum(clip["frames"] for clip in made["clips"]) == made["frames"] and {"project.fcpxml", "project.xml", "project.edl"} <= set(made["files"])
+    names = zipfile.ZipFile(tmp_path / "project.zip").namelist()
+    assert "project.xml" in names and any(name.startswith("clips/") for name in names) and "sound/music.wav" in names
+    assert media.project({"video": "x"}, str(tmp_path / "no")) is None
+    refused = media.own_voice(str(tmp_path / "voice"), "mine", [{"file": spoken(tmp_path / "a.wav"), "text": "Hello."}] * 25, consent=False)
+    assert "consent" in refused["error"] and not (tmp_path / "voice").exists()
+    wrong = media.own_voice(str(tmp_path / "voice"), "mine", [{"file": spoken(tmp_path / "a.wav"), "text": "Hello."}] * 25, consent=True)
+    assert "consent line" in wrong["error"]

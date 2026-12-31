@@ -26,6 +26,10 @@ const JOBS = {
   voice: maker.voice,
   song: maker.song,
   stems: maker.stems,
+  lists: maker.lists,
+  project: maker.project,
+  scopes: maker.scopes,
+  voice_from: maker.voiceFrom,
   exam: maker.exam,
 };
 const answer = (o) => process.stdout.write(JSON.stringify(o) + "\n");

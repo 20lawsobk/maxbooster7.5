@@ -109,7 +109,7 @@ def learn(X, Y, W, hold, rounds=26):
             k = o[s:s + BS]; x = X[k]; a, da, b, db, z = run(x, 0.2); e = np.clip(z - Y[k], -2.5, 2.5) * W[k] / BS; g4 = b.T @ e; gb = (e @ p[4].T) * (b > 0) * db; g2 = a.T @ gb; ga = (gb @ p[2].T) * (a > 0) * da; g = [x.T @ ga, ga.sum(0), g2, gb.sum(0), g4, e.sum(0)]; t += 1; lr = 2e-3 * min(1, t / 200) * (0.03 + 0.97 * 0.5 * (1 + math.cos(math.pi * t / total)))
             for i in range(6): m[i] = 0.9 * m[i] + 0.1 * g[i]; v[i] = 0.99 * v[i] + 0.01 * g[i] ** 2; p[i] -= (lr * m[i] / (1 - 0.9 ** t) / (np.sqrt(v[i] / (1 - 0.99 ** t)) + 1e-8)).astype(np.float32)
     z = run(X[hold])[4]; w = W[hold]; r2 = 1 - ((z - Y[hold]) ** 2 * w).sum(0) / (((Y[hold] - (Y[hold] * w).sum(0) / w.sum(0)) ** 2 * w).sum(0)); return p, r2
-def build(name, path, keep=None, credit=''):
+def build(name, path, keep=None, credit='', out=None): # out: the folder the voice is written to (default: voice/NAME beside the model's own voices)
     t0 = time.time(); pcm, meta = gather(path); print(name, len(meta), 'lines,', round(len(pcm) / R / 60, 1), 'minutes'); pcm = tidy(pcm, meta); cache = path + '.align.json' if path.endswith('.pcm') else None
     if cache and os.path.exists(cache): al = json.load(open(cache))
     else:
@@ -149,7 +149,7 @@ def build(name, path, keep=None, credit=''):
     for i, x in enumerate(d):
         if x >= 32767: big.append([int(i), int(x)]); x = 0
         dd[i] = (int(x) << 1) | int(v1[i])
-    out = here + '/../voice/' + name; os.makedirs(out, exist_ok=True); b = lambda a: base64.b64encode(a.tobytes()).decode(); qn = lambda a: {'s': list(a.shape), 'k': float(np.abs(a).max() / 127 + 1e-9), 'b': b(np.round(a / (np.abs(a).max() / 127 + 1e-9)).astype(np.int8))}
+    out = out or here + '/../voice/' + name; os.makedirs(out, exist_ok=True); b = lambda a: base64.b64encode(a.tobytes()).decode(); qn = lambda a: {'s': list(a.shape), 'k': float(np.abs(a).max() / 127 + 1e-9), 'b': b(np.round(a / (np.abs(a).max() / 127 + 1e-9)).astype(np.int8))}
     json.dump({'name': name, 'rate': R, 'samples': int(len(pcm)), 'lines': int((~bad).sum()), 'minutes': round(len(pcm) / R / 60, 1), 'pitch': round(math.exp(mf)), 'credit': credit, 'phones': PH, 'inputs': IN, 'mf': float(mf), 'sf': float(sf), 'dm': float(dm), 'ds': float(ds), 'n': int(len(rows)), 'p': b(rows[:, 0].astype(np.uint8)), 'st': b((rows[:, 4] + 1).astype(np.uint8)), 'at': b(rows[:, 1].astype(np.int32)), 'mid': b((rows[:, 2] - rows[:, 1]).astype(np.uint16)), 'end': b(np.minimum(65535, rows[:, 3] - rows[:, 1]).astype(np.uint16)), 'line': b(rows[:, 8].astype(np.uint16)), 'odd': b(odd.astype(np.uint8)), 'f0': b(np.where(okf, np.clip(np.round((f0 - mf) / sf * 30), -127, 127), -128).astype(np.int8)), 'tone': b(q8(Tn)), 'net': [qn(a) for a in net], 'marks': b(dd), 'big': big, 'med': [round(float(x), 3) for x in med]}, gzip.open(out + '/voice.gz', 'wt', compresslevel=9))
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(R), '-ac', '1', '-i', '-', '-c:a', 'libopus', '-b:a', '32k', '-application', 'audio', '-vbr', 'on', '-frame_duration', '60', out + '/sound.opus'], input=pcm.tobytes(), check=True); print('  ready:', out, [(f, os.path.getsize(out + '/' + f)) for f in os.listdir(out)], f'{time.time() - t0:.0f}s')
-if __name__ == '__main__': build(sys.argv[1], sys.argv[2], credit=sys.argv[3] if len(sys.argv) > 3 else '')
+if __name__ == '__main__': build(sys.argv[1], sys.argv[2], credit=sys.argv[3] if len(sys.argv) > 3 else '', out=sys.argv[4] if len(sys.argv) > 4 else None)

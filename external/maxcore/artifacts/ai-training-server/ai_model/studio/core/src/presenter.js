@@ -11,6 +11,10 @@ export const PRESENTERS = {
   sol: { skin: [248, 214, 188], hair: [156, 76, 42], cut: 'bun', top: [34, 116, 100], wears: null, voice: 'f' },
   noor: { skin: [174, 122, 86], hair: [26, 22, 26], cut: 'long', top: [232, 180, 70], wears: 'headphones', voice: 'f' },
 };
+// A presenter put together by whoever asks: { name, like (one of the six to start from), skin, hair, top (colours as #rrggbb), cut, wears }.
+const hex3 = (c) => { const m = /^#?([0-9a-f]{6})$/i.exec(String(c || '')); return m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : null; };
+export const CUTS = ['short', 'fade', 'long', 'curly', 'bun'], WEARS = ['headphones', 'glasses'];
+export function ownPresenter(o) { if (!o || typeof o !== 'object') return null; const like = String(o.like || '').toLowerCase() in PRESENTERS ? String(o.like).toLowerCase() : 'kai', base = PRESENTERS[like], spec = { skin: hex3(o.skin) || base.skin, hair: hex3(o.hair) || base.hair, top: hex3(o.top) || base.top, cut: CUTS.includes(o.cut) ? o.cut : base.cut, wears: o.wears === null || o.wears === 'none' ? null : WEARS.includes(o.wears) ? o.wears : base.wears, voice: base.voice }; return { name: String(o.name || 'yours').replace(/[^\w -]/g, '').slice(0, 24) || 'yours', like, spec }; }
 // Which mouth a sound needs.
 const MOUTH = { M: 'M', B: 'M', P: 'M', F: 'F', V: 'F', TH: 'L', DH: 'L', L: 'L', T: 'S', D: 'S', N: 'S', NG: 'K', S: 'S', Z: 'S', SH: 'S', ZH: 'S', CH: 'S', JH: 'S', K: 'K', G: 'K', HH: 'K', Y: 'K', R: 'U', W: 'U', AA: 'A', AE: 'A', AH: 'A', AY: 'A', AW: 'A', AO: 'O', OW: 'O', OY: 'O', UH: 'U', UW: 'U', EH: 'E', EY: 'E', IH: 'E', IY: 'E', ER: 'K' }, SHAPES = ['rest', 'M', 'F', 'L', 'S', 'K', 'U', 'O', 'A', 'E'];
 const soundsOf = (t) => { try { return reading(String(t)).flatMap((x) => (x.w ? ways(x)[0] || [] : [])); } catch { return []; } };
@@ -18,10 +22,10 @@ const soundsOf = (t) => { try { return reading(String(t)).flatMap((x) => (x.w ? 
 // Who presents, where, and what the mouth does at every moment: [start, end, shape] for every sound of every spoken word.
 export function presenterFor(req, lines, { voice, seed, tall }) {
   if (!req.presenter || !lines.length) return null;
-  const names = Object.keys(PRESENTERS), want = String(req.presenter).toLowerCase(), kind = voice === 'kathleen' ? 'f' : 'm', r = dice('host' + seed), who = names.includes(want) ? want : r.any(names.filter((n) => PRESENTERS[n].voice === kind)), mouths = [];
-  for (const l of lines) for (const w of l.words) { const ph = soundsOf(w.t); if (!ph.length) continue; const wt = ph.map((p) => (/\d$/.test(p) ? (p.endsWith('1') ? 2.4 : 1.8) : 1)), all = wt.reduce((a, b) => a + b, 0); let t = w.start; ph.forEach((p, i) => { const d = ((w.end - w.start) * wt[i]) / all, m = MOUTH[p.replace(/\d$/, '')] || 'K'; if (mouths.length && mouths[mouths.length - 1][2] === m && Math.abs(mouths[mouths.length - 1][1] - t) < 0.01) mouths[mouths.length - 1][1] = t + d; else mouths.push([t, t + d, m]); t += d; }); }
+  const own = ownPresenter(req.presenter), names = Object.keys(PRESENTERS), want = own ? own.like : String(req.presenter).toLowerCase(), kind = voice === 'kathleen' ? 'f' : 'm', r = dice('host' + seed), who = names.includes(want) ? want : r.any(names.filter((n) => PRESENTERS[n].voice === kind)), mouths = [];
+  for (const l of lines) for (const w of l.words) { const ph = soundsOf(w.t); if (!ph.length) { /* a word the dictionary does not have (another language, a name): the mouth opens once for every syllable */ const k = Math.max(1, (String(w.t).toLowerCase().match(/[aeiouyáàâäãåæéèêëíìîïóòôöõøœúùûüýÿаеёиоуыэюяіїєαεηιουω]+/g) || []).length), d = (w.end - w.start) / k; for (let i = 0; i < k; i++) { mouths.push([w.start + i * d, w.start + i * d + d * 0.62, i % 2 ? 'E' : 'A']); mouths.push([w.start + i * d + d * 0.62, w.start + (i + 1) * d, 'S']); } continue; } const wt = ph.map((p) => (/\d$/.test(p) ? (p.endsWith('1') ? 2.4 : 1.8) : 1)), all = wt.reduce((a, b) => a + b, 0); let t = w.start; ph.forEach((p, i) => { const d = ((w.end - w.start) * wt[i]) / all, m = MOUTH[p.replace(/\d$/, '')] || 'K'; if (mouths.length && mouths[mouths.length - 1][2] === m && Math.abs(mouths[mouths.length - 1][1] - t) < 0.01) mouths[mouths.length - 1][1] = t + d; else mouths.push([t, t + d, m]); t += d; }); }
   const blinks = []; for (let t = 1.2 + r() * 2; t < 3600; t += 2.4 + r() * 3.2) blinks.push(+t.toFixed(2));
-  return { who, at: ['full', 'corner', 'left', 'right'].includes(req.presenter_at) ? req.presenter_at : 'corner', mouths, blinks: blinks.slice(0, 900), lines: lines.map((l) => [l.start, l.end]), tall };
+  return { who: own ? own.name : who, ...(own ? { own: own.spec } : {}), at: ['full', 'corner', 'left', 'right'].includes(req.presenter_at) ? req.presenter_at : 'corner', mouths, blinks: blinks.slice(0, 900), lines: lines.map((l) => [l.start, l.end]), tall };
 }
 
 // ---- drawing: shapes as outlines, filled with exact edges ----
@@ -55,8 +59,8 @@ function hairFront(c, p) { const h = p.hair, hi = mixc(h, [255, 255, 255], 0.1);
 
 // Everything that does not move, as two sprites (behind and with the head); and the parts that do: eyes, brows, mouths.
 const kept = new Map();
-export function sprites(who, px, accent = [255, 222, 40], round = false) {
-  const key = `${who} ${px.toFixed(4)} ${accent} ${round}`; if (kept.has(key)) return kept.get(key); const p = PRESENTERS[who] || PRESENTERS.kai, skin = p.skin, shade = dark(skin, 0.8), lip = mixc(skin, [170, 60, 70], 0.42);
+export function sprites(who, px, accent = [255, 222, 40], round = false, own = null) {
+  const key = `${who} ${px.toFixed(4)} ${accent} ${round} ${own ? JSON.stringify(own) : ''}`; if (kept.has(key)) return kept.get(key); const p = own || PRESENTERS[who] || PRESENTERS.kai, skin = p.skin, shade = dark(skin, 0.8), lip = mixc(skin, [170, 60, 70], 0.42);
   // behind: hair at the back, shoulders, neck; in a round badge also the disc they stand on and its ring
   const tallB = round ? 1240 : 1900, B = canvas(-40, 0, 1080, tallB, px), disc = round ? B.mask(ell(500, 600, 520, 520, 96)) : null; if (round) { B.put(B.soft(B.shift(disc, 0, 14), 16), [0, 0, 0], 0.45); B.put(disc, mixc(dark(accent, 0.2), [18, 18, 24], 0.55)); B.put(B.times(B.mask(ell(500, 420, 560, 420, 64)), disc), dark(accent, 0.34), 0.5); }
   const body = B.mask([[60, 1240], [84, 1040], [150, 930], [290, 860], [410, 820], [500, 850], [590, 820], [710, 860], [850, 930], [916, 1040], [940, 1240], ...(round ? [] : [[956, 1900], [44, 1900]])]), neck = B.mask(rect(424, 600, 576, 880, 40)), hd = B.mask(head(500, 450, 208, 254)), wide = round ? B.mask(ell(500, 560, 540, 560, 96)) : null, clip = (m) => (round ? B.times(m, disc) : m);
@@ -88,7 +92,7 @@ export function sprites(who, px, accent = [255, 222, 40], round = false) {
 export function openPresenter(plan, stamp) {
   // In a corner: a round badge. In the middle of the frame: head and shoulders, the chin a little under the middle, so the words stand on the
   // chest and never on the face.
-  const h = plan.host, { W, H } = plan, tall = H > W * 1.2, full = h.at === 'full', D = full ? Math.min((H * (tall ? 0.36 : 0.46) * 1080) / 536, W * 1.5) : Math.round(Math.min(W, H) * (tall ? 0.36 : 0.3)), px = D / 1080, S = sprites(h.who, px, plan.accent, !full);
+  const h = plan.host, { W, H } = plan, tall = H > W * 1.2, full = h.at === 'full', D = full ? Math.min((H * (tall ? 0.36 : 0.46) * 1080) / 536, W * 1.5) : Math.round(Math.min(W, H) * (tall ? 0.36 : 0.3)), px = D / 1080, S = sprites(h.who, px, plan.accent, !full, h.own || null);
   const cx = full ? W / 2 : h.at === 'right' ? W - (tall ? W * 0.1 : W * 0.045) - D / 2 : (tall ? W * 0.1 : W * 0.045) + D / 2, top = full ? H * (tall ? 0.47 : 0.6) - 704 * px : (tall ? H * 0.145 : H * 0.07), at = (x, y) => [cx + (x - 500) * px, top + y * px]; let k = 0;
   return (t, hit = 0) => { const card = plan.card?.at ?? 1e9, a = full ? clamp((card - t) / 0.2) : 1; if (a <= 0) return;
     while (k < h.mouths.length - 1 && h.mouths[k][1] <= t) k++; while (k > 0 && h.mouths[k][0] > t) k--; const m = h.mouths[k], shape = m && t >= m[0] && t < m[1] ? m[2] : 'rest', talking = h.lines.some(([s, e]) => t >= s - 0.05 && t < e + 0.05);

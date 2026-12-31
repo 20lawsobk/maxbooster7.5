@@ -1,7 +1,7 @@
 // THE SINGER. Words on a song the model wrote: rapped on the grid of the beat, or sung on the song's own melody. The voice is one of the
 // recorded speaking voices; its sound is moved, pitch period by pitch period, to the place and the note the song asks for (so it sings in
 // tune and in time, and sounds like a voice set to pitch, not like a trained singer). Every word comes back with the time it is sung at.
-import { speak, VOICES, resample } from './voice.js'; import { reading, ways } from './say.js'; import { RATE, hz, render, room, wav } from './sound.js'; import { master, shelf, tune } from './mix.js'; import { dice } from './rand.js';
+import { speak, VOICES, resample, isOwnVoice } from './voice.js'; import { reading, ways } from './say.js'; import { RATE, hz, render, room, wav } from './sound.js'; import { master, shelf, tune } from './mix.js'; import { dice } from './rand.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), syllables = (w) => { try { return Math.max(1, reading(String(w)).flatMap((x) => (x.w ? ways(x)[0] || [] : [])).filter((p) => /\d$/.test(p)).length); } catch { return 1; } };
 
 // ---- the words: [Hook] and [Verse] blocks, or plain lines ----
@@ -54,7 +54,7 @@ export function vocalPlan(song, lyrics, opt = {}) {
 
 // ---- the take ----
 export function sing(song, lyrics, opt = {}) {
-  const voice = VOICES().includes(opt.voice) ? opt.voice : ['pop', 'rnb', 'house', 'synthwave', 'afrobeat'].includes(song.style) && VOICES().includes('kathleen') ? 'kathleen' : VOICES()[0], plan = vocalPlan(song, lyrics, opt), K = 60 / song.bpm / 4, total = song.sections.reduce((a, s) => a + s.bars, 0), n = Math.ceil((total * K * 16 + 3) * RATE), bus = { L: new Float32Array(n), R: new Float32Array(n) }, words = [], lines = [];
+  const voice = isOwnVoice(opt.voice) ? opt.voice : VOICES().includes(opt.voice) ? opt.voice : ['pop', 'rnb', 'house', 'synthwave', 'afrobeat'].includes(song.style) && VOICES().includes('kathleen') ? 'kathleen' : VOICES()[0], plan = vocalPlan(song, lyrics, opt), K = 60 / song.bpm / 4, total = song.sections.reduce((a, s) => a + s.bars, 0), n = Math.ceil((total * K * 16 + 3) * RATE), bus = { L: new Float32Array(n), R: new Float32Array(n) }, words = [], lines = [];
   // the song's melody in the voice's own register
   const centre = voice === 'kathleen' ? 240 : 150, all = plan.lines.flatMap((l) => l.notes.map((x) => x.note)).sort((a, b) => a - b), mid = all.length ? all[all.length >> 1] : 60, down = Math.round(Math.log2(hz(mid) / centre)) * 12;
   for (const [li, l] of plan.lines.entries()) { let v; try { v = listen(l.text, voice, opt.seed ?? 0); } catch { continue; } if (!v.units.length) continue; const R = v.R, room = l.bars * 16 - (l.mode === 'rap' ? 0 : 0), placed = l.mode === 'rap' ? flow(v.units, room) : tune_(v.units, l.notes, room), len = Math.ceil((l.bars * 16 * K + 0.6) * R), out = new Float32Array(len), sum = new Float32Array(len), t0 = l.bar * 16 * K;
