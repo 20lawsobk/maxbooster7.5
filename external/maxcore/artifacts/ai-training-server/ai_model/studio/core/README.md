@@ -115,6 +115,7 @@ Errors: `{ "error": { "message": "scene must be one of: …", "status": 400 } }`
 | `STUDIO_PHOTO_CORES` | all cores | cores one photograph may use |
 | `STUDIO_CACHE` | `data/voices` | where the unpacked voices are kept (about 0.5 GB for all three) |
 | `STUDIO_EXTRA` | `lessons/extra/shell.jsonl` | where the examples a shell sends in are written |
+| `STUDIO_MARK` / `STUDIO_MARK_KEY` / `STUDIO_MARK_STRENGTH` | on / a built-in key / 1.6 | the mark in every film and clip that says a machine made it: `off` leaves it out; a key of your own makes it yours alone; the strength of the picture's pattern, 0.5 to 3 |
 | `STUDIO_MODEL` / `STUDIO_LEARNED` | `model/model.json` / `model/learned.json` | |
 
 Jobs live in memory; files on disk. Run one server per machine (or one per `STUDIO_FILES` folder) behind your load balancer.
@@ -297,33 +298,48 @@ Known limits: the built-in voices speak English only (in another language, recor
 
 ## One shot: a clip
 
-A film is cut from many shots, with words and a card. A clip (`src/clip.js`) is one shot and nothing else: the camera moving through one picture, with the sound of what is seen.
+A film is cut from many shots, with words and a card. A clip (`src/clip.js`) is one shot and nothing else, with the sound of what is seen: a thing the camera has, filmed in its room; a painted place in which things move; or a picture of yours the camera walks into.
 
 ```js
 await studio.calls.clip({ prompt: 'a vinyl record on a turntable in a dark room, the camera slowly pushes in', seconds: 6, out: 'a.mp4' });
 await studio.calls.clip({ image_file: 'cover.png', prompt: 'the camera orbits', seconds: 8, out: 'b.mp4' });       // your picture is the first frame
 await studio.calls.clip({ first_file: 'dawn.png', last_file: 'night.png', seconds: 8, out: 'c.mp4' });            // from one picture to another
-const more = await studio.calls.clip({ extend: clip.plan.timeline, seconds: 7, prompt: 'it starts to rain', out: 'd.mp4' });
+const more = await studio.calls.clip({ extend: clip.plan.timeline, seconds: 7, prompt: 'night falls and it starts to rain', out: 'd.mp4' });
+await studio.calls.clip({ prompt: 'a cup on a table, the camera orbits around it all the way', seconds: 6, out: 'e.mp4' });   // a real camera, all the way round
+await studio.calls.clip({ change: clip.plan.timeline, insert: 'a plant', remove: 'the clouds', out: 'f.mp4' });               // the same clip, a thing more or less
+await studio.calls.clip({ prompt: 'a city street at night', say: [{ text: 'Did you hear it?' }, { text: 'Twice.' }], presenters: true, out: 'g.mp4' });
+studio.calls.mark({ file: 'a.mp4' });   // { made_by_machine: true, picture: { found, score }, sound: { found, score }, says }
 ```
 
 | field | |
 |---|---|
 | `prompt` | what the shot shows: one of the things the camera has (a photograph) or one of the places it paints; and, in plain words, how the camera moves, rain or snow, a look |
 | `image_file` | your picture as the first frame, as it is (`grade: true` lays the film's grade over it). The camera walks into it by a guess of how near everything is (`src/depth.js`) |
-| `first_file`, `last_file` | the clip starts on one and ends on the other; in between one melts into the other while the camera travels |
+| `first_file`, `last_file` | the clip starts on one and ends on the other while the camera travels. What is in both pictures is looked for and travels from its place in the first to its place in the last (`src/morph.js`); two pictures that share nothing melt (`morph: false` melts always). `plan.morph` says which it was |
 | `art_file` | a picture of yours on the sleeve, the phone or the frame in a photographed shot |
 | `seconds` | 2 to 20 (8 when left out) |
 | `move` | `push pull left right rise fall still orbit crane dolly reveal handheld`, or said in the prompt ("zoom out", "handheld", "a crane shot") |
+| `turn`, `real` | round a thing the camera has, an orbit is a real one: the scene is lit and filmed anew twice a second and the frames between are developed from the two beside them. `turn` is how far round, in radians (1.2 when left out, passing the front in its middle; "all the way" or 6.28 is a full circle that begins and ends at the front). A turntable, a cassette, pads, a speaker, a candle and keys are always filmed this way, because they do something meanwhile (the record and the reels turn, pads light, the cone moves with the kick, the flame flickers, keys go down with the taps). `real: false` takes one photograph and walks through it instead, which is five to ten times quicker; `real: true` films any thing in its room |
+| `hour` | the hour passes while the camera moves: `dawn`, `day`, `dusk` or `night` is the hour the clip ends in. Words do the same ("night falls", "the sun rises", "time-lapse"). The same place is painted at both hours and one melts into the other; `plan.clip.hour` says from when to when |
+| `alive` | with `image_file`: `true` (or `['sky', 'water']`, or words such as "the clouds drift and the water shimmers") lets the sky of your picture slide and its water glitter (`src/living.js`). `plan.alive` says how much of the picture was taken for each. With a sentence: `alive: false` makes a painted place stand still |
+| `hear` | a sound by name instead of the one that belongs to what is seen (the list is in `options().clip.sounds`); a sound the prompt names ("a stream", "crickets", "applause") is heard without it |
+| `product` | `{ file, x, base, width }`: your product, photographed on a plain background, is cut out (`src/cutout.js`) and stands in front of the shot on a soft shadow. A background that is not plain is refused |
+| `style_picture` | a picture to take the colours from: how light, how strong, how warm |
 | `sound`, `music` | the sound of what is seen is on unless `sound: false`; `music: true` adds a song the model writes |
-| `say`, `voice`, `presenter` | one line spoken in the shot, by whom, and a drawn presenter whose mouth says it |
+| `say`, `voice`, `presenter` | one line spoken in the shot, by whom, and a drawn presenter whose mouth says it. Two who talk: `say: [{ voice, text }, ...]` (or lines like `Sam: ...` one under the other); who is not named by a voice takes turns with the other. `presenters: true` (or two names) puts one on the left and one on the right, each moving its lips to its own lines |
 | `shape`, `side`, `width`, `height`, `look`, `seed` | `16:9`, `9:16` or `1:1`; the size; one of the looks; the same seed is the same clip |
-| `extend` | the `plan.timeline` of a clip: the same clip, longer by `seconds` (1 to 20, 7 when left out), up to 148 seconds |
+| `extend` | the `plan.timeline` of a clip: the same clip, longer by `seconds` (1 to 20, 7 when left out), up to 148 seconds. What moves goes on moving, a thing in its room goes on doing what it did and the camera goes on from the very place it stopped; the prompt says what happens meanwhile ("night falls", "it starts to rain") |
+| `change` | the `plan.timeline` of a clip: the same clip with a thing more or less. `insert` and `remove` say what, in words. A thing the camera has is photographed again with a plant, a cup, books, a candle, a record or headphones beside it, or without. A painted place is painted again with or without what moves in it (birds, a boat, a balloon, mist, clouds, car lights, a plane, a shooting star) and without its sun, stars, clouds, tree, flowers, cactus or palms; everything else stands where it stood. `erase: [x0, y0, x1, y1]` (parts of the picture, 0 to 1) takes a part of your own picture away and fills it from around it. `plan.clip.changed` says what went in, what came out, and what could not be done |
 
-`plan.clip` says what was made (`kind`: `text`, `image` or `travel`; `shows`; `move`; `weather`), `plan.timeline` is what `extend` takes. A longer clip keeps what was there and the camera goes on from where it stopped.
+`plan.clip` says what was made (`kind`: `text`, `image` or `travel`; `shows`; `move`; `weather`; `hour`; `hear`; `voices`; `alive`; `changed`), `plan.room` which shots were filmed in their room and whether the thing acts, `plan.timeline` is what `extend` and `change` take. A longer clip keeps what was there and the camera goes on from where it stopped.
 
-The sound (`src/foley.js`) is made from noise and tones, nothing recorded: a room, the crackle of a record, tape hiss, the hum of a speaker, taps on keys, a neon tube, a flame, a city, the sea, wind, birds, deep space, and rain on top. A film can have it under its music with `foley: true`.
+**What moves by itself.** In a painted place (`src/alive.js`): clouds drift, light glitters on water, birds cross, a boat sails, a balloon rises, mist drifts, car lights run along a road at dusk and at night, a plane's light crosses over a city, stars twinkle and now and then one falls. Each is a small painted piece with a path through time, laid between the layers of the place at its own distance, so the camera passes it like everything else. Which pieces a place has depends on the place and the hour; the same seed gives the same ones. In a room: the six things above. In a picture of yours: its sky and its water, when asked.
 
-What a clip is not: nothing in the picture moves by itself. Nobody walks and no water runs; the camera moves, and dust, rain or snow fall. It shows the 18 things and 14 places the model has, or your picture, and nothing else. `bench/versus/VEO.md` sets this against Veo point by point.
+**The mark.** Every film and clip says, without showing it, that a machine made it (`src/mark.js`): a faint pattern in the picture (squares a little lighter or darker, the same in every frame, stronger where the picture is busy), a faint pattern in the sound (32 bands between 500 and 8000 Hz a little louder or softer, changing three times a second), and plain words in the file's details. `calls.mark({ file })` asks a file; the patterns are still found after the file was encoded again, made smaller or cut at the front (the picture needs about a second, the sound about six). The patterns come from a key: `STUDIO_MARK_KEY` sets your own, so only your server says yes to your films; `STUDIO_MARK_STRENGTH` (1.6; 0.5 to 3) sets how strong the picture's pattern is: stronger is found in rougher copies, and at 3 it can be seen in a smooth sky; `STUDIO_MARK=off` leaves the mark out. It is not a lock: whoever has the key can take the mark off, and a copy that was cropped or filmed off a screen may have lost it.
+
+The sound (`src/foley.js`) is made from noise and tones, nothing recorded, 24 kinds: a room, the crackle of a record, tape hiss, the hum of a speaker, taps on keys, a neon tube, a flame, a city, the sea, wind, birds, deep space, a stream, a crowd, a cafe, traffic, an engine, a train, crickets, thunder, a clock, footsteps, chimes, applause, and rain on top. After dark the birds of a field or a forest give way to crickets. A film can have it under its music with `foley: true`.
+
+What a clip is not: a film of whatever the sentence says. It shows the 18 things and 14 places the model has, or your picture, and nothing else; nobody walks, no animal moves, nothing falls, pours or breaks. What moves is what is listed above. A morph finds movement between two pictures and does not invent any; the sky and the water of your picture are found by plain rules and can be found wrong; your product is a flat cut-out that the scene does not light. `bench/versus/VEO.md` sets this against Veo point by point.
 
 ## Photographs and realistic film
 
@@ -430,7 +446,8 @@ Measured on a 2-core machine: a post script or caption 0.1–0.2 s, an ad 0.2 s,
 - **Ads are not a promise.** The lines follow what strong ads have in common; whether they work, only your results can tell.
 - Its words come from its lessons. It is a small model (about 1 million numbers): it mostly recombines the kinds of lines it was taught, and it does not know facts or hold a conversation. A topic it never saw (a product name, a place) is put in where the text names the topic; new vocabulary needs retraining (above). Songs use their own lines; the topic does not go into lyrics.
 - **The band is a synthesizer and the singer a speaking voice set to pitch.** Forty styles are forty ways of playing, not forty recorded bands. A recording of yours is heard for tempo, bars, key and chords, one major or minor chord to a bar of four beats; its tune, its drum pattern and its sound are not taken from it, and taking it apart is rough.
-- **A clip is one picture and a camera.** Nothing in it moves by itself, and it cannot show people, animals or anything outside the model's own things and places.
+- **A clip shows the model's own things and places, or your picture.** Six things do something, places have clouds, water, birds, boats and lights that move, and the hour can pass; no people, no animals, nothing outside those sets, and no physics. The camera truly goes round a thing; through a place or your picture it moves through one picture.
+- **The mark is a mark, not a lock.** It says a machine made the film to whoever asks with the key. It survives encoding, scaling and a cut at the front; cropping or filming a screen can remove it, and so can anyone who has the key.
 - Video needs `ffmpeg` on the machine (any build with libx264 and aac). Text, music and pictures need nothing but Node.
 
 ## Files
@@ -447,6 +464,8 @@ src/timeline.js  src/long.js  src/presenter.js  src/looks.js   a film as pieces;
 src/sfx.js  src/colour.js  src/keys.js  src/templates.js   sound effects by name; the colour desk and scopes; keyframes, titles, layers; templates
 src/spoken.js  src/footage.js  src/handoff.js  mcp.js   a recording that tells the film; a first cut of footage; projects for other editors; the MCP server
 src/clip.js  src/depth.js  src/foley.js     one shot; how near things are in your picture; the sound of what is seen
+src/alive.js  src/living.js  src/morph.js   what moves in a place and the hour passing; your picture's sky and water; from one picture to another
+src/mark.js  src/cutout.js                  the mark that says a machine made it; your product off its background, a part of a picture filled in
 src/sing.js  src/songedit.js  src/mix.js    the singer; a song as pieces; loudness and tone
 src/styles.js  src/desk.js                  the styles that stand on a taught one, bars that are not four-four; the stems and their desk
 src/hear.js  src/remake.js  src/yours.js    a recording listened to; covered, played on, given a band; your sound and personas
@@ -461,6 +480,6 @@ maxcore/connect.py  maxcore/content_base.py   the MaxCore side
 lessons/   train/lessons.mjs  train/net.py  train/train.py   what it learns and how
 train/voice.py  train/align.py  train/phones.mjs  train/words.mjs  train/spell.py   how the voices are made
 model/model.json  model/fields.json        the trained model
-tests/studio.test.mjs  tests/films.test.mjs  tests/songs.test.mjs  tests/clips.test.mjs  tests/desk.test.mjs
+tests/studio.test.mjs  tests/films.test.mjs  tests/songs.test.mjs  tests/clips.test.mjs  tests/desk.test.mjs  tests/band.test.mjs  tests/veo.test.mjs
 bench/  bench/versus/                      the scorecard; ours against Invideo, Suno and Veo, point by point
 ```

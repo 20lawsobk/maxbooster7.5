@@ -4,9 +4,9 @@ const WASM = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'stag
 const LIGHT = Float32Array.from({ length: 256 }, (_, i) => { const v = i / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
 export function openStage(W, H) {
   code ||= new WebAssembly.Module(fs.readFileSync(WASM)); const X = new WebAssembly.Instance(code, {}).exports, mem = () => X.memory.buffer, need = (n) => { const p = X.alloc(n) >>> 0; if (!p) throw new Error('The film needs more memory than there is.'); return p; };
-  const n = W * H, A = need(n * 16), B = need(n * 16), C = need(n * 16), OUT = need(n * 3 + 64), P = need(256), words = new Map(); let base = X.mark(), floor = base; const sets = new Map();
+  const n = W * H, A = need(n * 16), B = need(n * 16), C = need(n * 16), D = need(n * 16) /* a place at a later hour, before it is melted into the earlier one */, OUT = need(n * 3 + 64), P = need(256), words = new Map(); let base = X.mark(), floor = base; const sets = new Map();
   return {
-    X, W, H, A, B, C,
+    X, W, H, A, B, C, D,
     // Layers of one shot, kept until too many shots are held.
     hold(key, make) { if (sets.has(key)) return sets.get(key); if (sets.size >= 2 || (words.size > 400)) { X.release(base); sets.clear(); words.clear(); } const got = make(), list = got.map((L) => { if (!L) return null; const q = need(L.d.length * 4); new Float32Array(mem(), q, L.d.length).set(L.d); let sp = 0; if (!L.solid) { sp = need(L.H * 8); X.spans(q, L.W, L.H, sp); } return { q, sp, W: L.W, H: L.H }; }); sets.set(key, list); return list; },
     lay(to, L, z, ox, oy, turn = 0, gain = 1, first = false) { X.lay(to, W, H, L.q, L.sp, L.W, L.H, z, ox, oy, Math.cos(turn), Math.sin(turn), gain, first ? 1 : 0); },

@@ -89,10 +89,10 @@ export function sprites(who, px, accent = [255, 222, 40], round = false, own = n
 }
 
 // Puts the presenter on a finished frame. `stamp(sprite, x, y, scale, alpha)` is the stage's own.
-export function openPresenter(plan, stamp) {
+export function openPresenter(plan, stamp, one) {
   // In a corner: a round badge. In the middle of the frame: head and shoulders, the chin a little under the middle, so the words stand on the
   // chest and never on the face.
-  const h = plan.host, { W, H } = plan, tall = H > W * 1.2, full = h.at === 'full', D = full ? Math.min((H * (tall ? 0.36 : 0.46) * 1080) / 536, W * 1.5) : Math.round(Math.min(W, H) * (tall ? 0.36 : 0.3)), px = D / 1080, S = sprites(h.who, px, plan.accent, !full, h.own || null);
+  const h = one || plan.host, { W, H } = plan, tall = H > W * 1.2, full = h.at === 'full', D = full ? Math.min((H * (tall ? 0.36 : 0.46) * 1080) / 536, W * 1.5) : Math.round(Math.min(W, H) * (tall ? 0.36 : 0.3)), px = D / 1080, S = sprites(h.who, px, plan.accent, !full, h.own || null);
   const cx = full ? W / 2 : h.at === 'right' ? W - (tall ? W * 0.1 : W * 0.045) - D / 2 : (tall ? W * 0.1 : W * 0.045) + D / 2, top = full ? H * (tall ? 0.47 : 0.6) - 704 * px : (tall ? H * 0.145 : H * 0.07), at = (x, y) => [cx + (x - 500) * px, top + y * px]; let k = 0;
   return (t, hit = 0) => { const card = plan.card?.at ?? 1e9, a = full ? clamp((card - t) / 0.2) : 1; if (a <= 0) return;
     while (k < h.mouths.length - 1 && h.mouths[k][1] <= t) k++; while (k > 0 && h.mouths[k][0] > t) k--; const m = h.mouths[k], shape = m && t >= m[0] && t < m[1] ? m[2] : 'rest', talking = h.lines.some(([s, e]) => t >= s - 0.05 && t < e + 0.05);

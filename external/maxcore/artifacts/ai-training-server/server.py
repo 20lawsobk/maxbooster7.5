@@ -9676,6 +9676,23 @@ class ApiGenerateVideoRequest(_AwarenessMixin):
     # A first_frame_b64 (and last_frame_b64) asks for one shot too: the camera walks into that picture, or travels to the last one.
     one_shot: Optional[bool] = None
     say: Optional[str] = None
+    # One shot, further. Two who talk (``conversation``: [{voice, text}, ...], with ``presenters``: true or two names); a sound by
+    # name (``sound_of``, see /api/video/options); the hour passing (``hour``: dawn, day, dusk or night; words such as "night falls"
+    # in the idea do the same); the sky and the water of ``first_frame_b64`` moving (``alive``: true, or ["sky", "water"]); a camera
+    # that truly goes round a thing (``real_camera``; ``orbit_turn`` in radians, 6.28 is all the way); a first and a last picture
+    # melted instead of morphed (``morph``: false); your product in front (``product_b64``: a photograph of it on a plain
+    # background, ``product_place``: {x, base, width}); and a picture to take the colours from (``style_picture_b64``).
+    conversation: Optional[List[Dict[str, Any]]] = None
+    presenters: Optional[Any] = None
+    sound_of: Optional[str] = None
+    hour: Optional[str] = None
+    alive: Optional[Any] = None
+    real_camera: Optional[bool] = None
+    orbit_turn: Optional[float] = None
+    morph: Optional[bool] = None
+    product_b64: Optional[str] = None
+    product_place: Optional[Dict[str, float]] = None
+    style_picture_b64: Optional[str] = None
     # The desk: the faders and tone of the mix, sound effects by name, the colour (knobs, curves, a LUT as ``lut_cube``), free titles,
     # and a film drawn at its full size instead of enlarged.
     mix: Optional[Dict[str, Any]] = None
@@ -12920,6 +12937,18 @@ def _clip_seconds(value) -> float:
         return 8.0
 
 
+def _one_shot_extras(req) -> dict:
+    """What a one-shot request says beyond its sentence, as the creative model reads it (``studio.media.one_shot`` checks every value)."""
+    out: dict = {}
+    for field, key in (("presenters", "presenters"), ("sound_of", "hear"), ("hour", "hour"), ("alive", "alive"), ("real_camera", "real"),
+                       ("orbit_turn", "turn"), ("morph", "morph"), ("product_b64", "product_b64"), ("product_place", "product_place"),
+                       ("style_picture_b64", "style_picture_b64")):
+        value = getattr(req, field, None)
+        if value is not None and value != "":
+            out[key] = value
+    return out
+
+
 def _finished_film(*, brief: str, width: int, height: int, seconds: float, images=None, frames=None, **ask) -> Optional[dict]:
     """A whole film from the creative model as the fields of a finished job, or None for the older way.
 
@@ -12943,6 +12972,19 @@ def _finished_film(*, brief: str, width: int, height: int, seconds: float, image
                 held.append(name)
         if images and not held:
             return None
+        if isinstance(ask.get("clip"), dict):
+            # The caller's product and the picture to take the colours from. They stay beside the film too: a change to the shot needs them again.
+            shot = dict(ask["clip"])
+            place = shot.pop("product_place", None)
+            for key, field in (("product_b64", "product"), ("style_picture_b64", "style_picture")):
+                image = shot.pop(key, None)
+                data = base64.b64decode(str(image).split(",", 1)[-1], validate=False) if image else b""
+                if len(data) > 100:
+                    name = f"{path}.{field}.img"
+                    with open(name, "wb") as handle:
+                        handle.write(data)
+                    shot[field] = {"file": name, **(place if isinstance(place, dict) else {})} if field == "product" else name
+            ask["clip"] = shot
         if frames and isinstance(ask.get("clip"), dict):
             # The first and the last picture of one shot. They stay beside the film: making the shot longer needs them again.
             shot = dict(ask["clip"])
@@ -12968,7 +13010,7 @@ def _finished_film(*, brief: str, width: int, height: int, seconds: float, image
             except OSError:
                 pass
     if not info:
-        for key in ("first_file", "last_file"):  # pictures of a shot that was not made
+        for key in ("first_file", "last_file", "product", "style_picture"):  # pictures of a shot that was not made
             try:
                 os.remove(f"{path}.{key}.img")
             except OSError:
@@ -13040,7 +13082,8 @@ def _project_call(work):
 
 @app.get("/api/video/options")
 async def api_video_options(_key=Depends(require_scope("generate"))):
-    """What a film request can name: templates with what each needs, sound effects, looks, presenters, camera moves."""
+    """What a film request can name: templates with what each needs, sound effects, looks, presenters, camera moves; and under
+    ``clip`` what a one-shot clip can be asked for: its moves, sounds by name, what moves in a place, what can be put in and taken out."""
     from ai_model.studio import media as studio_media
     found = studio_media.lists()
     if not found:
@@ -13753,8 +13796,9 @@ def _start_video_job(req: ApiGenerateVideoRequest, platform: str) -> tuple[str, 
                     voice=(req.voiceover_voice or True) if (req.say or "").strip() else False,
                     mood=req.mood or "", finish=req.look or "",
                     frames=[req.first_frame_b64, req.last_frame_b64] if req.first_frame_b64 else None,
-                    clip={"prompt": req.idea, "move": req.camera_motion or "", "say": req.say or "",
-                          "sound": bool(getattr(req, "generate_audio", True)), "seconds": _clip_seconds(req.duration)},
+                    clip={"prompt": req.idea, "move": req.camera_motion or "", "say": req.conversation or req.say or "",
+                          "sound": bool(getattr(req, "generate_audio", True)), "seconds": _clip_seconds(req.duration),
+                          **_one_shot_extras(req)},
                 )
                 if _film:
                     _job_update(job_id, _film)
@@ -14206,6 +14250,87 @@ async def api_video_extend(req: ApiVideoExtendRequest, request: Request, _key=De
         "added_duration": add_dur,
         "poll_url":       f"/api/video-job/{job_id}",
     }
+
+
+class ApiVideoChangeRequest(BaseModel):
+    """The same one-shot clip with a thing more or a thing less (see ``studio.media.one_shot``)."""
+    source: str                               # job_id of a one-shot clip the creative model made
+    insert: Optional[Any] = None              # what to put in, in words: "a plant", "birds and a boat"
+    remove: Optional[Any] = None              # what to take out, in words: "the clouds", "the plant"
+    erase: Optional[List[Any]] = None         # [x0, y0, x1, y1] in parts of the picture (0..1): a part of your own picture, filled in
+    product_b64: Optional[str] = None         # your product, photographed on a plain background
+    product_place: Optional[Dict[str, float]] = None
+
+
+class ApiVideoMarkRequest(BaseModel):
+    source: str                               # job_id or file name of a film under uploads/videos
+
+
+def _own_video_file(source: str, request: Request):
+    """A finished film of this caller, by job id or by file name: (path, job or None)."""
+    videos_dir = (_UPLOADS_PATH / "videos").resolve()
+    name = str(source or "").strip()
+    job = _job_read(name) if len(name) >= 8 and "/" not in name and "." not in name else None
+    if job:
+        _require_job_owner(job, request)
+        if job.get("status") != "done" or not job.get("filename"):
+            raise HTTPException(status_code=409, detail=f"job {name} has no finished video")
+        name = str(job["filename"])
+    name = name.rsplit("/", 1)[-1]
+    path = (videos_dir / name).resolve()
+    if not path.is_relative_to(videos_dir) or not path.exists():
+        raise HTTPException(status_code=404, detail=f"video not found: {source}")
+    return path, job
+
+
+@app.post("/api/video/change")
+@_planned_generation("video")
+async def api_video_change(req: ApiVideoChangeRequest, request: Request, _key=Depends(require_scope("generate"))):
+    """The same clip with a thing more or a thing less. A thing the camera has is photographed again with a plant, a cup, books, a
+    candle, a record or headphones beside it, or without; a painted place is painted again with or without what moves in it and
+    without its sun, stars, clouds, tree, flowers, cactus or palms; a part of your own first picture is filled in from around it.
+    The answer's ``clip.changed`` says what went in, what came out, and what could not be done here."""
+    await _wait_for_model_ready()
+    _path, src_job = _own_video_file(req.source, request)
+    _tl = src_job.get("timeline") if src_job else None
+    if not (isinstance(_tl, dict) and isinstance(_tl.get("ask"), dict) and _tl["ask"].get("clip")):
+        raise HTTPException(status_code=422, detail="only a one-shot clip of the creative model can be changed this way (make it with one_shot)")
+    if not (req.insert or req.remove or req.erase or req.product_b64):
+        raise HTTPException(status_code=422, detail="say what to put in (insert), what to take out (remove), a part to fill in (erase) or a product (product_b64)")
+    job_id = str(uuid.uuid4())
+    _job_write(job_id, {"status": "pending", "created_at": datetime.utcnow().isoformat() + "Z", "kind": "video_change",
+                        "changed_from": req.source, "url": None, "filename": None})
+
+    def _change_and_render():
+        try:
+            _job_update(job_id, {"status": "running"})
+            _made = _finished_film(
+                brief=str(_tl["ask"].get("brief") or "a shot"), width=int(_tl.get("width") or 1080), height=int(_tl.get("height") or 1920),
+                seconds=float(_tl.get("seconds") or 8),
+                clip={"change": _tl, "insert": req.insert, "remove": req.remove, "erase": req.erase,
+                      "product_b64": req.product_b64, "product_place": req.product_place},
+            )
+            if _made:
+                _job_update(job_id, {**_made, "kind": "video_change", "changed_from": req.source})
+            else:
+                _job_update(job_id, {"status": "error", "error": "the clip could not be changed"})
+        except Exception as exc:
+            _job_update(job_id, {"status": "error", "error": f"{type(exc).__name__}: {exc}"})
+
+    threading.Thread(target=lambda: _run_gpu_job(job_id, _change_and_render), daemon=True, name=f"VideoChange-{job_id}").start()
+    return {"job_id": job_id, "status": "processing", "changed_from": req.source, "poll_url": f"/api/video-job/{job_id}"}
+
+
+@app.post("/api/video/mark")
+async def api_video_mark(req: ApiVideoMarkRequest, request: Request, _key=Depends(require_scope("generate"))):
+    """Does a film carry the mark that says a machine made it? Every film and clip of the creative model does: a faint pattern in
+    the picture, one in the sound, and words in the file's details. ``{made_by_machine, picture, sound, says}``."""
+    from ai_model.studio import media as studio_media
+    path, _job = _own_video_file(req.source, request)
+    told = await asyncio.to_thread(studio_media.mark_check, str(path))
+    if told.get("error"):
+        raise HTTPException(status_code=422, detail=told["error"])
+    return told
 
 
 # ── AI-driven video generation ─────────────────────────────────────────────────

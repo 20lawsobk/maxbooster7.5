@@ -384,6 +384,63 @@ def one_shot(ask: Any) -> Optional[dict]:
             out[key] = value
     if isinstance(ask.get("extend"), dict) and isinstance(ask["extend"].get("ask"), dict) and ask["extend"]["ask"].get("clip"):
         out["extend"] = ask["extend"]
+    # The same clip with a thing more or less: its timeline, and what goes in, what comes out, what part of the caller's picture is filled in.
+    if isinstance(ask.get("change"), dict) and isinstance(ask["change"].get("ask"), dict) and ask["change"]["ask"].get("clip"):
+        out["change"] = ask["change"]
+        for key in ("insert", "remove"):
+            said = ask.get(key)
+            said = [said] if isinstance(said, str) else said if isinstance(said, list) else []
+            said = [str(item).strip()[:60] for item in said[:6] if isinstance(item, str) and item.strip()]
+            if said:
+                out[key] = said
+        boxes = ask.get("erase")
+        boxes = [boxes] if isinstance(boxes, list) and len(boxes) == 4 and not isinstance(boxes[0], list) else boxes
+        try:
+            boxes = [[max(0.0, min(1.0, float(v))) for v in box] for box in (boxes or [])[:8] if isinstance(box, list) and len(box) == 4]
+        except (TypeError, ValueError):
+            boxes = []
+        if boxes:
+            out["erase"] = boxes
+    # Two who talk: [{voice, text}, ...]. One line stays `say` as a string.
+    talk = ask.get("say")
+    if isinstance(talk, list):
+        turns = [{"text": str(item.get("text") or "").strip()[:220], **({"voice": str(item["voice"]).strip()[:24]} if isinstance(item.get("voice"), str) and item["voice"].strip() else {})}
+                 for item in talk[:24] if isinstance(item, dict) and str(item.get("text") or "").strip()]
+        if len(turns) >= 2:
+            out["say"] = turns
+        elif turns:
+            out["say"] = turns[0]["text"]
+    if ask.get("presenters") is True or (isinstance(ask.get("presenters"), list) and ask["presenters"]):
+        out["presenters"] = True if ask["presenters"] is True else [str(name)[:24] for name in ask["presenters"][:2]]
+    for key, most in (("hear", 16), ("hour", 8)):
+        value = ask.get(key)
+        if isinstance(value, str) and value.strip():
+            out[key] = value.strip().lower()[:most]
+    if ask.get("alive") is True or ask.get("alive") is False:
+        out["alive"] = ask["alive"]
+    elif isinstance(ask.get("alive"), list):
+        out["alive"] = [part for part in ("sky", "water") if part in ask["alive"]]
+    for key in ("morph", "real"):
+        if isinstance(ask.get(key), bool):
+            out[key] = ask[key]
+    try:
+        if ask.get("turn"):
+            out["turn"] = max(0.2, min(6.3, float(ask["turn"])))
+    except (TypeError, ValueError):
+        pass
+    # The caller's product (a photograph of it on a plain background) and a picture to take the colours from: files that are there.
+    product = ask.get("product")
+    if isinstance(product, dict) and isinstance(product.get("file"), str) and os.path.isfile(product["file"]):
+        place = {"file": product["file"]}
+        for key, low, high in (("x", 0.0, 1.0), ("base", 0.1, 1.0), ("width", 0.05, 1.2)):
+            try:
+                if product.get(key) is not None:
+                    place[key] = max(low, min(high, float(product[key])))
+            except (TypeError, ValueError):
+                pass
+        out["product"] = place
+    if isinstance(ask.get("style_picture"), str) and os.path.isfile(ask["style_picture"]):
+        out["style_picture"] = ask["style_picture"]
     move = str(ask.get("move") or "").strip().lower()
     move = MOVES.get(move, move)
     if move in CAMERA:
@@ -396,7 +453,7 @@ def one_shot(ask: Any) -> Optional[dict]:
             out["seconds"] = max(1.0 if "extend" in out else 2.0, min(20.0, float(ask["seconds"])))
     except (TypeError, ValueError):
         pass
-    return out if any(key in out for key in ("prompt", "image_file", "first_file", "extend")) else None
+    return out if any(key in out for key in ("prompt", "image_file", "first_file", "extend", "change")) else None
 
 
 def directs() -> bool:
@@ -440,9 +497,9 @@ def finished_film(brief: str, out: str, *, width: int, height: int, seconds: flo
         return None
     if not shot and not cut and not start and (not str(brief or "").strip() or not (long or 4 <= float(seconds) <= 120)):
         return None
-    if shot and "extend" not in shot and "prompt" not in shot and "image_file" not in shot and "first_file" not in shot:
+    if shot and "extend" not in shot and "change" not in shot and "prompt" not in shot and "image_file" not in shot and "first_file" not in shot:
         return None
-    if shot and "seconds" not in shot and "extend" not in shot:
+    if shot and "seconds" not in shot and "extend" not in shot and "change" not in shot:
         shot["seconds"] = max(2.0, min(20.0, float(seconds or 8)))
     cores = _cores()
     about = {"brief": str(brief)[:600], "width": int(width) & ~1, "height": int(height) & ~1, "seconds": None if long else float(seconds),
@@ -485,7 +542,7 @@ def finished_film(brief: str, out: str, *, width: int, height: int, seconds: flo
     try:
         # On two cores a second of finished film takes about seven; the clock is set for a busy server.
         # A long film is as long as its song or its words: half an hour at most.
-        length = 1800.0 if long and whole and song else (max(60.0, sum(len(line.split()) for line in lines) / 2.2) if lines else 300.0) if long else (160.0 if "extend" in shot else 24.0) if shot else 120.0 if cut or start else float(seconds)
+        length = 1800.0 if long and whole and song else (max(60.0, sum(len(line.split()) for line in lines) / 2.2) if lines else 300.0) if long else (160.0 if "extend" in shot or "change" in shot else 24.0) if shot else 120.0 if cut or start else float(seconds)
         info = engine().ask("film", model, timeout=180 + 60 * length / max(1, cores / 2), patience=600,
                             out=str(out), **{k: v for k, v in about.items() if v is not None})
     except (StudioUnavailable, OSError, ValueError) as exc:
@@ -685,6 +742,48 @@ def track(job_id: str, bpm: float, key: str, seconds: float, genre: str, mood: s
 
 
 # ── A recording of the caller's own, listened to and made again ──────────────────────────────────────────────────────────────────
+def mark_check(file: str) -> dict:
+    """Does a film carry the mark that says a machine made it? ``{made_by_machine, picture, sound, says}`` or ``{"error": why}``.
+
+    Every film and clip of the creative model carries it: a faint pattern in the picture, one in the sound, and words in the file's
+    details. It is still found after the file was encoded again or made smaller; a copy that was cropped may have lost it.
+    """
+    model = active()
+    if model is None:
+        return {"error": "The creative model is not in use."}
+    if not os.path.isfile(str(file)):
+        return {"error": "That film is not there."}
+    try:
+        return engine().ask("mark", model, timeout=300, patience=120, file=str(file))
+    except (StudioUnavailable, OSError, ValueError) as exc:
+        return {"error": str(exc)[:300]}
+
+
+def cutout(file: str, out: str) -> dict:
+    """A thing photographed on a plain background, taken off it, as a PNG with a soft shadow: ``{file, kept, plain}`` or ``{"error": why}``."""
+    model = active()
+    if model is None:
+        return {"error": "The creative model is not in use."}
+    if not os.path.isfile(str(file)):
+        return {"error": "That picture is not there."}
+    try:
+        return engine().ask("cutout", model, timeout=120, patience=60, file=str(file), out=str(out))
+    except (StudioUnavailable, OSError, ValueError) as exc:
+        return {"error": str(exc)[:300]}
+
+
+def clip_lists() -> Optional[dict]:
+    """What a clip can be asked for: camera moves, sounds by name, what moves in a place, what can be put in and taken out."""
+    model = active()
+    if model is None:
+        return None
+    try:
+        return engine().ask("clip_lists", model, timeout=30)
+    except (StudioUnavailable, OSError, ValueError) as exc:
+        _failed("clip lists", exc)
+        return None
+
+
 def _on_recording(job: str, file: str, timeout: float, **ask) -> dict:
     """One job of the model on a recording. Returns what it made, or ``{"error": why}`` (the model says plainly what it cannot do)."""
     model = active()

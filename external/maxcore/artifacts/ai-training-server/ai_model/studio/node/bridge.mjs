@@ -37,6 +37,9 @@ const JOBS = {
   play_on: maker.playOn,
   apart: maker.apart,
   profile: maker.profile,
+  mark: maker.markOf,
+  cutout: maker.cutoutOf,
+  clip_lists: maker.clipLists,
   exam: maker.exam,
 };
 const answer = (o) => process.stdout.write(JSON.stringify(o) + "\n");

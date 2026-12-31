@@ -122,11 +122,30 @@ There is no live presence and there are no screens beyond that one page: these a
 
 ## One shot instead of a film
 
-`/api/generate-video` makes one shot instead of a cut film when `one_shot` is true or a `first_frame_b64` comes with the request (`media.one_shot`, `core/src/clip.js`): no cuts, nothing written on it, no card, and the sound of what is seen instead of a song. `idea` says what the shot shows and how the camera moves, `duration` is 2 to 20 seconds, `camera_motion` names the move (`orbit`, `crane`, `handheld`, `dolly_zoom` and `reveal` are new beside the pans and zooms), `say` is one line spoken in it, and `generate_audio: false` leaves the sound out. With `first_frame_b64` the picture is the first frame, as it is, and the camera walks into it; with `last_frame_b64` as well the shot travels from one picture to the other. The finished job carries `clip` (what was made) and `timeline`.
+`/api/generate-video` makes one shot instead of a cut film when `one_shot` is true or a `first_frame_b64` comes with the request (`media.one_shot`, `core/src/clip.js`): no cuts, nothing written on it, no card, and the sound of what is seen instead of a song. A thing the camera has is filmed in a room the model lights itself; a painted place has what moves in it; a picture of the caller's is walked into. `idea` says what the shot shows and how the camera moves, `duration` is 2 to 20 seconds, `camera_motion` names the move (`orbit`, `crane`, `handheld`, `dolly_zoom` and `reveal` are new beside the pans and zooms), `say` is one line spoken in it, and `generate_audio: false` leaves the sound out. With `first_frame_b64` the picture is the first frame, as it is, and the camera walks into it; with `last_frame_b64` as well the shot travels from one picture to the other. The finished job carries `clip` (what was made) and `timeline`.
 
 `/api/video/extend` on such a job makes the same shot longer by `extend_duration` (up to 20 seconds at a time, 148 in all): what was there stays and the camera goes on. The first and last picture are kept beside the film for that. Any other source goes the older way, as before.
 
-One shot is one picture and a camera: nothing in it moves by itself, and it shows only what the model has (18 photographed things, 14 painted places) or the picture given. `core/bench/versus/VEO.md` has the comparison with Veo, point by point.
+Further fields of a one-shot request (`ApiGenerateVideoRequest`), all read by `media.one_shot`:
+
+| field | |
+|---|---|
+| `real_camera`, `orbit_turn` | round a thing the camera has, an orbit is a real one: the scene is lit and filmed anew twice a second. `orbit_turn` is how far round in radians (6.28 is all the way; "all the way" in the idea does the same). A turntable, a cassette, pads, a speaker, a candle and keys are always filmed in their room, because they do something meanwhile. `real_camera: false` takes one photograph and walks through it, which is five to ten times quicker |
+| `hour` | `dawn`, `day`, `dusk` or `night`: the hour the shot ends in; the place is painted at both hours and one melts into the other. Words in the idea do the same ("night falls", "the sun rises") |
+| `alive` | with `first_frame_b64`: `true` or `["sky", "water"]` lets the sky of the picture slide and its water glitter. Without a picture: `false` makes a painted place stand still (by default clouds, water, birds, boats and lights move in it) |
+| `conversation`, `presenters` | `[{voice, text}, ...]`: two who talk, each in one of the recorded voices; `presenters: true` (or two names) draws one on the left and one on the right, each moving its lips to its own lines |
+| `sound_of` | a sound by name (the 24 are under `clip.sounds` in `/api/video/options`); a sound the idea names is heard without it |
+| `morph` | with a first and a last picture: `false` melts them. By default what is in both pictures travels from its place in the first to its place in the last; two pictures that share nothing melt anyway |
+| `product_b64`, `product_place` | a photograph of the caller's product on a plain background: it is cut out and stands in front of the shot on a soft shadow (`{x, base, width}` in parts of the frame). A background that is not plain is refused and the job says why |
+| `style_picture_b64` | a picture to take the colours from |
+
+`/api/video/change` (`{source: job_id, insert, remove, erase, product_b64}`) makes the same shot again with a thing more or less and answers with a job like `/api/video/extend`. `insert` and `remove` are words. A thing the camera has is photographed again with a plant, a cup, books, a candle, a record or headphones beside it, or without. A painted place is painted again with or without what moves in it and without its sun, stars, clouds, tree, flowers, cactus or palms. `erase: [x0, y0, x1, y1]` takes a part of the caller's own first picture away and fills it from around it. The job's `clip.changed` says what went in, what came out, and what could not be done.
+
+`/api/video/extend` reads the idea for what happens in the new part: "night falls", "the sun rises", rain or snow. What moves in the place goes on moving and a thing in its room goes on doing what it did.
+
+**The mark.** Every film and clip of the creative model says, without showing it, that a machine made it: a faint pattern in the picture, a faint pattern in the sound, and words in the file's details (`core/src/mark.js`). `POST /api/video/mark` (`{source: job_id or file name}`) asks a finished film of the caller: `{made_by_machine, picture: {found, score}, sound: {found, score, cut}, says}`. The patterns are still found after a file was encoded again, made smaller or cut at the front. `STUDIO_MARK_KEY` in the server's environment sets a key of your own, so that only your server says yes to your films; `STUDIO_MARK=off` leaves the mark out. It is a mark and not a lock: a cropped copy or one filmed off a screen may have lost it.
+
+What one shot is not: a film of whatever the sentence says. It shows only what the model has (18 things, 14 painted places) or the picture given; no people, no animals, nothing that falls, pours or breaks. `core/bench/versus/VEO.md` has the comparison with Veo, point by point.
 
 ## A voice on a song
 
