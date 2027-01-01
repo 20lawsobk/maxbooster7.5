@@ -211,6 +211,8 @@ test("start.sh does not trust /tmp: on a machine where it takes no files the app
   assert.match(result.stdout, new RegExp(`^TMPDIR=${escaped(own)}$`, "m"), "with a folder of its own for temporary files");
   assert.match(result.stdout, new RegExp(`^start: /tmp does not take files here \\(.+; running as uid \\d+\\); temporary files go to ${escaped(own)}$`, "m"));
   assert.deepEqual(fs.readdirSync(own), [], "the start leaves nothing behind in it");
+  // and it says what else that machine is like, for whoever reads the publish log
+  assert.match(result.stdout, new RegExp(`^start: this machine: /tmp=refused\\(.+\\) /dev/shm=refused\\(.+\\) ${escaped(image.root)}=writable ${escaped(image.root)}=writable$`, "m"));
   // what an earlier start left there is cleared, and nothing beside it is touched
   fs.writeFileSync(path.join(own, "left-by-a-crash.tmp"), "x");
   fs.writeFileSync(path.join(image.root, ".runtime/keep.txt"), "kept");

@@ -55,6 +55,18 @@ done
   die "no folder takes temporary files (tried ${TMPDIR:-no TMPDIR}, /tmp, $APP_TMP, ${HOME:-no HOME}/.cache/maxbooster/tmp, /dev/shm; running as uid $(id -u))"
 if [[ $RUNTIME_TMP != "${asked_tmp%/}" ]]; then
   echo "start: $asked_tmp does not take files here ($(describe_dir "$asked_tmp"); running as uid $(id -u)); temporary files go to $RUNTIME_TMP"
+  # On a machine like that, say what else it is like: the next surprise is read from this line.
+  facts=""
+  for place in /tmp /dev/shm "$PWD" "${HOME:-}"; do
+    [[ -n $place ]] || continue
+    if probe=$(mktemp -p "$place" .write-test.XXXXXX 2>/dev/null); then
+      rm -f -- "$probe"
+      facts+=" $place=writable"
+    else
+      facts+=" $place=refused($(describe_dir "$place"))"
+    fi
+  done
+  echo "start: this machine:$facts"
 fi
 if [[ $RUNTIME_TMP == "$APP_TMP" ]]; then
   # This folder is ours alone, so what an earlier start left in it is rubbish.
