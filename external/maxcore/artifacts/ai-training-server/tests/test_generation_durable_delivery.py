@@ -186,6 +186,22 @@ class DeliveryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify_owner({**headers, "x-api-key": secret}, **kwargs)
 
+    def test_a_project_link_needs_no_owner_and_everything_else_under_video_still_does(self):
+        kwargs = dict(peer="203.0.113.9", secret="unit-test-channel-only")
+        token = "Zk3_-abcDEF0123456789abcdefghijk"
+        for path in (f"/api/video/review/{token}", f"/api/video/review/{token}/film", f"/api/video/review/{token}/comments",
+                     f"/api/video/page/{token}", f"/api/video/page/{token}/film/v2", f"/api/video/page/{token}/feed"):
+            with self.subTest(path=path):
+                self.assertIsNone(verify_owner({}, path=path, **kwargs))
+                # a link never lets a stranger claim to be somebody
+                with self.assertRaises(ValueError):
+                    verify_owner({"x-maxcore-user-id": "owner-a"}, path=path, **kwargs)
+        for path in ("/api/video/projects", "/api/video/projects/abc/share", "/api/video/upload", "/api/video/mark",
+                     "/api/video/review", "/api/video/page/", "/api/video/reviewx/abc", "/api/video-job/abc"):
+            with self.subTest(path=path):
+                with self.assertRaises(ValueError):
+                    verify_owner({}, path=path, **kwargs)
+
     def test_commit_journal_then_cleanup_and_delivery_only_recovery(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "dedicated_actual.wav"

@@ -230,6 +230,12 @@ describe("MaxCore local subsystem (real spawn)", () => {
       body: JSON.stringify({ guest: "guest-000001", at: 0 }), signal: AbortSignal.timeout(45_000),
     });
     expect(link.status, await link.text()).toBe(404);
+    // The film of a link is served by the link too (its stored address answers
+    // the owner alone), so the same holds for it, on a page link as on a review link.
+    for (const film of ["/api/video/review/not-a-link-000000/film", "/api/video/page/not-a-link-000000/film/v1"]) {
+      const gone = await fetch(`${base}${film}`, { headers: { Range: "bytes=0-99" }, signal: AbortSignal.timeout(45_000) });
+      expect(gone.status, `${film}: ${await gone.text()}`).toBe(404);
+    }
     // Without a credential the studio itself stays closed.
     const closed = await fetch(`${base}/api/voice/mine`, { signal: AbortSignal.timeout(45_000) });
     expect(closed.status).toBe(401);

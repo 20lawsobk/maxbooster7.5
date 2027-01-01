@@ -13860,8 +13860,15 @@ async def api_review_page(token: str):
     from fastapi.responses import HTMLResponse
     store = _projects()
     shown = _project_call(lambda: store.review(token))
-    return HTMLResponse(_project_call(lambda: store.review_page(token, str(shown["version"].get("film") or ""),
+    # The film is served by the link (see _link_film): its stored address answers the owner alone.
+    return HTMLResponse(_project_call(lambda: store.review_page(token, f"/api/video/review/{token}/film" if shown["version"].get("film") else "",
                                                                f"/api/video/review/{token}/comments", f"/api/video/review/{token}/here")))
+
+
+@app.get("/api/video/review/{token}/film")
+async def api_review_film(token: str):
+    """The film a review link shows, for whoever holds the link."""
+    return _link_film(_project_call(lambda: _projects().review_film(token)))
 
 
 @app.post("/api/video/review/{token}/comments")
@@ -13919,18 +13926,41 @@ async def api_project_page_link(project_id: str, request: Request, _key=Depends(
 async def api_project_page(token: str):
     """The page of a project. No key: the link is the permission, for one of the project's people."""
     from fastapi.responses import HTMLResponse
-    return HTMLResponse(_project_call(lambda: _projects().project_page(token, f"/api/video/page/{token}")))
+    return HTMLResponse(_project_call(lambda: _projects().project_page(token, f"/api/video/page/{token}",
+                                                                      f"/api/video/page/{token}/film")))
+
+
+def _link_film(found: tuple):
+    """The film of a version, for whoever holds a link to it. The stored address is the owner's alone (``/uploads`` answers only
+    its owner), so a link serves the film itself: that one file from the films' folder, and only while it is still the film of
+    whoever kept the version. A link is never a way to somebody else's film, nor to one its own owner can no longer open."""
+    from ai_model.generation.private_assets import is_private_asset_authorized
+
+    address, whose = found
+    videos_dir = (_UPLOADS_PATH / "videos").resolve()
+    name = str(address or "").split("?", 1)[0].rsplit("/", 1)[-1]
+    path = (videos_dir / name).resolve() if name else videos_dir
+    if (not name or not path.is_relative_to(videos_dir) or not path.is_file()
+            or not any(is_private_asset_authorized(_UPLOADS_PATH, f"/uploads/videos/{name}", who) for who in whose)):
+        raise HTTPException(status_code=404, detail="The film of that version is gone")
+    return FileResponse(str(path), media_type="video/mp4", headers={"Cache-Control": "private, no-store"})
 
 
 @app.get("/api/video/page/{token}/data")
 async def api_project_page_data(token: str):
-    return _project_call(lambda: _projects().page(token))
+    return _project_call(lambda: _projects().page(token, f"/api/video/page/{token}/film"))
+
+
+@app.get("/api/video/page/{token}/film/{version}")
+async def api_project_page_film(token: str, version: str):
+    """The film of one version, for whoever holds the page link of its project."""
+    return _link_film(_project_call(lambda: _projects().page_film(token, version)))
 
 
 @app.get("/api/video/page/{token}/feed")
 async def api_project_page_feed(token: str, after: int = 0, wait: float = 0):
     store = _projects()
-    return await _project_waited(lambda: store.page_feed(token, after), wait)
+    return await _project_waited(lambda: store.page_feed(token, after, f"/api/video/page/{token}/film"), wait)
 
 
 @app.post("/api/video/page/{token}/here")

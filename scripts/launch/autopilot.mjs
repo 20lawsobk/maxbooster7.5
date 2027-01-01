@@ -41,6 +41,8 @@ const ENGINE_TESTS = [
   "tests/test_dedicated_media_http.py", "tests/test_generation_capability_version.py",
   "tests/test_live_awareness_planner_http.py", "ai_model/awareness/test_engine.py",
   "ai_model/awareness/test_platform_discovery.py",
+  // Film projects: what a page or review link may see, in the store and over HTTP.
+  "tests/test_studio_projects.py", "tests/test_studio_project_links_http.py",
 ].map((name) => `external/maxcore/artifacts/ai-training-server/${name}`);
 const DAY = 24 * 60 * 60_000;
 

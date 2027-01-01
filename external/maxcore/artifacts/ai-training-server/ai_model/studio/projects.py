@@ -472,16 +472,45 @@ const beat=()=>fetch(HERE,{{method:'POST',headers:{{'content-type':'application/
             raise ProjectError("That page link was withdrawn.", 404)
         return project, page["who"]
 
-    def page(self, token: str) -> dict:
-        """What the page of a project shows: its versions by branch, its comments, who is looking, and where the feed stands."""
+    @staticmethod
+    def _by_link(version: dict, films: Optional[str]) -> dict:
+        """A version as a link shows it: its film at the address the link itself serves (``films + '/' + its id``), because the
+        stored address belongs to the owner alone and whoever holds only the link could not load it."""
+        return {**version, "film": f"{films}/{version['id']}"} if films and version.get("film") else version
+
+    def _film_by_link(self, project: dict, version: str) -> tuple:
+        """The stored address of a version's film, and whose film it has to be for a link to show it: whoever kept the version,
+        while they are on the project, and otherwise its owner. A link never shows a film that is not theirs."""
+        found = self._version(project, version)
+        people = [who for who in (project.get("owner"), *(project.get("members") or [])) if isinstance(who, str) and who]
+        return str(found.get("film") or ""), [who for who in people if _name(who, 80) == found.get("by")] or people[:1]
+
+    def page_film(self, token: str, version: str) -> tuple:
+        """The film of one version (its stored address, and whose it has to be), for whoever holds the page link of its project."""
+        project, _who = self._paged(token)
+        return self._film_by_link(project, version)
+
+    def review_film(self, token: str) -> tuple:
+        """The film a review link shows: its stored address, and whose it has to be."""
+        project, vid = self._shared(token)
+        return self._film_by_link(project, vid)
+
+    def page(self, token: str, films: Optional[str] = None) -> dict:
+        """What the page of a project shows: its versions by branch, its comments, who is looking, and where the feed stands.
+        With ``films`` every version's film is given at ``films + '/' + its id``, where the link serves it."""
         project, who = self._paged(token)
         newest = project["branches"].get("main") or project["versions"][-1]["id"]
-        return {"id": project["id"], "name": project["name"], "you": who, "branches": project["branches"], "versions": project["versions"],
+        return {"id": project["id"], "name": project["name"], "you": who, "branches": project["branches"],
+                "versions": [self._by_link(version, films) for version in project["versions"]],
                 "comments": project["comments"], "fps": int(self._timeline(project["id"], newest).get("fps") or 24), "newest": newest,
                 "last": self._feed(project)["last"], "here": self._listed(self._present(project["id"], time.time()), who)}
 
-    def page_feed(self, token: str, after: int = 0) -> dict:
-        return self._feed(self._paged(token)[0], after)
+    def page_feed(self, token: str, after: int = 0, films: Optional[str] = None) -> dict:
+        found = self._feed(self._paged(token)[0], after)
+        if films:  # a new version's film, where the link serves it
+            found["events"] = [{**event, "film": f"{films}/{event['version']}"} if event.get("kind") == "version" and event.get("film")
+                               else event for event in found["events"]]
+        return found
 
     def page_here(self, token: str, *, name: str = "", version: Optional[str] = None, at: Any = None, now: Optional[float] = None) -> list:
         project, who = self._paged(token)
@@ -502,10 +531,11 @@ const beat=()=>fetch(HERE,{{method:'POST',headers:{{'content-type':'application/
         project, who = self._paged(token)
         return self.settle(project["id"], who, comment_id, done)
 
-    def project_page(self, token: str, base: str) -> str:
+    def project_page(self, token: str, base: str, films: Optional[str] = None) -> str:
         """The page of a project, for one of its people. ``base`` is where its calls go: ``base + '/data'``, ``'/feed'``, ``'/here'``,
-        ``'/left'``, ``'/comments'``. It loads once and then stays as it is: what others do appears on it as it happens."""
-        shown = self.page(token)
+        ``'/left'``, ``'/comments'``. It loads once and then stays as it is: what others do appears on it as it happens.
+        ``films`` is where the link serves the film of each version (see ``page``)."""
+        shown = self.page(token, films)
         e = html.escape
         return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(shown["name"])} — project</title><style>

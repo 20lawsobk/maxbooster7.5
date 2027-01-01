@@ -23,6 +23,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -281,6 +282,9 @@ def _lessons(out: Path, *, vocab: Path, seed: str, much: float, scripts: float =
     if weights:
         command.append(f"--weights={json.dumps(weights)}")
     done = subprocess.run(command, capture_output=True, text=True, timeout=600)
+    if done.returncode in (-signal.SIGTERM, -signal.SIGINT):
+        # The server is stopping and ends its helpers with it. That is no failure of the lessons.
+        raise Stopped("The server stopped while the lessons were being written")
     if done.returncode:
         # A crashed Node prints its native stack last; the line that says why comes before it.
         said = done.stderr.strip()

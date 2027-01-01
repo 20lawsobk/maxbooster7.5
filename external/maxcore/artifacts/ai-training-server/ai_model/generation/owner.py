@@ -3,7 +3,14 @@ import hmac
 import re
 
 
+# A film project's page and a review link are opened by people without an account:
+# the token in the address is the permission, and it permits only what that link is for.
+_LINK_PATH = re.compile(r"/api/video/(?:page|review)/[A-Za-z0-9_-]+(?:/.*)?")
+
+
 def owned_path(path):
+    if _LINK_PATH.fullmatch(path):
+        return False
     return (path in {"/api/generate/audio", "/api/generate/image", "/api/generate-video",
                      "/api/analyze/audio", "/api/video-jobs"}
             or path.startswith(("/api/audio/", "/api/video/", "/api/video-job/",

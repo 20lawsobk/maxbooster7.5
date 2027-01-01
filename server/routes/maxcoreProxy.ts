@@ -1019,6 +1019,69 @@ async function proxyMaxcoreMedia(
   }
 }
 
+/**
+ * The film behind a project page or a review link, for whoever holds the link.
+ * MaxCore serves it by the link itself; the film's stored address answers its
+ * owner alone. Range requests pass through, so the page can step by frames.
+ */
+async function proxyMaxcoreLinkFilm(
+  req: Request,
+  res: ExpressResponse,
+): Promise<void> {
+  const origin = getMaxcoreOrigin();
+  if (!origin) {
+    res.status(503).json({ error: "MaxCore not configured" });
+    return;
+  }
+  const version = req.params.version;
+  if (!LINK_TOKEN.test(String(req.params.token ?? "")) ||
+      (version !== undefined && !/^[A-Za-z0-9_-]{1,40}$/.test(String(version)))) {
+    res.status(404).json({ error: "No such link" });
+    return;
+  }
+  const range = req.headers.range;
+  const abort = createUpstreamAbort(req, res, {
+    headersTimeoutMs: MEDIA_HEADERS_TIMEOUT_MS,
+    totalTimeoutMs: MEDIA_BODY_TIMEOUT_MS,
+  });
+  try {
+    const upstream = await fetch(`${origin}${req.path}`, {
+      method: "GET",
+      headers: { Accept: "video/*", ...(typeof range === "string" ? { Range: range } : {}) },
+      redirect: "manual",
+      signal: abort.signal,
+    });
+    abort.headersReceived();
+    if (upstream.status !== 200 && upstream.status !== 206) {
+      const text = await upstream.text();
+      res.status(upstream.status >= 300 && upstream.status < 400 ? 502 : upstream.status);
+      try {
+        res.json(JSON.parse(text));
+      } catch {
+        res.type("text/plain").send(text.slice(0, 2000));
+      }
+      return;
+    }
+    res.status(upstream.status);
+    for (const name of ["content-type", "content-length", "content-range", "accept-ranges"]) {
+      const value = upstream.headers.get(name);
+      if (value) res.setHeader(name, value);
+    }
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    await pipeUpstreamBody(upstream, res);
+  } catch (err) {
+    if (res.headersSent) {
+      if (!res.destroyed) res.destroy(err instanceof Error ? err : undefined);
+      return;
+    }
+    res.status(502).json({ error: "MaxCore link unavailable",
+      message: err instanceof Error ? err.message : String(err) });
+  } finally {
+    abort.cleanup();
+  }
+}
+
 /* ── Route registration (full paths; router mounted at "/") ───────────────── */
 
 router.get("/api/maxcore-media/*mediaPath", requireAuthOnly, proxyMaxcoreMedia);
@@ -1204,10 +1267,12 @@ router.post("/api/video/upload", requireAuthOnly, proxyVideoUpload);
 router.get("/api/video/page/:token", proxyMaxcoreLink);
 router.get("/api/video/page/:token/data", proxyMaxcoreLink);
 router.get("/api/video/page/:token/feed", proxyMaxcoreLink);
+router.get("/api/video/page/:token/film/:version", proxyMaxcoreLinkFilm);
 router.post("/api/video/page/:token/comments", proxyMaxcoreLink);
 router.post("/api/video/page/:token/here", proxyMaxcoreLink);
 router.post("/api/video/page/:token/left", proxyMaxcoreLink);
 router.get("/api/video/review/:token", proxyMaxcoreLink);
+router.get("/api/video/review/:token/film", proxyMaxcoreLinkFilm);
 router.post("/api/video/review/:token/comments", proxyMaxcoreLink);
 router.post("/api/video/review/:token/here", proxyMaxcoreLink);
 router.patch(

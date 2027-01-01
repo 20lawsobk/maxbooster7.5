@@ -730,6 +730,50 @@ async function proxyPage(req: Request, res: Response, path: string): Promise<voi
   }
 }
 
+/**
+ * The film behind a project page or review link. Like the page itself it needs
+ * no credential: the engine serves it by the link. Range requests pass through,
+ * so the page can seek and step by frames.
+ */
+async function proxyLinkFilm(req: Request, res: Response, path: string): Promise<void> {
+  const lifetime = proxyLifetime(req, res, 600_000);
+  try {
+    const range = req.headers.range;
+    const upstream = await undiciRequest(`${MODEL_API_BASE}${path}`, {
+      method: "GET",
+      dispatcher: _keepAlivePool,
+      headers: { Accept: "video/*", ...(typeof range === "string" ? { Range: range } : {}) },
+      headersTimeout: 60_000,
+      bodyTimeout: 0,
+      signal: lifetime.signal,
+    });
+    if (upstream.statusCode !== 200 && upstream.statusCode !== 206) {
+      const text = await upstream.body.text();
+      res.status(upstream.statusCode);
+      try {
+        res.json(JSON.parse(text));
+      } catch {
+        res.type("text/plain").send(text.slice(0, 2000));
+      }
+      return;
+    }
+    for (const name of ["content-type", "content-length", "content-range", "accept-ranges"]) {
+      const value = upstream.headers[name];
+      if (typeof value === "string") res.setHeader(name, value);
+    }
+    res.setHeader("Cache-Control", "private, no-store");
+    res.status(upstream.statusCode);
+    for await (const chunk of upstream.body) {
+      if (!res.write(chunk)) await once(res, "drain", { signal: lifetime.signal });
+    }
+    res.end();
+  } catch (error) {
+    if (!res.destroyed) handleProxyNetworkError(error, res, path);
+  } finally {
+    lifetime.dispose();
+  }
+}
+
 /** A film clip of the caller's own, streamed to the engine (see /api/video/upload). */
 async function proxyVideoUpload(req: Request, res: Response): Promise<void> {
   const contentType = String(req.headers["content-type"] || "").split(";", 1)[0].toLowerCase();
@@ -1825,6 +1869,10 @@ for (const part of ["data", "feed"]) {
     await proxyPage(req, res, `/api/video/page/${encodeURIComponent(req.params.token)}/${part}`);
   });
 }
+router.get("/video/page/:token/film/:version", async (req, res) => {
+  await proxyLinkFilm(req, res,
+    `/api/video/page/${encodeURIComponent(req.params.token)}/film/${encodeURIComponent(req.params.version)}`);
+});
 for (const part of ["comments", "here", "left"]) {
   router.post(`/video/page/:token/${part}`, async (req, res) => {
     await proxyPage(req, res, `/api/video/page/${encodeURIComponent(req.params.token)}/${part}`);
@@ -1832,6 +1880,9 @@ for (const part of ["comments", "here", "left"]) {
 }
 router.get("/video/review/:token", async (req, res) => {
   await proxyPage(req, res, `/api/video/review/${encodeURIComponent(req.params.token)}`);
+});
+router.get("/video/review/:token/film", async (req, res) => {
+  await proxyLinkFilm(req, res, `/api/video/review/${encodeURIComponent(req.params.token)}/film`);
 });
 for (const part of ["comments", "here"]) {
   router.post(`/video/review/:token/${part}`, async (req, res) => {

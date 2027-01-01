@@ -176,3 +176,36 @@ def test_a_page_link_shows_a_project_to_one_of_its_people_who_can_comment_and_ca
         store.page(token)
     with pytest.raises(ProjectError):
         store.page_comment(token, "v1", 0.0, "still here?")
+
+
+def test_a_link_serves_the_films_itself_because_the_stored_address_answers_only_the_owner(tmp_path):
+    store = Projects(tmp_path)
+    pid = store.create("ann", timeline(), name="Low Tide", film="/uploads/videos/a.mp4", members=["ben"])["id"]
+    token = store.page_link(pid, "ben")["token"]
+    films = f"/api/video/page/{token}/film"
+    # the page, its data and its feed name each film where the link serves it; what is kept stays as it was
+    assert store.page(token, films)["versions"][0]["film"] == films + "/v1"
+    assert store.page(token)["versions"][0]["film"] == "/uploads/videos/a.mp4"
+    assert store.get(pid, "ann")["versions"][0]["film"] == "/uploads/videos/a.mp4"
+    page = store.project_page(token, f"/api/video/page/{token}", films)
+    assert films + "/v1" in page and "/uploads/videos/a.mp4" not in page
+    store.commit(pid, "ann", timeline(seconds=12.0), note="longer", film="/uploads/videos/b.mp4")
+    new = [event for event in store.page_feed(token, 1, films)["events"] if event["kind"] == "version"]
+    assert new[0]["film"] == films + "/v2" and store.page_feed(token, 1)["events"][0]["film"] == "/uploads/videos/b.mp4"
+    # a version without a film has none by link either
+    bare = store.create("ann", timeline(), name="Bare")["id"]
+    assert store.page(store.page_link(bare, "ann")["token"], "/x")["versions"][0]["film"] is None
+    # the link says which stored film it may show, and nothing for a version or a link that is not there
+    assert store.page_film(token, "v2") == ("/uploads/videos/b.mp4", ["ann"]) and store.page_film(token, "v1")[0] == "/uploads/videos/a.mp4"
+    # and whose film it has to be: whoever kept the version while they are on the project, otherwise the owner
+    store.commit(pid, "ben", timeline(seconds=13.0), note="ben's cut", film="/uploads/videos/c.mp4")
+    assert store.page_film(token, "v3") == ("/uploads/videos/c.mp4", ["ben"])
+    with pytest.raises(ProjectError) as missing:
+        store.page_film(token, "v9")
+    assert missing.value.status == 404
+    with pytest.raises(ProjectError):
+        store.page_film("not-a-token", "v1")
+    share = store.share(pid, "ann", "v1")["token"]
+    assert store.review_film(share) == ("/uploads/videos/a.mp4", ["ann"])
+    with pytest.raises(ProjectError):
+        store.review_film(token)  # a page link is no review link

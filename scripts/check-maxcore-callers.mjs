@@ -301,7 +301,7 @@ export function frontRoutes(root = ROOT) {
         const inner = (child) => {
           if (ts.isCallExpression(child)) {
             const call = child.expression.getText();
-            if (/^proxy(Request|Binary|BinaryStream|Page)$/.test(call)) target ??= fill(child.arguments[2]);
+            if (/^proxy(Request|Binary|BinaryStream|Page|LinkFilm)$/.test(call)) target ??= fill(child.arguments[2]);
             if (call === "normalizeBody") {
               for (const [index, out] of [[1, renames], [2, defaults]]) {
                 const list = child.arguments[index];

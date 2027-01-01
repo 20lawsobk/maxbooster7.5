@@ -250,6 +250,8 @@ describe("MaxCore public proxy contract", () => {
     ["get", "/api/video/page/:token"],
     ["get", "/api/video/page/:token/data"],
     ["get", "/api/video/page/:token/feed"],
+    ["get", "/api/video/page/:token/film/:version"],
+    ["get", "/api/video/review/:token/film"],
     ["post", "/api/video/page/:token/comments"],
     ["post", "/api/video/page/:token/here"],
     ["post", "/api/video/page/:token/left"],
@@ -295,6 +297,50 @@ describe("MaxCore public proxy contract", () => {
     expect(res.headers["Content-Security-Policy"]).toContain(`script-src 'sha256-${hash}'`);
     expect(res.headers["Content-Security-Policy"]).toContain("frame-ancestors 'none'");
     expect(res.headers["Cache-Control"]).toBe("no-store");
+  });
+
+  it("streams a link's film with the asked range and without the visitor's session", async () => {
+    const transport = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(new Uint8Array([1, 2, 3, 4]), {
+        status: 206,
+        headers: { "content-type": "video/mp4", "content-length": "4", "content-range": "bytes 0-3/100", "accept-ranges": "bytes" },
+      }),
+    );
+    const { PassThrough } = await import("node:stream");
+    const sink = new PassThrough();
+    const chunks: Buffer[] = [];
+    sink.on("data", (chunk) => chunks.push(chunk));
+    const headers: Record<string, string> = {};
+    const res = Object.assign(sink, {
+      statusCode: 200, headersSent: false,
+      status(code: number) { res.statusCode = code; return res; },
+      setHeader(name: string, value: string) { headers[name.toLowerCase()] = value; return res; },
+      json(value: unknown) { chunks.push(Buffer.from(JSON.stringify(value))); return res; },
+    });
+    await routeHandler("get", "/api/video/review/:token/film")({
+      method: "GET", params: { token: "rv_abcdef123456" }, path: "/api/video/review/rv_abcdef123456/film",
+      originalUrl: "/api/video/review/rv_abcdef123456/film", user: { id: "someone-signed-in" },
+      headers: { range: "bytes=0-3", cookie: "sid=secret", authorization: "Bearer user-token" },
+      once: () => undefined, on: () => undefined, off: () => undefined,
+    }, res);
+    const [url, init] = transport.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("http://maxcore.internal/api/video/review/rv_abcdef123456/film");
+    expect(init.headers).toEqual({ Accept: "video/*", Range: "bytes=0-3" });
+    expect(res.statusCode).toBe(206);
+    expect(headers).toMatchObject({ "content-type": "video/mp4", "content-range": "bytes 0-3/100", "cache-control": "private, no-store" });
+    expect(Buffer.concat(chunks)).toEqual(Buffer.from([1, 2, 3, 4]));
+  });
+
+  it("refuses a film whose link or version is not one MaxCore makes, without asking MaxCore", async () => {
+    const transport = vi.spyOn(globalThis, "fetch");
+    for (const params of [{ token: "../../x", version: "v1" }, { token: "pg_abcdef123456", version: "../v1" }]) {
+      const res = responseDouble();
+      await routeHandler("get", "/api/video/page/:token/film/:version")({
+        method: "GET", params, path: "/api/video/page/x/film/y", originalUrl: "/api/video/page/x/film/y", headers: {},
+      }, res);
+      expect(res.statusCode).toBe(404);
+    }
+    expect(transport).not.toHaveBeenCalled();
   });
 
   it("refuses a link whose token is not one MaxCore makes, without asking MaxCore", async () => {
