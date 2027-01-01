@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Admin Audit Log Route
  *

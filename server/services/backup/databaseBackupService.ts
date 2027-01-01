@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { logger } from "../../logger.js";
 import cron, { type ScheduledTask } from "../../lib/cronScheduler.js";
 import fsPromises from "fs/promises";

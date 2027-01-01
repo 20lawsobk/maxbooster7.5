@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { randomBytes } from "crypto";
 import fsPromises from "fs/promises";
 import os from "os";

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { logger } from "../logger";
 import { accountDatabase, offlineIdentity, assertOfflineIdentity, guardDatabase } from "./identity";
 import { openDB, IDBPDatabase, DBSchema } from "idb";

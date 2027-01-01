@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Adaptive Pricing Routes
  *

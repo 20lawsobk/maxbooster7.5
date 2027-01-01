@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * A&R Intelligence API
  *

@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Shared resolver that turns any of the audioUrl forms used across the studio
  * subsystem (render, warp, transient detection) into a local file on disk so

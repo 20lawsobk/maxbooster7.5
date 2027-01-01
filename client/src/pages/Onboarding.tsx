@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { useLocation } from "wouter";
 import OnboardingWizard from "@/components/onboarding/OnboardingWizard";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
