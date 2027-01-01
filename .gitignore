@@ -242,3 +242,6 @@ external/maxcore/artifacts/ai-training-server/ai_model/training/live_learning_ru
 # Written only when scripts/testing/published-recovery.mjs fails.
 /reports/published-recovery.log
 practice-customers.json
+
+# Temporary files and a home the start script makes for itself on a machine whose /tmp or HOME takes no files
+.runtime/

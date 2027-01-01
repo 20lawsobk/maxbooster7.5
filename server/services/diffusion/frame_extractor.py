@@ -34,6 +34,7 @@ Native resolution: 96×96 (trained resolution of v4 UNet).
 import os
 import sys
 import math
+import tempfile
 import time
 import numpy as np
 from typing import List, Tuple, Optional
@@ -115,7 +116,7 @@ def extract_from_video_cache(T: int = DEFAULT_T,
     cache_dirs = [
         os.path.join(_here, '..', '..', '..', 'cache', 'videos'),
         os.path.join(_here, '..', '..', 'uploads'),
-        '/tmp/video_cache',
+        os.path.join(tempfile.gettempdir(), 'video_cache'),
     ]
 
     try:

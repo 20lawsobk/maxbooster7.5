@@ -162,6 +162,103 @@ test("start.sh keeps values the platform or secrets already provide", () => {
   assert.match(result.stdout, /^NODE_ENV=production$/m, "production mode is not overridable by the environment");
 });
 
+/**
+ * A machine where some folders take no files. The published Reserved VM answered
+ * "Permission denied" for /tmp; file modes cannot stage that for every user that
+ * runs these tests, so the fixture's own mktemp refuses the named folders the way
+ * the real one did. FAKE_REFUSED lists them, one per line; "*" refuses them all.
+ */
+function refusingFolders(image) {
+  fs.writeFileSync(path.join(image.bin, "mktemp"), `#!/usr/bin/env bash
+dir=""
+args=("$@")
+for ((i = 0; i < \${#args[@]}; i++)); do
+  if [[ \${args[i]} == -p ]]; then dir=\${args[i+1]}; fi
+done
+[[ -n $dir ]] || dir=\${TMPDIR:-/tmp}
+while IFS= read -r refused; do
+  if [[ -n $refused && ( $refused == "*" || \${dir%/} == "\${refused%/}" ) ]]; then
+    echo "mktemp: failed to create file via template '$dir/tmp.XXXXXXXXXX': Permission denied" >&2
+    exit 1
+  fi
+done <<<"\${FAKE_REFUSED:-}"
+exec "$(PATH=/usr/bin:/bin command -v mktemp)" "$@"
+`, { mode: 0o755 });
+  return image;
+}
+const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+
+test("start.sh hands every part a folder for temporary files", () => {
+  const result = runStart(fakeImage(), goodEnv);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^TMPDIR=\/tmp$/m);
+  assert.doesNotMatch(result.stdout, /does not take files/);
+  const own = fs.mkdtempSync(path.join(os.tmpdir(), "given-tmp-"));
+  const given = runStart(fakeImage(), { ...goodEnv, TMPDIR: `${own}/` });
+  assert.match(given.stdout, new RegExp(`^TMPDIR=${escaped(own)}$`, "m"), "a folder the platform names is kept");
+  assert.deepEqual(fs.readdirSync(own), [], "and left empty again");
+});
+
+test("start.sh does not trust /tmp: on a machine where it takes no files the app still starts", () => {
+  // What stopped the publish: mktemp answered "Permission denied" for /tmp, the start ended
+  // before the liveness port was bound, and the platform called it a crash loop.
+  const image = refusingFolders(fakeImage());
+  const result = runStart(image, { ...goodEnv, FAKE_REFUSED: "/tmp\n/dev/shm" });
+  assert.equal(result.status, 0, result.stderr);
+  const own = path.join(image.root, ".runtime/tmp");
+  assert.match(result.stdout, /^\[boot-stub\] listening on 0\.0\.0\.0:5000 /m, "the liveness port is held");
+  assert.match(result.stdout, /^ARGS=dist\/cluster\.mjs$/m, "and the app is started");
+  assert.match(result.stdout, new RegExp(`^TMPDIR=${escaped(own)}$`, "m"), "with a folder of its own for temporary files");
+  assert.match(result.stdout, new RegExp(`^start: /tmp does not take files here \\(.+; running as uid \\d+\\); temporary files go to ${escaped(own)}$`, "m"));
+  assert.deepEqual(fs.readdirSync(own), [], "the start leaves nothing behind in it");
+  // what an earlier start left there is cleared, and nothing beside it is touched
+  fs.writeFileSync(path.join(own, "left-by-a-crash.tmp"), "x");
+  fs.writeFileSync(path.join(image.root, ".runtime/keep.txt"), "kept");
+  assert.equal(runStart(image, { ...goodEnv, FAKE_REFUSED: "/tmp\n/dev/shm" }).status, 0);
+  assert.deepEqual([fs.readdirSync(own), fs.readFileSync(path.join(image.root, ".runtime/keep.txt"), "utf8")], [[], "kept"]);
+});
+
+test("start.sh leaves a TMPDIR or a HOME that takes no files", () => {
+  const image = refusingFolders(fakeImage());
+  const named = path.join(image.root, "named-by-the-platform");
+  const result = runStart(image, { ...goodEnv, TMPDIR: named, FAKE_REFUSED: named });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^TMPDIR=\/tmp$/m);
+  assert.match(result.stdout, new RegExp(`^start: ${escaped(named)} does not take files here .* temporary files go to /tmp$`, "m"));
+  const homeless = refusingFolders(fakeImage());
+  const moved = runStart(homeless, { ...goodEnv, FAKE_REFUSED: homeless.root });
+  assert.equal(moved.status, 0, moved.stderr);
+  assert.match(moved.stdout, new RegExp(`^HOME=${escaped(path.join(homeless.root, ".runtime/home"))}$`, "m"));
+  assert.match(moved.stdout, /^start: HOME \(.+\) does not take files here; using /m);
+});
+
+test("start.sh says plainly when no folder at all takes files", () => {
+  const image = refusingFolders(fakeImage());
+  const result = runStart(image, { ...goodEnv, FAKE_REFUSED: "*" });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /^start: no folder takes temporary files \(tried .*\/tmp, .*\.runtime\/tmp, .*\/dev\/shm; running as uid \d+\)$/m);
+  assert.doesNotMatch(result.stdout, /ARGS=|boot-stub/, "nothing is started");
+});
+
+test("nothing that runs in the published app names /tmp itself", () => {
+  // Each of these took its temporary file from "/tmp" by name and would have failed next on that machine.
+  const sources = {
+    "external/maxcore/artifacts/ai-training-server/server.py": /MODEL_SINGLETON_LOCK", os\.path\.join\(tempfile\.gettempdir\(\)/,
+    "external/maxcore/artifacts/api-server/src/keepalive.ts": /KEEPALIVE_STATUS_FILE = joinPath\(tmpdir\(\)/,
+    "server/services/backup/databaseBackupService.ts": /join\(tmpdir\(\), `restore-/,
+    "server/services/backup/pdimRecoveryBackupService.ts": /mkdtemp\(join\(tmpdir\(\), "pdim-operator-recovery-"\)\)/,
+    "server/services/backup/databaseDump.ts": /tmpDirectory \?\? os\.tmpdir\(\)/,
+    "deploy/start.sh": /export TMPDIR=\$RUNTIME_TMP/,
+  };
+  for (const [file, uses] of Object.entries(sources)) {
+    const text = fs.readFileSync(path.join(repo, file), "utf8");
+    assert.match(text, uses, file);
+    const code = text.split("\n").filter((line) => !/^\s*(?:#|\/\/|\*)/.test(line)).join("\n");
+    assert.doesNotMatch(code, /["'`]\/tmp(?:\/[^"'`]*)?["'`]|mkdtemp\("\/tmp/, `${file} still names /tmp`);
+  }
+  assert.doesNotMatch(fs.readFileSync(path.join(repo, "external/maxcore/artifacts/api-server/src/routes/model-proxy.ts"), "utf8"), /\/tmp\/maxcore-keepalive/);
+});
+
 test("start.sh refuses to boot with missing build output", () => {
   const result = runStart(fakeImage({ withArtifacts: false }), goodEnv);
   assert.notEqual(result.status, 0);

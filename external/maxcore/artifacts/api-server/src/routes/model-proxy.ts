@@ -7,7 +7,7 @@ import { Router, type IRouter, type Request, type Response } from "express";
 import { Agent, request as undiciRequest } from "undici";
 import rateLimit from "express-rate-limit";
 import { isPythonRestarting } from "../server-state.js";
-import { runActivation, getKeepaliveStatus } from "../keepalive.js";
+import { runActivation, getKeepaliveStatus, KEEPALIVE_STATUS_FILE } from "../keepalive.js";
 import { modelAuthHeaders, modelOwnedBody } from "../config/model-auth.js";
 import { isOperationallyReady } from "./health.js";
 import {
@@ -1437,7 +1437,7 @@ router.get("/system/readiness", async (_req, res) => {
   // Read keepalive snapshot (written by primary, safe from any worker)
   let keepalive: Record<string, unknown> = {};
   try {
-    keepalive = JSON.parse(fs.readFileSync("/tmp/maxcore-keepalive.json", "utf8")) as Record<string, unknown>;
+    keepalive = JSON.parse(fs.readFileSync(KEEPALIVE_STATUS_FILE, "utf8")) as Record<string, unknown>;
   } catch {
     keepalive = { running: false, message: "first cycle pending" };
   }
@@ -1585,7 +1585,7 @@ router.post("/activate", async (req, res) => {
 
 router.get("/keepalive/status", (_req, res) => {
   try {
-    const raw = fs.readFileSync("/tmp/maxcore-keepalive.json", "utf8");
+    const raw = fs.readFileSync(KEEPALIVE_STATUS_FILE, "utf8");
     res.json(JSON.parse(raw));
   } catch {
     res.status(200).json({

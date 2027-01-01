@@ -2,6 +2,7 @@ import { spawn as nodeSpawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import fsPromises from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import {
   dumpedServerMajor,
@@ -79,7 +80,7 @@ export async function generateUncommittedDatabaseDump(
 
   const selection = await selectTool(sourceUrl);
   const tmpPath = path.join(
-    dependencies.tmpDirectory ?? "/tmp",
+    dependencies.tmpDirectory ?? os.tmpdir(),
     `uncommitted-pg-dump-${randomUUID()}.sql`,
   );
 

@@ -23,6 +23,7 @@ Python API:
 import os
 import sys
 import json
+import tempfile
 import time
 import math
 import argparse
@@ -263,7 +264,7 @@ def main():
     ap.add_argument('prompt',       nargs='?', default='concert stage hip hop')
     ap.add_argument('--genre',      default='hip-hop')
     ap.add_argument('--frames',     type=int,   default=4)
-    ap.add_argument('--out',        default='/tmp/diffusion_frames')
+    ap.add_argument('--out',        default=os.path.join(tempfile.gettempdir(), 'diffusion_frames'))
     ap.add_argument('--tier',       default='quick',
                     choices=['quick', 'medium', 'deep'],
                     help='Training depth: quick(~28min) / medium(~110min) / deep(~275min)')

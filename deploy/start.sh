@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Start Max Booster on a Reserved VM.
 #
-# Checks the compressed image and required secrets, holds the liveness port
-# while capsules restore, sets every port and mode, then replaces itself
-# with the cluster entry point so the platform's SIGTERM reaches node directly.
+# Finds a folder that takes temporary files, checks the compressed image and
+# required secrets, holds the liveness port while capsules restore, sets every
+# port and mode, then replaces itself with the cluster entry point so the
+# platform's SIGTERM reaches node directly.
 #
 # Deployment settings:  run = ["bash", "deploy/start.sh"]
 set -euo pipefail
@@ -15,6 +16,60 @@ die() { echo "start: $*" >&2; exit 1; }
 command -v node >/dev/null 2>&1 || die "node is not on PATH"
 
 export NODE_ENV=production
+
+# ── A folder for temporary files, and a home ─────────────────────────
+# A published machine does not promise a writable /tmp. On Replit's Reserved VM
+# the first mktemp of this script answered "Permission denied", the start ended
+# before the liveness port was bound, and the publish stopped at "crash loop
+# detected". So nothing here trusts /tmp by name: the first folder that really
+# takes a file becomes TMPDIR for this script and for every part it starts
+# (node, Python and the shell tools all read TMPDIR).
+takes_files() {
+  local dir=$1 probe
+  [[ -n $dir ]] || return 1
+  mkdir -p -- "$dir" 2>/dev/null || return 1
+  probe=$(mktemp -p "$dir" .write-test.XXXXXX 2>/dev/null) || return 1
+  rm -f -- "$probe"
+}
+
+describe_dir() {
+  local listing mode owner group
+  if listing=$(ls -ldn -- "$1" 2>/dev/null); then
+    read -r mode _ owner group _ <<<"$listing"
+    printf '%s, owner %s:%s' "$mode" "$owner" "$group"
+  else
+    printf 'not there'
+  fi
+}
+
+APP_TMP="$PWD/.runtime/tmp"
+asked_tmp=${TMPDIR:-/tmp}
+RUNTIME_TMP=""
+for candidate in "${TMPDIR:-}" /tmp "$APP_TMP" "${HOME:+$HOME/.cache/maxbooster/tmp}" /dev/shm; do
+  if takes_files "$candidate"; then
+    RUNTIME_TMP=${candidate%/}
+    break
+  fi
+done
+[[ -n $RUNTIME_TMP ]] ||
+  die "no folder takes temporary files (tried ${TMPDIR:-no TMPDIR}, /tmp, $APP_TMP, ${HOME:-no HOME}/.cache/maxbooster/tmp, /dev/shm; running as uid $(id -u))"
+if [[ $RUNTIME_TMP != "${asked_tmp%/}" ]]; then
+  echo "start: $asked_tmp does not take files here ($(describe_dir "$asked_tmp"); running as uid $(id -u)); temporary files go to $RUNTIME_TMP"
+fi
+if [[ $RUNTIME_TMP == "$APP_TMP" ]]; then
+  # This folder is ours alone, so what an earlier start left in it is rubbish.
+  if ! find "$APP_TMP" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +; then
+    echo "start: WARNING: could not clear old temporary files in $APP_TMP" >&2
+  fi
+fi
+export TMPDIR=$RUNTIME_TMP
+
+# Tools keep their caches and settings in HOME; give them one that can be written.
+if ! takes_files "${HOME:-}"; then
+  echo "start: HOME (${HOME:-not set}) does not take files here; using $PWD/.runtime/home"
+  export HOME="$PWD/.runtime/home"
+  takes_files "$HOME" || die "the app folder $PWD does not take files either (running as uid $(id -u)); nothing can be restored or started here"
+fi
 
 # Defaults only; a value already in the environment (a secret or platform
 # setting) always wins. PORT is the single public port; every other port is a

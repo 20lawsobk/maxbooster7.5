@@ -1,4 +1,6 @@
 import fs from "fs";
+import { tmpdir } from "os";
+import { join as joinPath } from "path";
 import cluster from "cluster";
 import { Agent, request as undiciRequest } from "undici";
 
@@ -25,7 +27,10 @@ const DEEP_WARM_INTERVAL_MS = 5 * 60_000;
 
 // Status snapshot path — written by the primary after each sweep so worker
 // processes can serve it via GET /api/keepalive/status without IPC.
-const STATUS_FILE = "/tmp/maxcore-keepalive.json";
+// It lives in the temporary folder this process was given (TMPDIR), not in /tmp
+// by name: a published machine does not promise a writable /tmp.
+export const KEEPALIVE_STATUS_FILE = joinPath(tmpdir(), "maxcore-keepalive.json");
+const STATUS_FILE = KEEPALIVE_STATUS_FILE;
 
 // ─── Endpoints ───────────────────────────────────────────────────────────────
 // All GET endpoints on the Python AI server, grouped by subsystem.
@@ -150,7 +155,7 @@ const SLEEP_GAP_MS = HEARTBEAT_INTERVAL_MS * 5; // 15 s
 // their own module state, so an in-process flag alone can't prevent several
 // cluster processes from firing simultaneous warm passes. A shared lock file
 // with a freshness window provides a cheap global coalesce.
-const ACTIVATION_LOCK_FILE = "/tmp/maxcore-activation.lock";
+const ACTIVATION_LOCK_FILE = joinPath(tmpdir(), "maxcore-activation.lock");
 const ACTIVATION_COALESCE_MS = 15_000;
 
 function _globalActivationFresh(): boolean {

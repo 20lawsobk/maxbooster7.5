@@ -23,7 +23,10 @@
 #     answered in under 5 s, /api/ready 200, no unbound-port gap over 5 s, a soak,
 #     SIGTERM exit status, stray processes, OOM kills.
 #
-# Not imitated: the CPU/memory limits (this sandbox's own 4 CPU / 8 GiB apply,
+# Not imitated: a /tmp that takes no files. The real Reserved VM answered
+# "Permission denied" there on 2027-01-01 (deploy/start.sh now picks a folder
+# that does, and tests/deploy-mock.test.mjs stages that machine). Nor the
+# CPU/memory limits (this sandbox's own 4 CPU / 8 GiB apply,
 # not the 16 vCPU / 64 GiB target), Replit's image layering and source
 # filtering, the real network edge and health checker, and the deployment PATH
 # (the sandbox's Nix packages are visible). The mock uses the live databases

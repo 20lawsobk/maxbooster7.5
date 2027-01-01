@@ -1,6 +1,8 @@
 import { logger } from "../../logger.js";
 import cron, { type ScheduledTask } from "../../lib/cronScheduler.js";
 import fsPromises from "fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { storageService } from "../storageService.js";
 import { createHash, randomUUID } from "node:crypto";
 import { backupCatalog } from "./backupCatalog.js";
@@ -202,7 +204,7 @@ export class DatabaseBackupService {
     if (!validationSql?.trim()) throw new Error("Restore requires operator-supplied recovery invariants");
     const record = (await backupCatalog.list()).find(e => e.key === key && e.state === "verified");
     if (!record) throw new Error("No verified backup catalog record");
-    const tmpPath = `/tmp/restore-${randomUUID()}.sql`;
+    const tmpPath = join(tmpdir(), `restore-${randomUUID()}.sql`);
     const validationPath = `${tmpPath}.validation.sql`;
     try {
       const buf = await storageService?.downloadFile(key);

@@ -4,6 +4,7 @@ import { createHash, randomUUID } from "node:crypto";
 import fs, { createReadStream, createWriteStream } from "node:fs";
 import { chmod, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { createServer } from "node:net";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -86,7 +87,8 @@ async function runActualClassVerifier(root: string): Promise<VerificationEvidenc
     cwd: root,
     env: {
       PATH: process.env.PATH ?? "",
-      HOME: "/tmp",
+      HOME: tmpdir(),
+      TMPDIR: tmpdir(),
       NODE_ENV: "test",
       LOCAL_PDIM_PORT: String(port),
       PDIM_EXEC_URL: `http://127.0.0.1:${port}/api/redis/instances/local/exec`,
@@ -182,7 +184,7 @@ async function execute(job: PublicPdimRecoveryJob): Promise<void> {
   let retainedReceipt: { prefix: string; snapshotGeneration: string } | null = null;
   let stage = "private-scratch-initialization";
   try {
-    scratch = await mkdtemp("/tmp/pdim-operator-recovery-");
+    scratch = await mkdtemp(join(tmpdir(), "pdim-operator-recovery-"));
     await chmod(scratch, 0o700);
     const snapshotPath = join(scratch, "local-pdim-store.json");
     const readbackPath = join(scratch, "generation-readback.json");

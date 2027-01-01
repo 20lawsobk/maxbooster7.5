@@ -739,7 +739,7 @@ class VideoPostProcessor:
         target_w   = profile['width']
 
         if output_path is None:
-            output_path = '/tmp/maxbooster_out.mp4'
+            output_path = os.path.join(tempfile.gettempdir(), 'maxbooster_out.mp4')
 
         print(f'[PostProc] Platform: {platform} ({target_w}×{target_h} @ {target_fps}fps)',
               flush=True)

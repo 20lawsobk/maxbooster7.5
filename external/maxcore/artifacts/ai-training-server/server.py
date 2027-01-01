@@ -16419,8 +16419,12 @@ if __name__ == "__main__":
     # loop).  The lock is advisory and tied to the open fd, so the kernel
     # releases it automatically if the owner crashes.
     import fcntl
+    import tempfile
+    # In the temporary folder this process was given (TMPDIR), not in /tmp by name:
+    # a published machine does not promise a writable /tmp, and without its lock
+    # the engine would not start there at all.
     _singleton_lock_path = os.environ.get(
-        "MODEL_SINGLETON_LOCK", f"/tmp/maxcore_model_{port}.lock"
+        "MODEL_SINGLETON_LOCK", os.path.join(tempfile.gettempdir(), f"maxcore_model_{port}.lock")
     )
     _singleton_lock_fd = os.open(
         _singleton_lock_path, os.O_CREAT | os.O_RDWR, 0o644
