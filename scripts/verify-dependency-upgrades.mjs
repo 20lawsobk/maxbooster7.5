@@ -150,7 +150,7 @@ await check("tar: each actual desktop consumer creates and extracts archives", a
     const dir = `node_modules/${consumer}`;
     const tar = resolveFrom(dir, "tar");
     const version = resolvedVersion(dir, "tar");
-    if (version !== "8.1.4") throw new Error(`${consumer}: expected tar 8.1.4, got ${version}`);
+    if (version !== "8.1.6") throw new Error(`${consumer}: expected tar 8.1.6, got ${version}`);
     const source = mkdtempSync(join(work, "tar-source-"));
     const destination = mkdtempSync(join(work, "tar-destination-"));
     mkdirSync(join(source, "nested"));

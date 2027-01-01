@@ -41,7 +41,7 @@ export const floors = {
 const alternateFloors = {
   // tar 8 is the reviewed replacement for the vulnerable 7.x line; keep the
   // 7.x floor for any consumer that still resolves that major.
-  tar: { 8: "8.1.4" },
+  tar: { 8: "8.1.6" },
   undici: { 6: "6.29.1" },
   "fast-uri": { 4: "4.2.3" },
   "linkify-it": { 6: "6.1.0" },
