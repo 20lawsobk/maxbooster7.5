@@ -6,7 +6,8 @@
  *
  * Required environment variables (see .env.example):
  *   DATABASE_URL          — Neon PostgreSQL connection string
- *   BACKEND_HOST          — Replit app hostname (e.g. maxbooster.replit.app)
+ *   BACKEND_HOST          — the host name where the app itself answers (e.g. app.example); never a name on the store domain
+ *   DNS_SYNC_SECRET       — the secret shared with the app: signs the name of the store each visitor asked for
  *   ACME_KEY_ENCRYPTION_KEY — (optional) 64 hex chars; falls back to platform_settings
  *
  * Run:
@@ -17,6 +18,7 @@
 import "dotenv/config";
 import { startProxy } from "./sniProxy.js";
 import { storeDomain } from "./certStore.js";
+import { SHORTEST_SECRET } from "./storeHostNote.js";
 
 const VERSION = "1.0.0";
 
@@ -24,7 +26,7 @@ const BANNER = `
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Max Booster TLS SNI Proxy  v${VERSION}
   Port  : ${process.env.PROXY_PORT || "443"}
-  Backend: ${process.env.BACKEND_HOST || "maxbooster.replit.app"}
+  Backend: ${process.env.BACKEND_HOST || "(not set)"}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`;
 
 async function main(): Promise<void> {
@@ -43,17 +45,25 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  if (!process.env.BACKEND_HOST) {
-    console.warn(
-      "[warn] BACKEND_HOST not set — defaulting to maxbooster.replit.app",
+  // No host is assumed: the front door does not depend on who hosts the app.
+  const backend = (process.env.BACKEND_HOST || "").trim().toLowerCase();
+  if (!backend) {
+    console.error(
+      "[fatal] BACKEND_HOST is required: the host name where the app itself answers",
     );
+    process.exit(1);
   }
-  const backend = (process.env.BACKEND_HOST || "maxbooster.replit.app").toLowerCase();
   if (backend === domain || backend.endsWith(`.${domain}`)) {
     console.error(
       `[fatal] BACKEND_HOST (${backend}) is on the store domain ${domain}: requests would loop back through this proxy`,
     );
     process.exit(1);
+  }
+
+  if ((process.env.DNS_SYNC_SECRET || "").length < SHORTEST_SECRET) {
+    console.warn(
+      "[warn] DNS_SYNC_SECRET is not set: the app cannot be told which store a visitor asked for, so every store would show the app's front page",
+    );
   }
 
   try {

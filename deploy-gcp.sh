@@ -20,13 +20,17 @@
 #   export DATABASE_URL="postgresql://user:pass@host/db?sslmode=require"
 #   export STOREFRONT_SUBDOMAIN="*.stores.example"   # as the main app has it (or BASE_DOMAIN="stores.example")
 #   export MAIN_APP_URL="https://app.example"        # where the app itself answers (its APP_URL); NEVER a name on the store domain
+#   export DNS_SYNC_SECRET="<long random value>"     # the SAME value saved as the main app's DNS_SYNC_SECRET setting
 #   bash deploy-gcp.sh <public IP of the machine>
 #
 # Afterwards save that IP as the main app's DNS_SERVER_IP setting.
 #
+# DNS_SYNC_SECRET is what the machine and the app know each other by: the
+# nameserver fetches its records with it, and the front door signs the name of
+# the store each visitor asked for with it. Make one with: openssl rand -hex 32
+#
 # Optional:
 #   GCP_USER=ubuntu  GCP_SSH_KEY=~/.ssh/gcp_id_rsa  bash deploy-gcp.sh
-#   DNS_SYNC_SECRET=mysecret  bash deploy-gcp.sh   (adds X-DNS-Sync-Secret)
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 set -euo pipefail
@@ -78,6 +82,14 @@ fi
 BACKEND_HOST="${BACKEND_HOST:-${MAIN_APP_URL#https://}}"
 if [[ "$BACKEND_HOST" == "$BASE_DOMAIN" || "$BACKEND_HOST" == *".${BASE_DOMAIN}" ]]; then
   echo "ERROR: BACKEND_HOST (${BACKEND_HOST}) is on the store domain: requests would loop back through the proxy"
+  exit 1
+fi
+
+# Without the shared secret the app refuses the nameserver's record fetch and
+# cannot tell which store a visitor asked the front door for.
+if [[ ! "$DNS_SYNC_SECRET" =~ ^[A-Za-z0-9_-]{32,}$ ]]; then
+  echo "ERROR: DNS_SYNC_SECRET is required: 32 or more letters, digits, - or _, the same value the main app has"
+  echo "  export DNS_SYNC_SECRET=\"\$(openssl rand -hex 32)\"   (then save that value as the app's DNS_SYNC_SECRET setting)"
   exit 1
 fi
 
@@ -274,6 +286,7 @@ Environment="PROXY_PORT=443"
 Environment="PROXY_HOST=0.0.0.0"
 Environment="HTTP_REDIRECT_PORT=80"
 Environment="BASE_DOMAIN=${BASE_DOMAIN}"
+Environment="DNS_SYNC_SECRET=${DNS_SYNC_SECRET}"
 Environment="HEALTH_PORT=8080"
 StandardOutput=journal
 StandardError=journal

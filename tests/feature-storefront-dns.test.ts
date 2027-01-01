@@ -2,6 +2,7 @@
  * Feature coverage: Storefront (Per-Artist), Storefront Domains,
  * DNS Manager, Domain Registrar
  */
+import { createHmac } from "node:crypto";
 import { describe, it, expect } from "vitest";
 import { provisionFixtureEntitlement } from "./helpers-http-fixture";
 
@@ -213,6 +214,27 @@ describe("Feature: Storefront, Storefront Domains, DNS Manager, Domain Registrar
         const list = (await api("GET", "/api/storefront/my")).json as Array<Record<string, unknown>>;
         return list.find((store) => store.id === storefrontId) ?? {};
       };
+
+      it("a store's name arrives through the front door's signed note, and through nothing unsigned", async () => {
+        // The DNS system's own front door passes requests on at the app's own address and
+        // says which name the visitor used in a note signed with the shared secret.
+        const seenAs = async (headers: Record<string, string>) => {
+          const reply = await fetch(`${BASE}/api/health/store-address`, { headers });
+          expect(reply.status).toBe(200);
+          return ((await reply.json()) as { host: string }).host;
+        };
+        const own = await seenAs({});
+        const host = "address-check.stores.example.test";
+        const at = Math.floor(Date.now() / 1000);
+        expect(await seenAs({ "x-store-host": host })).toBe(own);
+        expect(await seenAs({ "x-store-host": host, "x-store-proof": `${at}.${"0".repeat(64)}` })).toBe(own);
+        // The sealed run knows the fixture secret, so it can sign the way the front door does.
+        if (process.env.MAXBOOSTER_ISOLATED_FIXTURE_TOKEN) {
+          const sign = (secret: string) => `${at}.${createHmac("sha256", secret).update(`${at}\n${host}\n`).digest("hex")}`;
+          expect(await seenAs({ "x-store-host": host, "x-store-proof": sign("sealed-run-front-door-secret-0123456789") })).toBe(host);
+          expect(await seenAs({ "x-store-host": host, "x-store-proof": sign("some-other-secret-0123456789abcdef") })).toBe(own);
+        }
+      });
 
       it("the settings say which domain store addresses are on", async () => {
         const r = await api("GET", "/api/domain-registrar/config");

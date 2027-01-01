@@ -188,6 +188,14 @@ test("the deploy script needs the machine's address, the store domain and the ap
   const behind = go(["203.0.113.10"], { ...given, STOREFRONT_SUBDOMAIN: "artist-store", BASE_DOMAIN: "stores.example", BACKEND_HOST: "app.stores.example" });
   assert.equal(behind.status, 1);
   assert.match(behind.stdout, /is on the store domain/);
+  // The machine and the app know each other by one shared secret: the nameserver fetches its records with it and
+  // the front door signs each visitor's store name with it. Without a real one the script does not start.
+  for (const secret of [undefined, "", "short", "has spaces in it, which a service file would mangle!!"]) {
+    const noSecret = go(["203.0.113.10"], { ...given, BASE_DOMAIN: "stores.example", ...(secret === undefined ? {} : { DNS_SYNC_SECRET: secret }) });
+    assert.equal(noSecret.status, 1, String(secret));
+    assert.match(noSecret.stdout, /DNS_SYNC_SECRET is required/, String(secret));
+  }
+  assert.equal(script.split('Environment="DNS_SYNC_SECRET=${DNS_SYNC_SECRET}"').length - 1, 2, "the nameserver and the front door both get the secret");
   // With nothing else named, the app's own host is where requests are passed on, and it may not be on the store domain either.
   const ownHost = go(["203.0.113.10"], { DATABASE_URL: "postgresql://unused", BASE_DOMAIN: "stores.example", MAIN_APP_URL: "https://app.stores.example" });
   assert.equal(ownHost.status, 1);

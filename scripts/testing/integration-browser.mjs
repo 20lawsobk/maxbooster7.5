@@ -179,6 +179,9 @@ try {
     // of a store's address, with a different BASE_DOMAIN behind it that must not be used.
     // The address is from a block set aside for examples (RFC 5737): it is nobody's machine.
     STOREFRONT_SUBDOMAIN: '*.stores.example.test', BASE_DOMAIN: 'unused.example.test', DNS_SERVER_IP: '203.0.113.10',
+    // What the DNS system's own machine and the app know each other by. A fixture value,
+    // so the tests can play the front door and sign a store's name the way it does.
+    DNS_SYNC_SECRET: 'sealed-run-front-door-secret-0123456789',
     PORT: String(appPort), APP_PORT: String(appPort), APP_URL: `http://localhost:${appPort}`, PUBLIC_APP_URL: `http://localhost:${appPort}` };
   const fullGuard = path.join(root, 'scripts/readiness-egress-guard.mjs');
   const appFd = fs.openSync(path.join(temporary, 'app.txt'), 'w');

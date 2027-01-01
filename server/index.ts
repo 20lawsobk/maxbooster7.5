@@ -21,6 +21,7 @@ import { env } from "./config/env.js";
 import { runtimePorts } from "./config/ports.js";
 import { platformDomain, platformZone, securityTxt } from "./config/appAddress.js";
 import { STORE_ADDRESS_CHECK_PATH, storeAddressCheckAnswer } from "./services/storeAddress.js";
+import { storeHostHandoff } from "./middleware/storeHostHandoff.js";
 const recoveryTestMode = process.env.MAXBOOSTER_RECOVERY_TEST_MODE === "1";
 if (
   recoveryTestMode &&
@@ -105,6 +106,9 @@ async function loadOptionalModules() {
 }
 
 const app = express();
+// A store's name handed over by the DNS system's own front door, in a signed
+// note. First of all, so everything after it reads the host the visitor used.
+app.use(storeHostHandoff);
 
 // securityMiddleware (server/middleware/security?.ts) applies the canonical
 // helmet instance with a production-aware CSP (no unsafe-inline/-eval in prod).

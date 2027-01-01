@@ -4,9 +4,9 @@
  * Architecture:
  *   Internet → :443 (this proxy, on the machine with a public address)
  *              → TLS termination using SNICallback (cert from DB)
- *              → HTTP forwarded to Replit backend with X-Forwarded-Host
+ *              → HTTP forwarded to the app with the visitor's host in a signed note
  *
- * The Replit backend (maxbooster.replit.app) reads X-Forwarded-Host to
+ * The app (BACKEND_HOST) reads that note (and X-Forwarded-Host where its host keeps it) to
  * determine which storefront to serve, using the existing logic in
  * server/static.ts and server/middleware/cloudflare.ts.
  *
@@ -23,24 +23,23 @@ import {
   prefetchWildcardCert,
   startCertRefresh,
 } from "./certStore.js";
+import { storeHostNote } from "./storeHostNote.js";
 
 // ── Config ─────────────────────────────────────────────────────────────────────
 
-const BACKEND_HOST = process.env.BACKEND_HOST || "maxbooster.replit.app";
+// Where the app itself answers. Nothing is assumed; index.ts refuses to start without it.
+const BACKEND_HOST = (process.env.BACKEND_HOST || "").trim().toLowerCase();
 const BACKEND_PORT = parseInt(process.env.BACKEND_PORT || "443");
 const BACKEND_USE_TLS = (process.env.BACKEND_USE_TLS ?? "true") !== "false";
 const PROXY_PORT = parseInt(process.env.PROXY_PORT || "443");
 const PROXY_HOST = process.env.PROXY_HOST || "0.0.0.0";
 
-// Keep-alive agent to Replit backend.
-// rejectUnauthorized: false because Replit's backend cert is for *.replit.app,
-// not for the store domain — TLS hostname validation would always fail.
+// Keep-alive agent to the app. The app's certificate is checked against
+// BACKEND_HOST: the signed note that says which store a visitor asked for is
+// for the app's eyes only, so the front door makes sure it is the app it is
+// talking to.
 const backendAgent = BACKEND_USE_TLS
-  ? new https.Agent({
-      keepAlive: true,
-      maxSockets: 256,
-      rejectUnauthorized: false,
-    })
+  ? new https.Agent({ keepAlive: true, maxSockets: 256 })
   : new http.Agent({ keepAlive: true, maxSockets: 256 });
 
 const transport = BACKEND_USE_TLS ? https : http;
@@ -57,6 +56,13 @@ const httpServer = http.createServer((req, res) => {
   headers["x-forwarded-host"] = originalHost;
   headers["x-forwarded-proto"] = "https";
   headers["x-forwarded-for"] = req.socket.remoteAddress ?? "";
+  // The app's host may write its own forwarded host at its entrance, so the
+  // name also travels in a signed note the app checks. A visitor cannot send
+  // one of its own: whatever arrived under these names is dropped first.
+  delete headers["x-store-host"];
+  delete headers["x-store-visitor"];
+  delete headers["x-store-proof"];
+  Object.assign(headers, storeHostNote(originalHost, req.socket.remoteAddress));
   delete headers["connection"];
 
   const proxyReq = (transport as typeof https).request(
@@ -67,7 +73,6 @@ const httpServer = http.createServer((req, res) => {
       method: req.method,
       headers,
       agent: backendAgent as https.Agent,
-      rejectUnauthorized: false,
     },
     (proxyRes) => {
       res.writeHead(proxyRes.statusCode!, proxyRes.headers);
@@ -97,8 +102,10 @@ httpServer.on(
     const originalHost: string =
       tlsSocket.servername || (req.headers.host as string) || BACKEND_HOST;
 
-    const backendSocket = net.connect(
-      { host: BACKEND_HOST, port: BACKEND_PORT },
+    // The same kind of connection pages use: encrypted, and only to the app itself.
+    const backendSocket: net.Socket = (BACKEND_USE_TLS
+      ? (onOpen: () => void) => tls.connect({ host: BACKEND_HOST, port: BACKEND_PORT, servername: BACKEND_HOST }, onOpen)
+      : (onOpen: () => void) => net.connect({ host: BACKEND_HOST, port: BACKEND_PORT }, onOpen))(
       () => {
         // Rewrite the HTTP/1.1 CONNECT line with the correct Host + injected headers
         const upgradeHeaders = [
@@ -107,6 +114,9 @@ httpServer.on(
           `X-Forwarded-Host: ${originalHost}`,
           `X-Forwarded-Proto: https`,
           `X-Forwarded-For: ${socket.remoteAddress ?? ""}`,
+          ...Object.entries(storeHostNote(originalHost, socket.remoteAddress)).map(
+            ([name, value]) => `${name}: ${value}`,
+          ),
           `Connection: Upgrade`,
           `Upgrade: ${req.headers["upgrade"] ?? "websocket"}`,
         ];
