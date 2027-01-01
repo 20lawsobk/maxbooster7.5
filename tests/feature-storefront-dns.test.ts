@@ -203,6 +203,122 @@ describe("Feature: Storefront, Storefront Domains, DNS Manager, Domain Registrar
       expect(r.status).toBe(200);
     });
 
+    // ── The store's own name (name.<store domain>), against the real database ──
+    describe("a store's name", () => {
+      const stamp = Date.now().toString(36);
+      const first = `one-${stamp}`;
+      const second = `two-${stamp}`;
+      let storeDomain: string | null = null;
+      const mine = async () => {
+        const list = (await api("GET", "/api/storefront/my")).json as Array<Record<string, unknown>>;
+        return list.find((store) => store.id === storefrontId) ?? {};
+      };
+
+      it("the settings say which domain store addresses are on", async () => {
+        const r = await api("GET", "/api/domain-registrar/config");
+        expect(r.status).toBe(200);
+        const config = r.json as Record<string, unknown>;
+        storeDomain = (config.platformDomain as string | null) ?? null;
+        expect(typeof config.registration).toBe("boolean");
+        // a new domain is never offered unless the address for own domains is set too
+        if (config.machineConnected !== true) expect(config.registration).toBe(false);
+      });
+
+      it("a new store was given a name of its own", async () => {
+        expect(storefrontId, "A prior create step must have succeeded").toBeTruthy();
+        const store = await mine();
+        expect(store.isSubdomainActive).toBe(true);
+        expect(String(store.subdomain)).toMatch(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/);
+      });
+
+      it("with store addresses off every step is refused plainly; otherwise a free name is reported free", async () => {
+        const r = await api("POST", "/api/storefront-domains/managed/check", { desiredLabel: first, storefrontId });
+        if (!storeDomain) {
+          expect(r.status).toBe(503);
+          return;
+        }
+        expect(r.status).toBe(200);
+        expect(r.json).toMatchObject({ ok: true, available: true, domain: `${first}.${storeDomain}` });
+      });
+
+      it("reserved and malformed names are refused", async () => {
+        if (!storeDomain) return;
+        for (const desiredLabel of ["admin", "www", "address-check", "ab", "-lead", "two--hyphens", "dot.ted"]) {
+          const r = await api("POST", "/api/storefront-domains/managed/reserve", { storefrontId, desiredLabel });
+          expect(r.status, desiredLabel).toBe(400);
+        }
+      });
+
+      it("a store that does not exist cannot be named", async () => {
+        if (!storeDomain) return;
+        const r = await api("POST", "/api/storefront-domains/managed/reserve", {
+          storefrontId: "00000000-0000-4000-8000-000000000000", desiredLabel: first,
+        });
+        expect(r.status).toBe(404);
+      });
+
+      it("the store takes the name, and its link follows the rule", async () => {
+        if (!storeDomain) return;
+        const r = await api("POST", "/api/storefront-domains/managed/reserve", { storefrontId, desiredLabel: first });
+        expect(r.status).toBe(201);
+        const body = r.json as Record<string, unknown>;
+        expect(body).toMatchObject({ ok: true, label: first, domain: `${first}.${storeDomain}` });
+        // The link handed out is the own address only when it is live, else the store's page.
+        expect(body.publicUrl).toBe(body.live ? `https://${first}.${storeDomain}` : (await mine()).publicUrl);
+        expect(await mine()).toMatchObject({ subdomain: first, isSubdomainActive: true });
+      });
+
+      it("saving the same name again is fine, and the name is now taken for everyone else", async () => {
+        if (!storeDomain) return;
+        const again = await api("POST", "/api/storefront-domains/managed/reserve", { storefrontId, desiredLabel: first });
+        expect(again.status).toBe(201);
+        const forMe = await api("POST", "/api/storefront-domains/managed/check", { desiredLabel: first, storefrontId });
+        expect(forMe.json).toMatchObject({ available: true });
+        const forOthers = await api("POST", "/api/storefront-domains/managed/check", { desiredLabel: first });
+        expect(forOthers.json).toMatchObject({ available: false });
+      });
+
+      it("the DNS tab's claim gives the store a new name and lets the earlier one go", async () => {
+        if (!storeDomain) return;
+        const r = await api("POST", "/api/domain-registrar/claim", { domain: `${second}.${storeDomain}`, storefrontId });
+        expect(r.status).toBe(201);
+        expect(r.json).toMatchObject({ ok: true, storeName: true, domain: `${second}.${storeDomain}` });
+        expect(await mine()).toMatchObject({ subdomain: second, isSubdomainActive: true });
+        const earlier = await api("POST", "/api/storefront-domains/managed/check", { desiredLabel: first });
+        expect(earlier.json).toMatchObject({ available: true });
+        // without a store, or with one that is not there, nothing is claimed
+        expect((await api("POST", "/api/domain-registrar/claim", { domain: `${first}.${storeDomain}` })).status).toBe(400);
+        expect((await api("POST", "/api/domain-registrar/claim", {
+          domain: `${first}.${storeDomain}`, storefrontId: "00000000-0000-4000-8000-000000000000",
+        })).status).toBe(404);
+      });
+
+      it("a domain that would not really be registered is not registered", async () => {
+        if (!storeDomain) return;
+        const config = (await api("GET", "/api/domain-registrar/config")).json as Record<string, unknown>;
+        if (config.registration === true) return;
+        const r = await api("POST", "/api/domain-registrar/claim", { domain: `never-registered-${stamp}.com`, storefrontId });
+        expect(r.status).toBe(503);
+        expect(["REGISTRATION_OFF", "PLATFORM_ADDRESS_OFF"]).toContain((r.json as Record<string, unknown>).code);
+        const found = await api("GET", `/api/domain-registrar/search?name=never-registered-${stamp}`);
+        expect(found.json).toMatchObject({ ok: true, results: [], registration: false });
+        const mineNow = (await api("GET", "/api/domain-registrar/my-domains")).json as { domains?: unknown[] };
+        expect(mineNow.domains ?? []).toEqual([]);
+      });
+
+      it("a plain store update cannot set a name or switch an own domain on", async () => {
+        if (!storeDomain) return;
+        const r = await api("PUT", `/api/storefront/${storefrontId}/customize`, {
+          subdomain: "www", customDomain: "unverified.example", isCustomDomainActive: true,
+        });
+        expect([200, 400]).toContain(r.status);
+        const store = await mine();
+        expect(store.subdomain).toBe(second);
+        expect(store.isCustomDomainActive).not.toBe(true);
+        expect(store.customDomain ?? null).toBeNull();
+      });
+    });
+
     it("DELETE /api/storefront/:id removes the storefront", async () => {
       expect(storefrontId, "A prior create/upload step must have succeeded").toBeTruthy();
       const r = await api("DELETE", `/api/storefront/${storefrontId}`);

@@ -8,7 +8,7 @@
  * the tables the router reads (storefront_domains, storefront_hosts) follow
  * it, and a store's earlier name is let go when it takes a new one.
  */
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { claimedDomains, storefrontDomains, storefrontHosts, storefronts } from "@shared/schema";
 import { platformDomain } from "../config/appAddress.js";
 import { db } from "../db.js";
@@ -124,6 +124,22 @@ export class StoreNames {
   }
 }
 
+/** True for a row whose store has been deleted. */
+const storeIsGone = (storefrontId: typeof storefrontHosts.storefrontId | typeof storefrontDomains.storefrontId) =>
+  sql`not exists (select 1 from ${storefronts} where ${storefronts.id} = ${storefrontId})`;
+
+/**
+ * Lets go of everything that leads a visitor to a store, as part of deleting
+ * it (pass the transaction), so its name and domains are free again.
+ */
+export async function releaseStoreAddresses(
+  tx: Pick<typeof db, "delete">,
+  storefrontId: string,
+): Promise<void> {
+  await tx.delete(storefrontHosts).where(eq(storefrontHosts.storefrontId, storefrontId));
+  await tx.delete(storefrontDomains).where(eq(storefrontDomains.storefrontId, storefrontId));
+}
+
 /** The database's side of the book. */
 export const databaseStoreNameBook: StoreNameBook = {
   async store(storefrontId) {
@@ -151,7 +167,11 @@ export const databaseStoreNameBook: StoreNameBook = {
         ? db.select({ id: storefrontHosts.storefrontId }).from(storefrontHosts).where(eq(storefrontHosts.host, address))
         : [],
     ]);
-    return [...new Set([...named, ...listed, ...routed].map((row) => String(row.id)))];
+    const ids = [...new Set([...named, ...listed, ...routed].map((row) => String(row.id)))];
+    if (ids.length === 0) return [];
+    // A row left behind by a store that no longer exists holds nothing.
+    const living = await db.select({ id: storefronts.id }).from(storefronts).where(inArray(storefronts.id, ids));
+    return living.map((row) => String(row.id));
   },
 
   async claimant(address) {
@@ -179,6 +199,9 @@ export const databaseStoreNameBook: StoreNameBook = {
           inArray(storefrontDomains.domain, gone),
         ),
       );
+      // Rows for this address left behind by a store that no longer exists.
+      await tx.delete(storefrontHosts).where(and(eq(storefrontHosts.host, address), storeIsGone(storefrontHosts.storefrontId)));
+      await tx.delete(storefrontDomains).where(and(eq(storefrontDomains.domain, address), storeIsGone(storefrontDomains.storefrontId)));
       await tx
         .update(storefronts)
         .set({ subdomain: name, isSubdomainActive: true, updatedAt: new Date() })

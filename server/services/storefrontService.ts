@@ -14,7 +14,7 @@ import { createStripeClient, getStripeSecretKey } from "../lib/stripeClient";
 import { logger } from "../logger.js";
 import { getDistinctBeatMoneyLoopPreviewUrl } from "./beatMoneyLoopAudioAccess.js";
 import { storefrontPublicUrl } from "./storeAddress.js";
-import { storeNameOf, storeNameProblem, storeNames } from "./storeName.js";
+import { releaseStoreAddresses, storeNameOf, storeNameProblem, storeNames } from "./storeName.js";
 
 const stripeSecretKey = getStripeSecretKey();
 const stripe = stripeSecretKey
@@ -628,7 +628,12 @@ export class StorefrontService {
         throw new Error("Unauthorized");
       }
 
-      await db.delete(storefronts).where(eq(storefronts.id, storefrontId));
+      // The store and everything that leads a visitor to it go together, so
+      // its name and domains are free again and no address points at nothing.
+      await db.transaction(async (tx) => {
+        await releaseStoreAddresses(tx, storefrontId);
+        await tx.delete(storefronts).where(eq(storefronts.id, storefrontId));
+      });
 
       return { success: true };
     } catch (error: unknown) {

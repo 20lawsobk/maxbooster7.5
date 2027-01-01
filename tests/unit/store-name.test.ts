@@ -295,6 +295,18 @@ describe("every way to name a store goes through the one rule", () => {
     expect(stores).not.toContain("sanitizedUpdates.subdomain");
   });
 
+  it("a deleted store lets go of its name, and what a deleted store left behind blocks nobody", () => {
+    const stores = read("server/services/storefrontService.ts");
+    const remove = stores.slice(stores.indexOf("  async deleteStorefront("), stores.indexOf("  async getTemplates("));
+    expect(remove.indexOf("await releaseStoreAddresses(tx, storefrontId);")).toBeGreaterThan(-1);
+    expect(remove.indexOf("await releaseStoreAddresses(tx, storefrontId);")).toBeLessThan(remove.indexOf("tx.delete(storefronts)"));
+    const names = read("server/services/storeName.ts");
+    expect(names).toContain("not exists (select 1 from ${storefronts} where ${storefronts.id} = ${storefrontId})");
+    expect(names).toContain("const living = await db.select({ id: storefronts.id }).from(storefronts).where(inArray(storefronts.id, ids));");
+    expect(names).toContain("and(eq(storefrontHosts.host, address), storeIsGone(storefrontHosts.storefrontId))");
+    expect(names).toContain("and(eq(storefrontDomains.domain, address), storeIsGone(storefrontDomains.storefrontId))");
+  });
+
   it("a plain store update never sets a name or switches an own domain on", () => {
     const routes = read("server/routes/storefront.ts");
     expect(routes).toContain('for (const field of ["subdomain", "customDomain", "isCustomDomainActive", "userId"] as const) {');
