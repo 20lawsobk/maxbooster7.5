@@ -240,7 +240,8 @@ export async function autopilot({
             if (result.ok) { steps.passed.push(id); tell(`   ✓ ${title} (${result.seconds}s)`); }
             else {
               tell(`   ✗ ${title}`);
-              failed.push(`${title}:`, ...tail(result.output, 6).map((line) => `  ${line}`));
+              // The package audit names one advisory per line; six lines once hid three of five.
+              failed.push(`${title}:`, ...tail(result.output, id === "security" ? 40 : 6).map((line) => `  ${line}`));
             }
             keep();
             if (stop.requested) return;
