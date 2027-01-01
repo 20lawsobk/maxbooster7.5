@@ -395,9 +395,9 @@ export async function autopilot({
       // The built-in DNS system: artists are sent to the store domain's own nameservers.
       const stores = storeDomain(env);
       if (stores) {
-        // The app sends an artist's own domain to those nameservers only when it knows their machine's address.
+        // The app sends an artist's own domain to those nameservers only when it has an address to point domains at.
         if (!machineAddress(env)) {
-          notes.push("Connecting an artist's own domain is off: DNS_SERVER_IP (the public address of the machine that runs Max Booster's nameservers and certificate proxy) is not set. Store links still work.");
+          notes.push("Connecting an artist's own domain is off: DNS_SERVER_IP (the address such a domain is pointed at: the one Replit shows under Publishing → Domains, or your own proxy machine) is not set. Store links still work.");
         } else {
           const issue = reviewStoreNameservers(stores, await get(`https://dns.google/resolve?name=${encodeURIComponent(stores)}&type=NS`), env);
           if (!issue) tell("   ✓ Store domain nameservers");

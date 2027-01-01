@@ -378,7 +378,8 @@ test("a store domain whose own nameservers do not answer is said while private a
   // No machine address: the app sends no domain to those nameservers, so they are not asked about.
   await p.go(["--only", "settings"], helpful);
   assert.equal(jobs(p).settings.status, "done");
-  assert.match(notes(), /Connecting an artist's own domain is off: DNS_SERVER_IP .* is not set\. Store links still work\./);
+  assert.ok(p.said.some((line) => /Connecting an artist's own domain is off: DNS_SERVER_IP .*Publishing → Domains.* is not set\. Store links still work\./.test(line)));
+  assert.equal(notes(), "");
   assert.equal(p.calls.some(([, url]) => String(url).startsWith("https://dns.google/")), false);
   p.env.DNS_SERVER_IP = "203.0.113.10";
   p.said.length = 0;

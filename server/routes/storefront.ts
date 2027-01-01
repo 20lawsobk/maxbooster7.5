@@ -49,7 +49,7 @@ import {
 import { platformAddress } from "../config/appAddress.js";
 
 const dnsPromises = dns?.promises;
-// The platform machine's address is a setting; null when it is not set.
+// The address domains are pointed at is a setting; null when it is not set.
 const PLATFORM_IP = platformAddress();
 
 const upload = createHardenedUpload({

@@ -92,7 +92,7 @@ router.get("/config", async (_req, res) => {
     ns3: NS3,
     nameservers: ALL_NS,
     platformDomain: platformDomain(),
-    // Connecting an artist's own domain also needs the DNS machine's address.
+    // Connecting an artist's own domain also needs the address to point it at.
     machineConnected: platformAddress() !== null,
     available: platformDomain() !== null && platformAddress() !== null,
     message: !platformDomain() ? DOMAINS_OFF : !platformAddress() ? DOMAIN_MACHINE_OFF : null,

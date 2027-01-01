@@ -49,11 +49,12 @@ export function platformZone(settings: Settings = process.env): string {
 }
 
 /**
- * The public IPv4 address of the machine that runs the nameservers and the
- * certificate proxy (the DNS_SERVER_IP setting): where store addresses and
- * artists' own domains are pointed. Null unless it is set. No address is
- * written into the code: one that is can stop being ours, and every domain
- * pointed at it would then reach somebody else's machine.
+ * The public IPv4 address that store names and artists' own domains are
+ * pointed at (the DNS_SERVER_IP setting): the address the host shows for
+ * custom domains (on Replit: Publishing → Domains), or the platform's own
+ * proxy machine when there is one. Null unless it is set. No address is
+ * written into the code: a host can change the one it hands out, and a domain
+ * pointed at a stale address reaches somebody else.
  */
 export function platformAddress(settings: Settings = process.env): string | null {
   const address = read(settings, "DNS_SERVER_IP");
@@ -117,12 +118,12 @@ export const DOMAINS_OFF =
   "Custom store addresses are switched off because no platform domain is connected. Your store link still works.";
 
 export const DOMAIN_MACHINE_OFF =
-  "Connecting your own domain is switched off because the platform's DNS machine is not connected. Your store link still works.";
+  "Connecting your own domain is switched off right now. Your store link still works.";
 
 /**
  * Express guard: refuse the setup steps that point a domain at the platform's
- * machine (or prove that it points there) while that machine's address is not
- * set. They need the platform domain as well.
+ * address (or prove that it points there) while that address is not set. They
+ * need the platform domain as well.
  */
 export function requirePlatformMachine(
   req: { method: string },

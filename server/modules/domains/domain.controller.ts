@@ -14,7 +14,7 @@ import { platformAddress, platformZone } from "../../config/appAddress.js";
 import { storefrontPublicUrl } from "../../services/storeAddress.js";
 
 const BASE_DOMAIN = platformZone();
-// The platform machine's address is a setting; null when it is not set.
+// The address domains are pointed at is a setting; null when it is not set.
 const PLATFORM_IP = platformAddress();
 
 const SUBDOMAIN_MIN = 3;
@@ -345,7 +345,7 @@ export async function requestCustomDomain(req: Request, res: Response) {
           value: `${storefrontId}.${BASE_DOMAIN}`,
           note: "Use this if your registrar supports CNAME at the root or for the www subdomain",
         },
-        // Offered only while the platform machine's address is known.
+        // Offered only while the address to point at is known.
         ...(PLATFORM_IP !== null
           ? {
               a: {

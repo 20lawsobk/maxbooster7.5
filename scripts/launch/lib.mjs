@@ -174,7 +174,7 @@ export function storeDomain(env) {
   return /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(name) && !/(?:^|\.)(?:replit\.(?:app|dev)|repl\.co|invalid)$/.test(name) ? name : null;
 }
 
-/** The address of the machine that runs the nameservers and certificate proxy (DNS_SERVER_IP), read the way the app reads it. Null when not set. */
+/** The address store names and artists' own domains are pointed at (DNS_SERVER_IP), read the way the app reads it. Null when not set. */
 export function machineAddress(env) {
   const address = (env.DNS_SERVER_IP ?? "").trim();
   const parts = address.split(".");
@@ -201,7 +201,8 @@ export function reviewStoreAddresses(domain, reply) {
     ? `the app sees them as ${reply.json.host || "no name at all"}, so whatever stands in front of it does not pass the store's name on`
     : reply.status ? `the answer there is not this app's (status ${reply.status})` : "nothing answers there";
   return `Store addresses (name.${domain}) do not reach the app yet: ${why}. Store links stay on the app's own address and switch to name.${domain} by themselves `
-    + `once they do. Replit serves only names linked one at a time, so every name needs the certificate proxy on a machine with a public address (deploy-gcp.sh).`;
+    + `once they do. Replit serves only names linked one at a time (Publishing → Domains); serving every name at once needs a proxy in front that accepts any name `
+    + "(deploy-gcp.sh sets one up on a machine with a public address).";
 }
 
 /**

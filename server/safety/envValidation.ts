@@ -679,7 +679,7 @@ const ENV_REQUIREMENTS: EnvRequirement[] = [
     required: false,
     category: "dns",
     description:
-      "Public IPv4 address of the machine that runs Max Booster's nameservers and certificate proxy. No built-in value: leave empty until that machine exists (connecting an artist's own domain stays off)",
+      "Public IPv4 address that store names and artists' own domains are pointed at: the one your host shows for custom domains (Replit: Publishing → Domains), or your own proxy machine. No built-in value: while empty, connecting an artist's own domain stays off",
   },
   {
     name: "DNS_PORT",

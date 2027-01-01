@@ -12,7 +12,7 @@ import {
 const router = Router();
 
 const BASE_DOMAIN = platformZone();
-// The platform machine's address is a setting; null when it is not set.
+// The address domains are pointed at is a setting; null when it is not set.
 const DNS_SERVER_IP = platformAddress();
 const NS1 = process.env.NS1 || `ns1.${BASE_DOMAIN}`;
 const NS2 = process.env.NS2 || `ns2.${BASE_DOMAIN}`;
@@ -198,7 +198,7 @@ router.get("/usage", async (req, res) => {
 
 router.get("/info", (_req, res) => {
   if (!platformDomain()) return res.json({ available: false, message: DOMAINS_OFF, nameservers: [], instructions: [], recordTypes: RECORD_TYPES });
-  // No machine answers for these nameservers yet: sending a domain to them would take it offline.
+  // Nothing is set up to answer for these nameservers: sending a domain to them would take it offline.
   if (!platformAddress()) return res.json({ available: false, message: DOMAIN_MACHINE_OFF, nameservers: [], instructions: [], recordTypes: RECORD_TYPES });
   return res.json({
     available: true,

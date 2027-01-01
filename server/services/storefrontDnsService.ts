@@ -47,8 +47,8 @@ async function poolQuery<T extends Record<string, unknown>>(
 }
 
 const BASE_DOMAIN = platformZone();
-// The platform machine's address is a setting; without it no domain is told to
-// point anywhere and none counts as pointing at the platform.
+// The address domains are pointed at is a setting; without it no domain is told
+// to point anywhere and none counts as pointing at the platform.
 const DNS_SERVER_IP = platformAddressOrNone();
 const NS1 = `ns1.${BASE_DOMAIN}`;
 const NS2 = `ns2.${BASE_DOMAIN}`;
