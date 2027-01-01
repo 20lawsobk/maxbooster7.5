@@ -9,7 +9,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test, { after, before, beforeEach } from "node:test";
 import { autopilot, withoutNeonMarkers } from "../scripts/launch/autopilot.mjs";
-import { cleanEnv, namedHosts, postgresEnv, redactor, reviewResend, reviewSettings, reviewStripeWebhook, run, ARTIST_EVENTS, STRIPE_EVENTS } from "../scripts/launch/lib.mjs";
+import {
+  cleanEnv, namedHosts, postgresEnv, redactor, reviewResend, reviewSettings, reviewStoreAddresses, reviewStoreNameservers, reviewStripeWebhook, run, storeDomain,
+  ARTIST_EVENTS, STRIPE_EVENTS, STORE_ADDRESS_CHECK,
+} from "../scripts/launch/lib.mjs";
 import { unlockTypes } from "../scripts/launch/unlock-types.mjs";
 
 const source = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -109,6 +112,20 @@ function project({ drift = [] } = {}) {
       if (url.startsWith("https://api.sendgrid.com")) return json({ scopes: ["mail.send"] });
       if (url.startsWith("https://api.resend.com")) return json({ data: [{ name: "example.com", status: "verified" }] });
       if (url.startsWith("https://gone.example/")) throw new TypeError("fetch failed");
+      if (url.startsWith("https://stores.example/")) return new Response("ok");
+      // The app's own check route, asked through a name under the store domain.
+      if (url.startsWith("https://address-check.stores.example/")) {
+        if (!context.storeNames) throw new TypeError("fetch failed");
+        return json({ app: "max-booster", host: context.storeNames === "proxied" ? "address-check.stores.example" : context.storeNames });
+      }
+      // A public resolver's answer to "which nameservers answer for this domain".
+      if (url.startsWith("https://dns.google/resolve?")) {
+        if (context.resolver === "down") throw new TypeError("fetch failed");
+        const name = new URL(url).searchParams.get("name");
+        const servers = context.nameservers?.[name];
+        return json(servers ? { Status: 0, Answer: servers.map((data) => ({ name: `${name}.`, type: 2, TTL: 300, data })) }
+          : { Status: 3, Authority: [{ name: "example.", type: 6, TTL: 600, data: "ns.example. hostmaster.example. 1 2 3 4 5" }] });
+      }
       assert.ok(String(url).startsWith(origin) || String(url) === origin, `unexpected request to ${url}`);
       return fetch(url, options);
     },
@@ -351,6 +368,97 @@ test("settings that name an address that does not answer are reported by name", 
   Object.assign(p.env, { BASE_DOMAIN: "gone.example", CORS_ORIGIN: "https://gone.example" });
   assert.equal(await p.go(["--only", "settings"], helpful), 1);
   assert.deepEqual(jobs(p).settings.details, ["BASE_DOMAIN, CORS_ORIGIN name gone.example, which does not answer. Remove them until that address works."]);
+});
+
+test("a store domain whose own nameservers do not answer is said while private and stops a public launch", async () => {
+  const p = project();
+  p.env.BASE_DOMAIN = "stores.example";
+  const notes = () => p.said.filter((line) => /nameservers/.test(line)).join("\n");
+
+  // No machine address: the app sends no domain to those nameservers, so they are not asked about.
+  await p.go(["--only", "settings"], helpful);
+  assert.equal(jobs(p).settings.status, "done");
+  assert.match(notes(), /Connecting an artist's own domain is off: DNS_SERVER_IP .* is not set\. Store links still work\./);
+  assert.equal(p.calls.some(([, url]) => String(url).startsWith("https://dns.google/")), false);
+  p.env.DNS_SERVER_IP = "203.0.113.10";
+  p.said.length = 0;
+
+  // Private: the administrator is the only one who could follow the steps. Said, not a stop.
+  await p.go(["--only", "settings"], helpful);
+  assert.equal(jobs(p).settings.status, "done");
+  assert.match(notes(), /stores\.example is not handed to Max Booster's nameservers \(ns1\.stores\.example and ns2\.stores\.example\)/);
+  assert.match(notes(), /takes their own site offline.*Do this before you open the app to the public\./s);
+  assert.ok(p.calls.some(([, url]) => url === "https://dns.google/resolve?name=stores.example&type=NS"));
+
+  // Open to the public: customers would be sent to nameservers that do not exist.
+  Object.assign(p.env, { MAXBOOSTER_ADMIN_ONLY_MODE: "false", MAXBOOSTER_PUBLIC_LAUNCH_ENABLED: "true" });
+  assert.equal(await p.go(["--only", "settings"], helpful), 1);
+  assert.equal(jobs(p).settings.details.length, 1);
+  assert.match(jobs(p).settings.details[0], /^BASE_DOMAIN names stores\.example, but .* Until then, remove DNS_SERVER_IP\.$/);
+
+  // Handed to them (as the world sees it): nothing to say, in either mode.
+  p.nameservers = { "stores.example": ["ns1.stores.example.", "NS2.Stores.Example."] };
+  p.said.length = 0;
+  await p.go(["--only", "settings"], helpful);
+  assert.equal(jobs(p).settings.status, "done");
+  assert.equal(notes().includes("not handed"), false);
+  assert.ok(p.said.some((line) => line.includes("✓ Store domain nameservers")));
+
+  // Somebody else's nameservers answer for it: still not ours.
+  p.nameservers = { "stores.example": ["ns1.dns-host.example.", "ns2.dns-host.example."] };
+  assert.equal(await p.go(["--only", "settings"], helpful), 1);
+
+  // The resolver cannot be reached: nothing is claimed either way.
+  p.resolver = "down";
+  await p.go(["--only", "settings"], helpful);
+  assert.equal(jobs(p).settings.status, "done");
+
+  // The rule itself.
+  const handed = { status: 200, json: { Status: 0, Answer: [{ name: "stores.example.", type: 2, data: "ns-a.example." }] } };
+  assert.equal(reviewStoreNameservers("stores.example", handed, { NS1: "ns-a.example" }), null);
+  assert.match(reviewStoreNameservers("stores.example", handed), /not handed/);
+  assert.match(reviewStoreNameservers("stores.example", { status: 200, json: { Status: 0 } }), /not handed/);
+  assert.equal(reviewStoreNameservers("stores.example", { status: 0 }), null);
+  assert.equal(reviewStoreNameservers("stores.example", { status: 200, json: { error: "busy" } }), null);
+  assert.equal(storeDomain({ BASE_DOMAIN: " https://Stores.Example/ " }), "stores.example");
+  for (const value of [undefined, "", "stores", "app.replit.app", "stores.invalid", "not a domain"]) assert.equal(storeDomain({ BASE_DOMAIN: value }), null);
+});
+
+test("whether store addresses reach the app is said, and never stops a launch", async () => {
+  const p = project();
+  Object.assign(p.env, { BASE_DOMAIN: "stores.example", DNS_SERVER_IP: "203.0.113.10", MAXBOOSTER_ADMIN_ONLY_MODE: "false", MAXBOOSTER_PUBLIC_LAUNCH_ENABLED: "true" });
+  p.nameservers = { "stores.example": ["ns1.stores.example.", "ns2.stores.example."] };
+  const said = () => p.said.filter((line) => /Store addresses/.test(line)).join("\n");
+
+  // No name under the domain answers: links stay on the app. Said, even for a public launch; not a stop.
+  await p.go(["--only", "settings"], helpful);
+  assert.equal(jobs(p).settings.status, "done");
+  assert.match(said(), /Store addresses \(name\.stores\.example\) do not reach the app yet: nothing answers there\. Store links stay on the app's own address/);
+  assert.ok(p.calls.some(([, url]) => url === "https://address-check.stores.example/api/health/store-address"));
+
+  // Something in front of the app drops the store's name: the app says which host it saw.
+  p.storeNames = "maxbooster.replit.app";
+  p.said.length = 0;
+  await p.go(["--only", "settings"], helpful);
+  assert.match(said(), /the app sees them as maxbooster\.replit\.app, so whatever stands in front of it does not pass the store's name on/);
+
+  // Every name reaches the app and the app sees the store's name.
+  p.storeNames = "proxied";
+  p.said.length = 0;
+  await p.go(["--only", "settings"], helpful);
+  assert.equal(jobs(p).settings.status, "done");
+  assert.ok(p.said.some((line) => line.includes("✓ Store addresses (name.stores.example) reach the app")));
+  assert.equal(said().includes("do not reach"), false);
+
+  // The rule itself, and that it asks the route the app serves.
+  const host = `${STORE_ADDRESS_CHECK.label}.stores.example`;
+  assert.equal(reviewStoreAddresses("stores.example", { status: 200, json: { app: "max-booster", host } }), null);
+  assert.match(reviewStoreAddresses("stores.example", { status: 200, json: { app: "another", host } }), /not this app's \(status 200\)/);
+  assert.match(reviewStoreAddresses("stores.example", { status: 404 }), /not this app's \(status 404\)/);
+  assert.match(reviewStoreAddresses("stores.example", { status: 0 }), /nothing answers there/);
+  const rule = fs.readFileSync(path.join(source, "server/services/storeAddress.ts"), "utf8");
+  assert.ok(rule.includes(`export const STORE_ADDRESS_CHECK_PATH = "${STORE_ADDRESS_CHECK.path}";`));
+  assert.ok(rule.includes(`export const WHOLE_DOMAIN_LABEL = "${STORE_ADDRESS_CHECK.label}";`));
 });
 
 test("settings rules catch the mistakes that matter", () => {

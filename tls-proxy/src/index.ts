@@ -2,7 +2,7 @@
  * tls-proxy — Entry Point
  *
  * Max Booster TLS SNI termination proxy.
- * Deploy on GCP instance 34.117.33.233.
+ * Deploy on the machine with a public address (deploy-gcp.sh).
  *
  * Required environment variables (see .env.example):
  *   DATABASE_URL          — Neon PostgreSQL connection string
@@ -16,6 +16,7 @@
 
 import "dotenv/config";
 import { startProxy } from "./sniProxy.js";
+import { storeDomain } from "./certStore.js";
 
 const VERSION = "1.0.0";
 
@@ -34,13 +35,25 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
+  const domain = storeDomain();
+  if (!domain) {
+    console.error(
+      "[fatal] BASE_DOMAIN is required: the store domain this proxy serves (the same value the main app uses)",
+    );
+    process.exit(1);
+  }
+
   if (!process.env.BACKEND_HOST) {
     console.warn(
       "[warn] BACKEND_HOST not set — defaulting to maxbooster.replit.app",
     );
-    console.warn(
-      "[warn] Make sure this is NOT max-booster.com or a loop will occur!",
+  }
+  const backend = (process.env.BACKEND_HOST || "maxbooster.replit.app").toLowerCase();
+  if (backend === domain || backend.endsWith(`.${domain}`)) {
+    console.error(
+      `[fatal] BACKEND_HOST (${backend}) is on the store domain ${domain}: requests would loop back through this proxy`,
     );
+    process.exit(1);
   }
 
   try {

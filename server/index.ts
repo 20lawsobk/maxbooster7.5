@@ -20,6 +20,7 @@ import "./instrument.js";
 import { env } from "./config/env.js";
 import { runtimePorts } from "./config/ports.js";
 import { platformDomain, platformZone, securityTxt } from "./config/appAddress.js";
+import { STORE_ADDRESS_CHECK_PATH, storeAddressCheckAnswer } from "./services/storeAddress.js";
 const recoveryTestMode = process.env.MAXBOOSTER_RECOVERY_TEST_MODE === "1";
 if (
   recoveryTestMode &&
@@ -152,6 +153,13 @@ app.use(metricsMiddleware);
 app.use((req, res, next) => {
   if (req.path === "/api/health") {
     res.json({ status: "ok", timestamp: new Date().toISOString() });
+    return;
+  }
+  // Which host name did this request arrive on? The app asks this through a
+  // store's own address before it hands that address out (services/storeAddress.ts).
+  if (req.path === STORE_ADDRESS_CHECK_PATH && req.method === "GET") {
+    res.setHeader("Cache-Control", "no-store");
+    res.json(storeAddressCheckAnswer(req.hostname));
     return;
   }
   next();
@@ -1206,6 +1214,13 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   logger.info(
     "[Boot] Routes registered — boot stubs deactivated, real handlers active",
   );
+  // Find out now whether store addresses on the store domain reach this app,
+  // so the first store link handed out is already the right one.
+  if (!recoveryTestMode) {
+    void import("./services/storeAddress.js")
+      .then(({ storeAddresses }) => storeAddresses.status())
+      .catch((error) => logger.warn({ err: error }, "[StoreAddress] first check could not start"));
+  }
   if (isBgWorker && !recoveryTestMode) {
     void import("./services/dnsNodeLocalSupervisor.js")
       .then(({ startDnsNodeLocal }) => startDnsNodeLocal())
@@ -1393,7 +1408,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   }
 
   // ── Platform Subdomain Router ────────────────────────────────────────────────
-  // Handles requests to {label}.max-booster?.com — Max Booster's built-in
+  // Handles requests to {label}.<BASE_DOMAIN> — Max Booster's built-in
   // storefront subdomain system.  Each artist can claim e.g. beatsby.<BASE_DOMAIN>
   // and this middleware resolves the label → storefront slug and serves the SPA.
   //

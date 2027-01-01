@@ -13,7 +13,7 @@ import { createStripeClient, getStripeSecretKey } from "../lib/stripeClient";
 
 import { logger } from "../logger.js";
 import { getDistinctBeatMoneyLoopPreviewUrl } from "./beatMoneyLoopAudioAccess.js";
-import { getStorefrontPathUrl } from "../config/storefrontUrls.js";
+import { storefrontPublicUrl } from "./storeAddress.js";
 
 const stripeSecretKey = getStripeSecretKey();
 const stripe = stripeSecretKey
@@ -1579,17 +1579,19 @@ export class StorefrontService {
   /**
    * Get the public URL for a storefront.
    *
-   * Generated links always use the canonical platform slug route.
+   * The store's own address on the store domain ({name}.{BASE_DOMAIN}) while
+   * that address is known to reach this app; otherwise the store's page on the
+   * app, which always works (services/storeAddress.ts decides).
    * Existing custom-domain routing is preserved as an inbound alias.
    */
   getStorefrontUrl(storefront: {
     subdomain?: string | null;
     slug: string;
-    isSubdomainActive?: boolean;
+    isSubdomainActive?: boolean | null;
     customDomain?: string | null;
-    isCustomDomainActive?: boolean;
+    isCustomDomainActive?: boolean | null;
   }): string {
-    return getStorefrontPathUrl(storefront.slug);
+    return storefrontPublicUrl(storefront);
   }
 }
 

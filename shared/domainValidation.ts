@@ -2,13 +2,12 @@
  * Domain validation — RFC 1035 + RFC 1123 + professional provider rules
  *
  * Two validators:
- *  • validatePlatformHandle — for the free automatic subdomain (*.maxboostermusic.com)
+ *  • validatePlatformHandle — for the free automatic subdomain (*.<store domain>)
  *  • validateCustomDomain   — for user-owned domains connected via "Bring Your Own Domain"
+ *
+ * No domain is written here. The store domain is the server's BASE_DOMAIN
+ * setting (server/config/appAddress.ts) and is handed in by the caller.
  */
-
-export const PLATFORM_DOMAIN = "maxboostermusic.com";
-export const PLATFORM_NS1 = "maxbooster.replit.app";
-export const PLATFORM_NS2 = "maxbooster.replit.app";
 
 // ─── Shared label-level rules (RFC 1123) ─────────────────────────────────────
 function validateLabel(label: string): string | null {
@@ -157,12 +156,15 @@ export interface DomainValidationResult {
   domain?: string;
 }
 
-// ─── 1. Platform handle (automatic, *.maxboostermusic.com) ───────────────────
+// ─── 1. Platform handle (automatic, *.<store domain>) ────────────────────────
 /**
- * Validates the subdomain handle for the free automatic domain.
- * E.g. "b-lawzmusic" → b-lawzmusic.maxboostermusic.com (live immediately).
+ * Validates the subdomain handle for the free automatic domain on the store
+ * domain the caller hands in. E.g. "b-lawzmusic" → b-lawzmusic.<store domain>.
  */
-export function validatePlatformHandle(raw: string): DomainValidationResult {
+export function validatePlatformHandle(
+  raw: string,
+  storeDomain: string,
+): DomainValidationResult {
   if (!raw || typeof raw !== "string") {
     return { valid: false, error: "A name is required." };
   }
@@ -181,12 +183,12 @@ export function validatePlatformHandle(raw: string): DomainValidationResult {
     };
   }
 
-  return { valid: true, value: handle, domain: `${handle}.${PLATFORM_DOMAIN}` };
+  return { valid: true, value: handle, domain: toPlatformFQDN(handle, storeDomain) };
 }
 
-/** Full FQDN for a validated platform handle. */
-export function toPlatformFQDN(handle: string): string {
-  return `${handle}.${PLATFORM_DOMAIN}`;
+/** Full FQDN for a validated platform handle on the given store domain. */
+export function toPlatformFQDN(handle: string, storeDomain: string): string {
+  return `${handle}.${storeDomain}`;
 }
 
 // ─── Supported TLDs for the free domain feature ───────────────────────────────

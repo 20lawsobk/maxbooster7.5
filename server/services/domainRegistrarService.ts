@@ -4,9 +4,9 @@
  * All domain registration and management is handled entirely by Max Booster's
  * built-in DNS system.  No external registrar API is required.
  *
- * Platform domain : max-booster?.com
- * Nameservers     : ns1?.max-booster?.com  /  ns2?.max-booster?.com
- * Artist stores   : {name}.max-booster?.com  (wildcard A/CNAME at registrar)
+ * Platform domain : <BASE_DOMAIN>
+ * Nameservers     : ns1.<BASE_DOMAIN>  /  ns2.<BASE_DOMAIN>
+ * Artist stores   : {name}.<BASE_DOMAIN>  (wildcard A/CNAME at registrar)
  */
 
 import { logger } from "../logger.js";

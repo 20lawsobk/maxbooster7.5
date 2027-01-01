@@ -11,7 +11,7 @@ To apply the additive app schema explicitly, run `npm run dns-api:migrate`.
 This command takes an advisory lock, records applied migrations, and runs only
 `001_init.sql` and `002_audit.sql` inside `dns_os`. It refuses to shadow existing
 public DNS OS tables or untracked tables in the new schema. It never runs
-`003_max_booster_zone.sql`, which seeds or updates existing Max Booster DNS
+`003_platform_zone.sql`, which seeds or updates existing Max Booster DNS
 data. Application startup does not run database DDL.
 
 For standalone Docker or Kubernetes use, supply a private `DNS_API_TOKEN` of at

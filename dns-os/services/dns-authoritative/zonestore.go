@@ -211,7 +211,7 @@ func buildRR(fqdn, rtype string, ttl uint32, priority *int, data string) dns.RR 
         case "PTR":
                 raw = fmt.Sprintf("%s %d IN PTR %s", fqdn, ttl, dns.Fqdn(data))
         case "SOA":
-                // data format: "ns1.max-booster.com. hostmaster.max-booster.com. 2026051201 3600 900 604800 60"
+                // data format: "ns1.stores.example. hostmaster.stores.example. 2026051201 3600 900 604800 60"
                 raw = fmt.Sprintf("%s %d IN SOA %s", fqdn, ttl, data)
         case "SRV":
                 // data format: "priority weight port target" — all four fields

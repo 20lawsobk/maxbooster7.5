@@ -3,7 +3,7 @@ import { Router } from "express";
 import { pool } from "../db.js";
 import { z } from "zod";
 import { logger } from "../logger.js";
-import { DOMAINS_OFF, platformDomain, platformZone, requirePlatformDomain } from "../config/appAddress.js";
+import { DOMAIN_MACHINE_OFF, DOMAINS_OFF, platformAddress, platformDomain, platformZone, requirePlatformMachine } from "../config/appAddress.js";
 import {
   isValidIpv4Address,
   isValidSrvTarget,
@@ -12,7 +12,8 @@ import {
 const router = Router();
 
 const BASE_DOMAIN = platformZone();
-const DNS_SERVER_IP = process.env.DNS_SERVER_IP || "34.68.76.67";
+// The platform machine's address is a setting; null when it is not set.
+const DNS_SERVER_IP = platformAddress();
 const NS1 = process.env.NS1 || `ns1.${BASE_DOMAIN}`;
 const NS2 = process.env.NS2 || `ns2.${BASE_DOMAIN}`;
 
@@ -27,7 +28,7 @@ async function getUserDomainUsage(
   userId: string,
 ): Promise<{ zones: number; claimed: number; total: number }> {
   // Count DISTINCT domain names across both sources so the same domain
-  // (e?.g. max-booster?.com appearing in both dns_zones and storefront_domains)
+  // (e?.g. <BASE_DOMAIN> appearing in both dns_zones and storefront_domains)
   // is only counted once.
   const uniqueResult = await pool?.query(
     `SELECT COUNT(DISTINCT domain)::int AS n FROM (
@@ -197,6 +198,8 @@ router.get("/usage", async (req, res) => {
 
 router.get("/info", (_req, res) => {
   if (!platformDomain()) return res.json({ available: false, message: DOMAINS_OFF, nameservers: [], instructions: [], recordTypes: RECORD_TYPES });
+  // No machine answers for these nameservers yet: sending a domain to them would take it offline.
+  if (!platformAddress()) return res.json({ available: false, message: DOMAIN_MACHINE_OFF, nameservers: [], instructions: [], recordTypes: RECORD_TYPES });
   return res.json({
     available: true,
     nameservers: [NS1, NS2],
@@ -235,7 +238,7 @@ router.get("/zones", async (req, res) => {
   }
 });
 
-router.post("/zones", requirePlatformDomain, async (req, res) => {
+router.post("/zones", requirePlatformMachine, async (req, res) => {
   try {
     if (!req.isAuthenticated())
       return res.status(401).json({ error: "Unauthorized" });
@@ -313,7 +316,7 @@ router.post("/zones", requirePlatformDomain, async (req, res) => {
   }
 });
 
-router.post("/zones/:zoneId/verify", requirePlatformDomain, async (req, res) => {
+router.post("/zones/:zoneId/verify", requirePlatformMachine, async (req, res) => {
   try {
     if (!req.isAuthenticated())
       return res.status(401).json({ error: "Unauthorized" });
@@ -746,7 +749,7 @@ router.get("/zones/:zoneId/storefront-link", async (req, res) => {
  * Sets the zone's domain as the custom URL for the given storefront.
  * Requires the zone to be verified (is_verified = true).
  */
-router.post("/zones/:zoneId/use-as-storefront", requirePlatformDomain, async (req, res) => {
+router.post("/zones/:zoneId/use-as-storefront", requirePlatformMachine, async (req, res) => {
   try {
     if (!req.isAuthenticated())
       return res.status(401).json({ error: "Unauthorized" });

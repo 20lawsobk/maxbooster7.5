@@ -164,7 +164,8 @@ const ENV_REQUIREMENTS: EnvRequirement[] = [
     name: "STOREFRONT_URL_FORMAT",
     required: false,
     category: "critical",
-    description: "Storefront URL format (slug | subdomain)",
+    description:
+      "Store link format. Unset: a store's own address (name.BASE_DOMAIN) while it is known to reach the app, else its page on the app. 'slug': always the page on the app",
   },
 
   // ── Admin ─────────────────────────────────────────────────────────────────
@@ -677,7 +678,8 @@ const ENV_REQUIREMENTS: EnvRequirement[] = [
     name: "DNS_SERVER_IP",
     required: false,
     category: "dns",
-    description: "Authoritative DNS server IP",
+    description:
+      "Public IPv4 address of the machine that runs Max Booster's nameservers and certificate proxy. No built-in value: leave empty until that machine exists (connecting an artist's own domain stays off)",
   },
   {
     name: "DNS_PORT",

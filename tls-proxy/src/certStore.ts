@@ -8,7 +8,7 @@
  * as server/services/acmeClient.ts (iv:tag:ciphertext, all hex-encoded).
  *
  * In-memory cache with 5-minute TTL per hostname.
- * Wildcard cert (*.max-booster.com) is pre-loaded on startup and refreshed
+ * Wildcard cert (*.<BASE_DOMAIN>) is pre-loaded on startup and refreshed
  * every 4 minutes so renewals take effect without a restart.
  */
 
@@ -27,7 +27,18 @@ const pool = new Pool({
   idleTimeoutMillis: 30_000,
 });
 
-const BASE_DOMAIN = process.env.BASE_DOMAIN || "max-booster.com";
+/**
+ * The store domain this proxy serves: the same BASE_DOMAIN setting the main
+ * app uses. There is no built-in name to fall back to; index.ts refuses to
+ * start without it. ".invalid" can never be registered, so nothing matches.
+ */
+export function storeDomain(settings: Readonly<Record<string, string | undefined>> = process.env): string | null {
+  const name = (settings.BASE_DOMAIN ?? "").trim().toLowerCase()
+    .replace(/^https?:\/\//, "").replace(/[./]+$/, "");
+  return /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(name) ? name : null;
+}
+
+const BASE_DOMAIN = storeDomain() ?? "stores.invalid";
 export const WILDCARD_HOST = `*.${BASE_DOMAIN}`;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const REFRESH_INTERVAL_MS = 4 * 60 * 1000;

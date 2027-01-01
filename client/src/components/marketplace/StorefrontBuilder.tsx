@@ -39,6 +39,12 @@ import { Store, Upload, Plus, Trash2, Edit, Eye, Save, Check, CheckCircle, Alert
 import { BogoPromotionsManager } from "./BogoPromotionsManager";
 import { StorefrontDnsZoneManager } from "./StorefrontDnsZoneManager";
 import { usePlatformDomain } from "@/hooks/usePlatformDomain";
+import {
+  STORE_PAGE_ORIGIN,
+  storeLink,
+  storeOwnAddress,
+  storePageLink,
+} from "@/lib/storeAddress";
 import { validateFreeDomain, SUPPORTED_TLDS } from "@shared/domainValidation";
 
 interface StorefrontTemplate {
@@ -130,8 +136,6 @@ interface MembershipTier {
   currentSubscribers: number;
 }
 
-const STOREFRONT_BASE = "https://maxbooster.replit.app";
-
 /**
  * Strip protocol, trailing slashes, and path from user-entered domain input.
  * Matches the server-side normalizer so inputs like "https://example.com/"
@@ -144,14 +148,6 @@ function stripDomainInput(raw: string): string {
     .replace(/^https?:\/\//i, "") // strip http:// or https://
     .replace(/\/.*$/, "") // strip trailing slash and any path
     .replace(/\.$/, ""); // strip trailing FQDN dot
-}
-
-/**
- * Shared links use the platform's canonical slug route.
- * Custom domains remain inbound aliases, not alternate generated links.
- */
-function getCanonicalUrl(storefront: Storefront): string {
-  return `${STOREFRONT_BASE}/storefront/${encodeURIComponent(storefront.slug)}`;
 }
 
 async function loadStorefrontList(path: string) {
@@ -167,7 +163,11 @@ export default function StorefrontBuilder() {
 }
 
 function StorefrontEditor() {
-  const { domain: platformDomain } = usePlatformDomain();
+  const { domain: platformDomain, storeDomain } = usePlatformDomain();
+  // A store's link: its own address on the store domain (name.domain) once the
+  // server says that address is live, and its page on the app until then.
+  // Custom domains remain inbound aliases, not alternate generated links.
+  const linkFor = (storefront: Storefront) => storeLink(storefront, storeDomain);
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -1176,7 +1176,7 @@ function StorefrontEditor() {
                       className="flex-1"
                       onClick={(e) => {
                         e.stopPropagation();
-                        window.open(getCanonicalUrl(storefront), "_blank");
+                        window.open(linkFor(storefront), "_blank");
                       }}
                     >
                       <Eye className="w-4 h-4 mr-1" />
@@ -1324,7 +1324,7 @@ function StorefrontEditor() {
                         size="sm"
                         onClick={() => {
                           window.open(
-                            getCanonicalUrl(selectedStorefront),
+                            linkFor(selectedStorefront),
                             "_blank",
                           );
                         }}
@@ -1370,7 +1370,7 @@ function StorefrontEditor() {
                           <div className="mt-2 space-y-1.5">
                             {(() => {
                               const primaryUrl =
-                                getCanonicalUrl(selectedStorefront);
+                                linkFor(selectedStorefront);
                               const isCustom = !!(
                                 selectedStorefront.isCustomDomainActive &&
                                 selectedStorefront.customDomain
@@ -1772,15 +1772,45 @@ function StorefrontEditor() {
                           <p className="font-semibold flex items-center gap-1">
                             <CheckCircle className="w-3 h-3" /> Storefront URL
                           </p>
-                          <p>
-                            Your store link uses the deployed app's existing
-                            slug route:{" "}
-                            <span className="font-mono font-medium">
-                              {STOREFRONT_BASE}/storefront/
-                              {selectedStorefront?.slug || "{your-slug}"}
-                            </span>
-                            .
-                          </p>
+                          {(() => {
+                            const ownAddress = selectedStorefront
+                              ? storeOwnAddress(selectedStorefront, storeDomain)
+                              : null;
+                            const link = selectedStorefront
+                              ? linkFor(selectedStorefront)
+                              : null;
+                            if (ownAddress && link === ownAddress) {
+                              return (
+                                <p>
+                                  Your store's own address is live:{" "}
+                                  <span className="font-mono font-medium">
+                                    {ownAddress.replace(/^https:\/\//, "")}
+                                  </span>
+                                  .
+                                </p>
+                              );
+                            }
+                            return (
+                              <p>
+                                Your store link is{" "}
+                                <span className="font-mono font-medium">
+                                  {link ?? `${STORE_PAGE_ORIGIN}/storefront/{your-slug}`}
+                                </span>
+                                .
+                                {ownAddress && (
+                                  <>
+                                    {" "}
+                                    Its own address,{" "}
+                                    <span className="font-mono font-medium">
+                                      {ownAddress.replace(/^https:\/\//, "")}
+                                    </span>
+                                    , becomes your store link as soon as it is
+                                    connected.
+                                  </>
+                                )}
+                              </p>
+                            );
+                          })()}
                         </div>
                       </div>
 
@@ -2763,7 +2793,7 @@ function StorefrontEditor() {
                       className="flex-1"
                       onClick={() => {
                         window.open(
-                          getCanonicalUrl(selectedStorefront),
+                          linkFor(selectedStorefront),
                           "_blank",
                         );
                       }}
@@ -2886,8 +2916,17 @@ function StorefrontEditor() {
                   <>
                     Your storefront will be at:{" "}
                     <span className="font-medium text-primary">
-                      {STOREFRONT_BASE}/storefront/{createForm.slug}
+                      {storePageLink(createForm.slug)}
                     </span>
+                    {storeOwnAddress({ slug: createForm.slug }, storeDomain) && (
+                      <>
+                        {" "}
+                        and, once it is connected, at{" "}
+                        <span className="font-medium text-primary">
+                          {storeOwnAddress({ slug: createForm.slug }, storeDomain)?.replace(/^https:\/\//, "")}
+                        </span>
+                      </>
+                    )}
                   </>
                 ) : (
                   "Type a name above or hit shuffle for a memorable random URL"

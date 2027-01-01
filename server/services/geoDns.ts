@@ -14,7 +14,7 @@
  *    the database is read from disk and cached in memory.
  *
  * Region → IP mapping is configured via the REGION_MAP env var (JSON):
- *   REGION_MAP={"NA":"34.111.179.208","EU":"1.2.3.4","AS":"5.6.7.8","default":"34.111.179.208"}
+ *   REGION_MAP={"NA":"203.0.113.10","EU":"203.0.113.20","AS":"203.0.113.30","default":"203.0.113.10"}
  *
  * Continent codes (MaxMind): AF, AN, AS, EU, NA, OC, SA
  *
@@ -25,11 +25,12 @@
 import path from "path";
 import fs from "fs";
 import { logger } from "../logger.js";
+import { platformAddressOrNone } from "../config/appAddress.js";
 
 // ── Config ────────────────────────────────────────────────────────────────────
 
 const GEODNS_ENABLED = process.env.GEODNS_ENABLED === "true";
-const DNS_SERVER_IP = process.env.DNS_SERVER_IP || "34.111.179.208";
+const DNS_SERVER_IP = platformAddressOrNone();
 
 /** Path to the GeoLite2-City.mmdb or GeoLite2-Country.mmdb database file */
 const GEODB_PATH =
@@ -41,7 +42,7 @@ const GEODB_PATH =
  * Loaded from REGION_MAP env var (JSON) or falls back to default.
  *
  * Example:
- *   REGION_MAP={"NA":"34.111.0.1","EU":"185.12.0.1","AS":"103.21.0.1","default":"34.111.179.208"}
+ *   REGION_MAP={"NA":"203.0.113.10","EU":"203.0.113.20","AS":"203.0.113.30","default":"203.0.113.10"}
  */
 let regionMap: Record<string, string> = { default: DNS_SERVER_IP };
 try {

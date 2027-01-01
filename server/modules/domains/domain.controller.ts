@@ -10,11 +10,12 @@ import {
 } from "@shared/schema";
 import { validateDnsLabel, validateDomain } from "./dnsValidators.js";
 import { logger } from "../../logger.js";
-import { platformZone } from "../../config/appAddress.js";
-import { getStorefrontPathUrl } from "../../config/storefrontUrls.js";
+import { platformAddress, platformZone } from "../../config/appAddress.js";
+import { storefrontPublicUrl } from "../../services/storeAddress.js";
 
 const BASE_DOMAIN = platformZone();
-const PLATFORM_IP = process.env.DNS_SERVER_IP || "34.111.179.208";
+// The platform machine's address is a setting; null when it is not set.
+const PLATFORM_IP = platformAddress();
 
 const SUBDOMAIN_MIN = 3;
 const SUBDOMAIN_MAX = 30;
@@ -249,10 +250,9 @@ export async function reserveManaged(req: Request, res: Response) {
         set: { storefrontId, updatedAt: new Date() },
       });
 
-    // Keep the managed-domain record for DNS/routing compatibility, but never
-    // advertise it as the canonical storefront URL.  The old platform zone is
-    // unavailable, while the slug route is served by the Replit deployment.
-    const publicShortUrl = getStorefrontPathUrl(sf.slug);
+    // The link to hand out: the address just reserved once it is known to
+    // reach this app, and the store's page on the app until then.
+    const publicShortUrl = storefrontPublicUrl({ slug: sf.slug, subdomain: label, isSubdomainActive: true });
 
     logger.info(
       `[domains] Managed subdomain reserved: ${fqdn} → storefront ${storefrontId} (public: ${publicShortUrl})`,
@@ -345,11 +345,16 @@ export async function requestCustomDomain(req: Request, res: Response) {
           value: `${storefrontId}.${BASE_DOMAIN}`,
           note: "Use this if your registrar supports CNAME at the root or for the www subdomain",
         },
-        a: {
-          name: `@`,
-          value: PLATFORM_IP,
-          note: "Point your root domain A record to this IP address",
-        },
+        // Offered only while the platform machine's address is known.
+        ...(PLATFORM_IP !== null
+          ? {
+              a: {
+                name: `@`,
+                value: PLATFORM_IP,
+                note: "Point your root domain A record to this IP address",
+              },
+            }
+          : {}),
       },
     });
   } catch (err) {

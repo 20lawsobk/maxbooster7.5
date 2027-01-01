@@ -1,14 +1,13 @@
 /**
- * Public storefront URL policy.
+ * A store's page on the app itself.
  *
- * The Replit deployment is the only platform origin that is guaranteed to be
- * reachable.  BASE_DOMAIN is intentionally not used here: it is also used by
- * the DNS/custom-domain services and may still point at a customer-managed
- * zone.  In particular, never manufacture `{slug}.BASE_DOMAIN` URLs for a
- * storefront link.
+ * The Replit deployment is the one origin that is always reachable, so this
+ * link always works. It is what a store is given whenever its own address on
+ * the store domain ({name}.BASE_DOMAIN) is off, not connected yet or not
+ * answering; services/storeAddress.ts decides which of the two is handed out.
+ * Nothing here reads BASE_DOMAIN or builds a {name}.domain link.
  */
 export const STOREFRONT_APP_ORIGIN = "https://maxbooster.replit.app";
-export const STOREFRONT_URL_FORMAT = "slug" as const;
 
 export function getStorefrontPathUrl(slug: string): string {
   return `${STOREFRONT_APP_ORIGIN}/storefront/${encodeURIComponent(slug)}`;

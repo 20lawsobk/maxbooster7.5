@@ -7,7 +7,9 @@ import {
   unpublishStorefront,
 } from "../modules/publish/publish.service.js";
 import { logger } from "../logger.js";
-import { platformDomain, platformZone, requirePlatformDomain } from "../config/appAddress.js";
+import {
+  DOMAIN_MACHINE_OFF, platformAddress, platformDomain, platformZone, requirePlatformDomain, requirePlatformMachine,
+} from "../config/appAddress.js";
 import { db, pool } from "../db.js";
 import {
   storefrontDomains,
@@ -122,7 +124,7 @@ router.post("/managed/reserve", requirePlatformDomain, reserveManaged);
  * Backed by the multi-method DoH verification service (replaces the old
  * system-resolver-based handler which always failed in Replit/cloud envs).
  */
-router.post("/custom/request", requirePlatformDomain, async (req, res) => {
+router.post("/custom/request", requirePlatformMachine, async (req, res) => {
   try {
     if (!req.isAuthenticated())
       return res.status(401).json({ ok: false, error: "Unauthorized." });
@@ -169,7 +171,7 @@ router.post("/custom/request", requirePlatformDomain, async (req, res) => {
       nameservers: result.nameservers,
       instructions: result.instructions,
       // Legacy-compat fields the old controller used to return
-      platformIp: process.env.DNS_SERVER_IP || "34.111.179.208",
+      platformIp: platformAddress(),
     });
   } catch (err) {
     logger.warn({ err }, "[storefrontDomains] custom/request error");
@@ -778,7 +780,10 @@ router.get("/propagation/setup", async (req, res) => {
         .json({ ok: false, error: "storefrontId required." });
     }
 
-    const platformIp = process.env.DNS_SERVER_IP || "34.111.179.208";
+    const platformIp = platformAddress();
+    if (platformIp === null) {
+      return res.status(503).json({ ok: false, error: DOMAIN_MACHINE_OFF, code: "PLATFORM_ADDRESS_OFF" });
+    }
     const ns1 = `ns1.${BASE_DOMAIN}`;
     const ns2 = `ns2.${BASE_DOMAIN}`;
 
@@ -870,7 +875,7 @@ router.get("/dns/status", async (req, res) => {
  * records (NS, TXT verification, A, www CNAME), and returns nameserver info
  * so the artist can point their registrar.
  */
-router.post("/storefront/:storefrontId/attach-domain", requirePlatformDomain, async (req, res) => {
+router.post("/storefront/:storefrontId/attach-domain", requirePlatformMachine, async (req, res) => {
   try {
     if (!req.isAuthenticated())
       return res.status(401).json({ ok: false, error: "Unauthorized." });

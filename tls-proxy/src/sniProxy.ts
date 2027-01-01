@@ -2,7 +2,7 @@
  * tls-proxy — TLS SNI Reverse Proxy
  *
  * Architecture:
- *   Internet → :443 (this proxy on GCP 34.117.33.233)
+ *   Internet → :443 (this proxy, on the machine with a public address)
  *              → TLS termination using SNICallback (cert from DB)
  *              → HTTP forwarded to Replit backend with X-Forwarded-Host
  *
@@ -34,7 +34,7 @@ const PROXY_HOST = process.env.PROXY_HOST || "0.0.0.0";
 
 // Keep-alive agent to Replit backend.
 // rejectUnauthorized: false because Replit's backend cert is for *.replit.app,
-// not for max-booster.com — TLS hostname validation would always fail.
+// not for the store domain — TLS hostname validation would always fail.
 const backendAgent = BACKEND_USE_TLS
   ? new https.Agent({
       keepAlive: true,
@@ -143,13 +143,19 @@ httpServer.on(
 );
 
 // ── HTTP → HTTPS redirect (port 80) ──────────────────────────────────────────
-// Browsers hitting http://max-booster.com or http://artist.max-booster.com
+// Browsers hitting http://<store domain> or http://artist.<store domain>
 // get a permanent redirect to the HTTPS equivalent.
 
 const HTTP_REDIRECT_PORT = parseInt(process.env.HTTP_REDIRECT_PORT || "80");
 
 const httpRedirectServer = http.createServer((req, res) => {
-  const host = (req.headers.host ?? "max-booster.com").replace(/:\d+$/, "");
+  const host = (req.headers.host ?? "").replace(/:\d+$/, "");
+  // No Host header: there is no address to send the visitor to.
+  if (!/^[a-z0-9.-]+$/i.test(host)) {
+    res.writeHead(400, { "Content-Length": "0", "Cache-Control": "no-store" });
+    res.end();
+    return;
+  }
   const location = `https://${host}${req.url ?? "/"}`;
   res.writeHead(301, {
     Location: location,

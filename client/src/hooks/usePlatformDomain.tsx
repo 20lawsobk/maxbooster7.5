@@ -2,10 +2,14 @@ import { useQuery } from "@tanstack/react-query";
 
 /**
  * The domain store addresses live on, as the server is set up right now.
- * `null` means custom store addresses are switched off.
+ *
+ * `storeDomain` is that domain: every store has an address of its own on it
+ * (name.domain). `domain` is the same domain only while an artist's own
+ * domain can also be connected, which needs the platform's DNS machine;
+ * `null` there means custom store addresses are switched off.
  */
-export function usePlatformDomain(): { domain: string | null; loading: boolean } {
-  const { data, isLoading } = useQuery<{ platformDomain?: string | null }>({
+export function usePlatformDomain(): { domain: string | null; storeDomain: string | null; loading: boolean } {
+  const { data, isLoading } = useQuery<{ platformDomain?: string | null; machineConnected?: boolean }>({
     queryKey: ["/api/domain-registrar/config"],
     queryFn: async () => {
       const response = await fetch("/api/domain-registrar/config", { credentials: "include" });
@@ -13,7 +17,8 @@ export function usePlatformDomain(): { domain: string | null; loading: boolean }
     },
     staleTime: 5 * 60_000,
   });
-  return { domain: data?.platformDomain ?? null, loading: isLoading };
+  const storeDomain = data?.platformDomain ?? null;
+  return { domain: data?.machineConnected === true ? storeDomain : null, storeDomain, loading: isLoading };
 }
 
 export function CustomAddressesOff() {

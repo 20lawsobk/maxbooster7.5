@@ -46,9 +46,11 @@ import {
   getStorefrontPathUrl,
   STOREFRONT_APP_ORIGIN,
 } from "../config/storefrontUrls.js";
+import { platformAddress } from "../config/appAddress.js";
 
 const dnsPromises = dns?.promises;
-const PLATFORM_IP = process.env.DNS_SERVER_IP || "34.111.179.208";
+// The platform machine's address is a setting; null when it is not set.
+const PLATFORM_IP = platformAddress();
 
 const upload = createHardenedUpload({
   maxFileSize: 200 * 1024 * 1024, // 200MB
@@ -224,9 +226,8 @@ router.get("/suggest-url", async (req, res) => {
       return res.status(401).json({ error: "Unauthorized" });
     }
     const slug = await storefrontService.generateRandomSlug();
-    // Storefront links use the deployed app's existing slug route.  Do not
-    // suggest a platform subdomain: the platform
-    // zone may be switched off for this deployment.
+    // A store that does not exist yet has no address of its own to check, so
+    // the suggestion is its page on the app, which always works.
     const suggestedDomain = STOREFRONT_APP_ORIGIN;
     const publicUrl = getStorefrontPathUrl(slug);
 
@@ -1212,7 +1213,7 @@ router.put("/:storefrontId/custom-domain", async (req, res) => {
 /**
  * POST /api/storefront/:storefrontId/verify-domain
  * Perform DNS verification of the custom domain
- * Checks for CNAME pointing to max-booster?.com
+ * Checks for CNAME pointing to <BASE_DOMAIN>
  */
 router.post("/:storefrontId/verify-domain", async (req, res) => {
   try {
@@ -1274,7 +1275,7 @@ router.post("/:storefrontId/verify-domain", async (req, res) => {
         const addresses = await dnsPromises?.resolve4(domain);
         result.aRecordFound = addresses?.length > 0;
         result.aRecords = addresses;
-        if (addresses?.includes(PLATFORM_IP)) {
+        if (PLATFORM_IP !== null && addresses?.includes(PLATFORM_IP)) {
           result.verified = true;
         }
       } catch {

@@ -26,7 +26,7 @@ import { eq, inArray } from "drizzle-orm";
 import { db, pool } from "../db.js";
 import { claimedDomains, domainContacts, storefronts } from "@shared/schema";
 import { logger } from "../logger.js";
-import { DOMAINS_OFF, platformDomain, requirePlatformDomain } from "../config/appAddress.js";
+import { DOMAIN_MACHINE_OFF, DOMAINS_OFF, platformAddress, platformDomain, requirePlatformMachine } from "../config/appAddress.js";
 import {
   checkDomainAvailability,
   logClaim,
@@ -92,8 +92,10 @@ router.get("/config", async (_req, res) => {
     ns3: NS3,
     nameservers: ALL_NS,
     platformDomain: platformDomain(),
-    available: platformDomain() !== null,
-    message: platformDomain() ? null : DOMAINS_OFF,
+    // Connecting an artist's own domain also needs the DNS machine's address.
+    machineConnected: platformAddress() !== null,
+    available: platformDomain() !== null && platformAddress() !== null,
+    message: !platformDomain() ? DOMAINS_OFF : !platformAddress() ? DOMAIN_MACHINE_OFF : null,
     supportedTlds: SEARCH_TLDS,
     builtIn: true,
     provider: provider.name,
@@ -210,7 +212,7 @@ router.use(requireAuth);
 
 // ── Claim a domain ────────────────────────────────────────────────────────────
 
-router.post("/claim", requirePlatformDomain, async (req, res) => {
+router.post("/claim", requirePlatformMachine, async (req, res) => {
   try {
     const userId = (req.user as Record<string, unknown>).id;
     const { domain, storefrontId } = req.body;

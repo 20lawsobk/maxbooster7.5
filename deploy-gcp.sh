@@ -2,20 +2,22 @@
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # Max Booster — GCP Instance Full Deployment Script
 #
-# Deploys the complete in-house DNS + TLS stack to GCP 34.117.33.233:
+# Deploys the complete in-house DNS + TLS stack to one machine with a public
+# address (the nameservers on port 53 and the TLS proxy on 443 and 80):
 #   1. System deps (Go 1.22 + Node.js 20)
 #   2. dns-os (Go authoritative DNS)          → systemd: max-booster-dns
 #   3. dns-node ns1 (TypeScript DNS, port 53) → systemd: max-booster-ns1
 #   4. tls-proxy (Node.js TLS SNI + redirect) → systemd: max-booster-tls-proxy
 #   5. Firewall (ports 22/53/80/443/8080)
-#   6. Zone seed migration (003_max_booster_zone.sql)
+#   6. Zone seed (003_platform_zone.sql, for the BASE_DOMAIN given here)
 #   7. Health checks
 #
 # Usage (run from the project root):
 #   export DATABASE_URL="postgresql://user:pass@host/db?sslmode=require"
-#   export BACKEND_HOST="maxbooster.replit.app"      # NEVER set to max-booster.com
+#   export BASE_DOMAIN="stores.example"               # the main app's BASE_DOMAIN setting
+#   export BACKEND_HOST="maxbooster.replit.app"      # NEVER a name on BASE_DOMAIN
 #   export MAIN_APP_URL="https://maxbooster.replit.app"   # for dns-node zone sync
-#   bash deploy-gcp.sh [GCP_IP]
+#   bash deploy-gcp.sh <public IP of the machine>
 #
 # Optional:
 #   GCP_USER=ubuntu  GCP_SSH_KEY=~/.ssh/gcp_id_rsa  bash deploy-gcp.sh
@@ -24,7 +26,20 @@
 
 set -euo pipefail
 
-GCP_IP="${1:-34.117.33.233}"
+# Neither the machine nor the store domain has a built-in value: an old address
+# or domain may no longer be ours.
+GCP_IP="${1:-${GCP_IP:-}}"
+if [[ ! "$GCP_IP" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+  echo "ERROR: the machine's public IPv4 address is required"
+  echo "  bash deploy-gcp.sh 203.0.113.10"
+  exit 1
+fi
+BASE_DOMAIN="$(printf '%s' "${BASE_DOMAIN:-}" | tr '[:upper:]' '[:lower:]')"
+if [[ ! "$BASE_DOMAIN" =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$ ]]; then
+  echo "ERROR: BASE_DOMAIN is required: the store domain, exactly as the main app has it"
+  echo "  export BASE_DOMAIN='stores.example'"
+  exit 1
+fi
 GCP_USER="${GCP_USER:-ubuntu}"
 GCP_SSH_KEY="${GCP_SSH_KEY:-}"
 DEPLOY_DIR="/opt/max-booster"
@@ -45,6 +60,10 @@ if [[ -z "${BACKEND_HOST:-}" ]]; then
   BACKEND_HOST="maxbooster.replit.app"
   echo "WARN: BACKEND_HOST not set — defaulting to ${BACKEND_HOST}"
 fi
+if [[ "$BACKEND_HOST" == "$BASE_DOMAIN" || "$BACKEND_HOST" == *".${BASE_DOMAIN}" ]]; then
+  echo "ERROR: BACKEND_HOST (${BACKEND_HOST}) is on the store domain: requests would loop back through the proxy"
+  exit 1
+fi
 
 SSH_OPTS=(-o StrictHostKeyChecking=accept-new -o ConnectTimeout=15)
 if [[ -n "$GCP_SSH_KEY" ]]; then
@@ -58,7 +77,8 @@ echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo "  Max Booster GCP Deploy → ${GCP_USER}@${GCP_IP}"
 echo "  Backend : ${BACKEND_HOST}"
-echo "  Zone sync: ${MAIN_APP_URL}/api/dns/zone/max-booster.com"
+echo "  Store domain: ${BASE_DOMAIN}"
+echo "  Zone sync: ${MAIN_APP_URL}/api/dns/zone/${BASE_DOMAIN}"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
 # ── Step 1: Install system dependencies ────────────────────────────────────────
@@ -151,7 +171,7 @@ scp_cmd dns-node/src/*.ts "${GCP_USER}@${GCP_IP}:${DEPLOY_DIR}/dns-node/src/"
 scp_cmd dns-node/data/zone.json "${GCP_USER}@${GCP_IP}:${DEPLOY_DIR}/dns-node/data/"
 
 # Compose the zone sync URL (with optional secret header in env, not URL)
-ZONE_SYNC_URL="${MAIN_APP_URL}/api/dns/zone/max-booster.com"
+ZONE_SYNC_URL="${MAIN_APP_URL}/api/dns/zone/${BASE_DOMAIN}"
 
 ssh_cmd bash << REMOTE
 set -euo pipefail
@@ -178,6 +198,7 @@ ExecStart=/usr/bin/node dist/index.js
 Restart=always
 RestartSec=5
 Environment="DNS_PORT=5353"
+Environment="DNS_SERVER_IP=${GCP_IP}"
 Environment="DNS_SERVER_ROLE=ns1"
 Environment="HEALTH_PORT=5380"
 Environment="ZONE_FILE=${DEPLOY_DIR}/dns-node/data/zone.json"
@@ -236,7 +257,7 @@ Environment="BACKEND_USE_TLS=true"
 Environment="PROXY_PORT=443"
 Environment="PROXY_HOST=0.0.0.0"
 Environment="HTTP_REDIRECT_PORT=80"
-Environment="BASE_DOMAIN=max-booster.com"
+Environment="BASE_DOMAIN=${BASE_DOMAIN}"
 Environment="HEALTH_PORT=8080"
 StandardOutput=journal
 StandardError=journal
@@ -282,14 +303,15 @@ REMOTE
 
 # ── Step 6: Zone seed migration ────────────────────────────────────────────────
 echo ""
-echo "▶ Step 6: Running zone seed migration"
-scp_cmd dns-os/db/migrations/003_max_booster_zone.sql "${GCP_USER}@${GCP_IP}:/tmp/"
+echo "▶ Step 6: Seeding the ${BASE_DOMAIN} zone"
+scp_cmd dns-os/db/migrations/003_platform_zone.sql "${GCP_USER}@${GCP_IP}:/tmp/"
 
 ssh_cmd bash << REMOTE
 set -euo pipefail
-psql "\${DATABASE_URL}" -f /tmp/003_max_booster_zone.sql 2>&1 \
-  | grep -v "^NOTICE\|^INSERT 0 0\|^UPDATE 0"
-echo "  Zone seed migration complete"
+psql "\${DATABASE_URL}" -v ON_ERROR_STOP=1 -v zone="${BASE_DOMAIN}" -v address="${GCP_IP}" \
+  -f /tmp/003_platform_zone.sql 2>&1 \
+  | { grep -v "^NOTICE\|^INSERT 0 0\|^UPDATE 0" || true; }
+echo "  Zone seed complete"
 REMOTE
 
 # ── Step 7: Health checks ──────────────────────────────────────────────────────
@@ -309,16 +331,16 @@ curl -sf --max-time 5 "http://${GCP_IP}:5380/health" 2>/dev/null \
 
 echo -n "  DNS A query (port 53 Go):       "
 if command -v dig &>/dev/null; then
-  dig +short +time=3 @"${GCP_IP}" max-booster.com A 2>/dev/null | head -1 || echo "PENDING"
+  dig +short +time=3 @"${GCP_IP}" "${BASE_DOMAIN}" A 2>/dev/null | head -1 || echo "PENDING"
 else
-  echo "dig not available locally — test with: dig @${GCP_IP} max-booster.com A"
+  echo "dig not available locally — test with: dig @${GCP_IP} ${BASE_DOMAIN} A"
 fi
 
 echo -n "  DNS wildcard (port 53 Go):      "
 if command -v dig &>/dev/null; then
-  dig +short +time=3 @"${GCP_IP}" test.max-booster.com A 2>/dev/null | head -1 || echo "PENDING"
+  dig +short +time=3 @"${GCP_IP}" "test.${BASE_DOMAIN}" A 2>/dev/null | head -1 || echo "PENDING"
 else
-  echo "dig not available — test with: dig @${GCP_IP} test.max-booster.com A"
+  echo "dig not available — test with: dig @${GCP_IP} test.${BASE_DOMAIN} A"
 fi
 
 echo ""
@@ -328,25 +350,29 @@ echo "    max-booster-dns       — Go DNS server          :53"
 echo "    max-booster-ns1       — TypeScript DNS (sync)  :5353"
 echo "    max-booster-tls-proxy — TLS SNI proxy + redirect :443 + :80"
 echo ""
-echo "  NEXT STEPS (manual — done once at Name.com):"
+echo "  NEXT STEPS (manual — done once, where the DNS of the domain above"
+echo "  ${BASE_DOMAIN} is managed: its registrar or DNS host):"
 echo ""
-echo "  1. Register nameserver glue records at Name.com:"
-echo "       ns1.max-booster.com → 34.117.33.233"
-echo "       ns2.max-booster.com → 34.117.33.233"
+echo "  1. Point the two nameserver names at this machine (A records; for a"
+echo "     whole registered domain the registrar calls these glue records):"
+echo "       ns1.${BASE_DOMAIN} → ${GCP_IP}"
+echo "       ns2.${BASE_DOMAIN} → ${GCP_IP}"
 echo ""
-echo "  2. Delegate max-booster.com to the new NS:"
-echo "       ns1.max-booster.com"
-echo "       ns2.max-booster.com"
+echo "  2. Hand ${BASE_DOMAIN} to them (NS records for that name; for a"
+echo "     whole registered domain, set them as its nameservers). Remove any"
+echo "     other record for ${BASE_DOMAIN} there first:"
+echo "       ns1.${BASE_DOMAIN}"
+echo "       ns2.${BASE_DOMAIN}"
 echo ""
 echo "  3. Verify NS propagation (24–48 h typical):"
-echo "       dig @34.117.33.233 max-booster.com SOA"
-echo "       dig @8.8.8.8 max-booster.com NS"
+echo "       dig @${GCP_IP} ${BASE_DOMAIN} SOA"
+echo "       dig @8.8.8.8 ${BASE_DOMAIN} NS"
 echo ""
 echo "  4. Issue wildcard + root TLS certs (admin session required):"
 echo "       curl -b 'session=YOURSESSION' \\"
-echo "            -X POST https://maxbooster.replit.app/api/dns/provision-wildcard"
+echo "            -X POST ${MAIN_APP_URL}/api/dns/provision-wildcard"
 echo ""
 echo "  5. Activate DNS-PERSIST-01 (zero-touch renewal for late 2026):"
 echo "       curl -b 'session=YOURSESSION' \\"
-echo "            -X POST https://maxbooster.replit.app/api/dns/activate-persist-validation"
+echo "            -X POST ${MAIN_APP_URL}/api/dns/activate-persist-validation"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

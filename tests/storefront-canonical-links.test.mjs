@@ -1,36 +1,83 @@
+/**
+ * Store links on the screens and on the server come from one rule each:
+ * a store's own address on the store domain ({name}.{domain}) when the server
+ * says it is live, otherwise the store's page on the app. Nothing else builds
+ * a link from a name, a saved address or a custom domain.
+ */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
 
-function functionFromSource(file, name) {
-  const source = fs.readFileSync(file, "utf8");
-  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
-  const declaration = tree.statements.find(node =>
-    ts.isFunctionDeclaration(node) && node.name?.text === name);
-  assert.ok(declaration, `Missing ${name}`);
-  const javascript = ts.transpileModule(declaration.getText(tree), {
-    compilerOptions: { target: ts.ScriptTarget.ES2022 },
+/** The screens' link helper, run as it is written (it imports nothing). */
+function linkRule() {
+  const source = fs.readFileSync("client/src/lib/storeAddress.ts", "utf8");
+  assert.doesNotMatch(source, /^import /m);
+  const javascript = ts.transpileModule(source, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
   }).outputText;
-  return vm.runInNewContext(`${javascript}; ${name}`, {
-    STOREFRONT_BASE: "https://maxbooster.replit.app",
-  });
+  const exports = {};
+  vm.runInNewContext(javascript, { exports, encodeURIComponent });
+  return exports;
 }
 
-test("builder canonical links ignore legacy/custom public URLs and encode the slug", () => {
-  const link = functionFromSource(
-    "client/src/components/marketplace/StorefrontBuilder.tsx", "getCanonicalUrl");
-  assert.equal(link({ slug: "artist/a", customDomain: "artist.example",
-    isCustomDomainActive: true, publicUrl: "https://old.max-booster.com" }),
-    "https://maxbooster.replit.app/storefront/artist%2Fa");
+// An example domain; the real one is the server's BASE_DOMAIN setting.
+const DOMAIN = "stores.example";
+const PAGE = "https://maxbooster.replit.app/storefront/";
+
+test("a store's own address is used only when the server sent exactly it", () => {
+  const { storeLink, storeOwnAddress, storePageLink } = linkRule();
+  const store = { slug: "artist-store", subdomain: null, isSubdomainActive: false };
+
+  // live: the server hands the store's own address out
+  assert.equal(storeLink({ ...store, publicUrl: "https://artist-store.stores.example" }, DOMAIN), "https://artist-store.stores.example");
+  assert.equal(storeLink({ ...store, publicUrl: "https://artist-store.stores.example/" }, DOMAIN), "https://artist-store.stores.example");
+  assert.equal(storeLink({ slug: "artist-store", subdomain: "b-side", isSubdomainActive: true, publicUrl: "https://b-side.stores.example" }, DOMAIN),
+    "https://b-side.stores.example");
+
+  // not connected, not answering, off: the page on the app
+  assert.equal(storeLink({ ...store, publicUrl: `${PAGE}artist-store` }, DOMAIN), `${PAGE}artist-store`);
+  assert.equal(storeLink({ ...store }, DOMAIN), `${PAGE}artist-store`);
+  assert.equal(storeLink({ ...store, publicUrl: "https://artist-store.stores.example" }, null), `${PAGE}artist-store`);
+
+  // anything else that may be saved on a store is never passed on
+  for (const other of ["https://old.former.example", "https://artist.example", "http://artist-store.stores.example",
+    "https://artist-store.stores.example/elsewhere", "https://someone-else.stores.example", "https://artist-store.stores.example.evil.example",
+    "javascript:alert(1)", "//artist-store.stores.example"]) {
+    assert.equal(storeLink({ ...store, customDomain: "artist.example", isCustomDomainActive: true, publicUrl: other }, DOMAIN), `${PAGE}artist-store`, other);
+  }
+  // a subdomain that is not switched on is not the store's name
+  assert.equal(storeLink({ slug: "artist-store", subdomain: "b-side", isSubdomainActive: false, publicUrl: "https://b-side.stores.example" }, DOMAIN),
+    `${PAGE}artist-store`);
+
+  // the page link encodes the slug; a slug that cannot be a host name has no own address
+  assert.equal(storeLink({ slug: "artist/a", publicUrl: "https://old.former.example" }, DOMAIN), `${PAGE}artist%2Fa`);
+  assert.equal(storePageLink("artist name"), `${PAGE}artist%20name`);
+  assert.equal(storeOwnAddress({ slug: "artist/a" }, DOMAIN), null);
+  assert.equal(storeOwnAddress({ slug: "under_score" }, DOMAIN), null);
+  assert.equal(storeOwnAddress({ slug: "artist-store" }, ""), null);
+  assert.equal(storeOwnAddress({ slug: "Artist-Store" }, " Stores.Example "), "https://artist-store.stores.example");
 });
 
-test("backend and DNS management links cannot resurrect legacy subdomains", () => {
+test("the builder takes every store link from that rule", () => {
+  const builder = fs.readFileSync("client/src/components/marketplace/StorefrontBuilder.tsx", "utf8");
+  assert.match(builder, /const linkFor = \(storefront: Storefront\) => storeLink\(storefront, storeDomain\);/);
+  assert.equal((builder.match(/linkFor\(/g) ?? []).length, 5); // four links and the note under the store's address
+  // no link is put together from a name and a domain on the screen
+  assert.doesNotMatch(builder, /https:\/\/\$\{[^}]*\}\.\$\{/);
+  assert.doesNotMatch(builder, /href=\{`https:\/\/\$\{/);
+  assert.doesNotMatch(builder, /window\.open\(\s*(?:selectedStorefront|storefront)\.publicUrl/);
+});
+
+test("the server and the DNS screens cannot hand out an address that was not checked", () => {
   const service = fs.readFileSync("server/services/storefrontService.ts", "utf8");
   const method = service.slice(service.indexOf("  getStorefrontUrl("));
-  assert.match(method, /return getStorefrontPathUrl\(storefront.slug\)/);
+  assert.match(method, /return storefrontPublicUrl\(storefront\)/);
   assert.doesNotMatch(method, /return `https:/);
+  // the rule itself: the own address only while it is serving
+  const rule = fs.readFileSync("server/services/storeAddress.ts", "utf8");
+  assert.match(rule, /return label && domain && this\.serving\(label\)\s*\? `https:\/\/\$\{label\}\.\$\{domain\}`\s*: getStorefrontPathUrl\(store\.slug\);/);
   const ui = fs.readFileSync("client/src/components/marketplace/StorefrontDnsZoneManager.tsx", "utf8");
   assert.doesNotMatch(ui, /href=\{`https:\/\/\$\{label\}/);
   assert.doesNotMatch(ui, /href=\{`https:\/\/\$\{zone.domain\}/);

@@ -67,7 +67,8 @@ metadata:
     nginx.ingress.kubernetes.io/rewrite-target: /
 spec:
   rules:
-    - host: dns-api.maxboostermusic.com
+    # Replace with a name on a domain you manage before applying.
+    - host: dns-api.stores.example
       http:
         paths:
           - path: /

@@ -6,7 +6,7 @@ import { db, pool } from "../db";
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
 import { logger } from "../logger.js";
-import { platformZone, requirePlatformDomain } from "../config/appAddress.js";
+import { platformZone, requirePlatformMachine } from "../config/appAddress.js";
 import {
   ensureDnsSyncSecret,
   hasValidDnsSyncSecret,
@@ -95,7 +95,7 @@ function domainBelongsToStorefront(
 }
 
 // ── DNS-over-HTTPS (DoH) — RFC 8484 ──────────────────────────────────────────
-// Called by the VPS proxy (ns1/ns2?.max-booster?.com via AdGuard dnsproxy).
+// Called by the VPS proxy (ns1/ns2.<BASE_DOMAIN> via AdGuard dnsproxy).
 // Accepts DNS wire-format queries, returns DNS wire-format responses.
 // No authentication — DNS queries are public by design.
 
@@ -1168,7 +1168,7 @@ router.get("/zone/:domain", async (req, res) => {
  *
  * Admin-only.
  */
-router.post("/provision-wildcard", requirePlatformDomain, async (req, res) => {
+router.post("/provision-wildcard", requirePlatformMachine, async (req, res) => {
   if (!req.isAuthenticated() || !(req.user as any)?.isAdmin) {
     return res.status(403).json({ error: "Admin required" });
   }
@@ -1199,7 +1199,7 @@ router.post("/provision-wildcard", requirePlatformDomain, async (req, res) => {
  *
  * Admin-only.
  */
-router.post("/activate-persist-validation", requirePlatformDomain, async (req, res) => {
+router.post("/activate-persist-validation", requirePlatformMachine, async (req, res) => {
   if (!req.isAuthenticated() || !(req.user as any)?.isAdmin) {
     return res.status(403).json({ error: "Admin required" });
   }

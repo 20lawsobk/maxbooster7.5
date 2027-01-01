@@ -5,10 +5,10 @@
  * Configured exactly like a professional DNS provider (Cloudflare, Route 53):
  *
  *   • Listens on UDP :53 + TCP :53 (configurable via DNS_PORT)
- *   • Authoritative for BASE_DOMAIN (max-booster?.com) AND any custom domain
+ *   • Authoritative for BASE_DOMAIN (<BASE_DOMAIN>) AND any custom domain
  *     that a user has claimed/pointed here (stored in storefrontDomains table)
- *   • Nameservers: ns1.max-booster?.com / ns2?.max-booster?.com
- *   • Wildcard A records: *.max-booster?.com → DNS_SERVER_IP
+ *   • Nameservers: ns1.<BASE_DOMAIN> / ns2.<BASE_DOMAIN>
+ *   • Wildcard A records: *.<BASE_DOMAIN> → DNS_SERVER_IP
  *   • Custom domains: resolved to DNS_SERVER_IP once user points NS here
  *   • SOA with proper refresh/retry/expire/minimum per RFC 1912 best-practices
  *   • Non-authoritative queries forwarded upstream (8.8.8.8)
@@ -16,14 +16,14 @@
  * To activate for a custom domain (e?.g. mybeats?.com):
  *   1. User claims the domain inside Max Booster (Domain Hub → Find Domain)
  *   2. User goes to their registrar and sets the nameserver to:
- *        ns1?.max-booster?.com  /  ns2?.max-booster?.com
+ *        ns1.<BASE_DOMAIN>  /  ns2.<BASE_DOMAIN>
  *   3. DNS propagates (up to 48 h). The domain then resolves here automatically.
  *
  * No glue records or external registrar API required — the built-in DNS is
  * the sole authoritative server for all claimed domains.
  */
 
-import { platformZone } from "../config/appAddress.js";
+import { platformAddressOrNone, platformZone } from "../config/appAddress.js";
 import dns2 from "dns2";
 import { isIP } from "node:net";
 import { eq, and } from "drizzle-orm";
@@ -68,7 +68,7 @@ if (process.env.GEODNS_ENABLED === "true") {
 const { Packet, createServer, UDPClient } = dns2 as unknown as Record<string, unknown>;
 
 const BASE_DOMAIN = platformZone();
-const DNS_SERVER_IP = process.env.DNS_SERVER_IP || "34.111.179.208";
+const DNS_SERVER_IP = platformAddressOrNone();
 const DNS_PORT = runtimePorts.dnsAuthority;
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
 

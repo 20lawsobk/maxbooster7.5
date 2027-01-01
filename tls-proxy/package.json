@@ -1,7 +1,7 @@
 {
   "name": "@max-booster/tls-proxy",
   "version": "1.0.0",
-  "description": "Max Booster — TLS SNI termination proxy for *.max-booster.com on GCP",
+  "description": "Max Booster — TLS SNI termination proxy for the store domain (*.BASE_DOMAIN)",
   "type": "module",
   "main": "dist/index.js",
   "scripts": {

@@ -1,4 +1,4 @@
-import { platformDomain } from "../config/appAddress.js";
+import { isPlatformOrigin, platformDomain } from "../config/appAddress.js";
 import { RequestHandler, Request, Response, NextFunction } from "express";
 import { logger } from "../logger.js";
 import { isProductionEnv } from "../lib/envHelpers.js";
@@ -640,7 +640,13 @@ export const originValidation: RequestHandler = (
   if (!requestOrigin) return next();
 
   const allowed = getAllowedOrigins(req);
-  if (!allowed.includes(requestOrigin)) {
+  // A store's own address ({name}.<store domain>) can reach the app through the
+  // certificate proxy, which sends the app's own host name and the store's in
+  // X-Forwarded-Host. A request made from the very address it arrived on is
+  // same-origin; one store's address is never accepted for another's.
+  const fromItsOwnStoreAddress =
+    requestOrigin === `https://${req.hostname}` && isPlatformOrigin(requestOrigin);
+  if (!allowed.includes(requestOrigin) && !fromItsOwnStoreAddress) {
     logger.warn(
       { requestOrigin, allowed, ip: req.ip },
       `Origin blocked: ${req.method} ${req.path}`,

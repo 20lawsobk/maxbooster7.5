@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
+import { storeLink } from "../../client/src/lib/storeAddress";
 
 const marketplace = readFileSync("client/src/pages/Marketplace.tsx", "utf8");
 const storefront = readFileSync("client/src/components/marketplace/StorefrontBuilder.tsx", "utf8");
@@ -48,10 +49,17 @@ describe("Marketplace and storefront page contracts", () => {
     await expect(fail("/api/marketplace/purchases")).rejects.toThrow("Service unavailable");
   });
 
-  it("builds canonical encoded links independently of domain aliases", () => {
-    const canonical = extractFunction(storefront, "getCanonicalUrl", { STOREFRONT_BASE: "https://maxbooster.replit.app" });
-    expect(canonical({ slug: "artist /beats", publicUrl: "https://other.example" }))
+  it("builds store links from one rule, independently of domain aliases", () => {
+    // a saved link of any other shape (an alias, an older address) is never passed on
+    expect(storeLink({ slug: "artist /beats", publicUrl: "https://other.example" }, "stores.example"))
       .toBe("https://maxbooster.replit.app/storefront/artist%20%2Fbeats");
+    expect(storeLink({ slug: "artist-beats", publicUrl: "https://other.example" }, "stores.example"))
+      .toBe("https://maxbooster.replit.app/storefront/artist-beats");
+    // the store's own address, only when the server sent exactly it
+    expect(storeLink({ slug: "artist-beats", publicUrl: "https://artist-beats.stores.example" }, "stores.example"))
+      .toBe("https://artist-beats.stores.example");
+    expect(storefront).toContain("const linkFor = (storefront: Storefront) => storeLink(storefront, storeDomain);");
+    expect(storefront).not.toMatch(/https:\/\/\$\{[^}]*\}\.\$\{/);
     expect(marketplace).toContain("https://maxbooster.replit.app/marketplace/beat/${encodeURIComponent(beat.id)}");
   });
 

@@ -67,7 +67,9 @@ import type { DnsPacket, DnsRecord, DnsQuestion, DnsHeader } from "./types.js";
 
 const DNS_PORT = parseInt(process.env.DNS_PORT || "5353");
 const DNS_HOST = process.env.DNS_HOST || "0.0.0.0";
-const DNS_SERVER_IP = process.env.DNS_SERVER_IP || "34.117.33.233";
+// This machine's public address: a setting (deploy-gcp.sh passes it). There is
+// no built-in one; 0.0.0.0 answers with "no address" instead of somebody else's.
+const DNS_SERVER_IP = process.env.DNS_SERVER_IP || "0.0.0.0";
 const DNSSEC_ENABLED = process.env.DNSSEC_ENABLED === "true";
 const MAX_UDP_SIZE = 4096;
 const DOH_UPSTREAM =

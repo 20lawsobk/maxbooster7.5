@@ -1,0 +1,151 @@
+/**
+ * The built-in DNS system serves one store domain, and that domain is a
+ * setting (BASE_DOMAIN): the app, the TLS proxy, the zone seed and the deploy
+ * script all take it from there. No domain is written into any of them, so
+ * moving the stores to another domain is one setting and nothing is left
+ * pointing at a domain the business may no longer manage.
+ */
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (file) => fs.readFileSync(path.join(ROOT, file), "utf8");
+
+// Domains this project used before; neither may decide anything any more.
+const FORMER = /max-booster\??\.com|maxboostermusic\.com/i;
+const PARTS = ["server", "shared", "client/src", "tls-proxy/src", "tls-proxy/.env.example", "tls-proxy/package.json", "dns-node/src",
+  "dns-os/services", "dns-os/db", "dns-os/infra", "dns-os/README.md", "deploy-gcp.sh", "scripts/download-geodb.sh"];
+// Two tables still carry a column default from the former domain. Changing a
+// default is a database update of its own; every insert names its nameservers.
+const KEPT = { "shared/schema.ts": 4 };
+
+function* files(entry) {
+  const full = path.join(ROOT, entry);
+  if (!fs.existsSync(full)) return;
+  if (fs.statSync(full).isFile()) { yield entry; return; }
+  for (const name of fs.readdirSync(full)) {
+    if (name === "node_modules" || name === "dist" || name.startsWith(".")) continue;
+    yield* files(path.join(entry, name));
+  }
+}
+
+test("no part of the DNS system names a domain of its own", () => {
+  const found = {};
+  for (const part of PARTS) for (const file of files(part)) {
+    if (!/\.(?:ts|tsx|mjs|js|go|sql|sh|ya?ml|json|md|example)$/.test(file) || /package-lock\.json$/.test(file)) continue;
+    const lines = read(file).split("\n").filter((line) => FORMER.test(line)).length;
+    if (lines) found[file.replaceAll("\\", "/")] = lines;
+  }
+  assert.deepEqual(found, KEPT);
+});
+
+test("no machine address is built into the DNS system", () => {
+  // Only "no address", this computer, public resolvers and the blocks set aside for examples and private networks.
+  const harmless = /^(?:0\.0\.0\.0|127\.\d+\.\d+\.\d+|8\.8\.[48]\.[48]|1\.[01]\.[01]\.1|9\.9\.9\.9|203\.0\.113\.\d+|192\.0\.2\.\d+|198\.51\.100\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|169\.254\.\d+\.\d+|100\.64\.\d+\.\d+|255\.255\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+)$/;
+  const found = {};
+  for (const part of ["server/config", "server/routes/storefront.ts", "server/routes/storefrontDomains.ts", "server/routes/dnsManager.ts", "server/routes/dns.ts",
+    "server/routes/domainRegistrar.ts", "server/modules/domains", "server/services/storefrontDnsService.ts", "server/services/dnsServer.ts", "server/services/geoDns.ts",
+    "server/services/storeAddress.ts", "server/services/registrar", "server/services/domainRegistrarService.ts", "tls-proxy/src", "tls-proxy/deploy.sh", "tls-proxy/.env.example",
+    "dns-node/src", "dns-os/db", "dns-os/infra", "deploy-gcp.sh", "scripts/download-geodb.sh"]) {
+    for (const file of files(part)) {
+      if (!/\.(?:ts|go|sql|sh|ya?ml|example)$/.test(file)) continue;
+      const addresses = (read(file).match(/(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])/g) ?? []).filter((address) => !harmless.test(address));
+      if (addresses.length) found[file.replaceAll("\\", "/")] = [...new Set(addresses)];
+    }
+  }
+  assert.deepEqual(found, {});
+  // The machine's address is one setting, read in one place.
+  const address = read("server/config/appAddress.ts");
+  assert.match(address, /export function platformAddress\(settings: Settings = process\.env\): string \| null/);
+  assert.match(address, /read\(settings, "DNS_SERVER_IP"\)/);
+  for (const file of ["server/services/storefrontDnsService.ts", "server/services/dnsServer.ts", "server/services/geoDns.ts", "server/routes/storefront.ts",
+    "server/routes/storefrontDomains.ts", "server/routes/dnsManager.ts", "server/modules/domains/domain.controller.ts"]) {
+    assert.doesNotMatch(read(file), /process\.env\.DNS_SERVER_IP/, file);
+    assert.match(read(file), /platformAddress(?:OrNone)?\(\)/, file);
+  }
+  // A domain counts as pointing at the platform only when the platform has an address.
+  assert.match(read("server/services/storefrontDnsService.ts"), /platformAddress\(\) !== null && aRecords\.includes\(DNS_SERVER_IP\)/);
+  assert.match(read("server/routes/storefront.ts"), /PLATFORM_IP !== null && addresses\?\.includes\(PLATFORM_IP\)/);
+  // The steps that send an artist's own domain to the machine are refused without it.
+  const guarded = (file, route) => assert.ok(read(file).includes(`router.post("${route}", requirePlatformMachine,`), `${file} ${route}`);
+  guarded("server/routes/storefrontDomains.ts", "/custom/request");
+  guarded("server/routes/storefrontDomains.ts", "/storefront/:storefrontId/attach-domain");
+  guarded("server/routes/dnsManager.ts", "/zones");
+  guarded("server/routes/dnsManager.ts", "/zones/:zoneId/verify");
+  guarded("server/routes/dnsManager.ts", "/zones/:zoneId/use-as-storefront");
+  guarded("server/routes/dns.ts", "/provision-wildcard");
+  guarded("server/routes/dns.ts", "/activate-persist-validation");
+  guarded("server/routes/domainRegistrar.ts", "/claim");
+  // The standalone nameserver is told the machine's address by the deploy script.
+  assert.match(read("deploy-gcp.sh"), /Environment="DNS_SERVER_IP=\$\{GCP_IP\}"/);
+  assert.match(read("tls-proxy/deploy.sh"), /GCP_IP is required/);
+});
+
+test("the app reads the store domain from BASE_DOMAIN and nowhere else", () => {
+  const address = read("server/config/appAddress.ts");
+  assert.match(address, /export function platformDomain\(settings: Settings = process\.env\): string \| null/);
+  assert.match(address, /read\(settings, "BASE_DOMAIN"\)/);
+  // The services take it from there, not from a name of their own.
+  for (const file of ["server/services/dnsServer.ts", "server/services/storefrontDnsService.ts", "server/routes/dnsManager.ts",
+    "server/routes/storefrontDomains.ts", "server/modules/domains/domain.controller.ts", "server/nameserver.ts"]) {
+    assert.match(read(file), /= platformZone\(\)/, file);
+  }
+  assert.match(read("server/services/domainRegistrarService.ts"), /export const PLATFORM_DOMAIN = platformZone\(\)/);
+  // The shared validators are handed the domain by their caller.
+  const validators = read("shared/domainValidation.ts");
+  assert.doesNotMatch(validators, /export const PLATFORM_(?:DOMAIN|NS\d)/);
+  assert.match(validators, /export function toPlatformFQDN\(handle: string, storeDomain: string\)/);
+});
+
+test("the TLS proxy serves the BASE_DOMAIN it is given and refuses to start without one", () => {
+  const store = read("tls-proxy/src/certStore.ts");
+  assert.doesNotMatch(store, /process\.env\.BASE_DOMAIN\s*\|\|/);
+  assert.match(store, /export function storeDomain\(/);
+  assert.match(store, /const BASE_DOMAIN = storeDomain\(\) \?\? "stores\.invalid"/);
+  const start = read("tls-proxy/src/index.ts");
+  assert.match(start, /BASE_DOMAIN is required/);
+  assert.match(start, /requests would loop back through this proxy/);
+  // A request with no Host is refused, not sent to a domain the proxy made up.
+  assert.match(read("tls-proxy/src/sniProxy.ts"), /res\.writeHead\(400/);
+});
+
+test("the zone seed is named when it is run", () => {
+  assert.equal(fs.existsSync(path.join(ROOT, "dns-os/db/migrations/003_max_booster_zone.sql")), false);
+  const seed = read("dns-os/db/migrations/003_platform_zone.sql");
+  const statements = seed.split("\n").filter((line) => !line.trimStart().startsWith("--")).join("\n");
+  // The only names in it are built from the zone handed in.
+  const names = new Set(statements.match(/\b[a-z0-9-]+\.(?:com|net|org|shop|app|io|example)\b/gi) ?? []);
+  assert.deepEqual([...names], ["letsencrypt.org"]);
+  assert.match(statements, /lower\(:'zone'\)/);
+  assert.match(statements, /:'address'/);
+  for (const needed of ["'SOA'", "'NS'", "'ns1'", "'ns2'", "'*'", "'CAA'", "_validation-persist", "'*.' || zone"]) assert.ok(statements.includes(needed), needed);
+  // Run without a zone or an address it stops before writing anything.
+  assert.ok(statements.indexOf("\\if :{?zone}") < statements.indexOf("BEGIN;"));
+  assert.ok(statements.indexOf("\\if :{?address}") < statements.indexOf("BEGIN;"));
+});
+
+test("the deploy script needs the machine's address and the store domain, and refuses a loop", { skip: process.platform === "win32" }, () => {
+  const script = read("deploy-gcp.sh");
+  // No machine address is built in: only the example, "every interface" and a public resolver to check with.
+  const addresses = new Set(script.match(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/g) ?? []);
+  assert.deepEqual([...addresses].sort(), ["0.0.0.0", "203.0.113.10", "8.8.8.8"]);
+  assert.match(script, /-v zone="\$\{BASE_DOMAIN\}" -v address="\$\{GCP_IP\}"/);
+  assert.match(script, /Environment="BASE_DOMAIN=\$\{BASE_DOMAIN\}"/);
+  const go = (args, env) => spawnSync("bash", [path.join(ROOT, "deploy-gcp.sh"), ...args],
+    { env: { PATH: process.env.PATH, ...env }, encoding: "utf8", timeout: 20_000 });
+  const noAddress = go([], { DATABASE_URL: "postgresql://unused", BASE_DOMAIN: "stores.example" });
+  assert.equal(noAddress.status, 1);
+  assert.match(noAddress.stdout, /public IPv4 address is required/);
+  for (const domain of [undefined, "", "stores", "not a domain"]) {
+    const noDomain = go(["203.0.113.10"], { DATABASE_URL: "postgresql://unused", ...(domain === undefined ? {} : { BASE_DOMAIN: domain }) });
+    assert.equal(noDomain.status, 1, String(domain));
+    assert.match(noDomain.stdout, /BASE_DOMAIN is required/);
+  }
+  const loop = go(["203.0.113.10"], { DATABASE_URL: "postgresql://unused", BASE_DOMAIN: "Shop.Stores.Example", BACKEND_HOST: "app.shop.stores.example" });
+  assert.equal(loop.status, 1);
+  assert.match(loop.stdout, /is on the store domain/);
+});

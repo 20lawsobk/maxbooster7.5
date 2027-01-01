@@ -27,7 +27,7 @@
  *    so the user can fix DNS without losing their storefront routing.
  */
 
-import { platformZone, supportLink } from "../config/appAddress.js";
+import { platformAddress, platformAddressOrNone, platformZone, supportLink } from "../config/appAddress.js";
 import { pool } from "../db.js";
 import { logger } from "../logger.js";
 import crypto from "crypto";
@@ -47,7 +47,9 @@ async function poolQuery<T extends Record<string, unknown>>(
 }
 
 const BASE_DOMAIN = platformZone();
-const DNS_SERVER_IP = process.env.DNS_SERVER_IP || "34.111.179.208";
+// The platform machine's address is a setting; without it no domain is told to
+// point anywhere and none counts as pointing at the platform.
+const DNS_SERVER_IP = platformAddressOrNone();
 const NS1 = `ns1.${BASE_DOMAIN}`;
 const NS2 = `ns2.${BASE_DOMAIN}`;
 const NS_ALT1 = process.env.NS1_HOST || NS1;
@@ -244,7 +246,7 @@ async function checkVerificationMethods(
   if (apex) {
     try {
       const aRecords = await dohResolve(domain, "A");
-      if (aRecords.includes(DNS_SERVER_IP)) {
+      if (platformAddress() !== null && aRecords.includes(DNS_SERVER_IP)) {
         logger.info(`[storefrontDns] Domain ${domain} verified via A record`);
         return "a";
       }
@@ -288,7 +290,7 @@ export async function checkDomainHealth(domain: string): Promise<boolean> {
   if (apex) {
     try {
       const aRecords = await dohResolve(domain, "A");
-      if (aRecords?.includes(DNS_SERVER_IP)) return true;
+      if (platformAddress() !== null && aRecords?.includes(DNS_SERVER_IP)) return true;
     } catch {
       /* continue */
     }
@@ -454,11 +456,13 @@ export async function attachDomainToStorefront(
     }
 
     // Default A record → platform edge IP (for A-record verification method)
-    await client.query(
-      `INSERT INTO dns_zone_records (zone_id, user_id, domain, type, name, value, ttl)
-       VALUES ($1,$2,$3,'A','@',$4,300) ON CONFLICT DO NOTHING`,
-      [zoneId, userId, domain, DNS_SERVER_IP],
-    );
+    if (platformAddress() !== null) {
+      await client.query(
+        `INSERT INTO dns_zone_records (zone_id, user_id, domain, type, name, value, ttl)
+         VALUES ($1,$2,$3,'A','@',$4,300) ON CONFLICT DO NOTHING`,
+        [zoneId, userId, domain, DNS_SERVER_IP],
+      );
+    }
 
     // www CNAME → storefrontId.<BASE_DOMAIN> (for CNAME verification)
     await client.query(

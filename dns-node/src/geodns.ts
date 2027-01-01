@@ -19,7 +19,9 @@ import path from "node:path";
 // ── Config ─────────────────────────────────────────────────────────────────
 
 const GEODNS_ENABLED = process.env.GEODNS_ENABLED === "true";
-const DNS_SERVER_IP = process.env.DNS_SERVER_IP || "34.117.33.233";
+// This machine's public address: a setting (deploy-gcp.sh passes it). There is
+// no built-in one; 0.0.0.0 answers with "no address" instead of somebody else's.
+const DNS_SERVER_IP = process.env.DNS_SERVER_IP || "0.0.0.0";
 const GEODB_PATH =
   process.env.GEODB_PATH ||
   path.join(process.cwd(), "data", "GeoLite2-Country.mmdb");

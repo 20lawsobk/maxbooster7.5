@@ -21,7 +21,8 @@ import path from "node:path";
 import readline from "node:readline/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
-  cleanEnv, databaseUrl, namedHosts, openState, postgresEnv, practiceUrl, redactor, reviewResend, reviewSettings, reviewStripeWebhook, run, stop, tail,
+  cleanEnv, databaseUrl, machineAddress, namedHosts, openState, postgresEnv, practiceUrl, privateMode, redactor, reviewResend, reviewSettings, reviewStoreAddresses,
+  reviewStoreNameservers, reviewStripeWebhook, run, stop, storeDomain, tail, STORE_ADDRESS_CHECK,
 } from "./lib.mjs";
 import { readyPublishPackages } from "./publish-packages.mjs";
 import { unlockTypes } from "./unlock-types.mjs";
@@ -391,6 +392,24 @@ export async function autopilot({
       }
       for (const [host, names] of namedHosts(env, site))
         if (!(await get(`https://${host}/`)).status) problems.push(`${names.join(", ")} ${names.length > 1 ? "name" : "names"} ${host}, which does not answer. Remove ${names.length > 1 ? "them" : "it"} until that address works.`);
+      // The built-in DNS system: artists are sent to the store domain's own nameservers.
+      const stores = storeDomain(env);
+      if (stores) {
+        // The app sends an artist's own domain to those nameservers only when it knows their machine's address.
+        if (!machineAddress(env)) {
+          notes.push("Connecting an artist's own domain is off: DNS_SERVER_IP (the public address of the machine that runs Max Booster's nameservers and certificate proxy) is not set. Store links still work.");
+        } else {
+          const issue = reviewStoreNameservers(stores, await get(`https://dns.google/resolve?name=${encodeURIComponent(stores)}&type=NS`), env);
+          if (!issue) tell("   ✓ Store domain nameservers");
+          // Nobody but the administrator can follow those steps yet; it must be right before customers can.
+          else if (privateMode(env)) notes.push(`${issue} Do this before you open the app to the public.`);
+          else problems.push(`${issue} Until then, remove DNS_SERVER_IP.`);
+        }
+        // Store addresses: said, never a stop. The app hands one out only while it answers.
+        const unreached = reviewStoreAddresses(stores, await get(`https://${STORE_ADDRESS_CHECK.label}.${stores}${STORE_ADDRESS_CHECK.path}`));
+        if (unreached) notes.push(unreached);
+        else tell(`   ✓ Store addresses (name.${stores}) reach the app`);
+      }
       if (env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN) await verify("Twilio text messages", `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(env.TWILIO_ACCOUNT_SID)}.json`,
         basic(env.TWILIO_ACCOUNT_SID, env.TWILIO_AUTH_TOKEN), (account) => account.status === "active" ? null : "The Twilio account is not active.");
       notes.forEach((note) => tell(`   • ${note}`));

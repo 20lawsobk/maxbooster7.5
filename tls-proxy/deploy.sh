@@ -6,12 +6,18 @@
 # For a full first-time deploy use deploy-gcp.sh from the project root.
 #
 # Usage:
-#   GCP_IP=34.117.33.233 bash tls-proxy/deploy.sh
+#   GCP_IP=203.0.113.10 bash tls-proxy/deploy.sh      (the machine's public address)
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 set -euo pipefail
 
-GCP_IP="${GCP_IP:-34.117.33.233}"
+# No machine address is built in: an old one may no longer be ours.
+GCP_IP="${GCP_IP:-}"
+if [[ ! "$GCP_IP" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+  echo "ERROR: GCP_IP is required: the public IPv4 address of the machine"
+  echo "  GCP_IP=203.0.113.10 bash tls-proxy/deploy.sh"
+  exit 1
+fi
 GCP_USER="${GCP_USER:-ubuntu}"
 GCP_SSH_KEY="${GCP_SSH_KEY:-}"
 DEPLOY_DIR="/opt/max-booster"

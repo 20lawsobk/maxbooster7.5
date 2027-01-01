@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { describe, expect, it, vi } from "vitest";
 import {
   appOrigin, appUrl, isPlatformOrigin, ownReplitOrigins, platformDomain, platformZone,
-  requirePlatformDomain, securityTxt, senderEmail, supportLink,
+  platformAddress, platformAddressOrNone, requirePlatformDomain, requirePlatformMachine, securityTxt, senderEmail, supportLink,
 } from "../../server/config/appAddress.js";
 
 const APP = "https://maxbooster.replit.app";
@@ -64,6 +64,52 @@ describe("the app's own addresses", () => {
     vi.stubEnv("BASE_DOMAIN", "stores.example");
     requirePlatformDomain({ method: "POST" }, { status }, next);
     expect(next).toHaveBeenCalledTimes(1);
+    vi.unstubAllEnvs();
+  });
+});
+
+describe("the platform's DNS machine", () => {
+  it("has no built-in address: it is the DNS_SERVER_IP setting or nothing", () => {
+    expect(platformAddress({})).toBeNull();
+    expect(platformAddress({ DNS_SERVER_IP: " 203.0.113.10 " })).toBe("203.0.113.10");
+    for (const bad of ["", "0.0.0.0", "203.0.113", "203.0.113.256", "203.0.113.10.1", "machine.example", "2001:db8::1", "203.0.113.x"]) {
+      expect(platformAddress({ DNS_SERVER_IP: bad }), bad).toBeNull();
+    }
+    // code that always needs a value gets "no address", never somebody's machine
+    expect(platformAddressOrNone({})).toBe("0.0.0.0");
+    expect(platformAddressOrNone({ DNS_SERVER_IP: "203.0.113.10" })).toBe("203.0.113.10");
+  });
+
+  it("refuses the steps that point a domain at the machine while its address is not set", () => {
+    const attempt = () => {
+      const json = vi.fn();
+      const status = vi.fn(() => ({ json }));
+      const next = vi.fn();
+      requirePlatformMachine({ method: "POST" }, { status }, next);
+      return { json, status, next };
+    };
+    vi.stubEnv("BASE_DOMAIN", "");
+    vi.stubEnv("DNS_SERVER_IP", "203.0.113.10");
+    expect(attempt().json).toHaveBeenCalledWith(expect.objectContaining({ code: "PLATFORM_DOMAIN_OFF" }));
+
+    vi.stubEnv("BASE_DOMAIN", "stores.example");
+    vi.stubEnv("DNS_SERVER_IP", "");
+    const off = attempt();
+    expect(off.status).toHaveBeenCalledWith(503);
+    expect(off.json).toHaveBeenCalledWith(expect.objectContaining({ ok: false, code: "PLATFORM_ADDRESS_OFF" }));
+    expect(off.next).not.toHaveBeenCalled();
+
+    vi.stubEnv("DNS_SERVER_IP", "203.0.113.10");
+    const on = attempt();
+    expect(on.next).toHaveBeenCalledTimes(1);
+    expect(on.status).not.toHaveBeenCalled();
+
+    // reading is never refused; a store name under the domain needs no machine of its own
+    const json = vi.fn(), status = vi.fn(() => ({ json })), next = vi.fn();
+    vi.stubEnv("DNS_SERVER_IP", "");
+    requirePlatformMachine({ method: "GET" }, { status }, next);
+    requirePlatformDomain({ method: "POST" }, { status }, next);
+    expect(next).toHaveBeenCalledTimes(2);
     vi.unstubAllEnvs();
   });
 });

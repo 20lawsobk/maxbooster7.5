@@ -12,7 +12,7 @@
  *   • Negative caching (NXDOMAIN + NODATA per RFC 2308)
  *   • EDNS0 OPT record in outgoing queries (4096 buffer)
  *   • Parallel multi-root fan-out on first query
- *   • Authoritative zone override — max-booster?.com queries served locally
+ *   • Authoritative zone override — <BASE_DOMAIN> queries served locally
  *   • Configurable recursion depth limit (default 16)
  *   • Zero external dependencies — pure Node?.js dgram + dns2 Packet
  */
@@ -535,7 +535,7 @@ export interface ResolverAnswer {
 
 /**
  * Resolve a DNS name iteratively from root.
- * Authoritative zones (max-booster?.com) should be checked BEFORE calling this.
+ * Authoritative zones (<BASE_DOMAIN>) should be checked BEFORE calling this.
  */
 export async function resolveRecursive(
   name: string,

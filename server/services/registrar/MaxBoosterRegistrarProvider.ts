@@ -8,18 +8,18 @@
  *
  * Registrar identity:
  *   Name    : Max Booster, LLC
- *   Support : registrar@max-booster?.com
- *   Abuse   : abuse@max-booster?.com
+ *   Support : registrar@<BASE_DOMAIN>
+ *   Abuse   : abuse@<BASE_DOMAIN>
  *   RDAP    : https://maxbooster.replit.app/api/whois/:domain
  *
  * Nameservers:
- *   ns1?.max-booster?.com  (primary — main application)
- *   ns2?.max-booster?.com  (secondary — standalone dns-node)
- *   ns3?.max-booster?.com  (tertiary — standalone dns-node)
+ *   ns1.<BASE_DOMAIN>  (primary — main application)
+ *   ns2.<BASE_DOMAIN>  (secondary — standalone dns-node)
+ *   ns3.<BASE_DOMAIN>  (tertiary — standalone dns-node)
  *
  * Domain lifecycle:
  *   requested → active → expiring_soon → grace → expired
- *   Platform subdomains (*.max-booster?.com) are always active immediately.
+ *   Platform subdomains (*.<BASE_DOMAIN>) are always active immediately.
  *   gTLD registrations create a DNS zone and delegate to all 3 NS.
  *
  * WHOIS/RDAP:

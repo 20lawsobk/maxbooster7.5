@@ -48,6 +48,30 @@ export function platformZone(settings: Settings = process.env): string {
   return platformDomain(settings) ?? "stores.invalid";
 }
 
+/**
+ * The public IPv4 address of the machine that runs the nameservers and the
+ * certificate proxy (the DNS_SERVER_IP setting): where store addresses and
+ * artists' own domains are pointed. Null unless it is set. No address is
+ * written into the code: one that is can stop being ours, and every domain
+ * pointed at it would then reach somebody else's machine.
+ */
+export function platformAddress(settings: Settings = process.env): string | null {
+  const address = read(settings, "DNS_SERVER_IP");
+  const parts = address.split(".");
+  const usable = parts.length === 4 && address !== "0.0.0.0" &&
+    parts.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255);
+  return usable ? address : null;
+}
+
+/**
+ * The same address for code that always needs a value. 0.0.0.0 is "no
+ * address": nothing is reached there, and a domain is never counted as
+ * pointing at the platform because of it (callers ask platformAddress()).
+ */
+export function platformAddressOrNone(settings: Settings = process.env): string {
+  return platformAddress(settings) ?? "0.0.0.0";
+}
+
 /** True for https://domain and https://{label}.domain of the platform domain. */
 export function isPlatformOrigin(origin: string, settings: Settings = process.env): boolean {
   const domain = platformDomain(settings);
@@ -91,6 +115,30 @@ export function securityTxt(now = new Date(), settings: Settings = process.env):
 
 export const DOMAINS_OFF =
   "Custom store addresses are switched off because no platform domain is connected. Your store link still works.";
+
+export const DOMAIN_MACHINE_OFF =
+  "Connecting your own domain is switched off because the platform's DNS machine is not connected. Your store link still works.";
+
+/**
+ * Express guard: refuse the setup steps that point a domain at the platform's
+ * machine (or prove that it points there) while that machine's address is not
+ * set. They need the platform domain as well.
+ */
+export function requirePlatformMachine(
+  req: { method: string },
+  res: { status(code: number): { json(body: unknown): unknown } },
+  next: () => void,
+): void {
+  if (req.method === "POST" && !platformDomain()) {
+    res.status(503).json({ ok: false, error: DOMAINS_OFF, code: "PLATFORM_DOMAIN_OFF" });
+    return;
+  }
+  if (req.method === "POST" && !platformAddress()) {
+    res.status(503).json({ ok: false, error: DOMAIN_MACHINE_OFF, code: "PLATFORM_ADDRESS_OFF" });
+    return;
+  }
+  next();
+}
 
 /** Express guard: refuse domain setup steps that need a platform domain. */
 export function requirePlatformDomain(

@@ -168,6 +168,61 @@ export function namedHosts(env, site) {
   return hosts;
 }
 
+/** The store domain named by BASE_DOMAIN, read the way the app reads it (server/config/appAddress.ts). Null when off. */
+export function storeDomain(env) {
+  const name = (env.BASE_DOMAIN ?? "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/[./]+$/, "");
+  return /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(name) && !/(?:^|\.)(?:replit\.(?:app|dev)|repl\.co|invalid)$/.test(name) ? name : null;
+}
+
+/** The address of the machine that runs the nameservers and certificate proxy (DNS_SERVER_IP), read the way the app reads it. Null when not set. */
+export function machineAddress(env) {
+  const address = (env.DNS_SERVER_IP ?? "").trim();
+  const parts = address.split(".");
+  return parts.length === 4 && address !== "0.0.0.0" && parts.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255) ? address : null;
+}
+
+/** True while only the administrator can use the app. */
+export const privateMode = (env) => isAdminOnlyMode(env);
+
+/** The name the app asks through to learn whether any name under the store domain reaches it (server/services/storeAddress.ts). */
+export const STORE_ADDRESS_CHECK = { label: "address-check", path: "/api/health/store-address" };
+
+/**
+ * Do store addresses (name.domain) reach the app? `reply` is the app's own
+ * answer to its check route, asked through a name under the store domain: it
+ * says which host the app saw. Returns a sentence when they do not. The app
+ * measures the same thing itself and hands out a store's own address only
+ * while it answers, so this is never a stop: it says why links are what they are.
+ */
+export function reviewStoreAddresses(domain, reply) {
+  const host = `${STORE_ADDRESS_CHECK.label}.${domain}`;
+  if (reply.status === 200 && reply.json?.app === "max-booster" && reply.json?.host === host) return null;
+  const why = reply.status === 200 && reply.json?.app === "max-booster"
+    ? `the app sees them as ${reply.json.host || "no name at all"}, so whatever stands in front of it does not pass the store's name on`
+    : reply.status ? `the answer there is not this app's (status ${reply.status})` : "nothing answers there";
+  return `Store addresses (name.${domain}) do not reach the app yet: ${why}. Store links stay on the app's own address and switch to name.${domain} by themselves `
+    + `once they do. Replit serves only names linked one at a time, so every name needs the certificate proxy on a machine with a public address (deploy-gcp.sh).`;
+}
+
+/**
+ * Is the store domain handed to Max Booster's own nameservers on the public
+ * internet? While it is not, an artist who follows the "change your
+ * nameservers" steps the app shows for a custom domain takes their own site
+ * offline. `reply` is a public resolver's answer to "which nameservers answer
+ * for this domain" (DNS-over-HTTPS JSON). Returns what is wrong, or null when
+ * it is in place or the resolver could not be asked.
+ */
+export function reviewStoreNameservers(domain, reply, env = {}) {
+  if (reply.status !== 200 || typeof reply.json?.Status !== "number") return null;
+  const bare = (name) => String(name ?? "").trim().toLowerCase().replace(/\.$/, "");
+  const ours = [env.NS1 || `ns1.${domain}`, env.NS2 || `ns2.${domain}`].map(bare);
+  const answering = (reply.json.Answer ?? []).filter((record) => record.type === 2 && bare(record.name) === domain).map((record) => bare(record.data));
+  if (ours.some((name) => answering.includes(name))) return null;
+  return `BASE_DOMAIN names ${domain}, but ${domain} is not handed to Max Booster's nameservers (${ours.join(" and ")}). `
+    + "An artist who follows the \"change your nameservers\" steps for a custom domain takes their own site offline. Run the nameservers on a machine with a public address (deploy-gcp.sh), "
+    + `then add its records where the DNS of ${domain} is managed.`;
+}
+
 /** Can Resend send from the saved sender address? `reply` is its answer to "list my domains". */
 export function reviewResend(reply, sender = "") {
   if (reply.status === 401 && reply.json?.name === "restricted_api_key") return null; // may send, may not list

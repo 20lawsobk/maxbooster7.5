@@ -53,7 +53,7 @@ func (s *DNSServer) ServeDNS(w dns.ResponseWriter, r *dns.Msg) {
                 msg.Rcode = dns.RcodeSuccess
         } else {
                 // RFC 4592 wildcard synthesis: check *.zone for the queried type.
-                // e.g. query for artist.max-booster.com → look up *.max-booster.com.|A
+                // e.g. query for artist.stores.example → look up *.stores.example.|A
                 wildcardKey := fmt.Sprintf("*.%s|%s", zone.Name, dns.TypeToString[qType])
                 if wrrset, wfound := zone.Records[wildcardKey]; wfound {
                         for _, rr := range wrrset.RRs {
@@ -107,7 +107,7 @@ func (s *DNSServer) nameExistsInZone(zone *Zone, fqdn string) bool {
 // wildcardCoversName returns true if the zone has any wildcard (*.zone) record.
 // Used to decide NXDOMAIN vs NODATA when a specific type query misses.
 func (s *DNSServer) wildcardCoversName(zone *Zone) bool {
-        // zone.Name already has a trailing dot, e.g. "max-booster.com."
+        // zone.Name already has a trailing dot, e.g. "stores.example."
         prefix := "*." + zone.Name + "|"
         for key := range zone.Records {
                 if strings.HasPrefix(key, prefix) {
