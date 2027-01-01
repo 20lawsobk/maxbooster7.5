@@ -69,26 +69,37 @@ test('registered generic preference routes reject bank writes and redact histori
   // payment pause, or an account made during one). The handler asks the pause service.
   const asked = [];
   const waiver = { value: null };
+  const guest = { value: false };
   const me = preferenceHandler('get', '/api/auth/me', { ...dependencies, isProductionEnv: () => false,
-    paymentWaiverFor: async account => { asked.push(account.id); return waiver.value; } });
+    paymentWaiverFor: async account => { asked.push(account.id); return waiver.value; },
+    // and whether the account is on the owner's private access list
+    privateGuestAccess: { admits: async () => guest.value } });
   const account = responseHarness();
   await me({ user: { ...user, password: 'synthetic-hash', twoFactorSecret: 'synthetic-factor' } }, account);
   assert.equal(hasBankCredentials(account.body), false);
   assert.equal(Object.hasOwn(account.body, 'password'), false);
   assert.equal(Object.hasOwn(account.body, 'twoFactorSecret'), false);
   assert.equal(account.body.paymentWaived, null);
+  // Administrator-only mode is told to an ordinary account, and not to one the owner let in.
+  assert.equal(account.body.adminOnlyMode, isAdminOnlyMode());
   waiver.value = 'pause_account';
   const kept = responseHarness();
   await me({ user: { ...user, password: 'synthetic-hash', twoFactorSecret: 'synthetic-factor' } }, kept);
   assert.equal(kept.body.paymentWaived, 'pause_account');
+  guest.value = true;
+  const admitted = responseHarness();
+  await me({ user: { ...user, password: 'synthetic-hash' } }, admitted);
+  assert.equal(admitted.body.adminOnlyMode, false);
+  assert.equal(Object.hasOwn(admitted.body, 'password'), false);
+  guest.value = false;
   assert.equal(hasBankCredentials(kept.body), false);
   assert.equal(Object.hasOwn(kept.body, 'password'), false);
-  assert.deepEqual(asked, ['owner', 'owner']);
+  assert.deepEqual(asked, ['owner', 'owner', 'owner']);
   // nobody signed in: nothing to ask
   const anonymous = responseHarness();
   await me({}, anonymous);
   assert.equal(anonymous.body, null);
-  assert.equal(asked.length, 2);
+  assert.equal(asked.length, 3);
 });
 
 test('legacy payout routes fail closed and historical bank records are never treated as verified', async () => {

@@ -204,6 +204,7 @@ const ADMIN_NAV_ITEMS = [
   { id: "financial", label: "Financial Config", icon: Sliders },
   { id: "killswitch", label: "Kill Switch", icon: Power },
   { id: "payment-bypass", label: "Payment Bypass", icon: CreditCard },
+  { id: "private-access", label: "Private Access", icon: UserCheck },
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
@@ -236,6 +237,13 @@ export default function Admin() {
     "all",
   );
   const [bypassDuration, setBypassDuration] = useState("2");
+  const localToday = () => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  };
+  const [guestFirstName, setGuestFirstName] = useState("");
+  const [guestDay, setGuestDay] = useState(localToday);
+  const guestTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const [bypassReason, setBypassReason] = useState("");
   const [bypassExtendHours, setBypassExtendHours] = useState("1");
 
@@ -344,6 +352,54 @@ export default function Admin() {
     queryKey: ["/api/admin/payment-bypass/status"],
     enabled: user?.role === "admin",
     refetchInterval: 30000,
+  });
+
+  const { data: privateAccess, isLoading: privateAccessLoading } = useQuery<{
+    guests: {
+      id: string;
+      firstName: string;
+      madeOn: string;
+      timeZone: string;
+      addedAt: string;
+      signUpOpen: boolean;
+      account: { id: string; username: string | null; email: string | null; createdAt: string | null } | null;
+    }[];
+  }>({
+    queryKey: ["/api/admin/private-access"],
+    enabled: user?.role === "admin",
+    refetchInterval: 30000,
+  });
+
+  const addGuestMutation = useMutation({
+    mutationFn: async (entry: { firstName: string; madeOn: string; timeZone: string }) => {
+      const response = await apiRequest("POST", "/api/admin/private-access", entry);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/private-access"] });
+      setGuestFirstName("");
+      toast({
+        title: "Added to private access",
+        description: "Allow up to 30 seconds before the sign-up is accepted everywhere.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Could not add", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const removeGuestMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await apiRequest("DELETE", `/api/admin/private-access/${encodeURIComponent(id)}`);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/private-access"] });
+      toast({ title: "Removed from private access" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Could not remove", description: error.message, variant: "destructive" });
+    },
   });
 
   const updateUserMutation = useMutation({
@@ -1792,6 +1848,126 @@ export default function Admin() {
     </div>
   );
 
+  const renderPrivateAccess = () => (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold flex items-center gap-2">
+          <UserCheck className="h-6 w-6" />
+          Private Access
+        </h2>
+        <p className="text-gray-500">
+          Let one person sign up and come in while the app is open to
+          administrators only. Requires admin + 2FA.
+        </p>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Add a person</CardTitle>
+          <CardDescription>
+            One sign-up with this first name is accepted on this day. The
+            first account made that way is let in; a second one with the same
+            first name is not. They sign up at /register and must type this
+            first name.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="guest-first-name">First name</Label>
+              <Input
+                id="guest-first-name"
+                value={guestFirstName}
+                onChange={(e) => setGuestFirstName(e.target.value)}
+                maxLength={50}
+                autoComplete="off"
+                className="mt-1"
+                data-testid="input-guest-first-name"
+              />
+            </div>
+            <div>
+              <Label htmlFor="guest-day">Day the account is made</Label>
+              <Input
+                id="guest-day"
+                type="date"
+                value={guestDay}
+                onChange={(e) => setGuestDay(e.target.value)}
+                className="mt-1"
+                data-testid="input-guest-day"
+              />
+              <p className="text-xs text-gray-400 mt-1">Time zone: {guestTimeZone}</p>
+            </div>
+          </div>
+          <Button
+            className="w-full"
+            disabled={addGuestMutation.isPending || !guestFirstName.trim() || !guestDay}
+            onClick={() =>
+              addGuestMutation.mutate({
+                firstName: guestFirstName.trim(),
+                madeOn: guestDay,
+                timeZone: guestTimeZone,
+              })
+            }
+            data-testid="button-add-guest"
+          >
+            {addGuestMutation.isPending ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <UserCheck className="h-4 w-4 mr-2" />
+            )}
+            Add to private access
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>People on the list</CardTitle>
+          <CardDescription>
+            Removing an entry locks its account out again.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {privateAccessLoading ? (
+            <Skeleton className="h-16 w-full" />
+          ) : privateAccess?.guests?.length ? (
+            <ul className="space-y-2 text-sm">
+              {privateAccess.guests.map((guest) => (
+                <li
+                  key={guest.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded border p-3"
+                >
+                  <div>
+                    <p className="font-medium">
+                      {guest.firstName} · {guest.madeOn}
+                    </p>
+                    <p className="text-gray-500">
+                      {guest.account
+                        ? `Account made: ${guest.account.username || guest.account.email || guest.account.id}`
+                        : guest.signUpOpen
+                          ? "Waiting for the sign-up (open today)"
+                          : "No account was made on that day"}
+                    </p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={removeGuestMutation.isPending}
+                    onClick={() => removeGuestMutation.mutate(guest.id)}
+                  >
+                    Remove
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-gray-500">Nobody is on the list.</p>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+
   const renderPaymentBypass = () => (
     <div className="space-y-6">
       <div>
@@ -2850,6 +3026,8 @@ export default function Admin() {
         return renderKillSwitch();
       case "payment-bypass":
         return renderPaymentBypass();
+      case "private-access":
+        return renderPrivateAccess();
       case "settings":
         return renderSettings();
       default:

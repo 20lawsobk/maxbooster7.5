@@ -2,6 +2,7 @@ import { db } from "../db.js";
 import { systemSettings } from "../../shared/schema.js";
 import { isAdminOnlyMode } from "../../shared/adminAccessPolicy.mjs";
 import { isRegularE2eUser } from "./regularE2eAccountPolicy.js";
+import { privateGuestAccess } from "./privateGuestAccess.js";
 export { isAdminOnlyMode } from "../../shared/adminAccessPolicy.mjs";
 import { inArray } from "drizzle-orm";
 import { sharedRead } from "../lib/freshRead.js";
@@ -51,7 +52,9 @@ export const enforceMaintenance: RequestHandler = async (req, res, next) => {
   if (
     isAdminOnlyMode() &&
     req.user?.role !== "admin" &&
-    !isRegularE2eUser(req.user)
+    !isRegularE2eUser(req.user) &&
+    // The one account an entry of the owner's private access list admits.
+    !(await privateGuestAccess.admits(req.user))
   ) {
     return res.status(403).json({
       error: "Administrator access only",
@@ -71,7 +74,14 @@ export const enforceMaintenance: RequestHandler = async (req, res, next) => {
   }
 };
 
-export async function assertRegistrationEnabled() {
+/**
+ * Refuses a sign-up while registration is closed. The one exception, and only
+ * for a caller that hands over the sign-up's first name: the sign-up the
+ * owner's private access list is waiting for (that first name, on that day,
+ * while its account has not been made yet).
+ */
+export async function assertRegistrationEnabled(signUp?: { firstName?: unknown }) {
+  if (signUp && await privateGuestAccess.signUpOpen(signUp.firstName)) return;
   if (isAdminOnlyMode() || !(await readGovernancePolicy()).userRegistrationEnabled) {
     throw new RegistrationDisabledError();
   }

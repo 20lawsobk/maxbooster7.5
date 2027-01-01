@@ -3,6 +3,7 @@ import path from "node:path";
 import { enforceMaintenance } from "../services/governancePolicyService.js";
 import { enforceAssurance } from "./authAssurance.js";
 import { isRegularE2eRegistration } from "../services/regularE2eAccountPolicy.js";
+import { privateGuestAccess } from "../services/privateGuestAccess.js";
 import { hasBearerSecret } from "../lib/internalServiceAuth.js";
 import {
   ensureDnsSyncSecret,
@@ -32,7 +33,8 @@ export function isDevViteDynamicImportHelper(urlPath: string): boolean {
 }
 
 const recovery = new Set([
-  "GET /", "GET /login", "GET /forgot-password", "GET /reset-password", "GET /favicon.ico",
+  // "/register" is the app shell only, like "/" and "/login": what it may do is decided by the API below.
+  "GET /", "GET /login", "GET /register", "GET /forgot-password", "GET /reset-password", "GET /favicon.ico",
   "GET /health", "GET /ready", "GET /healthz", "GET /api/health", "GET /api/ready",
   "GET /api/csrf-token", "GET /api/auth/me", "GET /api/auth/public-policy", "GET /api/auth/google",
   "GET /api/auth/google/callback", "GET /api/auth/2fa/challenge", "GET /api/auth/2fa/status",
@@ -74,6 +76,17 @@ export const governanceBoundary: RequestHandler = async (req, res, next) => {
     method === "POST" &&
     path === "/api/auth/register" &&
     isRegularE2eRegistration(req.body)
+  ) {
+    return next();
+  }
+  // The sign-up the owner's private access list is waiting for (that first name,
+  // that day, its account not made yet) reaches the registration handler, which
+  // asks the same question again before it bypasses the closed registration.
+  if (
+    method === "POST" &&
+    path === "/api/auth/register" &&
+    !req.user &&
+    await privateGuestAccess.signUpOpen((req.body as { firstName?: unknown } | undefined)?.firstName)
   ) {
     return next();
   }

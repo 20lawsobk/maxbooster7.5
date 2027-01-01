@@ -122,6 +122,7 @@ export default function Register() {
   const requestInFlight = useRef(false);
 
   const [formData, setFormData] = useState({
+    firstName: "",
     username: "",
     email: "",
     password: "",
@@ -497,6 +498,25 @@ export default function Register() {
                     {fieldErrors.birthdate}
                   </p>
                 )}
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="firstName" className="flex items-center gap-1.5">
+                  First name
+                  <span className="text-xs text-muted-foreground font-normal">
+                    (optional)
+                  </span>
+                </Label>
+                <Input
+                  id="firstName"
+                  type="text"
+                  placeholder="Your first name"
+                  value={formData.firstName}
+                  onChange={(e) => handleChange("firstName", e.target.value)}
+                  disabled={isLoading}
+                  autoComplete="given-name"
+                  maxLength={50}
+                  data-testid="input-first-name"
+                />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="username">Username</Label>

@@ -33,6 +33,7 @@ import {
   GovernancePolicyUnavailableError,
   RegistrationDisabledError,
 } from "./services/governancePolicyService.js";
+import { privateGuestAccess } from "./services/privateGuestAccess.js";
 import {
   isRegularE2eRegistration,
   isRegularE2eUser,
@@ -326,7 +327,8 @@ export async function registerRoutes(
       return res.json({
         ...safeUser,
         preferences: publicPaymentPreferences(safeUser.preferences),
-        adminOnlyMode: isAdminOnlyMode(),
+        // An account on the owner's private access list is not shown the locked screen.
+        adminOnlyMode: isAdminOnlyMode() && !(await privateGuestAccess.admits(req.user)),
         // "pause": payment is paused for everybody right now. "pause_account": this
         // account was made during a pause and stays free. null: the usual rules.
         // The screens read it so they do not send such an account to the pricing page.
@@ -403,13 +405,13 @@ export async function registerRoutes(
         const hashedPassword = await bcrypt.hash(password, 12);
         let user;
         try {
-          if (!isRegularE2eAccount) await assertRegistrationEnabled();
+          if (!isRegularE2eAccount) await assertRegistrationEnabled({ firstName });
           user = await storage.createUser({
             email,
             password: hashedPassword,
             username: username || null,
-            firstName: firstName || "",
-            lastName: lastName || "",
+            firstName: typeof firstName === "string" ? firstName.trim().slice(0, 50) : "",
+            lastName: typeof lastName === "string" ? lastName.trim().slice(0, 50) : "",
             artistName:
               typeof artistName === "string" ? artistName.trim() : null,
           });
@@ -7871,6 +7873,11 @@ export async function registerRoutes(
       path: "/api/admin/payment-bypass",
       name: "paymentBypass",
       loader: () => import("./routes/paymentBypass"),
+    },
+    {
+      path: "/api/admin/private-access",
+      name: "privateAccess",
+      loader: () => import("./routes/privateAccess"),
     },
     {
       path: "/api/admin/dns-node-local",
