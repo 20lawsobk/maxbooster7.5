@@ -12,12 +12,17 @@
 #   6. Zone seed (003_platform_zone.sql, for the BASE_DOMAIN given here)
 #   7. Health checks
 #
+# Once this machine answers and the store domain's nameservers point at it,
+# store names and artists' own domains need nothing from whoever hosts the
+# app: no name has to be added to the host's own domain list.
+#
 # Usage (run from the project root):
 #   export DATABASE_URL="postgresql://user:pass@host/db?sslmode=require"
-#   export BASE_DOMAIN="stores.example"               # the main app's BASE_DOMAIN setting
-#   export BACKEND_HOST="maxbooster.replit.app"      # NEVER a name on BASE_DOMAIN
-#   export MAIN_APP_URL="https://maxbooster.replit.app"   # for dns-node zone sync
+#   export STOREFRONT_SUBDOMAIN="*.stores.example"   # as the main app has it (or BASE_DOMAIN="stores.example")
+#   export MAIN_APP_URL="https://app.example"        # where the app itself answers (its APP_URL); NEVER a name on the store domain
 #   bash deploy-gcp.sh <public IP of the machine>
+#
+# Afterwards save that IP as the main app's DNS_SERVER_IP setting.
 #
 # Optional:
 #   GCP_USER=ubuntu  GCP_SSH_KEY=~/.ssh/gcp_id_rsa  bash deploy-gcp.sh
@@ -34,20 +39,33 @@ if [[ ! "$GCP_IP" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
   echo "  bash deploy-gcp.sh 203.0.113.10"
   exit 1
 fi
-BASE_DOMAIN="$(printf '%s' "${BASE_DOMAIN:-}" | tr '[:upper:]' '[:lower:]')"
+# The store domain, read the way the main app reads it: STOREFRONT_SUBDOMAIN
+# (the shape of a store's address, "*.stores.example") first, else BASE_DOMAIN.
+store_domain_in() {
+  printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | sed -E 's#^[[:space:]]+##; s#[[:space:]]+$##; s#^https?://##; s#[./]+$##; s#^\*\.##'
+}
+BASE_DOMAIN_GIVEN="$(store_domain_in "${BASE_DOMAIN:-}")"
+BASE_DOMAIN="$(store_domain_in "${STOREFRONT_SUBDOMAIN:-}")"
 if [[ ! "$BASE_DOMAIN" =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$ ]]; then
-  echo "ERROR: BASE_DOMAIN is required: the store domain, exactly as the main app has it"
-  echo "  export BASE_DOMAIN='stores.example'"
+  BASE_DOMAIN="$BASE_DOMAIN_GIVEN"
+fi
+if [[ ! "$BASE_DOMAIN" =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$ ]]; then
+  echo "ERROR: the store domain is required, exactly as the main app has it"
+  echo "  export STOREFRONT_SUBDOMAIN='*.stores.example'   (or BASE_DOMAIN='stores.example')"
   exit 1
 fi
 GCP_USER="${GCP_USER:-ubuntu}"
 GCP_SSH_KEY="${GCP_SSH_KEY:-}"
 DEPLOY_DIR="/opt/max-booster"
-# Confirmed live production URL (verified via the deployments service on
-# 2026-08-21) — pinned as the default so the DNS stack always syncs zone
-# data from the actual running app, not a guess. Override only if the app
-# is ever republished under a different domain.
-MAIN_APP_URL="${MAIN_APP_URL:-https://maxbooster.replit.app}"
+# Where the app itself answers. No address is built in: the DNS system does
+# not assume who hosts the app, so moving the app only means running this
+# again with the new address.
+MAIN_APP_URL="$(printf '%s' "${MAIN_APP_URL:-${APP_URL:-}}" | tr '[:upper:]' '[:lower:]' | sed -E 's#/+$##')"
+if [[ ! "$MAIN_APP_URL" =~ ^https://([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$ ]]; then
+  echo "ERROR: MAIN_APP_URL is required: the https address where the app itself answers"
+  echo "  export MAIN_APP_URL='https://app.example'   (the main app's APP_URL setting)"
+  exit 1
+fi
 DNS_SYNC_SECRET="${DNS_SYNC_SECRET:-}"
 
 if [[ -z "${DATABASE_URL:-}" ]]; then
@@ -56,10 +74,8 @@ if [[ -z "${DATABASE_URL:-}" ]]; then
   exit 1
 fi
 
-if [[ -z "${BACKEND_HOST:-}" ]]; then
-  BACKEND_HOST="maxbooster.replit.app"
-  echo "WARN: BACKEND_HOST not set — defaulting to ${BACKEND_HOST}"
-fi
+# The front door passes requests on to the app's own host.
+BACKEND_HOST="${BACKEND_HOST:-${MAIN_APP_URL#https://}}"
 if [[ "$BACKEND_HOST" == "$BASE_DOMAIN" || "$BACKEND_HOST" == *".${BASE_DOMAIN}" ]]; then
   echo "ERROR: BACKEND_HOST (${BACKEND_HOST}) is on the store domain: requests would loop back through the proxy"
   exit 1

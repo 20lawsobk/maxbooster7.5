@@ -27,6 +27,7 @@ import { db, pool } from "../db.js";
 import { claimedDomains, domainContacts } from "@shared/schema";
 import { logger } from "../logger.js";
 import {
+  DNS_SYSTEM_NOT_ANSWERING,
   DOMAIN_MACHINE_OFF,
   DOMAINS_OFF,
   REGISTRATION_OFF,
@@ -35,6 +36,7 @@ import {
   platformDomain,
 } from "../config/appAddress.js";
 import { refusedStoreName, storeNames } from "../services/storeName.js";
+import { dnsSystem } from "../services/dnsSystem.js";
 import {
   checkDomainAvailability,
   logClaim,
@@ -83,6 +85,7 @@ const requireAuth = (
 // ── Config / nameserver info (public) ────────────────────────────────────────
 
 router.get("/config", async (_req, res) => {
+  const system = dnsSystem.state();
   const provider = getRegistrarProvider();
   const health = await provider.healthCheck().catch(() => ({ ok: false }));
   return res.json({
@@ -99,12 +102,25 @@ router.get("/config", async (_req, res) => {
     ns3: NS3,
     nameservers: ALL_NS,
     platformDomain: platformDomain(),
-    // Connecting an artist's own domain also needs the address to point it at.
-    machineConnected: platformAddress() !== null,
+    // Connecting an artist's own domain needs Max Booster's own DNS system to
+    // be answering: measured from outside, never taken from a setting.
+    machineConnected: system.live,
+    // Which parts answer (yes/no only), for whoever runs the platform.
+    dnsSystem: {
+      addressSet: system.addressSet,
+      nameserver: system.nameserver,
+      names: system.names,
+      handedOver: system.handedOver,
+      front: system.front,
+      inApp: system.inApp,
+      webEntrance: system.webEntrance,
+      checkedAt: system.checkedAt,
+    },
     // A new domain is offered only when it would really be registered.
-    registration: platformAddress() !== null && domainRegistration(),
-    available: platformDomain() !== null && platformAddress() !== null,
-    message: !platformDomain() ? DOMAINS_OFF : !platformAddress() ? DOMAIN_MACHINE_OFF : null,
+    registration: system.live && domainRegistration(),
+    available: system.live,
+    message: !platformDomain() ? DOMAINS_OFF : !platformAddress() ? DOMAIN_MACHINE_OFF
+      : !system.live ? DNS_SYSTEM_NOT_ANSWERING : null,
     supportedTlds: SEARCH_TLDS,
     builtIn: true,
     provider: provider.name,
@@ -174,8 +190,9 @@ router.get("/search", async (req, res) => {
         .json({ ok: false, error: "Name must be 2–63 characters." });
     }
 
-    // With no registry connected nothing here could be registered, so nothing is offered.
-    if (!platformAddress() || !domainRegistration()) {
+    // With no registry connected, or Max Booster's DNS system not answering,
+    // nothing here could be registered and served, so nothing is offered.
+    if (!dnsSystem.state().live || !domainRegistration()) {
       return res.json({ ok: true, name: raw, results: [], registration: false, ns: NS });
     }
 
@@ -274,6 +291,10 @@ router.post("/claim", async (req, res) => {
     // pointed at, and a registry that really registers it.
     if (!platformAddress()) {
       return res.status(503).json({ ok: false, error: DOMAIN_MACHINE_OFF, code: "PLATFORM_ADDRESS_OFF" });
+    }
+    // A domain registered with nameservers that do not answer would not work.
+    if (!dnsSystem.state().live) {
+      return res.status(503).json({ ok: false, error: DNS_SYSTEM_NOT_ANSWERING, code: "DNS_SYSTEM_NOT_ANSWERING" });
     }
     if (!domainRegistration()) {
       return res.status(503).json({ ok: false, error: REGISTRATION_OFF, code: "REGISTRATION_OFF" });

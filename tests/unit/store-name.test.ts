@@ -256,7 +256,8 @@ describe("every way to name a store goes through the one rule", () => {
     const route = claim();
     const after = route.slice(route.indexOf("if (!platformAddress())"));
     expect(after.indexOf('code: "PLATFORM_ADDRESS_OFF"')).toBeGreaterThan(-1);
-    expect(after.indexOf('code: "REGISTRATION_OFF"')).toBeGreaterThan(after.indexOf('code: "PLATFORM_ADDRESS_OFF"'));
+    expect(after.indexOf('code: "DNS_SYSTEM_NOT_ANSWERING"')).toBeGreaterThan(after.indexOf('code: "PLATFORM_ADDRESS_OFF"'));
+    expect(after.indexOf('code: "REGISTRATION_OFF"')).toBeGreaterThan(after.indexOf('code: "DNS_SYSTEM_NOT_ANSWERING"'));
     expect(after.indexOf("registrar.registerDomain(")).toBeGreaterThan(after.indexOf('code: "REGISTRATION_OFF"'));
   });
 
@@ -265,7 +266,9 @@ describe("every way to name a store goes through the one rule", () => {
     const search = routes.slice(routes.indexOf('router.get("/search"'), routes.indexOf("router.use(requireAuth);"));
     expect(search.indexOf("results: [], registration: false")).toBeGreaterThan(-1);
     expect(search.indexOf("results: [], registration: false")).toBeLessThan(search.indexOf("checkDomainAvailability(raw"));
-    expect(routes).toContain("registration: platformAddress() !== null && domainRegistration(),");
+    // "Can be registered" also needs Max Booster's own DNS system to be answering, as measured.
+    expect(routes).toContain("registration: system.live && domainRegistration(),");
+    expect(search).toContain("if (!dnsSystem.state().live || !domainRegistration()) {");
   });
 
   it("the store editor's check and reservation", () => {

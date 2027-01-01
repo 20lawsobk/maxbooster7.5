@@ -60,6 +60,18 @@ export function platformDomain(settings: Settings = process.env): string | null 
 }
 
 /**
+ * The names of the platform's two nameservers: the NS1 and NS2 settings, else
+ * ns1 and ns2 on the store domain. Null when store addresses are off.
+ */
+export function platformNameservers(settings: Settings = process.env): [string, string] | null {
+  const domain = platformDomain(settings);
+  if (!domain) return null;
+  const name = (setting: string, fallback: string) =>
+    (read(settings, setting).toLowerCase().replace(/\.$/, "") || fallback);
+  return [name("NS1", `ns1.${domain}`), name("NS2", `ns2.${domain}`)];
+}
+
+/**
  * The same domain for code that always needs a name. ".invalid" is reserved
  * and can never be registered, so the placeholder matches no real visitor.
  */
@@ -138,6 +150,9 @@ export const DOMAINS_OFF =
 
 export const DOMAIN_MACHINE_OFF =
   "Connecting your own domain is switched off right now. Your store link still works.";
+
+export const DNS_SYSTEM_NOT_ANSWERING =
+  "Connecting your own domain is not available yet: Max Booster's own DNS system is not answering. Your store link still works.";
 
 export const REGISTRATION_OFF =
   "Registering a new domain is not available here. You can still use your store's own address.";

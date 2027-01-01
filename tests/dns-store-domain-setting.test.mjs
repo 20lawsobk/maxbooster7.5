@@ -153,7 +153,7 @@ test("the zone seed is named when it is run", () => {
   assert.ok(statements.indexOf("\\if :{?address}") < statements.indexOf("BEGIN;"));
 });
 
-test("the deploy script needs the machine's address and the store domain, and refuses a loop", { skip: process.platform === "win32" }, () => {
+test("the deploy script needs the machine's address, the store domain and the app's own address, and refuses a loop", { skip: process.platform === "win32" }, () => {
   const script = read("deploy-gcp.sh");
   // No machine address is built in: only the example, "every interface" and a public resolver to check with.
   const addresses = new Set(script.match(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/g) ?? []);
@@ -162,15 +162,34 @@ test("the deploy script needs the machine's address and the store domain, and re
   assert.match(script, /Environment="BASE_DOMAIN=\$\{BASE_DOMAIN\}"/);
   const go = (args, env) => spawnSync("bash", [path.join(ROOT, "deploy-gcp.sh"), ...args],
     { env: { PATH: process.env.PATH, ...env }, encoding: "utf8", timeout: 20_000 });
-  const noAddress = go([], { DATABASE_URL: "postgresql://unused", BASE_DOMAIN: "stores.example" });
+  const given = { DATABASE_URL: "postgresql://unused", MAIN_APP_URL: "https://app.example" };
+  const noAddress = go([], { ...given, BASE_DOMAIN: "stores.example" });
   assert.equal(noAddress.status, 1);
   assert.match(noAddress.stdout, /public IPv4 address is required/);
   for (const domain of [undefined, "", "stores", "not a domain"]) {
-    const noDomain = go(["203.0.113.10"], { DATABASE_URL: "postgresql://unused", ...(domain === undefined ? {} : { BASE_DOMAIN: domain }) });
+    const noDomain = go(["203.0.113.10"], { ...given, ...(domain === undefined ? {} : { BASE_DOMAIN: domain }) });
     assert.equal(noDomain.status, 1, String(domain));
-    assert.match(noDomain.stdout, /BASE_DOMAIN is required/);
+    assert.match(noDomain.stdout, /the store domain is required/);
   }
-  const loop = go(["203.0.113.10"], { DATABASE_URL: "postgresql://unused", BASE_DOMAIN: "Shop.Stores.Example", BACKEND_HOST: "app.shop.stores.example" });
+  // Where the app itself answers is asked for too: the DNS system has no host's address built in.
+  for (const app of [undefined, "", "app.example", "http://app.example", "https://not a host"]) {
+    const noApp = go(["203.0.113.10"], { DATABASE_URL: "postgresql://unused", BASE_DOMAIN: "stores.example", ...(app === undefined ? {} : { MAIN_APP_URL: app }) });
+    assert.equal(noApp.status, 1, String(app));
+    assert.match(noApp.stdout, /MAIN_APP_URL is required/, String(app));
+  }
+  assert.doesNotMatch(script.replace(/^#.*$/gm, ""), /replit/i);
+  const loop = go(["203.0.113.10"], { ...given, BASE_DOMAIN: "Shop.Stores.Example", BACKEND_HOST: "app.shop.stores.example" });
   assert.equal(loop.status, 1);
   assert.match(loop.stdout, /is on the store domain/);
+  // The store domain is read the way the app reads it: STOREFRONT_SUBDOMAIN ("*.domain") first, BASE_DOMAIN behind it.
+  const pattern = go(["203.0.113.10"], { ...given, STOREFRONT_SUBDOMAIN: " *.Shop.Stores.Example ", BASE_DOMAIN: "other.example", BACKEND_HOST: "app.shop.stores.example" });
+  assert.equal(pattern.status, 1);
+  assert.match(pattern.stdout, /app\.shop\.stores\.example\) is on the store domain/);
+  const behind = go(["203.0.113.10"], { ...given, STOREFRONT_SUBDOMAIN: "artist-store", BASE_DOMAIN: "stores.example", BACKEND_HOST: "app.stores.example" });
+  assert.equal(behind.status, 1);
+  assert.match(behind.stdout, /is on the store domain/);
+  // With nothing else named, the app's own host is where requests are passed on, and it may not be on the store domain either.
+  const ownHost = go(["203.0.113.10"], { DATABASE_URL: "postgresql://unused", BASE_DOMAIN: "stores.example", MAIN_APP_URL: "https://app.stores.example" });
+  assert.equal(ownHost.status, 1);
+  assert.match(ownHost.stdout, /is on the store domain/);
 });

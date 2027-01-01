@@ -226,6 +226,21 @@ describe("Feature: Storefront, Storefront Domains, DNS Manager, Domain Registrar
         expect(typeof config.registration).toBe("boolean");
         // a new domain is never offered unless the address for own domains is set too
         if (config.machineConnected !== true) expect(config.registration).toBe(false);
+        // "Connected" is measured, not read from a setting: which parts of the DNS system answer.
+        const system = config.dnsSystem as Record<string, unknown>;
+        for (const part of ["addressSet", "nameserver", "names", "handedOver", "front", "inApp", "webEntrance"]) {
+          expect(typeof system?.[part], part).toBe("boolean");
+        }
+        expect(JSON.stringify(system)).not.toMatch(/\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/);
+        if (config.machineConnected === true) {
+          expect([system.nameserver, system.names, system.front]).toEqual([true, true, true]);
+        }
+        // The sealed run saves an address where nothing can answer: the setting alone switches nothing on.
+        if (process.env.MAXBOOSTER_ISOLATED_FIXTURE_TOKEN) {
+          expect(system.addressSet).toBe(true);
+          expect(config.machineConnected).toBe(false);
+          expect(config.available).toBe(false);
+        }
       });
 
       it("a new store was given a name of its own", async () => {
@@ -303,7 +318,7 @@ describe("Feature: Storefront, Storefront Domains, DNS Manager, Domain Registrar
         if (config.registration === true) return;
         const r = await api("POST", "/api/domain-registrar/claim", { domain: `never-registered-${stamp}.com`, storefrontId });
         expect(r.status).toBe(503);
-        expect(["REGISTRATION_OFF", "PLATFORM_ADDRESS_OFF"]).toContain((r.json as Record<string, unknown>).code);
+        expect(["REGISTRATION_OFF", "PLATFORM_ADDRESS_OFF", "DNS_SYSTEM_NOT_ANSWERING"]).toContain((r.json as Record<string, unknown>).code);
         const found = await api("GET", `/api/domain-registrar/search?name=never-registered-${stamp}`);
         expect(found.json).toMatchObject({ ok: true, results: [], registration: false });
         const mineNow = (await api("GET", "/api/domain-registrar/my-domains")).json as { domains?: unknown[] };

@@ -57,7 +57,7 @@ export function storeAddressCheckAnswer(hostname: unknown): { app: "max-booster"
 }
 
 /** Asks the check route through an address. True only when this app answered and saw that very host. */
-async function askThroughAddress(host: string): Promise<boolean> {
+export async function askThroughAddress(host: string): Promise<boolean> {
   const reply = await fetch(`https://${host}${STORE_ADDRESS_CHECK_PATH}`, {
     redirect: "manual",
     headers: { accept: "application/json" },

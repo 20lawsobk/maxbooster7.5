@@ -9,7 +9,8 @@
  */
 
 import { createContext, useState, useContext } from "react";
-import { CustomAddressesOff, usePlatformDomain } from "@/hooks/usePlatformDomain";
+import { CustomAddressesOff, usePlatformDomain, type DnsSystemParts } from "@/hooks/usePlatformDomain";
+import { useAuth } from "@/hooks/useAuth";
 import { storeLink, storeOwnAddress, storePageLink, type StoreForLink } from "@/lib/storeAddress";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -1649,7 +1650,8 @@ interface Props {
  * domain is offered only while it would really be registered.
  */
 export function StorefrontDnsZoneManager(props: Props) {
-  const { domain, storeDomain, registration, loading } = usePlatformDomain();
+  const { domain, storeDomain, registration, dnsSystem, loading } = usePlatformDomain();
+  const { user } = useAuth();
   if (loading) return null;
   if (!storeDomain) return <CustomAddressesOff />;
   return (
@@ -1664,12 +1666,72 @@ export function StorefrontDnsZoneManager(props: Props) {
           <DomainHub {...props} registration={registration} />
         ) : (
           <p className="text-xs text-muted-foreground" data-testid="own-domains-off">
-            Connecting a domain you own is switched off right now. Your store
+            Connecting a domain you own is not available right now. Your store
             address above and your store link are not affected.
           </p>
         )}
+        {user?.role === "admin" && dnsSystem && (
+          <DnsSystemStatus parts={dnsSystem} storeDomain={storeDomain} />
+        )}
       </div>
     </PlatformDomainContext.Provider>
+  );
+}
+
+/**
+ * For whoever runs the platform: which parts of Max Booster's own DNS system
+ * answer right now. The server asks the outside world; nothing here comes
+ * from a setting, and no address is shown.
+ */
+function DnsSystemStatus({ parts, storeDomain }: { parts: DnsSystemParts; storeDomain: string }) {
+  const rows: Array<[boolean, string, string]> = [
+    [parts.addressSet, "An address is saved for the DNS system",
+      "Save the DNS system's public address as DNS_SERVER_IP."],
+    [parts.inApp, "The nameserver built into Max Booster answers",
+      "The built-in nameserver did not answer inside the app. Check that the store domain setting is saved."],
+    [parts.nameserver, "DNS questions from the internet are answered at that address",
+      parts.webEntrance
+        ? "The saved address is the app's own website entrance. Whoever hosts the app lets only website traffic in there, so DNS questions never arrive and the built-in nameserver is never asked. The DNS system needs an entrance of its own: a machine with a public address running Max Booster's nameserver, with that machine's address saved as DNS_SERVER_IP."
+        : "Nothing answers DNS questions there. The address must be a machine of yours running Max Booster's nameserver."],
+    [parts.names, "The nameserver names lead to that address",
+      `Where ${storeDomain} is registered, point ns1.${storeDomain} and ns2.${storeDomain} at the DNS system's address.`],
+    [parts.front, "Any store name reaches Max Booster",
+      "No front door at that address is passing store names to the app yet."],
+    [parts.handedOver, `${storeDomain} is handed to Max Booster's nameservers`,
+      `Where ${storeDomain} is registered, set its nameservers to ns1.${storeDomain} and ns2.${storeDomain}. Until then store names still depend on the records kept there.`],
+  ];
+  const working = parts.nameserver && parts.names && parts.front;
+  return (
+    <Card data-testid="dns-system-status">
+      <CardContent className="pt-4 pb-4 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-semibold">Max Booster's own DNS system</p>
+          <Badge variant="outline" className={working ? "text-green-700 border-green-300" : "text-amber-700 border-amber-300"}>
+            {working ? "Answering" : "Not answering yet"}
+          </Badge>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Only you see this. Checked from outside every few minutes
+          {parts.checkedAt ? `, last at ${new Date(parts.checkedAt).toLocaleTimeString()}` : ""}.
+          Artists are offered their own domains only while the third, fourth and fifth are all yes.
+        </p>
+        <ul className="space-y-1.5">
+          {rows.map(([ok, label, missing]) => (
+            <li key={label} className="flex items-start gap-2 text-xs">
+              {ok ? (
+                <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 text-green-600 flex-shrink-0" />
+              ) : (
+                <XCircle className="w-3.5 h-3.5 mt-0.5 text-amber-600 flex-shrink-0" />
+              )}
+              <span>
+                <span className="font-medium">{label}: {ok ? "yes" : "no"}.</span>
+                {!ok && <span className="text-muted-foreground"> {missing}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
   );
 }
 

@@ -1220,6 +1220,11 @@ app.use((req: Request, res: Response, next: NextFunction) => {
     void import("./services/storeAddress.js")
       .then(({ storeAddresses }) => storeAddresses.status())
       .catch((error) => logger.warn({ err: error }, "[StoreAddress] first check could not start"));
+    // And whether Max Booster's own DNS system is answering, so the first
+    // artist to open the DNS tab is offered only what really works.
+    void import("./services/dnsSystem.js")
+      .then(({ dnsSystem }) => dnsSystem.state())
+      .catch((error) => logger.warn({ err: error }, "[DnsSystem] first check could not start"));
   }
   if (isBgWorker && !recoveryTestMode) {
     void import("./services/dnsNodeLocalSupervisor.js")
