@@ -533,10 +533,17 @@ export async function autopilot({
       const { unlocked, stillOff } = await unlockTypes({ root: copy, files, compile });
       if (!unlocked.length) return `None can be switched on yet; ${stillOff.length} need real fixes`;
       const update = await execute(process.execPath, ["scripts/check-source-debt.mjs", "--update"], { cwd: copy, env: safe, redact });
-      const patch = await execute("git", ["diff", "--binary"], { cwd: copy, env: safe });
-      if (!update.ok || !patch.ok) throw new Problem("The result could not be saved.", tail(update.output, 4));
+      // Only the switched files and the ledger. The copy also holds what the inspection built and wrote (dist, reports): megabytes
+      // that are no part of this change, and enough to push the first files of the patch out of the kept output.
+      const changed = ["scripts/source-debt.json", ...unlocked];
+      const patch = await execute("git", ["diff", "--binary", "--", ...changed], { cwd: copy, env: safe });
+      const named = [...patch.output.matchAll(/^diff --git a\/(.+?) b\//gm)].map((match) => match[1]);
+      const lost = changed.filter((name) => !named.includes(name));
+      if (!update.ok || !patch.ok || lost.length) throw new Problem("The result could not be saved.", [...tail(update.output, 4), ...lost.slice(0, 6).map((name) => `not in the patch: ${name}`)]);
       const file = path.join(work, "type-checks.patch");
       fs.writeFileSync(file, patch.output);
+      // The same change as a list, for whoever cannot take the patch: remove the switch from each of these files.
+      fs.writeFileSync(path.join(work, "type-checks.files.txt"), `${unlocked.join("\n")}\n`);
       await execute("git", ["checkout", "--quiet", "--", "."], { cwd: copy, env: safe });
       return `${unlocked.length} files can be checked again and ${stillOff.length} need fixes. Send Claude ${path.relative(root, file)}`;
     } },

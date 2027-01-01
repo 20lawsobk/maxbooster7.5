@@ -413,3 +413,39 @@ test("type checking returns only where it passes, and any surprise restores ever
   await assert.rejects(unlockTypes({ root, files: Object.keys(text), compile: async () => "c.ts(1,1): error TS1: old" }), /already checked/);
   for (const name of Object.keys(text)) assert.equal(read(name), text[name]);
 });
+
+test("the type-check patch holds the switched files and the ledger, and nothing the inspection built", async () => {
+  const p = project();
+  const put = (file, text) => { fs.mkdirSync(path.dirname(path.join(p.root, file)), { recursive: true }); fs.writeFileSync(path.join(p.root, file), text); };
+  put("server/a.ts", "// @ts-nocheck\nexport const a = 1;\n");
+  put("client/b.ts", "// @ts-nocheck\nexport const b = 1;\n");
+  put("dist/app.js", "built once\n"); // build output that is kept in Git
+  put("scripts/source-debt.json", JSON.stringify({ unchecked: ["client/b.ts", "server/a.ts"] }));
+  p.git("add", "."); p.git("commit", "-qm", "unchecked files");
+  await p.go(["--only", "inspection"]);
+  assert.equal(jobs(p).inspection.status, "done");
+  const copy = fs.readdirSync(p.home).map((name) => path.join(p.home, name)).find((folder) => fs.existsSync(path.join(folder, "scripts/source-debt.json")));
+  // what an inspection leaves in the copy: megabytes of rebuilt output and reports, none of it part of this change
+  fs.writeFileSync(path.join(copy, "dist/app.js"), "rebuilt\n".repeat(50_000));
+  const go = p.go;
+  p.go = (args, answers) => autopilot({ root: p.root, env: p.env, args, home: p.home, say: (line) => p.said.push(line), ask: answers,
+    execute: async (command, parts, options) => {
+      const line = [path.basename(command), ...parts].join(" ");
+      if (line.startsWith("git ")) return run(command, parts, options);
+      // the ledger is rewritten by the real tool; here by hand, as it would be
+      if (line.includes("check-source-debt.mjs --update")) fs.writeFileSync(path.join(options.cwd, "scripts/source-debt.json"), JSON.stringify({ unchecked: [] }));
+      return { ok: true, output: "", seconds: 0 };
+    } });
+  await p.go(["--only", "types"]);
+  p.go = go;
+  assert.equal(jobs(p).types.status, "done", JSON.stringify(jobs(p).types));
+  assert.match(jobs(p).types.note, /^2 files can be checked again and 0 need fixes/);
+  const patch = fs.readFileSync(path.join(p.root, ".local/launch/type-checks.patch"), "utf8");
+  const named = [...patch.matchAll(/^diff --git a\/(.+?) b\//gm)].map((match) => match[1]).sort();
+  assert.deepEqual(named, ["client/b.ts", "scripts/source-debt.json", "server/a.ts"]);
+  assert.ok(patch.length < 2000, "only the switch lines and the ledger");
+  assert.equal(fs.readFileSync(path.join(p.root, ".local/launch/type-checks.files.txt"), "utf8"), "client/b.ts\nserver/a.ts\n");
+  // the patch applies to the project as it is, and the copy is left as the inspection had it checked out
+  p.git("apply", "--check", ".local/launch/type-checks.patch");
+  assert.equal(fs.readFileSync(path.join(copy, "server/a.ts"), "utf8"), "// @ts-nocheck\nexport const a = 1;\n");
+});
