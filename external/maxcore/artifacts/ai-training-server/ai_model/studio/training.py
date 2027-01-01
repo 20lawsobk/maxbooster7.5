@@ -279,7 +279,12 @@ def _lessons(out: Path, *, vocab: Path, seed: str, much: float, scripts: float =
         command.append(f"--weights={json.dumps(weights)}")
     done = subprocess.run(command, capture_output=True, text=True, timeout=600)
     if done.returncode:
-        raise RuntimeError(f"The lessons could not be written: {done.stderr.strip()[-300:]}")
+        # A crashed Node prints its native stack last; the line that says why comes before it.
+        said = done.stderr.strip()
+        why = next((line.strip() for line in said.splitlines()
+                    if "FATAL" in line or "Error" in line or "error:" in line.lower()), "")
+        raise RuntimeError(f"The lessons could not be written (exit {done.returncode}): "
+                           f"{why[:300] or said[-300:]}")
     return json.loads((out / "about.json").read_text(encoding="utf-8"))
 
 
