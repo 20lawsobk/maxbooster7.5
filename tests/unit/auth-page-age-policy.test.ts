@@ -114,6 +114,7 @@ function backendHarness(existingAccount = false) {
     logger: { info() {}, warn() {} },
     sessionSave: async () => {}, sessionRegenerate: async () => {},
     assertRegistrationEnabled: async () => {},
+    planForNewAccount: async () => ({}),
     sessionAuthority: async () => ({ issue: async () => "unit-generation" }),
     bcrypt: { hash: async () => "fixture-bcrypt-hash" },
     consentService: { recordRegistrationConsents: async (...args: any[]) => { consents.push(args); } },
@@ -231,6 +232,31 @@ describe("Actual account-creation route eligibility gates (offline stubs)", () =
     expect(result.statusCode).toBe(403);
     expect(result.body).toEqual({ message: "New registrations are disabled" });
     expect(h.created).toEqual([]);
+  });
+
+  it("an account made while payment is paused is created as paid for good; any other starts unpaid", async () => {
+    const signUp = { email: "new@example.test", username: "new_user", password: "Password1!", birthdate: "1990-06-15" };
+    const paused = backendHarness();
+    paused.scope.planForNewAccount = async () => ({ subscriptionTier: "lifetime", subscriptionStatus: "active" });
+    // (what follows the account write, such as the welcome email, is outside this fixture)
+    await paused.invoke("post", "/api/auth/register", signUp);
+    expect(paused.created).toHaveLength(1);
+    expect(paused.created[0]).toMatchObject({ email: "new@example.test", subscriptionTier: "lifetime", subscriptionStatus: "active" });
+
+    const usual = backendHarness();
+    await usual.invoke("post", "/api/auth/register", signUp);
+    expect(usual.created).toHaveLength(1);
+    expect(usual.created[0]).not.toHaveProperty("subscriptionTier");
+    expect(usual.created[0]).not.toHaveProperty("subscriptionStatus");
+
+    // the same for a first sign-in with Google
+    const google = backendHarness();
+    google.scope.planForNewAccount = async () => ({ subscriptionTier: "lifetime", subscriptionStatus: "active" });
+    await google.invoke("post", "/api/auth/google/signup", { birthdate: "1990-06-15" });
+    await google.invoke("get", "/api/auth/google");
+    await google.invoke("get", "/api/auth/google/callback", {}, { code: "unit-code", state: "unit-oauth-state" });
+    expect(google.created).toHaveLength(1);
+    expect(google.created[0]).toMatchObject({ googleId: "google-unit", subscriptionTier: "lifetime", subscriptionStatus: "active" });
   });
 
   it("reports an unavailable registration policy as service unavailable without creating an account", async () => {

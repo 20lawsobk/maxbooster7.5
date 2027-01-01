@@ -80,6 +80,9 @@ async function loadRegistrationRoutes() {
               if(isAdminOnlyMode()||!(await readGovernancePolicy()).userRegistrationEnabled)
                 throw new RegistrationDisabledError();
             }`;
+          if (args.path === "./services/paymentWaiver.js") contents = `
+            export async function paymentWaiverFor(){return null;}
+            export async function planForNewAccount(){return globalThis.__inboundRegistration.newAccountPlan ?? {};}`;
           if (args.path === "./services/sessionAuthority.js") contents = `
             export async function sessionAuthority(){return {issue:async()=> "generation"};}`;
           if (args.path === "crypto") contents = `

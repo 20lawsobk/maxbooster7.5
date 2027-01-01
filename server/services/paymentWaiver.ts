@@ -39,3 +39,25 @@ export async function paymentWaiverForUserId(userId: string): Promise<PaymentWai
     return null;
   }
 }
+
+/**
+ * The plan a sign-up made right now starts with. While an administrator has
+ * paused payment, the new account is marked paid for good (lifetime, active),
+ * the way the administrator account is, so it stays free after the pause ends
+ * wherever a plan is checked. Outside a pause, or if the pause cannot be read,
+ * nothing is added: the account starts unpaid, and the waiver above still
+ * covers an account whose creation time falls inside a pause.
+ */
+export async function planForNewAccount(): Promise<
+  { subscriptionTier: "lifetime"; subscriptionStatus: "active" } | Record<string, never>
+> {
+  try {
+    const { paymentBypassService } = await import("./paymentBypassService.js");
+    return (await paymentBypassService.isPaymentBypassed())
+      ? { subscriptionTier: "lifetime", subscriptionStatus: "active" }
+      : {};
+  } catch (error) {
+    logger.warn({ err: error }, "[PaymentBypass] Could not tell whether payment is paused for a new account; it starts unpaid");
+    return {};
+  }
+}

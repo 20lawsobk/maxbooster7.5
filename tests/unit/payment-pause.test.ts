@@ -30,6 +30,7 @@ import {
   type PaymentPauseWindow,
 } from "../../server/services/paymentPauseRules";
 import { PaymentBypassService, paymentBypassService, type PaymentPauseStore } from "../../server/services/paymentBypassService";
+import { planForNewAccount } from "../../server/services/paymentWaiver";
 import { requirePremium } from "../../server/middleware/requirePremium";
 import { requireAuth } from "../../server/middleware/auth";
 import { blockDemoWrite } from "../../server/auth";
@@ -365,6 +366,13 @@ describe("every paywall asks the same question", () => {
   ];
 
   describe.each(gates)("%s", (_name, enter) => {
+    it("lets in an account that was marked paid because it was made during a pause, with nothing paused now", async () => {
+      fixtures.waiver.mockResolvedValue(null);
+      const { res, next } = await enter(account({ subscriptionTier: "lifetime", subscriptionStatus: "active" }));
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(res.status).not.toHaveBeenCalled();
+    });
+
     it("refuses an account without a plan when nothing is paused", async () => {
       fixtures.waiver.mockResolvedValue(null);
       const { res, next } = await enter(account());
@@ -418,6 +426,25 @@ describe("every paywall asks the same question", () => {
     expect(res.status).toHaveBeenCalledWith(403);
     expect(next).not.toHaveBeenCalled();
     expect(fixtures.waiver).not.toHaveBeenCalled();
+  });
+});
+
+describe("an account made during a pause is marked paid", () => {
+  beforeEach(() => vi.restoreAllMocks());
+
+  it("starts as lifetime and active while payment is paused, the way the administrator account is set up", async () => {
+    vi.spyOn(paymentBypassService, "isPaymentBypassed").mockResolvedValue(true);
+    expect(await planForNewAccount()).toEqual({ subscriptionTier: "lifetime", subscriptionStatus: "active" });
+  });
+
+  it("starts unpaid when nothing is paused", async () => {
+    vi.spyOn(paymentBypassService, "isPaymentBypassed").mockResolvedValue(false);
+    expect(await planForNewAccount()).toEqual({});
+  });
+
+  it("starts unpaid when the pause cannot be read: a fault never hands out a plan", async () => {
+    vi.spyOn(paymentBypassService, "isPaymentBypassed").mockImplementation(async () => { throw new Error("database offline"); });
+    expect(await planForNewAccount()).toEqual({});
   });
 });
 

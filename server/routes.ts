@@ -69,7 +69,7 @@ import {
 } from "./middleware/apiCache.js";
 import { blockDemoWrite } from "./auth.js";
 import { requireAuth, requireAdmin, require2FA, hasPaidFeatureAccess } from "./middleware/auth.js";
-import { paymentWaiverFor } from "./services/paymentWaiver.js";
+import { paymentWaiverFor, planForNewAccount } from "./services/paymentWaiver.js";
 import { AIUnavailableError } from "./lib/aiSource.js";
 import { generateSocialDirect } from "./services/maxcoreDomainAdapter.js";
 import {
@@ -414,6 +414,8 @@ export async function registerRoutes(
             lastName: typeof lastName === "string" ? lastName.trim().slice(0, 50) : "",
             artistName:
               typeof artistName === "string" ? artistName.trim() : null,
+            // Made while payment is paused: marked paid for good, as the administrator account is.
+            ...(await planForNewAccount()),
           });
         } catch (createErr: unknown) {
           if (
@@ -2431,6 +2433,8 @@ export async function registerRoutes(
           firstName: googleUser.given_name || null,
           lastName: googleUser.family_name || null,
           googleId: googleUser.id || null,
+          // Made while payment is paused: marked paid for good, as the administrator account is.
+          ...(await planForNewAccount()),
         });
 
         logger.info("[Google OAuth] Created new user");
