@@ -65,12 +65,30 @@ test('registered generic preference routes reject bank writes and redact histori
     assert.equal(unauthorized.statusCode, 401);
   }
   assert.equal(historical.payout.bankDetails.accountNumberFull, 'synthetic');
-  const me = preferenceHandler('get', '/api/auth/me', { ...dependencies, isProductionEnv: () => false });
+  // The account answer also says whether payment is waived for it (an administrator's
+  // payment pause, or an account made during one). The handler asks the pause service.
+  const asked = [];
+  const waiver = { value: null };
+  const me = preferenceHandler('get', '/api/auth/me', { ...dependencies, isProductionEnv: () => false,
+    paymentWaiverFor: async account => { asked.push(account.id); return waiver.value; } });
   const account = responseHarness();
   await me({ user: { ...user, password: 'synthetic-hash', twoFactorSecret: 'synthetic-factor' } }, account);
   assert.equal(hasBankCredentials(account.body), false);
   assert.equal(Object.hasOwn(account.body, 'password'), false);
   assert.equal(Object.hasOwn(account.body, 'twoFactorSecret'), false);
+  assert.equal(account.body.paymentWaived, null);
+  waiver.value = 'pause_account';
+  const kept = responseHarness();
+  await me({ user: { ...user, password: 'synthetic-hash', twoFactorSecret: 'synthetic-factor' } }, kept);
+  assert.equal(kept.body.paymentWaived, 'pause_account');
+  assert.equal(hasBankCredentials(kept.body), false);
+  assert.equal(Object.hasOwn(kept.body, 'password'), false);
+  assert.deepEqual(asked, ['owner', 'owner']);
+  // nobody signed in: nothing to ask
+  const anonymous = responseHarness();
+  await me({}, anonymous);
+  assert.equal(anonymous.body, null);
+  assert.equal(asked.length, 2);
 });
 
 test('legacy payout routes fail closed and historical bank records are never treated as verified', async () => {
