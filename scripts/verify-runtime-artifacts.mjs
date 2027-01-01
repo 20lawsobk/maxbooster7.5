@@ -25,7 +25,7 @@ export const floors = {
   // No upstream patch exists for the SendGrid helper's deepmerge advisory.
   // The consumer is removed; do not allow its vulnerable merge back in.
   deepmerge: null,
-  "fast-uri": "3.1.9", "js-yaml": "4.3.2", qs: "6.16.1",
+  "fast-uri": "3.1.9", "js-yaml": "4.3.3", qs: "6.16.1",
   multer: "2.5.0", tar: "7.5.22", "@xmldom/xmldom": "0.9.12",
   esbuild: "0.28.1", "@esbuild/linux-x64": "0.28.1",
   orval: "8.33.0", "linkify-it": "5.0.2", sharp: "0.35.5",
