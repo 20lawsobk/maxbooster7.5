@@ -168,10 +168,46 @@ export function namedHosts(env, site) {
   return hosts;
 }
 
-/** The store domain named by BASE_DOMAIN, read the way the app reads it (server/config/appAddress.ts). Null when off. */
-export function storeDomain(env) {
-  const name = (env.BASE_DOMAIN ?? "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/[./]+$/, "");
+/** The settings that say where store addresses live, in the order the app reads them (server/config/appAddress.ts). */
+export const STORE_DOMAIN_SETTINGS = ["STOREFRONT_SUBDOMAIN", "BASE_DOMAIN"];
+
+/** The domain in one of those settings: "*.example.com" (the star is the store's name) or plain "example.com". Null when it holds no such domain. */
+export function storeDomainIn(value) {
+  const name = String(value ?? "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/[./]+$/, "").replace(/^\*\./, "");
   return /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(name) && !/(?:^|\.)(?:replit\.(?:app|dev)|repl\.co|invalid)$/.test(name) ? name : null;
+}
+
+/** The store domain, read the way the app reads it: STOREFRONT_SUBDOMAIN, else BASE_DOMAIN. Null when off. */
+export function storeDomain(env) {
+  for (const setting of STORE_DOMAIN_SETTINGS) {
+    const domain = storeDomainIn(env[setting]);
+    if (domain) return domain;
+  }
+  return null;
+}
+
+/** Which setting the store domain came from; null when store addresses are off. */
+export function storeDomainSetting(env) {
+  return STORE_DOMAIN_SETTINGS.find((setting) => storeDomainIn(env[setting])) ?? null;
+}
+
+/**
+ * What to say about the two settings, in plain words. A STOREFRONT_SUBDOMAIN
+ * that holds something other than a domain is not used, which the owner
+ * should hear rather than find out from the links.
+ */
+export function reviewStoreDomainSettings(env) {
+  const notes = [];
+  const pattern = String(env.STOREFRONT_SUBDOMAIN ?? "").trim();
+  const base = storeDomainIn(env.BASE_DOMAIN);
+  const chosen = storeDomainIn(pattern);
+  if (pattern && !chosen) {
+    notes.push(`STOREFRONT_SUBDOMAIN is set, but it is not a store address pattern such as *.example.com, so it is not used. ${
+      base ? `Store addresses are name.${base}, from BASE_DOMAIN.` : "Store addresses are off."}`);
+  } else if (chosen && base && chosen !== base) {
+    notes.push(`STOREFRONT_SUBDOMAIN (name.${chosen}) and BASE_DOMAIN (${base}) name different domains. Store addresses use STOREFRONT_SUBDOMAIN.`);
+  }
+  return notes;
 }
 
 /** The address store names and artists' own domains are pointed at (DNS_SERVER_IP), read the way the app reads it. Null when not set. */
@@ -219,7 +255,7 @@ export function reviewStoreNameservers(domain, reply, env = {}) {
   const ours = [env.NS1 || `ns1.${domain}`, env.NS2 || `ns2.${domain}`].map(bare);
   const answering = (reply.json.Answer ?? []).filter((record) => record.type === 2 && bare(record.name) === domain).map((record) => bare(record.data));
   if (ours.some((name) => answering.includes(name))) return null;
-  return `BASE_DOMAIN names ${domain}, but ${domain} is not handed to Max Booster's nameservers (${ours.join(" and ")}). `
+  return `${storeDomainSetting(env) ?? "The store domain setting"} names ${domain}, but ${domain} is not handed to Max Booster's nameservers (${ours.join(" and ")}). `
     + "An artist who follows the \"change your nameservers\" steps for a custom domain takes their own site offline. Run the nameservers on a machine with a public address (deploy-gcp.sh), "
     + `then add its records where the DNS of ${domain} is managed.`;
 }

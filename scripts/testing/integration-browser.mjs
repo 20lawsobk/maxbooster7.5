@@ -175,8 +175,10 @@ try {
     DISABLE_CLUSTER: 'true', DB_POOL_SIZE: '8', DB_CONNECTION_TIMEOUT: '3000',
     // Store addresses are off without a domain, and connecting an artist's own domain is off
     // without the DNS machine's address; a sealed fixture can safely turn both on. The
-    // address is from a block set aside for examples (RFC 5737): it is nobody's machine.
-    BASE_DOMAIN: 'stores.example.test', DNS_SERVER_IP: '203.0.113.10',
+    // store domain is named the way it is in production: STOREFRONT_SUBDOMAIN, as the shape
+    // of a store's address, with a different BASE_DOMAIN behind it that must not be used.
+    // The address is from a block set aside for examples (RFC 5737): it is nobody's machine.
+    STOREFRONT_SUBDOMAIN: '*.stores.example.test', BASE_DOMAIN: 'unused.example.test', DNS_SERVER_IP: '203.0.113.10',
     PORT: String(appPort), APP_PORT: String(appPort), APP_URL: `http://localhost:${appPort}`, PUBLIC_APP_URL: `http://localhost:${appPort}` };
   const fullGuard = path.join(root, 'scripts/readiness-egress-guard.mjs');
   const appFd = fs.openSync(path.join(temporary, 'app.txt'), 'w');

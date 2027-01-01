@@ -68,6 +68,7 @@ const envSchema = z.object({
 
   // ── App config ────────────────────────────────────────────────────────────
   BASE_URL: z.string().url().optional().catch(undefined),
+  STOREFRONT_SUBDOMAIN: z.string().optional(),
   BASE_DOMAIN: z.string().optional(),
   APP_NAME: z.string().default("Max Booster"),
   APP_URL: z.string().optional(),

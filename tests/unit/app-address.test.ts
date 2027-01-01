@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { describe, expect, it, vi } from "vitest";
 import {
-  appOrigin, appUrl, isPlatformOrigin, ownReplitOrigins, platformDomain, platformZone,
+  STORE_DOMAIN_SETTINGS, appOrigin, appUrl, isPlatformOrigin, ownReplitOrigins, platformDomain, platformZone, storeDomainIn,
   platformAddress, platformAddressOrNone, requirePlatformDomain, requirePlatformMachine, securityTxt, senderEmail, supportLink,
 } from "../../server/config/appAddress.js";
 
@@ -13,6 +13,37 @@ describe("the app's own addresses", () => {
     expect(appOrigin({ APP_URL: "https://music.example/some/path" })).toBe("https://music.example");
     expect(appOrigin({ APP_URL: "javascript:alert(1)", DOMAIN: "not an address" })).toBe(APP);
     expect(appUrl("/dashboard", {})).toBe(`${APP}/dashboard`);
+  });
+
+  it("read where store addresses live from STOREFRONT_SUBDOMAIN, written as the shape of an address", () => {
+    // "*.domain": the star is the store's name. A plain domain means the same.
+    for (const value of ["*.stores.example", "stores.example", " *.Stores.Example ", "https://*.stores.example/", "*.stores.example."]) {
+      expect(platformDomain({ STOREFRONT_SUBDOMAIN: value }), value).toBe("stores.example");
+      expect(storeDomainIn(value), value).toBe("stores.example");
+    }
+    // It is read before BASE_DOMAIN, which is what is used when it is not set.
+    expect(platformDomain({ STOREFRONT_SUBDOMAIN: "*.shop.example", BASE_DOMAIN: "stores.example" })).toBe("shop.example");
+    expect(platformDomain({ STOREFRONT_SUBDOMAIN: "", BASE_DOMAIN: "stores.example" })).toBe("stores.example");
+    expect(platformDomain({ BASE_DOMAIN: "*.stores.example" })).toBe("stores.example");
+    expect(platformZone({ STOREFRONT_SUBDOMAIN: "*.shop.example" })).toBe("shop.example");
+    expect(STORE_DOMAIN_SETTINGS).toEqual(["STOREFRONT_SUBDOMAIN", "BASE_DOMAIN"]);
+  });
+
+  it("a STOREFRONT_SUBDOMAIN that holds no domain is not used, and never switches addresses on by itself", () => {
+    for (const value of ["artist-store", "*", "*.", "*.*.stores.example", "store-*.stores.example", "{name}.stores.example", "*.localhost",
+      "*.maxbooster.replit.app", "*.x.replit.dev", "*.stores.invalid", "* .stores.example", "a..example"]) {
+      expect(storeDomainIn(value), value).toBeNull();
+      expect(platformDomain({ STOREFRONT_SUBDOMAIN: value }), value).toBeNull();
+      expect(platformDomain({ STOREFRONT_SUBDOMAIN: value, BASE_DOMAIN: "stores.example" }), value).toBe("stores.example");
+    }
+  });
+
+  it("trust store addresses named by STOREFRONT_SUBDOMAIN, and never a look-alike", () => {
+    const on = { STOREFRONT_SUBDOMAIN: "*.stores.example", BASE_DOMAIN: "other.example" };
+    for (const origin of ["https://stores.example", "https://artist.stores.example"]) expect(isPlatformOrigin(origin, on)).toBe(true);
+    for (const origin of ["https://other.example", "https://artist.other.example", "https://evilstores.example", "https://stores.example.evil.test"]) {
+      expect(isPlatformOrigin(origin, on)).toBe(false);
+    }
   });
 
   it("switch the platform domain off when BASE_DOMAIN is not set", () => {
@@ -54,6 +85,7 @@ describe("the app's own addresses", () => {
   });
 
   it("refuse domain setup while there is no platform domain", () => {
+    vi.stubEnv("STOREFRONT_SUBDOMAIN", "");
     vi.stubEnv("BASE_DOMAIN", "");
     const json = vi.fn();
     const status = vi.fn(() => ({ json }));
@@ -88,6 +120,7 @@ describe("the platform's DNS machine", () => {
       requirePlatformMachine({ method: "POST" }, { status }, next);
       return { json, status, next };
     };
+    vi.stubEnv("STOREFRONT_SUBDOMAIN", "");
     vi.stubEnv("BASE_DOMAIN", "");
     vi.stubEnv("DNS_SERVER_IP", "203.0.113.10");
     expect(attempt().json).toHaveBeenCalledWith(expect.objectContaining({ code: "PLATFORM_DOMAIN_OFF" }));

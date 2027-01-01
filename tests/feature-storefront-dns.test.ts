@@ -219,6 +219,10 @@ describe("Feature: Storefront, Storefront Domains, DNS Manager, Domain Registrar
         expect(r.status).toBe(200);
         const config = r.json as Record<string, unknown>;
         storeDomain = (config.platformDomain as string | null) ?? null;
+        // STOREFRONT_SUBDOMAIN is written "*.domain"; what the app uses is the plain domain.
+        expect(String(storeDomain ?? "")).not.toMatch(/[*/:\s]/);
+        // In the sealed run that setting names the store domain and BASE_DOMAIN names another: the first one wins.
+        if (process.env.MAXBOOSTER_ISOLATED_FIXTURE_TOKEN) expect(storeDomain).toBe("stores.example.test");
         expect(typeof config.registration).toBe("boolean");
         // a new domain is never offered unless the address for own domains is set too
         if (config.machineConnected !== true) expect(config.registration).toBe(false);

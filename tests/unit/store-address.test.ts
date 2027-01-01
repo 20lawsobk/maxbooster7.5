@@ -1,5 +1,5 @@
 /**
- * A store's public address: {name}.{store domain} (the BASE_DOMAIN setting),
+ * A store's public address: {name}.{store domain} (the STOREFRONT_SUBDOMAIN setting),
  * for example artist-store.stores.example. It is handed out only while that
  * address is known to reach this app; otherwise the link is the store's page
  * on the app, which always works.
@@ -19,7 +19,7 @@ import {
 import { getStorefrontPathUrl } from "../../server/config/storefrontUrls";
 import { originValidation } from "../../server/middleware/requestValidation";
 
-// An example domain. The real one is the BASE_DOMAIN setting, never written in the code.
+// An example domain. The real one is the STOREFRONT_SUBDOMAIN setting, never written in the code.
 const DOMAIN = "stores.example";
 const PAGE = (slug: string) => getStorefrontPathUrl(slug);
 
@@ -232,7 +232,8 @@ describe("a store page opened on its own address can act", () => {
       res as never, next);
     return { res, next };
   };
-  beforeEach(() => { vi.unstubAllEnvs(); vi.stubEnv("BASE_DOMAIN", DOMAIN); });
+  // The store domain comes from STOREFRONT_SUBDOMAIN, written as the shape of a store's address.
+  beforeEach(() => { vi.unstubAllEnvs(); vi.stubEnv("BASE_DOMAIN", ""); vi.stubEnv("STOREFRONT_SUBDOMAIN", `*.${DOMAIN}`); });
 
   it("through the certificate proxy, a request from the address it arrived on is same-origin", () => {
     // the proxy sends the app's own host name and the store's in X-Forwarded-Host (what req.hostname reads)
@@ -259,7 +260,7 @@ describe("a store page opened on its own address can act", () => {
   });
 
   it("with store addresses off, nothing extra is accepted", () => {
-    vi.stubEnv("BASE_DOMAIN", "");
+    vi.stubEnv("STOREFRONT_SUBDOMAIN", "");
     const { res } = send({ headers: { host: "maxbooster.replit.app", origin: "https://artist-store.stores.example" }, hostname: "artist-store.stores.example" });
     expect(res.status).toHaveBeenCalledWith(403);
   });

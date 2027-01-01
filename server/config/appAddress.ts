@@ -27,17 +27,36 @@ export function appUrl(path = "/", settings: Settings = process.env): string {
   return new URL(path, `${appOrigin(settings)}/`).href;
 }
 
+/** The settings that say where store addresses live, in the order they are read. */
+export const STORE_DOMAIN_SETTINGS = ["STOREFRONT_SUBDOMAIN", "BASE_DOMAIN"] as const;
+
 /**
- * The domain that store addresses ({label}.domain) and nameservers live on.
- * It is off (null) unless BASE_DOMAIN is set, so removing that one setting
- * switches these features off and putting it back switches them on.
+ * The domain in one of those settings. STOREFRONT_SUBDOMAIN is written as the
+ * shape of a store's address, "*.example.com" (the star is the store's name);
+ * a plain "example.com" means the same. Null when the value is empty or is
+ * not such a domain.
  */
-export function platformDomain(settings: Settings = process.env): string | null {
-  const name = read(settings, "BASE_DOMAIN").toLowerCase()
-    .replace(/^https?:\/\//, "").replace(/[./]+$/, "");
+export function storeDomainIn(value: unknown): string | null {
+  const name = String(value ?? "").trim().toLowerCase()
+    .replace(/^https?:\/\//, "").replace(/[./]+$/, "").replace(/^\*\./, "");
   const usable = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(name) &&
     !/(?:^|\.)(?:replit\.(?:app|dev)|repl\.co|invalid)$/.test(name);
   return usable ? name : null;
+}
+
+/**
+ * The domain that store addresses ({name}.domain) and nameservers live on.
+ * It is read from STOREFRONT_SUBDOMAIN, and from BASE_DOMAIN when that is not
+ * set (or does not hold a domain). It is off (null) when neither names one,
+ * so removing the settings switches these features off and putting one back
+ * switches them on.
+ */
+export function platformDomain(settings: Settings = process.env): string | null {
+  for (const setting of STORE_DOMAIN_SETTINGS) {
+    const domain = storeDomainIn(read(settings, setting));
+    if (domain) return domain;
+  }
+  return null;
 }
 
 /**
@@ -115,7 +134,7 @@ export function securityTxt(now = new Date(), settings: Settings = process.env):
 }
 
 export const DOMAINS_OFF =
-  "Custom store addresses are switched off because no platform domain is connected. Your store link still works.";
+  "Store addresses are switched off because no store domain is set. Your store link still works.";
 
 export const DOMAIN_MACHINE_OFF =
   "Connecting your own domain is switched off right now. Your store link still works.";

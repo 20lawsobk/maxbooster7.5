@@ -1,6 +1,7 @@
 /**
  * The built-in DNS system serves one store domain, and that domain is a
- * setting (BASE_DOMAIN): the app, the TLS proxy, the zone seed and the deploy
+ * setting (STOREFRONT_SUBDOMAIN in the app, written "*.domain", with
+ * BASE_DOMAIN behind it): the app, the TLS proxy, the zone seed and the deploy
  * script all take it from there. No domain is written into any of them, so
  * moving the stores to another domain is one setting and nothing is left
  * pointing at a domain the business may no longer manage.
@@ -93,10 +94,26 @@ test("no machine address is built into the DNS system", () => {
   assert.match(read("tls-proxy/deploy.sh"), /GCP_IP is required/);
 });
 
-test("the app reads the store domain from BASE_DOMAIN and nowhere else", () => {
+test("the app reads the store domain from STOREFRONT_SUBDOMAIN, then BASE_DOMAIN, and nowhere else", () => {
   const address = read("server/config/appAddress.ts");
   assert.match(address, /export function platformDomain\(settings: Settings = process\.env\): string \| null/);
-  assert.match(address, /read\(settings, "BASE_DOMAIN"\)/);
+  // One list says which settings, in which order; one function reads a value ("*.domain" or "domain").
+  assert.match(address, /export const STORE_DOMAIN_SETTINGS = \["STOREFRONT_SUBDOMAIN", "BASE_DOMAIN"\] as const;/);
+  assert.match(address, /for \(const setting of STORE_DOMAIN_SETTINGS\) \{\s+const domain = storeDomainIn\(read\(settings, setting\)\);\s+if \(domain\) return domain;/);
+  // The launch script reads them the same way: same list, same rule for a value.
+  const launch = read("scripts/launch/lib.mjs");
+  assert.match(launch, /export const STORE_DOMAIN_SETTINGS = \["STOREFRONT_SUBDOMAIN", "BASE_DOMAIN"\];/);
+  for (const piece of [String.raw`.replace(/^https?:\/\//, "").replace(/[./]+$/, "").replace(/^\*\./, "")`,
+    String.raw`/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(name)`,
+    String.raw`!/(?:^|\.)(?:replit\.(?:app|dev)|repl\.co|invalid)$/.test(name)`]) {
+    assert.ok(address.includes(piece), `the app: ${piece}`);
+    assert.ok(launch.includes(piece), `the launch script: ${piece}`);
+  }
+  // Nothing else in the app reads the new setting for itself.
+  for (const file of files("server")) {
+    if (file.replaceAll("\\", "/") === "server/config/appAddress.ts" || !/\.ts$/.test(file)) continue;
+    assert.doesNotMatch(read(file), /process\.env\.STOREFRONT_SUBDOMAIN|read\(settings, "STOREFRONT_SUBDOMAIN"\)/, file);
+  }
   // The services take it from there, not from a name of their own.
   for (const file of ["server/services/dnsServer.ts", "server/services/storefrontDnsService.ts", "server/routes/dnsManager.ts",
     "server/routes/storefrontDomains.ts", "server/modules/domains/domain.controller.ts", "server/nameserver.ts"]) {

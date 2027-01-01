@@ -113,10 +113,17 @@ const ENV_REQUIREMENTS: EnvRequirement[] = [
     validator: (v) => v?.startsWith("http"),
   },
   {
+    name: "STOREFRONT_SUBDOMAIN",
+    required: false,
+    category: "critical",
+    description:
+      "The shape of a store's own address, e.g. *.example.com (the star is the store's name). Read before BASE_DOMAIN. Leave empty when you cannot manage a domain",
+  },
+  {
     name: "BASE_DOMAIN",
     required: false,
     category: "critical",
-    description: "Domain for store addresses (e.g. example.com). Leave empty when you cannot manage one",
+    description: "Domain for store addresses (e.g. example.com), used when STOREFRONT_SUBDOMAIN is not set. Leave empty when you cannot manage one",
   },
   {
     name: "BASE_URL",
@@ -165,7 +172,7 @@ const ENV_REQUIREMENTS: EnvRequirement[] = [
     required: false,
     category: "critical",
     description:
-      "Store link format. Unset: a store's own address (name.BASE_DOMAIN) while it is known to reach the app, else its page on the app. 'slug': always the page on the app",
+      "Store link format. Unset: a store's own address (its name on the STOREFRONT_SUBDOMAIN / BASE_DOMAIN domain) while it is known to reach the app, else its page on the app. 'slug': always the page on the app",
   },
 
   // ── Admin ─────────────────────────────────────────────────────────────────

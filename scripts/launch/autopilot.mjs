@@ -22,7 +22,7 @@ import readline from "node:readline/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   cleanEnv, databaseUrl, machineAddress, namedHosts, openState, postgresEnv, practiceUrl, privateMode, redactor, reviewResend, reviewSettings, reviewStoreAddresses,
-  reviewStoreNameservers, reviewStripeWebhook, run, stop, storeDomain, tail, STORE_ADDRESS_CHECK,
+  reviewStoreDomainSettings, reviewStoreNameservers, reviewStripeWebhook, run, stop, storeDomain, tail, STORE_ADDRESS_CHECK,
 } from "./lib.mjs";
 import { readyPublishPackages } from "./publish-packages.mjs";
 import { unlockTypes } from "./unlock-types.mjs";
@@ -394,6 +394,7 @@ export async function autopilot({
         if (!(await get(`https://${host}/`)).status) problems.push(`${names.join(", ")} ${names.length > 1 ? "name" : "names"} ${host}, which does not answer. Remove ${names.length > 1 ? "them" : "it"} until that address works.`);
       // The built-in DNS system: artists are sent to the store domain's own nameservers.
       const stores = storeDomain(env);
+      notes.push(...reviewStoreDomainSettings(env));
       if (stores) {
         // The app sends an artist's own domain to those nameservers only when it has an address to point domains at.
         if (!machineAddress(env)) {

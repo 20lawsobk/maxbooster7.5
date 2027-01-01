@@ -2,7 +2,8 @@
  * A store's public address.
  *
  * Every store has a page on the app itself (…/storefront/{slug}); that link
- * always works. On the store domain (the BASE_DOMAIN setting) a store with a
+ * always works. On the store domain (the STOREFRONT_SUBDOMAIN setting, written
+ * "*.domain"; BASE_DOMAIN when that is not set) a store with a
  * name also has an address of its own, {name}.{domain}, for example
  * artist-store.stores.example. A link is handed out in that form only for a
  * store whose address is known to reach this app right now. A store domain

@@ -10,7 +10,8 @@ import { fileURLToPath } from "node:url";
 import test, { after, before, beforeEach } from "node:test";
 import { autopilot, withoutNeonMarkers } from "../scripts/launch/autopilot.mjs";
 import {
-  cleanEnv, namedHosts, postgresEnv, redactor, reviewResend, reviewSettings, reviewStoreAddresses, reviewStoreNameservers, reviewStripeWebhook, run, storeDomain,
+  cleanEnv, namedHosts, postgresEnv, redactor, reviewResend, reviewSettings, reviewStoreAddresses, reviewStoreDomainSettings, reviewStoreNameservers, reviewStripeWebhook, run, storeDomain,
+  storeDomainSetting,
   ARTIST_EVENTS, STRIPE_EVENTS, STORE_ADDRESS_CHECK,
 } from "../scripts/launch/lib.mjs";
 import { unlockTypes } from "../scripts/launch/unlock-types.mjs";
@@ -423,6 +424,27 @@ test("a store domain whose own nameservers do not answer is said while private a
   assert.equal(reviewStoreNameservers("stores.example", { status: 200, json: { error: "busy" } }), null);
   assert.equal(storeDomain({ BASE_DOMAIN: " https://Stores.Example/ " }), "stores.example");
   for (const value of [undefined, "", "stores", "app.replit.app", "stores.invalid", "not a domain"]) assert.equal(storeDomain({ BASE_DOMAIN: value }), null);
+  // STOREFRONT_SUBDOMAIN is the shape of a store's address ("*.domain") and is read first, as in the app.
+  for (const value of ["*.stores.example", "stores.example", " https://*.Stores.Example/ "]) assert.equal(storeDomain({ STOREFRONT_SUBDOMAIN: value }), "stores.example");
+  assert.equal(storeDomain({ STOREFRONT_SUBDOMAIN: "*.shop.example", BASE_DOMAIN: "stores.example" }), "shop.example");
+  assert.equal(storeDomainSetting({ STOREFRONT_SUBDOMAIN: "*.shop.example", BASE_DOMAIN: "stores.example" }), "STOREFRONT_SUBDOMAIN");
+  for (const value of ["artist-store", "*", "*.*.stores.example", "store-*.stores.example", "*.app.replit.app"]) {
+    assert.equal(storeDomain({ STOREFRONT_SUBDOMAIN: value }), null, value);
+    assert.equal(storeDomain({ STOREFRONT_SUBDOMAIN: value, BASE_DOMAIN: "stores.example" }), "stores.example", value);
+    assert.equal(storeDomainSetting({ STOREFRONT_SUBDOMAIN: value, BASE_DOMAIN: "stores.example" }), "BASE_DOMAIN", value);
+  }
+  assert.equal(storeDomainSetting({}), null);
+  // What the owner is told about the two settings.
+  assert.deepEqual(reviewStoreDomainSettings({}), []);
+  assert.deepEqual(reviewStoreDomainSettings({ BASE_DOMAIN: "stores.example" }), []);
+  assert.deepEqual(reviewStoreDomainSettings({ STOREFRONT_SUBDOMAIN: "*.stores.example", BASE_DOMAIN: "stores.example" }), []);
+  assert.deepEqual(reviewStoreDomainSettings({ STOREFRONT_SUBDOMAIN: "*.stores.example" }), []);
+  assert.deepEqual(reviewStoreDomainSettings({ STOREFRONT_SUBDOMAIN: "artist-store", BASE_DOMAIN: "stores.example" }),
+    ["STOREFRONT_SUBDOMAIN is set, but it is not a store address pattern such as *.example.com, so it is not used. Store addresses are name.stores.example, from BASE_DOMAIN."]);
+  assert.deepEqual(reviewStoreDomainSettings({ STOREFRONT_SUBDOMAIN: "artist-store" }),
+    ["STOREFRONT_SUBDOMAIN is set, but it is not a store address pattern such as *.example.com, so it is not used. Store addresses are off."]);
+  assert.deepEqual(reviewStoreDomainSettings({ STOREFRONT_SUBDOMAIN: "*.shop.example", BASE_DOMAIN: "stores.example" }),
+    ["STOREFRONT_SUBDOMAIN (name.shop.example) and BASE_DOMAIN (stores.example) name different domains. Store addresses use STOREFRONT_SUBDOMAIN."]);
 });
 
 test("whether store addresses reach the app is said, and never stops a launch", async () => {
@@ -460,6 +482,21 @@ test("whether store addresses reach the app is said, and never stops a launch", 
   const rule = fs.readFileSync(path.join(source, "server/services/storeAddress.ts"), "utf8");
   assert.ok(rule.includes(`export const STORE_ADDRESS_CHECK_PATH = "${STORE_ADDRESS_CHECK.path}";`));
   assert.ok(rule.includes(`export const WHOLE_DOMAIN_LABEL = "${STORE_ADDRESS_CHECK.label}";`));
+
+  // The domain named by STOREFRONT_SUBDOMAIN ("*.domain") is the one that is asked.
+  const q = project();
+  q.env.STOREFRONT_SUBDOMAIN = "*.stores.example";
+  await q.go(["--only", "settings"], helpful);
+  assert.equal(jobs(q).settings.status, "done");
+  assert.ok(q.calls.some(([, url]) => url === "https://address-check.stores.example/api/health/store-address"));
+  assert.ok(q.said.some((line) => /Store addresses \(name\.stores\.example\)/.test(line)));
+  // A value that is not such a pattern is not used, and the owner is told.
+  const r = project();
+  r.env.STOREFRONT_SUBDOMAIN = "artist-store";
+  await r.go(["--only", "settings"], helpful);
+  assert.equal(jobs(r).settings.status, "done");
+  assert.ok(r.said.some((line) => /STOREFRONT_SUBDOMAIN is set, but it is not a store address pattern such as \*\.example\.com, so it is not used\. Store addresses are off\./.test(line)));
+  assert.equal(r.calls.some(([, url]) => String(url).includes("address-check")), false);
 });
 
 test("settings rules catch the mistakes that matter", () => {
