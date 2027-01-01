@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
 import { storage } from "../storage";
 import { logger } from "../logger.js";
-import { paymentBypassService } from "../services/paymentBypassService";
+import { paymentWaiverFor } from "../services/paymentWaiver";
 
 const GRACE_PERIOD_DAYS = 7;
 
@@ -39,9 +39,11 @@ export const requirePremium = async (
       return next();
     }
 
-    const isBypassed = await paymentBypassService?.isPaymentBypassed();
-    if (isBypassed) {
-      res.setHeader("X-Payment-Bypass", "active");
+    // Payment is paused for everybody, or this account was made during a
+    // pause and stays free after payment is required again.
+    const waiver = await paymentWaiverFor(user);
+    if (waiver) {
+      res.setHeader("X-Payment-Bypass", waiver === "pause" ? "active" : "account");
       return next();
     }
 

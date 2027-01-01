@@ -3,6 +3,7 @@ import { jwtAuthService } from "../services/jwtAuthService.js";
 import { storage } from "../storage.js";
 import { logger } from "../logger.js";
 import { enforceAssurance, markVerifiedJwtFactor } from "./authAssurance.js";
+import { paymentWaiverFor } from "../services/paymentWaiver.js";
 
 const PAID_FEATURE_PATHS = new Set([
   "/api/ai/insights",
@@ -99,7 +100,28 @@ export const requireAuth = async (
     return;
   }
 
-  const now = new Date();
+  // What the plan rules would refuse, if anything. Payment paused for everybody,
+  // or an account made during a pause (it stays free), lifts every one of these.
+  const refusal = planRefusal(req, user as PlanUser, new Date());
+  if (refusal && !(await paymentWaiverFor(user))) {
+    res.status(403).json(refusal);
+    return;
+  }
+
+  next();
+};
+
+type PlanUser = PaidFeatureUser & {
+  trialEndsAt?: Date | null;
+  subscriptionEndsAt?: Date | null;
+};
+
+/** The answer the plan rules give an account that may not go on, or null when it may. */
+export function planRefusal(
+  req: Pick<Request, "originalUrl" | "url">,
+  user: PlanUser,
+  now: Date,
+): Record<string, unknown> | null {
   // A paid conversion supersedes its historical trial, but not account
   // assurance or the paid subscription's own expiration below. Billing
   // updates may retain trialEndsAt for history after activating a paid plan.
@@ -113,12 +135,11 @@ export const requireAuth = async (
 
   if (user?.trialEndsAt && !hasActivePaidSubscription) {
     if (now > user?.trialEndsAt) {
-      res.status(403).json({
+      return {
         error:
           "Your 30-day trial has expired. Please contact support to continue using Max Booster.",
         trialExpired: true,
-      });
-      return;
+      };
     }
   }
 
@@ -126,29 +147,24 @@ export const requireAuth = async (
     if (now > user?.subscriptionEndsAt) {
       const planName =
         user?.subscriptionTier === "monthly" ? "monthly" : "yearly";
-      res.status(403).json({
+      return {
         error: `Your ${planName} subscription has expired. Please renew your subscription to continue using Max Booster.`,
         subscriptionExpired: true,
         plan: user.subscriptionTier,
-      });
-      return;
+      };
     }
   }
 
-  if (
-    isPaidFeatureRequest(req) &&
-    !hasPaidFeatureAccess(user as PaidFeatureUser)
-  ) {
-    res.status(403).json({
+  if (isPaidFeatureRequest(req) && !hasPaidFeatureAccess(user)) {
+    return {
       error: "Paid subscription required",
       code: "PAID_SUBSCRIPTION_REQUIRED",
       upgradeUrl: "/pricing",
-    });
-    return;
+    };
   }
 
-  next();
-};
+  return null;
+}
 
 /**
  * Auth-only guard — verifies the user is logged in.

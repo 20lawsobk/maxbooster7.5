@@ -20,6 +20,7 @@ export default defineConfig({
       ...(process.env.MAXBOOSTER_TEST_ACCESS_PROFILE === "private-admin"
         ? ["tests/private-admin-http.test.ts"] : []),
       "tests/content-analysis-entitlement.test.ts",
+      "tests/payment-pause-entitlement.test.ts",
       "tests/security-hardening.test.ts",
       "tests/webhook-security.test.ts",
       "tests/critical-paths.test.ts",

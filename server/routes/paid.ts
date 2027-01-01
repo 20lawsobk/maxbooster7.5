@@ -1,15 +1,16 @@
 import { publicPaymentPreferences } from "../lib/paymentPreferencePrivacy.js";
 import { Router, Request, Response, NextFunction } from "express";
+import { paymentWaiverFor } from "../services/paymentWaiver.js";
 
 const paidRouter = Router();
 
 // Middleware to require paid subscription
-function requirePaid(req: Request, res: Response, next: NextFunction) {
-  if (
-    !req.user ||
+async function requirePaid(req: Request, res: Response, next: NextFunction) {
+  const unpaid = !req.user ||
     req.user.subscriptionTier === "free" ||
-    req.user.subscriptionStatus !== "active"
-  ) {
+    req.user.subscriptionStatus !== "active";
+  // Payment paused for everybody, or an account made during a pause, passes too.
+  if (unpaid && !(await paymentWaiverFor(req.user))) {
     return res.status(403).json({ error: "Paid subscription required" });
   }
   next();

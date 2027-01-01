@@ -16,6 +16,7 @@ import {
 } from "../services/contentAnalysisService";
 import { requireAuth, hasPaidFeatureAccess } from "../middleware/auth";
 import { logger } from "../logger";
+import { paymentWaiverFor } from "../services/paymentWaiver";
 import rateLimit from "express-rate-limit";
 import { db } from "../db";
 import { users, posts, adCampaigns } from "@shared/schema";
@@ -175,7 +176,8 @@ const requirePremium = async (
 
     // Use the same current entitlement policy as studio and other paid APIs.
     // A historical tier name alone must not admit an inactive subscription.
-    if (hasPaidFeatureAccess(user)) {
+    // Payment paused for everybody, or an account made during a pause, passes too.
+    if (hasPaidFeatureAccess(user) || (await paymentWaiverFor(user))) {
       return next();
     }
 

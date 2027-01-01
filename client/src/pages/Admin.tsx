@@ -323,6 +323,15 @@ export default function Admin() {
     };
     timeRemaining: string | null;
     timeRemainingMs: number | null;
+    accountsKeptFree?: number | null;
+    pauses?: {
+      startedAt: string;
+      endsAt: string;
+      endedAt: string | null;
+      reason: string | null;
+      running: boolean;
+      accountsMade: number | null;
+    }[];
       auditTrail?: {
         action: "activated" | "deactivated" | "extended";
         adminId: string;
@@ -1822,8 +1831,9 @@ export default function Admin() {
                 </Badge>
               </CardTitle>
               <CardDescription>
-                When active, all authenticated users pass the subscription gate
-                regardless of their plan.
+                When active, nobody is asked for a subscription. Accounts
+                created while it is active stay free after payment is required
+                again.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -1889,6 +1899,51 @@ export default function Admin() {
                   Deactivate Bypass Now
                 </Button>
               ) : null}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Users className="h-5 w-5 text-amber-600" />
+                Accounts kept free
+              </CardTitle>
+              <CardDescription>
+                An account created during a pause keeps full access without
+                paying, for good. This is read from when the account was created
+                and the pauses listed here.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <p className="text-sm">
+                Accounts kept free so far:{" "}
+                <span className="font-semibold" data-testid="accounts-kept-free">
+                  {bypassStatus?.accountsKeptFree ?? "—"}
+                </span>
+              </p>
+              {bypassStatus?.pauses?.length ? (
+                <ul className="space-y-2 text-sm">
+                  {bypassStatus.pauses.map((pause) => (
+                    <li
+                      key={pause.startedAt}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded border p-2"
+                    >
+                      <span>
+                        {new Date(pause.startedAt).toLocaleString()} –{" "}
+                        {pause.running
+                          ? "running"
+                          : new Date(pause.endedAt ?? pause.endsAt).toLocaleString()}
+                      </span>
+                      <span className="text-gray-500">
+                        {pause.accountsMade ?? "—"} account
+                        {pause.accountsMade === 1 ? "" : "s"} created
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-gray-500">No pause has been run yet.</p>
+              )}
             </CardContent>
           </Card>
 

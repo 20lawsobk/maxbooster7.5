@@ -15,6 +15,7 @@ import { eq, sql, and, inArray } from "drizzle-orm";
 import { db, pool } from "../db.js";
 import { claimedDomains, users } from "@shared/schema";
 import { logger } from "../logger.js";
+import { paymentWaiverForUserId } from "./paymentWaiver.js";
 import { getRegistrarProvider } from "./registrar/index.js";
 import type { ContactProfile, DomainEventType } from "./registrar/types.js";
 
@@ -74,7 +75,9 @@ export async function getDomainQuota(userId: string): Promise<QuotaInfo> {
   const hasSubscription = !subscriptionRow
     ? false
     : subscriptionRow.role === "admin" ||
-      ["active", "trialing"].includes(subscriptionRow.status ?? "");
+      ["active", "trialing"].includes(subscriptionRow.status ?? "") ||
+      // Payment paused for everybody, or an account made during a pause (it stays free).
+      Boolean(await paymentWaiverForUserId(userId));
 
   const [{ count }] = await db
     .select({ count: sql<number>`COUNT(*)` })

@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
 import { enforceAssurance, markVerifiedJwtFactor } from "./middleware/authAssurance.js";
 import { hasPaidFeatureAccess } from "./middleware/auth.js";
+import { paymentWaiverFor } from "./services/paymentWaiver.js";
 import { normalizeProjectDetailsUpdate } from "./lib/projectPageContracts.js";
 import { jwtAuthService } from "./services/jwtAuthService";
 import { storage } from "./storage";
@@ -180,10 +181,13 @@ export const blockDemoWrite = async (
   const fullPath =
     req.originalUrl.split("?")[0].replace(/\/+$/, "") || "/";
 
+  // Asked last: only an account the plan rules would refuse needs to know
+  // whether payment is paused or the account was made during a pause.
   if (
     req.user &&
     isPaidApiPath(fullPath) &&
-    !hasPaidFeatureAccess(req.user)
+    !hasPaidFeatureAccess(req.user) &&
+    !(await paymentWaiverFor(req.user))
   ) {
     return res.status(403).json({
       error: "Paid subscription required",

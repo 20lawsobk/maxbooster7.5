@@ -68,6 +68,7 @@ import {
 } from "./middleware/apiCache.js";
 import { blockDemoWrite } from "./auth.js";
 import { requireAuth, requireAdmin, require2FA, hasPaidFeatureAccess } from "./middleware/auth.js";
+import { paymentWaiverFor } from "./services/paymentWaiver.js";
 import { AIUnavailableError } from "./lib/aiSource.js";
 import { generateSocialDirect } from "./services/maxcoreDomainAdapter.js";
 import {
@@ -326,6 +327,10 @@ export async function registerRoutes(
         ...safeUser,
         preferences: publicPaymentPreferences(safeUser.preferences),
         adminOnlyMode: isAdminOnlyMode(),
+        // "pause": payment is paused for everybody right now. "pause_account": this
+        // account was made during a pause and stays free. null: the usual rules.
+        // The screens read it so they do not send such an account to the pricing page.
+        paymentWaived: await paymentWaiverFor(req.user),
       });
     }
     return res.json(null);
@@ -3034,7 +3039,7 @@ export async function registerRoutes(
       const tracks = trackCount[0]?.count ?? 0;
       const releasesCount = releaseCount[0]?.count ?? 0;
       const socials = socialCount[0]?.count ?? 0;
-      const hasActiveSub = hasPaidFeatureAccess(req.user!);
+      const hasActiveSub = hasPaidFeatureAccess(req.user!) || Boolean(await paymentWaiverFor(req.user));
 
       if (!hasActiveSub) {
         return res.json({
@@ -7173,7 +7178,7 @@ export async function registerRoutes(
         return res.status(401).json({ message: "Not authenticated" });
       }
       try {
-        if (!req.user || !hasPaidFeatureAccess(req.user)) {
+        if (!req.user || !(hasPaidFeatureAccess(req.user) || (await paymentWaiverFor(req.user)))) {
           return res.status(403).json({
             message:
               "AI content optimization requires an active paid subscription",

@@ -1,6 +1,7 @@
 import { useAuth } from "./useAuth";
 import { useLocation } from "wouter";
 import { useEffect } from "react";
+import { subscriptionGate } from "@/lib/subscriptionGate";
 
 export function useRequireAuth() {
   const { user, isLoading } = useAuth();
@@ -21,29 +22,11 @@ export function useRequireSubscription() {
 
   useEffect(() => {
     if (isLoading) return;
-
-    if (user?.role === "admin") {
-      return;
-    }
-
-    if (
-      (user as Record<string, unknown>)?.isDemo ||
-      user?.email === "demo@maxbooster.ai"
-    ) {
-      return;
-    }
-
-    if (!user) {
-      navigate("/login");
-      return;
-    }
-
-    if (
-      user?.subscriptionStatus !== "active" &&
-      user?.subscriptionStatus !== "trialing"
-    ) {
-      navigate("/pricing");
-    }
+    // Paying accounts, administrators and the demo pass. So does everybody while
+    // payment is paused, and for good an account that was made during a pause.
+    const gate = subscriptionGate(user as unknown as Parameters<typeof subscriptionGate>[0]);
+    if (gate === "login") navigate("/login");
+    else if (gate === "pricing") navigate("/pricing");
   }, [user, isLoading, navigate]);
 
   return { user, isLoading };

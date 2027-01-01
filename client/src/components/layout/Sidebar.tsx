@@ -319,7 +319,9 @@ export function Sidebar({ isMobileOpen = false, onMobileClose }: SidebarProps) {
                     ? "◈ Monthly Plan"
                     : isAdmin
                       ? "♾ Lifetime Access"
-                      : "◇ Free"}
+                      : (user as unknown as { paymentWaived?: unknown }).paymentWaived === "pause_account"
+                        ? "♾ Free Access"
+                        : "◇ Free"}
             </span>
           </div>
         </div>

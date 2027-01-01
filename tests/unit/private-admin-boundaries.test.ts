@@ -12,7 +12,10 @@ vi.mock("../../shared/schema.js", () => ({ systemSettings: { key: "key" } }));
 vi.mock("drizzle-orm", () => ({ inArray: vi.fn() }));
 vi.mock("../../server/storage", () => ({ storage: { getUser: fixtures.getUser } }));
 vi.mock("../../server/services/paymentBypassService", () => ({
-  paymentBypassService: { isPaymentBypassed: fixtures.bypass },
+  paymentBypassService: {
+    isPaymentBypassed: fixtures.bypass,
+    waiverFor: async () => ((await fixtures.bypass()) ? "pause" : null),
+  },
 }));
 vi.mock("../../server/logger.js", () => ({ logger: { warn: vi.fn() } }));
 import { assertRegistrationEnabled, enforceMaintenance, readGovernancePolicy } from "../../server/services/governancePolicyService";
