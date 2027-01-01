@@ -192,6 +192,15 @@ def test_the_loop_rests_when_nothing_changed_and_stops_when_asked(desk, monkeypa
     assert calls[0]["force"] is False
 
 
+def test_lessons_are_written_under_the_servers_small_node_heap(monkeypatch, tmp_path):
+    # Max Booster starts MaxCore with a small Node heap for its helpers (NODE_OPTIONS), and every child inherits it.
+    # A cycle's lessons need more; with the inherited heap the writer ran out of memory and no cycle ever trained.
+    monkeypatch.setenv("NODE_OPTIONS", "--max-old-space-size=48")
+    about = training._lessons(tmp_path / "practice", vocab=training.HERE / "core/model/model.json", seed="small-heap",
+                              much=0.2, scripts=1.3, campaigns=1.5)
+    assert about["pieces"] > 50_000 and (tmp_path / "practice" / "tokens.bin").stat().st_size == about["tokens"] * 2
+
+
 def test_a_run_ends_at_once_when_the_server_stops(monkeypatch):
     stop = threading.Event()
     threading.Timer(4, stop.set).start()

@@ -272,7 +272,10 @@ def _lessons(out: Path, *, vocab: Path, seed: str, much: float, scripts: float =
     node = node_binary()
     if not node:
         raise RuntimeError("Node.js is needed to write the lessons")
-    command = [node, str(HERE / "core/train/lessons.mjs"), f"--out={out}", f"--vocab={vocab}", f"--seed={seed}",
+    # The server's own Node settings (a small heap for its helpers) reach this process too; the lessons of a whole
+    # cycle need more than that, so the writer is given what it needs: measured at 0.2 GB for a fifth and 0.8 GB for all.
+    heap = int(512 + 1024 * max(0.0, min(1.0, float(much))))
+    command = [node, f"--max-old-space-size={heap}", str(HERE / "core/train/lessons.mjs"), f"--out={out}", f"--vocab={vocab}", f"--seed={seed}",
                f"--much={much}", f"--promo={scripts}", f"--chain={campaigns}", f"--paid={ads}", f"--photo={photographs}", f"--spot={spots}",
                f"--mine={mine or out / 'none'}"]
     if weights:
