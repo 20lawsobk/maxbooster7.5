@@ -39,10 +39,15 @@ class SuiteDiscovery(unittest.TestCase):
             fixture = Path(temporary)
             runtime = fixture / "python_runtime/lib" / f"python{version}" / "site-packages"
             test_packages = fixture / ".pythonlibs/lib" / f"python{version}" / "site-packages"
+            tools = fixture / ".local/python-test-tools/lib" / f"python{version}" / "site-packages"
             runtime.mkdir(parents=True)
             test_packages.mkdir(parents=True)
             paths = module.python_package_paths(sys.executable, str(fixture))
             self.assertEqual(paths, (str(runtime), str(test_packages)))
+            # the test tools this runner installs itself come last, from their own folder
+            tools.mkdir(parents=True)
+            module.python_package_paths.cache_clear()
+            self.assertEqual(module.python_package_paths(sys.executable, str(fixture)), (str(runtime), str(test_packages), str(tools)))
 
     def test_missing_test_tools_are_installed_beside_the_runtime_only_once(self):
         spec = importlib.util.spec_from_file_location(
@@ -62,7 +67,10 @@ class SuiteDiscovery(unittest.TestCase):
             fixture = Path(temporary)
             self.assertTrue(module.prepare_test_tools("python3", fixture, run([(1, ""), (0, "3.12\n"), (0, "")])))
             install = calls[-1]
-            self.assertEqual(install[install.index("--target") + 1], str(fixture / ".pythonlibs/lib/python3.12/site-packages"))
+            # Never into .pythonlibs: packages dropped there leave a folder that is no Python environment, and Replit's
+            # publishing ("uv sync") refuses it before the build starts.
+            self.assertEqual(install[install.index("--target") + 1], str(fixture / ".local/python-test-tools/lib/python3.12/site-packages"))
+            self.assertFalse((fixture / ".pythonlibs").exists())
             self.assertEqual([item.split("==")[0] for item in install[-2:]], ["pytest", "httpx2"])
             calls.clear()
             self.assertFalse(module.prepare_test_tools("python3", fixture, run([(0, "")])))

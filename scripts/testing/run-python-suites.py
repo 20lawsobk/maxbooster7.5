@@ -186,15 +186,25 @@ def python_package_paths(interpreter, root_path):
     paths = [
         root / 'python_runtime' / 'lib' / f'python{version}' / 'site-packages',
         root / '.pythonlibs' / 'lib' / f'python{version}' / 'site-packages',
+        test_tools_folder(root, version),
     ]
     return tuple(str(path) for path in paths if path.is_dir())
+
+
+def test_tools_folder(root, version):
+    """Where the test tools go when they are missing. Never ``.pythonlibs``: that folder is Replit's own Python environment, and
+    packages put there with ``pip --target`` leave a folder that is no environment (nothing in ``bin``). Publishing then stops at
+    "uv sync ... not a valid Python environment" before the build starts. ``.local`` is neither in Git nor in the published image."""
+    return Path(root) / '.local' / 'python-test-tools' / 'lib' / f'python{version}' / 'site-packages'
 
 
 def prepare_test_tools(interpreter, root=None, run=subprocess.run):
     """Add the test tools beside the packaged runtime, which ships without them.
 
     The published app does not need pytest, so it is never put into
-    python_runtime. Versions come from scripts/testing/requirements.txt.
+    python_runtime; and never into .pythonlibs, which must stay an environment
+    Replit can publish from (see test_tools_folder). Versions come from
+    scripts/testing/requirements.txt.
     """
     root = ROOT if root is None else root
     probe = run([interpreter, '-c', 'import sys, pytest, httpx2'], env=coverage_environment('/tmp', interpreter),
@@ -204,7 +214,7 @@ def prepare_test_tools(interpreter, root=None, run=subprocess.run):
               if re.match(r'(?:pytest|httpx2)==', line)]
     version = run([interpreter, '-I', '-c', 'import sys; print("%d.%d" % sys.version_info[:2])'],
                   cwd=root, stdout=subprocess.PIPE, text=True, timeout=15).stdout.strip()
-    target = root / '.pythonlibs' / 'lib' / f'python{version}' / 'site-packages'
+    target = test_tools_folder(root, version)
     installed = run([interpreter, '-I', '-m', 'pip', 'install', '--quiet', '--disable-pip-version-check',
                      '--upgrade', '--target', str(target), *wanted],
                     cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=600)
@@ -533,7 +543,7 @@ def main():
     parser.add_argument('--workers', type=int, choices=range(1, 5), default=2)
     parser.add_argument('--list', action='store_true')
     parser.add_argument('--coverage', action='store_true', help='Measure first-party Python branches/statements using a fresh coverage.py data set')
-    parser.add_argument('--prepare', action='store_true', help='Install pytest and httpx2 into .pythonlibs first when they are missing')
+    parser.add_argument('--prepare', action='store_true', help='Install pytest and httpx2 into .local/python-test-tools first when they are missing')
     parser.add_argument('--docs', type=Path, help='Also write a per-file/case Markdown guide for this run')
     args = parser.parse_args()
     suites, duplicates = discover()

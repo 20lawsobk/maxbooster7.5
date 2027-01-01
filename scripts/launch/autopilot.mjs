@@ -23,6 +23,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   cleanEnv, databaseUrl, namedHosts, openState, postgresEnv, practiceUrl, redactor, reviewResend, reviewSettings, reviewStripeWebhook, run, stop, tail,
 } from "./lib.mjs";
+import { readyPublishPackages } from "./publish-packages.mjs";
 import { unlockTypes } from "./unlock-types.mjs";
 
 const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -133,6 +134,19 @@ export async function autopilot({
     if (!practice) throw new Problem("The practice app has no database of its own. Do not test in it yet.");
     const waiting = Number(await sql("SELECT count(*) FROM posts WHERE status IN ('pending', 'scheduled')", { ...cleanEnv(env), ...postgresEnv(practice[1]) }));
     if (waiting) throw new Problem(`${waiting} post(s) are waiting in the practice app. Testing one post would send all of them to real accounts. Delete or cancel them first.`);
+  };
+
+  /** Publishing installs the Python packages before it builds, and a .pythonlibs folder that is not a Python environment stops
+   * it there ("Package installation failed"). Found here and put right: the folder is moved aside and uv builds the real one. */
+  const publishPackages = async () => {
+    try {
+      const result = await readyPublishPackages({ root, env, repair: true, tell,
+        execute: (command, parts, options) => execute(command, parts, { ...options, redact }) });
+      tell(result.moved ? "   ✓ Replit's Python package folder was put right, so publishing can install its packages"
+        : "   ✓ Replit can install the Python packages when publishing");
+    } catch (error) {
+      throw new Problem(error.message, error.details ?? []);
+    }
   };
 
   // ── Jobs ──────────────────────────────────────────────────────────────────
@@ -351,6 +365,7 @@ export async function autopilot({
     } },
 
     { id: "settings", title: "Check the settings and connected services", always: true, async do() {
+      await publishPackages();
       const { problems, notes } = reviewSettings(env);
       if (databases().length < 2) problems.push(`NEON_DATABASE_URL ${practiceAddress ? "is the same as NEON_PRIMARY_URL" : "is missing"}, so the practice app would use real customer data. Point it at a separate Neon branch.`);
       // Read-only questions to each service: "is this key valid?" Nothing is created or sent.
@@ -394,6 +409,7 @@ export async function autopilot({
         const pushed = await git("push", "origin", `${key}:refs/heads/main`);
         if (!pushed.ok) throw new Problem("GitHub did not accept it. Nothing was overwritten.", tail(pushed.output, 4));
       }
+      await publishPackages();
       const began = now();
       const answer = (await question("Now put it live:\n  1. Open Publishing in Replit.\n  2. Choose Reserved VM and web server, and check the price.\n  3. Click Publish.\nType PUBLISHED once you have clicked it, or press Enter to do it later."));
       if (answer !== "PUBLISHED") throw new Waiting("Publish when you are ready, then run the script again.");
