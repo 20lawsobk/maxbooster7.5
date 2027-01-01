@@ -182,6 +182,11 @@ describe("Critical Path Tests - Production Readiness", () => {
 
     it.skipIf(isolated)("should list live distribution platforms through a connected Too Lost account", async () => {
       const res = await api("GET", "/api/distribution/platforms");
+      // The platform's own Too Lost account serves paying accounts only.
+      if (res.status === 403) {
+        expect(res.json.code).toBe("PAID_SUBSCRIPTION_REQUIRED");
+        return;
+      }
       expect(res.status).toBe(200);
       expect(res.json.platforms).toBeDefined();
       expect(Array.isArray(res.json.platforms)).toBe(true);

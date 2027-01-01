@@ -3,6 +3,8 @@ import {
   getDistributionToolostService,
   getOwnedToolostService,
   getToolostRedirectUri,
+  refusedSharedDistributor,
+  resolveToolostConnection,
 } from "../services/toolostRuntimeConfig";
 import { getToolostApiEnvironment } from "../services/toolostEnvironment.js";
 import { createHash, randomBytes } from "crypto";
@@ -453,27 +455,8 @@ dspPolicyChecker.useLoudnessTargets((platform, fallback) =>
   evolutionConsumers.loudnessTarget(evolutionRegistry, platform, fallback),
 );
 
-async function getCatalogToolostConnection(userId: string): Promise<{
-  connection: Awaited<ReturnType<typeof storage.getToolostConnection>>;
-  source: "user" | "admin";
-} | null> {
-  const environment = getToolostApiEnvironment();
-  const userConnection = await storage.getToolostConnection(
-    userId,
-    environment,
-  );
-  if (userConnection) {
-    return { connection: userConnection, source: "user" };
-  }
-
-  const adminConnection =
-    await storage.getAdminToolostConnection(environment);
-  if (adminConnection) {
-    return { connection: adminConnection, source: "admin" };
-  }
-
-  return null;
-}
+// The user's own Too Lost account, else the platform's (paying accounts only).
+const getCatalogToolostConnection = resolveToolostConnection;
 
 // Too Lost grants distribution access to the user who authorizes this flow.
 // State and redirect URI remain in that user's session until the callback.
@@ -567,6 +550,7 @@ router.get("/toolost/status", requireAuth, async (req: Request, res: Response) =
       updatedAt: connection?.updatedAt ?? null,
     });
   } catch (error) {
+    if (refusedSharedDistributor(error, res)) return;
     logger.warn({ err: error }, "Unable to read Too Lost connection status");
     res.status(500).json({ error: "Failed to read Too Lost connection status" });
   }
@@ -1088,6 +1072,7 @@ router.delete(
       await storage.deleteDistroRelease(id);
       res.json({ success: true });
     } catch (error: unknown) {
+      if (refusedSharedDistributor(error, res)) return;
       logger.warn({ err: error }, "Error deleting release:");
       res.status(500).json({ error: "Failed to delete release" });
     }
@@ -1451,6 +1436,7 @@ router.get("/platforms", requireAuth, async (req: Request, res: Response) => {
       syncedAt: response.syncedAt,
     });
   } catch (error: unknown) {
+    if (refusedSharedDistributor(error, res)) return;
     logger.warn({ err: error }, "Error fetching platforms:");
     res.status(502).json({
       error: "Too Lost platform catalog unavailable",
@@ -1487,6 +1473,7 @@ router.post(
         message: `Too Lost catalog verified: ${response.dsps.length} platforms (${active} active)`,
       });
     } catch (error: unknown) {
+      if (refusedSharedDistributor(error, res)) return;
       logger.warn({ err: error }, "Error verifying Too Lost platforms:");
       res.status(502).json({
         error: "Too Lost platform catalog unavailable",
@@ -1524,6 +1511,7 @@ router.get(
         message: `Too Lost API online. ${catalogStatus.active} active platform(s) are available for distribution.`,
       });
     } catch (error: unknown) {
+      if (refusedSharedDistributor(error, res)) return;
       logger.warn({ err: error }, "Error checking platform status:");
       res.status(500).json({ error: "Failed to check platform status" });
     }
@@ -1736,6 +1724,7 @@ router.post(
           .status(400)
           .json({ error: "Validation error", details: error.issues });
       }
+      if (refusedSharedDistributor(error, res)) return;
       const message = error instanceof Error ? error.message : "";
       if (message.startsWith("Too Lost is not connected")) {
         return res.status(409).json({
@@ -2879,6 +2868,7 @@ router.post(
         }
       });
     } catch (error: unknown) {
+      if (refusedSharedDistributor(error, res)) return;
       logger.warn({ err: error }, "Error submitting release:");
       const message = error instanceof Error ? error.message : String(error);
       // createRelease throws descriptive, user-actionable messages for each
@@ -3137,6 +3127,7 @@ router.get(
           // each page view would multiply the user's reported totals.
           res.json(analytics);
         } catch (error: unknown) {
+          if (refusedSharedDistributor(error, res)) return;
           const provider = toolostReleaseId ? "Too Lost" : "LabelGrid";
           logger.warn({ err: error, provider }, "Error fetching distributor analytics:");
           res.status(500).json({
@@ -3211,6 +3202,7 @@ router.get(
             source: toolostReleaseId ? "toolost" : "labelgrid",
           });
         } catch (providerError) {
+          if (refusedSharedDistributor(providerError, res)) return;
           logger.warn(
             { err: providerError, provider: toolostReleaseId ? "toolost" : "labelgrid" },
             "[Distribution] provider analytics fetch failed",
@@ -7101,6 +7093,7 @@ router.post(
             : `Too Lost still reports ${remoteTargetAfterRetry.status} for ${platform}.`,
       });
     } catch (error: unknown) {
+      if (refusedSharedDistributor(error, res)) return;
       logger.warn({ err: error }, "Error retrying submission:");
       if (error instanceof z.ZodError) {
         return res.status(400).json({
@@ -8907,6 +8900,7 @@ function registerToolostPlatformSubmission(
         platforms: result.platforms,
       });
     } catch (error: unknown) {
+      if (refusedSharedDistributor(error, res)) return;
       logger.warn(
         { err: error, platform: requestedPlatform },
         "Error submitting platform release via Too Lost:",

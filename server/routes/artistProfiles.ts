@@ -9,6 +9,11 @@ import { logger } from "../logger.js";
 import { requireUUIDParam } from "../middleware/requestValidation.js";
 import { toolostService } from "../services/toolost-service.js";
 import {
+  refusedSharedDistributor,
+  resolveToolostConnection,
+  sharedCatalogReleaseIds,
+} from "../services/toolostRuntimeConfig.js";
+import {
   distributionDataTransferService,
   DuplicateCatalogReleaseError,
 } from "../services/distributionDataTransferService.js";
@@ -867,26 +872,31 @@ router.get(
       // Too Lost returns account-level releases, so keep the explicit artist
       // name filter below instead of pretending the provider offers an
       // artist-scoped catalog endpoint.
-      const catalogConnection = await storage.getToolostConnection(req.user!.id);
-      const effectiveConnection =
-        catalogConnection ?? (await storage.getAdminToolostConnection());
-
-      if (!effectiveConnection) {
+      const choice = await resolveToolostConnection(req.user!.id);
+      if (!choice) {
         return res.status(409).json({
           error: "Too Lost distributor connection required",
           requiresConnection: true,
         });
       }
-
-      const [toolostReleases, localReleases] = await Promise.all([
-        toolostService
-          .forUser(effectiveConnection.connectedByUserId)
-          .getUserCatalog(),
-        storage.getDistroReleasesForRegisteredArtists(
-          req.user!.id,
-          profile.artistName,
-        ),
-      ]);
+      const localReleases = await storage.getDistroReleasesForRegisteredArtists(
+        req.user!.id,
+        profile.artistName,
+      );
+      // The platform's own account holds every artist's releases. A user who
+      // is served by it is shown only the releases this server itself sent
+      // there for them (the ID it recorded at submission); an artist name or a
+      // UPC is something a user can type, so neither proves ownership.
+      const ownSubmittedIds = sharedCatalogReleaseIds(localReleases);
+      const shared = choice.source === "admin";
+      const distributor = toolostService.forUser(choice.connection.connectedByUserId);
+      type CatalogRelease = Awaited<ReturnType<typeof distributor.getUserCatalog>>[number];
+      // Nothing is fetched from the platform's account for a user with no submitted release.
+      const fetched: CatalogRelease[] =
+        shared && ownSubmittedIds.size === 0 ? [] : await distributor.getUserCatalog();
+      const toolostReleases = shared
+        ? fetched.filter((release) => ownSubmittedIds.has(String(release.id)))
+        : fetched;
 
       // Build a set of UPCs and titles already in local distro releases
       const localUpcs = new Set(
@@ -938,6 +948,7 @@ router.get(
 
       res.json({ releases: annotated, total: annotated.length });
     } catch (err) {
+      if (refusedSharedDistributor(err, res)) return;
       logger.warn({ err }, "[ArtistProfiles] GET /:id/catalog error:");
       res.status(500).json({ error: "Catalog fetch failed" });
     }

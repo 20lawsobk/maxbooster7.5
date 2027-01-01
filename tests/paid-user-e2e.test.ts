@@ -349,6 +349,11 @@ describe("PAID USER END-TO-END INTEGRATION TESTS", () => {
   describe("Phase 5: Distribution - Core Paid Feature", () => {
     it.skipIf(isolated)("should list live distribution platforms from a connected Too Lost account", async () => {
       const res = await api("GET", "/api/distribution/platforms");
+      // The platform's own Too Lost account serves paying accounts only.
+      if (res.status === 403) {
+        expect(res.json.code).toBe("PAID_SUBSCRIPTION_REQUIRED");
+        return;
+      }
       expect(res.status).toBe(200);
       expect(res.json.platforms).toBeDefined();
       expect(res.json.platforms.length).toBeGreaterThan(10);

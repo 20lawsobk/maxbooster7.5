@@ -122,6 +122,19 @@ export function planRefusal(
   user: PlanUser,
   now: Date,
 ): Record<string, unknown> | null {
+  return refusalFor(user, now, isPaidFeatureRequest(req));
+}
+
+/**
+ * The same plan rules for something that is a paid feature wherever it is
+ * asked from, such as sending a release through the platform's own
+ * distributor account.
+ */
+export function paidFeatureRefusal(user: PlanUser, now: Date): Record<string, unknown> | null {
+  return refusalFor(user, now, true);
+}
+
+function refusalFor(user: PlanUser, now: Date, paidFeature: boolean): Record<string, unknown> | null {
   // A paid conversion supersedes its historical trial, but not account
   // assurance or the paid subscription's own expiration below. Billing
   // updates may retain trialEndsAt for history after activating a paid plan.
@@ -155,7 +168,7 @@ export function planRefusal(
     }
   }
 
-  if (isPaidFeatureRequest(req) && !hasPaidFeatureAccess(user)) {
+  if (paidFeature && !hasPaidFeatureAccess(user)) {
     return {
       error: "Paid subscription required",
       code: "PAID_SUBSCRIPTION_REQUIRED",
