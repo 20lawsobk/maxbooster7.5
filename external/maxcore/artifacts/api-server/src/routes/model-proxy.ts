@@ -323,10 +323,17 @@ async function _upstreamRequest(
 
 // ─── Core proxy function ────────────────────────────────────────────────────
 
+/** The caller's query string, for addresses whose engine reads query parameters. */
+function queryOf(req: Request): string {
+  const at = req.originalUrl.indexOf("?");
+  return at >= 0 ? req.originalUrl.slice(at) : "";
+}
+
 async function proxyRequest(
   req: Request,
   res: Response,
   path: string,
+  options: { query?: boolean } = {},
 ): Promise<void> {
   const authHeaders = modelAuthHeaders(req.headers, req.socket.remoteAddress);
   if (!authHeaders) {
@@ -359,7 +366,7 @@ async function proxyRequest(
     if (!directDeadline && (_cbIsOpen() || isPythonRestarting())) {
       await waitForRecovery(lifetime.signal);
     }
-    const url = `${MODEL_API_BASE}${path}`;
+    const url = `${MODEL_API_BASE}${path}${options.query ? queryOf(req) : ""}`;
 
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
@@ -688,6 +695,76 @@ async function proxyBinaryStream(
     res.end();
   } catch (err) {
     if (!res.destroyed) handleProxyNetworkError(err, res, path);
+  } finally {
+    lifetime.dispose();
+  }
+}
+
+/**
+ * A film project's page or review link. The engine needs no key here: the link
+ * is the permission, and it permits only what that link allows (watching,
+ * commenting, saying where one is). So no credential is added on the way, and
+ * the engine's answer goes back as it came: a page as HTML, the rest as JSON.
+ */
+async function proxyPage(req: Request, res: Response, path: string): Promise<void> {
+  const lifetime = proxyLifetime(req, res, 60_000);
+  try {
+    const isGet = req.method === "GET" || req.method === "HEAD";
+    const upstream = await undiciRequest(`${MODEL_API_BASE}${path}${queryOf(req)}`, {
+      method: req.method as any,
+      dispatcher: _keepAlivePool,
+      headers: { "Content-Type": "application/json", Accept: "text/html, application/json" },
+      body: !isGet ? JSON.stringify(req.body ?? {}) : undefined,
+      headersTimeout: 60_000,
+      bodyTimeout: 60_000,
+      signal: lifetime.signal,
+    });
+    const text = await upstream.body.text();
+    const contentType = String(upstream.headers["content-type"] ?? "application/json");
+    res.status(upstream.statusCode).setHeader("Content-Type", contentType);
+    res.send(text);
+  } catch (error) {
+    handleProxyNetworkError(error, res, path);
+  } finally {
+    lifetime.dispose();
+  }
+}
+
+/** A film clip of the caller's own, streamed to the engine (see /api/video/upload). */
+async function proxyVideoUpload(req: Request, res: Response): Promise<void> {
+  const contentType = String(req.headers["content-type"] || "").split(";", 1)[0].toLowerCase();
+  if (!contentType.startsWith("video/")) {
+    res.status(415).json({ error: "Content-Type must be a supported video type" });
+    return;
+  }
+  const declared = Number(req.headers["content-length"] || 0);
+  if (Number.isFinite(declared) && declared > 1024 * 1024 * 1024) {
+    res.status(413).json({ error: "Video upload exceeds size limit" });
+    return;
+  }
+  const auth = modelAuthHeaders(req.headers, req.socket.remoteAddress);
+  const userId = auth?.["X-MaxCore-User-Id"];
+  if (!auth || !userId || Array.isArray(userId)) {
+    res.status(401).json({ error: "Authenticated MaxCore user identity is required" });
+    return;
+  }
+  const lifetime = proxyLifetime(req, res, 600_000);
+  try {
+    // A raw stream cannot be replayed, so it never goes through the retry loop.
+    const upstream = await undiciRequest(`${MODEL_API_BASE}/api/video/upload`, {
+      method: "POST",
+      dispatcher: _keepAlivePool,
+      headers: { ...auth, "Content-Type": contentType,
+        ...(req.headers["content-length"] ? { "Content-Length": String(req.headers["content-length"]) } : {}) },
+      body: req,
+      headersTimeout: 60_000,
+      bodyTimeout: 600_000,
+      signal: lifetime.signal,
+    });
+    const data = await parseBodyText(upstream.body);
+    res.status(upstream.statusCode).json(data);
+  } catch (error) {
+    handleProxyNetworkError(error, res, "/api/video/upload");
   } finally {
     lifetime.dispose();
   }
@@ -1655,6 +1732,133 @@ router.post("/video/generate-ai", async (req, res) => {
 // Veo-parity scene extension: continue a previously generated video
 router.post("/video/extend", async (req, res) => {
   await proxyRequest(req, res, "/api/video/extend");
+});
+
+// ─── The creative model's studio ───────────────────────────────────────────
+// Recordings of the caller's own (uploaded with /audio/upload): taken apart,
+// a band under them, played on, covered, their chords; and the sound profile.
+for (const tool of ["apart", "band", "chords", "continue", "cover"]) {
+  router.post(`/audio/${tool}`, async (req, res) => {
+    await proxyRequest(req, res, `/api/audio/${tool}`);
+  });
+}
+router.get("/audio/options", async (req, res) => {
+  await proxyRequest(req, res, "/api/audio/options");
+});
+router.get("/audio/profile", async (req, res) => {
+  await proxyRequest(req, res, "/api/audio/profile");
+});
+router.post("/audio/profile", async (req, res) => {
+  await proxyRequest(req, res, "/api/audio/profile");
+});
+router.delete("/audio/profile", async (req, res) => {
+  await proxyRequest(req, res, "/api/audio/profile");
+});
+
+// Voices and personas of the caller's own.
+router.get("/voice/script", async (req, res) => {
+  await proxyRequest(req, res, "/api/voice/script");
+});
+router.get("/voice/like/script", async (req, res) => {
+  await proxyRequest(req, res, "/api/voice/like/script");
+});
+router.post("/voice/build", async (req, res) => {
+  await proxyRequest(req, res, "/api/voice/build");
+});
+router.post("/voice/like", async (req, res) => {
+  await proxyRequest(req, res, "/api/voice/like");
+});
+router.get("/voice/mine", async (req, res) => {
+  await proxyRequest(req, res, "/api/voice/mine");
+});
+router.delete("/voice/mine/:name", async (req, res) => {
+  await proxyRequest(req, res, `/api/voice/mine/${encodeURIComponent(req.params.name)}`);
+});
+router.get("/voice/personas", async (req, res) => {
+  await proxyRequest(req, res, "/api/voice/personas");
+});
+router.post("/voice/personas", async (req, res) => {
+  await proxyRequest(req, res, "/api/voice/personas");
+});
+router.delete("/voice/personas/:name", async (req, res) => {
+  await proxyRequest(req, res, `/api/voice/personas/${encodeURIComponent(req.params.name)}`);
+});
+
+// Finished films: changed, checked for the machine's mark, measured, handed to
+// another editor; the options and templates a film can be asked for.
+router.post("/video/upload", proxyVideoUpload);
+for (const tool of ["change", "mark", "scopes", "project"]) {
+  router.post(`/video/${tool}`, async (req, res) => {
+    await proxyRequest(req, res, `/api/video/${tool}`);
+  });
+}
+router.get("/video/options", async (req, res) => {
+  await proxyRequest(req, res, "/api/video/options");
+});
+router.get("/video/templates", async (req, res) => {
+  await proxyRequest(req, res, "/api/video/templates", { query: true });
+});
+
+// Film projects: versions, branches, comments, who is where, review links.
+router.post("/video/projects", async (req, res) => {
+  await proxyRequest(req, res, "/api/video/projects");
+});
+router.get("/video/projects/:projectId", async (req, res) => {
+  await proxyRequest(req, res, `/api/video/projects/${encodeURIComponent(req.params.projectId)}`, { query: true });
+});
+for (const part of ["compare", "feed", "timeline"]) {
+  router.get(`/video/projects/:projectId/${part}`, async (req, res) => {
+    await proxyRequest(req, res, `/api/video/projects/${encodeURIComponent(req.params.projectId)}/${part}`, { query: true });
+  });
+}
+for (const part of ["branches", "comments", "here", "page", "share", "versions"]) {
+  router.post(`/video/projects/:projectId/${part}`, async (req, res) => {
+    await proxyRequest(req, res, `/api/video/projects/${encodeURIComponent(req.params.projectId)}/${part}`, { query: true });
+  });
+}
+// The link is the permission on these (see proxyPage).
+router.get("/video/page/:token", async (req, res) => {
+  await proxyPage(req, res, `/api/video/page/${encodeURIComponent(req.params.token)}`);
+});
+for (const part of ["data", "feed"]) {
+  router.get(`/video/page/:token/${part}`, async (req, res) => {
+    await proxyPage(req, res, `/api/video/page/${encodeURIComponent(req.params.token)}/${part}`);
+  });
+}
+for (const part of ["comments", "here", "left"]) {
+  router.post(`/video/page/:token/${part}`, async (req, res) => {
+    await proxyPage(req, res, `/api/video/page/${encodeURIComponent(req.params.token)}/${part}`);
+  });
+}
+router.get("/video/review/:token", async (req, res) => {
+  await proxyPage(req, res, `/api/video/review/${encodeURIComponent(req.params.token)}`);
+});
+for (const part of ["comments", "here"]) {
+  router.post(`/video/review/:token/${part}`, async (req, res) => {
+    await proxyPage(req, res, `/api/video/review/${encodeURIComponent(req.params.token)}/${part}`);
+  });
+}
+
+// Free pictures, clips and sounds that awareness keeps for films.
+router.get("/awareness/stock", async (req, res) => {
+  await proxyRequest(req, res, "/api/awareness/stock", { query: true });
+});
+router.get("/awareness/stock/wanted", async (req, res) => {
+  await proxyRequest(req, res, "/api/awareness/stock/wanted");
+});
+router.post("/awareness/stock/admin/lead", async (req, res) => {
+  await proxyRequest(req, res, "/api/awareness/stock/admin/lead", { query: true });
+});
+
+// Every model the studio has, and the registering of trained ones (admin).
+router.get("/studio/models", async (req, res) => {
+  await proxyRequest(req, res, "/api/studio/models");
+});
+router.post("/studio/models/admin/register", async (req, res) => {
+  await proxyRequest(req, res, "/api/studio/models/admin/register");
+});
+router.delete("/studio/models/admin/:name", async (req, res) => {
+  await proxyRequest(req, res, `/api/studio/models/admin/${encodeURIComponent(req.params.name)}`);
 });
 
 // ─── Job Polling & Management ──────────────────────────────────────────────

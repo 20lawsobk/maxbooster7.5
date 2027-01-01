@@ -25,7 +25,7 @@ import {
 } from "express";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { validateGeneratedArtifact } from "../services/generatedArtifactValidation.js";
 import { requireAdmin, requireAuthOnly } from "../middleware/auth.js";
 import { logger } from "../logger.js";
@@ -152,6 +152,10 @@ const ADMIN_PATH_SUFFIXES = [
   "/training/puller/start",
   "/training/puller/stop",
   "/training/start-from-storage",
+  // Leading what the film stock fetches, and registering trained studio models.
+  "/awareness/stock/admin/lead",
+  "/studio/models/admin/register",
+  "/studio/models/admin/",
 ];
 
 const ADMIN_MAXCORE_ENDPOINT_ALIASES: Record<string, string> = {
@@ -790,6 +794,154 @@ async function proxyAudioUpload(
   }
 }
 
+/** A film clip of the caller's own, streamed to MaxCore for films (`user_clip_paths`). */
+async function proxyVideoUpload(
+  req: Request,
+  res: ExpressResponse,
+): Promise<void> {
+  const origin = getMaxcoreOrigin();
+  if (!origin) {
+    res.status(503).json({ error: "MaxCore not configured" });
+    return;
+  }
+  const userId = (req.user as { id?: string } | undefined)?.id;
+  if (!userId) {
+    res.status(401).json({ error: "Authentication required" });
+    return;
+  }
+  const contentType = String(req.headers["content-type"] || "").split(";", 1)[0].toLowerCase();
+  if (!contentType.startsWith("video/")) {
+    res.status(415).json({ error: "Content-Type must be a supported video type" });
+    return;
+  }
+  const declared = Number(req.headers["content-length"] || 0);
+  if (Number.isFinite(declared) && declared > 1024 * 1024 * 1024) {
+    res.status(413).json({ error: "Video upload exceeds size limit" });
+    return;
+  }
+  const abort = createUpstreamAbort(req, res, {
+    headersTimeoutMs: MEDIA_BODY_TIMEOUT_MS,
+    totalTimeoutMs: MEDIA_BODY_TIMEOUT_MS,
+  });
+  try {
+    const upstream = await fetch(`${origin}/api/video/upload`, {
+      method: "POST",
+      headers: {
+        ...getMaxcoreGenerationHeaders(),
+        "Content-Type": contentType,
+        "X-MaxCore-User-Id": userId,
+        ...(req.headers["content-length"] ? { "Content-Length": String(req.headers["content-length"]) } : {}),
+      },
+      body: req as unknown as BodyInit,
+      duplex: "half",
+      signal: abort.signal,
+    } as RequestInit & { duplex: "half" });
+    abort.headersReceived();
+    const text = await upstream.text();
+    res.status(upstream.status);
+    try {
+      // The MaxCore-local path is what films take back as `user_clip_paths`.
+      res.json(JSON.parse(text));
+    } catch {
+      res.send(text);
+    }
+  } catch (err) {
+    if (res.headersSent) {
+      if (!res.destroyed) res.destroy(err instanceof Error ? err : undefined);
+      return;
+    }
+    res.status(502).json({ error: "MaxCore video upload failed",
+      message: err instanceof Error ? err.message : String(err) });
+  } finally {
+    abort.cleanup();
+  }
+}
+
+const LINK_TOKEN = /^[A-Za-z0-9_-]{8,200}$/;
+
+/**
+ * The content security rule for one of MaxCore's link pages: its own inline
+ * scripts (and only those, by their hashes) may run; it may talk to this site
+ * alone and cannot be framed.
+ */
+export function maxcoreLinkPagePolicy(html: string): string {
+  const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    .map((match) => `'sha256-${createHash("sha256").update(match[1], "utf8").digest("base64")}'`);
+  return [
+    "default-src 'self'",
+    `script-src ${hashes.length ? hashes.join(" ") : "'none'"}`,
+    "style-src 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "media-src 'self' blob:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join("; ");
+}
+
+/**
+ * A project's page or a review link. The token in the address is the only
+ * permission: nothing of the visitor's session is forwarded, and MaxCore lets a
+ * link do only what it was made for (watching, commenting, saying where one is).
+ */
+async function proxyMaxcoreLink(
+  req: Request,
+  res: ExpressResponse,
+): Promise<void> {
+  const origin = getMaxcoreOrigin();
+  if (!origin) {
+    res.status(503).json({ error: "MaxCore not configured" });
+    return;
+  }
+  const token = String(req.params.token ?? "");
+  if (!LINK_TOKEN.test(token)) {
+    res.status(404).json({ error: "No such link" });
+    return;
+  }
+  const method = req.method.toUpperCase();
+  const at = req.originalUrl.indexOf("?");
+  const abort = createUpstreamAbort(req, res, {
+    headersTimeoutMs: 60_000,
+    totalTimeoutMs: 60_000,
+  });
+  try {
+    const upstream = await fetch(`${origin}${req.path}${at >= 0 ? req.originalUrl.slice(at) : ""}`, {
+      method,
+      headers: { Accept: "text/html, application/json", "Content-Type": "application/json" },
+      body: method === "POST" ? JSON.stringify(req.body && typeof req.body === "object" ? req.body : {}) : undefined,
+      redirect: "manual",
+      signal: abort.signal,
+    });
+    abort.headersReceived();
+    const text = await upstream.text();
+    const contentType = upstream.headers.get("content-type") ?? "application/json";
+    res.status(upstream.status >= 300 && upstream.status < 400 ? 502 : upstream.status);
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    if (contentType.startsWith("text/html")) {
+      res.setHeader("Content-Security-Policy", maxcoreLinkPagePolicy(text));
+      res.type("html").send(text);
+      return;
+    }
+    try {
+      res.json(absolutizeMaxcoreMediaUrls(JSON.parse(text)));
+    } catch {
+      res.type("text/plain").send(text.slice(0, 2000));
+    }
+  } catch (err) {
+    if (res.headersSent) {
+      if (!res.destroyed) res.destroy(err instanceof Error ? err : undefined);
+      return;
+    }
+    res.status(502).json({ error: "MaxCore link unavailable",
+      message: err instanceof Error ? err.message : String(err) });
+  } finally {
+    abort.cleanup();
+  }
+}
+
 /**
  * Streams MaxCore-hosted media (images/audio/video generated by MaxCore) to
  * the browser through this same-origin path. Needed because in local mode
@@ -928,6 +1080,26 @@ const POST_PATHS = [
   "/api/training/puller/stop",
   "/api/training/start-from-storage",
   "/api/platform/model/reload",
+  // The creative model's studio: recordings of the caller's own (uploaded with
+  // /api/audio/upload), their sound profile, voices and personas; finished films
+  // changed, checked for the machine's mark, measured and handed to other editors;
+  // film projects; the film stock; registering trained models (admin).
+  "/api/audio/apart",
+  "/api/audio/band",
+  "/api/audio/chords",
+  "/api/audio/continue",
+  "/api/audio/cover",
+  "/api/audio/profile",
+  "/api/voice/build",
+  "/api/voice/like",
+  "/api/voice/personas",
+  "/api/video/change",
+  "/api/video/mark",
+  "/api/video/scopes",
+  "/api/video/project",
+  "/api/video/projects",
+  "/api/awareness/stock/admin/lead",
+  "/api/studio/models/admin/register",
 ];
 
 for (const p of POST_PATHS) {
@@ -997,6 +1169,47 @@ router.get("/api/campaigns/:campaignId", requireAuthOnly, proxyToMaxCore);
 router.delete("/api/video-job/:jobId", requireAuthOnly, proxyToMaxCore);
 router.delete("/api/audio-job/:jobId", requireAuthOnly, proxyToMaxCore);
 router.delete("/api/campaigns/:campaignId", requireAuthOnly, proxyToMaxCore);
+
+// The creative model's studio (see POST_PATHS). MaxCore keeps each caller's
+// voices, personas, sound profile and projects apart by the signed-in owner.
+router.get("/api/audio/options", requireAuthOnly, proxyToMaxCore);
+router.get("/api/audio/profile", requireAuthOnly, proxyToMaxCore);
+router.delete("/api/audio/profile", requireAuthOnly, proxyToMaxCore);
+router.get("/api/voice/script", requireAuthOnly, proxyToMaxCore);
+router.get("/api/voice/like/script", requireAuthOnly, proxyToMaxCore);
+router.get("/api/voice/mine", requireAuthOnly, proxyToMaxCore);
+router.delete("/api/voice/mine/:name", requireAuthOnly, proxyToMaxCore);
+router.get("/api/voice/personas", requireAuthOnly, proxyToMaxCore);
+router.delete("/api/voice/personas/:name", requireAuthOnly, proxyToMaxCore);
+router.get("/api/video/options", requireAuthOnly, proxyToMaxCore);
+router.get("/api/video/templates", requireAuthOnly, proxyToMaxCore);
+router.get("/api/video/projects/:projectId", requireAuthOnly, proxyToMaxCore);
+router.get("/api/video/projects/:projectId/compare", requireAuthOnly, proxyToMaxCore);
+router.get("/api/video/projects/:projectId/feed", requireAuthOnly, proxyToMaxCore);
+router.get("/api/video/projects/:projectId/timeline", requireAuthOnly, proxyToMaxCore);
+router.post("/api/video/projects/:projectId/branches", requireAuthOnly, proxyToMaxCore);
+router.post("/api/video/projects/:projectId/comments", requireAuthOnly, proxyToMaxCore);
+router.post("/api/video/projects/:projectId/here", requireAuthOnly, proxyToMaxCore);
+router.post("/api/video/projects/:projectId/page", requireAuthOnly, proxyToMaxCore);
+router.post("/api/video/projects/:projectId/share", requireAuthOnly, proxyToMaxCore);
+router.post("/api/video/projects/:projectId/versions", requireAuthOnly, proxyToMaxCore);
+router.get("/api/awareness/stock", requireAuthOnly, proxyToMaxCore);
+router.get("/api/awareness/stock/wanted", requireAuthOnly, proxyToMaxCore);
+router.get("/api/studio/models", requireAuthOnly, proxyToMaxCore);
+router.delete("/api/studio/models/admin/:name", requireAdmin, proxyToMaxCore);
+router.post("/api/video/upload", requireAuthOnly, proxyVideoUpload);
+
+// A project's page and a review link: the link is the permission, for people
+// without a Max Booster account too. No credential or identity goes upstream.
+router.get("/api/video/page/:token", proxyMaxcoreLink);
+router.get("/api/video/page/:token/data", proxyMaxcoreLink);
+router.get("/api/video/page/:token/feed", proxyMaxcoreLink);
+router.post("/api/video/page/:token/comments", proxyMaxcoreLink);
+router.post("/api/video/page/:token/here", proxyMaxcoreLink);
+router.post("/api/video/page/:token/left", proxyMaxcoreLink);
+router.get("/api/video/review/:token", proxyMaxcoreLink);
+router.post("/api/video/review/:token/comments", proxyMaxcoreLink);
+router.post("/api/video/review/:token/here", proxyMaxcoreLink);
 router.patch(
   "/api/campaigns/:campaignId/posts/:postId",
   requireAuthOnly,

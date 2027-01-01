@@ -31,6 +31,7 @@ import {
   resolveStudioGenerationResponse,
 } from "./studioAudioDelivery";
 import { LocalMediaRenderer } from "@/components/content/LocalMediaRenderer";
+import { RecordingTools } from "@/components/studio/RecordingTools";
 
 interface AIMusicGeneratorProps {
   projectId?: string | null;
@@ -256,7 +257,7 @@ export function AIMusicGenerator({
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [generationMode, setGenerationMode] = useState<"model" | "synthesis">("model");
+  const [generationMode, setGenerationMode] = useState<"model" | "synthesis" | "recording">("model");
   const [audioElement, setAudioElement] = useState<HTMLAudioElement | null>(
     null,
   );
@@ -562,8 +563,31 @@ export function AIMusicGenerator({
           onClick={() => { setGenerationMode("synthesis"); setGeneratedTrack(null); }}>
           Instrumental synthesis
         </Button>
+        <Button type="button" variant={generationMode === "recording" ? "default" : "outline"}
+          onClick={() => { setGenerationMode("recording"); setGeneratedTrack(null); }}>
+          Your recording
+        </Button>
       </div>
-      {generationMode === "synthesis" ? (
+      {generationMode === "recording" ? (
+        <div className="p-4 space-y-3 overflow-y-auto">
+          <RecordingTools tempo={tempo}
+            onResult={result => {
+              if (!onTrackGenerated) {
+                toast({ title: "No project open", description: "Open a project in the studio to add this to the timeline.",
+                  variant: "destructive" });
+                return;
+              }
+              onTrackGenerated({
+                audioFilePath: result.url,
+                duration: result.seconds ?? 0,
+                generatedNotes: [],
+                parameters: { key: "", scale: "", genre: "", tempo: tempo ?? 0 },
+                name: `Your recording: ${result.label}`,
+                type: "audio",
+              });
+            }} />
+        </div>
+      ) : generationMode === "synthesis" ? (
         <div className="p-4 space-y-3 overflow-y-auto">
           <LocalMediaRenderer kind="audio" initialBpm={tempo}
             onGenerated={result => setGeneratedTrack({

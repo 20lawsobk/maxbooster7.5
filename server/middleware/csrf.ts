@@ -176,6 +176,10 @@ const CSRF_EXEMPT_PATHS = [
   "/api/ad-tracking/conversion",
   // Identity-provider provisioning — workspace bearer token, never a cookie
   "/api/scim/v2/",
+  // MaxCore film project pages and review links: the token in the address is
+  // the only permission, no session is read or forwarded (see proxyMaxcoreLink)
+  "/api/video/page/",
+  "/api/video/review/",
 ];
 
 // These exact POST consumers verify provider signatures before any writes.

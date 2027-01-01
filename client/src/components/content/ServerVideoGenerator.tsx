@@ -34,6 +34,7 @@ import {
   pollMusicVideoJobUntilDone,
 } from "@/lib/musicVideoJobs";
 import { LocalMediaRenderer } from "@/components/content/LocalMediaRenderer";
+import { FinishedFilmTools } from "@/components/content/FinishedFilmTools";
 import { ProductionWorkbench } from "@/components/content/ProductionWorkbench";
 
 interface ServerVideoGeneratorProps {
@@ -379,6 +380,8 @@ export function ServerVideoGenerator({
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [posterUrl, setPosterUrl] = useState<string | null>(null);
   const [videoInfo, setVideoInfo] = useState<VideoInfo | null>(null);
+  // MaxCore's own job id for the finished film (the studio tools work on it).
+  const [studioFilmJobId, setStudioFilmJobId] = useState<string | null>(null);
   const [generationError, setGenerationError] = useState<string | null>(null);
 
   const [renderProgress, setRenderProgress] = useState<number>(0);
@@ -553,6 +556,9 @@ export function ServerVideoGenerator({
     lastFailedPayloadRef.current = null;
     setVideoUrl(finalUrl || null);
     setPosterUrl(data.thumbnail_url ?? null);
+    // A Max Booster job carries MaxCore's job id in its result; the id of the
+    // Max Booster job itself is not one MaxCore knows.
+    setStudioFilmJobId(typeof data.job_id === "string" && data.job_id && data.job_id !== jobId ? data.job_id : null);
     setVideoInfo({
       hook: data.hook,
       body: data.body,
@@ -609,6 +615,7 @@ export function ServerVideoGenerator({
     setGenerationError(null);
     setVideoUrl(null);
     setVideoInfo(null);
+    setStudioFilmJobId(null);
 
     // The async social route responds immediately, while feature-specific
     // handlers may hold this request until MaxCore returns a persisted file.
@@ -1295,6 +1302,9 @@ export function ServerVideoGenerator({
                     </button>
                   )}
                 </div>
+                {studioFilmJobId && (
+                  <FinishedFilmTools jobId={studioFilmJobId} name={videoInfo?.hook || topicProp || undefined} />
+                )}
               </div>
             )}
           </div>
@@ -2148,6 +2158,9 @@ export function ServerVideoGenerator({
                       </button>
                     )}
                   </div>
+                  {studioFilmJobId && (
+                    <FinishedFilmTools jobId={studioFilmJobId} name={videoInfo?.hook || topicProp || undefined} />
+                  )}
                 </div>
               )}
             </>
