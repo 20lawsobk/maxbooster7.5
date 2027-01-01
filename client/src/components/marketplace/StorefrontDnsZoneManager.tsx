@@ -10,6 +10,7 @@
 
 import { createContext, useState, useContext } from "react";
 import { CustomAddressesOff, usePlatformDomain } from "@/hooks/usePlatformDomain";
+import { storeLink, storeOwnAddress, storePageLink, type StoreForLink } from "@/lib/storeAddress";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -1132,7 +1133,7 @@ function DnsZoneEditor({
                     </p>
                     <div className="flex items-center gap-2 mt-2">
                       <a
-                        href={`https://maxbooster.replit.app/storefront/${encodeURIComponent(currentLink.storefrontSlug)}`}
+                        href={storePageLink(currentLink.storefrontSlug)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 text-xs text-green-700 dark:text-green-400 hover:underline font-mono"
@@ -1634,28 +1635,216 @@ function DnsZoneEditor({
 interface Props {
   storefrontId?: string;
   storefrontSlug?: string;
+  /** The store this tab is for: its name and the link the server handed out. */
+  storefront?: StoreForLink | null;
   onCustomizeStorefront?: () => void;
 }
 
+/**
+ * The DNS tab of a store.
+ *
+ * First the store's own address on the store domain (name.domain): it needs
+ * only the store domain, so it is always here. Below it, the artist's own
+ * domains, shown only while one can really be connected; registering a new
+ * domain is offered only while it would really be registered.
+ */
 export function StorefrontDnsZoneManager(props: Props) {
-  const { domain, loading } = usePlatformDomain();
+  const { domain, storeDomain, registration, loading } = usePlatformDomain();
   if (loading) return null;
-  if (!domain) return <CustomAddressesOff />;
+  if (!storeDomain) return <CustomAddressesOff />;
   return (
-    <PlatformDomainContext.Provider value={domain}>
-      <DomainHub {...props} />
+    <PlatformDomainContext.Provider value={storeDomain}>
+      <div className="space-y-5" data-testid="store-dns-settings">
+        <StoreAddressCard
+          storefrontId={props.storefrontId}
+          storefront={props.storefront}
+          storeDomain={storeDomain}
+        />
+        {domain ? (
+          <DomainHub {...props} registration={registration} />
+        ) : (
+          <p className="text-xs text-muted-foreground" data-testid="own-domains-off">
+            Connecting a domain you own is switched off right now. Your store
+            address above and your store link are not affected.
+          </p>
+        )}
+      </div>
     </PlatformDomainContext.Provider>
   );
 }
 
-function DomainHub({ storefrontId, storefrontSlug, onCustomizeStorefront }: Props) {
+/** What the server said, in words, when a request was refused. */
+async function refusalText(error: unknown, fallback: string): Promise<string> {
+  try {
+    const body = await (error as { response?: Response }).response?.json();
+    return body?.error ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/** The store's own address: what it is, whether it is live, and a box to change its name. */
+function StoreAddressCard({
+  storefrontId,
+  storefront,
+  storeDomain,
+}: {
+  storefrontId?: string;
+  storefront?: StoreForLink | null;
+  storeDomain: string;
+}) {
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const [name, setName] = useState("");
+  const [answer, setAnswer] = useState<{ available: boolean; error?: string } | null>(null);
+  const wanted = name.trim();
+
+  const ownAddress = storefront ? storeOwnAddress(storefront, storeDomain) : null;
+  const link = storefront ? storeLink(storefront, storeDomain) : null;
+  const live = ownAddress !== null && link === ownAddress;
+
+  const check = useMutation({
+    mutationFn: () =>
+      apiRequest("POST", "/api/storefront-domains/managed/check", {
+        desiredLabel: wanted,
+        storefrontId,
+      }).then((r) => r.json()),
+    onSuccess: (data) => setAnswer({ available: data.available === true, error: data.error }),
+    onError: async (error) =>
+      setAnswer({ available: false, error: await refusalText(error, "That name could not be checked.") }),
+  });
+
+  const save = useMutation({
+    mutationFn: () =>
+      apiRequest("POST", "/api/storefront-domains/managed/reserve", {
+        storefrontId,
+        desiredLabel: wanted,
+      }).then((r) => r.json()),
+    onSuccess: (data) => {
+      toast({
+        title: "Store name saved",
+        description: data.live
+          ? "Your store now opens at its own address."
+          : "Your store link stays as it is until the new address is connected.",
+      });
+      setName("");
+      setAnswer(null);
+      qc.invalidateQueries({ queryKey: ["/api/storefront/my"] });
+    },
+    onError: async (error) =>
+      toast({
+        title: "Name not saved",
+        description: await refusalText(error, "That name could not be saved."),
+        variant: "destructive",
+      }),
+  });
+
+  return (
+    <Card data-testid="store-address-card">
+      <CardContent className="pt-4 pb-4 space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold">Your store address</p>
+            {ownAddress ? (
+              <p className="font-mono text-sm break-all" data-testid="store-own-address">
+                {ownAddress.replace(/^https:\/\//, "")}
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                This store has no name yet. Pick one below to give it an
+                address of its own.
+              </p>
+            )}
+          </div>
+          {ownAddress && (
+            <Badge
+              variant="outline"
+              className={
+                live
+                  ? "text-green-700 border-green-300 flex-shrink-0"
+                  : "text-amber-700 border-amber-300 flex-shrink-0"
+              }
+              data-testid="store-address-state"
+            >
+              {live ? (
+                <CheckCircle2 className="w-3 h-3 mr-1" />
+              ) : (
+                <Clock className="w-3 h-3 mr-1" />
+              )}
+              {live ? "Live" : "Not connected yet"}
+            </Badge>
+          )}
+        </div>
+
+        {link && !live && (
+          <p className="text-xs text-muted-foreground">
+            Your store link right now is{" "}
+            <span className="font-mono break-all">{link}</span>.
+            {ownAddress &&
+              " It switches to the address above by itself as soon as that address is connected."}
+          </p>
+        )}
+
+        <div className="space-y-2">
+          <Label htmlFor="store-name" className="text-xs">
+            {ownAddress ? "Change the name" : "Pick a name"}
+          </Label>
+          <div className="flex items-center gap-2">
+            <Input
+              id="store-name"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
+                setAnswer(null);
+              }}
+              placeholder="artist-store"
+              maxLength={30}
+              className="flex-1 font-mono"
+            />
+            <span className="text-xs text-muted-foreground font-mono whitespace-nowrap">
+              .{storeDomain}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => check.mutate()}
+              disabled={wanted.length < 3 || check.isPending || !storefrontId}
+            >
+              {check.isPending ? "Checking..." : "Check"}
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => save.mutate()}
+              disabled={!answer?.available || save.isPending || !storefrontId}
+            >
+              {save.isPending ? "Saving..." : "Use this name"}
+            </Button>
+            {answer && (
+              <span
+                className={`text-xs ${answer.available ? "text-green-600" : "text-red-600"}`}
+                data-testid="store-name-answer"
+              >
+                {answer.available ? "Available" : (answer.error ?? "Not available")}
+              </span>
+            )}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function DomainHub({ storefrontId, storefrontSlug, onCustomizeStorefront, registration }: Props & { registration: boolean }) {
   const PLATFORM_DOMAIN = useContext(PlatformDomainContext);
   const NS = PLATFORM_DOMAIN;
   const { toast } = useToast();
   const qc = useQueryClient();
 
   // Tab control
-  const [activeTab, setActiveTab] = useState("search");
+  // "Get a Domain" exists only while a new domain would really be registered.
+  const [activeTab, setActiveTab] = useState(registration ? "search" : "mine");
 
   // Domain registrar state
   const [searchInput, setSearchInput] = useState("");
@@ -1830,6 +2019,7 @@ function DomainHub({ storefrontId, storefrontSlug, onCustomizeStorefront }: Prop
   return (
     <div className="space-y-5">
       {/* ── Two-path onboarding banner ───────────────────────────────────── */}
+      {registration && (
       <Card className="border-blue-200 dark:border-blue-900 bg-gradient-to-r from-blue-50/60 to-indigo-50/40 dark:from-blue-950/30 dark:to-indigo-950/20">
         <CardContent className="pt-4 pb-4">
           <div className="flex flex-col sm:flex-row sm:items-center gap-4">
@@ -1896,6 +2086,7 @@ function DomainHub({ storefrontId, storefrontSlug, onCustomizeStorefront }: Prop
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* ── Domain usage bar ─────────────────────────────────────────────── */}
       <div
@@ -1950,6 +2141,7 @@ function DomainHub({ storefrontId, storefrontSlug, onCustomizeStorefront }: Prop
       {/* ── Main Tabs ────────────────────────────────────────────────────── */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="h-9 w-full sm:w-auto">
+          {registration && (
           <TabsTrigger
             value="search"
             className="text-xs gap-1.5 flex-1 sm:flex-none"
@@ -1957,6 +2149,7 @@ function DomainHub({ storefrontId, storefrontSlug, onCustomizeStorefront }: Prop
             <Sparkles className="w-3.5 h-3.5" />
             Get a Domain
           </TabsTrigger>
+          )}
           <TabsTrigger
             value="mine"
             className="text-xs gap-1.5 flex-1 sm:flex-none"
@@ -1979,6 +2172,7 @@ function DomainHub({ storefrontId, storefrontSlug, onCustomizeStorefront }: Prop
         </TabsList>
 
         {/* ── Tab 1: Get a Domain (primary / first-time owner path) ───────── */}
+        {registration && (
         <TabsContent value="search" className="mt-4 space-y-5">
           {/* First-time owner intro */}
           <div className="rounded-xl border border-primary/20 bg-gradient-to-br from-primary/5 to-purple-50/40 dark:from-primary/10 dark:to-purple-950/20 p-4 space-y-3">
@@ -1988,7 +2182,7 @@ function DomainHub({ storefrontId, storefrontSlug, onCustomizeStorefront }: Prop
               </div>
               <div>
                 <p className="text-sm font-semibold">
-                  Your first domain — included free
+                  Register a new domain
                 </p>
                 <p className="text-xs text-muted-foreground">
                   Max Booster is your domain provider. Claim up to {domainLimit}{" "}
@@ -2005,31 +2199,6 @@ function DomainHub({ storefrontId, storefrontSlug, onCustomizeStorefront }: Prop
               )}
             </div>
 
-            {/* Two quick-start options */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-              <div className="flex items-start gap-2.5 p-2.5 rounded-lg bg-white/70 dark:bg-slate-900/50 border border-border">
-                <div className="w-5 h-5 rounded-full bg-primary/15 flex items-center justify-center flex-shrink-0 text-[10px] font-bold text-primary mt-0.5">
-                  1
-                </div>
-                <div>
-                  <p className="text-xs font-semibold">Platform subdomain</p>
-                  <p className="text-[11px] text-muted-foreground">
-                    yourname.{PLATFORM_DOMAIN} — public DNS and TLS must be verified before use
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-start gap-2.5 p-2.5 rounded-lg bg-white/70 dark:bg-slate-900/50 border border-border">
-                <div className="w-5 h-5 rounded-full bg-purple-600/15 flex items-center justify-center flex-shrink-0 text-[10px] font-bold text-purple-600 mt-0.5">
-                  2
-                </div>
-                <div>
-                  <p className="text-xs font-semibold">Custom domain</p>
-                  <p className="text-[11px] text-muted-foreground">
-                    .com, .music, .band, .io — fully managed by Max Booster
-                  </p>
-                </div>
-              </div>
-            </div>
           </div>
 
           {/* Search bar */}
@@ -2060,61 +2229,6 @@ function DomainHub({ storefrontId, storefrontSlug, onCustomizeStorefront }: Prop
             </Button>
           </div>
 
-          {/* Platform subdomain (always show when there's a search) */}
-          {searchName && (
-            <div className="flex items-center justify-between px-4 py-3 rounded-lg border border-primary/30 bg-primary/5">
-              <div className="flex items-center gap-3 min-w-0">
-                <Star className="w-4 h-4 text-primary flex-shrink-0" />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono text-sm font-semibold">
-                      <span className="text-primary">{searchName}</span>
-                      <span className="text-muted-foreground">
-                        .{PLATFORM_DOMAIN}
-                      </span>
-                    </span>
-                    <Badge className="text-[10px] bg-primary/15 text-primary border-primary/30">
-                      Platform Subdomain
-                    </Badge>
-                  </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    Instant setup · Your store loads at{" "}
-                    <span className="font-mono text-primary">
-                      {searchName}.{PLATFORM_DOMAIN}
-                    </span>
-                  </p>
-                </div>
-              </div>
-              {!hasSubscription ? (
-                <span className="text-[11px] text-amber-600 font-medium flex-shrink-0">
-                  Subscribe to claim
-                </span>
-              ) : atLimit ? (
-                <span className="text-[11px] text-orange-600 font-medium flex-shrink-0">
-                  Limit reached
-                </span>
-              ) : (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-7 text-xs px-3 gap-1 border-primary/40 text-primary hover:bg-primary/10 flex-shrink-0"
-                  onClick={() =>
-                    claimDomain.mutate(`${searchName}.${PLATFORM_DOMAIN}`)
-                  }
-                  disabled={
-                    claimingDomain === `${searchName}.${PLATFORM_DOMAIN}`
-                  }
-                >
-                  {claimingDomain === `${searchName}.${PLATFORM_DOMAIN}` ? (
-                    <RefreshCw className="w-3 h-3 animate-spin" />
-                  ) : (
-                    <Plus className="w-3 h-3" />
-                  )}
-                  Claim Free
-                </Button>
-              )}
-            </div>
-          )}
 
           {/* Search results */}
           {searchLoading && searchName && (
@@ -2166,6 +2280,7 @@ function DomainHub({ storefrontId, storefrontSlug, onCustomizeStorefront }: Prop
             </div>
           )}
         </TabsContent>
+        )}
 
         {/* ── Tab 2: My Domains ────────────────────────────────────────── */}
         <TabsContent value="mine" className="mt-4 space-y-3">
@@ -2182,6 +2297,7 @@ function DomainHub({ storefrontId, storefrontSlug, onCustomizeStorefront }: Prop
                 subscription — no separate registrar needed.
               </p>
               <div className="flex flex-col sm:flex-row gap-2">
+                {registration && (
                 <Button
                   size="sm"
                   className="gap-1.5 text-xs"
@@ -2189,6 +2305,7 @@ function DomainHub({ storefrontId, storefrontSlug, onCustomizeStorefront }: Prop
                 >
                   <Sparkles className="w-3.5 h-3.5" /> Get your first domain
                 </Button>
+                )}
                 <Button
                   size="sm"
                   variant="outline"
@@ -2250,7 +2367,7 @@ function DomainHub({ storefrontId, storefrontSlug, onCustomizeStorefront }: Prop
                         (() => {
                           return (
                             <a
-                              href={`https://maxbooster.replit.app/storefront/${encodeURIComponent(storefrontSlug)}`}
+                              href={storePageLink(storefrontSlug)}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline px-2.5 py-1 rounded border border-primary/30 hover:bg-primary/5 transition-colors"

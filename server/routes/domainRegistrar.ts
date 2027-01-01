@@ -24,9 +24,17 @@
 import { Router } from "express";
 import { eq, inArray } from "drizzle-orm";
 import { db, pool } from "../db.js";
-import { claimedDomains, domainContacts, storefronts } from "@shared/schema";
+import { claimedDomains, domainContacts } from "@shared/schema";
 import { logger } from "../logger.js";
-import { DOMAIN_MACHINE_OFF, DOMAINS_OFF, platformAddress, platformDomain, requirePlatformMachine } from "../config/appAddress.js";
+import {
+  DOMAIN_MACHINE_OFF,
+  DOMAINS_OFF,
+  REGISTRATION_OFF,
+  domainRegistration,
+  platformAddress,
+  platformDomain,
+} from "../config/appAddress.js";
+import { refusedStoreName, storeNames } from "../services/storeName.js";
 import {
   checkDomainAvailability,
   logClaim,
@@ -36,7 +44,6 @@ import {
   NS2,
   NS3,
   ALL_NS,
-  PLATFORM_DOMAIN,
   REGISTRAR_NAME,
   REGISTRAR_BRAND,
   REGISTRAR_URL,
@@ -94,6 +101,8 @@ router.get("/config", async (_req, res) => {
     platformDomain: platformDomain(),
     // Connecting an artist's own domain also needs the address to point it at.
     machineConnected: platformAddress() !== null,
+    // A new domain is offered only when it would really be registered.
+    registration: platformAddress() !== null && domainRegistration(),
     available: platformDomain() !== null && platformAddress() !== null,
     message: !platformDomain() ? DOMAINS_OFF : !platformAddress() ? DOMAIN_MACHINE_OFF : null,
     supportedTlds: SEARCH_TLDS,
@@ -165,6 +174,11 @@ router.get("/search", async (req, res) => {
         .json({ ok: false, error: "Name must be 2–63 characters." });
     }
 
+    // With no registry connected nothing here could be registered, so nothing is offered.
+    if (!platformAddress() || !domainRegistration()) {
+      return res.json({ ok: true, name: raw, results: [], registration: false, ns: NS });
+    }
+
     const dnsResults = await checkDomainAvailability(raw, SEARCH_TLDS);
 
     const candidateDomains = dnsResults.map((r) => r.domain);
@@ -198,7 +212,7 @@ router.get("/search", async (req, res) => {
       return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
     });
 
-    return res.json({ ok: true, name: raw, results, ns: NS });
+    return res.json({ ok: true, name: raw, results, registration: true, ns: NS });
   } catch (err) {
     logger.warn({ err }, "[domainRegistrar] search error");
     return res
@@ -212,7 +226,7 @@ router.use(requireAuth);
 
 // ── Claim a domain ────────────────────────────────────────────────────────────
 
-router.post("/claim", requirePlatformMachine, async (req, res) => {
+router.post("/claim", async (req, res) => {
   try {
     const userId = (req.user as Record<string, unknown>).id;
     const { domain, storefrontId } = req.body;
@@ -222,9 +236,51 @@ router.post("/claim", requirePlatformMachine, async (req, res) => {
     }
 
     const domainLower = domain.toLowerCase().trim();
+    const storeDomain = platformDomain();
+    if (!storeDomain) {
+      return res.status(503).json({ ok: false, error: DOMAINS_OFF, code: "PLATFORM_DOMAIN_OFF" });
+    }
+
+    if (domainLower === storeDomain) {
+      return res.status(400).json({ ok: false, error: "That is the store domain itself. Pick a name on it." });
+    }
+
+    // A name on the store domain is the store's own address. It needs only the
+    // store domain, it is the store's to change (not a bought domain, so it
+    // uses none of the account's domain allowance), and the store's link
+    // follows it.
+    if (domainLower.endsWith(`.${storeDomain}`)) {
+      const name = domainLower.slice(0, -(storeDomain.length + 1));
+      try {
+        const change = await storeNames.change({ userId, storefrontId, name });
+        return res.status(201).json({
+          ok: true,
+          domain: change.address.replace(/^https:\/\//, ""),
+          status: "active",
+          storeName: true,
+          publicUrl: change.link,
+          live: change.live,
+          message: change.live
+            ? "Your store now opens at this address."
+            : "This is now your store's address. Your store link stays as it is until the address is connected.",
+        });
+      } catch (nameError) {
+        if (refusedStoreName(nameError, res)) return;
+        throw nameError;
+      }
+    }
+
+    // Anything else is a domain of its own: it needs the address domains are
+    // pointed at, and a registry that really registers it.
+    if (!platformAddress()) {
+      return res.status(503).json({ ok: false, error: DOMAIN_MACHINE_OFF, code: "PLATFORM_ADDRESS_OFF" });
+    }
+    if (!domainRegistration()) {
+      return res.status(503).json({ ok: false, error: REGISTRATION_OFF, code: "REGISTRATION_OFF" });
+    }
+
     // Each DNS label: starts/ends with alnum, may contain hyphens internally.
     // Full domain: two or more labels separated by dots.
-    // Allows platform subdomains like {name}.<BASE_DOMAIN> as well as plain .com/.music etc.
     const labelRe = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
     const labels = domainLower.split(".");
     const validFqdn =
@@ -273,8 +329,6 @@ router.post("/claim", requirePlatformMachine, async (req, res) => {
         .json({ ok: false, error: (e as Error).message, code: ((e as Error) as any).code });
     }
 
-    const isPlatformSubdomain = domainLower.endsWith(`.${PLATFORM_DOMAIN}`);
-
     // Build contact profile from user account data
     const contact = await buildContactProfile((userId as string));
 
@@ -296,21 +350,6 @@ router.post("/claim", requirePlatformMachine, async (req, res) => {
       .where(eq(claimedDomains.domain, domainLower))
       .limit(1);
 
-    // If storefront specified + immediately active subdomain, update storefront
-    if (storefrontId && isPlatformSubdomain) {
-      try {
-        await db
-          .update(storefronts)
-          .set({ customDomain: domainLower, isCustomDomainActive: true })
-          .where(eq(storefronts.id, storefrontId));
-      } catch (sfErr: any) {
-        logger.warn(
-          { err: sfErr, storefrontId },
-          "[domainRegistrar] storefront update failed (non-fatal)",
-        );
-      }
-    }
-
     // Emit event
     if (record) {
       await emitDomainEvent(
@@ -319,7 +358,6 @@ router.post("/claim", requirePlatformMachine, async (req, res) => {
         (userId as string),
         domainLower,
         {
-          isPlatformSubdomain,
           years: 1,
           expiresAt: result.expiresAt,
           provider: registrar.name,

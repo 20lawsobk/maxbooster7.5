@@ -120,6 +120,33 @@ export const DOMAINS_OFF =
 export const DOMAIN_MACHINE_OFF =
   "Connecting your own domain is switched off right now. Your store link still works.";
 
+export const REGISTRATION_OFF =
+  "Registering a new domain is not available here. You can still use your store's own address.";
+
+/**
+ * True only when new domains are really registered for artists: a registry
+ * connection is chosen (REGISTRAR_PROVIDER=epp) and its sign-in is set. The
+ * built-in list on its own only writes a name down inside Max Booster; the
+ * name is not bought anywhere, so it is never offered as a registration.
+ */
+export function domainRegistration(settings: Settings = process.env): boolean {
+  return read(settings, "REGISTRAR_PROVIDER").toLowerCase() === "epp" &&
+    Boolean(read(settings, "EPP_HOST") && read(settings, "EPP_USERNAME") && read(settings, "EPP_PASSWORD"));
+}
+
+/** Express guard: refuse to "register" a domain that would not really be registered. */
+export function requireDomainRegistration(
+  req: { method: string },
+  res: { status(code: number): { json(body: unknown): unknown } },
+  next: () => void,
+): void {
+  if (req.method === "POST" && !domainRegistration()) {
+    res.status(503).json({ ok: false, error: REGISTRATION_OFF, code: "REGISTRATION_OFF" });
+    return;
+  }
+  next();
+}
+
 /**
  * Express guard: refuse the setup steps that point a domain at the platform's
  * address (or prove that it points there) while that address is not set. They

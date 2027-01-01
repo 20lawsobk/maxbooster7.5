@@ -163,7 +163,7 @@ export default function StorefrontBuilder() {
 }
 
 function StorefrontEditor() {
-  const { domain: platformDomain, storeDomain } = usePlatformDomain();
+  const { domain: platformDomain, storeDomain, registration } = usePlatformDomain();
   // A store's link: its own address on the store domain (name.domain) once the
   // server says that address is live, and its page on the app until then.
   // Custom domains remain inbound aliases, not alternate generated links.
@@ -723,9 +723,12 @@ function StorefrontEditor() {
     onSuccess: (data) => {
       if (data.ok) {
         toast({
-          title: "Subdomain Reserved",
-          description: "Subdomain reserved. DNS and HTTPS availability must be verified before sharing the alias.",
+          title: "Store name saved",
+          description: data.live
+            ? "Your store now opens at its own address."
+            : "Your store link stays as it is until the new address is connected.",
         });
+        setSubdomainAvailable(null);
         queryClient.invalidateQueries({ queryKey: ["/api/storefront/my"] });
         queryClient.invalidateQueries({
           queryKey: [
@@ -735,16 +738,16 @@ function StorefrontEditor() {
         });
       } else {
         toast({
-          title: "Reserve Failed",
-          description: data.error || "Failed to reserve subdomain",
+          title: "Name not saved",
+          description: data.error || "That name could not be saved.",
           variant: "destructive",
         });
       }
     },
     onError: (error: Error) => {
       toast({
-        title: "Reserve Failed",
-        description: error.message || "Failed to reserve subdomain",
+        title: "Name not saved",
+        description: error.message || "That name could not be saved.",
         variant: "destructive",
       });
     },
@@ -905,7 +908,7 @@ function StorefrontEditor() {
       const response = await apiRequest(
         "POST",
         "/api/storefront-domains/managed/check",
-        { desiredLabel: subdomain },
+        { desiredLabel: subdomain, storefrontId: selectedStorefront?.id },
       );
       const data = await response.json();
       setSubdomainAvailable(data.available ?? false);
@@ -1417,7 +1420,7 @@ function StorefrontEditor() {
                       </div>
 
                       {/* ── FREE PLATFORM DOMAIN (included with subscription) ── */}
-                      {platformDomain && <div className="border-2 border-purple-500/60 rounded-lg p-4 space-y-3 bg-purple-50/40 dark:bg-purple-950/20">
+                      {platformDomain && registration && <div className="border-2 border-purple-500/60 rounded-lg p-4 space-y-3 bg-purple-50/40 dark:bg-purple-950/20">
                         <div className="flex items-center justify-between">
                           <div>
                             <div className="flex items-center gap-2 mb-0.5">
@@ -1651,36 +1654,15 @@ function StorefrontEditor() {
                       </div>}
 
                       {/* ── PATH-BASED CUSTOM URL ── */}
-                      <div className="border rounded-lg p-4 space-y-3">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <Label className="text-base font-semibold">
-                              Short Link
-                            </Label>
-                            <p className="text-sm text-muted-foreground">
-                              Also accessible via a short path link
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Label
-                              htmlFor="subdomain-toggle"
-                              className="text-sm"
-                            >
-                              Active
-                            </Label>
-                            <input
-                              id="subdomain-toggle"
-                              type="checkbox"
-                              checked={subdomainForm.isSubdomainActive}
-                              onChange={(e) =>
-                                setSubdomainForm({
-                                  ...subdomainForm,
-                                  isSubdomainActive: e.target.checked,
-                                })
-                              }
-                              className="w-4 h-4"
-                            />
-                          </div>
+                      {storeDomain && <div className="border rounded-lg p-4 space-y-3">
+                        <div>
+                          <Label className="text-base font-semibold">
+                            Store name
+                          </Label>
+                          <p className="text-sm text-muted-foreground">
+                            Your store's own address is{" "}
+                            <span className="font-mono">name.{storeDomain}</span>. Pick the name.
+                          </p>
                         </div>
                         <div className="flex gap-2 items-center">
                           <Input
@@ -1707,8 +1689,8 @@ function StorefrontEditor() {
                           >
                             <Shuffle className="w-4 h-4" />
                           </Button>
-                          <span className="text-xs text-muted-foreground whitespace-nowrap">
-                            managed DNS label (legacy routing record)
+                          <span className="text-xs text-muted-foreground whitespace-nowrap font-mono">
+                            .{storeDomain}
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
@@ -1765,8 +1747,8 @@ function StorefrontEditor() {
                         >
                           <Save className="w-4 h-4 mr-2" />
                           {reserveManagedMutation.isPending
-                            ? "Reserving..."
-                            : "Reserve Subdomain"}
+                            ? "Saving..."
+                            : "Use this name"}
                         </Button>
                         <div className="bg-blue-50 border border-blue-200 rounded p-3 text-xs text-blue-800 space-y-1">
                           <p className="font-semibold flex items-center gap-1">
@@ -1812,9 +1794,9 @@ function StorefrontEditor() {
                             );
                           })()}
                         </div>
-                      </div>
+                      </div>}
 
-                      <div className="border rounded-lg p-4 space-y-4">
+                      {platformDomain && <div className="border rounded-lg p-4 space-y-4">
                         <div className="flex items-center justify-between">
                           <div>
                             <Label className="text-base font-semibold">
@@ -1944,7 +1926,7 @@ function StorefrontEditor() {
                             </p>
                           )}
                         </div>
-                      </div>
+                      </div>}
 
                       <div>
                         <Label>Bio</Label>
@@ -2630,6 +2612,7 @@ function StorefrontEditor() {
                       <StorefrontDnsZoneManager
                         storefrontId={selectedStorefront!.id}
                         storefrontSlug={selectedStorefront!.slug}
+                        storefront={selectedStorefront}
                         onCustomizeStorefront={() => setActiveTab("overview")}
                       />
                     </TabsContent>

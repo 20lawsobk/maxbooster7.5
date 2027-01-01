@@ -46,7 +46,8 @@ import {
   getStorefrontPathUrl,
   STOREFRONT_APP_ORIGIN,
 } from "../config/storefrontUrls.js";
-import { platformAddress } from "../config/appAddress.js";
+import { platformAddress, platformDomain } from "../config/appAddress.js";
+import { refusedStoreName } from "../services/storeNameRules.js";
 
 const dnsPromises = dns?.promises;
 // The address domains are pointed at is a setting; null when it is not set.
@@ -423,6 +424,11 @@ router.put("/:id/customize", async (req, res) => {
 
     const { id } = req.params as Record<string, string>;
     const validatedData = updateStorefrontSchema?.parse(req.body);
+    // A store's name and its own domain are changed through their own routes,
+    // which check them; a plain update never switches either one on.
+    for (const field of ["subdomain", "customDomain", "isCustomDomainActive", "userId"] as const) {
+      delete (validatedData as Record<string, unknown>)[field];
+    }
 
     if (
       validatedData?.slug &&
@@ -1131,6 +1137,7 @@ router.put("/:storefrontId/subdomain", async (req, res) => {
 
     res.json(updatedStorefront);
   } catch (error: unknown) {
+    if (refusedStoreName(error, res)) return;
     logger.warn({ err: error }, "Error updating subdomain:");
     const errorMessage =
       error instanceof Error ? error?.message : "Failed to update subdomain";
@@ -1160,10 +1167,16 @@ router.put("/:storefrontId/custom-domain", async (req, res) => {
         return res.status(400).json({ error: domResult.error });
       }
       const normalized = domResult?.normalized;
+      // A name on the store domain is a store name, not an own domain.
+      const storeDomain = platformDomain();
+      if (storeDomain && (normalized === storeDomain || normalized.endsWith(`.${storeDomain}`))) {
+        return res.status(400).json({ error: "That address belongs to the store domain. Pick a store name instead." });
+      }
       const existingDomain = await db
         .select({
           id: storefrontDomains.id,
           storefrontId: storefrontDomains.storefrontId,
+          status: storefrontDomains.status,
         })
         .from(storefrontDomains)
         .where(eq(storefrontDomains.domain, normalized))
@@ -1184,7 +1197,12 @@ router.put("/:storefrontId/custom-domain", async (req, res) => {
         req.user!.id,
         {
           customDomain: normalized,
-          isCustomDomainActive: isCustomDomainActive ?? false,
+          // Saving a domain never switches it on. It goes live once it has
+          // been checked to point here (the verify step), not on request.
+          isCustomDomainActive:
+            Boolean(isCustomDomainActive) &&
+            existingDomain[0]?.storefrontId === storefrontId &&
+            existingDomain[0]?.status === "active",
         },
       );
       return res.json(updatedStorefront);

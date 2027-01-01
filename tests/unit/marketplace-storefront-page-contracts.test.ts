@@ -55,9 +55,13 @@ describe("Marketplace and storefront page contracts", () => {
       .toBe("https://maxbooster.replit.app/storefront/artist%20%2Fbeats");
     expect(storeLink({ slug: "artist-beats", publicUrl: "https://other.example" }, "stores.example"))
       .toBe("https://maxbooster.replit.app/storefront/artist-beats");
-    // the store's own address, only when the server sent exactly it
-    expect(storeLink({ slug: "artist-beats", publicUrl: "https://artist-beats.stores.example" }, "stores.example"))
+    // the store's own address (its store name), only when the server sent exactly it
+    expect(storeLink({ slug: "artist-beats", subdomain: "artist-beats", isSubdomainActive: true,
+      publicUrl: "https://artist-beats.stores.example" }, "stores.example"))
       .toBe("https://artist-beats.stores.example");
+    // a store with no name has no own address; its slug is not one
+    expect(storeLink({ slug: "artist-beats", publicUrl: "https://artist-beats.stores.example" }, "stores.example"))
+      .toBe("https://maxbooster.replit.app/storefront/artist-beats");
     expect(storefront).toContain("const linkFor = (storefront: Storefront) => storeLink(storefront, storeDomain);");
     expect(storefront).not.toMatch(/https:\/\/\$\{[^}]*\}\.\$\{/);
     expect(marketplace).toContain("https://maxbooster.replit.app/marketplace/beat/${encodeURIComponent(beat.id)}");

@@ -8,8 +8,12 @@ import {
 } from "../modules/publish/publish.service.js";
 import { logger } from "../logger.js";
 import {
-  DOMAIN_MACHINE_OFF, platformAddress, platformDomain, platformZone, requirePlatformDomain, requirePlatformMachine,
+  DOMAIN_MACHINE_OFF, platformAddress, platformDomain, platformZone, requireDomainRegistration, requirePlatformDomain,
+  requirePlatformMachine,
 } from "../config/appAddress.js";
+import { NS1, NS2 } from "../services/domainRegistrarService.js";
+import { buildContactProfile } from "../services/domainPolicyEngine.js";
+import { getRegistrarProvider } from "../services/registrar/index.js";
 import { db, pool } from "../db.js";
 import {
   storefrontDomains,
@@ -339,7 +343,10 @@ router.post("/storefront/:storefrontId/unpublish", async (req, res) => {
 // Performs two checks in parallel:
 //   1. Internal DB — is the domain already claimed on Max Booster?
 //   2. Real-world DNS — is the domain already registered globally?
-router.post("/platform/check", requirePlatformDomain, async (req, res) => {
+// A whole new domain (name + ending) for a store. It is offered only when a
+// registry really registers it; otherwise the name would only be written down
+// here while anyone could still buy it.
+router.post("/platform/check", requirePlatformMachine, requireDomainRegistration, async (req, res) => {
   try {
     const { sld, tld } = req.body;
     const v = validateFreeDomain(sld, tld);
@@ -421,7 +428,7 @@ router.get("/registry/:domain", async (req, res) => {
 
 // Claim a free full domain — provisioned immediately, managed by Max Booster DNS
 // Subscription required; limit: 2 custom domains per user (shared with Bring Your Own Domain slots)
-router.post("/platform/claim", requirePlatformDomain, async (req, res) => {
+router.post("/platform/claim", requirePlatformMachine, requireDomainRegistration, async (req, res) => {
   try {
     if (!req.isAuthenticated())
       return res.status(401).json({ ok: false, error: "Unauthorized." });
@@ -522,6 +529,16 @@ router.post("/platform/claim", requirePlatformDomain, async (req, res) => {
         used: usage.total,
       });
     }
+
+    // The domain is the artist's only once the registry has registered it.
+    await getRegistrarProvider().registerDomain({
+      fqdn: domain,
+      userId: userId as string,
+      contact: await buildContactProfile(userId as string),
+      nameservers: [NS1, NS2],
+      years: 1,
+      privacyEnabled: true,
+    });
 
     // Swap is allowed within the same slot. Do the domain row + routing projection
     // (storefront_hosts) mutations atomically so the two tables can never diverge —

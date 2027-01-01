@@ -3,13 +3,23 @@ import { useQuery } from "@tanstack/react-query";
 /**
  * The domain store addresses live on, as the server is set up right now.
  *
- * `storeDomain` is that domain: every store has an address of its own on it
- * (name.domain). `domain` is the same domain only while an artist's own
- * domain can also be connected, which needs the platform's DNS machine;
- * `null` there means custom store addresses are switched off.
+ * `storeDomain` is that domain: a store's own address is name.domain, and it
+ * needs nothing else. `domain` is the same domain only while an artist's own
+ * domain can also be connected (that needs the address domains are pointed
+ * at); `null` there means own domains are switched off. `registration` is
+ * true only while a new domain would really be registered for the artist.
  */
-export function usePlatformDomain(): { domain: string | null; storeDomain: string | null; loading: boolean } {
-  const { data, isLoading } = useQuery<{ platformDomain?: string | null; machineConnected?: boolean }>({
+export function usePlatformDomain(): {
+  domain: string | null;
+  storeDomain: string | null;
+  registration: boolean;
+  loading: boolean;
+} {
+  const { data, isLoading } = useQuery<{
+    platformDomain?: string | null;
+    machineConnected?: boolean;
+    registration?: boolean;
+  }>({
     queryKey: ["/api/domain-registrar/config"],
     queryFn: async () => {
       const response = await fetch("/api/domain-registrar/config", { credentials: "include" });
@@ -18,7 +28,13 @@ export function usePlatformDomain(): { domain: string | null; storeDomain: strin
     staleTime: 5 * 60_000,
   });
   const storeDomain = data?.platformDomain ?? null;
-  return { domain: data?.machineConnected === true ? storeDomain : null, storeDomain, loading: isLoading };
+  const ownDomains = storeDomain !== null && data?.machineConnected === true;
+  return {
+    domain: ownDomains ? storeDomain : null,
+    storeDomain,
+    registration: ownDomains && data?.registration === true,
+    loading: isLoading,
+  };
 }
 
 export function CustomAddressesOff() {

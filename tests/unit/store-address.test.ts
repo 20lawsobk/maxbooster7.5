@@ -41,23 +41,39 @@ function world({ domain = DOMAIN as string | null, pageLinksOnly = false } = {})
   const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((resolve) => setImmediate(resolve)); };
   return { state, clock, addresses, settle, minutes: (n: number) => { clock.now += n * 60_000; } };
 }
-const store = (more: Record<string, unknown> = {}) => ({ slug: "artist-store", subdomain: null, isSubdomainActive: false, ...more });
+/** A store whose name is its slug, as every store is created; `more` overrides any part. */
+const store = (more: Record<string, unknown> = {}) => {
+  const slug = (more.slug as string | undefined) ?? "artist-store";
+  return { slug, subdomain: slug, isSubdomainActive: true, ...more };
+};
 
 describe("the name a store has under the store domain", () => {
-  it("is its own subdomain when it has an active one, and its slug otherwise", () => {
+  it("is the store's own name while that name is switched on, and nothing otherwise", () => {
     expect(storeLabel(store())).toBe("artist-store");
     expect(storeLabel(store({ subdomain: "b-side", isSubdomainActive: true }))).toBe("b-side");
-    expect(storeLabel(store({ subdomain: "b-side", isSubdomainActive: false }))).toBe("artist-store");
     expect(storeLabel(store({ subdomain: " B-Side ", isSubdomainActive: true }))).toBe("b-side");
+    // The slug is not an address: the router sends a visitor by store name only.
+    expect(storeLabel(store({ subdomain: "b-side", isSubdomainActive: false }))).toBeNull();
+    expect(storeLabel(store({ subdomain: null, isSubdomainActive: true }))).toBeNull();
+    expect(storeLabel({ slug: "artist-store" })).toBeNull();
   });
 
   it("is never something that cannot be a host name", () => {
     for (const bad of ["-lead", "trail-", "under_score", "dot.ted", "space d", "a".repeat(64), "", WHOLE_DOMAIN_LABEL]) {
       expect(storeLabel(store({ slug: bad })), bad).toBeNull();
-      // a subdomain that cannot be a host name falls back to the slug
-      expect(storeLabel(store({ subdomain: bad, isSubdomainActive: true })), bad).toBe("artist-store");
+      expect(storeLabel(store({ subdomain: bad, isSubdomainActive: true })), bad).toBeNull();
     }
     expect(storeLabel(store({ slug: "a".repeat(63) }))).toBe("a".repeat(63));
+  });
+
+  it("a store with no name keeps its page link even when the whole domain is connected", async () => {
+    const w = world();
+    w.state.reaching.add(`*.${DOMAIN}`);
+    w.addresses.url(store());
+    await w.settle();
+    expect(w.addresses.url(store())).toBe(`https://artist-store.${DOMAIN}`);
+    expect(w.addresses.url(store({ subdomain: null, isSubdomainActive: false }))).toBe(PAGE("artist-store"));
+    expect(w.addresses.url(store({ subdomain: "b-side", isSubdomainActive: false }))).toBe(PAGE("artist-store"));
   });
 });
 
@@ -257,7 +273,10 @@ describe("every store link comes from this one rule", () => {
     const method = service.slice(service.indexOf("  getStorefrontUrl("));
     expect(method).toContain("return storefrontPublicUrl(storefront);");
     expect(method).not.toMatch(/return `https:/);
-    expect(read("server/modules/domains/domain.controller.ts")).toContain("storefrontPublicUrl({ slug: sf.slug, subdomain: label, isSubdomainActive: true })");
+    // A name that was just given: the link follows it, through the same rule.
+    expect(read("server/services/storeName.ts")).toContain("this.linkFor({ slug: store.slug, subdomain: name, isSubdomainActive: true })");
+    expect(read("server/services/storeName.ts")).toMatch(/linkFor: \(store: \{[^}]+\}\) => string = storefrontPublicUrl/);
+    expect(read("server/modules/domains/domain.controller.ts")).toContain("publicUrl: change.link");
   });
 
   it("no domain is written into it", () => {

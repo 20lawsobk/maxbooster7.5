@@ -14,6 +14,7 @@ import { createStripeClient, getStripeSecretKey } from "../lib/stripeClient";
 import { logger } from "../logger.js";
 import { getDistinctBeatMoneyLoopPreviewUrl } from "./beatMoneyLoopAudioAccess.js";
 import { storefrontPublicUrl } from "./storeAddress.js";
+import { storeNameOf, storeNameProblem, storeNames } from "./storeName.js";
 
 const stripeSecretKey = getStripeSecretKey();
 const stripe = stripeSecretKey
@@ -561,8 +562,13 @@ export class StorefrontService {
       if (updates.slug !== undefined) {
         sanitizedUpdates.slug = updates.slug.toLowerCase();
       }
-      if (updates.subdomain !== undefined) {
-        sanitizedUpdates.subdomain = updates.subdomain.toLowerCase();
+      // A store's name is changed in one place only (storeName.ts): it checks
+      // the name and keeps every table that routes visitors in step.
+      if (updates.subdomain !== undefined && updates.subdomain !== null) {
+        const name = storeNameOf(updates.subdomain);
+        if (name && name !== storeNameOf(storefront.subdomain)) {
+          await storeNames.change({ userId, storefrontId, name });
+        }
       }
       if (updates.customDomain !== undefined) {
         sanitizedUpdates.customDomain = updates.customDomain;
@@ -1408,52 +1414,15 @@ export class StorefrontService {
    * Cannot start or end with hyphen, no consecutive hyphens
    */
   validateSubdomain(subdomain: string): boolean {
-    const subdomainRegex = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
-    return (
-      subdomainRegex.test(subdomain) &&
-      subdomain.length >= 3 &&
-      subdomain.length <= 30 &&
-      !subdomain.includes("--") &&
-      !this.isReservedSubdomain(subdomain)
-    );
+    // One rule for every place a store name is picked (see storeName.ts).
+    return storeNameProblem(subdomain) === null && storeNameOf(subdomain) === subdomain;
   }
 
   /**
    * Check if subdomain is reserved
    */
   isReservedSubdomain(subdomain: string): boolean {
-    const reserved = [
-      "www",
-      "api",
-      "app",
-      "admin",
-      "dashboard",
-      "help",
-      "support",
-      "blog",
-      "mail",
-      "email",
-      "ftp",
-      "cdn",
-      "static",
-      "assets",
-      "dev",
-      "staging",
-      "test",
-      "demo",
-      "beta",
-      "alpha",
-      "store",
-      "shop",
-      "marketplace",
-      "studio",
-      "music",
-      "maxbooster",
-      "blawz",
-      "b-lawz",
-      "blawzmusic",
-    ];
-    return reserved.includes(subdomain.toLowerCase());
+    return /reserved/.test(storeNameProblem(subdomain) ?? "");
   }
 
   /**
@@ -1464,29 +1433,21 @@ export class StorefrontService {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "")
-      .substring(0, 25);
+      .substring(0, 25)
+      .replace(/-+$/g, "");
 
-    let subdomain = baseSubdomain;
-    let counter = 1;
+    // A name that cannot be used as it is (too short, reserved) gets a prefix.
+    const base = this.validateSubdomain(baseSubdomain)
+      ? baseSubdomain
+      : `artist-${baseSubdomain || "store"}`.substring(0, 25).replace(/-+$/g, "");
 
-    while (true) {
-      if (!this.validateSubdomain(subdomain)) {
-        subdomain = `artist-${baseSubdomain}`.substring(0, 30);
-      }
-
-      const existing = await db.query.storefronts.findFirst({
-        where: eq(storefronts.subdomain, subdomain),
-      });
-
-      if (!existing) {
-        break;
-      }
-
-      subdomain = `${baseSubdomain}-${counter}`.substring(0, 30);
-      counter++;
+    // Free means free everywhere a visitor can be sent from, not only on
+    // the stores themselves: a name another store reserved is taken too.
+    for (let counter = 0; counter < 1_000; counter++) {
+      const candidate = counter === 0 ? base : `${base}-${counter}`;
+      if (await storeNames.free(candidate)) return candidate;
     }
-
-    return subdomain;
+    return `${base.substring(0, 16)}-${Date.now().toString(36)}`;
   }
 
   /**
@@ -1496,19 +1457,7 @@ export class StorefrontService {
     subdomain: string,
     excludeStorefrontId?: string,
   ): Promise<boolean> {
-    if (!this.validateSubdomain(subdomain)) {
-      return false;
-    }
-
-    const existing = await db.query.storefronts.findFirst({
-      where: eq(storefronts.subdomain, subdomain),
-    });
-
-    if (!existing) {
-      return true;
-    }
-
-    return excludeStorefrontId ? existing.id === excludeStorefrontId : false;
+    return storeNames.free(subdomain, excludeStorefrontId);
   }
 
   /**

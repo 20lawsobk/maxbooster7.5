@@ -2,7 +2,7 @@
  * A store's link, as the screens show and share it.
  *
  * Every store has a page on the app; that link always works. On the store
- * domain every store also has an address of its own, {name}.{domain}. The
+ * domain a store with a name also has an address of its own, {name}.{domain}. The
  * server hands that address out (as publicUrl) only while it is known to
  * reach the app, so the screens never make one up: the own address is used as
  * the link only when the server sent exactly it.
@@ -24,9 +24,9 @@ export function storePageLink(slug: string): string {
 }
 
 /**
- * The store's own address on the store domain, connected or not: its active
- * subdomain, else its slug. Null when store addresses are off or the store
- * has no name that can be a host name.
+ * The store's own address on the store domain, connected or not: its store
+ * name while that name is switched on. Null when store addresses are off or
+ * the store has no name (its slug is not an address).
  */
 export function storeOwnAddress(
   store: StoreForLink,
@@ -35,9 +35,7 @@ export function storeOwnAddress(
   const domain = String(storeDomain ?? "").trim().toLowerCase();
   if (!domain) return null;
   const own = store.isSubdomainActive ? String(store.subdomain ?? "").trim().toLowerCase() : "";
-  const slug = String(store.slug ?? "").trim().toLowerCase();
-  const name = HOST_NAME.test(own) ? own : HOST_NAME.test(slug) ? slug : null;
-  return name ? `https://${name}.${domain}` : null;
+  return HOST_NAME.test(own) ? `https://${own}.${domain}` : null;
 }
 
 /**

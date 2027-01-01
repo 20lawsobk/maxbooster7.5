@@ -79,7 +79,15 @@ test("no machine address is built into the DNS system", () => {
   guarded("server/routes/dnsManager.ts", "/zones/:zoneId/use-as-storefront");
   guarded("server/routes/dns.ts", "/provision-wildcard");
   guarded("server/routes/dns.ts", "/activate-persist-validation");
-  guarded("server/routes/domainRegistrar.ts", "/claim");
+  guarded("server/routes/storefrontDomains.ts", "/platform/check");
+  guarded("server/routes/storefrontDomains.ts", "/platform/claim");
+  // One route claims both kinds of name. A name on the store domain is the
+  // store's own address and needs only the store domain; any other domain is
+  // refused without the address, and without a registry that registers it.
+  const claim = read("server/routes/domainRegistrar.ts");
+  const ownDomain = claim.slice(claim.indexOf("if (!platformAddress()) {", claim.indexOf('router.post("/claim", async')));
+  assert.match(ownDomain, /^if \(!platformAddress\(\)\) \{\s+return res\.status\(503\)\.json\(\{ ok: false, error: DOMAIN_MACHINE_OFF, code: "PLATFORM_ADDRESS_OFF" \}\);/);
+  assert.ok(ownDomain.indexOf("registrar.registerDomain(") > ownDomain.indexOf('code: "REGISTRATION_OFF"'));
   // The standalone nameserver is told the machine's address by the deploy script.
   assert.match(read("deploy-gcp.sh"), /Environment="DNS_SERVER_IP=\$\{GCP_IP\}"/);
   assert.match(read("tls-proxy/deploy.sh"), /GCP_IP is required/);

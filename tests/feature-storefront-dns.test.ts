@@ -241,7 +241,8 @@ describe("Feature: Storefront, Storefront Domains, DNS Manager, Domain Registrar
       const r = await api("POST", "/api/storefront-domains/platform/check", {
         domain: "testartist.maxbooster.io",
       });
-      expect([200, 400, 403, 404]).toContain(r.status);
+      // 503: no registry is connected, so a new domain is not offered at all.
+      expect([200, 400, 403, 404, 503]).toContain(r.status);
     });
 
     it("GET /api/storefront-domains/dns/status returns DNS infrastructure status", async () => {

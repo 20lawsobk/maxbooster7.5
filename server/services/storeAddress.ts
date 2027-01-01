@@ -2,8 +2,8 @@
  * A store's public address.
  *
  * Every store has a page on the app itself (…/storefront/{slug}); that link
- * always works. On the store domain (the BASE_DOMAIN setting) every store also
- * has an address of its own, {name}.{domain}, for example
+ * always works. On the store domain (the BASE_DOMAIN setting) a store with a
+ * name also has an address of its own, {name}.{domain}, for example
  * artist-store.stores.example. A link is handed out in that form only for a
  * store whose address is known to reach this app right now. A store domain
  * that is not connected yet, or that stops answering, therefore never
@@ -39,12 +39,15 @@ export interface StoreForAddress {
   isSubdomainActive?: boolean | null;
 }
 
-/** The name a store has under the store domain: its own subdomain when it has an active one, else its slug. */
+/**
+ * The name a store has under the store domain: the name it was given, while
+ * that name is switched on. A store with no such name has no address of its
+ * own (its slug is not one: the router sends a visitor by store name only, so
+ * a slug used as an address would open the wrong page).
+ */
 export function storeLabel(store: StoreForAddress): string | null {
   const own = store.isSubdomainActive ? String(store.subdomain ?? "").trim().toLowerCase() : "";
-  if (own && LABEL.test(own) && own !== WHOLE_DOMAIN_LABEL) return own;
-  const slug = String(store.slug ?? "").trim().toLowerCase();
-  return LABEL.test(slug) && slug !== WHOLE_DOMAIN_LABEL ? slug : null;
+  return own && LABEL.test(own) && own !== WHOLE_DOMAIN_LABEL ? own : null;
 }
 
 /** What the check route answers: the host name this app saw the request arrive on. */

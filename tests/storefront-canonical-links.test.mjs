@@ -28,7 +28,8 @@ const PAGE = "https://maxbooster.replit.app/storefront/";
 
 test("a store's own address is used only when the server sent exactly it", () => {
   const { storeLink, storeOwnAddress, storePageLink } = linkRule();
-  const store = { slug: "artist-store", subdomain: null, isSubdomainActive: false };
+  // a store as it is created: its name is its slug, and the name is switched on
+  const store = { slug: "artist-store", subdomain: "artist-store", isSubdomainActive: true };
 
   // live: the server hands the store's own address out
   assert.equal(storeLink({ ...store, publicUrl: "https://artist-store.stores.example" }, DOMAIN), "https://artist-store.stores.example");
@@ -51,13 +52,20 @@ test("a store's own address is used only when the server sent exactly it", () =>
   assert.equal(storeLink({ slug: "artist-store", subdomain: "b-side", isSubdomainActive: false, publicUrl: "https://b-side.stores.example" }, DOMAIN),
     `${PAGE}artist-store`);
 
-  // the page link encodes the slug; a slug that cannot be a host name has no own address
+  // the page link encodes the slug
   assert.equal(storeLink({ slug: "artist/a", publicUrl: "https://old.former.example" }, DOMAIN), `${PAGE}artist%2Fa`);
   assert.equal(storePageLink("artist name"), `${PAGE}artist%20name`);
-  assert.equal(storeOwnAddress({ slug: "artist/a" }, DOMAIN), null);
-  assert.equal(storeOwnAddress({ slug: "under_score" }, DOMAIN), null);
-  assert.equal(storeOwnAddress({ slug: "artist-store" }, ""), null);
-  assert.equal(storeOwnAddress({ slug: "Artist-Store" }, " Stores.Example "), "https://artist-store.stores.example");
+  // a store with no name has no own address: its slug is not one, whatever the server sent
+  assert.equal(storeOwnAddress({ slug: "artist-store" }, DOMAIN), null);
+  assert.equal(storeOwnAddress({ slug: "artist-store", subdomain: "b-side", isSubdomainActive: false }, DOMAIN), null);
+  assert.equal(storeLink({ slug: "artist-store", publicUrl: "https://artist-store.stores.example" }, DOMAIN), `${PAGE}artist-store`);
+  // a name that cannot be a host name is not an address either
+  for (const bad of ["artist/a", "under_score", "-lead", "dot.ted", ""]) {
+    assert.equal(storeOwnAddress({ slug: "artist-store", subdomain: bad, isSubdomainActive: true }, DOMAIN), null, bad);
+  }
+  assert.equal(storeOwnAddress(store, ""), null);
+  assert.equal(storeOwnAddress({ slug: "artist-store", subdomain: " Artist-Store ", isSubdomainActive: true }, " Stores.Example "),
+    "https://artist-store.stores.example");
 });
 
 test("the builder takes every store link from that rule", () => {
@@ -82,6 +90,8 @@ test("the server and the DNS screens cannot hand out an address that was not che
   assert.doesNotMatch(ui, /href=\{`https:\/\/\$\{label\}/);
   assert.doesNotMatch(ui, /href=\{`https:\/\/\$\{zone.domain\}/);
   assert.match(ui, /linkData\?\.linked \?\? null/);
-  assert.match(ui, /maxbooster.replit.app\/storefront\/\$\{encodeURIComponent\(storefrontSlug\)\}/);
+  // the page link comes from the one helper; no app address is written out in the tab
+  assert.match(ui, /href=\{storePageLink\(storefrontSlug\)\}/);
+  assert.doesNotMatch(ui, /replit\.app/);
   assert.doesNotMatch(ui, /Your store is live at https:\/\/\$\{label\}/);
 });
