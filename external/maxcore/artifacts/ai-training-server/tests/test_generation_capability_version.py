@@ -52,7 +52,7 @@ class GenerationCapabilityVersion(unittest.IsolatedAsyncioTestCase):
                  "_generation_runtime_dependencies", "_generation_endpoint_catalog",
                  "generation_capabilities", "generation_readiness",
                  "unified_awareness_readiness", "live_learning_status",
-                 "health", "api_warm_status"}
+                 "health", "api_warm_status", "_camera_supply_status", "_film_stock_status"}
         nodes = [node for node in ast.parse(SERVER.read_text()).body
                  if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in names]
         self.assertEqual({node.name for node in nodes}, names,

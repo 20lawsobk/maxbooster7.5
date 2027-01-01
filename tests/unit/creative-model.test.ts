@@ -85,13 +85,15 @@ describe("MaxCore's creative model", () => {
     expect(made).toMatchObject({ style: "house", key: "G minor", bpm: 124 });
     expect(fs.statSync(out).size).toBe(Math.floor(9.5 * 44100) * 2 * 4);
     expect(made.form.reduce((n: number, s: { bars: number }) => n + s.bars, 0)).toBe(Math.ceil(9.5 / (240 / 124)));
-    expect(() => maker.song(model, { genre: "country", seconds: 4, out })).toThrow(/not learned/);
+    // Country is one of the styles it has learned since; opera still is not.
+    expect(() => maker.song(model, { genre: "opera", seconds: 4, out })).toThrow(/not learned/);
   });
 
-  it("paints what the words are about", () => {
+  it("paints what the words are about", async () => {
     const out = path.join(folder, "picture");
     for (const [idea, scene] of [["Ocean Drive", "ocean"], ["Summer in Detroit", "city"], ["Low Tide", "ocean"]]) {
-      const made = maker.picture(model, { idea, width: 64, height: 48, seed: 2, title: idea, out });
+      // The picture maker may photograph as well as draw, so it answers later.
+      const made = await maker.picture(model, { idea, width: 64, height: 48, seed: 2, title: idea, out });
       expect(made.scene, idea).toBe(scene);
       expect(fs.statSync(out).size).toBe(64 * 48 * 3);
     }

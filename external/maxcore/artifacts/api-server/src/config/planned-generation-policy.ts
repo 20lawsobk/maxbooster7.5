@@ -30,6 +30,7 @@ export const PLANNED_GENERATION_DEADLINES: Readonly<Record<string, number>> = Ob
   "/api/generate/audio": 600000,
   "/api/generate-video": 600000,
   "/api/video/extend": 600000,
+  "/api/video/change": 600000,
   "/api/video/generate-ai": 600000,
   "/api/warm": 60000,
 });

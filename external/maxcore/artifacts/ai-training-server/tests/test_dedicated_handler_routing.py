@@ -692,7 +692,7 @@ def test_audio_reference_body_rejects_unfulfillable_piano_direction():
         reference_sample_idx=3, prompt="Mellow piano with soft drums",
         genre="hip-hop", mood="calm")
     with pytest.raises(HTTPException) as err:
-        asyncio.run(server.api_generate_audio.__wrapped__(req, _key={}))
+        asyncio.run(server.api_generate_audio.__wrapped__(req, request=None, _key={}))
     assert err.value.status_code == 422
 
 
@@ -760,7 +760,7 @@ def test_audio_internal_body_caller_mood_and_targets_beat_fast_priors(
         duration=4, instrument="piano")
     owner_token = server._request_job_owner.set("audio-fixture-owner")
     try:
-        result = asyncio.run(server.api_generate_audio(req, _key={}))
+        result = asyncio.run(server.api_generate_audio(req, request=None, _key={}))
     finally:
         server._request_job_owner.reset(owner_token)
     job = server._job_read(result["job_id"])

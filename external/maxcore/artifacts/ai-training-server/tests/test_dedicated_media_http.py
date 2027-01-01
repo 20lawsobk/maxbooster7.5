@@ -17,7 +17,7 @@ import tempfile
 import time
 import subprocess
 from types import SimpleNamespace
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional, Union
 import unittest
 from unittest.mock import Mock, patch
 from urllib.parse import urlparse
@@ -85,12 +85,19 @@ def actual_media_app(root, model, persist, read):
              "ApiGenerateVideoRequest", "ApiGenerateContentRequest", "SceneOverride",
              "ApiVideoExtendRequest", "_audio_upload_owner_dir", "_resolve_owner_audio_upload",
              "api_generate_image", "api_generate_audio", "api_generate_video",
-             "api_video_generate_ai", "api_generate_content", "api_video_extend"}
+             "api_video_generate_ai", "api_generate_content", "api_video_extend",
+             # Helpers the handlers call for songs, voices and films of the caller's own.
+             "_audio_song_extras", "_own_voice_folder", "_resolve_owner_video_upload",
+             "_video_upload_owner_dir", "_clip_seconds"}
     tree = ast.parse(SERVER.read_text())
     nodes = [n for n in tree.body
              if isinstance(n, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
              and n.name in names]
     scope = {"app": app, "Any": Any, "Dict": Dict, "List": List, "Optional": Optional,
+             "Union": Union, "Literal": Literal,
+             # The creative model is not in use in this harness: its films answer
+             # "not made here", so each handler's own procedural path is what runs.
+             "_finished_film": lambda **_ask: None, "_finished_tape": lambda **_ask: None,
              "BaseModel": BaseModel, "Field": Field, "model_validator": model_validator,
              "Depends": Depends, "HTTPException": HTTPException, "Request": Request,
              "require_scope": require_scope, "json": json, "time": time, "uuid": uuid,

@@ -107,10 +107,22 @@ describe("MaxCore local subsystem (real spawn)", () => {
     await pdim.startLocalPdimServer();
   });
   afterAll(async () => {
+    const pid = supervisor.getMaxcoreLocalStatus().pid;
     supervisor.stopMaxcoreLocal();
+    // The creative model keeps writing its lessons and pictures into the
+    // private folder until its processes have ended (the supervisor ends the
+    // whole group, by force after 8 s), so wait for that first, and let the
+    // removal try again while the last files are closed.
+    const groupAlive = () => {
+      if (!pid) return false;
+      try { process.kill(-pid, 0); return true; } catch { return false; }
+    };
+    for (let waited = 0; groupAlive() && waited < 15_000; waited += 250) {
+      await new Promise((res) => setTimeout(res, 250));
+    }
     await pdim.stopLocalPdimServer();
-    rmSync(privateState, { recursive: true, force: true });
-  });
+    rmSync(privateState, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+  }, 60_000);
 
   it(
     "launches real Python and storage, and becomes ready to answer",
