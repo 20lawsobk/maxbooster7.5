@@ -156,6 +156,85 @@ describe("MaxCore local subsystem (real spawn)", () => {
     },
   );
 
+  it("answers the creative studio's addresses through MaxCore's front door", { timeout: 180_000 }, async () => {
+    // These only exist with the creative model; it was waited for above.
+    if (process.env.MAXCORE_STUDIO === "off") return;
+    const base = `http://127.0.0.1:${PORT}`;
+    const owner = { ...getMaxcoreGenerationHeaders(), "X-MaxCore-User-Id": "journey-owner-1" };
+    const ask = async (path: string, init: RequestInit = {}) => {
+      const response = await fetch(`${base}${path}`, { headers: owner, signal: AbortSignal.timeout(45_000), ...init });
+      const text = await response.text();
+      let body: any = null;
+      try { body = JSON.parse(text); } catch { /* a page, not JSON */ }
+      return { status: response.status, body, text, type: response.headers.get("content-type") ?? "" };
+    };
+    const said = (answer: { status: number; text: string }) => `${answer.status} ${answer.text.slice(0, 300)}`;
+
+    // What a song and a film can be asked for (the model's own lists).
+    const songs = await ask("/api/audio/options");
+    expect(songs.status, said(songs)).toBe(200);
+    expect(songs.body.styles.length, said(songs)).toBeGreaterThan(20);
+    const films = await ask("/api/video/options");
+    expect(films.status, said(films)).toBe(200);
+    expect(Array.isArray(films.body.moves), said(films)).toBe(true);
+    // A query string reaches the engine: two templates a page, not the default fifty.
+    const templates = await ask("/api/video/templates?size=2");
+    expect(templates.status, said(templates)).toBe(200);
+    expect(templates.body.templates.length, said(templates)).toBe(2);
+    expect(templates.body.size, said(templates)).toBe(2);
+
+    // What each caller keeps, by the owner the front door passes on.
+    const voices = await ask("/api/voice/mine");
+    expect(voices.status, said(voices)).toBe(200);
+    expect(voices.body, said(voices)).toMatchObject({ voices: [], like: [] });
+    const personas = await ask("/api/voice/personas");
+    expect(personas.status, said(personas)).toBe(200);
+    expect(personas.body, said(personas)).toEqual({ personas: [] });
+    const profile = await ask("/api/audio/profile");
+    expect(profile.status, said(profile)).toBe(404); // none made yet, and it says so
+    const script = await ask("/api/voice/like/script");
+    expect(script.status, said(script)).toBe(200);
+    expect(script.body.lines[0], said(script)).toBe(script.body.consent);
+
+    // A persona is kept for its owner and for nobody else, and can be forgotten.
+    const kept = await ask("/api/voice/personas", {
+      method: "POST", headers: { ...owner, "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Journey persona", flow: "sing" }),
+    });
+    expect(kept.status, said(kept)).toBe(200);
+    expect((await ask("/api/voice/personas")).body.personas).toHaveLength(1);
+    const other = await ask("/api/voice/personas", { headers: { ...owner, "X-MaxCore-User-Id": "journey-owner-2" } });
+    expect(other.body, said(other)).toEqual({ personas: [] });
+    const forgotten = await ask(`/api/voice/personas/${encodeURIComponent("Journey persona")}`, { method: "DELETE" });
+    expect(forgotten.status, said(forgotten)).toBe(200);
+    expect((await ask("/api/voice/personas")).body).toEqual({ personas: [] });
+
+    // The models in one list, and the film stock.
+    const models = await ask("/api/studio/models");
+    expect(models.status, said(models)).toBe(200);
+    expect(models.body.success, said(models)).toBe(true);
+    const stock = await ask("/api/awareness/stock/wanted");
+    expect(stock.status, said(stock)).toBe(200);
+    expect(Array.isArray(stock.body.wanted), said(stock)).toBe(true);
+
+    // The administrator's addresses refuse the ordinary credential.
+    const lead = await ask("/api/awareness/stock/admin/lead?q=ocean", { method: "POST",
+      headers: { ...owner, "Content-Type": "application/json" }, body: "{}" });
+    expect(lead.status, said(lead)).toBeGreaterThanOrEqual(400);
+    expect([404, 405], said(lead)).not.toContain(lead.status); // the address is known; only the right is missing
+
+    // A review link is its own permission: no credential goes with it, and a
+    // link nobody made is refused by the engine itself, not by the front door.
+    const link = await fetch(`${base}/api/video/review/not-a-link-000000/here`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ guest: "guest-000001", at: 0 }), signal: AbortSignal.timeout(45_000),
+    });
+    expect(link.status, await link.text()).toBe(404);
+    // Without a credential the studio itself stays closed.
+    const closed = await fetch(`${base}/api/voice/mine`, { signal: AbortSignal.timeout(45_000) });
+    expect(closed.status).toBe(401);
+  });
+
   it("stops cleanly and the port is released", { timeout: 30_000 }, async () => {
     supervisor.stopMaxcoreLocal();
     // The imported api-server SIGTERM handler stops Python + workers; the
