@@ -68,7 +68,7 @@ const realWorld: GeoDbWorld = {
   env: process.env,
   enabled: geoDnsEnabled,
   paths: geoDbPaths,
-  fetch: (...given) => fetch(...given),
+  fetch: globalThis.fetch,
   prove: async (file) => {
     const reader = await openGeoDb(file);
     if (!reader.get("8.8.8.8")) throw new Error("the downloaded database does not know a well-known address");
