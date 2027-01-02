@@ -324,14 +324,23 @@ function makeA(name: string, ip: string) {
 
 // ─── Request handler ──────────────────────────────────────────────────────────
 
+/**
+ * Who asked. A UDP question comes with `address` as text; a TCP question comes
+ * with its socket, where the text is `remoteAddress` and `address` is a method.
+ */
+export function askedFrom(client?: { address?: unknown; remoteAddress?: unknown }): string | undefined {
+  const from = [client?.remoteAddress, client?.address].find((value) => typeof value === "string") as string | undefined;
+  return from?.replace(/^::ffff:/i, "") || undefined;
+}
+
 export async function handleDnsRequest(
   request: Record<string, unknown>,
   send: (response: Record<string, unknown>) => void,
-  client?: { address?: string; remoteAddress?: string },
+  client?: { address?: unknown; remoteAddress?: unknown },
 ): Promise<void> {
   queryCount++;
   // Asked over the DNS port (not HTTPS): who asked comes with the connection.
-  request._srcIp ??= (client?.address ?? client?.remoteAddress)?.replace(/^::ffff:/i, "");
+  request._srcIp ??= askedFrom(client);
   const response = (Packet as any).createResponseFromRequest(request);
   response.header.aa = 0; // default: not authoritative
 

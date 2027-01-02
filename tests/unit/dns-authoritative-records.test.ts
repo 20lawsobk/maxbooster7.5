@@ -21,6 +21,7 @@ import net from "node:net";
 import { platformZone } from "../../server/config/appAddress.js";
 import dns2 from "dns2";
 import {
+  askedFrom,
   getDNSInfo,
   handleDnsRequest,
   isDNSRunning,
@@ -106,6 +107,16 @@ describe("authoritative DNS configured records", () => {
       address: "192.0.2.200",
     });
     expect(mocks.resolveGeoIP).toHaveBeenCalledOnce();
+  });
+
+  it("knows who asked, over UDP and over TCP", async () => {
+    expect(askedFrom({ address: "198.51.100.7" })).toBe("198.51.100.7");
+    // a TCP socket: address is a method, and IPv4 comes in IPv6 clothing
+    expect(askedFrom({ address: () => ({}), remoteAddress: "::ffff:198.51.100.7" })).toBe("198.51.100.7");
+    expect(askedFrom(undefined)).toBeUndefined();
+    expect(askedFrom({ address: () => ({}) })).toBeUndefined();
+    await handleDnsRequest(dnsRequest(`media.${BASE_DOMAIN}`, Packet.TYPE.A), () => undefined, { address: "198.51.100.7" });
+    expect(mocks.resolveGeoIP.mock.calls[0][1]).toBe("198.51.100.7");
   });
 
   it("returns SERVFAIL rather than masking malformed A records with GeoDNS", async () => {
