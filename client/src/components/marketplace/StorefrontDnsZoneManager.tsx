@@ -1696,7 +1696,7 @@ function DnsSystemStatus({ parts, storeDomain }: { parts: DnsSystemParts; storeD
     [parts.names, "The nameserver names lead to that address",
       `Where ${storeDomain} is registered, point ns1.${storeDomain} and ns2.${storeDomain} at the DNS system's address.`],
     [parts.front, "Any store name reaches Max Booster",
-      "No front door at that address is passing store names to the app yet."],
+      "No front door is passing store names to the app yet. Run npm run front-door in the Shell to set one up."],
     [parts.handedOver, `${storeDomain} is handed to Max Booster's nameservers`,
       `Where ${storeDomain} is registered, set its nameservers to ns1.${storeDomain} and ns2.${storeDomain}. Until then store names still depend on the records kept there.`],
   ];
@@ -1707,7 +1707,7 @@ function DnsSystemStatus({ parts, storeDomain }: { parts: DnsSystemParts; storeD
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm font-semibold">Max Booster's own DNS system</p>
           <Badge variant="outline" className={working ? "text-green-700 border-green-300" : "text-amber-700 border-amber-300"}>
-            {working ? "Answering" : "Not answering yet"}
+            {working ? "Answering" : parts.front ? "Store names work" : "Not answering yet"}
           </Badge>
         </div>
         <p className="text-xs text-muted-foreground">
@@ -1715,6 +1715,11 @@ function DnsSystemStatus({ parts, storeDomain }: { parts: DnsSystemParts; storeD
           {parts.checkedAt ? `, last at ${new Date(parts.checkedAt).toLocaleTimeString()}` : ""}.
           Artists are offered their own domains only while the third, fourth and fifth are all yes.
         </p>
+        {parts.front && !working && (
+          <p className="text-xs" data-testid="store-names-work">
+            Every store name on {storeDomain} reaches Max Booster through its front door. What is still missing below is only needed for artists' own domains.
+          </p>
+        )}
         <ul className="space-y-1.5">
           {rows.map(([ok, label, missing]) => (
             <li key={label} className="flex items-start gap-2 text-xs">

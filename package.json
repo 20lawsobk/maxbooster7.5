@@ -28,6 +28,7 @@
     "change-compare": "npx tsx scripts/change-compare/cli.ts",
     "prune:deploy": "npm prune --omit=dev --no-audit --no-fund",
     "start": "node scripts/start-production.mjs",
+    "front-door": "node scripts/front-door/setup.mjs",
     "demo:security": "npx tsx scripts/security-self-healing-demo.ts",
     "prepare": "node scripts/install-review-hook.mjs",
     "postinstall": "SKIP_POSTINSTALL=1 node scripts/postinstall.mjs",

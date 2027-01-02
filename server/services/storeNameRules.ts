@@ -11,7 +11,7 @@ const RESERVED = new Set([
   // the name the app itself asks through to see whether the whole domain is connected
   "address-check",
   "ns", "ns1", "ns2", "ns3", "ns4", "ns5", "ns6", "dns", "mx", "mx1", "mx2", "www", "ftp", "smtp", "pop",
-  "pop3", "imap", "mail", "email", "webmail", "admin", "administrator", "root", "system", "server", "cpanel",
+  "pop3", "imap", "mail", "email", "webmail", "autodiscover", "autoconfig", "admin", "administrator", "root", "system", "server", "cpanel",
   "host", "hostmaster", "postmaster", "abuse", "noc", "api", "app", "auth", "login", "signin", "signup",
   "register", "account", "dashboard", "portal", "panel", "control", "manage", "support", "help", "docs",
   "status", "health", "blog", "news", "press", "media", "assets", "cdn", "static", "dev", "staging", "test",
