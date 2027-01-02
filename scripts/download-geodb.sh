@@ -26,9 +26,16 @@ set -euo pipefail
 
 ACCOUNT_ID="${MAXMIND_ACCOUNT_ID:-}"
 LICENSE_KEY="${MAXMIND_LICENSE_KEY:-}"
-EDITION="${MAXMIND_EDITION:-GeoLite2-Country}"
-OUT_DIR="${GEODB_DIR:-$(pwd)/data}"
-OUT_FILE="$OUT_DIR/$EDITION.mmdb"
+# GEODB_PATH is where the app looks for the file, so that is where it goes.
+GEODB_FILE="${GEODB_PATH:-}"
+EDITION="${MAXMIND_EDITION:-$(basename "${GEODB_FILE:-GeoLite2-Country.mmdb}" .mmdb)}"
+if [[ -n "$GEODB_FILE" ]]; then
+  OUT_DIR="$(dirname "$GEODB_FILE")"
+  OUT_FILE="$GEODB_FILE"
+else
+  OUT_DIR="${GEODB_DIR:-$(pwd)/data}"
+  OUT_FILE="$OUT_DIR/$EDITION.mmdb"
+fi
 
 # ── Validate inputs ───────────────────────────────────────────────────────────
 
@@ -89,7 +96,9 @@ if [[ -z "$MMDB_FILE" ]]; then
   exit 1
 fi
 
-mv "$MMDB_FILE" "$OUT_FILE"
+# In one step, so a running app never opens half a file.
+mv "$MMDB_FILE" "$OUT_FILE.new"
+mv "$OUT_FILE.new" "$OUT_FILE"
 rm -rf "$TMPDIR"
 
 # ── Report ────────────────────────────────────────────────────────────────────

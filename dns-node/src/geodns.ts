@@ -77,7 +77,7 @@ function isPrivate(ip: string): boolean {
     ip === "::1" ||
     ip.startsWith("10.") ||
     ip.startsWith("192.168.") ||
-    ip.startsWith("172.") ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(ip) ||
     ip.startsWith("fc00:") ||
     ip.startsWith("fe80:")
   );
@@ -111,7 +111,8 @@ export async function lookupGeo(ip: string): Promise<GeoResult | null> {
 
 export function selectRegionIp(geo: GeoResult | null): string {
   if (!geo) return regionMap.default ?? DNS_SERVER_IP;
-  return regionMap[geo.continent] ?? regionMap.default ?? DNS_SERVER_IP;
+  // Country first, then continent: the same order the app uses.
+  return regionMap[geo.country] ?? regionMap[geo.continent] ?? regionMap.default ?? DNS_SERVER_IP;
 }
 
 /** Resolve a geo-targeted IP for a given client IP address. */

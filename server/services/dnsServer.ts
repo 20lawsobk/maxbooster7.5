@@ -327,8 +327,11 @@ function makeA(name: string, ip: string) {
 export async function handleDnsRequest(
   request: Record<string, unknown>,
   send: (response: Record<string, unknown>) => void,
+  client?: { address?: string; remoteAddress?: string },
 ): Promise<void> {
   queryCount++;
+  // Asked over the DNS port (not HTTPS): who asked comes with the connection.
+  request._srcIp ??= (client?.address ?? client?.remoteAddress)?.replace(/^::ffff:/i, "");
   const response = (Packet as any).createResponseFromRequest(request);
   response.header.aa = 0; // default: not authoritative
 
@@ -811,9 +814,9 @@ async function warmCache(): Promise<void> {
     const { lookupGeo } = await import("./geoDns.js");
     lookupGeo("8.8.8.8")
       .then((geo) => {
-        if (geo!.continent || geo!.country) {
+        if (geo?.continent || geo?.country) {
           logger.info(
-            `[DNS] GeoDNS database warm — 8.8.8.8 → ${geo!.continent ?? "?"}/${geo!.country ?? "?"}`,
+            `[DNS] GeoDNS database warm — 8.8.8.8 → ${geo.continent ?? "?"}/${geo.country ?? "?"}`,
           );
         }
       })

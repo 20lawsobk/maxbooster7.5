@@ -1307,7 +1307,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
     const { startAcmeRenewalCron } = await import("./services/acmeClient.js");
     startAcmeRenewalCron();
 
-    // GeoIP database refresh — runs on the 1st of each month at 03:15 UTC
+    // GeoIP database — fetched when missing or older than 30 days, checked every hour
     const { startGeoDbRefreshCron } = await import("./services/geoDbRefresh.js");
     startGeoDbRefreshCron();
 

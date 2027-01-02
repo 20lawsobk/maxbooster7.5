@@ -24,6 +24,8 @@
 
 import path from "path";
 import fs from "fs";
+import os from "os";
+import { isIP } from "net";
 import { logger } from "../logger.js";
 import { platformAddressOrNone } from "../config/appAddress.js";
 
@@ -38,6 +40,38 @@ const GEODB_PATH =
   path.join(process.cwd(), "data", "GeoLite2-Country.mmdb");
 
 /**
+ * Where the database file may be, best first. A published app's own folder can
+ * be read-only; the download (geoDbRefresh.ts) then goes to the temporary one.
+ */
+export function geoDbPaths(): string[] {
+  return [GEODB_PATH, path.join(os.tmpdir(), "maxbooster-geodb", path.basename(GEODB_PATH))];
+}
+
+/** The newest database file there is, or null. */
+function currentGeoDb(): { file: string; mtimeMs: number } | null {
+  let newest: { file: string; mtimeMs: number } | null = null;
+  for (const file of geoDbPaths()) {
+    try {
+      const { mtimeMs, size } = fs.statSync(file);
+      if (size > 0 && (!newest || mtimeMs > newest.mtimeMs)) newest = { file, mtimeMs };
+    } catch {
+      /* not there */
+    }
+  }
+  return newest;
+}
+
+export function geoDnsEnabled(): boolean {
+  return GEODNS_ENABLED;
+}
+
+/** Opens a database file. Throws when it is not one. */
+export async function openGeoDb(file: string): Promise<{ get(ip: string): unknown }> {
+  const { default: maxmind } = await import("maxmind");
+  return (await maxmind.open(file)) as unknown as { get(ip: string): unknown };
+}
+
+/**
  * Region map: continent code → server IP.
  * Loaded from REGION_MAP env var (JSON) or falls back to default.
  *
@@ -47,7 +81,12 @@ const GEODB_PATH =
 let regionMap: Record<string, string> = { default: DNS_SERVER_IP };
 try {
   if (process.env.REGION_MAP) {
-    regionMap = { ...regionMap, ...JSON.parse(process.env.REGION_MAP) };
+    const named = Object.entries(JSON.parse(process.env.REGION_MAP) as Record<string, unknown>);
+    for (const [region, address] of named) {
+      // Anything but an IPv4 address would turn a working answer into a failure.
+      if (typeof address === "string" && isIP(address.trim()) === 4) regionMap[region] = address.trim();
+      else logger.warn(`[GeoDNS] REGION_MAP entry ${region} is not an IPv4 address and is not used`);
+    }
   }
 } catch {
   logger.info(
@@ -59,6 +98,7 @@ try {
 
 let geoReader: Record<string, unknown> | null = null;
 let geoReaderLoading: Promise<unknown> | null = null;
+let missingReported = false;
 /**
  * Monotonically incrementing generation counter.
  * Incremented by reloadGeoReader() before it starts a fresh open().
@@ -68,28 +108,43 @@ let geoReaderLoading: Promise<unknown> | null = null;
  */
 let geoReaderGeneration = 0;
 
+/** The file the reader was opened from, and when to look again whether another process replaced it. */
+let geoReaderMtime = 0;
+let lookAgainAt = 0;
+const LOOK_AGAIN_MS = 60_000;
+
 async function getGeoReader(): Promise<unknown> {
+  // Another process on this machine may have fetched the file, or a newer one.
+  if (Date.now() >= lookAgainAt) {
+    lookAgainAt = Date.now() + LOOK_AGAIN_MS;
+    const current = currentGeoDb();
+    if (geoReader && current && current.mtimeMs !== geoReaderMtime) void reloadGeoReader();
+  }
   if (geoReader) return geoReader;
 
   // Deduplicate concurrent load attempts
   if (geoReaderLoading) return geoReaderLoading;
 
-  if (!fs.existsSync(GEODB_PATH)) {
-    logger.info(
-      `[GeoDNS] Database not found at ${GEODB_PATH}. Run scripts/download-geodb.sh to enable GeoDNS.`,
-    );
+  const current = currentGeoDb();
+  if (!current) {
+    if (!missingReported) {
+      missingReported = true;
+      logger.info(
+        `[GeoDNS] Database not found at ${GEODB_PATH}. It is fetched by itself when the MaxMind keys are set (or run scripts/download-geodb.sh).`,
+      );
+    }
     return null;
   }
 
   const myGeneration = geoReaderGeneration;
   geoReaderLoading = (async () => {
     try {
-      const { default: maxmind } = await import("maxmind");
-      const reader = await maxmind.open(GEODB_PATH);
+      const reader = await openGeoDb(current.file);
       // Only write back if no hot-swap happened while we were loading
       if (geoReaderGeneration === myGeneration) {
         geoReader = reader as unknown as Record<string, unknown>;
-        logger.info(`[GeoDNS] GeoIP database loaded from ${GEODB_PATH}`);
+        geoReaderMtime = current.mtimeMs;
+        logger.info(`[GeoDNS] GeoIP database loaded from ${current.file}`);
       }
       return geoReader;
     } catch (err) {
@@ -151,8 +206,9 @@ export async function lookupGeo(ip: string): Promise<GeoResult | null> {
     const result = (reader as any).get(ip);
     if (!result) return { ip };
 
-    const continent = result.continent.code as string | undefined;
-    const country = result.country.iso_code as string | undefined;
+    // Some addresses are known by continent only, or by country only.
+    const continent = result.continent?.code as string | undefined;
+    const country = (result.country ?? result.registered_country)?.iso_code as string | undefined;
     return { continent, country, ip };
   } catch {
     return { ip };
@@ -367,7 +423,8 @@ export async function resolveGeoIP(
  * until the new one is ready; only then is the module-level reference swapped.
  */
 export async function reloadGeoReader(): Promise<boolean> {
-  if (!fs.existsSync(GEODB_PATH)) {
+  const current = currentGeoDb();
+  if (!current) {
     logger.warn(`[GeoDNS] reloadGeoReader: file not found at ${GEODB_PATH}`);
     return false;
   }
@@ -376,12 +433,12 @@ export async function reloadGeoReader(): Promise<boolean> {
   const swapGeneration = ++geoReaderGeneration;
   geoReaderLoading = null; // cancel dedup so getGeoReader() won't wait on stale promise
   try {
-    const { default: maxmind } = await import("maxmind");
-    const newReader = await maxmind.open(GEODB_PATH);
+    const newReader = await openGeoDb(current.file);
     // Guard against two concurrent reloadGeoReader() calls racing each other
     if (geoReaderGeneration === swapGeneration) {
       geoReader = newReader as unknown as Record<string, unknown>;
-      logger.info(`[GeoDNS] Hot-swap complete — new database loaded from ${GEODB_PATH}`);
+      geoReaderMtime = current.mtimeMs;
+      logger.info(`[GeoDNS] Hot-swap complete — new database loaded from ${current.file}`);
       return true;
     } else {
       logger.info("[GeoDNS] Hot-swap superseded by a newer reload — discarding this reader");
@@ -405,14 +462,10 @@ export function getGeoDnsStatus(): {
 } {
   let dbAgeDays: number | null = null;
   let dbModifiedAt: string | null = null;
-  try {
-    if (fs.existsSync(GEODB_PATH)) {
-      const { mtimeMs } = fs.statSync(GEODB_PATH);
-      dbModifiedAt = new Date(mtimeMs).toISOString();
-      dbAgeDays = Math.floor((Date.now() - mtimeMs) / 86_400_000);
-    }
-  } catch {
-    /* non-critical */
+  const current = currentGeoDb();
+  if (current) {
+    dbModifiedAt = new Date(current.mtimeMs).toISOString();
+    dbAgeDays = Math.floor((Date.now() - current.mtimeMs) / 86_400_000);
   }
   return {
     enabled: GEODNS_ENABLED,

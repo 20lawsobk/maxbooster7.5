@@ -99,7 +99,7 @@ export function setupReliabilityEndpoints(
       res.json({
         ...status,
         stale,
-        nextRefresh: "1st of each month, 03:15 UTC",
+        nextRefresh: "checked every hour; fetched when missing or older than 30 days",
       });
     } catch (error: unknown) {
       res.status(500).json({

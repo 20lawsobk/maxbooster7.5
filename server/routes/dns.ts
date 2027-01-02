@@ -231,8 +231,8 @@ router.post(
       }
 
       const srcIp =
-        (req.headers["x-forwarded-for"] as string).split(",")[0].trim() ??
-        req.ip;
+        // Not every request comes through a proxy that adds this header.
+        String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim() || req.ip;
       const result = await processQuery(body, srcIp);
       res.set("Content-Type", "application/dns-message");
       res.set("Cache-Control", dohCacheControl(result));
