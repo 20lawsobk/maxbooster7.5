@@ -210,6 +210,28 @@ export function reviewStoreDomainSettings(env) {
   return notes;
 }
 
+/**
+ * Is the process that left the "running" note still this script?
+ *
+ * A process number alone is no proof. When the machine restarts in the middle
+ * of a run the note stays behind, numbers start over, and the old number soon
+ * belongs to something unrelated: the script would then refuse to start until
+ * someone deleted the note by hand. So the process must also look like the
+ * autopilot. Where a process cannot be looked at (no /proc), being alive counts.
+ */
+export function autopilotRunning(pid, given = {}) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  const alive = given.alive ?? ((id) => {
+    try { process.kill(id, 0); return true; } catch (error) { return error?.code === "EPERM"; }
+  });
+  if (!alive(pid)) return false;
+  const commandLine = given.commandLine ?? ((id) => {
+    try { return fs.readFileSync(`/proc/${id}/cmdline`, "utf8").replaceAll("\0", " "); } catch { return null; }
+  });
+  const line = commandLine(pid);
+  return line === null ? true : /autopilot\.mjs/.test(line);
+}
+
 /** The address store names and artists' own domains are pointed at (DNS_SERVER_IP), read the way the app reads it. Null when not set. */
 export function machineAddress(env) {
   const address = (env.DNS_SERVER_IP ?? "").trim();

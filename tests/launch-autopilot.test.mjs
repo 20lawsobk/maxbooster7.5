@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import test, { after, before, beforeEach } from "node:test";
 import { autopilot, withoutNeonMarkers } from "../scripts/launch/autopilot.mjs";
 import {
-  cleanEnv, namedHosts, postgresEnv, redactor, reviewResend, reviewSettings, reviewStoreAddresses, reviewStoreDomainSettings, reviewStoreNameservers, reviewStripeWebhook, run, storeDomain,
+  autopilotRunning, cleanEnv, namedHosts, postgresEnv, redactor, reviewResend, reviewSettings, reviewStoreAddresses, reviewStoreDomainSettings, reviewStoreNameservers, reviewStripeWebhook, run, storeDomain,
   storeDomainSetting,
   ARTIST_EVENTS, STRIPE_EVENTS, STORE_ADDRESS_CHECK,
 } from "../scripts/launch/lib.mjs";
@@ -534,6 +534,25 @@ test("settings rules catch the mistakes that matter", () => {
   assert.match(hook({ url: "https://b.example/api/webhooks/stripe" }, []), /no live webhook/);
   assert.match(hook({ status: "disabled" }, []), /switched off/);
   assert.match(hook({ enabled_events: STRIPE_EVENTS.slice(1) }), /missing these events: charge\.dispute\.closed\./);
+});
+
+test("a run the machine cut off does not lock the next one out", () => {
+  // After a restart process numbers start over: the number in the leftover note soon belongs to something else.
+  const unrelated = { alive: () => true, commandLine: () => "/usr/bin/some-system-service --flag" };
+  assert.equal(autopilotRunning(138, unrelated), false);
+  assert.equal(autopilotRunning(138, { alive: () => false, commandLine: () => "node scripts/launch/autopilot.mjs" }), false);
+  // A real second copy is still refused, however it was started.
+  for (const line of ["node scripts/launch/autopilot.mjs --checks", "/nix/store/x/bin/node /home/runner/app/scripts/launch/autopilot.mjs"]) {
+    assert.equal(autopilotRunning(4242, { alive: () => true, commandLine: () => line }), true, line);
+  }
+  // Where a process cannot be looked at, being alive is all there is to go on.
+  assert.equal(autopilotRunning(4242, { alive: () => true, commandLine: () => null }), true);
+  for (const bad of [0, -1, NaN, 1.5, undefined]) assert.equal(autopilotRunning(bad, unrelated), false);
+  // This very test process is alive and is not the autopilot.
+  assert.equal(autopilotRunning(process.pid), false);
+  const script = fs.readFileSync(path.join(source, "scripts/launch/autopilot.mjs"), "utf8");
+  assert.match(script, /if \(autopilotRunning\(other\)\) throw new Error\("The autopilot is already running in another Shell\."\);/);
+  assert.doesNotMatch(script, /process\.kill\(other, 0\)/);
 });
 
 test("connection details stay off the command line and skip Neon's pooler", () => {

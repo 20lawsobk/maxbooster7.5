@@ -21,7 +21,7 @@ import path from "node:path";
 import readline from "node:readline/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
-  cleanEnv, databaseUrl, machineAddress, namedHosts, openState, postgresEnv, practiceUrl, privateMode, redactor, reviewResend, reviewSettings, reviewStoreAddresses,
+  autopilotRunning, cleanEnv, databaseUrl, machineAddress, namedHosts, openState, postgresEnv, practiceUrl, privateMode, redactor, reviewResend, reviewSettings, reviewStoreAddresses,
   reviewStoreDomainSettings, reviewStoreNameservers, reviewStripeWebhook, run, stop, storeDomain, tail, STORE_ADDRESS_CHECK,
 } from "./lib.mjs";
 import { readyPublishPackages } from "./publish-packages.mjs";
@@ -660,9 +660,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process
     fs.mkdirSync(path.dirname(lock), { recursive: true });
     if (!args.includes("--status")) {
       try { fs.writeFileSync(lock, String(process.pid), { flag: "wx" }); } catch {
+        // A note left by a run the machine cut off is not a running autopilot, even
+        // when its process number has since been given to something else.
         const other = Number(fs.readFileSync(lock, "utf8"));
-        let alive = true; try { process.kill(other, 0); } catch { alive = false; }
-        if (alive) throw new Error("The autopilot is already running in another Shell.");
+        if (autopilotRunning(other)) throw new Error("The autopilot is already running in another Shell.");
         fs.writeFileSync(lock, String(process.pid));
       }
       process.on("exit", () => { try { if (fs.readFileSync(lock, "utf8") === String(process.pid)) fs.rmSync(lock); } catch { /* gone */ } });
